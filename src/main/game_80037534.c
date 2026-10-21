@@ -153,85 +153,81 @@ void func_80037818(s32 rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003786C);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_80037890.c). Not matched: 5 differing lines and 4 bytes (804 expected, 800 built): cc1 sets the
- * angle register to 0 before the loop's entry test, the original after it (the delay slot of the first test is filled with the angle's clearing instead of the counter's); loop forms, a for header, a do-while,
- * a second angle variable and a 10-minute permuter run (best score 280, the plain C 225) never changed it (docs/hard.md). The shift counts are masked (the hardware does it, C needs it: n is 0 from func_80037818).
- * Scatters debris from the IDX record `rec`: its position (x, y, z of the record) plus the offsets at +0xC..+0x11 of its node (y halved) is the centre; two bursts
- * of short-lived StgFx records (func_80031618, none free: that one is skipped), n of them 1 << (n - 1) fall on a ring (angles 0x1000 / count apart, a random spread of up to 31 less), type 5
- * (+0x38.. the position), then m of them as type 1 (+0x1C..); the ring's radius is the node word at +0x14 shifted right 17 (0 when a burst has just one record) and the height scatter is its low half halved. */
+/* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
+ * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
+ * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
+ * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. func_80037818 calls it with bits 0 or 4 and 4.
+ * FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_80037890.c). Not matched: 7 differing lines, 808 bytes against 804 (docs/hard.md): cc1 sets the angle register to
+ * 0 before the loop's entry test, the original after it. Loop forms (a for header, a do-while, a second angle variable) and a 10-minute permuter run (best score 280) did not change that; without the masks
+ * of the shift counts (`& 31`: n - 1 is -1 for bits 0, undefined in C; the hardware masks) the built code is 800 bytes with 5 differing lines (score 225). */
 typedef struct {
     u16 x, y, z, w;
 } Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
 
-/* Sets the byte D_800A395F (what func_800398E0 sets from a plain argument) from how far the point `pos` (three halfwords) is from the point at scratchpad 0x28: nothing when `power` is
- * not positive or the distance (SquareRoot0 of the squared differences) is above `far`; else power * (far - dist) / (far - near) (a distance below `near` is not clamped: the store of `near` into
- * d.vz that the original makes is dead). */
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 u8 *func_80031618(void);
 
-void func_80037890(s32 n, s32 m, s32 rec) {
-    Pos16 pos, off;
-    u8 *node;
-    u32 fp, amp, i, count, ang, r, cnt;
-    s32 step1, step2;
-    StgFx *fx;
-    s32 a;
+void func_80037890(s32 bits1, s32 bits2, s32 rec) {
+    Pos16 pos, shift;
+    u8 *hed;
+    u32 scatter, radius, i, count2, angle, rnd, count1;
+    s32 step_a, step_b, sh;
+    StgFx *piece;
+    s32 theta;
 
-    node = PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + (u16)rec * 12));
-    off = *(Pos16 *)(node + 0xC);
-    amp = *(u32 *)(node + 0x14);
+    hed = PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + (u16)rec * 12));
+    shift = *(Pos16 *)(hed + 0xC);
+    radius = *(u32 *)(hed + 0x14);
     pos = *(Pos16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + (u16)rec * 12);
-    fp = amp & 0xFFFF;
-    amp >>= 17;
-    pos.x += off.x;
-    pos.y += (s16)off.y >> 1;
-    pos.z += off.z;
+    scatter = radius & 0xFFFF;
+    radius >>= 17;
+    pos.x += shift.x;
+    pos.y += (s16)shift.y >> 1;
+    pos.z += shift.z;
     func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
-    step1 = 0x1000 >> ((n - 1) & 31);
-    cnt = 1 << ((n - 1) & 31);
-    step2 = 0x1000 >> ((m - 1) & 31);
-    count = 1 << ((m - 1) & 31);
-    if (n != 0 && cnt != 0) {
-        i = 0;
-        ang = 0;
-        do {
-            fx = (StgFx *)func_80031618();
-            if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
-                fx->f3 = 2;
-                r = rand();
-                a = ang - (r & 0x1F);
-                if (cnt == 1) {
-                    amp = 0;
+    sh = (bits1 - 1) & 31;
+    step_a = 0x1000 >> sh;
+    count1 = 1 << sh;
+    sh = (bits2 - 1) & 31;
+    step_b = 0x1000 >> sh;
+    count2 = 1 << sh;
+    if (bits1 != 0) {
+        for (i = 0, angle = 0; i < count1; i++) {
+            piece = (StgFx *)func_80031618();
+            if (piece != 0) {
+                piece->kind = 5;
+                piece->f2 = 0x80;
+                piece->f3 = 2;
+                rnd = rand();
+                theta = angle - (rnd & 0x1F);
+                if (count1 == 1) {
+                    radius = 0;
                 }
-                fx->f38.x = pos.x + ((u32)(rcos(a) * amp) >> 12);
-                fx->f38.y = pos.y - ((u32)((((r & 0xFF) + ((r >> 7) & 0xFF)) - 0x100) * (fp >> 1)) >> 8);
-                fx->f38.z = pos.z + ((u32)(rsin(a) * amp) >> 12);
+                piece->f38.x = pos.x + ((u32)(rcos(theta) * radius) >> 12);
+                piece->f38.y = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
+                piece->f38.z = pos.z + ((u32)(rsin(theta) * radius) >> 12);
             }
-            ang += step1;
-        } while (++i < cnt);
+            angle += step_a;
+        }
     }
-    if (m != 0 && count != 0) {
-        i = 0;
-        ang = 0;
-        do {
-            fx = (StgFx *)func_80031618();
-            if (fx != 0) {
-                fx->f2 = 0x83;
-                fx->kind = 1;
-                fx->f3 = 2;
-                r = rand();
-                a = ang - (r & 0x1F);
-                if (count == 1) {
-                    amp = 0;
+    if (bits2 != 0) {
+        for (i = 0, angle = 0; i < count2; i++) {
+            piece = (StgFx *)func_80031618();
+            if (piece != 0) {
+                piece->f2 = 0x83;
+                piece->kind = 1;
+                piece->f3 = 2;
+                rnd = rand();
+                theta = angle - (rnd & 0x1F);
+                if (count2 == 1) {
+                    radius = 0;
                 }
-                fx->f1C = pos.x + ((u32)(rcos(a) * amp) >> 12);
-                fx->f1E = pos.y - ((u32)((((r & 0xFF) + ((r >> 7) & 0xFF)) - 0x100) * (fp >> 1)) >> 8);
-                fx->f20 = pos.z + ((u32)(rsin(a) * amp) >> 12);
+                piece->f1C = pos.x + ((u32)(rcos(theta) * radius) >> 12);
+                piece->f1E = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
+                piece->f20 = pos.z + ((u32)(rsin(theta) * radius) >> 12);
             }
-            ang += step2;
-        } while (++i < count);
+            angle += step_b;
+        }
     }
 }
 #else
