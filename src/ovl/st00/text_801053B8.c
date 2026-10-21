@@ -441,18 +441,18 @@ s32 func_80105DEC(StgRec *arg0) {
                 } else {
                     func_8001A050(0xA2, &arg0->pos);
                     if (arg0->f36A & 1) {
-                        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)&arg0->f364);
+                        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
                         if ((((arg0->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
                             arg0->f56 = bearing;
                         } else {
                             arg0->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = func_80031198(to_origin, (SVECTOR *)&arg0->f364);
+                        bearing = func_80031198(to_origin, (SVECTOR *)((u8 *)arg0 + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
                         arg0->f56 = bearing;
                     }
                     arg0->f09 = 4;
-                    *(u16 *)&arg0->state = 0; /* PS1-layout */
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
                     grp->fA = 0;
                 }
             } else {
@@ -631,7 +631,7 @@ void func_80106584(StgRec *arg0) {
         switch (arg0->f09) {
         case 0:
             arg0->f09 = 1;
-            *(u16 *)&arg0->state = 0; /* PS1-layout */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         case 1:
             arg0->f02 = 3;
