@@ -7114,7 +7114,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C0E4);
 
 extern u16 D_8008AF40[];
-/* mode is a u32 on purpose: as an s32 the switch gets a range test (slti) and the function is 212 bytes instead of 200 */
+/* Starts a message of the stage text starter func_8005382C in a message slot (arguments: the table row kind, the mode, a value, the slot): the halfword D_8008AF40[kind]
+ * selects the text in the address table D_8008CACC (mode 0: the entry after it, and the byte D_80098830 gets the value; mode 1: two after, and the word D_80098AF4 gets the value;
+ * mode 2: the entry itself); the text is started with the entry 0xFF (the text itself). Any other mode does nothing. The stage door/object handler of st00 calls it with kind 2.
+ * mode is a u32 on purpose: as an s32 the switch gets a range test (slti) and the function is 212 bytes instead of 200. */
 void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot) {
     switch (mode) {
     case 0:
