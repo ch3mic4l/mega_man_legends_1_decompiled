@@ -235,6 +235,8 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037890);
 #endif
 
+/* The tile of a hit word: the low 16 bits of `hit` are an IDX record number (0x7FFF at most; a positive word only); the result is the low 12 bits of the halfword at +6 of that
+ * record (0 when there are none: no tile), but only when bits 16..19 of the hit word are set (a hit that counts); else -1. The overlays use it as a "tile row" (st06 func_8010EE38). */
 s32 func_80037BB4(s32 hit) {
     u16 rec;
     s32 tile;
