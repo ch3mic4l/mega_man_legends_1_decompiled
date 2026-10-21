@@ -897,9 +897,9 @@ void func_8012AB24(StgRec *arg0) {
             fx->f38.y = arg0->f38.y - 0x32;
             func_8001A008(0xA4, 0, 0);
             if (arg0->f03 == 0) {
-                func_80037738(func_80048C60(&arg0->f38.x) | 0xF0000, 0x2710);
+                func_80037738(func_80048C60((s16 *)&arg0->f38) | 0xF0000, 0x2710);
             } else if (arg0->f03 == 1) {
-                func_80037738(func_80048C60(&arg0->f38.x) | 0xF0000, 0x2710);
+                func_80037738(func_80048C60((s16 *)&arg0->f38) | 0xF0000, 0x2710);
                 func_8001DA8C(0x671);
             } else if (arg0->f03 == 2) {
                 func_80037738(func_80048C60(D_80137820 + (s8)arg0->f0E * 4) | 0xF0000, 0x2710);
