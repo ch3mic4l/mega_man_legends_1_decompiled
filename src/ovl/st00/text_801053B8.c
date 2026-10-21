@@ -412,53 +412,59 @@ void func_80105974(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105D10);
 
+/* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by func_80104BE4 when group flag bit 1 is set; always returns 1): the word +0x35C gives the
+ * damage (low 24 bits) and the hit modes (0x38000000; none: sound 0xA3). The damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the group flag 2 is cleared and
+ * 0x88 set, and the damage becomes the step length of the descriptor (D_80098844 by the byte +2, byte +9). With group flag 8 the step counter +0x352 runs up by the damage:
+ * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: func_80031198 gives the bearing to the target (the record's position, or the
+ * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
+ * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of func_801041B0 for the group at +0x348. */
 s32 func_80105DEC(StgRec *arg0) {
-    SVECTOR zero = {0, 0, 0, 0};
-    SVECTOR *zp = &zero; /* the pointer keeps &zero in a register (s2) from the start, as the original does; passing &zero directly rebuilds it at the call */
-    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u32 *hit = (u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage tick, 0x38000000 the hit modes */
-    s32 tick = *hit & 0xFFFFFF;
-    /* ang stays s16: with s32 the narrowing and scheduling around the call change (18 differing lines, 576 -> 560 B) */
-    s16 ang;
+    SVECTOR origin = {0, 0, 0, 0};
+    SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
+    StgTail348 *grp = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u32 *hit_word = (u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
+    s32 damage = *hit_word & 0xFFFFFF;
+    /* bearing stays s16: with s32 the narrowing and scheduling around the call change (18 differing lines, 576 -> 560 B) */
+    s16 bearing;
 
-    if (tick != 0) {
-        if (*hit & 0x38000000) {
+    if (damage != 0) {
+        if (*hit_word & 0x38000000) {
             arg0->fB2 = arg0->f6E;
-            if ((arg0->f6E -= tick) <= 0) {
-                s->flags = (s->flags & 0xFFFD) | 0x88;
-                tick = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9];
+            if ((arg0->f6E -= damage) <= 0) {
+                grp->flags = (grp->flags & 0xFFFD) | 0x88;
+                damage = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9];
             }
-            if (s->flags & 8) {
-                arg0->f352 += tick;
-                if ((*hit & 0x20000000) == 0 && (s16)arg0->f352 < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9]) {
+            if (grp->flags & 8) {
+                arg0->f352 += damage;
+                if ((*hit_word & 0x20000000) == 0 && (s16)arg0->f352 < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9]) {
                     func_8001A050(0xA0, &arg0->pos);
                 } else {
                     func_8001A050(0xA2, &arg0->pos);
                     if (arg0->f36A & 1) {
-                        ang = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)&arg0->f364);
-                        if ((((arg0->f56 - ang) + 0x400) & 0xFFF) < 0x800) {
-                            arg0->f56 = ang;
+                        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)&arg0->f364);
+                        if ((((arg0->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
+                            arg0->f56 = bearing;
                         } else {
-                            arg0->f56 = (ang + 0x800) & 0xFFF;
+                            arg0->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        ang = func_80031198(zp, (SVECTOR *)&arg0->f364);
-                        arg0->f56 = ang;
+                        bearing = func_80031198(to_origin, (SVECTOR *)&arg0->f364);
+                        arg0->f56 = bearing;
                     }
                     arg0->f09 = 4;
                     *(u16 *)&arg0->state = 0; /* PS1-layout */
-                    s->fA = 0;
+                    grp->fA = 0;
                 }
             } else {
-                s32 id = 0xA2;
+                s32 sound = 0xA2;
 
-                if ((*hit & 0x20000000) == 0) {
-                    id = 0xA0;
+                if ((*hit_word & 0x20000000) == 0) {
+                    sound = 0xA0;
                     if ((s16)arg0->f352 >= PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9]) {
-                        id = 0xA2;
+                        sound = 0xA2;
                     }
                 }
-                func_8001A050(id, &arg0->pos);
+                func_8001A050(sound, &arg0->pos);
             }
             arg0->f15E = 0x7FFF;
         } else {
