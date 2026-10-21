@@ -1854,3 +1854,7 @@ Six functions, all **MATCHING** (no FUNCTIONAL one, so no mutant table), plus th
 - **Not reached:** nothing of the original list is left: `func_801073F0`, `func_8005C150` and (already C) `func_80063BC8` have run.
 - **Stop recorded, not converted:** `st00:func_80105DEC` (576 B, `src/ovl/st00/text_801053B8.c:321`), user route + `u4.txt`.
 - **Next:** `func_80105DEC` (after the swarm's `text_801053B8.c` merge settles); more user-route walks (`u5..`) past it; the states of the two interactive records beyond 8 with a real selection (a route that stands next to one and presses CROSS facing it).
+
+## m7-userpath58 (decomp lane, r1)
+
+Hard.md is at its size limit: the section is in `docs/hard-m7-userpath58.md`.
