@@ -101,7 +101,7 @@ s32 func_8012C228(StgRec *arg0) {
     var_s1 = 0;
     switch (temp_v1) {
     case 0:
-        func_800398F8(4, 0x200, 0x400, (u8 *)D_800B51C4);
+        func_800398F8(4, 0x200, 0x400, (s16 *)D_800B51C4);
         arg0->state = (u8)(arg0->state + 1);
         break;
     case 1:

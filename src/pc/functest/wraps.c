@@ -492,6 +492,12 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
+/* func_80030418 as st05's func_8011B534 calls it (st05_func_8011B534.c): the hook records the call and returns the test's result, NULL runs the production function */
+FtPlProbe *ft_hook_func_80030418;
+s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
+s32 __wrap_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
+    return ft_hook_func_80030418 != NULL ? ft_hook_func_80030418(obj, pl, a, b) : __real_func_80030418(obj, pl, a, b);
+}
 /* st05's func_8011CF8C (C now, called inside its overlay by func_8011B0B4: a double like the func_8010B5BC one; with the hook set it records the call, else the production function runs) */
 FtObjCall *ft_hook_st05_8011CF8C;
 void __real_st05__func_8011CF8C(StgRec *obj);
@@ -553,9 +559,36 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
-/* func_8003777C.c: the two asm routines it hands a record number to */
-FTG_V(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
-FTG_V(FTG_37C50, func_80037C50, (s32 rec), (rec), rec, 0, 0)
+/* func_8003777C.c: the two routines it hands a record number to: func_80037818 and func_80037C50 (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
+FTG_D(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
+FTG_D(FTG_37C50, func_80037C50, (u16 rec), (rec), rec, 0, 0)
+/* func_80037818.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */
+FTG_D(FTG_37890, func_80037890, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
+/* func_80037890.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of func_80046B34 and the st05 handlers set that one and run the real
+ * pool allocator and angle functions). The pool allocator returns a pointer; func_800398F8 has four arguments: the hook gets the position it points at as a (host pointer), then the first argument,
+ * then the other two packed (b << 32 | c) */
+FtGenHook *ft_hook_debris;
+u8 *__real_func_80031618(void);
+u8 *__wrap_func_80031618(void) {
+    return ft_hook_debris != NULL ? (u8 *)(intptr_t)ft_hook_debris(FTG_31618, 0, 0, 0) : __real_func_80031618();
+}
+/* func_800398F8 is C in its caller's unit since m7-card-t9zr (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition is what every caller reaches */
+void __real_func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
+    if (ft_hook_debris != NULL) {
+        ft_hook_debris(FTG_398F8, FTG_ARG(pos), power, ((long long)near << 32) | far);
+    } else {
+        __real_func_800398F8(power, near, far, pos);
+    }
+}
+s32 __real_rcos(s32 a);
+s32 __wrap_rcos(s32 a) {
+    return ft_hook_debris != NULL ? (s32)ft_hook_debris(FTG_RCOS, a, 0, 0) : __real_rcos(a);
+}
+s32 __real_rsin(s32 a);
+s32 __wrap_rsin(s32 a) {
+    return ft_hook_debris != NULL ? (s32)ft_hook_debris(FTG_RSIN, a, 0, 0) : __real_rsin(a);
+}
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 

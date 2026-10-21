@@ -2319,7 +2319,7 @@ void func_80106A70(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106B08);
 
-void func_800398F8(s32, s32, s32, u8 *);
+#include "distbyte.h"
 void func_80115068(s32, s32, s32, StgPos *);
 
 void func_80106C90(StgRec *arg0) {
@@ -2352,7 +2352,7 @@ void func_80106C90(StgRec *arg0) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    func_800398F8(0x10, 0x400, 0x2000, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
+    func_800398F8(0x10, 0x400, 0x2000, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: position at +0x14 */
     func_80115068(1, 0, 8, pos);
 }
 

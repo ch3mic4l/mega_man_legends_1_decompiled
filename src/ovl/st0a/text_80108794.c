@@ -1837,7 +1837,7 @@ void func_8010D2F4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010D6C0);
 
-void func_800398F8(s32, s32, s32, u8 *);
+#include "distbyte.h"
 
 void func_8010DAA8(StgRec *arg0) {
     s16 bright;
@@ -1861,7 +1861,7 @@ void func_8010DAA8(StgRec *arg0) {
     case 2:
         if (arg0->fA6 != 0) {
             func_8001A050(0x151, &arg0->pos);
-            func_800398F8(0x10, 0x400, 0x2000, (u8 *)&arg0->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&arg0->pos);
         }
         if (arg0->fA7 < 0) {
             arg0->fAC = 0xB;
@@ -1902,7 +1902,7 @@ void func_8010DC08(StgRec *arg0) {
     case 2:
         if (arg0->fA6 != 0) {
             func_8001A050(0x151, &arg0->pos);
-            func_800398F8(0x10, 0x400, 0x2000, (u8 *)&arg0->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&arg0->pos);
         }
         if (arg0->fA7 < 0) {
             arg0->fAC = 0xB;

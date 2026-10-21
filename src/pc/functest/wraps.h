@@ -98,6 +98,7 @@ extern FtSceneSetup *ft_hook_func_80023728;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
+extern FtGenHook *ft_hook_debris; /* func_80037890.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
@@ -149,10 +150,14 @@ enum {
     FTG_39820,
     /* st05_func_8011D1E0.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
     FTG_ST05_D6F8,
-    /* func_8003777C.c (the damage to an IDX record): its two asm callees in its own unit (the stubs are undefined there: --wrap) */
+    /* func_8003777C.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
     FTG_37818, FTG_37C50,
     /* st00_func_8010A844.c (a stage object's set-up, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
     FTG_49448,
+    /* func_80037818.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
+    FTG_37890,
+    /* func_80037890.c (the debris bursts): its callees (--wrap) */
+    FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
     FTG_N
 };
 
@@ -172,6 +177,11 @@ enum { FTA_D320 = 1, FTA_D404 };
  * of the record) and runs the production function without it. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef void FtObjCall(u8 *obj);
 extern FtObjCall *ft_hook_st05_8011CF8C;
+
+/* func_80030418 (main, C: the probe of the player against a stage record's box, src/main/game_8002D004.c) as st05's func_8011B534 calls it (st05_func_8011B534.c): a recording hook that also gives the result;
+ * NULL (every other test) calls the production function. */
+typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
+extern FtPlProbe *ft_hook_func_80030418;
 
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(s16 arg0, s32 arg1, s32 arg2);

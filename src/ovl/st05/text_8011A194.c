@@ -889,6 +889,9 @@ void func_8011B094(StgRec *arg0) {
     func_8003187C((u8 *)arg0);
 }
 
+extern StgPos D_80131A14[];
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011B0B4.c (pc_functest). Not matched (docs/hard.md): 24 differing lines, size 788 against 792
  * bytes; the position loads and the pairs of fixed-point stores of the states 4 and 5 are scheduled differently. */
@@ -1058,7 +1061,104 @@ step:
 
 void func_8011B52C(StgRec *arg0) {}
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011B534.c (pc_functest). Matching tried (956 B; the 14 differing lines are the order and registers of the true branch of case 1, docs/hard.md). */
+/* A state handler of a stage object (state 0..3; f0B = 0 marks the first call of a state). First call of a state: state 0 sets the animation fAC to 2, state 1 to 3 and plays
+ * sound 0xCB at the position (+0x14), state 3 sets 4. Later calls: state 0 blends the heading f56 (the object swings) from the halfword +0x4FE to +0x506 over fourteen steps (the counter at +0x444 counts up) and, when fA7 is -1, goes to state 1, takes the
+ * counter from the sum of two words of the position table D_80131A14 (entries +0x52D and +0x52E) and f56 from +0x506; state 1 counts the counter down (calling func_8011CF8C on odd values), turning the object to the heading 0x400 each step,
+ * and at zero puts the object on the table entry +0x52E, probes the player (func_80030418; bit 0 of its result picks the turn direction -1 or +1 in +0x52F), takes the bearing to the player (func_80031198) and sets the counter to the turn
+ * in 64ths; state 2 turns f56 by 64 * the direction per step, with the same odd call, and when the counter is not above 0 returns to f0B = 0 and state 3; state 3 sets flag 1 of +0x440 when fA7 is -1. */
+extern StgPos D_800B5274;
+
+void func_8011B534(StgRec *obj) {
+    u8 *blk = (u8 *)obj + 0x440; /* PS1-layout: the block at +0x440: flags +0, step counter +4, table indices +0xED/+0xEE, direction +0xEF */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 hit;
+    u16 ang;
+    s16 turn;
+    s32 mix;
+    s32 step; /* the blend step (state 0) */
+    s32 dir;
+
+    if (obj->f0B == 0) {
+        obj->f0B = 1;
+        switch (obj->state) {
+        case 0:
+            obj->fAC = 2;
+            break;
+        case 1:
+            obj->fAC = 3;
+            func_8001A050(0xCB, &obj->pos);
+            break;
+        case 3:
+            obj->fAC = 4;
+            break;
+        }
+    } else {
+        switch (obj->state) {
+        case 0:
+            step = *(s16 *)(blk + 4); /* PS1-layout */
+            mix = step * *(s16 *)((u8 *)obj + 0x506) + (0xE - step) * *(s16 *)((u8 *)obj + 0x4FE); /* PS1-layout */
+            obj->f56 = mix / 14;
+            *(u16 *)(blk + 4) += 1; /* PS1-layout */
+            if (obj->fA7 == -1) {
+                obj->state += 1;
+                obj->f0B = 0;
+                obj->f56 = *(u16 *)((u8 *)obj + 0x506); /* PS1-layout */
+                *(u16 *)(blk + 4) = D_80131A14[blk[0xEE]].w + D_80131A14[blk[0xED]].w; /* PS1-layout */
+            }
+            break;
+        case 1:
+            if (*(u16 *)(blk + 4) & 1) { /* PS1-layout */
+                func_8011CF8C(obj);
+            }
+            obj->f44 = 0x400;
+            func_8002FEA4((u8 *)obj, 0x400, 0, 0);
+            *(u16 *)(blk + 4) -= 1; /* PS1-layout */
+            if (*(s16 *)(blk + 4) == 0) { /* PS1-layout */
+                obj->f44 = 0;
+                *(StgPos *)((u8 *)obj + 0x14) = D_80131A14[blk[0xEE]]; /* PS1-layout */
+                D_800B5274 = *(StgPos *)((u8 *)pl + 0x14); /* PS1-layout */
+                *(StgPos *)((u8 *)obj + 0xC4) = *(StgPos *)((u8 *)obj + 0x14); /* PS1-layout */
+                *(s16 *)((u8 *)obj + 0x508) = 2; /* PS1-layout */
+                *(s16 *)((u8 *)obj + 0x50A) = 9; /* PS1-layout */
+                *(s16 *)((u8 *)obj + 0x50C) = 4; /* PS1-layout */
+                hit = func_80030418((u8 *)obj, (u8 *)pl, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
+                ang = (func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos) + 0x1000) & 0xFFF; /* PS1-layout */
+                if (hit & 1) {
+                    *(s8 *)(blk + 0xEF) = -1; /* PS1-layout */
+                    turn = *(u16 *)&obj->f56 - (ang - 0x1000);
+                } else {
+                    *(s8 *)(blk + 0xEF) = 1; /* PS1-layout */
+                    turn = *(u16 *)&obj->f56 - 0x1000; turn = ang - turn;
+                }
+                *(s16 *)(blk + 4) = (turn & 0xFFF) / 64; /* PS1-layout */
+                obj->state += 1;
+            }
+            break;
+        case 2:
+            if (*(u16 *)(blk + 4) & 1) { /* PS1-layout */
+                func_8011CF8C(obj);
+            }
+            dir = *(s8 *)(blk + 0xEF); /* PS1-layout */
+            obj->f56 = (*(u16 *)&obj->f56 + ((s32)((u32)dir << 6))) & 0xFFF;
+            *(u16 *)(blk + 4) -= 1; /* PS1-layout */
+            if ((s16)*(u16 *)(blk + 4) <= 0) { /* PS1-layout */
+                obj->f0B = 0;
+                obj->state += 1;
+            }
+            break;
+        case 3:
+            if (obj->fA7 == -1) {
+                *(u16 *)blk |= 1;
+            }
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011B534);
+#endif
 
 void func_8011B8F0(StgRec *arg0) {}
 
@@ -1771,7 +1871,6 @@ void func_8011D044(StgRec *arg0, s32 arg1) {
 }
 
 extern u8 D_800B5558[];
-s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
 /* Adjusts the record's heading by the answer of func_80030418 (asm): copies the 6 bytes at D_800B5558 into the player record's fC4 (D_800B5274) and the record's f180[0]
  * vector into its own fC4, stores query_value, 9 and 4 as the halfwords at +0x508, +0x50A and +0x50C, and calls func_80030418 with the record, the player record, the halfwords at +0x508
@@ -1797,7 +1896,6 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
     return result;
 }
 
-extern StgPos D_80131A14[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 83 differing lines (900 against 928 bytes; 45 min by hand and

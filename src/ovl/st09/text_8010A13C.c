@@ -1521,7 +1521,7 @@ void func_8010DF14(StgRec *arg0) {
     }
 }
 
-void func_800398F8(s32, s32, s32, u8 *);
+#include "distbyte.h"
 
 void func_8010DFF4(StgRec *arg0) {
     s32 var_a0;
@@ -1537,7 +1537,7 @@ void func_8010DFF4(StgRec *arg0) {
     if (*(u32 *)((u8 *)arg0 + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         var_s1 = 1;
         if (arg0->f06 & 0x80) {
-            func_800398F8(0x1E, 0x3E8, 0x1388, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
+            func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: position at +0x14 */
         }
     }
     temp_v1 = *((u8 *)arg0 + 0xA4); /* PS1-layout */
@@ -2572,7 +2572,7 @@ void func_80110CA0(StgRec *arg0) {
                     ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (u8 *)&((StgMove *)arg0)->pos);
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)arg0)->pos);
             func_8001A050(0xC2, &((StgMove *)arg0)->pos);
         }
         break;
@@ -2597,7 +2597,7 @@ step_fall:
                     ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (u8 *)&((StgMove *)arg0)->pos);
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)arg0)->pos);
             func_8001A050(0xC2, &((StgMove *)arg0)->pos);
         }
         t->f04 = t->f04 - 1;

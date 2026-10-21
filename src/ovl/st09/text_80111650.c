@@ -247,7 +247,7 @@ void func_80111650(StgRec *actor) {
     }
 }
 
-void func_800398F8(s32, s32, s32, u8 *);
+#include "distbyte.h"
 extern s16 D_8011E268[3];
 
 
@@ -307,7 +307,7 @@ void func_80111B08(StgRec *arg0) {
                     ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (u8 *)&arg0->pos);
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&arg0->pos);
             func_8001A050(0xC1, &arg0->pos);
         }
         break;
@@ -390,7 +390,7 @@ void func_80111DC0(StgRec *arg0) {
                     ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (u8 *)&arg0->pos);
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&arg0->pos);
             func_8001A050(0xC1, &arg0->pos);
         }
         break;

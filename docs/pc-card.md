@@ -1650,6 +1650,101 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 **Next stop.** None on this poke pair: the run reaches 200,000 frames with every function it calls converted. The two callees of `func_8003777C`, `func_80037818` (84 B) and `func_80037C50` (136 B), are asm and not reached by the run (the damage path they serve is not taken); they are the next candidates when a route reaches them. The next measured stops need a different route (the user's door route, or a new poke pair).
 
+### T9zr: the damage path through `func_8003777C` to the debris (m7-card-t9zr: `main:func_80037C50`, `func_80037818`, `func_80037CD8`, `func_80037890`, `func_800398F8`; five of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt6.gdb [FRAMES]` (the T9zo recipe with the T9zk pokes plus the third poke below and per-function entry counters), `door2.sh` (the second-door route).
+
+**What reaches the two asm callees [M].** `func_8003777C(rec_no, damage)` takes `damage >> shift` off the 12-bit count of the IDX record and, only when the count is used up (`left <= 0`), passes the record on: a **negative** first word of the record's node (the word at +8 points to it) goes to `func_80037818`, else to `func_80037C50`. In the T9zk run the one call (call 1, record 92, damage 40, count word 0x32, shift 0) leaves 10 hit points, so neither callee runs: the stored count is just updated. The branch is taken in play by a hit that exhausts a record, so the **third poke** makes that happen: at the first call of `func_8003777C` with a positive damage the record's count halfword (+6) is set to 1 (`POKE 3 record 92 hp := 1`). Honest game state: a tile object that already took about 49 of its 50 hit points in earlier hits (the hit count is 1 to 4095, the shift 0), then the 40-damage hit of the run kills it. Node first word 655,616 (positive) sends it to `func_80037C50`; the negative-node branch of `func_8003777C` (straight to `func_80037818`) is not taken by the route; `func_80037818` still runs, through `func_80037CD8`.
+
+**The pokes and the chain of stops [M].** The T9zk pair (`func_8011214C` call 1,001 `f09` := 2; `func_801228EC` call 100 `f09` := 4, `f0A` := 0) and the third poke, in every run (`build/t9zo/cnt5.gdb`).
+
+| After converting | Stop | Notes |
+|---|---|---|
+| none (start) | `main:func_80037C50` (136 B, asm, called by `func_8003777C`) | after `func_8003777C` call 1 with the poke |
+| `func_80037C50` | `main:func_80037CD8` (648 B, one step of a tile flood fill; called by the loop `func_80037F60`, which `func_80015DB4` runs every frame) | the entry stack now holds one cell |
+| `func_80037CD8` | `main:func_80037890` (804 B, the debris bursts; called through `func_80037CD8`'s first branch via `func_80037818` with the record) | `func_80037818` (84 B) was reached **through `func_80037CD8`**: a cell whose record still has hit points calls it, not `func_8003777C` |
+| `func_80037890` | `main:func_800398F8` (244 B, the byte `D_800A395F` from a distance; called by `func_80037890` with `0x1E, 0x3E8, 0x1388`; not mml-coder2's) | |
+| `func_800398F8` | **none**: 60,000 frames (q5) and 200,000 frames (q6) ran to the end, no `pc_missing_func` | |
+
+Entries in the 60,000-frame run `build/t9zo/q7` (`cnt6.gdb`): `func_8003777C` 1, `func_80037C50` 2, `func_80037CD8` 2, `func_80037818` 1, `func_80037890` 1, `func_800398F8` 2 (one of them from `game_8003BE40.c`, the other from `func_80037890`), `func_80037F60` 13,522 (every frame), `func_80031618` 425. So the whole damage path ran once (`func_80037890` with `n = 0`, `m = 4`: the first burst is skipped, the second one makes 8 pieces) and the pool allocator was real.
+
+| # | Function | Size | Tier | Test | Table / type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80037C50` | 136 B | MATCHING (u16 `rec`, an `if (rec < 0x800)`, the constant `STAGE_IDX + n` operands give the `lui at; addu at,reg,at` order; `D_80097D24++` post-increment) | none (its doubles replace it in `func_8003777C`'s test: `FUNCTEST_DOUBLES`, `FTG_D`) | `void (u16)` | kept |
+| 2 | `main:func_80037818` | 84 B | MATCHING (after the third argument of `func_80037890` was found: the first FUNCTIONAL form differed only in the registers) | `src/pc/functest/func_80037818.c`: 3,789 checks, 13 flawed models rejected, 9 of 9 hand mutations of the production C rejected (kept for the plain C) | `void (s32 rec)` | kept |
+| 3 | `main:func_80037CD8` | 648 B | MATCHING (permuter not needed; an unused `u8 pad[8]` gives the frame, `roff` is a local for the scheduling; `docs/hard.md`) | none | `void (u16 cell)` over the tile window (scratchpad 0x40..0x48) | kept |
+| 4 | `main:func_80037890` | 804 B | FUNCTIONAL (7 differing lines, 808 B against 804: the angle register is cleared before the loop entry test, not after; 10 min permuter, best 280; `docs/hard.md`) | `src/pc/functest/func_80037890.c`: 2,417 checks (2,389 cases), 20 flawed models rejected, 11 of 11 hand mutations of the production C rejected | `void (s32 bits1, s32 bits2, s32 rec)` | kept (proposed: debris burst) |
+| 5 | `main:func_800398F8` | 244 B | MATCHING (first try; a dead store `d.vz = near` keeps the stack frame) | none | `void (s32 power, u32 near, u32 far, s16 *pos)` | kept |
+
+**Plumbing.** `func_80037C50`, `func_80037818`, `func_80037890` and `func_800398F8` are C in `game_80037534.c` and called there, so no `--wrap` reaches them: they are `FUNCTEST_DOUBLES` entries with `"real"` and `FTG_D` doubles (`tools/pc/configure_pc.py`, `wraps.c`). `func_80037890`'s own callees go through one hook of their own, `ft_hook_debris` (`wraps.h`), because the tests of `func_80046B34` and the st05 handlers set the generic `ft_gen_hook` and run the real pool allocator and angle functions: `func_80031618`, `rcos` and `rsin` are wrapped (`FUNCTEST_GEN_WRAPS`, with `psyq_rand`, which goes through the generic hook), `func_800398F8` is the strong double. The test's `0x80000000` sign bit is `(1u << 31)`.
+
+**Checks [M].** `make check` green at every commit (251 files byte-identical); `make pc-check` 219 files clean, 15 acknowledged; full `make pc-test` PASS (252 functions, 36,299,142 functest checks, pc-cardtest 12,110 checks); the two card pytest files 85 passed; tablecheck by identity against `1331a154`: 612 findings in both, the multisets are identical; `extentlint --range 1331a154 HEAD` 0; `git diff --check` clean. The T9p cases (`build/t9zo/cases.sh`: two1, two2, bad1, bad2, ref (300,000 frames), nocard, newgame) all reach their frame limit with every press down and no `pc_missing`. `xdeclcheck.py` (the swarm's) found one conflict, `func_800398F8` declared `(s32, s32, s32, u8 *)` in `game_8003BE40.c`; its declaration and its one call now match the definition (`125ae19d`), clean afterwards for `game_80037534.c` and `game_8003BE40.c` against `src/main`. `make pc-san-test` once on the final tree: PASS (22 programs, 12 negative controls, 1,726 s). The full pytest suite (HERDR variables unset): 7,148 passed, 18 failed, 94 skipped; eight of the failures (`test_expected`, six of `test_next`, `test_progress`) are one `ScanError` that exists at `1331a154` too (`game_8002D004.c`: the scanner does not see the old-style definition of `func_80030628`, a file this task did not touch); the other ten (four `test_san_test` signal tests, two `test_session_cycle`, four `test_team_sh`) are tests of the runner and the team scripts, none of them touches a file of this range, and were not re-run at the base.
+
+**The second-door route [M].** `door2c.sh` and its scratch copy were gone (the scratchpad of an earlier session was deleted), so the route was rebuilt as `build/t9zo/door2.sh` from its description: the SHORT prefix (`cd:9+400 START`, `cd:9+700 START`, `pass:4400 START`, `pass:4600 UP,100`, `pass:5100 CROSS,8`, `pass:5250 CROSS,8`, `pass:5320 RIGHT,8`, `pass:5380 CROSS,8`), `pass:9000 CIRCLE,8`, a gdb poke at call 6,000 of `func_800158F0` (the player's x, y, z := -256, -1, 6560 and the heading 2048 as `pos` at +0x14 and `rot` at +0x54 of `PL_WORK`, life := 0x7FFF, repeated every 250 calls as the god mode). It ran the full 20,000 frames: `pc_game: frames 20000 reached`, all 9 presses went down, 0 `pc_missing` lines. The player's drift in y was not re-measured with this reconstruction.
+
+**Next stop.** None on this route: the poke trio runs 200,000 frames with every function it calls converted. `func_80037890` with `bits1 != 0` (a burst of the first kind, type 5) and the negative-node branch of `func_8003777C` (`func_80037818` called directly) are not taken by this run; both are covered by the tests only. The next measured stops need another route (the user's door route, or a poke of a record whose node word is negative).
+
+### T9zs: new routes for the card lane, the aim chain, the stage object's state handler and the hit word's tile (m7-card-t9zs: `main:func_80030934`, `func_80030968`, `func_800309E0`, `st05:func_8011B534`, `main:func_80037BB4`; five of the six allowed, plus the T9zr review fixes)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run4.sh NAME GDBFILE FRAMES "set $seed=N"` (the T9zo recipe with the T9zk pokes; `s.gdb` and `cnt.gdb` are the poke script and the same with per-function entry counters), `cases.sh`, `door2.sh`.
+
+**The T9zr review fixes [M].** `38d0bf2f` (P2: `func_800398F8` has one shared declaration, `include/distbyte.h`, `void func_800398F8(s32 power, u32 near, u32 far, s16 *pos)`; the overlay callers (st06, st09, st0a, st0b, st14, st17, st1a) pass the position through an `(s16 *)` view; only declaration lines and call arguments were touched there; `xdeclcheck.py` clean against `src/main` and each touched overlay directory), `ba60043a` (P3: `PS1_LAYOUT(Pos16, 8)`), `a99e23f9` (P3: the flood-fill row of `docs/naming.md`).
+
+**The four routes [M].**
+
+| Route | What was done | Result |
+|---|---|---|
+| (a) a record with a negative node word, and a type-5 burst | the T9zk pair plus a poke of the third kind (`$negrec`, `$hpval` of `s.gdb`): at the first `func_8003777C` call the record is replaced by record 91 (the first word of its node is negative) with its count set to 1 (`nb`), and record 30 with the count word 0x1001 so that the burst of the first kind (`func_80037890` with `bits1 != 0`) runs (`na`) | both 60,000 frames, no stop. The same functions are reached **without any poke**: in the seeded runs below `func_80037818` is entered 1 to 4 times and `func_80037890` 1 to 4 times from the flood fill (records with a negative first node word are common in the stage: `dmp` lists 40 of them); honest game states, since the poke only writes a count a hit would have written |
+| (b) the other entries of `D_80131B1C` | read from the overlay's data | the table has **two** entries, `func_8011EC1C` and `func_8011EFF8`, both C since T9zn/T9zo; the next entries seen from the same object loop come from the table `D_80131998` (`func_8011B534`, `func_8011C198`, `func_8011B8F8` are its entries 2, 3 and 4), reached by the seeds below |
+| (c) the V = 2, 5, 6 pokes of `func_8011B0B4`'s object | `v2b.gdb` (the T9zk pair plus `f09` := 2 at the third call of `func_8011B0B4`) with the backtrace of the crash | **a dishonest poke, not a missing function and not a PC bug**: the object is poked into a state of a machine whose animation bank has one animation, and the state asks `func_800322A8` for animation 17 (`rec = 0xdf3580, anim_id = 17, entry_idx = 0`, `actor_anim.c:154`); the entry table read there is not set up, the 32-bit word read through it is 0, and `PS1_P(…, 0)` is a NULL pointer on the host where the PS1 reads its low RAM. The game never builds that state (the previous sub-state sets the bank up) [M]. The V = 5 and V = 6 pokes stop in `func_8011CF8C` (C since T9zl) and then run clean |
+| (d) card states on the T9p cases | `build/t9zo/cases.sh`: `t9o_two` and `t9o_bad` with the second save at another menu point (`P7`), the reference card, no card, a new game, all with the scratch swap below | all 60,000 frames (reference card 300,000, new game 9,000), exit 0, no stop; the second save does not fire the pokes (the pokes are keyed to `func_8011214C` call 1,001 of the first stage) |
+
+**The seeds [M].** The fixed pokes of T9zk run the same game moment every time; the one input left is the random number state. `rand_state` (the static of `src/pc/psyq/libkernel.c`, the LCG `x * 0x41C64E6D + 0x3039`, 0x00AFB97F at start) is set at the second poke (`func_801228EC` call 100) to a fixed value, so the run is reproducible and the stage objects take other branches. Fifteen seeds were run to 60,000 frames before any conversion (`sd1`..`sd15`):
+
+| Seed (hex) | Stop at the start |
+|---|---|
+| 0x1234570, 0x2468AD7, 0x369D03E, 0xFEDCBD3, 0x123456A1, 0x1B4E81D9, 0x1D950CA7, 0x1FDB9775, 0x22222243 (9) | `st05:func_8011C198` (already C on the swarm branch: a stop the swarm merge clears) |
+| 0x91A2B69, 0x1907F70B (2) | `st05:func_8011B534` |
+| 0xB60B637, 0xDA74105, 0x147AE16F, 0x16C16C3D (4) | `main:func_80030934` (then `func_80030968`, `func_800309E0`) |
+
+**The chain of stops [M].**
+
+| After converting | Stop | Notes |
+|---|---|---|
+| none (start) | `main:func_80030934` (52 B, asm; seeds 0xB60B637, 0xDA74105, 0x147AE16F, 0x16C16C3D) | the aim of a record at a target record (the shot's launch) |
+| `func_80030934` | `main:func_80030968` (120 B) | |
+| `func_80030968` | `main:func_800309E0` (728 B, called by it) | |
+| `func_800309E0` | `st05:func_8011B534` (956 B, with the two seeds that stopped there at the start; entry 2 of `D_80131998`) | not on the swarm branch (still asm there; `st05.tried` has it) |
+| `func_8011B534` | `st05:func_8011C198` (every seed so far) | **already C on the swarm branch** (`d48e5653`, wave 23): recorded, not redone |
+| (swarm's `func_8011C198`, scratch) | `st05:func_8011B8F8` (1,020 B, six seeds) | **also C on the swarm branch** (`swarm:src/ovl/st05/text_8011A194.c` line 1067) |
+| (swarm's `func_8011B8F8`, scratch) | `main:func_80037BB4` (96 B, seed 0xB60B637 only) | |
+| `func_80037BB4` | **none**: twelve seeds run 60,000 frames with no `pc_missing_func` (the six of the table below, and 0x2F2F2F2F, 0x3A3A3A3B, 0x41414141, 0x4D4D4D4D, 0x55555555, 0x5A5A5A5A) | |
+
+The two swarm functions were put into a **scratch copy** of `text_8011A194.c` (never committed; `swapin.py`, `st05_swapped.c` in the session scratchpad) to measure what follows them; the PS1 build with them is byte-identical (`make check` green on the scratch tree), so the swarm's C is sound as far as this run uses it. The committed lane tree stops at `st05:func_8011C198` until the swarm branch is merged.
+
+Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
+
+| Seed | `func_80030934` / `68` / `9E0` | `func_8011B534` | `func_80037BB4` | `func_8011C198` | `func_8011B8F8` | `func_8003777C` | `func_80037818` | `func_80037890` |
+|---|---|---|---|---|---|---|---|---|
+| 0xB60B637 | 91 | 265 | 2 | 627 | 94 | 20 | 4 | 4 |
+| 0xDA74105 | 72 | 113 | 0 | 421 | 94 | 1 | 1 | 1 |
+| 0x147AE16F | 4 | 109 | 0 | 329 | 78 | 16 | 2 | 2 |
+| 0x16C16C3D | 26 | 267 | 0 | 97 | 47 | 3 | 1 | 1 |
+| 0x91A2B69 | 21 | 107 | 0 | 297 | 94 | 4 | 1 | 1 |
+| 0x1907F70B | 16 | 107 | 0 | 436 | 72 | 1 | 1 | 1 |
+
+| # | Function | Size | Tier | Test | Type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80030934` | 52 B | MATCHING (`s32` parameters narrowed to `s16` locals inside: the original narrows in the callee's prologue (`sll`/`sra`), and `s32` is what the overlay declarations say, `xdeclcheck`) | none | `void (u8 *obj, u8 *tgt, s32, s32)` | kept |
+| 2 | `main:func_80030968` | 120 B | MATCHING (the same) | none | `void (u8 *obj, PL_WORK *tgt, s32, s32, s32)` | kept |
+| 3 | `main:func_800309E0` | 728 B | MATCHING (`SquareRoot0` twice, the horizontal distance `flat` and the distance `dist`; the vertical part less `lead * (flat >> 1) / speed`) | none | `void (s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed, s32 cap, s32 lead)` | kept |
+| 4 | `st05:func_8011B534` | 956 B | FUNCTIONAL (14 differing lines, the order of the true branch of case 1: `docs/hard.md`; about 40 min by hand and two permuter runs) | `src/pc/functest/st05_func_8011B534.c`: 6,054 checks, 28 flawed models rejected, 14 of 14 hand mutations of the production C rejected | `void (StgRec *)` (entry 2 of `D_80131998`) | kept |
+| 5 | `main:func_80037BB4` | 96 B | MATCHING (the IDX address through `MEMMAP_PTR(STAGE_IDX + 6)`: the original's symbol `D_8015C006` is the same address after the link, only `tools/diff.py` on the unlinked objects shows the relocation; a permuter run of 6 min found nothing better) | none | `s32 (s32 hit)` (`include/movecheck.h`) | kept |
+
+**Plumbing.** The test of `func_8011B534` needs the player probe `func_80030418` (main, C since T9zo) as a recording double: `--wrap` in `FUNCTEST_FIXED_WRAPS` (`tools/pc/configure_pc.py`), `ft_hook_func_80030418` in `wraps.h` / `wraps.c` (`FtPlProbe`; NULL in every other test calls the production function). Its other four callees reuse hooks that exist (`ft_hook_func_8001A050`, `ft_hook_func_8002FEA4`, `ft_hook_st05_8011CF8C`, `ft_hook_func_80031198`). The test's model is the asm's control flow over a shadow of the RAM windows the case writes (the record, the player record, the position table); every call is logged with the record's state at the call (f44, the counter, the halfwords +0x508..+0x50C, the 8 bytes at +0x14), so the order of the stores against the calls is pinned. The sign of the direction byte and the `+ 0x1000` on the bearing are invisible in the result (every term is taken mod 4096), so no flawed model is made of them.
+
+**Next stop.** With the swarm's `func_8011C198` and `func_8011B8F8` merged, the card route's poke trio runs 60,000 frames clean under twelve seeds: no stop is left on it. The committed lane tree alone stops at `st05:func_8011C198` (swarm-cleared). New stops need a new game state (a fight that reaches another overlay's objects, `func_8011B534`'s other states, the V = 2 object with its bank set up), not another seed.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).

@@ -325,7 +325,7 @@ void func_801180F8(StgRec *arg0) {
                 arg0->state = arg0->state + 2;
                 return;
             }
-            func_800398F8(0x10, 0x400, 0x2000, (u8 *)&arg0->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&arg0->pos);
             func_80037738(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             func_801187D4(arg0);
         }
@@ -339,7 +339,7 @@ void func_801180F8(StgRec *arg0) {
                 t->f00 = t->f00 | 0xC0;
                 return;
             }
-            func_800398F8(0x10, 0x400, 0x2000, (u8 *)&arg0->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&arg0->pos);
             func_80037738(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             func_801187D4(arg0);
         }

@@ -439,3 +439,24 @@ def test_every_function_of_the_built_tree_is_in_a_tier():
 def test_the_committed_csv_has_this_scripts_header():
     path = ROOT / "docs" / "progress.csv"
     assert path.read_text().splitlines()[0].split(",") == progress.csv_header()
+
+
+def test_an_old_style_definition_with_a_function_pointer_parameter_is_seen(tmp_path):
+    # an identifier list with the parameter declarations after it (the one definition shape the original's code needs for a narrowed argument)
+    text = ("typedef int s32;\n"
+            "s32 f_knr(a, cb, n)\ns32 *a;\nvoid (*cb)(s32);\nshort n;\n{\n    return n;\n}\n"
+            "s32 f_before(s32 x) { return x; }\n"
+            "s32 f_proto(s32);\n"
+            "s32 f_attr(s32) __attribute__((unused));\n"
+            "s32 f_after(s32 x) { return x; }\n")
+    assert classify(tmp_path, text) == {"f_knr": "matching", "f_before": "matching", "f_after": "matching"}
+
+
+def test_a_header_shaped_string_is_not_an_old_style_header(tmp_path):
+    # `fake(x) trailing` inside a string literal (a _Static_assert message) must not start a K&R header
+    text = ('_Static_assert(1, "fake(x) trailing");\n'
+            'void actual(void) {}\n'
+            'void f_char(void) { char c = \'(\'; }\n'
+            'int g = sizeof(int) + 1; /* not a header */\n'
+            'void after(void) {}\n')
+    assert classify(tmp_path, text) == {"actual": "matching", "f_char": "matching", "after": "matching"}

@@ -11,6 +11,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "scene.h"
+#include "ovl/stgrec.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -101,7 +102,7 @@ void func_80037738(s32 mask, s32 arg1) {
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 void func_80037818(s32 rec);
-void func_80037C50(s32 rec);
+void func_80037C50(u16 rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003777C.c). Not matched: 1 differing line, the operand order of the `addu at,a3,at` that
@@ -131,21 +132,202 @@ void func_8003777C(u16 rec_no, s32 damage) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003777C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037818);
+void func_80037890(s32 arg0, s32 arg1, s32 rec);
+
+/* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to func_80037890 with the record: 4 when the shift is not 0, else 0, then 4. */
+void func_80037818(s32 rec) {
+    u16 *p;
+    u16 h;
+    u32 idx = rec & 0xFFFF;
+
+    p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + idx * 12); /* PS1-layout */
+    h = *p;
+    *p = 0;
+    if ((h >> 12) == 0) {
+        func_80037890(0, 4, idx);
+    } else {
+        func_80037890(4, 4, idx);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003786C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037890);
+#ifdef NON_MATCHING
+/* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
+ * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
+ * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
+ * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. func_80037818 calls it with bits 0 or 4 and 4.
+ * FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_80037890.c). Not matched: 7 differing lines, 808 bytes against 804 (docs/hard.md): cc1 sets the angle register to
+ * 0 before the loop's entry test, the original after it. Loop forms (a for header, a do-while, a second angle variable) and a 10-minute permuter run (best score 280) did not change that; without the masks
+ * of the shift counts (`& 31`: n - 1 is -1 for bits 0, undefined in C; the hardware masks) the built code is 800 bytes with 5 differing lines (score 225). */
+typedef struct {
+    u16 x, y, z, w;
+} Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
+PS1_LAYOUT(Pos16, 8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037BB4);
+#include "distbyte.h"
+u8 *func_80031618(void);
+
+void func_80037890(s32 bits1, s32 bits2, s32 rec) {
+    Pos16 pos, shift;
+    u8 *hed;
+    u32 scatter, radius, i, count2, angle, rnd, count1;
+    s32 step_a, step_b, sh;
+    StgFx *piece;
+    s32 theta;
+
+    hed = PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + (u16)rec * 12));
+    shift = *(Pos16 *)(hed + 0xC); /* PS1-layout */
+    radius = *(u32 *)(hed + 0x14); /* PS1-layout */
+    pos = *(Pos16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + (u16)rec * 12);
+    scatter = radius & 0xFFFF;
+    radius >>= 17;
+    pos.x += shift.x;
+    pos.y += (s16)shift.y >> 1;
+    pos.z += shift.z;
+    func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
+    sh = (bits1 - 1) & 31;
+    step_a = 0x1000 >> sh;
+    count1 = 1 << sh;
+    sh = (bits2 - 1) & 31;
+    step_b = 0x1000 >> sh;
+    count2 = 1 << sh;
+    if (bits1 != 0) {
+        for (i = 0, angle = 0; i < count1; i++) {
+            piece = (StgFx *)func_80031618();
+            if (piece != 0) {
+                piece->kind = 5;
+                piece->f2 = 0x80;
+                piece->f3 = 2;
+                rnd = rand();
+                theta = angle - (rnd & 0x1F);
+                if (count1 == 1) {
+                    radius = 0;
+                }
+                piece->f38.x = pos.x + ((u32)(rcos(theta) * radius) >> 12);
+                piece->f38.y = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
+                piece->f38.z = pos.z + ((u32)(rsin(theta) * radius) >> 12);
+            }
+            angle += step_a;
+        }
+    }
+    if (bits2 != 0) {
+        for (i = 0, angle = 0; i < count2; i++) {
+            piece = (StgFx *)func_80031618();
+            if (piece != 0) {
+                piece->f2 = 0x83;
+                piece->kind = 1;
+                piece->f3 = 2;
+                rnd = rand();
+                theta = angle - (rnd & 0x1F);
+                if (count2 == 1) {
+                    radius = 0;
+                }
+                piece->f1C = pos.x + ((u32)(rcos(theta) * radius) >> 12);
+                piece->f1E = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
+                piece->f20 = pos.z + ((u32)(rsin(theta) * radius) >> 12);
+            }
+            angle += step_b;
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037890);
+#endif
+
+/* The tile of a hit word: the low 16 bits of `hit` are an IDX record number (0x7FFF at most; a positive word only); the result is the low 12 bits of the halfword at +6 of that
+ * record (0 when there are none: no tile), but only when bits 16..19 of the hit word are set (a hit that counts); else -1. The overlays use it as a "tile row" (st06 func_8010EE38). */
+s32 func_80037BB4(s32 hit) {
+    u16 rec;
+    s32 tile;
+
+    if (hit > 0) {
+        rec = hit;
+        if (rec <= 0x7FFF) {
+            tile = *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec * 12) & 0xFFF; /* PS1-layout */
+            if (tile == 0) {
+                return 0;
+            }
+            if (hit & 0xF0000) {
+                return tile;
+            }
+        }
+    }
+    return -1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037C14);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037C50);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
-
 extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
+extern u16 D_8009A378[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[D_80097D24]); [] outside the gp window */
+
+/* Queues IDX record `rec` (below 0x800) for func_80037F60: pushes a halfword, the record's x and z halfwords in 512-unit cells less the scratchpad bytes 0x40 and 0x41
+ * (x in the low byte, z in the high byte), on the entry stack and counts it. */
+void func_80037C50(u16 rec) {
+    s16 *p;
+    u16 n;
+
+    if (rec < 0x800) {
+        p = (s16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + rec * 12); /* PS1-layout */
+        n = D_80097D24;
+        D_8009A378[n] = (((p[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40))) + ((((p[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41))) << 8);
+        D_80097D24++;
+    }
+}
+
+extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour cell offsets: eight (x, z) pairs, then four; unsized: outside the gp window */
+
+#define TILE_W (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)))
+#define TILE_H (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)))
+#define TILE_MAP PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))
+
+/* One step of the flood fill of func_80037F60 over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
+ * `cell` (x in the low byte, z in the high byte) is a cell of the entry stack. The record in it is hit with count left (the halfword at +6 of the record, low 12 bits): the equal
+ * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then func_80037818 clears the record. No count left: the entry is popped and the
+ * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
+ * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
+void func_80037CD8(u16 cell) {
+    u32 x, z, i, nx, nz;
+    s32 c;
+    int roff;
+    u16 rec;
+    u8 pad[8];
+
+    z = cell >> 8;
+    x = cell & 0xFF;
+    rec = *(TILE_MAP + x + z * TILE_W);
+    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec * 12) & 0xFFF) != 0) {
+        for (i = 0; i < 8; i++) {
+            nx = x + D_80089EEC[i];
+            nz = z + D_80089EF4[i];
+            if (nx < TILE_W && nz < TILE_H) {
+                c = *(TILE_MAP + nx + nz * TILE_W);
+                if ((u32)(c - 1) < 0x7FF && c == rec) {
+                    D_8009A378[D_80097D24] = nx + (nz << 8);
+                    D_80097D24++;
+                }
+            }
+        }
+        func_80037818(rec);
+    } else {
+        D_80097D24--;
+        for (i = 0; i < 4; i++) {
+            nx = x + D_80089EFC[i];
+            nz = z + D_80089F00[i];
+            if (nx < TILE_W && nz < TILE_H) {
+                c = *(TILE_MAP + nx + nz * TILE_W);
+                roff = rec * 12;
+                if ((u32)(c - 1) < 0x7FF && c != rec
+                    && *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + c * 12)) + 2) == *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + roff)) + 2)
+                    && (*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + c * 12) & 0xFFF) != 0) {
+                    D_8009A378[D_80097D24] = nx + (nz << 8);
+                    D_80097D24++;
+                }
+            }
+        }
+    }
+}
+
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void func_80037CD8(u16 arg0);
 
@@ -788,7 +970,23 @@ void func_800398E0(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800398F8);
+void func_800398F8(s32 power, u32 near, u32 far, s16 *pos) {
+    VECTOR d;
+    u32 dist;
+
+    if (power > 0) {
+        d.vx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) - pos[0];
+        d.vy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) - pos[1];
+        d.vz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) - pos[2];
+        dist = SquareRoot0(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz);
+        if (dist <= far) {
+            if (dist < near) {
+                d.vz = near;
+            }
+            D_800A395F[0] = ((far - dist) * power) / (far - near);
+        }
+    }
+}
 
 extern s32 D_80097D6C;
 extern u32 D_80097D70;

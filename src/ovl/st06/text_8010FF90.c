@@ -95,7 +95,7 @@ void func_8010FF90(StgRec *arg0) {
                 arg0->f44 = -0x80;
                 arg0->f0B = 0;
                 arg0->state = arg0->state + 1;
-                func_800398F8(0x10, 0x400, 0x2000, temp_s0);
+                func_800398F8(0x10, 0x400, 0x2000, (s16 *)temp_s0);
                 func_8001A050(0xEE, (StgPos *)temp_s0);
                 return;
             }

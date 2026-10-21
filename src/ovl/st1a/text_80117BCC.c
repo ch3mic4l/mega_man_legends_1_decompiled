@@ -1048,7 +1048,7 @@ void func_8011A8A8(StgRec *arg0) {
     case 3:
         if (t->f04 % 3 == 0) {
             t->f06 += 1;
-            func_800398F8(t->f06, 0x800, 0xC00, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
+            func_800398F8(t->f06, 0x800, 0xC00, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: position at +0x14 */
         }
         if (!(t->f06 & 1)) {
             fx = (StgFx *)func_80031618();
@@ -1087,7 +1087,7 @@ void func_8011A8A8(StgRec *arg0) {
     case 4: /* case 3 continues into the case 4 body when its counter runs out (the label sits in the branch) */
             if (t->f04 % 3 == 0) {
                 t->f06 += 1;
-                func_800398F8(t->f06, 0x800, 0xC00, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
+                func_800398F8(t->f06, 0x800, 0xC00, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: position at +0x14 */
             }
             if (!(t->f06 & 3)) {
                 fx = (StgFx *)func_80031618();
@@ -1239,7 +1239,7 @@ void func_8011B000(StgRec *obj) {
                 effect->f38.x = (u16)(effect->f38.x - 0x100 + (rand() & 0x1FF));
                 effect->f38.y = func_80048E6C((u8 *)obj);
                 effect->f38.z = (u16)(effect->f38.z - 0x100 + (rand() & 0x1FF));
-                func_800398F8(0x1E, 0x800, 0xC00, (u8 *)effect + 0x38 /* PS1-layout: the position pair f38 */);
+                func_800398F8(0x1E, 0x800, 0xC00, (s16 *)((u8 *)effect + 0x38) /* PS1-layout: the position pair f38 */);
             }
         }
         tail->f04 += 1;

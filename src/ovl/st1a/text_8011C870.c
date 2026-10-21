@@ -348,7 +348,7 @@ void func_8011D240(StgRec *arg0) {
                     sub->f98 = 1;
                     sub->f9A = 0x12;
                     sub->f9B = 0;
-                    func_800398F8(0x28, 0x64, 0xFA0, (u8 *)&arg0->pos);
+                    func_800398F8(0x28, 0x64, 0xFA0, (s16 *)&arg0->pos);
                     sub->f9C = 2;
                     arg0->state = arg0->state + 1;
                 } else if (sub->fA4 == 2) { /* the three arms repeat the same calls and stores: one shared copy compiles differently (kept apart for the match) */
@@ -356,7 +356,7 @@ void func_8011D240(StgRec *arg0) {
                     sub->f98 = 1;
                     sub->f9A = 0x13;
                     sub->f9B = 0;
-                    func_800398F8(0x28, 0x64, 0xFA0, (u8 *)&arg0->pos);
+                    func_800398F8(0x28, 0x64, 0xFA0, (s16 *)&arg0->pos);
                     sub->f9C = 2;
                     arg0->state = 6;
                 } else {
@@ -364,7 +364,7 @@ void func_8011D240(StgRec *arg0) {
                     sub->f98 = 1;
                     sub->f9A = 0x13;
                     sub->f9B = 0;
-                    func_800398F8(0x28, 0x64, 0xFA0, (u8 *)&arg0->pos);
+                    func_800398F8(0x28, 0x64, 0xFA0, (s16 *)&arg0->pos);
                     sub->f9C = 2;
                     arg0->state = 5;
                 }
