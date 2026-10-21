@@ -180,7 +180,58 @@ void func_80037C50(u16 rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
+extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour cell offsets: eight (x, z) pairs, then four; unsized: outside the gp window */
+
+#define TILE_W (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)))
+#define TILE_H (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)))
+#define TILE_MAP PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))
+
+/* One step of the flood fill of func_80037F60 over the tile map (scratchpad: the window's width and height at 0x44 and 0x46, the address of the s16 map of IDX record numbers at 0x48):
+ * `cell` (x in the low byte, z in the high byte) is a cell of the entry stack. The record in it is hit with count left (the halfword at +6 of the record, low 12 bits): the equal
+ * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then func_80037818 clears the record. No count left: the entry is popped and the
+ * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
+ * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
+void func_80037CD8(u16 cell) {
+    u32 x, z, i, nx, nz;
+    s32 c;
+    int roff;
+    u16 rec;
+    u8 pad[8];
+
+    z = cell >> 8;
+    x = cell & 0xFF;
+    rec = *(TILE_MAP + x + z * TILE_W);
+    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec * 12) & 0xFFF) != 0) {
+        for (i = 0; i < 8; i++) {
+            nx = x + D_80089EEC[i];
+            nz = z + D_80089EF4[i];
+            if (nx < TILE_W && nz < TILE_H) {
+                c = *(TILE_MAP + nx + nz * TILE_W);
+                if ((u32)(c - 1) < 0x7FF && c == rec) {
+                    D_8009A378[D_80097D24] = nx + (nz << 8);
+                    D_80097D24++;
+                }
+            }
+        }
+        func_80037818(rec);
+    } else {
+        D_80097D24--;
+        for (i = 0; i < 4; i++) {
+            nx = x + D_80089EFC[i];
+            nz = z + D_80089F00[i];
+            if (nx < TILE_W && nz < TILE_H) {
+                c = *(TILE_MAP + nx + nz * TILE_W);
+                roff = rec * 12;
+                if ((u32)(c - 1) < 0x7FF && c != rec
+                    && *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + c * 12)) + 2) == *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + roff)) + 2)
+                    && (*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + c * 12) & 0xFFF) != 0) {
+                    D_8009A378[D_80097D24] = nx + (nz << 8);
+                    D_80097D24++;
+                }
+            }
+        }
+    }
+}
 
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void func_80037CD8(u16 arg0);
