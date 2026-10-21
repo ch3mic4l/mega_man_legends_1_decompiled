@@ -948,7 +948,29 @@ void func_8012CEB8(StgFx *e) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CFDC);
+void func_8012CFDC(StgFx *e) {
+    s8 c = e->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
+
+    if (c > 0) {
+        if (c % 6 == 0 && e->f22 < 0x80) {
+            e->f22 += 0x20;
+        }
+        e->f1C += rand() & 1;
+        e->f20 += rand() & 1;
+        if ((e->f0E & 1) == 0) {
+            e->f1E += -2 - (rand() & 1);
+        } else {
+            e->f1E += -1 - (rand() & 1);
+        }
+        if ((e->f0E & 1) == 0) {
+            e->f24 += 1;
+        }
+        e->f18 += -0x20202;
+        e->f0E--;
+    } else {
+        func_80031988((u8 *)e);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D11C);
 
