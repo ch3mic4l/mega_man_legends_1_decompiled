@@ -131,7 +131,29 @@ void func_8003777C(u16 rec_no, s32 damage) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003777C);
 #endif
 
+void func_80037890(s32 arg0, s32 arg1);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_80037818.c). Not matched: 11 differing lines, only the registers (cc1 keeps the masked record number in a0
+ * where the original has it in a2; hand variants and a 10-minute permuter run, best score 15, never matched; docs/hard.md). Clears the count halfword (+6) of IDX record `rec` and hands
+ * its old shift (the top four bits) on to func_80037890: 4 when the shift is not 0, else 0, with 4. */
+void func_80037818(s32 rec) {
+    u16 *p;
+    u16 h;
+    u32 idx = rec & 0xFFFF;
+
+    p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + idx * 12); /* PS1-layout */
+    h = *p;
+    *p = 0;
+    if ((h >> 12) == 0) {
+        func_80037890(0, 4);
+    } else {
+        func_80037890(4, 4);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037818);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003786C);
 
