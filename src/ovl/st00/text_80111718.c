@@ -2600,6 +2600,8 @@ void func_80115D38(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115D38);
 #endif
 
+/* The state after func_80115D38 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
+ * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
 void func_80115DF4(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
