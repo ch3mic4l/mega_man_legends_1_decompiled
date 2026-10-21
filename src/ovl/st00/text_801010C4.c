@@ -264,11 +264,17 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101618);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101620);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101660);
+void func_80101660(TitleCtl *c) {
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101668);
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101670);
+void func_80101668(TitleCtl *c) {
+
+}
+
+void func_80101670(TitleCtl *c) {
+
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101678);
 
