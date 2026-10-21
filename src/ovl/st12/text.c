@@ -72,7 +72,32 @@ void func_801004BC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100510);
+s32 func_8001DA58(u32 arg0);
+void func_8001DA8C(u32 arg0);
+void func_8001DDE4(s32 arg0);
+void func_8001E20C(s32);
+
+void func_80100510(StgRec *arg0) {
+    s32 state = arg0->f04;
+
+    if (state != 1) {
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        func_8001DF10(D_801087A0);
+        arg0->f04++;
+        return;
+    }
+    if (func_8001DA58(0x21) != 0 && func_8001DA58(0x6A) == 0) {
+        func_8001E20C(0);
+        func_8001DDE4(0x33);
+        arg0->f04++;
+        func_8001DA8C(0x6A);
+    }
+}
 
 extern u8 D_801087A8[];
 extern s16 D_801087C0[];
@@ -116,8 +141,6 @@ void func_8010070C(StgRec *arg0) {
     }
 }
 
-s32 func_8001DA58(u32 arg0);
-void func_8001DA8C(u32 arg0);
 void func_8001EB98(u8 *);
 extern s8 D_800C1B62[];
 extern u8 D_801087F0[];
@@ -220,9 +243,54 @@ void func_80100A74(void) {}
 
 void func_80100A7C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100A84);
+void func_80100A84(StgHdlRec *h) {
+    StgRec *child;
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80100B60);
+    if (((StgRec *)h)->f10 == 0) {
+        func_80100828(3);
+        child = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        child->f00 = 0;
+        child = PS1_P(StgRec, ((StgRec *)h)->f30);
+        child->f00 = 0;
+        child = PS1_P(StgRec, ((StgRec *)h)->f34);
+        child->f00 = 0;
+        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout */
+        child->f00 = 0;
+        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
+        child->f00 = 0;
+        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x40)); /* PS1-layout */
+        child->f00 = 0;
+        child = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout */
+        child->f00 = 0;
+        if (((StgRec *)h)->f10 == 0) {
+            child = PS1_P(StgRec, ((StgRec *)h)->f24);
+            child->f09 = 1;
+            child->state = 0xA;
+            child->f00 |= 6;
+            child = PS1_P(StgRec, ((StgRec *)h)->f28);
+            child->f09 = 1;
+            child->state = 0xA;
+            child->f00 |= 6;
+        }
+    }
+}
+
+s32 func_80048D08(s32, s16 *);
+extern s16 D_80108AC0[];
+extern s32 D_80108AE0[];
+
+void func_80100B60(StgRec *arg0) {
+    u32 i;
+
+    if (arg0->f10 == 0) {
+        *PS1_P(u8, arg0->f24) = 0;
+        *PS1_P(u8, arg0->f28) = 0;
+        for (i = 0; i < 4; i++) {
+            func_8003AC9C(func_80048D08(0, D_80108AC0 + i * 4), D_80108AE0[i]);
+        }
+        func_80100828(0);
+    }
+}
 
 void func_80100BF8(StgHdlRec *arg0) {
     StgRec *r = (StgRec *)arg0;
