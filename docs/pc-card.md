@@ -1684,6 +1684,67 @@ Entries in the 60,000-frame run `build/t9zo/q7` (`cnt6.gdb`): `func_8003777C` 1,
 
 **Next stop.** None on this route: the poke trio runs 200,000 frames with every function it calls converted. `func_80037890` with `bits1 != 0` (a burst of the first kind, type 5) and the negative-node branch of `func_8003777C` (`func_80037818` called directly) are not taken by this run; both are covered by the tests only. The next measured stops need another route (the user's door route, or a poke of a record whose node word is negative).
 
+### T9zs: new routes for the card lane, the aim chain, the stage object's state handler and the hit word's tile (m7-card-t9zs: `main:func_80030934`, `func_80030968`, `func_800309E0`, `st05:func_8011B534`, `main:func_80037BB4`; five of the six allowed, plus the T9zr review fixes)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run4.sh NAME GDBFILE FRAMES "set $seed=N"` (the T9zo recipe with the T9zk pokes; `s.gdb` and `cnt.gdb` are the poke script and the same with per-function entry counters), `cases.sh`, `door2.sh`.
+
+**The T9zr review fixes [M].** `38d0bf2f` (P2: `func_800398F8` has one shared declaration, `include/distbyte.h`, `void func_800398F8(s32 power, u32 near, u32 far, s16 *pos)`; the overlay callers (st06, st09, st0a, st0b, st14, st17, st1a) pass the position through an `(s16 *)` view; only declaration lines and call arguments were touched there; `xdeclcheck.py` clean against `src/main` and each touched overlay directory), `ba60043a` (P3: `PS1_LAYOUT(Pos16, 8)`), `a99e23f9` (P3: the flood-fill row of `docs/naming.md`).
+
+**The four routes [M].**
+
+| Route | What was done | Result |
+|---|---|---|
+| (a) a record with a negative node word, and a type-5 burst | the T9zk pair plus a poke of the third kind (`$negrec`, `$hpval` of `s.gdb`): at the first `func_8003777C` call the record is replaced by record 91 (the first word of its node is negative) with its count set to 1 (`nb`), and record 30 with the count word 0x1001 so that the burst of the first kind (`func_80037890` with `bits1 != 0`) runs (`na`) | both 60,000 frames, no stop. The same functions are reached **without any poke**: in the seeded runs below `func_80037818` is entered 1 to 4 times and `func_80037890` 1 to 4 times from the flood fill (records with a negative first node word are common in the stage: `dmp` lists 40 of them); honest game states, since the poke only writes a count a hit would have written |
+| (b) the other entries of `D_80131B1C` | read from the overlay's data | the table has **two** entries, `func_8011EC1C` and `func_8011EFF8`, both C since T9zn/T9zo; the next entries seen from the same object loop come from the table `D_80131998` (`func_8011B534`, `func_8011C198`, `func_8011B8F8` are its entries 2, 3 and 4), reached by the seeds below |
+| (c) the V = 2, 5, 6 pokes of `func_8011B0B4`'s object | `v2b.gdb` (the T9zk pair plus `f09` := 2 at the third call of `func_8011B0B4`) with the backtrace of the crash | **a dishonest poke, not a missing function and not a PC bug**: the object is poked into a state of a machine whose animation bank has one animation, and the state asks `func_800322A8` for animation 17 (`rec = 0xdf3580, anim_id = 17, entry_idx = 0`, `actor_anim.c:154`); the entry table read there is not set up, the 32-bit word read through it is 0, and `PS1_P(…, 0)` is a NULL pointer on the host where the PS1 reads its low RAM. The game never builds that state (the previous sub-state sets the bank up) [M]. The V = 5 and V = 6 pokes stop in `func_8011CF8C` (C since T9zl) and then run clean |
+| (d) card states on the T9p cases | `build/t9zo/cases.sh`: `t9o_two` and `t9o_bad` with the second save at another menu point (`P7`), the reference card, no card, a new game, all with the scratch swap below | all 60,000 frames (reference card 300,000, new game 9,000), exit 0, no stop; the second save does not fire the pokes (the pokes are keyed to `func_8011214C` call 1,001 of the first stage) |
+
+**The seeds [M].** The fixed pokes of T9zk run the same game moment every time; the one input left is the random number state. `rand_state` (the static of `src/pc/psyq/libkernel.c`, the LCG `x * 0x41C64E6D + 0x3039`, 0x00AFB97F at start) is set at the second poke (`func_801228EC` call 100) to a fixed value, so the run is reproducible and the stage objects take other branches. Fifteen seeds were run to 60,000 frames before any conversion (`sd1`..`sd15`):
+
+| Seed (hex) | Stop at the start |
+|---|---|
+| 0x1234570, 0x2468AD7, 0x369D03E, 0xFEDCBD3, 0x123456A1, 0x1B4E81D9, 0x1D950CA7, 0x1FDB9775, 0x22222243 (9) | `st05:func_8011C198` (already C on the swarm branch: a stop the swarm merge clears) |
+| 0x91A2B69, 0x1907F70B (2) | `st05:func_8011B534` |
+| 0xB60B637, 0xDA74105, 0x147AE16F, 0x16C16C3D (4) | `main:func_80030934` (then `func_80030968`, `func_800309E0`) |
+
+**The chain of stops [M].**
+
+| After converting | Stop | Notes |
+|---|---|---|
+| none (start) | `main:func_80030934` (52 B, asm; seeds 0xB60B637, 0xDA74105, 0x147AE16F, 0x16C16C3D) | the aim of a record at a target record (the shot's launch) |
+| `func_80030934` | `main:func_80030968` (120 B) | |
+| `func_80030968` | `main:func_800309E0` (728 B, called by it) | |
+| `func_800309E0` | `st05:func_8011B534` (956 B, with the two seeds that stopped there at the start; entry 2 of `D_80131998`) | not on the swarm branch (still asm there; `st05.tried` has it) |
+| `func_8011B534` | `st05:func_8011C198` (every seed so far) | **already C on the swarm branch** (`d48e5653`, wave 23): recorded, not redone |
+| (swarm's `func_8011C198`, scratch) | `st05:func_8011B8F8` (1,020 B, six seeds) | **also C on the swarm branch** (`swarm:src/ovl/st05/text_8011A194.c` line 1067) |
+| (swarm's `func_8011B8F8`, scratch) | `main:func_80037BB4` (96 B, seed 0xB60B637 only) | |
+| `func_80037BB4` | **none**: twelve seeds run 60,000 frames with no `pc_missing_func` (the six of the table below, and 0x2F2F2F2F, 0x3A3A3A3B, 0x41414141, 0x4D4D4D4D, 0x55555555, 0x5A5A5A5A) | |
+
+The two swarm functions were put into a **scratch copy** of `text_8011A194.c` (never committed; `swapin.py`, `st05_swapped.c` in the session scratchpad) to measure what follows them; the PS1 build with them is byte-identical (`make check` green on the scratch tree), so the swarm's C is sound as far as this run uses it. The committed lane tree stops at `st05:func_8011C198` until the swarm branch is merged.
+
+Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
+
+| Seed | `func_80030934` / `68` / `9E0` | `func_8011B534` | `func_80037BB4` | `func_8011C198` | `func_8011B8F8` | `func_8003777C` | `func_80037818` | `func_80037890` |
+|---|---|---|---|---|---|---|---|---|
+| 0xB60B637 | 91 | 265 | 2 | 627 | 94 | 20 | 4 | 4 |
+| 0xDA74105 | 72 | 113 | 0 | 421 | 94 | 1 | 1 | 1 |
+| 0x147AE16F | 4 | 109 | 0 | 329 | 78 | 16 | 2 | 2 |
+| 0x16C16C3D | 26 | 267 | 0 | 97 | 47 | 3 | 1 | 1 |
+| 0x91A2B69 | 21 | 107 | 0 | 297 | 94 | 4 | 1 | 1 |
+| 0x1907F70B | 16 | 107 | 0 | 436 | 72 | 1 | 1 | 1 |
+
+| # | Function | Size | Tier | Test | Type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80030934` | 52 B | MATCHING (`s32` parameters narrowed to `s16` locals inside: the original narrows in the callee's prologue (`sll`/`sra`), and `s32` is what the overlay declarations say, `xdeclcheck`) | none | `void (u8 *obj, u8 *tgt, s32, s32)` | kept |
+| 2 | `main:func_80030968` | 120 B | MATCHING (the same) | none | `void (u8 *obj, PL_WORK *tgt, s32, s32, s32)` | kept |
+| 3 | `main:func_800309E0` | 728 B | MATCHING (`SquareRoot0` twice, the horizontal distance `flat` and the distance `dist`; the vertical part less `lead * (flat >> 1) / speed`) | none | `void (s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed, s32 cap, s32 lead)` | kept |
+| 4 | `st05:func_8011B534` | 956 B | FUNCTIONAL (14 differing lines, the order of the true branch of case 1: `docs/hard.md`; about 40 min by hand and two permuter runs) | `src/pc/functest/st05_func_8011B534.c`: 6,054 checks, 28 flawed models rejected, 14 of 14 hand mutations of the production C rejected | `void (StgRec *)` (entry 2 of `D_80131998`) | kept |
+| 5 | `main:func_80037BB4` | 96 B | MATCHING (the IDX address through `MEMMAP_PTR(STAGE_IDX + 6)`: the original's symbol `D_8015C006` is the same address after the link, only `tools/diff.py` on the unlinked objects shows the relocation; a permuter run of 6 min found nothing better) | none | `s32 (s32 hit)` (`include/movecheck.h`) | kept |
+
+**Plumbing.** The test of `func_8011B534` needs the player probe `func_80030418` (main, C since T9zo) as a recording double: `--wrap` in `FUNCTEST_FIXED_WRAPS` (`tools/pc/configure_pc.py`), `ft_hook_func_80030418` in `wraps.h` / `wraps.c` (`FtPlProbe`; NULL in every other test calls the production function). Its other four callees reuse hooks that exist (`ft_hook_func_8001A050`, `ft_hook_func_8002FEA4`, `ft_hook_st05_8011CF8C`, `ft_hook_func_80031198`). The test's model is the asm's control flow over a shadow of the RAM windows the case writes (the record, the player record, the position table); every call is logged with the record's state at the call (f44, the counter, the halfwords +0x508..+0x50C, the 8 bytes at +0x14), so the order of the stores against the calls is pinned. The sign of the direction byte and the `+ 0x1000` on the bearing are invisible in the result (every term is taken mod 4096), so no flawed model is made of them.
+
+**Next stop.** With the swarm's `func_8011C198` and `func_8011B8F8` merged, the card route's poke trio runs 60,000 frames clean under twelve seeds: no stop is left on it. The committed lane tree alone stops at `st05:func_8011C198` (swarm-cleared). New stops need a new game state (a fight that reaches another overlay's objects, `func_8011B534`'s other states, the V = 2 object with its bank set up), not another seed.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
