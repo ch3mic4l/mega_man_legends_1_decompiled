@@ -1145,10 +1145,14 @@ typedef struct {
     s8 key;
     u8 pad[7];
 } PlOrderRow;
-extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes; the symbol sits at the key byte of the first row */
+extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of func_80061224 */
 
 void func_80061304(u8 *base, s32 i, s32 j);
 
+/* Sorts the 32 list bytes at player record + 0x454 (D_800B51B0; the argument is not used, its callers pass the record) by a bubble sort of 31 passes: a byte moves up
+ * (func_80061304 swaps it with its neighbour) when it is not 0 and the byte before it is 0 or has the smaller key, the key of an entry n being the signed byte +7 of row n - 1 of
+ * the 8-byte rows at 0x8008FE60 (the symbol D_8008FE67 is that byte of row 0). So the list ends in descending key order, empty (0) slots last. func_80060F84, func_80061064 and func_80061144
+ * sort the same list by the bytes +4, +5 and +6 of the rows. */
 void func_80061224(u8 *unused) {
     u8 *base = D_800B51B0;
     s32 pass;
