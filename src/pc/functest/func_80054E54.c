@@ -29,6 +29,7 @@
 #include "functest.h"
 #include "screenfix.h"
 #include "mojislot.h"
+#include "wraps.h"
 
 #include <stdlib.h>
 #include <sys/mman.h>
@@ -426,6 +427,12 @@ static s32 call(u32 r) {
     return func_80054E54((MojiSlot *)(ps1ram + r));
 }
 
+/* func_80061224 is C since m7-userpath58 (it was an asm stub): in a child its wrap (wraps.c, ft_hook_func_80061224) calls this stand-in, which prints the line the stub printed */
+static void sort_stand_in(u8 *p) {
+    (void)p;
+    fprintf(stderr, "pc_missing_func: func_80061224 (stand-in)\n");
+}
+
 /* the callee the child's stderr names: 0 none, 1..4, -1 more than one line or an unknown one */
 static int stub_id(void) {
     char text[1024];
@@ -470,6 +477,7 @@ static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
     if (pid == 0) {
         dup2(fileno(errf), 2);
         setenv("MML_PC_MISSING", "log", 1);
+        ft_hook_func_80061224 = sort_stand_in;
         sf_to_ram(pre);
         shm->ret = call(r);
         memcpy(shm->ram, ps1ram, PS1_RAM_SIZE);
