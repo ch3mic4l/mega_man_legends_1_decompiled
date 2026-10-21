@@ -170,7 +170,55 @@ void func_8010599C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105A10);
+void func_80105A10(StgRec *arg0) {
+    PL_WORK *pl;
+    StgRec *obj;
+
+    switch (arg0->f10) {
+    case 0:
+        pl = (PL_WORK *)D_800B51B0;
+        pl->kind = 3;
+        pl->f09 = 1;
+        D_800B55E8 = 0x80; /* store order kept for the match: the 0x80 and 0x800000 constants are loaded at the first use */
+        *(s16 *)&D_800B55EA = -1; /* the declaration is u16; the original stores the s16 -1 (addiu, not ori) */
+        D_800B55EC = 0x6C0;
+        D_800B55D8 = 0x800000;
+        D_800B55DC = -0x10000;
+        D_800B55E0 = 0x06C00000;
+        D_800B55F0 = 0;
+        D_800B55F2 = 0x800;
+        D_800B55F4 = 0;
+        pl->fBD |= 0x10;
+        func_80106FBC(0);
+        func_80106FF4(1);
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->pos.y = 8;
+        obj->pos.z = 0x740;
+        obj->f20 = 0x80000;
+        obj->f24 = 0x07400000;
+        obj->pos.x = 0x80;
+        obj->f1C = 0x800000;
+        obj->f58 = 0;
+        obj->f54 = 0;
+        obj->f56 = 0xCE0;
+        break;
+    case 10:
+        D_800B55F8 = 0x80;
+        func_80106FBC(1);
+        func_80106FF4(0xB);
+        break;
+    case 30:
+        D_800B55F8 = 0x81;
+        func_80106FF4(0xB);
+        break;
+    case 25:
+        func_80106FF4(1);
+        break;
+    case 60:
+        func_80106FF4(1);
+        break;
+    }
+}
 
 void func_80105BA8(void) {}
 
@@ -186,7 +234,36 @@ void func_80105BE0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105C10);
+void func_80105C10(StgRec *arg0) {
+    switch (arg0->f10) {
+    case 0x0:
+        func_80106FBC(0);
+        func_80106FF4(0);
+        D_800B55F8 = 0x82;
+        break;
+    case 0x32:
+        D_800B55F8 = 0x83;
+        func_80106FBC(0xE);
+        func_80106FF4(0xC);
+        break;
+    case 0x15E:
+    case 0xBE:
+        func_80106FBC(0xF);
+        break;
+    case 0x1F4:
+        D_800B55F8 = 0x84;
+        func_80106FBC(3);
+        func_80106FF4(0xD);
+        break;
+    case 0x208:
+        func_80106FF4(0xD);
+        break;
+    case 0x1FE:
+    case 0x21E:
+        func_80106FF4(3);
+        break;
+    }
+}
 
 void func_80105D30(StgRec *arg0) {
     switch (arg0->f10) {                            /* irregular */
@@ -257,7 +334,26 @@ void func_80105F18(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105F88);
+void func_80105F88(StgRec *arg0) {
+    s8 i; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes */
+    u8 *base;
+    u8 *p;
+    s32 mask; /* the -3 held in a register: the plain `&= ~2` compiles to andi 0xFD (5 lines differ) */
+
+    base = (u8 *)arg0;
+    if (arg0->f10 == 0) {
+        i = 1;
+        mask = -3;
+        do {
+            *PS1_P(u8, *(u32 *)(base + 0x24 + 4 * i)) &= mask; /* PS1-layout */
+            i++;
+        } while (i < 0xB);
+        D_800BBB38 = 0;
+        p = PS1_P(u8, *(u32 *)(base + 0x50)); /* PS1-layout */
+        *p |= 2;
+        func_80106F38(0xC);
+    }
+}
 
 void func_80106010(void) {}
 
@@ -424,7 +520,20 @@ void func_80106628(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010693C);
+void func_8010693C(StgRec *arg0) {
+    PL_WORK *pl;
+    s32 mask; /* the -3 held in a register: the plain `&= ~2` changes 11 lines (andi 0xFD) */
+
+    if (arg0->f10 == 0) {
+        pl = (PL_WORK *)D_800B51B0;
+        mask = -3;
+        pl->f00 &= mask;
+        *PS1_P(u8, arg0->f24) &= mask;
+        *PS1_P(u8, arg0->f28) |= 2;
+        *PS1_P(u8, arg0->f2C) |= 2;
+        func_80106F38(0x10);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801069CC);
 
