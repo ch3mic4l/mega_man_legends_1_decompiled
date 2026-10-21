@@ -401,7 +401,23 @@ void func_8004495C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A220[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044998);
+/* First step of a stage effect record: sets bit 1 of the flag byte, takes the stage-bank entry (func_8002F9C4, no second argument), sets the word +0x40 to
+ * 0x02808080, copies the word at +0x10 of the block that the word +0x70 of the owner record (the address at +0x14) points to into +0x44, counts the state byte +8 up
+ * and sets the byte +0xB to 0x10 (PS1-layout: the owner and its block are followed with PS1_P). */
+void func_80044998(u8 *rec) {
+    u8 *owner;
+    u32 block, word;
+
+    rec[0] |= 2;
+    func_8002F9C4(rec, 0);
+    *(u32 *)(rec + 0x40) = 0x02808080;
+    owner = PS1_P(u8, *(u32 *)(rec + 0x14));
+    block = *(u32 *)(owner + 0x70);
+    word = *(u32 *)(PS1_P(u8, block) + 0x10);
+    rec[8]++;
+    rec[0xB] = 0x10;
+    *(u32 *)(rec + 0x44) = word;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044A00);
 
