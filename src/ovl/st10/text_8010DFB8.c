@@ -11,6 +11,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "objhdr.h"
+#include "mojislot.h"
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -189,7 +190,6 @@ void func_8010CE48(StgRec *arg0);
 void func_8010DAE8(StgRec *arg0);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_8005C150(s32, s32, u32, s32);
 extern u32 D_80114A10[];
 extern u32 D_80114A50[];
 

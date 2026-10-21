@@ -12,8 +12,8 @@
 #include "stgmove.h"
 #include "actorhelpers.h"
 #include "ovl/st1d_decls.h"
+#include "mojislot.h"
 s32 func_80042238(u8 *);
-void func_8005C150(s32, s32, u32, s32);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8011309C(StgRec *);
 s32 func_80113ACC(StgRec *);

@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "gamehelpers.h"
+#include "mojislot.h"
 #include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
@@ -220,7 +221,6 @@ void func_80051B68(u8 *, s32, s32, u32);
 void func_80051BAC(u8 *rec);
 s32 func_80053A08(s32, s32);
 void func_80053A30(void);
-void func_8005C150(s32, u32, u32, s32);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80100BB0(void);
 void func_80100DE8(void);

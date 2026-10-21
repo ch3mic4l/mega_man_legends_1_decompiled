@@ -91,6 +91,10 @@ s32 func_80053A08(s32 slot, s32 entry);
  * (src/pc/functest/wraps.c). */
 s32 func_8005382C(s32 slot, u32 text, s32 entry);
 
+/* Starts a message of the stage text starter func_8005382C in a message slot (src/main/game_800485E4.c, MATCHING): the table row `kind`, the mode (0, 1 or 2; unsigned, the
+ * definition's type), a value and the slot. Shared by the definition, the stage overlays' door/object handlers and the functest wrapper (src/pc/functest/wraps.c). */
+void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot);
+
 /* The builder of a message window's background primitives (six, from the primitive buffer), shared with its native test. */
 void func_8005BCE4(MojiSlot *arg0, s32 arg1);
 

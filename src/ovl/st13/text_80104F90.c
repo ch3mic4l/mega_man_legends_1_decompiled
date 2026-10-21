@@ -2446,7 +2446,6 @@ void func_8010B9F0(StgRec *arg0) {
     arg0->fB2 = t;
 }
 
-void func_8005C150(s32, s32, u32, s32);
 s32 func_8010C420(StgRec *);
 s32 func_8010C46C(StgRec *);
 

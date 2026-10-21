@@ -25,6 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
+#include "mojislot.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -274,7 +275,6 @@ s32 func_801073A4(StgRec *);
 s32 func_801073F0(u8 *);
 void func_8001A050(s16, StgPos *);
 void func_8002EE90(s32, s32);
-void func_8005C150(s32, u32, u32, s32);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80098A58;
