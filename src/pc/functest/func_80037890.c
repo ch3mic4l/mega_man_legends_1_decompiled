@@ -81,7 +81,7 @@ static s32 dsin(s32 a) {
 }
 
 static long long pack_pos(const u8 *p) {
-    return (long long)get16(p) | ((long long)get16(p + 2) << 16) | ((long long)get16(p + 4) << 32) | ((long long)get16(p + 6) << 48);
+    return (long long)get16(p) | ((long long)get16(p + 2) << 16) | ((long long)get16(p + 4) << 32) | ((long long)get16(p + 6) << 48); /* PS1-layout */
 }
 
 static long long hook(int kind, long long a, long long b, long long c) {
@@ -211,9 +211,9 @@ static void burst(u8 *w, St *s, int type, u32 count, s32 step, u32 hdr) {
         if (!got) {
             continue;
         }
-        fx[0] = (u8)kind;
-        fx[2] = (u8)flag;
-        fx[3] = 2;
+        fx[0] = (u8)kind; /* PS1-layout */
+        fx[2] = (u8)flag; /* PS1-layout */
+        fx[3] = 2; /* PS1-layout */
         a = (s32)(ang - (r & (s->f == F_MASK3F ? 0x3Fu : 0x1Fu)));
         if (hdr == 1 && s->f != F_NOAMP0) {
             s->amp = 0;
@@ -245,7 +245,7 @@ static void model(const u8 *img, u32 n, u32 m, u32 rec, u32 nodeoff_unused, u8 *
     u32 rb = (IDX + slot * 12u) % PS1_RAM_SIZE;
     u32 node = get32(img + rb + 8) & 0x1FFFFFu;
     const u8 *np = img + node;
-    u32 wd = get32(np + 0x14);
+    u32 wd = get32(np + 0x14); /* PS1-layout */
     St s;
     u8 pos[8];
     s32 step1, step2;
@@ -257,9 +257,9 @@ static void model(const u8 *img, u32 n, u32 m, u32 rec, u32 nodeoff_unused, u8 *
     s.amp = wd >> (f == F_AMP16 ? 16 : 17);
     s.fp = wd & 0xFFFFu;
     memcpy(pos, img + rb, 8);
-    s.px = get16(pos) + get16(np + 0xC);
-    s.py = get16(pos + 2) + (u32)((s32)(s16)get16(np + 0xE) >> (f == F_NOHALF ? 0 : 1));
-    s.pz = get16(pos + 4) + (f == F_NOOFFZ ? 0u : get16(np + 0x10));
+    s.px = get16(pos) + get16(np + 0xC); /* PS1-layout */
+    s.py = get16(pos + 2) + (u32)((s32)(s16)get16(np + 0xE) >> (f == F_NOHALF ? 0 : 1)); /* PS1-layout */
+    s.pz = get16(pos + 4) + (f == F_NOOFFZ ? 0u : get16(np + 0x10)); /* PS1-layout */
     put16(pos, s.px);
     put16(pos + 2, s.py);
     put16(pos + 4, s.pz);

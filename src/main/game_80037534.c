@@ -176,8 +176,8 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
     s32 theta;
 
     hed = PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + (u16)rec * 12));
-    shift = *(Pos16 *)(hed + 0xC);
-    radius = *(u32 *)(hed + 0x14);
+    shift = *(Pos16 *)(hed + 0xC); /* PS1-layout */
+    radius = *(u32 *)(hed + 0x14); /* PS1-layout */
     pos = *(Pos16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + (u16)rec * 12);
     scatter = radius & 0xFFFF;
     radius >>= 17;
