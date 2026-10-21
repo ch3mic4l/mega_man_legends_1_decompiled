@@ -11,7 +11,10 @@
  *   Every path that took the amount ends with +0x15E := 0x7FFF. The return value is 1.
  * The callees (func_8001A050, func_80048E6C, func_80049448, func_8003187C, func_80047228) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
  * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
- * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes func_80047228 reads), compared with the model's at the same point of the asm. All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
+ * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes func_80047228 reads), compared with the model's at the same point of the asm; and what the real callee
+ * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which func_8004B3C0 copies), for func_80047228 the class func_8002FE74 gives the byte +1, the class-selected table's stored address
+ * (D_80098844 / D_8009884C / D_80098928 / D_8009892C), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to func_80046B34 (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).
+ * All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
 #include "ovl/stgrec.h"
 #include "screenfix.h"
@@ -24,7 +27,11 @@ s32 st00__func_8010C35C(StgRec *rec);
 
 #define REC 0x00170000u
 #define REC_LEN 0x520u
-#define TBLW 0x00171000u /* the 8 pointers of the descriptor table (D_8009884C points here) */
+#define TBLW 0x00171000u /* the 8 pointers of the descriptor table of class 0x40 (D_8009884C points here); the tables of 0x20, 0x60, 0xE0 follow at +0x20 each */
+#define TBLW_LEN 0x80u
+#define VECW 0x00174000u /* the vectors (three words) the word at +0x78 can point to */
+#define VECW_LEN 0x40u
+#define TAB_OFF 0x10u /* the descriptor rows of the tables of 0x20, 0x60, 0xE0 sit 0x10, 0x20, 0x30 bytes after those of class 0x40 */
 #define AREA 0x00172000u /* the descriptor areas: id i at AREA + 0x1000 + 0x100 * i, rows of 16 bytes, row -128..127 */
 #define AREA_LEN 0x2000u
 #define AMT ((1u << 24) - 1u) /* the low 24 bits of the word at +0x4F4 */
@@ -33,13 +40,17 @@ s32 st00__func_8010C35C(StgRec *rec);
 #define POOL 0x000A3B40u
 #define POOL_LEN (64u * 0x48u)
 #define DTAB 0x0009884Cu
+#define DTAB20 0x00098844u
+#define DTAB60 0x00098928u
+#define DTABE0 0x0009892Cu
+#define PSMASK 0x1FFFFFu /* a PS1 address's offset into ps1ram */
 
 enum { K_SND = 1, K_E6C, K_9448, K_187C, K_47228 };
 typedef struct {
     int kind;
     u32 a, b;
     s32 c;
-    u8 in[16]; /* the memory the real callee reads at its entry (see ev_inputs) */
+    u8 in[48]; /* the memory the real callee reads at its entry and follows (see ev_inputs) */
     unsigned nin;
 } Ev;
 #define MAXEV 16
@@ -53,6 +64,8 @@ typedef struct {
     u32 w;            /* +0x4F4 */
     u16 life, grp, cnt, st; /* +0x6E, +0x4E0, +0x4EA, +0xA (+0xB zero) */
     u8 id, f09;       /* +2, +9 */
+    u8 cls;           /* +1, the animation set (its class picks func_80047228's table) */
+    u32 vec;          /* the offset of the vector the word at +0x78 points to (VECW + ...), 0 for none */
     s8 row;           /* +0xD */
     u8 d9;            /* the descriptor byte +9 */
     s16 y;            /* +0x16 */
@@ -64,41 +77,98 @@ typedef struct {
 
 static const Case *cur;
 
-/* The memory each real callee reads at its entry, taken at the call: from ps1ram in the doubles (w == NULL), from the model's image in the model, so the same moment of the asm:
- * the sound copies the eight position bytes (func_8001A050(id, pos)); func_80048E6C and func_80049448 read the animation-set byte +1, the position +0x14..+0x1B and the vector
- * word +0x78 (func_80048E6C also the halfword +0x2E); func_80047228 reads the bytes +1 and +2 and, through func_80046B34, the position; func_8003187C reads the slot address only. */
-static void ev_inputs(Ev *e, SfImg *w) {
-    u32 spans[4][2];
-    unsigned ns = 0, i, j, n = 0;
+/* The class func_8002FE74 gives a byte +1 (the asm's four instructions, written again here: the doubles and the model share it). */
+static u32 cls_of(u32 b) {
+    if (b < 0x20u) {
+        return b & 0x10u;
+    }
+    b &= 0xE0u;
+    return b == 0xA0u ? 0x80u : b;
+}
+static u32 cls_tab(u32 cls) {
+    return cls == 0x40u ? DTAB : (cls == 0x20u ? DTAB20 : (cls == 0x60u ? DTAB60 : (cls == 0xE0u ? DTABE0 : 0)));
+}
 
+static int cap_flaw; /* a flawed capture of the model (F_TAB_FIXED, F_VEC_NOCAP), set while a flawed model runs */
+
+static u8 rd8(SfImg *w, u32 off) {
+    return w != NULL ? sf_ld8(w, off) : ps1ram[off];
+}
+static u32 rd32(SfImg *w, u32 off) {
+    u32 v;
+
+    if (w != NULL) {
+        return sf_ld32(w, off);
+    }
+    memcpy(&v, ps1ram + off, 4); /* PS1-layout */
+    return v;
+}
+static void put(Ev *e, SfImg *w, u32 off, unsigned len) {
+    unsigned j;
+
+    for (j = 0; j < len; j++) {
+        e->in[e->nin++] = rd8(w, off + j);
+    }
+}
+static void put32(Ev *e, u32 v) {
+    unsigned j;
+
+    for (j = 0; j < 4; j++) {
+        e->in[e->nin++] = (u8)(v >> (8 * j));
+    }
+}
+/* the vector whose address is the word at +0x78 (zero: none): the three words func_8004B3C0 copies */
+static void put_vec(Ev *e, SfImg *w, u32 rec) {
+    u32 v = rd32(w, rec + 0x78);
+
+    if (v != 0 && cap_flaw != 2) {
+        put(e, w, v & PSMASK, 12);
+    }
+}
+
+/* The memory each real callee reads at its entry and follows, taken at the call: from ps1ram in the doubles (w == NULL), from the model's image in the model, so the same moment of the asm:
+ * the sound copies the eight position bytes (func_8001A050(id, pos)); func_80048E6C and func_80049448 read the animation-set byte +1, the position +0x14..+0x1B and the vector
+ * word +0x78 (func_80048E6C also the halfword +0x2E) and, through func_8004B3C0, the vector's three words; func_80047228 reads the bytes +1 and +2 and the position, and follows the table
+ * the class of byte +1 selects: the table's stored address, the entry [byte +2 * 4] and the row's first word [row * 16]; func_8003187C reads the slot address only. */
+static void ev_inputs(Ev *e, SfImg *w) {
+    e->nin = 0;
     switch (e->kind) {
     case K_SND:
-        spans[ns][0] = e->b, spans[ns++][1] = 8;
+        put(e, w, e->b, 8);
         break;
     case K_E6C:
-        spans[ns][0] = e->a + 1, spans[ns++][1] = 1;
-        spans[ns][0] = e->a + 0x14, spans[ns++][1] = 8;
-        spans[ns][0] = e->a + 0x2E, spans[ns++][1] = 2;
-        spans[ns][0] = e->a + 0x78, spans[ns++][1] = 4;
+        put(e, w, e->a + 1, 1);
+        put(e, w, e->a + 0x14, 8);
+        put(e, w, e->a + 0x2E, 2);
+        put(e, w, e->a + 0x78, 4);
+        put_vec(e, w, e->a);
         break;
     case K_9448:
-        spans[ns][0] = e->a + 1, spans[ns++][1] = 1;
-        spans[ns][0] = e->a + 0x14, spans[ns++][1] = 8;
-        spans[ns][0] = e->a + 0x78, spans[ns++][1] = 4;
+        put(e, w, e->a + 1, 1);
+        put(e, w, e->a + 0x14, 8);
+        put(e, w, e->a + 0x78, 4);
+        put_vec(e, w, e->a);
         break;
-    case K_47228:
-        spans[ns][0] = e->a + 1, spans[ns++][1] = 2;
-        spans[ns][0] = e->b, spans[ns++][1] = 8;
+    case K_47228: {
+        u32 cls = cls_of(rd8(w, e->a + 1)), tv, tab, ent, row;
+
+        put(e, w, e->a + 1, 2);
+        put(e, w, e->b, 8);
+        e->in[e->nin++] = (u8)cls;
+        tv = cap_flaw == 1 ? DTAB : cls_tab(cls);
+        if (tv != 0) {
+            tab = rd32(w, tv);
+            ent = rd32(w, (tab & PSMASK) + 4u * rd8(w, e->a + 2));
+            row = rd32(w, (ent & PSMASK) + (u32)(e->c * 16));
+            put32(e, tab);
+            put32(e, ent);
+            put32(e, row);
+        }
         break;
+    }
     default:
         break;
     }
-    for (i = 0; i < ns; i++) {
-        for (j = 0; j < spans[i][1]; j++) {
-            e->in[n++] = w != NULL ? sf_ld8(w, spans[i][0] + j) : ps1ram[spans[i][0] + j];
-        }
-    }
-    e->nin = n;
 }
 
 static void rec_ev(int kind, u32 a, u32 b, s32 c, SfImg *w) {
@@ -147,7 +217,9 @@ static void dpool(int kind, long long a) {
 
 static void windows(SfImg *m) {
     sf_add(m, REC, REC_LEN);
-    sf_add(m, TBLW, 0x40u);
+    sf_add(m, TBLW, TBLW_LEN);
+    sf_add(m, VECW, VECW_LEN);
+    sf_add(m, 0x00098920u, 0x20u);
     sf_add(m, AREA, AREA_LEN);
     sf_add(m, 0x00098830u, 0x20u);
     sf_add(m, 0x000987E0u, 0x40u);
@@ -168,8 +240,14 @@ static void build(SfImg *m, const Case *c) {
     windows(m);
     sf_random(m);
     sf_st32(m, DTAB, PS1_KSEG0_BASE + TBLW);
+    sf_st32(m, DTAB20, PS1_KSEG0_BASE + TBLW + 0x20u);
+    sf_st32(m, DTAB60, PS1_KSEG0_BASE + TBLW + 0x40u);
+    sf_st32(m, DTABE0, PS1_KSEG0_BASE + TBLW + 0x60u);
     for (i = 0; i < 8; i++) {
         sf_st32(m, TBLW + 4 * i, PS1_KSEG0_BASE + area_of(i));
+        sf_st32(m, TBLW + 0x20u + 4 * i, PS1_KSEG0_BASE + area_of(i) + TAB_OFF);
+        sf_st32(m, TBLW + 0x40u + 4 * i, PS1_KSEG0_BASE + area_of(i) + 2 * TAB_OFF);
+        sf_st32(m, TBLW + 0x60u + 4 * i, PS1_KSEG0_BASE + area_of(i) + 3 * TAB_OFF);
     }
     sf_st8(m, desc_addr(c), c->d9);
     sf_st32(m, REC + 0x4F4, c->w);
@@ -177,7 +255,9 @@ static void build(SfImg *m, const Case *c) {
     sf_st16(m, REC + 0x4E0, c->grp);
     sf_st16(m, REC + 0x4EA, c->cnt);
     sf_st16(m, REC + 0xA, c->st);
+    sf_st8(m, REC + 1, c->cls);
     sf_st8(m, REC + 2, c->id);
+    sf_st32(m, REC + 0x78, c->vec != 0 ? PS1_KSEG0_BASE + c->vec : 0);
     sf_st8(m, REC + 9, c->f09);
     sf_st8(m, REC + 0xD, (u8)c->row);
     sf_st16(m, REC + 0x16, (u16)c->y);
@@ -236,6 +316,8 @@ enum {
     F_15E_NO,       /* +0x15E not stored when the counter is below the limit */
     F_NOFLAG_ADD,   /* flag 4 clear path adds too */
     F_FLAGS2,       /* group flag 2 is not cleared */
+    F_TAB_FIXED,    /* func_80047228's followed table is always the class 0x40 one (a capture flaw) */
+    F_VEC_NOCAP,    /* the probes' vector words are not captured (a capture flaw) */
     F_N
 };
 
@@ -354,6 +436,7 @@ static void model(SfImg *w, const Case *c, int flaw, int *had) {
 }
 
 static unsigned n_cases, n_fx, n_nofx, n_snd[4], rej[F_N];
+static unsigned n_cls[5], n_probe_null, n_probe_vec; /* effect-record paths by class (0x20, 0x40, 0x60, 0xE0, other); probe calls with a null / a non-null vector */
 
 static int same_log(const Log *a, const Log *b) {
     unsigned i;
@@ -390,7 +473,9 @@ static void run(const Case *c, const char *what) {
         alt = pre;
         memset(&alog, 0, sizeof(alog));
         curlog = &alog;
+        cap_flaw = flaw == F_TAB_FIXED ? 1 : (flaw == F_VEC_NOCAP ? 2 : 0);
         model(&alt, c, flaw, &had);
+        cap_flaw = 0;
         if (sf_diff_img(&want, &alt) != 0 || !same_log(&mlog, &alog)) {
             rej[flaw]++;
         }
@@ -426,8 +511,20 @@ static void run(const Case *c, const char *what) {
         unsigned i;
 
         for (i = 0; i < mlog.n && i < MAXEV; i++) {
+            u32 cl = cls_of(c->cls);
+
             if (mlog.e[i].kind == K_187C && !had) {
                 n_nofx++;
+            }
+            if (mlog.e[i].kind == K_47228) {
+                n_cls[cl == 0x20u ? 0 : (cl == 0x40u ? 1 : (cl == 0x60u ? 2 : (cl == 0xE0u ? 3 : 4)))]++;
+            }
+            if (mlog.e[i].kind == K_E6C || mlog.e[i].kind == K_9448) {
+                if (c->vec == 0) {
+                    n_probe_null++;
+                } else {
+                    n_probe_vec++;
+                }
             }
         }
     }
@@ -480,6 +577,32 @@ static void rand_case(Case *c) {
     c->cnt = (u16)pick16();
     c->st = (u16)(sf_rng() % 3u ? sf_rng() % 4u : sf_rng());
     c->id = (u8)(sf_rng() % 8u);
+    switch (sf_rng() % 9u) {
+    case 0:
+    case 1:
+    case 2:
+        c->cls = (u8)(0x40u | sf_rng() % 0x20u);
+        break;
+    case 3:
+        c->cls = (u8)(0x20u | sf_rng() % 0x20u);
+        break;
+    case 4:
+        c->cls = (u8)(0x60u | sf_rng() % 0x20u);
+        break;
+    case 5:
+        c->cls = (u8)(0xE0u | sf_rng() % 0x20u);
+        break;
+    case 6:
+        c->cls = (u8)(0x80u | sf_rng() % 0x40u); /* 0x80..0xBF: the class 0x80, no table */
+        break;
+    case 7:
+        c->cls = (u8)(0xC0u | sf_rng() % 0x20u); /* 0xC0..0xDF: the class 0xC0, no table */
+        break;
+    default:
+        c->cls = (u8)(sf_rng() % 0x20u); /* 0 or 0x10 */
+        break;
+    }
+    c->vec = sf_rng() % 3u == 0 ? 0 : VECW + 4u * (sf_rng() % 11u);
     c->f09 = (u8)(sf_rng() % 14u);
     c->row = (s8)(sf_rng() % 3u ? (s32)(sf_rng() % 16u) - 8 : (s32)(sf_rng() & 0xFFu));
     c->d9 = (u8)(sf_rng() % 3u ? sf_rng() % 0x30u : sf_rng());
@@ -558,6 +681,7 @@ void functest_st00_func_8010C35C(void) {
     /* literal rows */
     memset(&c, 0, sizeof(c));
     c.id = 2;
+    c.cls = 0x40;
     c.d9 = 5;
     c.life = 100;
     c.grp = 0x5;
@@ -575,6 +699,17 @@ void functest_st00_func_8010C35C(void) {
     c.r9448 = 8;
     c.d9 = 3;
     run(&c, "life 0: the descriptor's 48 is added, flag 4, state 4 with both probes off: the effect record");
+    c.bits[0] = c.bits[1] = 0;
+    c.vec = VECW + 8;
+    run(&c, "the same with a vector at +0x78: its three words are followed");
+    for (i = 0; i < 6; i++) {
+        static const u8 cl[6] = {0x20, 0x60, 0xE0, 0x10, 0x80, 0xC0};
+
+        c.cls = cl[i];
+        run(&c, "the same for the other classes: the table the class selects (none for 0x10, 0x80, 0xC0)");
+    }
+    c.cls = 0x40;
+    c.vec = 0;
     c.bits[0] = c.bits[1] = 0xFFFFFFFFu;
     run(&c, "the same with the pool full: no effect record, the pool release and the sound still run");
     c.r9448 = 20;
@@ -591,7 +726,14 @@ void functest_st00_func_8010C35C(void) {
             fprintf(stderr, "  flaw %u rejected %u times\n", f, rej[f]);
         }
     }
+    if (getenv("FT_COUNTS") != NULL) {
+        fprintf(stderr, "  func_80047228 calls by class 0x20 %u 0x40 %u 0x60 %u 0xE0 %u other %u; probe calls with a null vector %u, with one %u\n", n_cls[0], n_cls[1], n_cls[2], n_cls[3], n_cls[4], n_probe_null, n_probe_vec);
+    }
     FT_CHECK(n_fx > 100 && n_nofx > 50 && n_snd[3] > 100);
+    for (f = 0; f < 5; f++) {
+        FT_CHECK(n_cls[f] > 20);
+    }
+    FT_CHECK(n_probe_null > 100 && n_probe_vec > 100);
     for (f = 1; f < F_N; f++) {
         FT_CHECK(rej[f] > 0);
     }
