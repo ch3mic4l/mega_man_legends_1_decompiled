@@ -4922,7 +4922,7 @@ void func_80125678(ObjHdr *h) {
 
     ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
     ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
-    ((StgMove *)arg0)->fix2.z = arg0->f24; /* store order kept for the match: fix2.z before pos2.x */
+    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
     arg0->f40 = arg0->f28;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
