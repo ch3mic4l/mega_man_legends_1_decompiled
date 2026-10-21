@@ -25,6 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
+#include "mojislot.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -274,7 +275,6 @@ s32 func_801073A4(StgRec *);
 s32 func_801073F0(u8 *);
 s32 func_8001A050(s16, StgPos *);
 void func_8002EE90(s32, s32);
-void func_8005C150(s32, s32, u32, s32);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80098A58;
@@ -435,7 +435,24 @@ s32 func_801073A4(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801073F0);
+/* The check of func_80106B10's state 2 (the player is bound to the record): copies the record's 8-byte point +0x180 to its +0xC4 and the player's position into the player's
+ * word group at +0xC4, then asks func_80030418 whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
+ * else 0 (the caller releases the player). */
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+s32 func_801073F0(u8 *obj) {
+    s32 sp10[4];
+    s16 sp20[3];
+
+    *(StgPos *)(obj + 0xC4) = *(StgPos *)(obj + 0x180); /* PS1-layout */
+    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    sp20[0] = 2;
+    sp20[1] = 9;
+    sp20[2] = 4;
+    if (func_80030418(obj, D_800B51B0, sp20, sp10) & 0x10) {
+        return 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107488);
 

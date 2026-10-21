@@ -17,6 +17,7 @@
 #include "psyq/libgpu.h"
 #include "bearing.h"
 #include "gamehelpers.h"
+#include "mojislot.h"
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 typedef struct {
     u8 b[8];
@@ -84,7 +85,6 @@ typedef void StgFnV1(StgRec *, s32);
 void func_80109ED4(ObjHdr *h);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_8005C150(s32, s32, u32, s32);
 void func_80109FA0(StgRec *);
 s32 func_8010A9D0(StgRec *);
 s32 func_8010AA1C(StgRec *);

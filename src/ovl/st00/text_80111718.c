@@ -2600,7 +2600,16 @@ void func_80115D38(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115D38);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115DF4);
+/* The state after func_80115D38 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
+ * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
+void func_80115DF4(StgRec *obj) {
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        obj->f08++;
+    }
+    /* f0B is read again, not cached: a local gives 8 differing lines (64 -> 52 B) */
+    *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
+}
 
 void func_80115E34(u8 *arg0) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
@@ -2777,11 +2786,82 @@ void func_801161D4(StgRec *obj) {
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
+/* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
+ * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
+ * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
+ * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
+ * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
+void func_801164A8(StgRec *obj) {
+    /* PS1-layout: the MATRIX at 0x18 of the record */
+    MATRIX *mat;
+    u32 *w;
+    VECTOR sc;
+    s32 pad[8]; /* codegen: reserves the 0x20 bytes of frame the original has */
+    s32 elapsed;
+    s32 cosTilt;
+    s32 i;
+    StgFx *fx;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116658);
+    mat = (MATRIX *)((u8 *)obj + 0x18);
+    w = (u32 *)mat;
+    w[0] = 0x1000;
+    w[1] = 0;
+    w[2] = 0x1000;
+    w[3] = 0;
+    w[4] = 0x1000;
+    RotMatrixY((obj->f03 & 0x60) << 5, mat);
+    RotMatrixY(-obj->f30, mat);
+    elapsed = 0x10 - obj->f0B;
+    cosTilt = 0x1000 - (elapsed * 0x10) * elapsed;
+    RotMatrixX(ratan2(SquareRoot0(0x01000000 - cosTilt * cosTilt), cosTilt), mat);
+    RotMatrixY(obj->f30, mat);
+    sc.vz = 0x200;
+    sc.vy = 0x200;
+    sc.vx = 0x200;
+    ScaleMatrix(mat, &sc);
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        obj->f0B = 8;
+        obj->f08++;
+        for (i = 0; i < 3; i++) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x83;
+                fx->f3 = 2;
+                fx->f1C = obj->f38.x - ((((s32)((u32)rsin(obj->f30) << 6)) * i) >> 12);
+                fx->f1E = obj->f38.y - 0x10;
+                fx->f20 = obj->f38.z - ((((s32)((u32)rcos(obj->f30) << 6)) * i) >> 12);
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011668C);
+/* A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
+ * object goes on to the next state (f08 + 1). */
+void func_80116658(StgRec *obj) {
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        obj->f08++;
+    }
+}
+
+/* The state that follows func_80116658's wait: spawns one kind-5 effect (0x80, 0x82) at the record's position moved back along the heading +0x30 by 100 (x and z by
+ * sin/cos, the height unchanged) and sets f08 to 9. */
+void func_8011668C(StgRec *obj) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x82;
+        fx->f38.x = obj->f38.x - ((rsin(obj->f30) * 100) >> 12);
+        fx->f38.y = obj->f38.y;
+        fx->f38.z = obj->f38.z - ((rcos(obj->f30) * 100) >> 12);
+    }
+    obj->f08 = 9;
+}
 
 void func_8002D27C(u32 model, u32 index, u8 *entry);
 /* codegen: the original ORs its colour and index words through a helper that was inlined (found by the permuter); written as an inline function it gets the target's registers */

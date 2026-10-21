@@ -6254,8 +6254,6 @@ void func_80128D44(StgRec *arg0) {
     }
 }
 
-void func_8005C150(s32, s32, u32, s32);
-
 void func_80128DE8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
