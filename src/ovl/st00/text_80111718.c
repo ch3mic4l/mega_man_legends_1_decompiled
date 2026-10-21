@@ -2600,7 +2600,14 @@ void func_80115D38(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115D38);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115DF4);
+void func_80115DF4(StgRec *obj) {
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        obj->f08++;
+    }
+    /* f0B is read again, not cached: a local gives 8 differing lines (64 -> 52 B) */
+    *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
+}
 
 void func_80115E34(u8 *arg0) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
