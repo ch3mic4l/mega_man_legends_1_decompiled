@@ -376,7 +376,7 @@ void func_8010ACE8(StgRec *arg0) {
  * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1. */
 void func_8010AD08(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
-    s16 count;
+    s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
 
     switch (obj->state) {
     case 0:
