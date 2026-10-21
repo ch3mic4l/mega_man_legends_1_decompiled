@@ -99,9 +99,10 @@ typedef struct {
     u8 f44E;        /* 0x44E */
     u8 pad44F[0xAD];
     s8 f4FC;        /* 0x4FC, signed: indexes tables (D_80097DAC, D_80097DCC) */
-    u8 pad4FD[0x1];
+    s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by func_80061320 */
     s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
-    u8 pad4FF[0xF5];
+    s8 f4FF;        /* 0x4FF */
+    u8 pad500[0xF4];
 } PL_WORK;
 PS1_LAYOUT(PL_WORK, 0x5F4);
 #ifndef STG_OFF

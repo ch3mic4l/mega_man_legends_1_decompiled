@@ -241,8 +241,6 @@ void func_80104864(StgRec *arg0);
 void func_80104A08(StgRec *arg0);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
-void func_80105D10(StgRec *);
-void func_80105DEC(StgRec *);
 void func_80104BE4(StgRec *arg0);
 void func_80104DC8(u8 *arg0);
 void func_80105740(StgRec *arg0);
@@ -259,7 +257,6 @@ extern u8 D_8011C014[];
  * flags 0x2C, func_80036478 on +0x36C, the state handler row D_8011C014, state 1 and animation 0, colour 0x4210 and the byte +0xFF = -1. */
 void func_8010648C(StgRec *arg0);
 extern u32 D_8011C00C[];
-void func_80106800(StgRec *);
 void func_80106584(StgRec *arg0);
 void func_801066B8(u8 *arg0);
 void func_801066D8(StgRec *arg0);
@@ -2575,7 +2572,20 @@ void func_80115B64(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115B64);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115BD8);
+void func_800398E0(s32 arg0);
+
+/* A step of an st00 actor with a countdown in the byte +0x0B (func_80115B64 sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
+ * byte +0x08, calls func_800398E0(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
+ * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
+void func_80115BD8(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        arg0->f08++;
+        func_800398E0(0x1E);
+        func_8001A050(0x118, &arg0->f38);
+    }
+    *(s16 *)&arg0->f20 = (8 - arg0->f0B) << 9;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115C4C);
 

@@ -1135,13 +1135,105 @@ void func_80060EC0(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060F84);
+typedef struct {
+    s8 key;
+    u8 pad[7];
+} PlOrderRow;
+extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of func_80061224 */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061064);
+void func_80061304(u8 *base, s32 i, s32 j);
+extern PlOrderRow D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows, the keys of func_80060F84, func_80061064, func_80061144 and func_80061224 */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061144);
+/* The sort of func_80061224 by the signed byte +4 of the rows (D_8008FE64, with the 8-byte stride; the argument is not used, its callers pass the record). */
+void func_80060F84(u8 *unused) {
+    u8 *base = D_800B51B0;
+    s32 pass;
+    s32 j;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061224);
+    for (pass = 0; pass < 0x1F; pass++) {
+        for (j = 0; j < 0x1F - pass; j++) {
+            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
+            s32 next = pair[0x455];
+            s32 cur;
+
+            if (next != 0) {
+                cur = pair[0x454];
+                if (cur == 0 || D_8008FE64[cur - 1].key < D_8008FE64[next - 1].key) {
+                    func_80061304(base, j, j + 1);
+                }
+            }
+        }
+    }
+}
+
+/* The sort of func_80061224 by the signed byte +5 of the rows (D_8008FE65, with the 8-byte stride; the argument is not used, its callers pass the record). */
+void func_80061064(u8 *unused) {
+    u8 *base = D_800B51B0;
+    s32 pass;
+    s32 j;
+
+    for (pass = 0; pass < 0x1F; pass++) {
+        for (j = 0; j < 0x1F - pass; j++) {
+            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
+            s32 next = pair[0x455];
+            s32 cur;
+
+            if (next != 0) {
+                cur = pair[0x454];
+                if (cur == 0 || D_8008FE65[cur - 1].key < D_8008FE65[next - 1].key) {
+                    func_80061304(base, j, j + 1);
+                }
+            }
+        }
+    }
+}
+
+/* The sort of func_80061224 by the signed byte +6 of the rows (D_8008FE66, with the 8-byte stride; the argument is not used, its callers pass the record). */
+void func_80061144(u8 *unused) {
+    u8 *base = D_800B51B0;
+    s32 pass;
+    s32 j;
+
+    for (pass = 0; pass < 0x1F; pass++) {
+        for (j = 0; j < 0x1F - pass; j++) {
+            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
+            s32 next = pair[0x455];
+            s32 cur;
+
+            if (next != 0) {
+                cur = pair[0x454];
+                if (cur == 0 || D_8008FE66[cur - 1].key < D_8008FE66[next - 1].key) {
+                    func_80061304(base, j, j + 1);
+                }
+            }
+        }
+    }
+}
+
+/* Sorts the 32 list bytes at player record + 0x454 (D_800B51B0; the argument is not used, its callers pass the record) by a bubble sort of 31 passes: a byte moves up
+ * (func_80061304 swaps it with its neighbour) when it is not 0 and the byte before it is 0 or has the smaller key, the key of an entry n being the signed byte +7 of row n - 1 of
+ * the 8-byte rows at 0x8008FE60 (the symbol D_8008FE67 is that byte of row 0). So the list ends in descending key order, empty (0) slots last. func_80060F84, func_80061064 and func_80061144
+ * sort the same list by the bytes +4, +5 and +6 of the rows. */
+void func_80061224(u8 *unused) {
+    u8 *base = D_800B51B0;
+    s32 pass;
+    s32 j;
+
+    for (pass = 0; pass < 0x1F; pass++) {
+        for (j = 0; j < 0x1F - pass; j++) {
+            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
+            s32 next = pair[0x455];
+            s32 cur;
+
+            if (next != 0) {
+                cur = pair[0x454];
+                if (cur == 0 || D_8008FE67[cur - 1].key < D_8008FE67[next - 1].key) {
+                    func_80061304(base, j, j + 1);
+                }
+            }
+        }
+    }
+}
 
 /* Swaps the bytes base[0x454 + i] and base[0x454 + j]. */
 void func_80061304(u8 *base, s32 i, s32 j) {
@@ -1153,7 +1245,43 @@ void func_80061304(u8 *base, s32 i, s32 j) {
     elem_j[0x454] = saved;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061320);
+/* Rebuilds the four stat bytes at player record + 0x4FC..0x4FF (signed, each capped at 7 at the end): clears the four bytes (f4FC..f4FF), then for each player (two, or three when
+ * scene flag 0x526 is set) whose byte at player record + 0x450 + n is not 0 adds the row (that byte minus 1) of the 8-byte table at 0x8008FE60, its bytes +4 to +7, into them. The
+ * list byte is the entry that is picked (see func_8006147C); what the four stats are is not identified, so the name stays. */
+void func_80061320(void) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
+    s32 n;
+
+    ((PL_WORK *)D_800B51B0)->f4FC = 0;
+    ((PL_WORK *)D_800B51B0)->f4FD = 0;
+    ((PL_WORK *)D_800B51B0)->f4FE = 0;
+    ((PL_WORK *)D_800B51B0)->f4FF = 0;
+    for (n = 0; n < count; n++) {
+        s32 entry = ((u8 *)pl + n)[0x450]; /* PS1-layout: the picked entry of player n */
+
+        if (entry != 0) {
+            s32 ofs = (entry - 1) * 8;
+
+            pl->f4FC += ((u8 *)D_8008FE64)[ofs];
+            pl->f4FD += ((u8 *)D_8008FE65)[ofs];
+            pl->f4FE += ((u8 *)D_8008FE66)[ofs];
+            pl->f4FF += ((u8 *)D_8008FE67)[ofs];
+        }
+    }
+    if (pl->f4FC >= 8) {
+        pl->f4FC = 7;
+    }
+    if (pl->f4FD >= 8) {
+        pl->f4FD = 7;
+    }
+    if (pl->f4FE >= 8) {
+        pl->f4FE = 7;
+    }
+    if (pl->f4FF >= 8) {
+        pl->f4FF = 7;
+    }
+}
 
 extern u8 D_80098B2D, D_80098B31;
 

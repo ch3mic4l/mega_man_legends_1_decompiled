@@ -49,6 +49,11 @@ extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
+typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (func_80054E54's test) */
+extern FtPlSort *ft_hook_func_80061224;
+extern FtPlSort *ft_hook_func_80060F84;
+extern FtPlSort *ft_hook_func_80061064;
+extern FtPlSort *ft_hook_func_80061144;
 
 /* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
 typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
@@ -160,6 +165,8 @@ enum {
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
     /* st05_func_8010301C.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
     FTG_ENQ4ID,
+    /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
+    FTG_61320,
     FTG_N
 };
 

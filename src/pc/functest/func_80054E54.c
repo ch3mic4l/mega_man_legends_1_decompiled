@@ -12,7 +12,7 @@
  *     a choice: sound 0x83 and cursor := count - 1 when (triangle and flags & 0x8000) or (start and state 4), else sound 0x82 (the sound call is func_8001A008, production C:
  *     it writes the 0x14-byte record at the write end D_80098938 unless that is D_800BE6D8; modelled here from its source, which `make check` proves identical to its asm);
  *   - D_80098A58 &= ~0xFF; script byte [0] = 0xEA with the cursor (signed) not 0 and not 5: cursors 1..4 call func_80060F84 / func_80061064 / func_80061144 /
- *     func_80061224 (asm: stubs), any other cursor calls nothing; either way shade := 0x80, return 0;
+ *     func_80061224 (asm: stubs; C now, replaced by stand-ins in the child), any other cursor calls nothing; either way shade := 0x80, return 0;
  *   - else D_80098A58 |= 0x40000000 | (0xE8: D_800BE2F8[cursor signed]; else cursor unsigned); *[+0x74] := 0xED; cnt := 5; flags := (flags | 0x400000) & 0xEEFF97FF;
  *     then with the position loaded again: N = the script byte [cursor signed + 2], [+1] & 0x40: byte +0x79 := cursor, D_800988F4 := D_8009899C; [+1] & 0x20: +0x7A := +0x71;
  *     [+1] & 0x10: +0x7B := +0x71 (each [+1] read again from the position); N = 0xFF: position += count (signed) + 2; else +0xC2 := N, the next script = D_8008CACC[N] or
@@ -23,12 +23,13 @@
  * and by the seeded sweep. The sweep has families: 0 plain (script, byte target, table and queue in their own windows), 1 the byte target over a slot byte or one of the
  * globals, 2 the script position over the slots, 3 the queue write end over the slots and the globals (including over its own variable), 4 the target-table word over the
  * slots; a family-1..4 case is kept only if the model's run is valid (it stays in the windows and dereferences KSEG0/KSEG1 pointers only: sf_oob), counted.
- * NOT COVERED: the four asm callees (func_80060F84, func_80061064, func_80061144, func_80061224) are the closure's stubs, which a case that reaches one runs in a child process
- * with MML_PC_MISSING=log (the stub prints its name once on stderr and returns 0): which of the four is called is checked, per case, by the child's stderr; their arguments
+ * NOT COVERED: the four callees (func_80060F84, func_80061064, func_80061144, func_80061224; stubs until m7-userpath59, C now with a stand-in hook each) are, in a case that reaches one, run in a child process
+ * with MML_PC_MISSING=log (the stand-in prints the stub's line on stderr once and returns 0): which of the four is called is checked, per case, by the child's stderr; their arguments
  * (the script position) and effects are NOT observable here (a stub takes none), so only the choice of the callee is covered. */
 #include "functest.h"
 #include "screenfix.h"
 #include "mojislot.h"
+#include "wraps.h"
 
 #include <stdlib.h>
 #include <sys/mman.h>
@@ -426,6 +427,18 @@ static s32 call(u32 r) {
     return func_80054E54((MojiSlot *)(ps1ram + r));
 }
 
+/* the four sorts are C (func_80061224 since m7-userpath58, the others since m7-userpath59; they were asm stubs): in a child their wraps (wraps.c, ft_hook_func_<name>) call these stand-ins,
+ * which print the line the stub printed */
+#define SORT_STAND_IN(name)                                                  \
+    static void name##_stand_in(u8 *p) {                                     \
+        (void)p;                                                             \
+        fprintf(stderr, "pc_missing_func: " #name " (stand-in)\n");          \
+    }
+SORT_STAND_IN(func_80060F84)
+SORT_STAND_IN(func_80061064)
+SORT_STAND_IN(func_80061144)
+SORT_STAND_IN(func_80061224)
+
 /* the callee the child's stderr names: 0 none, 1..4, -1 more than one line or an unknown one */
 static int stub_id(void) {
     char text[1024];
@@ -470,6 +483,10 @@ static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
     if (pid == 0) {
         dup2(fileno(errf), 2);
         setenv("MML_PC_MISSING", "log", 1);
+        ft_hook_func_80060F84 = func_80060F84_stand_in;
+        ft_hook_func_80061064 = func_80061064_stand_in;
+        ft_hook_func_80061144 = func_80061144_stand_in;
+        ft_hook_func_80061224 = func_80061224_stand_in;
         sf_to_ram(pre);
         shm->ret = call(r);
         memcpy(shm->ram, ps1ram, PS1_RAM_SIZE);

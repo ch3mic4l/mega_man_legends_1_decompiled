@@ -1,0 +1,12 @@
+#ifndef ST00_ACTORSTEP_H
+#define ST00_ACTORSTEP_H
+
+#include "ovl/stgrec.h"
+
+/* The three step helpers of the st00 actor-slot wrappers (src/ovl/st00/text_801053B8.c), called as plain functions (no table row points at them).
+ * Each ends with `return 1` on every path and its callers (func_80104BE4, func_80106584) drop the value, so the type is the asm's: s32. */
+s32 func_80105D10(StgRec *);
+s32 func_80105DEC(StgRec *);
+s32 func_80106800(StgRec *);
+
+#endif
