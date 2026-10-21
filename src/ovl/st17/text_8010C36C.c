@@ -1073,7 +1073,52 @@ void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F0D8);
+extern u16 D_8011BEC8[3]; /* the three offsets 0x8011BEC8/CA/CC as one table: three scalar externs let cc1 hoist the loads above the pos stores (12 lines differ, 8 bytes shorter) */
+
+/* The two effect records a caller keeps by address at +4 and +8 (PS1-layout, 0xC bytes viewed). */
+typedef struct {
+    u8 pad0[0x4];
+    u32 f04;
+    u32 f08;
+} StgFxPair;
+PS1_LAYOUT(StgFxPair, 0xC);
+
+void func_8010F0D8(StgRec *arg0, StgFxPair *arg1) {
+    StgRec *o;
+
+    arg1->f04 = 0;
+    arg1->f08 = 0;
+    o = (StgRec *)func_80031518();
+    if (o != NULL) {
+        arg1->f04 = PS1_A(o);
+        o->f00 = 1;
+        o->f02 = 2;
+        o->f04 = 0;
+        o->f03 = 0;
+        o->f0D = 0;
+        o->pos.x = arg0->pos.x - D_8011BEC8[0];
+        o->pos.y = arg0->pos.y + D_8011BEC8[1];
+        o->pos.z = arg0->pos.z + D_8011BEC8[2];
+        o->f1C = (u32)(s32)o->pos.x << 16;
+        o->f20 = (u32)(s32)o->pos.y << 16;
+        o->f24 = (u32)(s32)o->pos.z << 16;
+    }
+    o = (StgRec *)func_80031518();
+    if (o != NULL) {
+        arg1->f08 = PS1_A(o);
+        o->f00 = 1;
+        o->f02 = 2;
+        o->f04 = 0;
+        o->f03 = 0;
+        o->f0D = 0;
+        o->pos.x = arg0->pos.x + D_8011BEC8[0];
+        o->pos.y = arg0->pos.y + D_8011BEC8[1];
+        o->pos.z = arg0->pos.z + D_8011BEC8[2];
+        o->f1C = (u32)(s32)o->pos.x << 16;
+        o->f20 = (u32)(s32)o->pos.y << 16;
+        o->f24 = (u32)(s32)o->pos.z << 16;
+    }
+}
 
 void func_8010F23C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -2135,7 +2180,51 @@ void func_801130C4(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8011338C);
+void func_8011338C(StgFx *arg0) {
+    StgFx *fx;
+    StgPos *p;
+    u32 r;
+    s16 r2; /* narrow copy of the random word for the bit tests: a second register in the original; with r itself they share one */
+    s32 dx;
+    s32 dy;
+    s32 dz;
+
+    if ((s8)arg0->f0E % 5 == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f0D = 2;
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            p = &fx->f38; /* set before rand(): the original keeps it in a register across the call */
+            r = rand();
+            r2 = r;
+            if (r & 1) {
+                dx = ((r >> 2) & 0xFF) | 0xFD00;
+            } else {
+                dx = -0x300 - (r << 0x15 >> 0x17);
+            }
+            if ((r2 >> 4) & 1) {
+                dy = 0x180 - ((r2 >> 6) & 0xFF);
+            } else {
+                dy = ((r2 >> 6) & 0xFF) - 0x180;
+            }
+            if ((r2 >> 8) & 1) {
+                dz = 0x100 - ((r2 >> 10) & 0xFF);
+            } else {
+                dz = (r2 >> 10) | 0xFF00;
+            }
+            p->x += dx;
+            p->y += dy; /* y before z: the scheduler emits z first for the other order */
+            p->z += dz;
+        }
+    }
+    arg0->f0E++;
+    if ((s8)arg0->f0E == 0x29) {
+        func_80031988((u8 *)arg0);
+    }
+}
 
 /* Effect handler: every fifth frame spawns a spark at the position stored at +0x44, jittered by random amounts; after 41 frames calls func_80031988. */
 void func_80113528(StgFx *arg0) {
