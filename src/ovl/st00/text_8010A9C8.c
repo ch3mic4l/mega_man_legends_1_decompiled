@@ -532,8 +532,8 @@ void func_8010B1C0(StgRec *obj) {
         if (*(s16 *)(g + 0x34) == 0 && (u32)obj->f80 <= 0x1FFFFF) { /* PS1-layout */
             o = func_80031518();
             if (o != 0) {
-                o[0] = 1;
-                o[2] = 6;
+                o[0] = 1; /* PS1-layout */
+                o[2] = 6; /* PS1-layout */
                 *(StgPos *)(o + 0x14) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
                 *(u16 *)(o + 0x16) += 0x60; /* PS1-layout */
                 *(s32 *)(o + 0x1C) = *(s16 *)(o + 0x14) << 16; /* PS1-layout */
@@ -610,14 +610,14 @@ void func_8010B4B0(StgRec *obj) {
             obj->fAC = 7;
             obj->pos.y += 0xC8;
             obj->f180[0].vy += 0xC8;
-            obj->f20 = obj->pos.y << 16;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
         }
         break;
     case 2:
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         y = obj->pos.y;
         obj->pos.y = (u16)obj->f180[0].vy + (obj->f46 >> 4);
-        obj->f20 = (u16)obj->pos.y << 16;
+        obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x1000;
         obj->f46 += obj->f4E;
         if (hit || y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
@@ -625,12 +625,12 @@ void func_8010B4B0(StgRec *obj) {
             obj->state = 3;
             obj->fAC = 8;
             obj->pos.y = top;
-            obj->f20 = top << 16;
+            obj->f20 = (u32)top << 16;
             *(u16 *)(g + 4) = 3; /* PS1-layout */
             func_8001A050(0xD3, &obj->pos);
         } else {
             obj->pos.y = y;
-            obj->f20 = (u16)y << 16;
+            obj->f20 = (u32)(u16)y << 16;
             break;
         }
     case 3:
@@ -680,7 +680,7 @@ void func_8010B6C8(StgRec *obj) {
             obj->fAC = 11;
             obj->pos.y -= 0x15E;
             obj->f180[0].vy -= 0x15E;
-            obj->f20 = obj->pos.y << 16;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
             func_8001A050(0xD1, &obj->pos);
         }
         break;
@@ -688,7 +688,7 @@ void func_8010B6C8(StgRec *obj) {
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         y = obj->pos.y;
         obj->pos.y = (u16)obj->f180[0].vy - (obj->f46 >> 4);
-        obj->f20 = (u16)obj->pos.y << 16;
+        obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x2000;
         obj->f46 += obj->f4E;
         if (hit || *(s16 *)((u8 *)obj + 0x51E) >= y) { /* PS1-layout */
@@ -697,11 +697,11 @@ void func_8010B6C8(StgRec *obj) {
             obj->fAC = 12;
             *(u16 *)((u8 *)obj + 0x4E4) = 0x2D; /* PS1-layout */
             obj->pos.y = top;
-            obj->f20 = top << 16;
+            obj->f20 = (u32)top << 16;
             func_8001A050(0xD2, &obj->pos);
         } else {
             obj->pos.y = y;
-            obj->f20 = (u16)y << 16;
+            obj->f20 = (u32)(u16)y << 16;
             break;
         }
     case 3:
@@ -782,7 +782,7 @@ void func_8010BED4(StgRec *obj) {
             obj->state = 2;
             obj->fAC = 8;
             obj->pos.y = top;
-            obj->f20 = top << 16;
+            obj->f20 = (u32)top << 16;
             *(u16 *)(g + 4) = 0xD; /* PS1-layout */
             func_8001A050(0xD3, &obj->pos);
     case 2:
@@ -895,7 +895,6 @@ s32 func_8010C294(StgRec *obj) {
  * halfword group +0xA, and once it reaches the descriptor's byte +9 times 16 the slot dies (sound 0xA2, the state +9 goes to 6 or 7, or, in the
  * three states 4, 5 and 10, to the effect record and the pool release when neither height probe equals +0x16); below that sound 0xA0. Flag 4 clear:
  * sound 0xA0 or 0xA2 by the same compare, nothing added. All paths that took the amount end with +0x15E = 0x7FFF. Always returns 1. */
-s32 func_80049448(u8 *);
 #define DESC9(o) PS1_P(u8, PS1_P(u32, D_8009884C)[(o)->f02])[(s8)(o)->f0D * 16 + 9] /* PS1-layout */
 s32 func_8010C35C(StgRec *obj) {
     u8 *grp = (u8 *)obj + 0x4E0; /* PS1-layout */
