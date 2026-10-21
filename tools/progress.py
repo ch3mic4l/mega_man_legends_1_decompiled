@@ -45,6 +45,8 @@ LINEMARKER_RE = re.compile(r'# \d+ "([^"]*)"')
 ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
 ASM_STMT_RE = re.compile(r"\s*__asm__\s*\(.*# mml-include-asm (\w+)")
 HACK_PREFIX = "__maspsx_include_asm_hack_"
+# an old-style (K&R) definition's header: `type name(a, b)` followed by the first parameter declaration (not by `;` or an attribute)
+KNR_HEADER_RE = re.compile(r"[^;{}=]*?\b(\w+)\s*\(\s*\w+(?:\s*,\s*\w+)*\s*\)\s*(?!__attribute__|__asm__|asm\b)[A-Za-z_]")
 
 
 class ScanError(ValueError):
@@ -89,7 +91,7 @@ def top_level(text):
     `INCLUDE_RODATA` (`# mml-include-rodata NAME`) is rodata only and counts as no function."""
     c_funcs, asm_funcs = [], []
     stmt, depth, paren, i, n = [], 0, 0, 0, len(text)
-    is_func, body_start = False, 0
+    is_func, body_start, knr_name = False, 0, None
     while i < n:
         ch = text[i]
         if ch in "\"'":
@@ -106,6 +108,14 @@ def top_level(text):
             paren -= 1
         if depth == 0:
             if ch == ";" and paren == 0:
+                if knr_name is None:
+                    k = KNR_HEADER_RE.match("".join(stmt))
+                    if k:
+                        knr_name = k.group(1)    # the parameter declarations that follow belong to the header
+                if knr_name is not None:
+                    stmt.append(ch)
+                    i += 1
+                    continue
                 m = ASM_STMT_RE.match(ADJACENT_STRINGS_RE.sub("", "".join(stmt)))
                 if m:
                     asm_funcs.append(m.group(1))
@@ -114,6 +124,8 @@ def top_level(text):
                 continue
             if ch == "{" and paren == 0:
                 header = "".join(stmt)
+                if knr_name is not None:
+                    header = f"{knr_name}()"
                 is_func = "(" in header and "=" not in re.sub(r"\([^()]*\)", "", header)
                 if is_func:
                     m = re.search(r"(\w+)\s*\([^{};]*\)\s*$", header)
@@ -143,7 +155,7 @@ def top_level(text):
                             asm_funcs.append(base)
                     else:
                         c_funcs.append(name)
-                    stmt, is_func = [], False
+                    stmt, is_func, knr_name = [], False, None
         i += 1
     return c_funcs, asm_funcs
 

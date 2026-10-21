@@ -92,6 +92,17 @@ def test_classify_source_tiers(tmp_path, flags):
     }
 
 
+def test_an_old_style_definition_is_seen(tmp_path):
+    # an identifier list with the parameter declarations after it (the one definition shape the original's code needs for a narrowed argument)
+    text = ("typedef int s32;\n"
+            "s32 f_knr(a, cb, n)\ns32 *a;\nvoid (*cb)(s32);\nshort n;\n{\n    return n;\n}\n"
+            "s32 f_before(s32 x) { return x; }\n"
+            "s32 f_proto(s32);\n"
+            "s32 f_attr(s32) __attribute__((unused));\n"
+            "s32 f_after(s32 x) { return x; }\n")
+    assert classify(tmp_path, text) == {"f_knr": "matching", "f_before": "matching", "f_after": "matching"}
+
+
 def test_include_asm_inside_a_non_matching_block(tmp_path):
     # the asm only exists in the PC build: the matching build has no such function at all
     assert classify(tmp_path, '#ifdef NON_MATCHING\nINCLUDE_ASM("d", f);\n#endif\n') == {}
