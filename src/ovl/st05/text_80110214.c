@@ -530,7 +530,6 @@ void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     func_80032488(arg0);
 }
 
-void func_80032538(void *rec);
 
 /* A mode handler of D_80131344 (arg1 is the scene record, arg2 the counter group at +0x348 of the object): while the signed halfword f08 is below 0x600 it grows by f0A, counted in f0C, and every 4th
  * count f0A grows by 0x14; at 0x600 or more it is set to 0x600, f0A to 0xE, f0C cleared and the scene's byte f07 set (once). With the scene in its state 6 and f10 at 0xB or more the object's mode f08
