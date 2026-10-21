@@ -274,11 +274,37 @@ void func_80101598(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801015C8);
+void func_801015C8(TitleCtl *c) {
+    StgRec *obj;
+
+    if (c->f10 == 0) {
+        obj = PS1_P(StgRec, c->obj);
+        obj->f56 = 0x800;
+        obj->f09 = 7;
+        obj->state = 0;
+    }
+    if (c->f10 == 0x2D) {
+        obj = PS1_P(StgRec, c->f28);
+        obj->f09 = 1;
+        obj->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101618);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101620);
+void func_80101620(TitleCtl *c) {
+    StgRec *obj;
+
+    if (c->f10 == 0) {
+        obj = PS1_P(StgRec, c->obj);
+        obj->f09 = 8;
+        obj->state = 0;
+        obj->f24 = 0xFC200000;
+        obj = PS1_P(StgRec, c->f28);
+        obj->f09 = 0;
+        obj->state = 0;
+    }
+}
 
 void func_80101660(TitleCtl *c) {
 
@@ -323,7 +349,17 @@ void func_8010178C(TitleCtl *c) {
 
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101794);
+void func_80101794(TitleCtl *c) {
+    StgRec *t;
+
+    if (c->f10 == 0x3C) {
+        PS1_P(StgRec, c->obj)->f09 = 0xB;
+        PS1_P(StgRec, c->obj)->state = 0;
+        t = PS1_P(StgRec, c->f34);
+        t->f00 |= 2;
+        PS1_P(StgRec, c->f34)->f09 = 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801017E8);
 
@@ -347,7 +383,12 @@ void func_80101880(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101888);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010190C);
+void func_8010190C(TitleCtl *c) {
+    if (c->f08 != 0xFF) {
+        /* the per-frame code address is word 1 of the callback record at c->cb */
+        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->cb) + 4) /* PS1-layout */)(c);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010194C);
 
@@ -381,7 +422,16 @@ void func_80101DDC(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DE4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101EF0);
+void func_8002EE90(s32 a, s32 b);
+
+void func_80101EF0(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f09 = 2;
+        PS1_P(StgRec, c->f28)->state = 0;
+        *((u8 *)PS1_P(StgRec, c->f28) + 0x128) = 0xD; /* PS1-layout */
+        func_8002EE90(0x40, 0x80);
+    }
+}
 
 void func_80101F44(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -397,7 +447,12 @@ void func_80101F74(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101F7C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102018);
+void func_80102018(TitleCtl *c) {
+    if (c->f08 != 0xFF) {
+        /* the per-frame code address is word 1 of the callback record at c->cb */
+        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->cb) + 4) /* PS1-layout */)(c);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102058);
 
