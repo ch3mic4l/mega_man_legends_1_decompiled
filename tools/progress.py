@@ -43,6 +43,7 @@ TIERS = ("asm", "functional", "matching")
 CATEGORIES = ("main", "logo", "ovl-stage", "ovl-shl", "ovl-sup")
 LINEMARKER_RE = re.compile(r'# \d+ "([^"]*)"')
 ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
+LITERAL_RE = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
 ASM_STMT_RE = re.compile(r"\s*__asm__\s*\(.*# mml-include-asm (\w+)")
 HACK_PREFIX = "__maspsx_include_asm_hack_"
 # an old-style (K&R) definition's header: `type name(a, b)` followed by the first parameter declaration (not by `;` or an attribute)
@@ -109,8 +110,9 @@ def top_level(text):
         if depth == 0:
             if ch == ";" and paren == 0:
                 if knr_name is None:
-                    k = KNR_HEADER_RE.match("".join(stmt))
-                    if k:
+                    masked = LITERAL_RE.sub('""', "".join(stmt))      # for this check only: literals hold no header
+                    k = KNR_HEADER_RE.match(masked)
+                    if k and masked[:k.start(1)].count("(") == masked[:k.start(1)].count(")"):    # not inside an argument list
                         knr_name = k.group(1)    # the parameter declarations that follow belong to the header
                 if knr_name is not None:
                     stmt.append(ch)

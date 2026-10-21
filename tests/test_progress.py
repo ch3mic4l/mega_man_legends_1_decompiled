@@ -103,6 +103,16 @@ def test_an_old_style_definition_is_seen(tmp_path):
     assert classify(tmp_path, text) == {"f_knr": "matching", "f_before": "matching", "f_after": "matching"}
 
 
+def test_a_header_shaped_string_is_not_an_old_style_header(tmp_path):
+    # `fake(x) trailing` inside a string literal (a _Static_assert message) must not start a K&R header
+    text = ('_Static_assert(1, "fake(x) trailing");\n'
+            'void actual(void) {}\n'
+            'void f_char(void) { char c = \'(\'; }\n'
+            'int g = sizeof(int) + 1; /* not a header */\n'
+            'void after(void) {}\n')
+    assert classify(tmp_path, text) == {"actual": "matching", "f_char": "matching", "after": "matching"}
+
+
 def test_include_asm_inside_a_non_matching_block(tmp_path):
     # the asm only exists in the PC build: the matching build has no such function at all
     assert classify(tmp_path, '#ifdef NON_MATCHING\nINCLUDE_ASM("d", f);\n#endif\n') == {}
