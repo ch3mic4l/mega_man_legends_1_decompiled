@@ -78,7 +78,7 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
         } else if ((arg1 + i)[4] >= 8) { /* PS1-layout */
             (arg1 + i)[4] = 7;
             for (j = 0; j < 8; j++) {
-                e = arg1 + ((i << 7) + 0x14) + (j << 4); /* PS1-layout */
+                e = arg1 + (((u32)i << 7) + 0x14) + ((u32)j << 4); /* PS1-layout */
                 e[4] = 0; /* PS1-layout */
                 e[5] = 0; /* PS1-layout */
                 *(u16 *)(e + 6) = 0; /* PS1-layout */
@@ -127,7 +127,7 @@ void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
         } else if ((((u8 *)arg1) + i)[4] >= 8) { /* PS1-layout */
             (((u8 *)arg1) + i)[4] = 7;
             for (j = 0; j < 8; j++) {
-                e = ((u8 *)arg1) + ((i << 7) + 0x14) + (j << 4); /* PS1-layout */
+                e = ((u8 *)arg1) + (((u32)i << 7) + 0x14) + ((u32)j << 4); /* PS1-layout */
                 e[4] = 0; /* PS1-layout */
                 e[5] = 0; /* PS1-layout */
                 *(u16 *)(e + 6) = 0; /* PS1-layout */

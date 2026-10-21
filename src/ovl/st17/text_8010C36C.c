@@ -817,7 +817,7 @@ void func_8010E660(StgRec *arg0, StgPoints *arg1) {
     case 1:
         if (!(D_80098A58 & 0x800000)) {
             func_80053A08(4, D_8011BED0[arg1->f13F]);
-            arg1->f141 |= 1 << arg1->f13F;
+            arg1->f141 |= 1U << arg1->f13F;
             arg0->f0B = 2;
         } else if ((arg1->f141 >> arg1->f13F) & 1) {
             func_80053AA4(4);
