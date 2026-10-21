@@ -421,7 +421,24 @@ void func_8010806C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_801080C0);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108270);
+void func_80108270(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 n;
+
+    arg0->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    n = arg0->f35E - 1;
+    arg0->f35E = n;
+    if (!(n & 0xFFFF)) {
+        arg0->f08 = 1;
+    }
+    if ((*(s32 *)((u8 *)arg0 + 0x360) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, arg0->pos, 0x64, 0x64) & 0xFF)) {
+        arg0->f08 = 1;
+    }
+}
 
 void func_80108374(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -480,7 +497,52 @@ void func_80108374(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_801085A4);
+void func_801085A4(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 9;
+        arg0->f44 = 0x1E0;
+        arg0->f46 = 0;
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+        break;
+    case 7:
+        arg0->fAC = 0xA;
+        arg0->f44 = 0x1E0;
+        arg0->f46 = -0x120;
+        break;
+    case 8:
+        arg0->f46 = -0x40;
+        break;
+    case 12:
+        arg0->f46 = -0xC0;
+        break;
+    case 13:
+        arg0->f46 = 0x170;
+        break;
+    case 15:
+        arg0->f44 = 0xB0;
+        arg0->pos.y = -1;
+        arg0->f46 = 0;
+        arg0->fAC = 0xB;
+        arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+        break;
+    case 26:
+        arg0->f08 = 1;
+        /* the ground snap repeats case 0's: written out in each arm, the original jumps to the shared tail */
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+        break;
+    }
+    arg0->state++;
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+}
 
 void func_801086F0(StgRec *arg0) {
     s32 temp_v0;
