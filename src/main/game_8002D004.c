@@ -1388,22 +1388,30 @@ s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     return r;
 }
 
-void func_80030968(u8 *obj, PL_WORK *tgt, s16 a2, s16 a3, s16 a4);
+void func_80030968(u8 *obj, PL_WORK *tgt, s32 a2, s32 a3, s32 a4);
 
-void func_80030934(u8 *obj, u8 *tgt, s16 a2, s16 a3) {
+void func_80030934(u8 *obj, u8 *tgt, s32 a2_, s32 a3_) {
+    s16 a2 = a2_;
+    s16 a3 = a3_;
     func_80030968(obj, (PL_WORK *)tgt, a2, a3, 0x100);
 }
 
-void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s16 spd, s16 cap, s16 lead);
+void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 spd, s32 cap, s32 lead);
 
-void func_80030968(u8 *obj, PL_WORK *tgt, s16 a2, s16 a3, s16 a4) {
+void func_80030968(u8 *obj, PL_WORK *tgt, s32 a2_, s32 a3_, s32 a4_) {
+    s16 a2 = a2_;
+    s16 a3 = a3_;
+    s16 a4 = a4_;
     func_800309E0((s16 *)(obj + 0x14), (s16 *)((u8 *)tgt + 0xC4), (s16 *)(obj + 0x44), (s16 *)((u8 *)tgt + 0xCA), a2, a3, a4); /* PS1-layout */
     *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
     *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
     *(s16 *)(obj + 0x4E) = a4; /* PS1-layout */
 }
 
-void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s16 spd, s16 cap, s16 lead) {
+void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 spd_, s32 cap_, s32 lead_) {
+    s16 spd = spd_;
+    s16 cap = cap_;
+    s16 lead = lead_;
     VECTOR d;
     VECTOR v;
     s32 dist;
