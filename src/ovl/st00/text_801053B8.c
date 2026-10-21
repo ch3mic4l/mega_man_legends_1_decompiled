@@ -318,8 +318,8 @@ void func_80105974(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 d;
     s32 v;
-    s16 height;
-    u8 step;
+    s32 height;
+    s32 step;
 
     if (*(u32 *)((u8 *)arg0 + 0x35C) & 0x02000000 /* PS1-layout */) {
         arg0->f350 = 0;

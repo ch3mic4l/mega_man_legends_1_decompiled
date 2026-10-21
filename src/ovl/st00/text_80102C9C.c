@@ -997,11 +997,11 @@ extern u32 D_80122450;
 extern u32 D_80122454;
 
 void func_80104544(StgRec *arg0) {
-    u16 t;
+    s32 t;
 
     t = *(u16 *)((u8 *)arg0 + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
     *(u16 *)((u8 *)arg0 + 0xC) = t; /* PS1-layout */
-    if (((u32)t << 0x10) == 0) {
+    if ((s16)t == 0) {
         *(u16 *)((u8 *)arg0 + 0xC) = 0x80; /* PS1-layout */
         D_80122450 = func_801185BC(arg0, 0x14A, 0xA, 0x244, 0);
         D_80122454 = func_801185BC(arg0, -0x14A, 0xA, 0x244, 0);
@@ -1011,7 +1011,7 @@ void func_80104544(StgRec *arg0) {
 }
 
 void func_801045EC(StgRec *arg0) {
-    u16 t;
+    s32 t;
 
     t = *(u16 *)((u8 *)arg0 + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
     *(u16 *)((u8 *)arg0 + 0xC) = t; /* PS1-layout */
@@ -1254,7 +1254,7 @@ void func_80104DE8(StgRec *arg0) {
 void func_80104E64(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s32 hit;
-    s16 h;
+    s32 h;
     s32 d;
 
     switch (arg0->state) {
