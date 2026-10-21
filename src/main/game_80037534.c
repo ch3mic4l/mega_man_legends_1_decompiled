@@ -164,7 +164,7 @@ typedef struct {
     u16 x, y, z, w;
 } Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
 
-void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+#include "distbyte.h"
 u8 *func_80031618(void);
 
 void func_80037890(s32 bits1, s32 bits2, s32 rec) {

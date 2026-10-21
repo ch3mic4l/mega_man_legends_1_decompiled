@@ -44,7 +44,7 @@ void func_8011193C(StgRec *arg0) {
             arg0->f08 = 2;
             arg0->f09 = 0;
             ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
-            func_800398F8(0x10, 0x400, 0x2000, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: position at +0x14 */
         }
     }
 }

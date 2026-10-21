@@ -741,7 +741,7 @@ void func_8010E21C(StgRec *arg0) {
     if (*(u32 *)((u8 *)arg0 + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         var_s1 = 1;
         if (arg0->f06 & 0x80) {
-            func_800398F8(0x1E, 0x3E8, 0x1388, (u8 *)arg0 + 0x14); /* PS1-layout: position at +0x14 */
+            func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: position at +0x14 */
         }
     }
     temp_v1 = arg0->fA4;

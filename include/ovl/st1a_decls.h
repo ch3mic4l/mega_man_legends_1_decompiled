@@ -549,7 +549,7 @@ s32 func_8003648C(void *, u8 *);
 void func_8003697C(void);
 void func_80037738(s32 a, s32 b);
 void func_80039820(void);
-void func_800398F8(s32, s32, s32, u8 *);
+#include "distbyte.h"
 s32 func_80039E18(void);
 void func_80039FAC(s32 *, s32, s32, s32);
 u32 func_8003A13C(void);

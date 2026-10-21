@@ -175,7 +175,7 @@ void func_80100CEC(s32 arg0, s32 arg1) {
     func_80100E5C(arg0, arg1);
 }
 
-void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+#include "distbyte.h"
 extern s16 D_800C1B6C;
 extern u32 D_800C1C84[];
 
@@ -199,7 +199,7 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
     if ((s16)found != 0) {
         if (*(u16 *)(arg1 + 4) & 1) { /* PS1-layout */
             if (*(u16 *)D_800C1C84 == 0) { /* PS1-layout */
-                func_800398F8(0x1E, 0x400, 0x2800, (u8 *)&((StgMove *)arg0)->pos);
+                func_800398F8(0x1E, 0x400, 0x2800, (s16 *)&((StgMove *)arg0)->pos);
                 cur = D_800C1B6C;
                 cur -= found;
                 D_800C1B6C = cur;

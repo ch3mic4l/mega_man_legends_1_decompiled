@@ -861,7 +861,7 @@ void func_8010F0F0(StgRec *arg0) {
     func_8010F888(arg0);
 }
 
-void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+#include "distbyte.h"
 s32 func_8010F934(StgRec *arg0);
 void func_8010F8B8(StgRec *arg0);
 void func_8010F8E4(StgRec *arg0);
@@ -906,7 +906,7 @@ void func_8010F110(StgRec *arg0) {
             hit = 1;
         }
         if (hit) {
-            func_800398F8(0x1E, 0x64, 0xFA0, (u8 *)&arg0->pos);
+            func_800398F8(0x1E, 0x64, 0xFA0, (s16 *)&arg0->pos);
             func_8001A050(0x198, &arg0->pos);
         }
         func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
@@ -935,7 +935,7 @@ void func_8010F268(StgRec *arg0) {
     }
     if (arg0->fA4 == 0x20) {
         func_8001A050(0x19D, &arg0->pos);
-        func_800398F8(0x1E, 0x64, 0x1388, (u8 *)&arg0->pos);
+        func_800398F8(0x1E, 0x64, 0x1388, (s16 *)&arg0->pos);
     }
     hit = 0;
     for (i = 0; i < 6; i++) {
@@ -1071,7 +1071,7 @@ void func_8010F7BC(StgRec *arg0) {
         if (n != 0) {
             n = n - 1;
             arg0->f56A = n;
-            func_800398F8(0x1E, 0x64, D_80115E20[n], (u8 *)&arg0->pos);
+            func_800398F8(0x1E, 0x64, D_80115E20[n], (s16 *)&arg0->pos);
         }
         arg0->f568 = D_80115E28[(u16)arg0->f56A];
     } else {
