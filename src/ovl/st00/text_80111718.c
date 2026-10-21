@@ -2777,7 +2777,51 @@ void func_801161D4(StgRec *obj) {
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
+void func_801164A8(StgRec *obj) {
+    /* PS1-layout: the MATRIX at 0x18 of the record */
+    MATRIX *m;
+    u32 *w;
+    VECTOR sc;
+    s32 pad[8]; /* codegen: reserves the 0x20 bytes of frame the original has */
+    s32 d;
+    s32 c;
+    s32 i;
+    StgFx *e;
+
+    m = (MATRIX *)((u8 *)obj + 0x18);
+    w = (u32 *)m;
+    w[0] = 0x1000;
+    w[1] = 0;
+    w[2] = 0x1000;
+    w[3] = 0;
+    w[4] = 0x1000;
+    RotMatrixY((obj->f03 & 0x60) << 5, m);
+    RotMatrixY(-obj->f30, m);
+    d = 0x10 - obj->f0B;
+    c = 0x1000 - (d * 0x10) * d;
+    RotMatrixX(ratan2(SquareRoot0(0x01000000 - c * c), c), m);
+    RotMatrixY(obj->f30, m);
+    sc.vz = 0x200;
+    sc.vy = 0x200;
+    sc.vx = 0x200;
+    ScaleMatrix(m, &sc);
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        obj->f0B = 8;
+        obj->f08++;
+        for (i = 0; i < 3; i++) {
+            e = (StgFx *)func_80031618();
+            if (e != NULL) {
+                e->kind = 1;
+                e->f2 = 0x83;
+                e->f3 = 2;
+                e->f1C = obj->f38.x - (((rsin(obj->f30) << 6) * i) >> 12);
+                e->f1E = obj->f38.y - 0x10;
+                e->f20 = obj->f38.z - (((rcos(obj->f30) << 6) * i) >> 12);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116658);
 
