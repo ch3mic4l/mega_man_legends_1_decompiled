@@ -759,6 +759,7 @@ void func_8010C3CC(StgRec *, s16 *);
 void func_8010C8A0(StgRec *arg0);
 void func_8010D448(StgRec *);
 s32 func_8010D4B4(StgRec *);
+s32 func_8010D468(StgRec *);
 void func_8010D54C(void *);
 void *func_8010D5B4(void *, s32, s16, s16, s32);
 s32 func_8010D694(StgRec *arg0);
