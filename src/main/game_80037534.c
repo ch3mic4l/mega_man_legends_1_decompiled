@@ -11,6 +11,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "scene.h"
+#include "ovl/stgrec.h"
 
 /* One of the player's 16 eight-byte slots at +0x4F4 (PS1-layout); idx selects an eight-byte entry of the s16 array that
  * D_80089EAC[slot] points at, and val is that entry's second halfword. */
@@ -151,7 +152,88 @@ void func_80037818(s32 rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003786C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_80037890.c). Not matched: 5 differing lines and 4 bytes (804 expected, 800 built): cc1 sets the
+ * angle register to 0 before the loop's entry test, the original after it (the delay slot of the first test is filled with the angle's clearing instead of the counter's); loop forms, a for header, a do-while,
+ * a second angle variable and a 10-minute permuter run (best score 280, the plain C 225) never changed it (docs/hard.md). The shift counts are masked (the hardware does it, C needs it: n is 0 from func_80037818).
+ * Scatters debris from the IDX record `rec`: its position (x, y, z of the record) plus the offsets at +0xC..+0x11 of its node (y halved) is the centre; two bursts
+ * of short-lived StgFx records (func_80031618, none free: that one is skipped), n of them 1 << (n - 1) fall on a ring (angles 0x1000 / count apart, a random spread of up to 31 less), type 5
+ * (+0x38.. the position), then m of them as type 1 (+0x1C..); the ring's radius is the node word at +0x14 shifted right 17 (0 when a burst has just one record) and the height scatter is its low half halved. */
+typedef struct {
+    u16 x, y, z, w;
+} Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
+
+void func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+u8 *func_80031618(void);
+
+void func_80037890(s32 n, s32 m, s32 rec) {
+    Pos16 pos, off;
+    u8 *node;
+    u32 fp, amp, i, count, ang, r, cnt;
+    s32 step1, step2;
+    StgFx *fx;
+    s32 a;
+
+    node = PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + (u16)rec * 12));
+    off = *(Pos16 *)(node + 0xC);
+    amp = *(u32 *)(node + 0x14);
+    pos = *(Pos16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + (u16)rec * 12);
+    fp = amp & 0xFFFF;
+    amp >>= 17;
+    pos.x += off.x;
+    pos.y += (s16)off.y >> 1;
+    pos.z += off.z;
+    func_800398F8(0x1E, 0x3E8, 0x1388, (u8 *)&pos);
+    step1 = 0x1000 >> ((n - 1) & 31);
+    cnt = 1 << ((n - 1) & 31);
+    step2 = 0x1000 >> ((m - 1) & 31);
+    count = 1 << ((m - 1) & 31);
+    if (n != 0 && cnt != 0) {
+        i = 0;
+        ang = 0;
+        do {
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 2;
+                r = rand();
+                a = ang - (r & 0x1F);
+                if (cnt == 1) {
+                    amp = 0;
+                }
+                fx->f38.x = pos.x + ((u32)(rcos(a) * amp) >> 12);
+                fx->f38.y = pos.y - ((u32)((((r & 0xFF) + ((r >> 7) & 0xFF)) - 0x100) * (fp >> 1)) >> 8);
+                fx->f38.z = pos.z + ((u32)(rsin(a) * amp) >> 12);
+            }
+            ang += step1;
+        } while (++i < cnt);
+    }
+    if (m != 0 && count != 0) {
+        i = 0;
+        ang = 0;
+        do {
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                fx->f2 = 0x83;
+                fx->kind = 1;
+                fx->f3 = 2;
+                r = rand();
+                a = ang - (r & 0x1F);
+                if (count == 1) {
+                    amp = 0;
+                }
+                fx->f1C = pos.x + ((u32)(rcos(a) * amp) >> 12);
+                fx->f1E = pos.y - ((u32)((((r & 0xFF) + ((r >> 7) & 0xFF)) - 0x100) * (fp >> 1)) >> 8);
+                fx->f20 = pos.z + ((u32)(rsin(a) * amp) >> 12);
+            }
+            ang += step2;
+        } while (++i < count);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037890);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037BB4);
 

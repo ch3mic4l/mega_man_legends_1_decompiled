@@ -98,6 +98,7 @@ extern FtSceneSetup *ft_hook_func_80023728;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
+extern FtGenHook *ft_hook_debris; /* func_80037890.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
@@ -151,8 +152,10 @@ enum {
     FTG_ST05_D6F8,
     /* func_8003777C.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
     FTG_37818, FTG_37C50,
-    /* func_80037818.c (kills an IDX record): its one callee, asm in its own unit (--wrap) */
+    /* func_80037818.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
     FTG_37890,
+    /* func_80037890.c (the debris bursts): its callees (--wrap) */
+    FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
     FTG_N
 };
 

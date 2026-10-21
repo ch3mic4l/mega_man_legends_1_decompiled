@@ -553,8 +553,32 @@ FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
 /* func_8003777C.c: the two routines it hands a record number to: func_80037818 and func_80037C50 (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
 FTG_D(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, func_80037C50, (u16 rec), (rec), rec, 0, 0)
-/* func_80037818.c: the routine it hands the shift to (asm in its own unit) */
-FTG_V(FTG_37890, func_80037890, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
+/* func_80037818.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */
+FTG_D(FTG_37890, func_80037890, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
+/* func_80037890.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of func_80046B34 and the st05 handlers set that one and run the real
+ * pool allocator and angle functions). The pool allocator returns a pointer; func_800398F8 has four arguments: the hook gets the position it points at as a (host pointer), then the first argument,
+ * then the other two packed (b << 32 | c) */
+FtGenHook *ft_hook_debris;
+u8 *__real_func_80031618(void);
+u8 *__wrap_func_80031618(void) {
+    return ft_hook_debris != NULL ? (u8 *)(intptr_t)ft_hook_debris(FTG_31618, 0, 0, 0) : __real_func_80031618();
+}
+void __real_func_800398F8(s32 a, s32 b, s32 c, u8 *d);
+void __wrap_func_800398F8(s32 a, s32 b, s32 c, u8 *d) {
+    if (ft_hook_debris != NULL) {
+        ft_hook_debris(FTG_398F8, FTG_ARG(d), a, ((long long)b << 32) | (u32)c);
+    } else {
+        __real_func_800398F8(a, b, c, d);
+    }
+}
+s32 __real_rcos(s32 a);
+s32 __wrap_rcos(s32 a) {
+    return ft_hook_debris != NULL ? (s32)ft_hook_debris(FTG_RCOS, a, 0, 0) : __real_rcos(a);
+}
+s32 __real_rsin(s32 a);
+s32 __wrap_rsin(s32 a) {
+    return ft_hook_debris != NULL ? (s32)ft_hook_debris(FTG_RSIN, a, 0, 0) : __real_rsin(a);
+}
 /* st05_func_80111F80.c: the block test (gamehelpers.h declares it; the wrapper pair is checked against that declaration) */
 FTG_R(FTG_364B0, func_800364B0, (u8 * blk, u8 * obj, s32 arg2), (blk, obj, arg2), blk, obj, arg2)
 
