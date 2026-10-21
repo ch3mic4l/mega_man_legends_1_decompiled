@@ -5828,9 +5828,36 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056610);
-
+extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
 extern u32 D_8008CAC8[];
+
+/* A MojiDrawFn of a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of func_800566CC: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
+ * (the byte at +2) plus the scenario-flag entry D_800B5604[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
+ * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. */
+void func_80056610(MojiSlot *slot) {
+    u8 *cmd;
+    u32 text;
+    s32 entry;
+    s32 num;
+
+    /* matching form: slot->draw and slot->b71 are read again in each branch (a cached local changes the asm) */
+    text = slot->w44;
+    if (text != 0) {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        entry = cmd[2];
+        entry = entry + D_800B5604[slot->b71 + D_8009899C];
+        entry = entry - 1;
+        entry = entry & 0xFF; /* the entry is a byte: the plain form drops the mask and the asm with it */
+    } else {
+        cmd = PS1_P(u8, slot->draw);
+        num = cmd[1];
+        text = D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]];
+        do { entry = 0xFF; } while (0);
+    }
+    func_8005382C(num, text, entry);
+    slot->draw += 3;
+}
 
 /* A MojiDrawFn of a text-script command (3 bytes: the command, a slot, an entry), the twin of func_800564C8 whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
  * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
