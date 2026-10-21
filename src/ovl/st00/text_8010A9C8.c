@@ -536,9 +536,9 @@ void func_8010B1C0(StgRec *obj) {
                 o[2] = 6; /* PS1-layout */
                 *(StgPos *)(o + 0x14) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
                 *(u16 *)(o + 0x16) += 0x60; /* PS1-layout */
-                *(s32 *)(o + 0x1C) = *(s16 *)(o + 0x14) << 16; /* PS1-layout */
-                *(s32 *)(o + 0x24) = *(s16 *)(o + 0x18) << 16; /* PS1-layout */
-                *(s32 *)(o + 0x20) = *(s16 *)(o + 0x16) << 16; /* PS1-layout */
+                *(s32 *)(o + 0x1C) = (u32)*(s16 *)(o + 0x14) << 16; /* PS1-layout */
+                *(s32 *)(o + 0x24) = (u32)*(s16 *)(o + 0x18) << 16; /* PS1-layout */
+                *(s32 *)(o + 0x20) = (u32)*(s16 *)(o + 0x16) << 16; /* PS1-layout */
                 *(u16 *)(o + 0x64) = *(u16 *)(g + 2) & 0xFFF; /* PS1-layout */
                 *(s32 *)(o + 0x9C) = 0; /* PS1-layout */
                 *(s32 *)(o + 0xA0) = 0; /* PS1-layout */
