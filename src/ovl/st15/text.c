@@ -985,6 +985,7 @@ void func_801021C0(StgRec *arg0) {
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;
+    s32 duration;
     s32 r, g, b;
 
     if (D_801030EC[k] != 0) {
@@ -993,10 +994,11 @@ void func_801021C0(StgRec *arg0) {
             do {
                 c0 = PS1_P(u16, ((StgAnim *)arg0)->f14)[i];
                 c1 = PS1_P(u16, ((StgAnim *)arg0)->f18)[i];
-                /* f0D and f0C are read again in each channel term: a cached local for f0C changes 32 lines (formlint says it matches; a function-level local did not) */
-                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / arg0->f0C);
-                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / arg0->f0C);
-                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / arg0->f0C);
+                duration = arg0->f0C;
+                /* f0D is read again in each channel term: caching it changes 43 lines and the size from 500 to 496 B */
+                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / duration);
+                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / duration);
+                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / duration);
                 ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)b << 10); /* the (s32) keeps the -0x8000 constant signed (an unsigned or folds into ori) */
                 i++;
             } while (i < count);
