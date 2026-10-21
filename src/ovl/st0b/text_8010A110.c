@@ -2404,68 +2404,72 @@ extern u32 D_8011B640[];
 extern u32 D_8011B64C[];
 void Stg_row_prims_emit(u8 *obj);
 
-void func_8010FC18(StgRec *arg0) {
+/* Per-frame step of a homing projectile (table words D_8011B640 and D_8011B64C indexed by f0D): a hit (func_80049C24) or a flag in
+ * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
+ * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (func_80033F04 turns the heading at +0xA4), moving
+ * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set. */
+void func_8010FC18(StgRec *obj) {
     SVECTOR heading;
-    StgPos from;
-    s32 temp_v0;
-    u8 timer;
+    StgPos target;
+    s32 hit;
+    u8 life;
 
-    temp_v0 = func_80049C24((u8 *)arg0);
-    if (temp_v0 != 0) {
-        func_80037738(temp_v0, D_8011B64C[arg0->f0D]);
+    hit = func_80049C24((u8 *)obj);
+    if (hit != 0) {
+        func_80037738(hit, D_8011B64C[obj->f0D]);
     }
-    if (temp_v0 != 0 || (arg0->f9C & 0x02000000)) {
-        arg0->f0B = 0x18;
-        arg0->fCC = 0;
-        arg0->f08 += 1;
-        func_8001A050(0xF2, &arg0->pos);
+    if (hit != 0 || (obj->f9C & 0x02000000)) {
+        obj->f0B = 0x18;
+        obj->fCC = 0;
+        obj->f08 += 1;
+        func_8001A050(0xF2, &obj->pos);
         return;
     }
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    if (arg0->f0C >= 0) {
-        *(u16 *)&arg0->f90 = arg0->pos.x;
-        *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
-        *(u16 *)&arg0->f94 = arg0->pos.z;
-        *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout: the history of the last positions, 8 bytes each from 0xD4 */
-        *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xF4) = *(StgPos *)((u8 *)arg0 + 0xEC); /* PS1-layout */
-        *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    if (obj->f0C >= 0) {
+        *(u16 *)&obj->f90 = obj->pos.x;
+        *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
+        *(u16 *)&obj->f94 = obj->pos.z;
+        *(StgPos *)((u8 *)obj + 0xD4) = obj->pos; /* PS1-layout: the history of the last positions, 8 bytes each from 0xD4 */
+        *(StgPos *)((u8 *)obj + 0xDC) = *(StgPos *)((u8 *)obj + 0xD4); /* PS1-layout */
+        *(StgPos *)((u8 *)obj + 0xE4) = *(StgPos *)((u8 *)obj + 0xDC); /* PS1-layout */
+        *(StgPos *)((u8 *)obj + 0xEC) = *(StgPos *)((u8 *)obj + 0xE4); /* PS1-layout */
+        *(StgPos *)((u8 *)obj + 0xF4) = *(StgPos *)((u8 *)obj + 0xEC); /* PS1-layout */
+        *(StgPos *)((u8 *)obj + 0xFC) = *(StgPos *)((u8 *)obj + 0xF4); /* PS1-layout */
         return;
     } else {
-        timer = arg0->f0B - 1;
-        arg0->f0B = timer;
-        if (timer == 0) {
-            func_800318D8((u8 *)arg0);
+        life = obj->f0B - 1;
+        obj->f0B = life;
+        if (life == 0) {
+            func_800318D8((u8 *)obj);
         } else {
-            func_8011010C(&from, arg0);
-            func_80033F04(&heading, (SVECTOR *)&from, (SVECTOR *)((u8 *)arg0 + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
-            *(SVECTOR *)((u8 *)arg0 + 0xA4) = heading; /* PS1-layout */
-            arg0->f44 = heading.vx * 0x19 >> 2;
-            arg0->f46 = heading.vy * 0x19 >> 2;
-            arg0->f48 = heading.vz * 0x19 >> 2;
-            arg0->f1C += (u32)(s32)arg0->f44 << 8;
-            arg0->f20 += (u32)(s32)arg0->f46 << 8;
-            arg0->f24 += (u32)(s32)arg0->f48 << 8;
-            func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
-            Stg_row_prims_emit((u8 *)arg0);
-            *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
-            *(StgPos *)((u8 *)arg0 + 0xF4) = *(StgPos *)((u8 *)arg0 + 0xEC); /* PS1-layout */
-            *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-            *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
-            *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
-            *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
-            *(u16 *)&arg0->f90 = arg0->pos.x;
-            *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
-            *(u16 *)&arg0->f94 = arg0->pos.z;
+            func_8011010C(&target, obj);
+            func_80033F04(&heading, (SVECTOR *)&target, (SVECTOR *)((u8 *)obj + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
+            *(SVECTOR *)((u8 *)obj + 0xA4) = heading; /* PS1-layout */
+            obj->f44 = heading.vx * 0x19 >> 2;
+            obj->f46 = heading.vy * 0x19 >> 2;
+            obj->f48 = heading.vz * 0x19 >> 2;
+            obj->f1C += (u32)(s32)obj->f44 << 8;
+            obj->f20 += (u32)(s32)obj->f46 << 8;
+            obj->f24 += (u32)(s32)obj->f48 << 8;
+            func_80030150((s32 *)&((StgMove *)obj)->fix, (s16 *)&((StgMove *)obj)->pos);
+            Stg_row_prims_emit((u8 *)obj);
+            *(StgPos *)((u8 *)obj + 0xFC) = *(StgPos *)((u8 *)obj + 0xF4); /* PS1-layout */
+            *(StgPos *)((u8 *)obj + 0xF4) = *(StgPos *)((u8 *)obj + 0xEC); /* PS1-layout */
+            *(StgPos *)((u8 *)obj + 0xEC) = *(StgPos *)((u8 *)obj + 0xE4); /* PS1-layout */
+            *(StgPos *)((u8 *)obj + 0xE4) = *(StgPos *)((u8 *)obj + 0xDC); /* PS1-layout */
+            *(StgPos *)((u8 *)obj + 0xDC) = *(StgPos *)((u8 *)obj + 0xD4); /* PS1-layout */
+            *(StgPos *)((u8 *)obj + 0xD4) = obj->pos; /* PS1-layout */
+            *(u16 *)&obj->f90 = obj->pos.x;
+            *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
+            *(u16 *)&obj->f94 = obj->pos.z;
         }
     }
-    if (arg0->f00 & 1) {
-        func_800341BC((u8 *)arg0 + 0x14, 0xC0, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C, D_8011B640[arg0->f0D] | 0x49000000, 0, 0x80); /* PS1-layout */
+    if (obj->f00 & 1) {
+        func_800341BC((u8 *)obj + 0x14, 0xC0, 0, 0xA000, obj->f01, (u8 *)obj + 0x9C, D_8011B640[obj->f0D] | 0x49000000, 0, 0x80); /* PS1-layout */
     }
-    arg0->f9C = 0;
+    obj->f9C = 0;
 }
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110058);
