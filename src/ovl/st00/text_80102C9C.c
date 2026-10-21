@@ -974,9 +974,14 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104474);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_801044B4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104524);
+void func_80104524(void) {
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010452C);
+}
+
+void func_8010452C(StgRec *arg0) {
+    *(s16 *)((u8 *)arg0 + 0xC) = 0x1F4; /* PS1-layout: halfword over f0C/f0D */
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104544);
 
@@ -984,7 +989,10 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_801045EC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104730);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104764);
+void func_80104764(StgRec *arg0) {
+    /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010478C);
 
