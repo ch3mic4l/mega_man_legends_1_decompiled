@@ -319,9 +319,38 @@ def address_taken(src, name):
     return False
 
 
+_HEADER_RE = re.compile(r"\s*(?:(?P<kw>if|while|for|switch)\s*\(|(?P<else>else\b)|(?P<dflt>default\s*:)|(?P<case>case\b)|"
+                        r"(?P<label>[A-Za-z_]\w*)\s*:(?!:))")
+
+
+def _body_start(lit, s, e):
+    """Where the statement proper starts in the slice [s, e): after any unbraced control-flow headers (`if (..)`, `else`,
+    `while (..)`, `for (..)`, `switch (..)`) and `case ..:` / `default:` / `label:` prefixes that `split_statements` leaves in it."""
+    i = s
+    while i < e:
+        m = _HEADER_RE.match(lit, i, e)
+        if not m:
+            break
+        if m.group("kw"):
+            j = _match_paren(lit, m.end() - 1)
+            if j < 0:
+                break
+            i = j + 1
+        elif m.group("case"):
+            depth, j = 0, m.end()
+            while j < e and not (lit[j] == ":" and depth <= 0):
+                depth += {"(": 1, "[": 1, ")": -1, "]": -1}.get(lit[j], 0)
+                j += 1
+            i = j + 1
+        else:
+            i = m.end()
+    return i
+
+
 def top_level_rhs(src, s, e, site_s, site_e, kind):
     """Does the cast or mask at [site_s, site_e) make up the whole right-hand side of its statement (an assignment,
     an initialiser, a return)? The statement is [s, e)."""
+    s = _body_start(src.lit, s, e)                                # past `if (..)`, `else`, `case ..:`, labels
     stmt = src.lit[s:e]
     m = re.match(r"\s*return\b", stmt)
     if m:

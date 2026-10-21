@@ -366,3 +366,73 @@ def test_real_func_80106218_nx_widening_breaks(tmp_path, capsys):
         pytest.skip("the expected object has moved on from the d48e5653 source: " + out.strip().splitlines()[0])
     assert rc == 1 and "NEEDED" in out and "local `nx`: s16 -> s32" in out and "8 differing lines" in out
     assert "size 212 -> 204 B" in out and "comment: NO" in out                          # r1a item 3
+
+
+# --- review fixes (m7-formlint r1): data outside the function, returns behind a control-flow header or a label --------
+
+RETURNS = TYPES + """
+s32 if_return(s32 a) {
+    if (a) return a & 0xFF;
+    return 0;
+}
+
+s32 else_return(s32 a) {
+    if (a == 1) return 3;
+    else return a & 0xFF;
+}
+
+s32 case_return(s32 a) {
+    switch (a) {
+    case 1: return a & 0xFFFF;
+    default: return a & 0xFFFF;
+    }
+}
+
+s32 cast_if_else(s32 a) {
+    if (a) return (u8)a;
+    else return (s16)a;
+}
+
+s32 case_cast(s32 a) {
+    switch (a) {
+    case 1: return (u8)a;
+    }
+    return 0;
+}
+
+s32 inside_larger(s32 a) {
+    if (a) return (a & 0xFF) + 1;
+    return 0;
+}
+
+s32 if_return_commented(s32 a) {
+    /* the byte */
+    if (a) return a & 0xFF;
+    return 0;
+}
+"""
+
+
+@pytest.fixture(scope="module")
+def returns_root(tmp_path_factory):
+    return make_root(tmp_path_factory.mktemp("formlint-ret"), RETURNS, name="ret")
+
+
+@needs_pipeline
+@pytest.mark.parametrize("func", ["if_return", "else_return", "case_return", "cast_if_else", "case_cast"])
+def test_whole_return_narrowing_behind_a_header_or_label_needs_a_comment(returns_root, capsys, func):
+    rc, out, _ = run(returns_root, capsys, func)
+    assert rc == 1, out
+    assert "NEEDED " in out and "(expression)" not in out and "comment: NO" in out and "none required" not in out, out
+
+
+@needs_pipeline
+def test_return_narrowing_inside_a_larger_expression_stays_optional(returns_root, capsys):
+    rc, out, _ = run(returns_root, capsys, "inside_larger")
+    assert rc == 0 and "NEEDED (expression)" in out and "none required" in out, out
+
+
+@needs_pipeline
+def test_commented_return_behind_a_header_is_clean(returns_root, capsys):
+    rc, out, _ = run(returns_root, capsys, "if_return_commented")
+    assert rc == 0 and "NEEDED " in out and "comment: yes" in out, out
