@@ -241,7 +241,7 @@ void func_8010CBD4(StgRec *arg0) {
 
     u32 mode = arg0->f08; /* read before the two address set-ups below: that is the order the original schedules them in */
 
-    flags = &arg0->f308;
+    flags = (u16 *)((u8 *)arg0 + 0x308); /* PS1-layout: f308, the start of the sub-record whose word at +0x18 is cleared at the end */
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
@@ -271,7 +271,7 @@ void func_8010CBD4(StgRec *arg0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)&pl->f0C = 0; /* PS1-layout: the word at f0C */
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word at f0C (f0C, f0D and the two bytes after them) */
             func_8002EE90(0x3FE, 1);
             arg0->f00 |= 1;
             arg0->f06 |= 1;
