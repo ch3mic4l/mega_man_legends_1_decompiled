@@ -141,7 +141,7 @@ void func_80103558(StgHdlRec *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
 void func_80103560(StgHdlRec *h);
-void func_80103744(void);
+void func_80103744(StgRec *rec);
 void func_80103610(StgHdlRec *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];

@@ -1519,15 +1519,15 @@ void func_80103560(StgHdlRec *h) {
     func_801037CC(pl);
 }
 
-void func_80103744(void);
+void func_80103744(StgRec *rec);
 
 void func_80103610(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
         D_800B5318 = 0;
         D_800B5319 = 0;
-        D_800B51B0[0] &= 0xFD;
-        func_80103744();
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        func_80103744(arg0);
     }
 }
 
@@ -1557,7 +1557,7 @@ extern u8 D_8012EF3C[];
 
 void func_801036C8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_80103744();
+        func_80103744((StgRec *)h);
     }
     if (((StgRec *)h)->f07 == 1) {
         func_8001EAE8(D_8012EF3C);
@@ -1569,7 +1569,11 @@ void func_80103734(void) {}
 
 void func_8010373C(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103744);
+/* Steps the byte f08 of the object whose address is f24 and zeroes its f09. */
+void func_80103744(StgRec *rec) {
+    PS1_P(StgRec, rec->f24)->f08 += 1;
+    PS1_P(StgRec, rec->f24)->f09 = 0;
+}
 
 
 typedef struct {
