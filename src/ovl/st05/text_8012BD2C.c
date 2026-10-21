@@ -912,7 +912,35 @@ void func_8012CC18(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CC84);
+void func_8012CC84(StgFx *e) {
+    StgFx *n;
+    u32 age = e->f09;
+
+    if (age < 7) {
+        if ((age & 3) == 0) {
+            n = (StgFx *)func_80031618();
+            if (n != NULL) {
+                n->kind = 3;
+                n->f2 = e->f2;
+                n->f3 = e->f3;
+                n->f0C = e->f0C;
+                n->f0D = 1;
+                n->f0E = 8;
+                n->f20 = e->f20;
+                n->f1C = e->f1C;
+                n->f1E = e->f1E;
+                n->f14 = 0x3D48004E;
+                n->f18 = 0x2E404040;
+                n->f22 = 0x20;
+                n->f23 = 0;
+                n->f24 = (rand() & 1) + 1;
+            }
+        }
+        e->f09 += rand() & 1;
+    } else {
+        func_80031988((u8 *)e);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CD7C);
 
