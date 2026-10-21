@@ -83,6 +83,7 @@ void func_80100378(StgRec *arg0) {
         pl->fBD |= 0x10; /* store order kept for the match: the read-modify-write sits before the two zero stores */
         pl->savedRot.x = 0;
         pl->savedRot.z = 0;
+        /* the (u16) casts keep the original lhu loads; plain signed loads change three lines */
         px = (u16)pl->pos.x;
         pl->savedPos.x = px;
         py = (u16)pl->pos.y;
