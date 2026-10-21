@@ -1783,6 +1783,35 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed
 
 **Next stop.** Two routes, two stops: the damage-and-defeat chain (mode 2) stops at `st05:func_8012CD7C` (316 B, the next effect-record step of the same dispatcher: smallest first), and the random walks stop at `main:func_80055BB0` (108 B, a text-script command handler). Convert `func_80055BB0` first (main, smallest), then `func_8012CD7C`, then re-run both routes; the walks' other legs (a longer walk, other starts) may reach more text commands. `docs/hard.md` is 524,255 B, 33 B under the hygiene limit: the next entry needs existing text trimmed first.
 
+### T9zu: the walks' text command, the mode-2 chain on (m7-card-t9zu: `main:func_80055BB0`, `st05:func_8012CD7C`, `func_80103744`, `func_801103D8`, `func_8011061C`, `main:func_80053158`; six of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are in `build/t9zu/` (not committed): `run5.sh` of T9zt with `XP="--press-file ..."`; mode 2 is `cov4.gdb` with `$seed` / `$mode=2` and the SQUARE file `sq.txt`; the walks are `gen.py SEED LEGS 10000 mix|jump` of `.team/userpath-tools/` with `plain.gdb`. T9zt's two review fixes come first (`func_8011C5D8`'s unsigned shifts, the duplicate `func_8001DE84` declaration in `text.c`; commits `a628bbd4`, `be14043e`).
+
+**The chain of stops [M]** (each row re-ran after the conversions above it; mode 2 on seeds 0xB60B637 and 0x16C16C3D, the walks on the reference card `fin_ref`):
+
+| After converting | Route | Stop | Notes |
+|---|---|---|---|
+| none | six walks `rw101`..`rw106` (120 legs from pass 10,000) | `main:func_80055BB0` (108 B) | T9zt's stop: the text engine's command 0xA8 |
+| `func_80055BB0` | the six walks, 60,000 frames | **five run clean; `rw103` stops at `main:func_80053158`** (452 B), called from `func_8003C4EC` | the player record's follow-the-carrier move; the walk is in action 1 or 2 with +0x76 set |
+| `func_80055BB0`, `func_8012CD7C` | mode 2 | `st05:func_80103744` (36 B), called through the scene's script step table by `func_80102BDC` state 4 | the scene's hand-over to the next handler |
+| `func_80103744` | mode 2 | `st05:func_801103D8` (196 B), by the object call table (`func_80016FD4`) | a stage object's per-frame step: the sibling of `func_80110850` with the handler table `D_80131344` |
+| `func_801103D8` | mode 2 | `st05:func_8011061C` (240 B), entry of `D_80131344` | the counter-driven mode handler |
+| `func_8011061C`, `func_80053158` | mode 2 | **`st05:func_8010B8B0`** (308 B) | **next stop**, not converted (the limit of six) |
+| all six | ten walks (`rwb101`..`rwb110`: seeds 101 to 110, 120 or 250 legs, 90,000 frames), six more (`rwc111`..`rwc116`: three `jump` profile walks on `fin_ref`, three `mix` walks on the second reference card `fin2_ref`, 250 legs, 120,000 frames) | none | 16 walks, 90,000 or 120,000 frames each, no `pc_missing_func` [M] |
+
+| # | Function | Size | Tier | Test | Type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `main:func_80055BB0` | 108 B | MATCHING | none | `s32 (MojiSlot *)` | kept (opcode 0xA8 of `D_8008A91C`, between `Moji_cmd_A7_screen_fx` and `Moji_cmd_A9_clear_bit16`) |
+| 2 | `st05:func_8012CD7C` | 316 B | MATCHING (`s8 life` local, `f1E -= 2 + (rand() & 1)`; permuter found `life = ...`, the plain `f0E--` also matches) | none | `void (StgRec *)` | kept |
+| 3 | `st05:func_80103744` | 36 B | MATCHING | none | `void (StgRec *)` (callers `func_80103610` / `func_801036C8` pass the record; 13 st05 files' prototypes updated) | kept |
+| 4 | `st05:func_801103D8` | 196 B | MATCHING | none | `void (ObjHdr *)`; `D_80131344` called as `void (StgRec *, StgRec *, StgCnt *)` (`func_8011049C`, `func_801107D8` retyped, 8 prototype blocks) | kept |
+| 5 | `st05:func_8011061C` | 240 B | MATCHING (`do { } while (0)` form from the permuter, `docs/hard-m7-card-t9zu.md`) | none | `void (StgRec *, StgRec *, StgCnt *)` | kept |
+| 6 | `main:func_80053158` | 452 B | MATCHING (second parameter a `u8 *`) | none | `void (u8 *, u8 *)` (its two callers, `func_8003C4EC` and st17 `func_8010130C`, pass pointers) | kept |
+
+No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m7-card-t9zu.md` lists the forms.
+
+**Next stop.** The mode-2 chain stops at `st05:func_8010B8B0` (308 B, `src/ovl/st05/text_8010AECC.c`). Sixteen random walks from the reference cards run clean, so more walks need longer legs or other starts (a stage other than 5, the second door, a fight with the jump profile on another card).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
