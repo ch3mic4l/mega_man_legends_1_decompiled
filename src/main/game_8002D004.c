@@ -1388,34 +1388,45 @@ s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 angle) {
     return r;
 }
 
-void func_80030968(u8 *obj, PL_WORK *tgt, s32 a2, s32 a3, s32 a4);
+void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed, s32 cap, s32 lead);
 
-void func_80030934(u8 *obj, u8 *tgt, s32 a2_, s32 a3_) {
-    s16 a2 = a2_;
-    s16 a3 = a3_;
-    func_80030968(obj, (PL_WORK *)tgt, a2, a3, 0x100);
+/* Aims the record `obj` at the record `tgt` (the player's PL_WORK or a stage record; its halfword position copy at +0xC4): func_80030968 with the lead 0x100.
+ * speed and cap are narrowed to halfwords here (the callers pass full words: the narrowing sits in the original's prologue). */
+void func_80030934(u8 *obj, u8 *tgt, s32 speed_, s32 cap_) {
+    s16 speed = speed_;
+    s16 cap = cap_;
+    func_80030968(obj, (PL_WORK *)tgt, speed, cap, 0x100);
 }
 
-void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 spd, s32 cap, s32 lead);
+void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed, s32 cap, s32 lead);
 
-void func_80030968(u8 *obj, PL_WORK *tgt, s32 a2_, s32 a3_, s32 a4_) {
-    s16 a2 = a2_;
-    s16 a3 = a3_;
-    s16 a4 = a4_;
-    func_800309E0((s16 *)(obj + 0x14), (s16 *)((u8 *)tgt + 0xC4), (s16 *)(obj + 0x44), (s16 *)((u8 *)tgt + 0xCA), a2, a3, a4); /* PS1-layout */
-    *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
-    *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
-    *(s16 *)(obj + 0x4E) = a4; /* PS1-layout */
-}
-
-void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 spd_, s32 cap_, s32 lead_) {
-    s16 spd = spd_;
+/* The aim step: func_800309E0 from the record's position (+0x14) to the target's position copy (+0xC4), the velocity halfwords into the record at +0x44..+0x48 and the step
+ * count into the target's halfword +0xCA; then the record's +0x4C and +0x50 are cleared and +0x4E takes the lead. */
+void func_80030968(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
+    s16 speed = speed_;
     s16 cap = cap_;
     s16 lead = lead_;
-    VECTOR d;
-    VECTOR v;
-    s32 dist;
-    s32 flat;
+    func_800309E0((s16 *)(obj + 0x14), (s16 *)((u8 *)tgt + 0xC4), (s16 *)(obj + 0x44), (s16 *)((u8 *)tgt + 0xCA), speed, cap, lead); /* PS1-layout */
+    *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
+    *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
+    *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
+}
+
+/* The launch velocity of a shot from the position `from` to the position `to` (x, y, z halfwords each), at the horizontal-plus-vertical speed `speed`. With
+ * d = to - from, dist the 3D and flat the horizontal distance (flat limited to `cap` when cap is not 0):
+ *   x and z: speed * d * 256 / dist (8.8 fixed point, the direction scaled to `speed`);
+ *   y: speed * dy * 256 / flat, less lead * (flat / 2) / speed, a drop that grows with the flight time flat / speed (lead reads as a gravity-like pull per step; the
+ *      reading is a guess from the arithmetic, the callers' use is not traced);
+ * the three go to vel[0..2] and *steps is dist / speed (the flight time in steps). When dist or speed is 0 the velocity and *steps are 0. The halfword
+ * arguments arrive as full words and are narrowed in the prologue. */
+void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap_, s32 lead_) {
+    s16 speed = speed_;
+    s16 cap = cap_;
+    s16 lead = lead_;
+    VECTOR d;    /* to - from */
+    VECTOR v;    /* the velocity, 8.8 fixed point */
+    s32 dist;    /* 3D distance */
+    s32 flat;    /* horizontal distance, limited to cap */
 
     d.vx = to[0] - from[0];
     d.vy = to[1] - from[1];
@@ -1425,18 +1436,18 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 spd_, s32 cap_,
     if (cap != 0 && !(flat < cap)) {
         flat = cap;
     }
-    if (dist != 0 && spd != 0) {
-        v.vx = (s32)((u32)(spd * d.vx) << 8) / dist;
+    if (dist != 0 && speed != 0) {
+        v.vx = (s32)((u32)(speed * d.vx) << 8) / dist;
         if (flat != 0) {
-            v.vy = (spd * (d.vy << 8)) / flat - (lead * (flat >> 1)) / spd;
+            v.vy = (speed * (d.vy << 8)) / flat - (lead * (flat >> 1)) / speed;
         } else {
-            v.vy = spd * (d.vy << 8);
+            v.vy = speed * (d.vy << 8);
         }
-        v.vz = (s32)((u32)(spd * d.vz) << 8) / dist;
+        v.vz = (s32)((u32)(speed * d.vz) << 8) / dist;
         vel[0] = v.vx;
         vel[1] = v.vy;
         vel[2] = v.vz;
-        *steps = dist / spd;
+        *steps = dist / speed;
     } else {
         vel[0] = 0;
         vel[1] = 0;

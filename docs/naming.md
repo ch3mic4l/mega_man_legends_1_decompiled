@@ -1063,3 +1063,12 @@ Five functions of `game_80037534.c` converted by m7-card-t9zr got their comments
 | `main 0x80037890` | same (proposed: debris burst) | func | kept: FUNCTIONAL; the two debris bursts of a killed IDX record (pieces from the pool `func_80031618`, types 5 and 1) |
 | `main 0x800398F8` | same | func | kept: sets the byte `D_800A395F` (what `func_800398E0` sets from a plain argument) from the distance to the point at scratchpad 0x28; the byte's meaning is not read yet (a shake or rumble strength is the likely guess, not proven) |
 | `D_800A395F` | same | data | kept: written by `func_800398E0` and `func_800398F8`, tested against 0 by st1a `text_8012B97C.c`; its meaning is not read |
+
+### The T9zs conversions (m7-card-t9zs r1, 2026-10-21): names kept
+Three functions of `game_8002D004.c` converted by m7-card-t9zs got their comments and readable parameters and locals ("The naming pass" above): `func_80030934` (`obj`, `tgt`, `speed`, `cap`), `func_80030968` (`obj`, `tgt`, `speed`, `cap`, `lead`) and `func_800309E0` (`from`, `to`, `vel`, `steps`, `speed`, `cap`, `lead`; locals `d` the offset, `v` the velocity, `dist`, `flat`). The parameters are words in the prototypes (the overlays declare `s32`, xdeclcheck) and are narrowed to halfwords in the prologue, as the original does.
+
+| Old | New | Kind | Why |
+|---|---|---|---|
+| `main 0x80030934` | same | func | kept: aims a record at a target record with the lead 0x100 (`func_80030968`); the aim-with-lead chain's entry for the overlays (st03, st05) |
+| `main 0x80030968` | same | func | kept: the aim step: velocity from the record's position to the target's position copy (+0xC4) into the record's +0x44..+0x48, the step count into the target's +0xCA, the lead into +0x4E |
+| `main 0x800309E0` | same | func | kept: the launch velocity (8.8 fixed point) of a shot between two halfword positions, the vertical part less a lead term growing with the flight time, and the step count dist / speed; the "gravity-like pull" reading of `lead` is a guess from the arithmetic |
