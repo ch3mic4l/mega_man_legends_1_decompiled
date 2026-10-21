@@ -18,7 +18,149 @@
 #include "psyq/libgpu.h"
 #include "ovl/st0c_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80105868);
+void func_80105E98(StgRec *arg0);
+void func_801060D8(StgRec *arg0, s32 arg1);
+
+void func_80105868(StgRec *arg0) {
+    u32 sp10;
+    u8 *sub;
+    s32 h;
+    PL_WORK *pl;
+    u32 state;
+    u32 fa4;
+    s32 y;
+
+    state = arg0->f08;
+    sub = (u8 *)arg0 + 0x348; /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (state) {
+    case 0:
+        func_80105794(arg0);
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_80105F80((u8 *)arg0, 0);
+        func_80105F60((u8 *)arg0, 1);
+        arg0->f08 = 1;
+        break;
+    default:
+        break;
+    case 1:
+        arg0->f54 = (arg0->f54 + *(u16 *)(sub + 0x18) /* PS1-layout */) & 0xFFF;
+        arg0->f56 = (arg0->f56 + *(u16 *)(sub + 0x1A) /* PS1-layout */) & 0xFFF;
+        arg0->f58 = (arg0->f58 + *(u16 *)(sub + 0x1C) /* PS1-layout */) & 0xFFF;
+        if (func_8010614C(arg0, &sp10) & 0xFF) { /* the original reads the result as a byte: without the mask the function is 4 bytes shorter and 30+ lines differ */
+            return;
+        }
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        arg0->f20 = (u32)h << 0x10;
+        if (sp10 != 0) {
+            func_80105E10(arg0, sp10);
+        }
+        func_80105E98(arg0);
+        func_80032488(arg0);
+        if (arg0->f09 == 0) {
+            arg0->f08 = 2;
+        } else {
+            arg0->f09 = arg0->f09 - 1;
+        }
+        break;
+    case 2:
+        if (arg0->f09 == 0xA) {
+            func_80105E10(arg0, 0);
+            arg0->f08 = 1;
+            arg0->f09 = rand() & 0x3F;
+        }
+        func_80105E98(arg0);
+        arg0->f09 += 1;
+        break;
+    case 3:
+        /* the halfword result is sign-extended: without the (s16) the function is 8 bytes shorter and 40 lines differ */
+        sp10 = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f64);
+        arg0->f56 = (arg0->f56 + sp10) & 0xFFF;
+        if (func_8010614C(arg0, &sp10) & 0xFF) { /* byte result, as above */
+            return;
+        }
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        arg0->f20 = (u32)h << 0x10;
+        if (sp10 != 0) {
+            func_80105E10(arg0, sp10);
+        }
+        func_80105E98(arg0);
+        goto step_anim;
+    case 4:
+        fa4 = arg0->fA4;
+        if (fa4 == 0 || fa4 == 8) {
+            func_8001A050(0x109, &arg0->pos);
+            func_800322A8((u8 *)arg0, 4, 0);
+            func_80105F80((u8 *)arg0, 1);
+            func_80105F60((u8 *)arg0, 1);
+            arg0->f46 = -0x100;
+            arg0->f74 = 1;
+            arg0->f08 += 1;
+        } else {
+            func_80032488(arg0);
+        }
+        if (func_8010614C(arg0, &sp10) & 0xFF) { /* byte result, as above */
+            return;
+        }
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        arg0->f20 = (u32)h << 0x10;
+        if (sp10 != 0) {
+            func_80105E10(arg0, sp10);
+        }
+        break;
+    case 5:
+        if (arg0->fA7 < 0) {
+            func_800322A8((u8 *)arg0, 3, 0);
+            func_80105F80((u8 *)arg0, 1);
+            func_80105F60((u8 *)arg0, 0);
+            arg0->f08 += 1;
+        } else {
+            func_80032488(arg0);
+        }
+        if (func_8010614C(arg0, &sp10) & 0xFF) { /* byte result, as above */
+            return;
+        }
+        if (sp10 != 0) {
+            func_80105E10(arg0, sp10);
+        }
+        break;
+    case 6:
+        arg0->f56 = (arg0->f56 + *(u16 *)(sub + 0x1A) /* PS1-layout */) & 0xFFF;
+        sp10 = (s16)func_80048E6C((u8 *)arg0) - 0x258; /* the halfword is sign-extended: plain s32 changes 33 lines and shrinks the function from 1088 to 1080 bytes */
+        y = arg0->pos.y;
+        if (sp10 < (u32)y) {
+            arg0->f46 = -0x100;
+        } else if ((u32)y < sp10) {
+            arg0->f46 = 0x40;
+        } else {
+            arg0->f46 = 0;
+        }
+        if (func_8010614C(arg0, &sp10) & 0xFF) { /* byte result, as above */
+            return;
+        }
+        if (sp10 != 0 || !(arg0->f09 & 0x3F)) {
+            func_80105E10(arg0, sp10);
+        }
+        func_801060D8(arg0, sp10);
+        arg0->f09 += 1;
+        goto step_anim;
+    case 8: {
+        s32 r = func_80031D5C(arg0->f66, arg0->f56, arg0->f64);
+        sp10 = r;
+        arg0->f56 = (arg0->f56 + r) & 0xFFF;
+        if (r == 0) {
+            arg0->f08 = 6;
+        }
+step_anim:
+        func_80032488(arg0);
+        break;
+    }
+    }
+    *(u32 *)sub = 0;
+}
 
 /* The step handler of a stage object that talks to the player (the same handler as st03 func_8010BF4C; which object it is was not seen): state f08
  * 0 initialises the record (func_80105794), 1 waits until func_80105FA8 reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the

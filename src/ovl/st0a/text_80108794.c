@@ -1763,7 +1763,99 @@ void func_8010CE0C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010CFE8);
+/* The record's block from 0x440 as func_8010DD20 uses it (PS1-layout): the flag word, the counter, the working copy of the position (0x4A8) and of the
+ * fixed-point position (0x4B0), and the flag halfword at 0x532. */
+typedef struct {
+    u16 f0;         /* 0x440 */
+    u8 pad2[2];
+    u16 f4;         /* 0x444 */
+    u8 pad6[0x3A];
+    s16 f40;        /* 0x480 */
+    u16 f42;        /* 0x482 */
+    u16 f44;        /* 0x484 */
+    u8 pad46[0x22];
+    StgPos pos68;   /* 0x4A8 */
+    StgPos32 fix70; /* 0x4B0 */
+    u8 pad80[0x72];
+    u16 fF2;        /* 0x532 */
+} StgRecC440;
+PS1_LAYOUT(StgRecC440, 0xF4);
+
+extern StgPos D_80116248[1];
+extern StgPos32 D_80116250[1];
+
+void func_8010CFE8(StgRec *arg0) {
+    StgRecC440 *r = (StgRecC440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    s32 ang;
+    s32 cnt;
+
+    r->pos68 = D_80116248[0]; /* both read again below; a cached local changes 34 lines and grows the function from 780 to 812 bytes */
+    r->fix70 = D_80116250[0];
+    ang = (u16)arg0->f64 + func_80031198((SVECTOR *)D_80116248, (SVECTOR *)&arg0->pos);
+    func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
+    arg0->pos = r->pos68;
+    ((StgMove *)arg0)->fix = r->fix70; /* a struct copy: the four-local form (w0..w3) lets the later halfword loads move up between the stores */
+    ang += (u16)arg0->f66; /* the casts give lhu; without them the loads become lh (1 line each) */
+    ang -= (u16)arg0->f56;
+    r->f42 = ang & 0xFFF;
+    r->fF2 |= 1;
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 5;
+        arg0->state++;
+        r->f4 = 7;
+        r->f0 = (r->f0 | 0x20) & 0xFFBF;
+        func_8001A050(0xFC, &arg0->pos);
+        break;
+    case 1:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt == 0) {
+            arg0->state++;
+            r->f4 = 0xE;
+        }
+        break;
+    case 2:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt == 0) {
+            arg0->state++;
+            r->f4 = 0x10;
+            r->f0 = (r->f0 | 0x40) & 0xFFDF;
+            func_8001A050(0xFC, &arg0->pos);
+        }
+        arg0->f56 = (arg0->f56 + 0x1E) & 0xFFF;
+        r->f42 = (r->f42 - 0x1E) & 0xFFF;
+        break;
+    case 3:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt == 0) {
+            arg0->f56 -= 2;
+            r->f42 += 2;
+            arg0->state++;
+            r->f4 = 0xA;
+        }
+        arg0->f56 = (arg0->f56 - 0x35) & 0xFFF;
+        r->f42 = (r->f42 + 0x35) & 0xFFF;
+        break;
+    case 4:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt == 0) {
+            arg0->state++;
+        }
+        arg0->f56 = (arg0->f56 + 0x2B) & 0xFFF;
+        r->f42 = (r->f42 - 0x2B) & 0xFFF;
+        break;
+    case 5:
+        if (arg0->fA7 < 0) {
+            r->f40 = 0x5A;
+            r->f0 = (r->f0 & 0xFF9F) | 1;
+        }
+        break;
+    }
+}
 
 u8 *func_80031418(void);
 void func_8010E9C8(StgRec *arg0, s32 arg1);
@@ -1953,27 +2045,6 @@ void func_8010DC08(StgRec *arg0) {
         break;
     }
 }
-
-/* The record's block from 0x440 as func_8010DD20 uses it (PS1-layout): the flag word, the counter, the working copy of the position (0x4A8) and of the
- * fixed-point position (0x4B0), and the flag halfword at 0x532. */
-typedef struct {
-    u16 f0;         /* 0x440 */
-    u8 pad2[2];
-    u16 f4;         /* 0x444 */
-    u8 pad6[0x3A];
-    s16 f40;        /* 0x480 */
-    u16 f42;        /* 0x482 */
-    u16 f44;        /* 0x484 */
-    u8 pad46[0x22];
-    StgPos pos68;   /* 0x4A8 */
-    StgPos32 fix70; /* 0x4B0 */
-    u8 pad80[0x72];
-    u16 fF2;        /* 0x532 */
-} StgRecC440;
-PS1_LAYOUT(StgRecC440, 0xF4);
-
-extern StgPos D_80116248[1];
-extern StgPos32 D_80116250[1];
 
 void func_8010DD20(StgRec *arg0) {
     StgRecC440 *r = (StgRecC440 *)((u8 *)arg0 + 0x440); /* PS1-layout */

@@ -324,9 +324,7 @@ extern s8 D_800B51B8;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
 extern s8 D_800B5226;
-extern s16 D_800B55F0;
 extern s16 D_800B55F2;
-extern s16 D_800B55F4;
 extern s32 D_800B55D8;
 extern s16 D_800B55E8;
 extern s16 D_800B55EA;
@@ -352,7 +350,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80110AC0);
 
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
-void func_80111C08();
+void func_80111C08(s32);
 void func_80111C6C();
 
 void func_80110BD0(StgHdlRec *h) {
@@ -374,7 +372,17 @@ void func_80110BD0(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80110C88);
+void func_80110C88(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    if (arg0->f10 == 0) {
+        ((PL_WORK *)D_800B51B0)->savedPos.y = -5;
+        ((PL_WORK *)D_800B51B0)->savedFix.y = 0xFFFB0000;
+        /* f24 is read as a raw word of the record, twice: the plain arg0->f24 makes cc1 hoist its load above the
+           two global stores (4 lines differ). */
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->f09 = 2;
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->state = 0;
+    }
+}
 
 void func_80111C08(s32);
 void func_80111C6C(u8 *);
@@ -411,7 +419,17 @@ void func_80110D14(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80110DAC);
+void func_80110DAC(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    if (arg0->f10 == 0) {
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
+        /* f24 is read as a raw word of the record, twice: the plain arg0->f24 makes cc1 hoist its load above the
+           two global stores (4 lines differ). */
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->f09 = 4;
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->state = 0;
+    }
+}
 
 extern s32 D_800B55D8;
 extern s16 D_800B55E8;
@@ -450,7 +468,17 @@ void func_80110E44(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80110F00);
+void func_80110F00(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    if (arg0->f10 == 0) {
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
+        /* f24 is read as a raw word of the record, twice: the plain arg0->f24 makes cc1 hoist its load above the
+           two global stores (4 lines differ). */
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->f09 = 6;
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->state = 0;
+    }
+}
 
 void func_80110F44(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -467,9 +495,37 @@ void func_80110F44(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80110FE0);
+void func_80110FE0(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    if (arg0->f10 == 0) {
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
+        /* f24 is read as a raw word of the record, twice: the plain arg0->f24 makes cc1 hoist its load above the
+           two global stores (4 lines differ). */
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->f09 = 8;
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24) /* PS1-layout */)->state = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111024);
+void func_8003187C(u8 *arg0);
+extern u8 D_80118530[0x14];
+
+void func_80111024(StgHdlRec *h) {
+    /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
+    if (((StgRec *)h)->f10 == 0) {
+        ((PL_WORK *)D_800B51B0)->savedPos.z = 0x12C;
+        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x012C0000;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x84;
+        /* f24 is read as a raw word of the record, twice: the plain ((StgRec *)h)->f24 makes cc1 hoist its load above the
+           global stores (11 lines differ). */
+        PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24) /* PS1-layout */)->f09 = 9;
+        PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24) /* PS1-layout */)->state = 0;
+        func_8001EAE8(D_80118530);
+    }
+    if (((StgRec *)h)->f10 == 0x262) {
+        func_8003187C(PS1_P(u8, ((StgRec *)h)->f28));
+    }
+}
 
 extern s16 D_800B55E8;
 extern s16 D_800B55EC;
@@ -661,7 +717,30 @@ void func_80111A78(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111B1C);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111C08);
+extern u32 D_80118FCC[26];
+extern u32 D_80119034[26];
+extern s8 D_8011F4B8;
+extern s8 D_8011F4B9;
+extern s8 D_8011F4BA;
+extern s8 D_8011F4BB;
+extern s8 D_8011F4BC;
+extern s8 D_8011F4BD;
+extern u32 D_8011F4C0;
+extern u32 D_8011F4C4;
+
+void func_80111C08(s32 arg0) {
+    u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
+    D_8011F4BA = 0;
+    D_8011F4B9 = 0;
+    D_8011F4B8 = 0;
+    /* byte-offset table reads: D_80118FCC[arg0] lets cc1 hoist both loads to the top (14 lines differ) */
+    t = *(u32 *)((u8 *)D_80118FCC + arg0 * 4);
+    D_8011F4BD = 0;
+    D_8011F4BC = 0;
+    D_8011F4BB = 0;
+    D_8011F4C0 = t;
+    D_8011F4C4 = *(u32 *)((u8 *)D_80119034 + arg0 * 4);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111C6C);
 

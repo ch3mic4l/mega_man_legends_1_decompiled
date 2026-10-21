@@ -734,8 +734,6 @@ void func_8010AB3C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011BD08[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AB78);
-
 /* The sub-record at 0x4E0 as func_8010AC6C / func_8010AF08 walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
 typedef struct {
     u8 pad0[0x2];
@@ -746,6 +744,31 @@ typedef struct {
     s16 f22;        /* 0x22 */
 } StgCursor;
 PS1_LAYOUT(StgCursor, 0x24);
+
+void func_8002FEA4(u8 *, s32, s32, s32);
+
+void func_8010AB78(StgRec *arg0) {
+    StgCursor *c = (StgCursor *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgPos32 sp18;
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+    if (c->f02 == 0) {
+        arg0->fAC = 1;
+        c->pos = arg0->pos;
+        c->f22 = (arg0->f56 - 0x400) & 0xFFF;
+        sp18.x = (u32)(s32)c->pos.x << 0x10;
+        sp18.y = (u32)(s32)c->pos.y << 0x10;
+        sp18.z = (u32)(s32)c->pos.z << 0x10;
+        PS1_RESIDUE(sp18.w);
+        func_8002FFC4((s16 *)&c->pos, (s32 *)&sp18, c->f22, 0x7000, 0, 0);
+        c->f02 = 0x40;
+        c->f04 = 0;
+        c->f22 = (c->f22 + 0x800) & 0xFFF;
+        arg0->state++; /* state = state + 1 loads the byte after the halfword and differs by 8 lines */
+        return;
+    }
+    c->f02 = c->f02 - 1;
+}
 
 void func_8010AC6C(StgRec *arg0) {
     StgCursor *c = (StgCursor *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
@@ -782,7 +805,30 @@ void func_8010AC6C(StgRec *arg0) {
     c->f02 = c->f02 - 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010AE0C);
+void func_8010B968(StgRec *arg0);
+
+void func_8010AE0C(StgRec *arg0) {
+    StgCursor *c = (StgCursor *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgPos32 sp18;
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+    if (c->f02 == 0) {
+        arg0->fAC = 1;
+        c->pos = arg0->pos;
+        c->f22 = (arg0->f56 - 0x400) & 0xFFF;
+        sp18.x = (u32)(s32)c->pos.x << 0x10;
+        sp18.y = (u32)(s32)c->pos.y << 0x10;
+        sp18.z = (u32)(s32)c->pos.z << 0x10;
+        PS1_RESIDUE(sp18.w);
+        func_8002FFC4((s16 *)&c->pos, (s32 *)&sp18, c->f22, 0x7000, 0, 0);
+        c->f02 = 0x40;
+        c->f22 = (c->f22 + 0x800) & 0xFFF;
+        arg0->state++; /* state = state + 1 changes the load order of the byte and the halfword (8 lines in the twin func_8010AB78) */
+        return;
+    }
+    func_8010B968(arg0);
+    c->f02 = c->f02 - 1;
+}
 
 void func_8010AF08(StgRec *arg0) {
     StgCursor *c = (StgCursor *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
@@ -817,7 +863,6 @@ void func_8010AF08(StgRec *arg0) {
     c->f02 = c->f02 - 1;
 }
 
-void func_8002FEA4(u8 *, s32, s32, s32);
 void func_8010B520(StgRec *arg0);
 
 void func_8010B094(StgRec *arg0) {
@@ -952,7 +997,19 @@ void func_8010B458(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B520);
+void func_8010B520(StgRec *arg0) {
+    arg0->pos = *(StgPos *)((u8 *)arg0 + 0x4F0); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x4E2) = 0x80; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x4E4) = 0x1E; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x4E6) = 0; /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->state = 0;
+    /* the heading copy is written before the fixed-point positions: placed after them, its load is scheduled later and 4 lines differ */
+    arg0->f56 = *(u16 *)((u8 *)arg0 + 0x4F8); /* PS1-layout */
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+}
 
 typedef struct {
     u8 b[8];

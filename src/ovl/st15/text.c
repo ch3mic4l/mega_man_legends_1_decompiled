@@ -152,9 +152,65 @@ void func_80100534(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_8010055C);
+void func_8010055C(StgRec *arg0) {
+    /* signed byte view: the original keeps the mask -3 in a register (a u8 view folds it to andi 0xFD); one pointer local reloaded per flag byte (matching form) */
+    s8 *p;
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100610);
+    if (arg0->f10 == 0) {
+        func_801002B8(1);
+        p = (s8 *)PS1_P(u8, arg0->f24);
+        *p &= ~2;
+        p = (s8 *)PS1_P(u8, arg0->f28);
+        *p &= ~2;
+        p = (s8 *)PS1_P(u8, arg0->f30);
+        *p &= ~2;
+        p = (s8 *)PS1_P(u8, arg0->f34);
+        *p |= 2;
+        p = (s8 *)PS1_P(u8, arg0->f2C);
+        *p |= 2;
+    }
+}
+
+void func_80100610(StgRec *arg0) {
+    StgRec *c;
+    s8 *p; /* signed byte view: the original keeps the mask -3 in a register (a u8 view folds it to andi 0xFD) */
+
+    if (arg0->f10 == 0) {
+        func_801002B8(0);
+        c = PS1_P(StgRec, arg0->f24);
+        c->f09 = 5;
+        c->state = 0;
+        c->f56 = 0xA28;
+        *(u8 *)c |= 2;
+        c = PS1_P(StgRec, arg0->f28);
+        *(u8 *)c |= 2;
+        c = PS1_P(StgRec, arg0->f30);
+        *(u8 *)c |= 2;
+        p = (s8 *)PS1_P(u8, arg0->f34);
+        *p &= ~2;
+        p = (s8 *)PS1_P(u8, arg0->f2C);
+        *p &= ~2;
+    }
+    if (arg0->f10 == 0x46) {
+        /* f24 is read again in each block: caching it in a local changes 19 lines and shrinks the function from 328 to 324 bytes */
+        c = PS1_P(StgRec, arg0->f24);
+        c->f09 = 6;
+        c->state = 0;
+        *(u8 *)c |= 2;
+    }
+    if (arg0->f10 == 0x73) {
+        c = PS1_P(StgRec, arg0->f24);
+        c->f09 = 7;
+        c->state = 0;
+        *(u8 *)c |= 2;
+    }
+    if (arg0->f10 == 0xAA) {
+        c = PS1_P(StgRec, arg0->f24);
+        c->f09 = 8;
+        c->state = 0;
+        *(u8 *)c |= 2;
+    }
+}
 
 void func_80100758(StgRec *arg0) {
     u8 *temp_v1_2;
@@ -184,13 +240,40 @@ void func_801007B8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801007E0);
+void func_80017C30(u32);
+
+void func_801007E0(StgRec *arg0) {
+    /* signed byte view: the original keeps the mask -3 in a register (a u8 view folds it to andi 0xFD); one pointer local reloaded per flag byte (matching form) */
+    s8 *p;
+    StgRec *c;
+    s32 n; /* the original loads state before the flag byte and stores the flag first; `c->state += 1` in either order swaps those (8 and 12 differing lines) */
+
+    if (arg0->f10 == 0) {
+        func_801002B8(1);
+        p = (s8 *)PS1_P(u8, arg0->f24);
+        *p &= ~2;
+        p = (s8 *)PS1_P(u8, arg0->f28);
+        *p &= ~2;
+        p = (s8 *)PS1_P(u8, arg0->f30);
+        *p &= ~2;
+        c = PS1_P(StgRec, arg0->f34);
+        n = c->state + 1;
+        *(u8 *)c |= 2;
+        c->state = n;
+        c = PS1_P(StgRec, arg0->f2C);
+        n = c->state + 1;
+        *(u8 *)c |= 2;
+        c->state = n;
+    }
+    if (arg0->f10 == 0x352) {
+        func_80017C30(0xB);
+    }
+}
 
 void func_8002EE90(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 void func_80053A30(void);
 void func_80067B7C(void);
-void func_80017C30(u32);
 extern s16 D_80098A72;
 extern u32 D_8008CE90;
 extern u8 D_800BBA90[];
@@ -637,9 +720,35 @@ void func_801017C8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101814);
+void func_80101814(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 8, 0);
+        arg0->state = arg0->state + 1;
+        break;
+    case 1:
+        if (*PS1_P(u8, arg0->f98) == 4) {
+            func_800322A8((u8 *)arg0, 9, 0);
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101898);
+void func_80101898(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 0xA, 0);
+        arg0->state = arg0->state + 1;
+        break;
+    case 1:
+        if (*PS1_P(u8, arg0->f98) == 0x1F) {
+            func_800322A8((u8 *)arg0, 0xB, 0);
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    }
+}
 
 void func_801013DC(StgRec *);
 extern u32 D_80102E88[];
@@ -752,7 +861,22 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
+void func_80101DF8(StgRec *arg0) {
+    s32 i;
+    s32 c;
+
+    func_8002F9C4((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E */
+    func_800322A8((u8 *)arg0, 0, 0);
+    c = 0x4210; /* the constant in a local: the plain store in the loop loads it after the counter (6 lines off) */
+    for (i = 5; i >= 0; i--) {
+        arg0->f180[i].pad = c;
+    }
+    *(u16 *)((u8 *)arg0 + 0xE) = 0; /* PS1-layout: the halfword over f0E and f0F */
+    arg0->f180[3].pad |= 0x8000;
+    arg0->f08++;
+}
 
 void func_80101E80(StgRec *arg0) {
     u8 t;
@@ -783,14 +907,12 @@ void func_80101F3C(StgRec *arg0) {
     }
 }
 
-void func_80101DF8(void);
-
 void func_80101FA4(ObjHdr *h) {
     MATRIX m;
     MATRIX m2;
 
     if (((StgRec *)h)->f08 == 0) {
-        func_80101DF8();
+        func_80101DF8((StgRec *)h);
     }
     func_80101F3C((StgRec *)h);
     *(u16 *)((u8 *)h + 0xE) += 4; /* PS1-layout: the halfword over f0E and f0F */
@@ -852,7 +974,41 @@ void func_80102158(StgRec *arg0) {
     func_801021C0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801021C0);
+extern u16 D_801030E8[];
+extern u16 D_801030EA[];
+extern u16 D_801030EC[];
+
+void func_801021C0(StgRec *arg0) {
+    s32 k = arg0->f03 * 3;
+    s32 base = D_801030E8[k];
+    s32 count = D_801030EA[k];
+    s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
+    s32 i;
+    s32 c0, c1;
+    s32 duration;
+    s32 r, g, b;
+
+    if (D_801030EC[k] != 0) {
+        if (count != 0) {
+            i = 0;
+            do {
+                c0 = PS1_P(u16, ((StgAnim *)arg0)->f14)[i];
+                c1 = PS1_P(u16, ((StgAnim *)arg0)->f18)[i];
+                duration = arg0->f0C;
+                /* f0D is read again in each channel term: caching it changes 43 lines and the size from 500 to 496 B */
+                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / duration);
+                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / duration);
+                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / duration);
+                ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)b << 10); /* the (s32) keeps the -0x8000 constant signed (an unsigned or folds into ori) */
+                i++;
+            } while (i < count);
+        }
+    } else {
+        if (arg0->f0D == 0) {
+            func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->f14), (u16 *)D_800AD168 + base, count / 16);
+        }
+    }
+}
 
 s32 func_801023B4(StgAnim *a) {
     StgAnimCmd *c;

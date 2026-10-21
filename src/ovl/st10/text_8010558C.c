@@ -502,7 +502,19 @@ void func_80106074(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801060EC);
+/* The handler type of D_801146CC: its one converted handler, func_80107B88, is defined on a bare u8 pointer. */
+typedef void StgBytesFn(u8 *);
+extern u32 D_801146A4[];
+void func_801060EC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    PS1_FN(StgBytesFn, D_801146A4[arg0->f08])((u8 *)arg0);
+    *(u32 *)((u8 *)arg0 + 0x2F0) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010619C);
 
@@ -798,8 +810,6 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010755C);
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 extern u32 D_801146CC[];
-/* The handler type of D_801146CC: its one converted handler, func_80107B88, is defined on a bare u8 pointer. */
-typedef void StgBytesFn(u8 *);
 
 void func_8010777C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -835,7 +845,34 @@ void func_8010777C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107940);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80107A7C);
+s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2);
+extern u32 D_801146D8[];
+void func_80107A7C(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout */
+    s32 dmg;
+
+    if (func_800364B0((u8 *)arg0 + 0x338, (u8 *)arg0, arg0->f56 + (s16)arg0->f320.vy) == 0) { /* PS1-layout */
+        *(u8 *)&arg0->f36A = *(u8 *)&arg0->f36A & 0xEF;
+    } else {
+        *(u8 *)&arg0->f36A = (*(u8 *)&arg0->f36A | 0x10) & 0xFB;
+    }
+    dmg = *(u32 *)(sub + 0x28) & 0x00FFFFFF; /* PS1-layout; the low 24 bits of the word at 0x330 are a damage value, not an OT link */
+    if (dmg != 0) {
+        arg0->f15E = 0x7FFF;
+        arg0->fB2 = arg0->f6E;
+        arg0->f6E = arg0->f6E - dmg;
+        sub[0x62] = sub[0x62] | 4; /* PS1-layout */
+        if (arg0->f6E <= 0) {
+            arg0->f09 = 3;
+            arg0->state = 0;
+            sub[0x62] = sub[0x62] & 0xF7; /* PS1-layout */
+        } else {
+            func_8001A050(0xA0, (StgPos *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+        }
+    }
+    PS1_FN(StgFn, D_801146D8[arg0->f09])(arg0);
+}
 
 void func_80107B88(u8 *arg0) {
     func_80031824(arg0);

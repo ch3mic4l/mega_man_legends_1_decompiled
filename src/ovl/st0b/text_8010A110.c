@@ -1639,7 +1639,43 @@ void func_8010D494(StgRec *arg0, StgRec *arg1) {
     *(u16 *)&arg1->pos.x = flags;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D558);
+void func_8010D6AC(StgRec *, StgRec *);
+
+void func_8010D558(StgRec *arg0, StgRec *arg1) {
+    s32 pad; /* unused: the original frame is 8 bytes larger than the locals need */
+
+    if ((u8)arg0->fAC == 1) {
+        *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x & 0xFFDF;
+    }
+    if (*(u16 *)&((StgMove *)arg1)->pos.x & 0x20) {
+        if (*(u16 *)&((StgMove *)arg1)->pos.x & 0x40) {
+            if (!(*(u16 *)&((StgMove *)arg1)->pos.w & 3)) {
+                func_8010D6AC(arg0, arg1);
+            }
+            *(u16 *)&((StgMove *)arg1)->pos.w = *(u16 *)&((StgMove *)arg1)->pos.w + 1;
+        } else if (arg0->f54 >= 0x200) {
+            arg0->f54 = 0x200;
+            *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x | 0x40;
+        } else {
+            arg0->f54 = arg0->f54 + 0x20;
+        }
+    } else {
+        ((StgMove *)arg1)->pos.w = 0;
+        *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x & 0xFFBF;
+        if (arg0->f54 > 0) {
+            arg0->f54 = arg0->f54 - 0x20;
+        }
+    }
+    if ((u32)arg0->f80 <= 0x8FFFFU) {
+        if (!(*(u16 *)&((StgMove *)arg1)->pos.x & 0x200)) {
+            *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x | 0x200;
+            func_8001A050(0x150, &arg0->pos);
+        }
+    }
+    if ((u32)arg0->f80 > 0x240000U) {
+        *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x & 0xFDFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D6AC);
 
@@ -1763,7 +1799,37 @@ void func_8010DC28(StgRec *arg0, u8 *arg1) {
     *(s16 *)(arg1 + 0x18) = (s16)((u16)*(s16 *)(arg1 + 0x18) - 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010DDD8);
+s32 func_8010DB7C(StgRec *);
+
+void func_8010DDD8(StgRec *arg0, u8 *arg1) {
+    if (arg0->state == 0) {
+        /* the store is written in each arm: a shared local or a ?: puts the 0x40 in a0 (3 lines differ) or grows the function */
+        if (arg0->f0C == 1) {
+            *(s16 *)((u8 *)arg1 + 0x18) = 0x40; /* PS1-layout */
+        } else {
+            *(s16 *)((u8 *)arg1 + 0x18) = (*(u16 *)((u8 *)arg1 + 0x16) & 0x1F) + 0x40; /* PS1-layout */
+        }
+        arg0->state = arg0->state + 1;
+    }
+    func_8002FEA4((u8 *)arg0, 0x120, 0, 0);
+    if ((arg0->f0C == 1) || (*(s8 *)&arg0->f0F == 1)) {
+        func_80036470((u8 *)arg1 + 0x40); /* PS1-layout */
+        if (*(s16 *)((u8 *)arg1 + 0x18) /* PS1-layout */ == 0) {
+            arg0->f0C = 0;
+            goto set_flag;
+        }
+    } else if (arg0->f0C == 2) {
+        func_8003648C((u8 *)arg1 + 0x40, (u8 *)arg0); /* PS1-layout */
+        if (func_8010DB7C(arg0) != 0) {
+            goto set_flag;
+        }
+        if (*(s16 *)((u8 *)arg1 + 0x18) /* PS1-layout */ == 0) {
+set_flag:
+            *(u16 *)((u8 *)arg1 + 0x14) = (*(u16 *)((u8 *)arg1 + 0x14) & 0xFFE7) | 1; /* PS1-layout */
+        }
+    }
+    *(s16 *)((u8 *)arg1 + 0x18) = (u16)*(s16 *)((u8 *)arg1 + 0x18) - 1; /* PS1-layout */
+}
 
 typedef struct {
     u8 pad00[0x4];
@@ -2233,10 +2299,6 @@ void func_8010F498(StgRec *arg0) {
     PS1_FN(StgFn, D_8011B634[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010F534);
-
-void func_8002CA10(void *, s32, s32, s32);
-void func_80037738(s32 a, s32 b);
 s32 func_80049C24(u8 *rec);
 /* Two tables of 2-byte rows (PS1-layout: D_8011B61D and D_8011B629 are the second column of D_8011B61C and D_8011B628) */
 extern u8 D_8011B61C[11];
@@ -2244,6 +2306,69 @@ extern u8 D_8011B61D[11];
 extern u8 D_8011B628[11];
 extern u8 D_8011B629[11];
 
+/* The stores of f88/f8C, f0E and f0B sit in each arm of their branches (as the original: shared stores or a local for the value change the code). */
+/* f0F is read again at each test, as the original does: caching it in a local changes 27 lines and shrinks the function from 452 to 432 bytes. */
+void func_8010F534(StgRec *arg0) {
+    s32 next;
+
+    arg0->f00 |= 0x22;
+    *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    if (!(arg0->f0F & 1)) {
+        *(u8 *)((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = 0x80; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f8C = 0x2C808080;
+        } else {
+            arg0->f8C = 0x2C6060C0;
+        }
+        arg0->f88 = 0x3D08000E;
+    } else {
+        if (!(arg0->f0F & 8)) {
+            *(u8 *)((u8 *)arg0 + 0x96) = D_8011B61C[0]; /* PS1-layout */
+            *(u8 *)((u8 *)arg0 + 0x97) = D_8011B61D[0]; /* PS1-layout */
+        } else {
+            *(u8 *)((u8 *)arg0 + 0x96) = D_8011B628[0]; /* PS1-layout */
+            *(u8 *)((u8 *)arg0 + 0x97) = D_8011B629[0]; /* PS1-layout */
+        }
+        arg0->f8C = 0x2C808080;
+        arg0->f88 = 0x3D48000E;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = ((StgMove *)arg0)->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = ((StgMove *)arg0)->pos.z; /* PS1-layout */
+    if (!(arg0->f0F & 2)) {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f0E = 4;
+        } else {
+            arg0->f0E = 0x20;
+        }
+    } else {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x10; /* PS1-layout */
+        arg0->f0E = 8;
+    }
+    if (!(arg0->f0F & 0x20)) {
+        arg0->f0B = 0xF0;
+    } else {
+        arg0->f0B = 0x4B;
+    }
+    arg0->f10 = 0;
+    arg0->f78 = 0;
+    *(s32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fBE as one word */
+    func_800341BC((u8 *)arg0 + 0x14 /* PS1-layout */, *(u16 *)((u8 *)arg0 + 0x98) /* PS1-layout */, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */,
+                  *(s8 *)&arg0->f0E | 0x08000000, 0, 0x80);
+    /* the call result is reused as the new state (a separate local puts the 2 in another register: 3 lines differ) */
+    next = func_80049C24((u8 *)arg0);
+    if (next != 0) {
+        next = 2;
+    } else {
+        next = arg0->f08 + 1;
+    }
+    arg0->f08 = next;
+}
+
+void func_8002CA10(void *, s32, s32, s32);
+void func_80037738(s32 a, s32 b);
 void func_8010F6F8(StgRec *arg0) {
     s32 temp_v0;
     s32 idx;

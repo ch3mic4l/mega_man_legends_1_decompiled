@@ -361,14 +361,49 @@ void func_801009F4(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100A28);
-
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
-
 StgFx *func_80105724(u32, s32, s32, s32, u8);
 extern s32 D_800BBCC4;
 extern s32 D_800BBCC8;
 extern s16 D_800BBCE0;
+
+void func_80100A28(StgHdlRec *h) {
+    u8 *temp_v1;
+    u8 *temp_v1_2;
+    u8 *temp_v1_3;
+    u8 *temp_v1_4;
+    u8 *temp_v1_5;
+    s32 mask = ~2; /* matching form: a signed int mask is loaded into a register (-3); a u8 &= ~2 folds to andi 0xFD */
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_801002C8(0);
+        D_800BBC18 = 3;
+        D_800BBCC0 = 3;
+        D_800BBAC8 = 0;
+        D_800BBA90 = 0;
+        D_800BBCC4 = 0;
+        D_800BBCC8 = 0;
+        D_800BBCE0 = 0;
+        D_800BBCE2 = 0x100;
+        /* matching form: the raw read of f24 (not the field) keeps the load after the global stores */
+        temp_v1 = PS1_P(u8, *(u32 *)((u8 *)h + 0x24)); /* PS1-layout */
+        *temp_v1 &= mask;
+        temp_v1_2 = PS1_P(u8, ((StgRec *)h)->f28);
+        *temp_v1_2 &= mask;
+        temp_v1_3 = PS1_P(u8, ((StgRec *)h)->f2C);
+        *temp_v1_3 &= mask;
+        temp_v1_4 = PS1_P(u8, ((StgRec *)h)->f30);
+        *temp_v1_4 |= 2;
+        temp_v1_5 = PS1_P(u8, ((StgRec *)h)->f34);
+        *temp_v1_5 &= mask;
+        func_8002EE90(0x40, 0x80);
+        func_80105884(((StgRec *)h)->f30, 0x3E8, 0, -0x1F4);
+    }
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
+        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1U);
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
 
 void func_80100C90(StgHdlRec *h) {
     u8 *temp_v1;

@@ -1206,7 +1206,30 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117B08);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117BEC);
+typedef struct {
+    u16 h[2];
+} Half2; /* a halfword-aligned 4-byte copy unit (lwl/lwr) */
+PS1_LAYOUT(Half2, 4);
+typedef struct {
+    s32 w[2];
+} Word2; /* a word-aligned 8-byte copy unit (lw/sw pairs) */
+PS1_LAYOUT(Word2, 8);
+extern u8 D_800BBA94[0x38 * 5]; /* the title records at D_800BBA90 + 4 (0x38-byte stride, PS1-layout): fields at +0, +8, +0xC, +0x14, +0x1C, +0x1E */
+extern u8 D_801219C8[];
+
+void func_80117BEC(s32 arg0, s32 arg1) {
+    /* off is computed before sel: the original narrows arg1 first */
+    s32 off = (s8)arg1 * 0x38;
+    s32 sel = (s8)arg0 * 8;
+    s32 h = *(u16 *)(D_801219C8 + sel);
+
+    *(u16 *)(D_800BBA94 + 8 + off) = h; /* PS1-layout */
+    *(u32 *)(D_800BBA94 + off) = (u32)h << 0x10; /* PS1-layout */
+    *(Half2 *)(D_800BBA94 + 0x14 + off) = *(Half2 *)(D_800BBA94 + 8 + off); /* PS1-layout */
+    *(Word2 *)(D_800BBA94 + 0xC + off) = *(Word2 *)(D_800BBA94 + off); /* PS1-layout */
+    *(u16 *)(D_800BBA94 + 0x1C + off) = *(u16 *)(D_801219C8 + sel + 2); /* PS1-layout */
+    *(u16 *)(D_800BBA94 + 0x1E + off) = *(u16 *)(D_801219C8 + sel + 4); /* PS1-layout */
+}
 
 extern u32 D_80121A38[];
 
