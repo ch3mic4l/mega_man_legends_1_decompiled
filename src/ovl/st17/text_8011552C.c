@@ -1221,7 +1221,7 @@ void func_80117BEC(s32 arg0, s32 arg1) {
     /* off is computed before sel: the original narrows arg1 first */
     s32 off = (s8)arg1 * 0x38;
     s32 sel = (s8)arg0 * 8;
-    u16 h = *(u16 *)(D_801219C8 + sel);
+    s32 h = *(u16 *)(D_801219C8 + sel);
 
     *(u16 *)(D_800BBA94 + 8 + off) = h; /* PS1-layout */
     *(u32 *)(D_800BBA94 + off) = (u32)h << 0x10; /* PS1-layout */
