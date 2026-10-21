@@ -489,6 +489,12 @@ s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_CA4, FTG_ARG(a), FTG_ARG(b), (long long)(u16)base | ((long long)(u16)lim << 16)) : __real_func_80031CA4(a, b, base, lim);
 }
 FTG_V(FTG_36470, func_80036470, (u8 * block), (block), block, 0, 0)
+/* func_80030418 as st05's func_8011B534 calls it (st05_func_8011B534.c): the hook records the call and returns the test's result, NULL runs the production function */
+FtPlProbe *ft_hook_func_80030418;
+s32 __real_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b);
+s32 __wrap_func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
+    return ft_hook_func_80030418 != NULL ? ft_hook_func_80030418(obj, pl, a, b) : __real_func_80030418(obj, pl, a, b);
+}
 /* st05's func_8011CF8C (C now, called inside its overlay by func_8011B0B4: a double like the func_8010B5BC one; with the hook set it records the call, else the production function runs) */
 FtObjCall *ft_hook_st05_8011CF8C;
 void __real_st05__func_8011CF8C(StgRec *obj);
