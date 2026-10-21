@@ -1135,12 +1135,6 @@ void func_80060EC0(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060F84);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061064);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061144);
-
 typedef struct {
     s8 key;
     u8 pad[7];
@@ -1148,6 +1142,73 @@ typedef struct {
 extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of func_80061224 */
 
 void func_80061304(u8 *base, s32 i, s32 j);
+extern PlOrderRow D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows, the keys of func_80060F84, func_80061064, func_80061144 and func_80061224 */
+
+/* The sort of func_80061224 by the signed byte +4 of the rows (D_8008FE64, with the 8-byte stride; the argument is not used, its callers pass the record). */
+void func_80060F84(u8 *unused) {
+    u8 *base = D_800B51B0;
+    s32 pass;
+    s32 j;
+
+    for (pass = 0; pass < 0x1F; pass++) {
+        for (j = 0; j < 0x1F - pass; j++) {
+            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
+            s32 next = pair[0x455];
+            s32 cur;
+
+            if (next != 0) {
+                cur = pair[0x454];
+                if (cur == 0 || D_8008FE64[cur - 1].key < D_8008FE64[next - 1].key) {
+                    func_80061304(base, j, j + 1);
+                }
+            }
+        }
+    }
+}
+
+/* The sort of func_80061224 by the signed byte +5 of the rows (D_8008FE65, with the 8-byte stride; the argument is not used, its callers pass the record). */
+void func_80061064(u8 *unused) {
+    u8 *base = D_800B51B0;
+    s32 pass;
+    s32 j;
+
+    for (pass = 0; pass < 0x1F; pass++) {
+        for (j = 0; j < 0x1F - pass; j++) {
+            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
+            s32 next = pair[0x455];
+            s32 cur;
+
+            if (next != 0) {
+                cur = pair[0x454];
+                if (cur == 0 || D_8008FE65[cur - 1].key < D_8008FE65[next - 1].key) {
+                    func_80061304(base, j, j + 1);
+                }
+            }
+        }
+    }
+}
+
+/* The sort of func_80061224 by the signed byte +6 of the rows (D_8008FE66, with the 8-byte stride; the argument is not used, its callers pass the record). */
+void func_80061144(u8 *unused) {
+    u8 *base = D_800B51B0;
+    s32 pass;
+    s32 j;
+
+    for (pass = 0; pass < 0x1F; pass++) {
+        for (j = 0; j < 0x1F - pass; j++) {
+            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
+            s32 next = pair[0x455];
+            s32 cur;
+
+            if (next != 0) {
+                cur = pair[0x454];
+                if (cur == 0 || D_8008FE66[cur - 1].key < D_8008FE66[next - 1].key) {
+                    func_80061304(base, j, j + 1);
+                }
+            }
+        }
+    }
+}
 
 /* Sorts the 32 list bytes at player record + 0x454 (D_800B51B0; the argument is not used, its callers pass the record) by a bubble sort of 31 passes: a byte moves up
  * (func_80061304 swaps it with its neighbour) when it is not 0 and the byte before it is 0 or has the smaller key, the key of an entry n being the signed byte +7 of row n - 1 of
@@ -1184,7 +1245,6 @@ void func_80061304(u8 *base, s32 i, s32 j) {
     elem_j[0x454] = saved;
 }
 
-extern u8 D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows (D_8008FE67 is the key of func_80061224) */
 extern u8 D_800B56AC, D_800B56AD, D_800B56AE, D_800B56AF;
 
 /* Rebuilds the four stat bytes at player record + 0x4FC..0x4FF (signed, each capped at 7 at the end): clears the four bytes D_800B56AC..D_800B56AF, then for each player (two, or three when
@@ -1205,9 +1265,9 @@ void func_80061320(void) {
         if (entry != 0) {
             s32 ofs = (entry - 1) * 8;
 
-            pl->f4FC += D_8008FE64[ofs];
-            pl->f4FD += D_8008FE65[ofs];
-            pl->f4FE += D_8008FE66[ofs];
+            pl->f4FC += ((u8 *)D_8008FE64)[ofs];
+            pl->f4FD += ((u8 *)D_8008FE65)[ofs];
+            pl->f4FE += ((u8 *)D_8008FE66)[ofs];
             pl->f4FF += ((u8 *)D_8008FE67)[ofs];
         }
     }
