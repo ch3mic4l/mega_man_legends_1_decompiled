@@ -1160,7 +1160,7 @@ void func_80061224(u8 *unused) {
 
     for (pass = 0; pass < 0x1F; pass++) {
         for (j = 0; j < 0x1F - pass; j++) {
-            u8 *pair = base + j;
+            u8 *pair = base + j; /* PS1-layout: the list at +0x454 */
             s32 next = pair[0x455];
             s32 cur;
 
@@ -1191,7 +1191,7 @@ extern u8 D_800B56AC, D_800B56AD, D_800B56AE, D_800B56AF;
  * scene flag 0x526 is set) whose byte at player record + 0x450 + n is not 0 adds the row (that byte minus 1) of the 8-byte table at 0x8008FE60, its bytes +4 to +7, into them. The
  * list byte is the entry that is picked (see func_8006147C); what the four stats are is not identified, so the name stays. */
 void func_80061320(void) {
-    u8 *p = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
     s32 n;
 
@@ -1200,28 +1200,28 @@ void func_80061320(void) {
     D_800B56AE = 0;
     D_800B56AF = 0;
     for (n = 0; n < count; n++) {
-        s32 entry = (p + n)[0x450];
+        s32 entry = ((u8 *)pl + n)[0x450]; /* PS1-layout: the picked entry of player n */
 
         if (entry != 0) {
             s32 ofs = (entry - 1) * 8;
 
-            p[0x4FC] += D_8008FE64[ofs];
-            p[0x4FD] += D_8008FE65[ofs];
-            p[0x4FE] += D_8008FE66[ofs];
-            p[0x4FF] += ((u8 *)D_8008FE67)[ofs];
+            pl->f4FC += D_8008FE64[ofs];
+            pl->f4FD += D_8008FE65[ofs];
+            pl->f4FE += D_8008FE66[ofs];
+            pl->f4FF += ((u8 *)D_8008FE67)[ofs];
         }
     }
-    if (((s8 *)p)[0x4FC] >= 8) {
-        ((s8 *)p)[0x4FC] = 7;
+    if (pl->f4FC >= 8) {
+        pl->f4FC = 7;
     }
-    if (((s8 *)p)[0x4FD] >= 8) {
-        ((s8 *)p)[0x4FD] = 7;
+    if (pl->f4FD >= 8) {
+        pl->f4FD = 7;
     }
-    if (((s8 *)p)[0x4FE] >= 8) {
-        ((s8 *)p)[0x4FE] = 7;
+    if (pl->f4FE >= 8) {
+        pl->f4FE = 7;
     }
-    if (((s8 *)p)[0x4FF] >= 8) {
-        ((s8 *)p)[0x4FF] = 7;
+    if (pl->f4FF >= 8) {
+        pl->f4FF = 7;
     }
 }
 

@@ -585,7 +585,7 @@ void func_8010648C(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     *(u32 *)(r + 0x37C) = 0x1000;
     *(u32 *)(r + 0x380) = 0x1000;
     *(u32 *)(r + 0x384) = 0;
@@ -600,7 +600,7 @@ void func_8010648C(StgRec *arg0) {
     arg0->f10 = 0;
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
     *(u16 *)(r + 0x6E) = v;
     *(u16 *)(r + 0xB0) = v;
     *(u16 *)(r + 0xB2) = v;
@@ -636,11 +636,11 @@ void func_80106584(StgRec *arg0) {
         case 1:
             arg0->f02 = 3;
             arg0->f03 = 0x40;
-            *(u32 *)&arg0->f08 = 0; /* PS1-layout */
-            *(u16 *)&arg0->state = 0;
+            *(u32 *)((u8 *)arg0 + 8) = 0; /* PS1-layout: f08 to f0B */
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         default:
-            *(u16 *)&arg0->state = 0;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         }
         s->flags &= 0xFFFE;

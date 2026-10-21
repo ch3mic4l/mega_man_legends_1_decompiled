@@ -5844,15 +5844,15 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     text = slot->w44;
     if (text != 0) {
         cmd = PS1_P(u8, slot->draw);
-        num = cmd[1];
-        entry = cmd[2];
+        num = cmd[1]; /* PS1-layout */
+        entry = cmd[2]; /* PS1-layout */
         entry = entry + D_800B5604[slot->b71 + D_8009899C];
         entry = entry - 1;
         entry = entry & 0xFF; /* the entry is a byte: the plain form drops the mask and the asm with it */
     } else {
         cmd = PS1_P(u8, slot->draw);
-        num = cmd[1];
-        text = D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]];
+        num = cmd[1]; /* PS1-layout */
+        text = D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]]; /* PS1-layout */
         do { entry = 0xFF; } while (0);
     }
     func_8005382C(num, text, entry);
@@ -5874,15 +5874,15 @@ void func_800566CC(MojiSlot *slot) {
     text = slot->w44;
     if (text != 0) {
         cmd = PS1_P(u8, slot->draw);
-        num = cmd[1];
-        entry = cmd[2];
+        num = cmd[1]; /* PS1-layout */
+        entry = cmd[2]; /* PS1-layout */
         entry = entry + D_800B5600[slot->b71];
         entry = entry - 1;
         entry = entry & 0xFF;
     } else {
         cmd = PS1_P(u8, slot->draw);
-        num = cmd[1];
-        text = D_8008CAC8[cmd[2] + D_800B5600[slot->b71]];
+        num = cmd[1]; /* PS1-layout */
+        text = D_8008CAC8[cmd[2] + D_800B5600[slot->b71]]; /* PS1-layout */
         do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
     }
     func_8005382C(num, text, entry);
@@ -6610,7 +6610,6 @@ void Moji_draw_E0_call_by_list_answer(MojiSlot *slot) {
     slot->draw = D_8008CCA4[D_800BE2F7[D_8009899C + (s8)slot->b73]];
 }
 
-extern u8 D_800B5604[];
 extern u32 D_8008CBA0[]; /* per list entry: the PS1 address of a text */
 
 /* A MojiCmdFn of opcode 0xE1: [cmd, mode, n, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps to the text of the table D_8008CBA0 that a list entry picks (a signed
