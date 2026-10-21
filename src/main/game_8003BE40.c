@@ -2560,7 +2560,15 @@ s32 func_80040AEC(u8 *rec) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040B34);
+/* Whether the actor record stops here (mode 5): the pad words +0x11C and +0x13E share a bit; it then sets the mode byte +9 to 5 and the halfword +0xA to 0. */
+s32 func_80040B34(u8 *rec) {
+    if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x13E)) != 0) {
+        rec[9] = 5;
+        *(s16 *)(rec + 0xA) = 0;
+        return 1;
+    }
+    return 0;
+}
 
 extern u8 D_80089A88[]; /* rows of 12 bytes, indexed by the signed bytes +0x170 / +0x171 of an actor record; the first byte of a row is used */
 s32 func_80037440(void);
