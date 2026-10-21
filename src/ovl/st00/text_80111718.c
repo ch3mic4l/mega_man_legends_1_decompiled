@@ -2574,6 +2574,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115B64);
 
 void func_800398E0(s32 arg0);
 
+/* A step of an st00 actor with a countdown in the byte +0x0B (func_80115B64 sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
+ * byte +0x08, calls func_800398E0(0x1E) and starts the sound or effect 0x118 at the position +0x38 (func_8001A050). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it
+ * rises from 0x200 to 0x1000 over the eight frames. What the actor is is not identified, so the name stays. */
 void func_80115BD8(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {
