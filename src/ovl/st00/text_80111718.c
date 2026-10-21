@@ -2828,9 +2828,9 @@ void func_801164A8(StgRec *obj) {
                 fx->kind = 1;
                 fx->f2 = 0x83;
                 fx->f3 = 2;
-                fx->f1C = obj->f38.x - (((rsin(obj->f30) << 6) * i) >> 12);
+                fx->f1C = obj->f38.x - ((((s32)((u32)rsin(obj->f30) << 6)) * i) >> 12);
                 fx->f1E = obj->f38.y - 0x10;
-                fx->f20 = obj->f38.z - (((rcos(obj->f30) << 6) * i) >> 12);
+                fx->f20 = obj->f38.z - ((((s32)((u32)rcos(obj->f30) << 6)) * i) >> 12);
             }
         }
     }
