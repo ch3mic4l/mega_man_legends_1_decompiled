@@ -514,6 +514,104 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A2D4);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A448);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A68C);
+extern u32 D_8011C178[];
+void func_80032304(u8 *, s32, s32);
+void func_8003346C(u8 *);
 
+/* The per-frame wrapper of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_8010226C, whose group is at +0x328, with the state handler row
+ * D_8011C178): remembers the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random
+ * halfword at +0x4E2, runs the handler, restarts the animation (func_80032304) if it changed it or else steps it (func_80032538), copies the group's halfword +0x38 to
+ * scratchpad 0x13C, runs func_8003346C, func_8002C8CC with 0x80 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 8, copies the 8 bytes at
+ * +0x180 to +0x4EC and starts the effect func_800341BC on them. Clears the word +0x4F4. */
+void func_8010A68C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    u8 *grp;
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x4E2) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011C178[obj->f08])(obj);
+    grp = (u8 *)obj + 0x4E0; /* PS1-layout */
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032538(obj);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(grp + 0x38); /* PS1-layout */
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (*(u16 *)grp & 8)) {
+        *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
+        /* PS1-layout: group offsets +0xC, +0x14 and +8 */
+        func_800341BC(grp + 0xC, 0x50, 0, 0x8000, ((u8 *)obj)[1], grp + 0x14, *(u16 *)(grp + 8) | 0x5880000, 0x800000, 0);
+    }
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+}
+
+extern u32 D_8009884C;
+extern u8 D_8011C1B4[];
+s32 func_80049448(u8 *);
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_8010A844.c). The C is the asm's statements in its order but gcc schedules the
+ * loads and the two group stores (+0x4F4, +0x4F8) differently (8 lines of the listing, the permuter's best is score 245), so it does not match. */
+/* Sets an actor slot up (PS1-layout; the twin of func_80102410 with the group at +0x4E0 and its record at +0x4E4..+0x51E): flag bit 1, size words 0x200, the group's
+ * flags 0x2E, func_80036478 on +0x504 with the descriptor byte +0xF of the table D_8009884C (by the byte +2, then the record index +0xD times 16), the group's
+ * halfword +0x3C = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 = descriptor byte +8 * 16 (`life`), the state handler row D_8011C1B4. With the low bits of +3 clear: state 1, mode 1
+ * and the height from func_80049448 (also in the group's +0x3E); else on the ground (func_80048E6C), mode 0. */
+void func_8010A844(StgRec *obj) {
+    u8 *grp;
+    s32 life;
+    s16 height;
+
+    *(u16 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    grp = (u8 *)obj + 0x4E0; /* PS1-layout */
+    *(u16 *)grp = 0x2E;
+    *(u32 *)(grp + 4) = 0; /* PS1-layout */
+    *(u32 *)(grp + 8) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+    func_80036478(grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xF], -0x60); /* PS1-layout */
+    *(u32 *)(grp + 0x34) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x38) = 0; /* PS1-layout */
+    *(u16 *)(grp + 0x3C) = *(u16 *)((u8 *)obj + 0x1A); /* PS1-layout */
+    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 8] << 4;
+    obj->f78 = PS1_A(D_8011C1B4);
+    obj->f10 = 0;
+    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
+    if ((obj->f03 & 0x7F) == 0) {
+        height = func_80049448((u8 *)obj);
+        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
+        *(s16 *)(grp + 0x3E) = height; /* PS1-layout */
+        ((StgMove *)obj)->pos.y = height;
+        obj->f08 = 1;
+        obj->f09 = 1;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)obj, 1, 0);
+    } else {
+        height = *(s16 *)(grp + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
+        ((StgMove *)obj)->pos.y = height;
+        obj->f08 = 1;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)obj, 0, 0);
+    }
+    obj->f15E = 0x4210;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A844);
+#endif

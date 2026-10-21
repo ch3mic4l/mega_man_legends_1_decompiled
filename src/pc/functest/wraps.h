@@ -151,6 +151,8 @@ enum {
     FTG_ST05_D6F8,
     /* func_8003777C.c (the damage to an IDX record): its two asm callees in its own unit (the stubs are undefined there: --wrap) */
     FTG_37818, FTG_37C50,
+    /* st00_func_8010A844.c (a stage object's set-up, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
+    FTG_49448,
     FTG_N
 };
 

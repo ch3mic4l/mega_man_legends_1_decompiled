@@ -444,7 +444,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112348);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112638);
 
-s16 func_80049448(u8 *);
+s32 func_80049448(u8 *);
 
 void func_80112850(StgRec *arg0) {
     StgTabRec *tab = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
