@@ -179,15 +179,15 @@ void func_80105A10(StgRec *arg0) {
         pl = (PL_WORK *)D_800B51B0;
         pl->kind = 3;
         pl->f09 = 1;
-        D_800B55E8 = 0x80; /* store order kept for the match: the 0x80 and 0x800000 constants are loaded at the first use */
-        *(s16 *)&D_800B55EA = -1; /* the declaration is u16; the original stores the s16 -1 (addiu, not ori) */
-        D_800B55EC = 0x6C0;
-        D_800B55D8 = 0x800000;
-        D_800B55DC = -0x10000;
-        D_800B55E0 = 0x06C00000;
-        D_800B55F0 = 0;
-        D_800B55F2 = 0x800;
-        D_800B55F4 = 0;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = 0x80; /* store order kept for the match: the 0x80 and 0x800000 constants are loaded at the first use */
+        ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
+        ((PL_WORK *)D_800B51B0)->savedPos.z = 0x6C0;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = 0x800000;
+        ((PL_WORK *)D_800B51B0)->savedFix.y = -0x10000;
+        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x06C00000;
+        ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
+        ((PL_WORK *)D_800B51B0)->savedRot.y = 0x800;
+        ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
         pl->fBD |= 0x10;
         func_80106FBC(0);
         func_80106FF4(1);
@@ -203,12 +203,12 @@ void func_80105A10(StgRec *arg0) {
         obj->f56 = 0xCE0;
         break;
     case 10:
-        D_800B55F8 = 0x80;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x80;
         func_80106FBC(1);
         func_80106FF4(0xB);
         break;
     case 30:
-        D_800B55F8 = 0x81;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x81;
         func_80106FF4(0xB);
         break;
     case 25:
@@ -239,10 +239,10 @@ void func_80105C10(StgRec *arg0) {
     case 0x0:
         func_80106FBC(0);
         func_80106FF4(0);
-        D_800B55F8 = 0x82;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
         break;
     case 0x32:
-        D_800B55F8 = 0x83;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x83;
         func_80106FBC(0xE);
         func_80106FF4(0xC);
         break;
@@ -251,7 +251,7 @@ void func_80105C10(StgRec *arg0) {
         func_80106FBC(0xF);
         break;
     case 0x1F4:
-        D_800B55F8 = 0x84;
+        ((PL_WORK *)D_800B51B0)->f448 = 0x84;
         func_80106FBC(3);
         func_80106FF4(0xD);
         break;
