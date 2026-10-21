@@ -435,6 +435,9 @@ s32 func_801073A4(StgRec *obj) {
     }
 }
 
+/* The check of func_80106B10's state 2 (the player is bound to the record): copies the record's 8-byte point +0x180 to its +0xC4 and the player's position into the player's
+ * word group at +0xC4, then asks func_80030418 whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
+ * else 0 (the caller releases the player). */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 s32 func_801073F0(u8 *obj) {
     s32 sp10[4];
