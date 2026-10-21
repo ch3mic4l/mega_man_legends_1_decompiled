@@ -322,7 +322,42 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105DEC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010602C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
+typedef struct StgInitRow {
+    s16 x, y, z, yaw, f44, f1D8, amp, period; /* 16 bytes, indexed by the record's byte +3 */
+} StgInitRow;
+extern StgInitRow D_8011BF60[];
+void func_80030150(s32 *, s16 *);
+
+void func_8010606C(StgRec *arg0) {
+    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
+    s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+    u16 period;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f1C = (u32)D_8011BF60[arg0->f03].x << 16;
+    arg0->f20 = (u32)D_8011BF60[arg0->f03].y << 16;
+    arg0->f24 = (u32)D_8011BF60[arg0->f03].z << 16;
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
+    arg0->f44 = D_8011BF60[arg0->f03].f44;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f56 = D_8011BF60[arg0->f03].yaw;
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    scale[2] = 0x200;
+    scale[1] = 0x200;
+    scale[0] = 0x200;
+    scale[3] = 0x4210;
+    wave[0] = 0;
+    period = D_8011BF60[arg0->f03].period;
+    wave[1] = period;
+    wave[2] = 0x1000 / (s16)period;
+    wave[3] = D_8011BF60[arg0->f03].amp;
+    arg0->f1D8 = D_8011BF60[arg0->f03].f1D8;
+    arg0->f1DA = D_8011BF60[arg0->f03].y;
+    arg0->f08++;
+}
 
 void func_80106218(StgRec *arg0) {
     s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
