@@ -2777,47 +2777,51 @@ void func_801161D4(StgRec *obj) {
     func_80051B68((u8 *)obj, 5, -1, 0);
 }
 
+/* The tipping-over state of a breakable stage object (the state after func_801161D4's hit turn, which sets the countdown f0B to 0x10): the matrix at +0x18 is
+ * rebuilt every pass as an identity turned by the heading +0x30 (and by bits 5..6 of f03), tipped over by an angle whose cosine is 0x1000 - 16 * elapsed^2 (elapsed =
+ * 0x10 - f0B, so the object lies flat when the countdown ends) and scaled to half. When f0B reaches 0 it is reset to 8, f08 goes up and three effects
+ * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
 void func_801164A8(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
-    MATRIX *m;
+    MATRIX *mat;
     u32 *w;
     VECTOR sc;
     s32 pad[8]; /* codegen: reserves the 0x20 bytes of frame the original has */
-    s32 d;
-    s32 c;
+    s32 elapsed;
+    s32 cosTilt;
     s32 i;
-    StgFx *e;
+    StgFx *fx;
 
-    m = (MATRIX *)((u8 *)obj + 0x18);
-    w = (u32 *)m;
+    mat = (MATRIX *)((u8 *)obj + 0x18);
+    w = (u32 *)mat;
     w[0] = 0x1000;
     w[1] = 0;
     w[2] = 0x1000;
     w[3] = 0;
     w[4] = 0x1000;
-    RotMatrixY((obj->f03 & 0x60) << 5, m);
-    RotMatrixY(-obj->f30, m);
-    d = 0x10 - obj->f0B;
-    c = 0x1000 - (d * 0x10) * d;
-    RotMatrixX(ratan2(SquareRoot0(0x01000000 - c * c), c), m);
-    RotMatrixY(obj->f30, m);
+    RotMatrixY((obj->f03 & 0x60) << 5, mat);
+    RotMatrixY(-obj->f30, mat);
+    elapsed = 0x10 - obj->f0B;
+    cosTilt = 0x1000 - (elapsed * 0x10) * elapsed;
+    RotMatrixX(ratan2(SquareRoot0(0x01000000 - cosTilt * cosTilt), cosTilt), mat);
+    RotMatrixY(obj->f30, mat);
     sc.vz = 0x200;
     sc.vy = 0x200;
     sc.vx = 0x200;
-    ScaleMatrix(m, &sc);
+    ScaleMatrix(mat, &sc);
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f0B = 8;
         obj->f08++;
         for (i = 0; i < 3; i++) {
-            e = (StgFx *)func_80031618();
-            if (e != NULL) {
-                e->kind = 1;
-                e->f2 = 0x83;
-                e->f3 = 2;
-                e->f1C = obj->f38.x - (((rsin(obj->f30) << 6) * i) >> 12);
-                e->f1E = obj->f38.y - 0x10;
-                e->f20 = obj->f38.z - (((rcos(obj->f30) << 6) * i) >> 12);
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x83;
+                fx->f3 = 2;
+                fx->f1C = obj->f38.x - (((rsin(obj->f30) << 6) * i) >> 12);
+                fx->f1E = obj->f38.y - 0x10;
+                fx->f20 = obj->f38.z - (((rcos(obj->f30) << 6) * i) >> 12);
             }
         }
     }
