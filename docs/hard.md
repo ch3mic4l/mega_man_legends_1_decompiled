@@ -1858,3 +1858,7 @@ Six functions, all **MATCHING** (no FUNCTIONAL one, so no mutant table), plus th
 ## m7-userpath58 (decomp lane, r1)
 
 Hard.md is at its size limit: the section is in `docs/hard-m7-userpath58.md`.
+
+## m7-userpath59 (decomp lane, r1)
+
+Hard.md is at its size limit: the section is in `docs/hard-m7-userpath59.md`.
