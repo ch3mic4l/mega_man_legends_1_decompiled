@@ -1037,13 +1037,13 @@ extern StgPos D_800B5274;
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
 void func_8011B534(StgRec *obj) {
-    u8 *e = (u8 *)obj + 0x440; /* PS1-layout: the sub-record */
+    u8 *blk = (u8 *)obj + 0x440; /* PS1-layout: the block at +0x440: flags +0, step counter +4, table indices +0xED/+0xEE, direction +0xEF */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
     u16 ang;
     s16 turn;
     s32 mix;
-    s32 cnt;
+    s32 step; /* the blend step (state 0) */
     s32 dir;
 
     if (obj->f0B == 0) {
@@ -1063,27 +1063,27 @@ void func_8011B534(StgRec *obj) {
     } else {
         switch (obj->state) {
         case 0:
-            cnt = *(s16 *)(e + 4);
-            mix = cnt * *(s16 *)((u8 *)obj + 0x506) + (0xE - cnt) * *(s16 *)((u8 *)obj + 0x4FE); /* PS1-layout */
+            step = *(s16 *)(blk + 4);
+            mix = step * *(s16 *)((u8 *)obj + 0x506) + (0xE - step) * *(s16 *)((u8 *)obj + 0x4FE); /* PS1-layout */
             obj->f56 = mix / 14;
-            *(u16 *)(e + 4) += 1; /* PS1-layout */
+            *(u16 *)(blk + 4) += 1; /* PS1-layout */
             if (obj->fA7 == -1) {
                 obj->state += 1;
                 obj->f0B = 0;
                 obj->f56 = *(u16 *)((u8 *)obj + 0x506); /* PS1-layout */
-                *(u16 *)(e + 4) = D_80131A14[e[0xEE]].w + D_80131A14[e[0xED]].w; /* PS1-layout */
+                *(u16 *)(blk + 4) = D_80131A14[blk[0xEE]].w + D_80131A14[blk[0xED]].w; /* PS1-layout */
             }
             break;
         case 1:
-            if (*(u16 *)(e + 4) & 1) {
+            if (*(u16 *)(blk + 4) & 1) {
                 func_8011CF8C(obj);
             }
             obj->f44 = 0x400;
             func_8002FEA4((u8 *)obj, 0x400, 0, 0);
-            *(u16 *)(e + 4) -= 1; /* PS1-layout */
-            if (*(s16 *)(e + 4) == 0) {
+            *(u16 *)(blk + 4) -= 1; /* PS1-layout */
+            if (*(s16 *)(blk + 4) == 0) {
                 obj->f44 = 0;
-                *(StgPos *)((u8 *)obj + 0x14) = D_80131A14[e[0xEE]]; /* PS1-layout */
+                *(StgPos *)((u8 *)obj + 0x14) = D_80131A14[blk[0xEE]]; /* PS1-layout */
                 D_800B5274 = *(StgPos *)((u8 *)pl + 0x14); /* PS1-layout */
                 *(StgPos *)((u8 *)obj + 0xC4) = *(StgPos *)((u8 *)obj + 0x14); /* PS1-layout */
                 *(s16 *)((u8 *)obj + 0x508) = 2; /* PS1-layout */
@@ -1092,31 +1092,31 @@ void func_8011B534(StgRec *obj) {
                 hit = func_80030418((u8 *)obj, (u8 *)pl, (s16 *)((u8 *)obj + 0x508) /* PS1-layout */, (s32 *)((u8 *)obj + 0x510) /* PS1-layout */);
                 ang = (func_80031198((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos) + 0x1000) & 0xFFF; /* PS1-layout */
                 if (hit & 1) {
-                    *(s8 *)(e + 0xEF) = -1; /* PS1-layout */
+                    *(s8 *)(blk + 0xEF) = -1; /* PS1-layout */
                     turn = *(u16 *)&obj->f56 - (ang - 0x1000);
                 } else {
-                    *(s8 *)(e + 0xEF) = 1; /* PS1-layout */
+                    *(s8 *)(blk + 0xEF) = 1; /* PS1-layout */
                     turn = *(u16 *)&obj->f56 - 0x1000; turn = ang - turn;
                 }
-                *(s16 *)(e + 4) = (turn & 0xFFF) / 64; /* PS1-layout */
+                *(s16 *)(blk + 4) = (turn & 0xFFF) / 64; /* PS1-layout */
                 obj->state += 1;
             }
             break;
         case 2:
-            if (*(u16 *)(e + 4) & 1) {
+            if (*(u16 *)(blk + 4) & 1) {
                 func_8011CF8C(obj);
             }
-            dir = *(s8 *)(e + 0xEF); /* PS1-layout */
+            dir = *(s8 *)(blk + 0xEF); /* PS1-layout */
             obj->f56 = (*(u16 *)&obj->f56 + (dir << 6)) & 0xFFF;
-            *(u16 *)(e + 4) -= 1; /* PS1-layout */
-            if ((s16)*(u16 *)(e + 4) <= 0) {
+            *(u16 *)(blk + 4) -= 1; /* PS1-layout */
+            if ((s16)*(u16 *)(blk + 4) <= 0) {
                 obj->f0B = 0;
                 obj->state += 1;
             }
             break;
         case 3:
             if (obj->fA7 == -1) {
-                *(u16 *)e |= 1;
+                *(u16 *)blk |= 1;
             }
             break;
         }
