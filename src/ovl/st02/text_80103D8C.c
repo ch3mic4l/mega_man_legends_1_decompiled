@@ -639,9 +639,54 @@ StgFx *func_801052F4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
     return NULL;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105380);
+void func_80105380(StgFx *arg0) {
+    s16 timer; /* narrow on purpose: widening it changes 6 lines and shrinks the function from 228 to 220 bytes */
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105464);
+    if (arg0->f08 == 0) {
+        arg0->f14 = 0x3D08002E;
+        arg0->f22 = 0x40;
+        arg0->f23 = 0;
+        arg0->f24 = 0x40;
+        arg0->kind |= 2;
+        arg0->f26 = (u32)((rand() & 0xF) + 0x30) << 8;
+        arg0->f1E = 0;
+        arg0->f08++;
+    }
+    timer = arg0->f26;
+    timer -= 0x80;
+    if (timer == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    arg0->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
+    arg0->f26 = timer;
+    arg0->f1E--;
+    arg0->f24 += 6;
+}
+
+void func_80105464(StgFx *arg0) {
+    s16 timer; /* narrow on purpose: widening it changes 14 lines and shrinks the function from 232 to 224 bytes */
+
+    if (arg0->f08 == 0) {
+        arg0->f14 = 0x3D48004E;
+        arg0->kind |= 2;
+        arg0->f22 = ((rand() & 3) << 5) + 0x20;
+        arg0->f23 = 0;
+        arg0->f24 = 0x10;
+        arg0->f26 = (u32)((rand() & 0xF) + 0x20) << 8;
+        arg0->f08++;
+    }
+    timer = arg0->f26;
+    timer -= 0x80;
+    arg0->f24 += 8;
+    arg0->f1E -= 8;
+    if (timer == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    arg0->f26 = timer;
+    arg0->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010554C);
 
