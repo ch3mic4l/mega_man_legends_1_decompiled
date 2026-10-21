@@ -763,4 +763,3 @@ void func_80106974(StgRec *obj) {
     obj->fB0 = v;
     obj->fB2 = v;
 }
-
