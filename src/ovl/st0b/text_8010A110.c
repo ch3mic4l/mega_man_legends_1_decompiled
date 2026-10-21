@@ -1639,7 +1639,43 @@ void func_8010D494(StgRec *arg0, StgRec *arg1) {
     *(u16 *)&arg1->pos.x = flags;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D558);
+void func_8010D6AC(StgRec *, StgRec *);
+
+void func_8010D558(StgRec *arg0, StgRec *arg1) {
+    s32 pad; /* unused: the original frame is 8 bytes larger than the locals need */
+
+    if ((u8)arg0->fAC == 1) {
+        *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x & 0xFFDF;
+    }
+    if (*(u16 *)&((StgMove *)arg1)->pos.x & 0x20) {
+        if (*(u16 *)&((StgMove *)arg1)->pos.x & 0x40) {
+            if (!(*(u16 *)&((StgMove *)arg1)->pos.w & 3)) {
+                func_8010D6AC(arg0, arg1);
+            }
+            *(u16 *)&((StgMove *)arg1)->pos.w = *(u16 *)&((StgMove *)arg1)->pos.w + 1;
+        } else if (arg0->f54 >= 0x200) {
+            arg0->f54 = 0x200;
+            *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x | 0x40;
+        } else {
+            arg0->f54 = arg0->f54 + 0x20;
+        }
+    } else {
+        ((StgMove *)arg1)->pos.w = 0;
+        *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x & 0xFFBF;
+        if (arg0->f54 > 0) {
+            arg0->f54 = arg0->f54 - 0x20;
+        }
+    }
+    if ((u32)arg0->f80 <= 0x8FFFFU) {
+        if (!(*(u16 *)&((StgMove *)arg1)->pos.x & 0x200)) {
+            *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x | 0x200;
+            func_8001A050(0x150, &arg0->pos);
+        }
+    }
+    if ((u32)arg0->f80 > 0x240000U) {
+        *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x & 0xFDFF;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D6AC);
 
