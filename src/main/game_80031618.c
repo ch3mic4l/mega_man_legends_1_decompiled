@@ -379,7 +379,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031E60);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031EF0); the stage-rung RAM compare (M7) is pending. Not matched: with `base2 - 0x800` in its own temp (as in its twin
  * func_80031DCC) the body, the unfolded `addiu -0x800` and the order of the two distances match; 10 differing lines remain (score 255), all register choice: the asm keeps the bearing in
- * v1 and the result in v0, cc1 the bearing in v0 and the result in v1 (then `move v0, v1`). hard.md, "func_80031EF0". */
+ * v1 and the result in v0, cc1 the bearing in v0 and the result in v1 (then `move v0, v1`). hard-ptrorder.md, "func_80031EF0". */
 /* Is the bearing from a to b (func_80031198, 0..0xFFF) inside two windows modulo 0x1000? The inequalities are in bearing.h: the first is
  * ((w1 + ang - base1) & 0xFFF) <= 2 * (s16)w1, the second ((w2 + ang - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2, so the first window's modular origin is base1 - w1 and the
  * second's base2 - 0x800 - w2 (not base1 and base2 - 0x800). The sums and the shifts are done on unsigned words (the original wraps; a signed overflow or left shift would be undefined). */

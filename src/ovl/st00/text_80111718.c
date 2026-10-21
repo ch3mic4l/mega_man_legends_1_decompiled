@@ -2507,7 +2507,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_801159F8.c). The target copies arg0 to a2 and builds the result in v0;
- * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard.md). */
+ * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard-ptrorder.md). */
 s32 func_801159F8(StgRec *arg0, u8 *arg1) {
     StgBoxEnt *e = (StgBoxEnt *)arg1;
 
@@ -2559,7 +2559,7 @@ void func_80115A88(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115B64.c). The target's last store is `lui at,%hi(D_8015C008)` /
  * `addu at,v0,at` / `sw`, the IDX node word of the record's entry with the symbol relocation; this C (the address as a constant, or the symbol with
- * `sym($reg)`) gives `addu at,at,v0` for the symbol (gas's expansion order) or no relocation for the constant: 1 or 2 differing lines (docs/hard.md). */
+ * `sym($reg)`) gives `addu at,at,v0` for the symbol (gas's expansion order) or no relocation for the constant: 1 or 2 differing lines (docs/hard-ptrorder.md). */
 void func_80115B64(StgRec *arg0) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
     s32 *w;
@@ -2584,7 +2584,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115CA4);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115D38.c). The target compares each difference with a limit held in a
  * register (`sltu`, the 0xAA one loaded just before its test); the C with the limit in a local keeps the first two and gives `sltiu 0xAB` for the third: 2 differing
- * lines, 4 bytes short (docs/hard.md). */
+ * lines, 4 bytes short (docs/hard-ptrorder.md). */
 void func_80115D38(StgRec *arg0) {
     u32 lim = 0x78;
     if ((u32)(D_800B51C4[0] - arg0->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - arg0->f38.z + 0x3C) > lim ||

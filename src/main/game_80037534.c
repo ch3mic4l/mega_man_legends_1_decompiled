@@ -829,7 +829,7 @@ extern s32 D_800A3968[], D_800A397C[], D_800A3980[], D_800A3984[], D_800A3994[],
 extern s32 D_800A39A4[], D_800A39A8[], D_800A39C0[], D_800A39E0[], D_800A39E4[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800394AC.c (pc_functest); not matched (docs/hard.md): 66 differing lines of 79 (the 16-byte copies come ahead of the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800394AC.c (pc_functest); not matched (docs/hard-ptrorder.md): 66 differing lines of 79 (the 16-byte copies come ahead of the
  * stores before them, the base registers of the copies, the loads of D_800A3962, D_800A3964 and D_800A396C at the top). */
 /* The camera's turn-around (the state byte D_800A3960 set): D_800A3962 = 0x40 - D_800A3962 (read as unsigned), D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0
  * copied to D_800A39C0 and D_800A39E0, D_800A3994 = 0x200, D_800A399C = 0x30, D_800A39B4 = 0x96, state 0, D_800A39E4 = the player's height minus 0x96, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968;
@@ -875,7 +875,7 @@ void func_800395E8(void) {
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard.md): 90 differing lines of 120 (the order of the loads and stores of the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-ptrorder.md): 90 differing lines of 120 (the order of the loads and stores of the
  * start-up block, the base registers of the two 16-byte copies, the address register of D_800A3960). */
 /* The camera's start-up on a new target (the second argument is not read; arg0 is the camera's distance word): with the lock byte D_800A395E set only D_800A396C = arg0; with the byte D_800A3959
  * clear, state D_800A3960 0 loads the defaults (D_800A3962 = 0x40, D_80097D2C = 0x200, D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0 copied to D_800A39C0 and
@@ -1397,7 +1397,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8003A744.c (pc_functest: the calls it makes, in order, with their
  * arguments, on random data; the list's words and headers). Not matched: 34 differing lines at the best form (score 552; the permuter's best 235 in 30 minutes is not a usable
- * source): the order the colour matrix's nine stores are scheduled in, and the registers of the loop's counter and pointer (docs/hard.md). */
+ * source): the order the colour matrix's nine stores are scheduled in, and the registers of the loop's counter and pointer (docs/hard-ptrorder.md). */
 void func_8003A744(void) {
     MATRIX matrix;
     u32 list_no;
@@ -1547,7 +1547,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC24);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003AC9C.c). Not matched: 2 differing lines, the operand order of the two
  * `addu at,s0,at` that form the address of the record's word (aspsx gives `addu at,s0,at`, gas expands `sym($reg)` as `addu at,at,s0`; the same class as st05's
- * func_801008F4 and st00's func_80115B64, docs/hard.md). Replaces the address word of record `slot` of D_8015C008 (the IDX records, 12 bytes each) with the node
+ * func_801008F4 and st00's func_80115B64, docs/hard-ptrorder.md). Replaces the address word of record `slot` of D_8015C008 (the IDX records, 12 bytes each) with the node
  * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced. */
 s32 func_8003AC9C(s32 slot, s32 key) {
     s32 o = slot * 12;
@@ -1799,7 +1799,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B540.c (pc_functest). Not matched: the best C found (the permuter reached 15 of 35) keeps the group row and the word
- * address in other registers than the original (docs/hard.md, m7-userpath47). */
+ * address in other registers than the original (docs/hard-ptrorder.md, m7-userpath47). */
 /* Sets the 2-bit choice of the stage window record `rec` to `state` (not masked: a state above 3 reaches the neighbouring pairs) in the stage's group of D_800BD3B8; returns 1, or -1 for a
  * negative record or a stage without a group. */
 s32 func_8003B540(s32 stage, s32 rec, s32 state) {

@@ -1110,7 +1110,7 @@ streams assert the shared `code_run` / `code_idle` counters, the idle and run st
 must trigger the turn cut within `TURN_STREAK_MAX`, and the review's mutation (`code_owned_step` returning at once for `explore` and `fight`)
 fails 11 tests (it is also a test: `test_the_guard_bypass_mutation_is_caught`).
 
-*Not established*: what leaves the area. The hand play path (`docs/hard.md`, "The play path"; Redux, 2,600 passes of walking, a window, turning,
+*Not established*: what leaves the area. The hand play path (`docs/hard-ptrorder.md`, "The play path"; Redux, 2,600 passes of walking, a window, turning,
 lock-on and shooting, to pass 7000; the player dies at ~6500 and the Game Over screen follows) and a scripted frontier walk with lock-on fire (`r2-front`, to pass 6600; and the 4506 run
 to 10000) were replayed with `MML_JEV_WATCH` on `Sce_flag` (`0x800BE378`, 0x80 bytes), `Game_work` (`0x800C1B10`, 0x210) and `Scene_work`
 (`0x800C4C48`, 0x100) every 30 passes (`jev_run.run_probe(..., watch=...)`, now published as `watch.txt` beside the probe log):

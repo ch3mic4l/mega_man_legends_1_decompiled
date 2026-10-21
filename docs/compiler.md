@@ -246,7 +246,7 @@ main, unsigned char) and vary one axis.
     stores to the slot and the load of the in-use word stay in source order (cc1's alias test), and the local allocator then gives
     the loaded word `a0` and the shifted mask `v1`, the opposite of the original. Two stores through a struct type
     (`((PoolSlotHdr *)slot)->f10`, `->f78`) let the load move above them (observed: cc1 treats a store to a struct member and a
-    plain global as independent, as `func_80033F04` in `docs/hard.md` also found) while the later raw stores keep the word store
+    plain global as independent, as `func_80033F04` in `docs/hard-ptrorder.md` also found) while the later raw stores keep the word store
     before them, which is the original's order and register choice.
 
 - *D1 amendment, 2026-10-11 (fifth): `src/main/nearobj_table.c` (`func_800341BC` and `func_8003430C`, 0x800341BC..0x8003450C) is compiled at

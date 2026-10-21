@@ -5227,7 +5227,7 @@ void func_80061224(u8 *arg0);
  * returns 0, as does the window flag 0x4000 with the cursor off the last entry and no triangle. A choice stores the cursor (or, for 0xE8, its byte in
  * D_800BE2F8) in D_80098A58 with bit 30, and for 0xEA calls func_80060F84/80061064/80061144/80061224 for the cursors 1..4 (returns 0); else it
  * remembers the cursor, sets the parse position to the entry's target script (through +0x44 or D_8008CACC, or past the list when the byte is
- * 0xFF) and returns 1. Not matched, FUNCTIONAL: docs/hard.md; equivalence test: src/pc/functest/func_80054E54.c. */
+ * 0xFF) and returns 1. Not matched, FUNCTIONAL: docs/hard-ptrorder.md; equivalence test: src/pc/functest/func_80054E54.c. */
 s32 func_80054E54(MojiSlot *arg0) {
     u32 flags;
     u8 t;
@@ -6626,7 +6626,7 @@ void Moji_draw_ED_advance12(MojiSlot *slot) {
  * (quad) to a strip of height 6 * hcells whose half-width is the margin byte at +2 of the parse position; phase 1 moves the strip's top and bottom edges apart
  * by the step until the top reaches the margin (then D_80098A58 |= 0x200000, the frame is the whole window, the saved bit is restored and the parse position
  * moves on 3); phase 2 closes them again (flags 0x10000000, 0x06000000 cleared when the edges cross). FUNCTIONAL: the best C is 2,080 permuter points from the
- * asm (a different register allocation and load order); docs/hard.md. */
+ * asm (a different register allocation and load order); docs/hard-ptrorder.md. */
 #ifdef NON_MATCHING
 void func_8005A874(MojiSlot *m) {
     u8 *step = &m->pad80[5];                   /* PS1-layout: the byte at +0x85 */
@@ -6693,7 +6693,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A874);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md): the target loads the byte +0x7D twice and the parse position twice, which the compiler
+/* FUNCTIONAL: not matched (docs/hard-ptrorder.md): the target loads the byte +0x7D twice and the parse position twice, which the compiler
  * folds; equivalence test: src/pc/functest/func_8005AB78.c. */
 /* A MojiDrawFn: the frame of a window, in three states of the byte +0x7D. At 0: the byte becomes 2, flags 0x06000000 are set, the margin
  * (the byte two after the command byte, parse position +3) goes to +0xB4 and +0xB6, D_80098A58 gets bit 0x200000 and the corners at +0x88 are
@@ -6730,7 +6730,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005AB78);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8005ACA8.c. */
+/* FUNCTIONAL: not matched (docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8005ACA8.c. */
 extern u8 D_8008AF18[]; /* the background's colour entry (func_8005BCE4's argument), by the end index */
 
 /* A MojiDrawFn: the background of a message window. The right edges of the corner array are rebuilt from the window width (quad[2] and quad[6] =
@@ -7016,7 +7016,7 @@ void func_8005BC90(MojiSlot *slot) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8005BCE4.c. */
+/* FUNCTIONAL: not matched (docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8005BCE4.c. */
 extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
 extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
 

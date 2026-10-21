@@ -165,7 +165,7 @@ extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object rec
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_800441CC.c); the title-rung RAM compare (M7)
- * is pending. Match attempt (about 2 hours, permuter 20 min): see docs/hard.md. */
+ * is pending. Match attempt (about 2 hours, permuter 20 min): see docs/hard-ptrorder.md. */
 /* The per-step handler of the stage effect record (the one func_80043F70 sets up): runs the record's own handler D_8008A214[+9], then, by the kind +0xE and
  * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
