@@ -49,7 +49,7 @@ void Map_view_update(void);
 void func_80053A30(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
 void func_80061224(u8 *unused); /* sorts the player's 32 list bytes at +0x454 by a key byte of the rows at 0x8008FE60 (game_8005ECE0.c; the argument is not used) */
-void func_80061320(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); asm in game_8005ECE0.c */
+void func_80061320(void); /* called by the message-window answer command func_800598C8 after its list swap; takes no argument (the asm overwrites a0 at once); C in game_8005ECE0.c */
 
 /* One of the four 12-byte records at Screen_fx_slot (the screen-effect slots that func_80064060 steps by the handler D_8008DD64[kind]): the active byte, the started byte, the handler kind, a parameter, a mode byte and a word */
 typedef struct {

@@ -1184,7 +1184,46 @@ void func_80061304(u8 *base, s32 i, s32 j) {
     elem_j[0x454] = saved;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061320);
+extern u8 D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows (D_8008FE67 is the key of func_80061224) */
+extern u8 D_800B56AC, D_800B56AD, D_800B56AE, D_800B56AF;
+
+/* Rebuilds the four stat bytes at player record + 0x4FC..0x4FF (signed, each capped at 7 at the end): clears the four bytes D_800B56AC..D_800B56AF, then for each player (two, or three when
+ * scene flag 0x526 is set) whose byte at player record + 0x450 + n is not 0 adds the row (that byte minus 1) of the 8-byte table at 0x8008FE60, its bytes +4 to +7, into them. The
+ * list byte is the entry that is picked (see func_8006147C); what the four stats are is not identified, so the name stays. */
+void func_80061320(void) {
+    u8 *p = D_800B51B0;
+    s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
+    s32 n;
+
+    D_800B56AC = 0;
+    D_800B56AD = 0;
+    D_800B56AE = 0;
+    D_800B56AF = 0;
+    for (n = 0; n < count; n++) {
+        s32 entry = (p + n)[0x450];
+
+        if (entry != 0) {
+            s32 ofs = (entry - 1) * 8;
+
+            p[0x4FC] += D_8008FE64[ofs];
+            p[0x4FD] += D_8008FE65[ofs];
+            p[0x4FE] += D_8008FE66[ofs];
+            p[0x4FF] += ((u8 *)D_8008FE67)[ofs];
+        }
+    }
+    if (((s8 *)p)[0x4FC] >= 8) {
+        ((s8 *)p)[0x4FC] = 7;
+    }
+    if (((s8 *)p)[0x4FD] >= 8) {
+        ((s8 *)p)[0x4FD] = 7;
+    }
+    if (((s8 *)p)[0x4FE] >= 8) {
+        ((s8 *)p)[0x4FE] = 7;
+    }
+    if (((s8 *)p)[0x4FF] >= 8) {
+        ((s8 *)p)[0x4FF] = 7;
+    }
+}
 
 extern u8 D_80098B2D, D_80098B31;
 
