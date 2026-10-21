@@ -1820,6 +1820,10 @@ None of the eight converted; all stay `INCLUDE_ASM`. Each got about 45 min by ha
 
 Written up in `docs/hard-m7-swfix7.md` (this file is at the 512 KB cap of `tools/check_hygiene.py`).
 
+## m7-swfix8 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix8.md` (same cap).
+
 ## m7-card-t9zr (lane 3, r1): the debris spawner
 
 - **`func_80037890`** (`src/main/game_80037534.c`, 804 B, FUNCTIONAL with `src/pc/functest/func_80037890.c`): NOT matched in the time box. Best form: **7 differing lines, 808 bytes against 804** (score 425); without the masks of the two shift counts (`& 31`: `n - 1` is -1 for n = 0 and the C shift is undefined there, so the FUNCTIONAL form has to mask; the hardware masks) it is 800 bytes with **5 differing lines (score 225)**. All five are one thing: cc1 sets the angle register (`s5`) to 0 **before** the loop's entry test (`beqz` on the count) and fills the first test's delay slot with it; the original sets it **after** the test (the counter's clearing is in the delay slot, then the angle's), and for the second burst leaves the delay slot of the first test empty (a `nop`) where cc1 puts the angle's clearing. Tried: `ang = 0` before the `for`, inside the `for` header, `i = 0; ang = 0; for (; ...)`, a separate angle variable for the second burst (`ang2`), `s32` against `u32` for the angle and counters, `ang += step` in the increment clause, an explicit `if (n != 0 && cnt != 0)` with `do { } while (++i < cnt)` (worse: 46 lines, 808 B), and a 10-minute permuter run (40,553 iterations, best score 280 against the plain C's 225). Untried: a `volatile` or memory-held angle (changes the registers too much), the loop as a goto form.

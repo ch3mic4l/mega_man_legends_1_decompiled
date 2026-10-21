@@ -207,15 +207,93 @@ void func_800688E4(StateRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006890C);
+/* While the record is idle: calls func_800680BC(0), puts the sub-record at +0x24 in state 1 (step 0) with its flag bit 1 set, and clears the flag bit 1 of the
+ * sub-records at +0x28 and +0x2C. The flag byte is cleared through an `s32` temporary: `&= ~2` on the byte itself folds to `andi 0xFD` where the original
+ * keeps the constant -3 in a register for both clears; the first sub-record has a pointer of its own (one `sub` for all three gives the wrong registers). */
+void func_8006890C(StateRec *rec) {
+    StateSub *sub;
+    StateSub *first;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068998);
+    if (rec->busy == 0) {
+        func_800680BC(0);
+        first = PS1_P(StateSub, rec->sub24);
+        first->b9 = 1;
+        first->bA = 0;
+        first->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub28);
+        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub = PS1_P(StateSub, rec->sub2C);
+        { s32 f = sub->b0; sub->b0 = f & ~2; }
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068A24);
+/* While the record is idle: calls func_800680BC(1), clears the flag bit 1 of the sub-record at +0x24, sets it on the one at +0x28, and puts the one at
+ * +0x2C in state 6 (step 0) with the flag bit 1 set. The sub-record at +0x24 is reached without a variable: the original keeps its pointer in another
+ * register than the `sub` of the other two. */
+void func_80068998(StateRec *rec) {
+    StateSub *sub;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068AB0);
+    if (rec->busy == 0) {
+        func_800680BC(1);
+        PS1_P(StateSub, rec->sub24)->b0 &= ~2;
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub2C);
+        sub->b9 = 6;
+        sub->bA = 0;
+        sub->b0 |= 2;
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068B3C);
+/* Same as func_8006890C. */
+void func_80068A24(StateRec *rec) {
+    StateSub *sub;
+    StateSub *first;
+
+    if (rec->busy == 0) {
+        func_800680BC(0);
+        first = PS1_P(StateSub, rec->sub24);
+        first->b9 = 1;
+        first->bA = 0;
+        first->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub28);
+        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub = PS1_P(StateSub, rec->sub2C);
+        { s32 f = sub->b0; sub->b0 = f & ~2; }
+    }
+}
+
+/* While the record is idle: calls func_800680BC(1), clears the flag bits 0 and 1 of the sub-record at +0x24, puts the one at +0x28 in state 8 (step 0) with
+ * the flag bit 1 set, and sets the flag bit 1 on the one at +0x2C. The sub-record at +0x24 is reached without a variable, as in func_80068998. */
+void func_80068AB0(StateRec *rec) {
+    StateSub *sub;
+
+    if (rec->busy == 0) {
+        func_800680BC(1);
+        PS1_P(StateSub, rec->sub24)->b0 &= ~3;
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 8;
+        sub->bA = 0;
+        sub->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub2C);
+        sub->b0 |= 2;
+    }
+}
+
+/* While the record is idle: calls func_800680BC(0), sets the flag bits 0 and 1 of the sub-record at +0x24 and clears the flag bit 1 of the ones at +0x28 and
+ * +0x2C (through an `s32` temporary, as in func_8006890C). */
+void func_80068B3C(StateRec *rec) {
+    StateSub *sub;
+
+    if (rec->busy == 0) {
+        func_800680BC(0);
+        PS1_P(StateSub, rec->sub24)->b0 |= 3;
+        sub = PS1_P(StateSub, rec->sub28);
+        { s32 f = sub->b0; sub->b0 = f & ~2; }
+        sub = PS1_P(StateSub, rec->sub2C);
+        { s32 f = sub->b0; sub->b0 = f & ~2; }
+    }
+}
 
 /* Sets the state byte +0xA of the sub-record at +0x24 to 2, while the record is idle. */
 void func_80068BC0(StateRec *rec) {

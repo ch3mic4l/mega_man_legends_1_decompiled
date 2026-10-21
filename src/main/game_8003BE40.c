@@ -1754,13 +1754,37 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F288);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F3E8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F498);
+/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x33 and moves to step 1. */
+void func_8003F498(u8 *rec) {
+    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+        func_80041DDC(rec, 0x33, 0, 1);
+        rec[0xA]++; /* PS1-layout */
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F4E8);
+/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x34 and moves to step 1. */
+void func_8003F4E8(u8 *rec) {
+    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+        func_80041DDC(rec, 0x34, 0, 1);
+        rec[0xA]++; /* PS1-layout */
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F538);
+/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x35 and moves to step 1. */
+void func_8003F538(u8 *rec) {
+    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+        func_80041DDC(rec, 0x35, 0, 1);
+        rec[0xA]++; /* PS1-layout */
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F588);
+/* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x36 and moves to step 1. */
+void func_8003F588(u8 *rec) {
+    if (rec[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+        func_80041DDC(rec, 0x36, 0, 1);
+        rec[0xA]++; /* PS1-layout */
+    }
+}
 
 s32 func_80040AEC(u8 *rec);
 s32 func_80040B68(u8 *rec, s32 arg1);
@@ -2560,7 +2584,15 @@ s32 func_80040AEC(u8 *rec) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040B34);
+/* Whether the actor record stops here (mode 5): the pad words +0x11C and +0x13E share a bit; it then sets the mode byte +9 to 5 and the halfword +0xA to 0. */
+s32 func_80040B34(u8 *rec) {
+    if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x13E)) != 0) { /* PS1-layout: the pad words +0x11C and +0x13E */
+        rec[9] = 5; /* PS1-layout: the mode byte */
+        *(s16 *)(rec + 0xA) = 0; /* PS1-layout: the step halfword */
+        return 1;
+    }
+    return 0;
+}
 
 extern u8 D_80089A88[]; /* rows of 12 bytes, indexed by the signed bytes +0x170 / +0x171 of an actor record; the first byte of a row is used */
 s32 func_80037440(void);
