@@ -1,0 +1,368 @@
+"""tools/formlint.py, the plain-form check: the parser (narrow locals, masks, casts, field rereads, their contexts and
+comments) on text written here, then the whole tool on synthetic functions compiled through the real pipeline against an
+object compiled from the same file (a baseline that matches by construction), and on two real functions of the swarm
+commit d48e5653 whose answers reviewers measured by hand. Nothing here needs game data except the real functions, which
+are skipped without the expected objects."""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT))
+import formlint  # noqa: E402
+import gprobe  # noqa: E402
+import m2ctx  # noqa: E402
+
+needs_pipeline = pytest.mark.skipif(
+    not all((ROOT / p).exists() for p in ("bin/gcc-2.7.2-psx/cc1", "tools/maspsx/maspsx.py", ".venv/bin/python",
+                                            "tools/asm-differ/diff.py"))
+    or shutil.which("mipsel-linux-gnu-cpp") is None or shutil.which("mipsel-linux-gnu-as") is None
+    or shutil.which("mipsel-linux-gnu-objdump") is None or shutil.which("ninja") is None,
+    reason="needs cc1 (make tools), the maspsx and asm-differ submodules, the venv, ninja and the mipsel binutils")
+
+TYPES = ("typedef signed char s8; typedef unsigned char u8; typedef short s16; typedef unsigned short u16;\n"
+         "typedef int s32; typedef unsigned int u32;\n")
+
+
+def src_of(body, func="f", head="void f(s32 a, u8 *p)"):
+    return formlint.Source(f"{TYPES}{head} {{\n{body}\n}}\n", func)
+
+
+def descs(variants):
+    return [v.desc for v in variants]
+
+
+# --- the parser: narrow locals ----------------------------------------------------------------------------
+
+def test_narrow_local_signed_one_widening():
+    v = formlint.narrow_locals(src_of("    s16 h;\n    h = a;"), True)
+    assert descs(v) == ["local `h`: s16 -> s32"]
+    assert formlint.apply_edits(src_of("    s16 h;\n    h = a;").text, v[0].edits).count("s32 h;") == 1
+
+
+def test_narrow_local_unsigned_widens_to_u32_and_s32():
+    assert descs(formlint.narrow_locals(src_of("    u8 x = a;"), True)) == ["local `x`: u8 -> u32", "local `x`: u8 -> s32"]
+
+
+def test_plain_char_follows_the_unit_signedness():
+    assert len(formlint.narrow_locals(src_of("    char c = a;"), True)) == 2
+    assert len(formlint.narrow_locals(src_of("    char c = a;"), False)) == 1
+
+
+def test_multi_declarator_changes_only_its_name():
+    s = src_of("    u8 a1 = 1, b1, *q;")
+    v = formlint.narrow_locals(s, True)
+    assert descs(v) == ["local `a1`: u8 -> u32", "local `a1`: u8 -> s32", "local `b1`: u8 -> u32", "local `b1`: u8 -> s32"]
+    text = formlint.apply_edits(s.text, v[3].edits)
+    assert "u8 a1 = 1; s32 b1; u8 *q;" in text
+
+
+def test_narrow_local_not_for_pointers_arrays_statics_params_or_address_taken():
+    body = "    u8 *q;\n    u8 tab[4];\n    static u8 st;\n    u8 taken;\n    foo(&taken);\n    s32 w;"
+    assert formlint.narrow_locals(src_of(body), True) == []
+    assert formlint.narrow_locals(src_of("    s32 w;", head="void f(u8 param)"), True) == []
+
+
+def test_binary_and_before_name_is_not_address_taken():
+    assert len(formlint.narrow_locals(src_of("    u8 m;\n    s32 r = a & m;"), True)) == 2
+
+
+def test_sites_in_a_conditional_group_are_skipped():
+    body = "#ifdef VERSION_PC\n    u8 only_pc = 1;\n#endif\n    u8 x = a;"
+    assert [d.split("`")[1] for d in descs(formlint.narrow_locals(src_of(body), True))] == ["x", "x"]
+
+
+# --- masks and casts ----------------------------------------------------------------------------------------
+
+def test_masks_found_and_gated_by_context():
+    body = ("    s32 x = a & 0xFF;\n    *p = a & 0xFFFF;\n    x = 0xFF & a;\n    x = (a & 0xFF) << 8;\n"
+            "    if ((a & 0xFF) == 3) { x = 1; }\n    return a & 255;")
+    v = formlint.narrow_masks_and_casts(src_of(body, head="s32 f(s32 a, u8 *p)"))
+    assert [x.gate for x in v] == [True, True, True, False, False, True]
+    assert descs(v)[0] == "mask `& 0xFF` removed"
+    assert descs(v)[3].endswith("(expression)")
+
+
+def test_mask_and_cast_on_a_call_result_are_gated_even_in_a_condition():
+    body = ("    if ((foo(a) & 0xFF) != 0) { return 1; }\n    if ((a & 0xFF) != 0) { return 2; }\n"
+            "    if (SOME(a) & 0xFF) { return 3; }\n    if ((u8)foo(a) != 0) { return 4; }\n    return 0;")
+    v = formlint.narrow_masks_and_casts(src_of(body, head="s32 f(s32 a)"))
+    assert [x.gate for x in v] == [True, False, False, True]
+
+
+def test_mask_not_for_logical_and_compound_or_wider_masks():
+    body = "    s32 x = a && 0xFF;\n    x &= 0xFF;\n    x = a & 0xFF00;\n    x = a & 0xFFFFFF;"
+    assert formlint.narrow_masks_and_casts(src_of(body)) == []
+
+
+def test_mask_removal_edit_is_a_space():
+    s = src_of("    s32 x = a & 0xFF;")
+    v = formlint.narrow_masks_and_casts(s)
+    assert "s32 x = a  ;" in formlint.apply_edits(s.text, v[0].edits)
+
+
+def test_casts_found_and_gated_by_context():
+    body = ("    s32 x = (u8)a;\n    *p = (s16)a;\n    x = (u8)a + 1;\n    x = sizeof(u8);\n    x = (u8 *)p - p;\n"
+            "    x = foo((u8)a);\n    return (s16)x;")
+    v = formlint.narrow_masks_and_casts(src_of(body, head="s32 f(s32 a, u8 *p)"))
+    assert [(x.desc.split("`")[1], x.gate) for x in v] == [("(u8)", True), ("(s16)", True), ("(u8)", False),
+                                                           ("(u8)", False), ("(s16)", True)]
+
+
+def test_cast_after_return_without_space_stays_a_token():
+    s = src_of("    return(u8)a;", head="s32 f(s32 a)")
+    v = formlint.narrow_masks_and_casts(s)
+    assert "return a;" in formlint.apply_edits(s.text, v[0].edits).replace("  ", " ")
+
+
+# --- rereads --------------------------------------------------------------------------------------------------
+
+REREAD = """    s32 x;
+    x = c->obj->a;
+    c->obj->b = x;
+    return c->obj->a + c->f;"""
+
+
+def test_reread_chain_with_prefix_counts_as_read():
+    s = src_of(REREAD, head="s32 f(Cx *c)")
+    v = formlint.rereads(s)
+    assert [x.desc for x in v] == ["reread `c->obj` x3 cached in a local", "reread `c->obj->a` x2 cached in a local"]
+    text = formlint.apply_edits(s.text, v[0].edits)
+    assert "__typeof__(c->obj) _fl0;" in text and "_fl0 = c->obj; x = _fl0->a;" in text and "_fl0->b = x;" in text
+
+
+def test_reread_not_across_a_call_a_store_to_it_or_for_a_member_prefix():
+    for body in ("    x = c->v;\n    foo();\n    x += c->v;", "    x = c->v;\n    c->v = 2;\n    x += c->v;",
+                 "    x = c->in.a;\n    x += c->in.b;"):
+        assert formlint.rereads(src_of(f"    s32 x;\n{body}", head="void f(Cx *c)")) == []
+
+
+def test_reread_in_else_body_has_no_insertion_point():
+    body = "    s32 x;\n    if (a) {\n        x = 1;\n    } else\n        x = c->v + c->v;"
+    v = formlint.rereads(src_of(body, head="void f(s32 a, Cx *c)"))
+    assert len(v) == 1 and v[0].edits is None
+
+
+def test_reread_after_a_case_label_assigns_after_the_label():
+    body = "    s32 x;\n    switch (a) {\n    case 1:\n        x = c->v;\n        x += c->v;\n        break;\n    }"
+    s = src_of(body, head="void f(s32 a, Cx *c)")
+    v = formlint.rereads(s)
+    assert "case 1:\n        _fl0 = c->v; x = _fl0;" in formlint.apply_edits(s.text, v[0].edits)
+
+
+# --- comments ------------------------------------------------------------------------------------------------
+
+def test_comment_within_two_lines_counts_but_a_layout_tag_does_not():
+    s = src_of("    s32 a1;\n    /* why */\n    s32 b1;\n    s32 c1;\n    s32 d1;\n    s32 e1;\n    s32 f1;"
+               "\n    s32 g1 = 0; /* PS1-layout */")
+    line = lambda name: s.line_of(s.text.index(f"s32 {name}"))  # noqa: E731
+    assert s.comment_near([line("a1")]) and s.comment_near([line("b1")]) and s.comment_near([line("c1")])
+    assert not s.comment_near([line("d1")]) and not s.comment_near([line("f1")])
+    assert not s.comment_near([line("g1")])
+
+
+# --- the tool on synthetic functions ---------------------------------------------------------------------------
+
+def make_root(tmp_path, text, name="syn", expected_text=None):
+    """A project root with the real tools, headers and compilers linked in, one main-unit source `src/main/<name>.c` and the
+    expected object compiled from `expected_text` (default: the same text, so every function matches by construction)."""
+    root = tmp_path / "root"
+    root.mkdir()
+    for n in ("bin", "include", "tools", ".venv", "diff_settings.py"):
+        (root / n).symlink_to(ROOT / n)
+    for d in ("src/main", "expected/us/main", "build/us/main"):
+        (root / d).mkdir(parents=True)
+    src = root / f"src/main/{name}.c"
+    src.write_text(text)
+    comp = m2ctx.unit_compiler(f"main/{name}", source=f"src/main/{name}.c")
+    if expected_text is not None:
+        alt = tmp_path / f"{name}-expected.c"
+        alt.write_text(expected_text)
+        gprobe.compile_c(root, alt, comp, comp["g"], root / f"expected/us/main/{name}.c.o",
+                         ("-DNON_MATCHING",) if "NON_MATCHING" in expected_text else ())
+    else:
+        gprobe.compile_c(root, f"src/main/{name}.c", comp, comp["g"], root / f"expected/us/main/{name}.c.o",
+                         ("-DNON_MATCHING",) if "NON_MATCHING" in text else ())
+    (root / "build.ninja").write_text("rule cc\n  command = true\n  generator = 1\n"
+                                      f"build expected/us/main/{name}.c.o: phony\n")
+    (root / "objdiff.json").write_text(json.dumps({"units": [{
+        "name": f"main/{name}", "base_path": f"build/us/main/{name}.c.o", "target_path": f"expected/us/main/{name}.c.o",
+        "metadata": {"source_path": f"src/main/{name}.c"}}]}))
+    return root
+
+
+SYN = TYPES + """
+s32 needed_u8(s32 a) {
+    u8 x = a;
+    return x + 1;
+}
+
+s32 plain_s16(s16 *p) {
+    s16 h = *p;
+    return h;
+}
+
+s32 needed_mask(s32 a) {
+    s32 x = a & 0xFF;
+    return x;
+}
+
+void plain_mask(u8 *p, s32 a) {
+    *p = a & 0xFF;
+}
+
+s32 commented(s32 a) {
+    /* the mask keeps the byte */
+    s32 x = a & 0xFF;
+    return x;
+}
+"""
+
+
+def run(root, capsys, *args):
+    rc = formlint.main(list(args), root=root)
+    out = capsys.readouterr()
+    return rc, out.out, out.err
+
+
+@pytest.fixture(scope="module")
+def syn_root(tmp_path_factory):
+    return make_root(tmp_path_factory.mktemp("formlint"), SYN)
+
+
+@needs_pipeline
+def test_needed_narrow_local_without_a_comment_is_a_finding(syn_root, capsys):
+    rc, out, _ = run(syn_root, capsys, "needed_u8")
+    assert rc == 1
+    assert "NEEDED" in out and "local `x`: u8 -> s32" in out and "comment: NO" in out and "PLAIN" not in out.split("\n", 1)[1]
+    assert "size 12 -> 8 B" in out
+
+
+@needs_pipeline
+def test_plain_matching_narrow_local_is_a_finding(syn_root, capsys):
+    rc, out, _ = run(syn_root, capsys, "plain_s16")
+    assert rc == 1 and "PLAIN MATCHES" in out and "local `h`: s16 -> s32" in out
+
+
+@needs_pipeline
+def test_needed_mask_and_plain_mask(syn_root, capsys):
+    rc, out, _ = run(syn_root, capsys, "needed_mask")
+    assert rc == 1 and "NEEDED" in out and "1 differing line" in out and "comment: NO" in out
+    rc, out, _ = run(syn_root, capsys, "plain_mask")
+    assert rc == 1 and "PLAIN MATCHES" in out and "mask `& 0xFF` removed" in out
+
+
+@needs_pipeline
+def test_commented_needed_site_is_clean(syn_root, capsys):
+    rc, out, _ = run(syn_root, capsys, "commented")
+    assert rc == 0 and "NEEDED" in out and "comment: yes" in out
+
+
+@needs_pipeline
+def test_functional_function_is_skipped_with_a_note(tmp_path, capsys):
+    root = make_root(tmp_path, TYPES + '#include "include_asm.h"\n#ifdef NON_MATCHING\nvoid fn(s16 *p) { s16 h = *p; *p = h; }\n'
+                     '#else\nINCLUDE_ASM("asm/us/main/nonmatchings/syn", fn);\n#endif\n')
+    rc, out, _ = run(root, capsys, "fn")
+    assert rc == 0 and "FUNCTIONAL" in out and "skipped" in out
+
+
+@needs_pipeline
+def test_json_output(syn_root, capsys):
+    rc, out, _ = run(syn_root, capsys, "needed_u8", "--json")
+    data = json.loads(out)
+    assert rc == 1 and data["status"] == 1
+    item = data["functions"][0]["variants"][0]
+    assert item["result"] == "needed" and item["kind"] == "local" and item["comment"] is False and item["size"] == [12, 8]
+
+
+@needs_pipeline
+def test_list_compiles_nothing(syn_root, capsys):
+    rc, out, _ = run(syn_root, capsys, "plain_mask", "--list")
+    assert rc == 0 and "mask" in out and "PLAIN" not in out
+
+
+@needs_pipeline
+def test_baseline_that_does_not_match_is_an_error(tmp_path, capsys):
+    root = make_root(tmp_path, TYPES + "s32 g(s32 a) { return a + 1; }\n", expected_text=TYPES + "s32 g(s32 a) { return a + 2; }\n")
+    rc, out, _ = run(root, capsys, "g")
+    assert rc == 2 and "the baseline does not match" in out
+
+
+@needs_pipeline
+def test_reread_and_reread_with_a_call_between(tmp_path, capsys):
+    text = TYPES + "typedef struct { s32 v; s32 w; } Cx;\n" \
+        "s32 two(Cx *c) {\n    s32 x;\n    x = c->v;\n    return x + c->v;\n}\n"
+    root = make_root(tmp_path, text)
+    rc, out, _ = run(root, capsys, "two")
+    assert rc == 1 and "reread `c->v` x2" in out and ("PLAIN MATCHES" in out or "NEEDED" in out)
+
+
+@needs_pipeline
+def test_range_lists_only_changed_matching_functions(tmp_path, capsys):
+    base = TYPES + "s32 keep(s16 *p) {\n    s16 h = *p;\n    return h;\n}\n\ns32 other(s32 a) {\n    return a;\n}\n"
+    root = make_root(tmp_path, base)
+    git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True, text=True)  # noqa: E731
+    git("init", "-q")
+    git("config", "user.email", "t@example.com")
+    git("config", "user.name", "t")
+    git("add", "src")
+    git("commit", "-q", "-m", "base")
+    rev = git("rev-parse", "HEAD").stdout.strip()
+    new = base.replace("return a;", "u8 x = a;\n    return x;")
+    (root / "src/main/syn.c").write_text(new)
+    comp = m2ctx.unit_compiler("main/syn", source="src/main/syn.c")
+    gprobe.compile_c(root, "src/main/syn.c", comp, comp["g"], root / "expected/us/main/syn.c.o")
+    rc, out, _ = run(root, capsys, "--range", rev, "--json")
+    funcs = json.loads(out)["functions"]
+    assert [f["function"] for f in funcs] == ["other"]
+    assert rc == 1 and funcs[0]["variants"][0]["what"].startswith("local `x`: u8")
+
+
+# --- real functions of the swarm commit d48e5653 (reviewers' hand measurements) ------------------------------------
+
+REV = "d48e5653"
+REAL_EXPECTED = ROOT / "expected/us/ovl/st00/src/ovl/st00"
+
+
+def real_root(tmp_path, unit):
+    root = tmp_path / "real"
+    root.mkdir()
+    subprocess.run(f"git archive {REV} include src/ovl/st00 | tar -x -C {root}", shell=True, cwd=ROOT, check=True)
+    for n in ("bin", "tools", ".venv", "diff_settings.py", "asm", "expected"):
+        (root / n).symlink_to(ROOT / n)
+    tgt = f"expected/us/ovl/st00/src/ovl/st00/{unit}.c.o"
+    (root / "build.ninja").write_text(f"rule cc\n  command = true\n  generator = 1\nbuild {tgt}: phony\n")
+    (root / "objdiff.json").write_text(json.dumps({"units": [{
+        "name": f"st00/{unit}", "base_path": f"build/us/ovl/st00/src/ovl/st00/{unit}.c.o", "target_path": tgt,
+        "metadata": {"source_path": f"src/ovl/st00/{unit}.c"}}]}))
+    return root
+
+
+def needs_real(unit):
+    ok = ((REAL_EXPECTED / f"{unit}.c.o").is_file() and (ROOT / "asm").is_dir()
+          and subprocess.run(["git", "cat-file", "-e", f"{REV}^{{commit}}"], cwd=ROOT, capture_output=True).returncode == 0)
+    return pytest.mark.skipif(not ok, reason=f"needs the expected objects, asm/ and git commit {REV}")
+
+
+@needs_pipeline
+@needs_real("text_80102C9C")
+def test_real_func_80104E64_s16_h_widens(tmp_path, capsys):
+    rc, out, _ = run(real_root(tmp_path, "text_80102C9C"), capsys, "func_80104E64")
+    if "baseline" in out:
+        pytest.skip("the expected object has moved on from the d48e5653 source: " + out.strip().splitlines()[0])
+    assert rc == 1 and "PLAIN MATCHES" in out and "local `h`: s16 -> s32" in out        # r1a item 2
+
+
+@needs_pipeline
+@needs_real("text_801053B8")
+def test_real_func_80106218_nx_widening_breaks(tmp_path, capsys):
+    rc, out, _ = run(real_root(tmp_path, "text_801053B8"), capsys, "func_80106218")
+    if "baseline" in out:
+        pytest.skip("the expected object has moved on from the d48e5653 source: " + out.strip().splitlines()[0])
+    assert rc == 1 and "NEEDED" in out and "local `nx`: s16 -> s32" in out and "8 differing lines" in out
+    assert "size 212 -> 204 B" in out and "comment: NO" in out                          # r1a item 3

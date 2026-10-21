@@ -1,0 +1,940 @@
+#!/usr/bin/env python3
+"""The plain-form check of a MATCHING function's C (docs/PLAN.md section 2.6, the review rules of docs/team.md).
+
+    .venv/bin/python tools/formlint.py FUNC [--unit NAME] [--json] [-j N]
+    .venv/bin/python tools/formlint.py --range BASE [HEAD] [--json] [-j N]
+
+Reviewers keep asking the same thing of a function that matches: use the plain form where it still matches (`s32` for a
+narrow local, no `& 0xFF`/`& 0xFFFF` and no `(u8)`/`(s16)` cast on an assignment or return, a cached local for a field read
+twice), and where the narrow form is needed, say so in a comment (what the plain form does instead). This tool measures
+it: it makes one-change variants of the function's C, compiles each with the unit's real pipeline, and compares the
+function with the expected object as `tools/diff.py` does (asm-differ on the unlinked objects, relocations by the place they
+point at, jump tables entry by entry).
+
+Variants (one change each, never combined):
+  local   each narrow local (`s8 u8 s16 u16`, `sint8..uint16`, `char`, `short`, `unsigned char/short`, with `register`/`const`/
+          `volatile`) widened to `s32` (an unsigned one also to `u32`); `u8 a, b;` is split so that only the one name changes
+  mask    each `& 0xFF` / `& 0xFFFF` (or `0xFF & x`; also `255`, `65535`) removed
+  cast    each `(u8)`/`(s8)`/`(u16)`/`(s16)`/`(char)`/`(short)`... cast removed
+  reread  each field chain `a->b`, `a->b->c`, `a.b` read twice or more (a chain that is also a base counts as read: the
+          `c->obj` of `c->obj->x`) is cached: `__typeof__(E) _flN = E;` goes before the statement of the first read (in the
+          innermost block that holds every read) and every read becomes `_flN`; a store to the chain stays. Not
+          generated where the statement cannot take a declaration before it (an unbraced `else` body); a chain whose type
+          is an array does not compile (`NOT TESTED`).
+  A site inside a conditional (`#if`) group of the function is skipped (the build may not compile it), a narrow parameter
+  is not a local (its type is the prototype's) and a local whose address is taken (`&x`) is skipped.
+
+Verdict per variant:
+  PLAIN MATCHES  the variant matches: apply it (the plain form is the rule); `PLAIN MATCHES (expression)`, for a cast or
+                 mask inside a larger expression, is only shown (it counts with `--all-contexts`)
+  NEEDED         it does not: `N differing lines`, `size A -> B B` (the expected function's size, then the variant's, when
+                 they differ), and whether a comment (not a `PS1-layout` tag) sits within 2 lines of the site
+  NOT TESTED     the variant does not compile (the message is shown)
+A NEEDED site needs a comment when it narrows on an assignment, an initialiser or a return (a mask or cast that is the
+whole right-hand side), or is applied to a call's result (`f(x) & 0xFF`, `(u8)f(x)`: the return byte); a narrow local and a
+reread always: `comment: NO` is a finding. A cast or mask inside a larger
+expression (`(x & 0xFF) << 8`, `if ((a & 0xFF) == 3)`) is shown as `NEEDED (expression)` and needs none unless
+`--all-contexts` is given. Not covered: reordered stores, word-wise initialisation, a narrow parameter or return type, a
+narrowing that is not spelled as one of the forms above.
+
+A function that is `INCLUDE_ASM` or FUNCTIONAL (`#ifdef NON_MATCHING`) is skipped with a note. Everything is compiled in
+a scratch directory (the file's text with the one change, `-iquote` the real directory); `src/` and `build/` are never
+written and `ninja`/`make` never run, only `ninja -n` (the up-to-date question `tools/diff.py` asks). The parser is
+line- and token-based on the text with comments and string literals blanked (`decompile.scan_source`): no pycparser (it
+would not keep the source text the edits are made on; macros are not expanded, so a narrow cast hidden in a macro is not
+seen). The baseline (the file as it is) is compiled first and must MATCH, or the function is an error.
+
+`--range BASE [HEAD]`: every function of the C files `git diff BASE [HEAD]` touches that is MATCHING now and is new or has
+a different definition text than at BASE. Without HEAD the working tree is meant (what a coder has not yet committed);
+with HEAD the working tree must be that commit for the files (a worktree at HEAD). The units come from objdiff.json.
+
+`-j N` parallel compiles under `nice` (default 4, at most 12: tools/pc/jobs.py). `--json` prints the findings as JSON.
+`make expected` and an up-to-date `objdiff.json` (`make`) must have run. Exit status: 0 nothing to do, 1 a PLAIN MATCHES
+variant or a NEEDED site without its comment, 2 an error (setup, a baseline that does not match).
+"""
+import argparse
+import concurrent.futures
+import json
+import multiprocessing
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))            # configure.py
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.append(str(ROOT / "tools" / "pc"))   # jobs.py only
+import configure  # noqa: E402
+import decompile  # noqa: E402  (scan_source: the text without comments and string literals)
+import diff  # noqa: E402  (unit lookup, diff_function)
+import gprobe  # noqa: E402  (compile_c: the unit's pipeline into a scratch object)
+import jobs  # noqa: E402
+import m2ctx  # noqa: E402
+import progress  # noqa: E402  (the tiers)
+
+DEFAULT_JOBS = 4
+NICE = 10
+NEAR = 2                    # a comment within this many lines of the site counts
+
+SIGNED_TYPES = ["s8", "sint8", "s16", "sint16", "signed char", "short", "short int", "signed short", "signed short int"]
+UNSIGNED_TYPES = ["u8", "uint8", "u16", "uint16", "unsigned char", "unsigned short", "unsigned short int"]
+NARROW_TYPES = SIGNED_TYPES + UNSIGNED_TYPES + ["char"]
+WIDE_SIGNED, WIDE_UNSIGNED = "s32", "u32"
+QUALIFIERS = r"(?:(?:register|const|volatile|auto)\s+)*"
+
+
+def _type_pattern(names):
+    return "|".join(r"\s+".join(map(re.escape, n.split())) for n in sorted(names, key=len, reverse=True))
+
+
+TYPE_RE = _type_pattern(NARROW_TYPES)
+DECL_RE = re.compile(r"^(?P<q>" + QUALIFIERS + r")(?P<t>" + TYPE_RE + r")(?P<sep>\s+)(?P<rest>[A-Za-z_].*)$", re.S)
+CAST_RE = re.compile(r"\(\s*(?:" + TYPE_RE + r")\s*\)")
+_MASKS = r"(?:0[xX](?:[fF]{2}|[fF]{4})|255|65535)[uUlL]*"
+MASK_RIGHT_RE = re.compile(r"(?<!&)&(?![&=])\s*" + _MASKS + r"(?![\w.])")
+MASK_LEFT_RE = re.compile(r"(?<![\w.])" + _MASKS + r"\s*&(?![&=])")
+CHAIN_RE = re.compile(r"(?<![\w.>])[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)+")
+IDENT_RE = re.compile(r"[A-Za-z_]\w*")
+DIRECTIVE_RE = re.compile(r"^[ \t]*#[ \t]*(\w+)", re.M)
+CAST_AFTER_WORDS = {"return", "case"}
+HOIST_PREFIX = "_fl"
+
+
+class LintError(Exception):
+    """A refusal or an environment problem: exit status 2."""
+
+
+# --- finding the function in the text ---------------------------------------------------------------
+
+def blank_directives(lit):
+    """`lit` with every preprocessor line blanked, offsets and newlines kept, and the (start, end) spans of the
+    conditional groups (`#if`..`#endif`, outermost) it contains."""
+    out = list(lit)
+    spans, stack = [], []
+    for m in DIRECTIVE_RE.finditer(lit):
+        end = lit.find("\n", m.start())
+        end = len(lit) if end < 0 else end
+        while end < len(lit) and lit[end - 1] == "\\":                    # a continued directive line
+            nxt = lit.find("\n", end + 1)
+            end = len(lit) if nxt < 0 else nxt
+        for k in range(m.start(), end):
+            out[k] = " "
+        word = m.group(1)
+        if word in ("if", "ifdef", "ifndef"):
+            stack.append(m.start())
+        elif word == "endif" and stack:
+            start = stack.pop()
+            if not stack:
+                spans.append((start, end))
+    return "".join(out), spans
+
+
+def find_definition(lit, func):
+    """(index of the `{`, index of its `}`) of the one definition of `func` in the literal-free text `lit`; None if
+    there is none, an error if there are several (a conditional alternative)."""
+    found = []
+    for m in re.finditer(r"(?<![\w.>])" + re.escape(func) + r"\s*\(", lit):
+        depth, i = 1, m.end()
+        while i < len(lit) and depth:
+            depth += {"(": 1, ")": -1}.get(lit[i], 0)
+            i += 1
+        j = i
+        while j < len(lit) and lit[j].isspace():
+            j += 1
+        if j < len(lit) and lit[j] == "{":
+            depth, k = 1, j + 1
+            while k < len(lit) and depth:
+                depth += {"{": 1, "}": -1}.get(lit[k], 0)
+                k += 1
+            if depth:
+                raise LintError(f"{func}: unbalanced braces")
+            found.append((m.start(), j, k - 1))
+    if not found:
+        return None
+    if len(found) > 1:
+        raise LintError(f"{func} is defined {len(found)} times in the file (conditional alternatives?): not analysed")
+    return found[0]
+
+
+def split_statements(code, lo, hi):
+    """[(start, end, terminator)] of the statements between `lo` and `hi` of `code` (comments, strings and directives
+    blanked), in order: a statement ends at a `;` outside parentheses (`end` just past it), or is the header before a `{` or
+    the text before a `}` (`end` is the index of that brace). `start` is the first non-blank character; a lone brace is
+    no statement."""
+    out, i, start, paren = [], lo, None, 0
+    while i < hi:
+        c = code[i]
+        if c.isspace():
+            i += 1
+            continue
+        if c in "{}" and paren <= 0:
+            if start is not None:
+                out.append((start, i, c))
+            start, paren = None, 0
+        elif start is None:
+            start = i
+        if c in "([":
+            paren += 1
+        elif c in ")]":
+            paren -= 1
+        elif c == ";" and paren <= 0:
+            out.append((start, i + 1, ";"))
+            start, paren = None, 0
+        i += 1
+    return out
+
+
+def split_top(text, sep=","):
+    """`text` cut at `sep` outside any parentheses, brackets and braces: [(offset, piece)]."""
+    out, depth, start = [], 0, 0
+    for i, c in enumerate(text):
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif c == sep and depth == 0:
+            out.append((start, text[start:i]))
+            start = i + 1
+    out.append((start, text[start:]))
+    return out
+
+
+def in_spans(pos, spans):
+    return any(a <= pos < b for a, b in spans)
+
+
+class Source:
+    """One C file's text and its derived views, for one function."""
+
+    def __init__(self, text, func):
+        self.text, self.func = text, func
+        code, lit, _ = decompile.scan_source(text)
+        self.code = code                                     # comments blanked
+        lit_nodir, self.cond = blank_directives(lit)
+        self.lit = lit_nodir                                  # comments, strings, directives blanked
+        d = find_definition(self.lit, func)
+        if d is None:
+            raise LintError(f"no definition of {func} in the file (defined by an included fragment?)")
+        self.head, self.open, self.close = d
+        self.cond = [(a, b) for a, b in self.cond if self.open < a < self.close]
+        self.line_starts = [0] + [i + 1 for i, c in enumerate(text) if c == "\n"]
+        self.stmts = split_statements(self.lit, self.open + 1, self.close)
+
+    def line_of(self, pos):
+        import bisect
+        return bisect.bisect_right(self.line_starts, pos)       # 1-based
+
+    def line_text(self, line):
+        a = self.line_starts[line - 1]
+        b = self.line_starts[line] - 1 if line < len(self.line_starts) else len(self.text)
+        return a, b
+
+    def comment_near(self, lines):
+        """True if a comment (anything but a `PS1-layout` tag) is on a line within NEAR lines of one of `lines`."""
+        for line in lines:
+            for ln in range(max(1, line - NEAR), min(len(self.line_starts), line + NEAR) + 1):
+                a, b = self.line_text(ln)
+                raw, code = self.text[a:b], self.code[a:b]
+                note = "".join(r for r, c in zip(raw, code) if r != c and not r.isspace())
+                if note and "PS1-layout" not in raw:
+                    return True
+        return False
+
+    def statement_at(self, pos):
+        for s, e, t in self.stmts:
+            if s <= pos < e:
+                return s, e, t
+        return None
+
+    def function_text(self):
+        return self.text[self.head:self.close + 1]
+
+
+# --- the variants ------------------------------------------------------------------------------------
+
+class Variant:
+    """One change: `edits` are [(start, end, replacement)] on the file text; `gate`: a NEEDED result needs a comment."""
+
+    def __init__(self, kind, desc, pos, edits, gate, lines=None):
+        self.kind, self.desc, self.pos, self.edits, self.gate = kind, desc, pos, edits, gate
+        self.lines = lines
+
+
+def apply_edits(text, edits):
+    for s, e, r in sorted(edits, key=lambda x: x[0], reverse=True):
+        text = text[:s] + r + text[e:]
+    return text
+
+
+def narrow_locals(src, char_unsigned):
+    """[Variant] for each narrow local declaration of the function."""
+    out = []
+    for s, e, term in src.stmts:
+        if term != ";" or in_spans(s, src.cond):
+            continue
+        stmt = src.lit[s:e - 1]
+        m = DECL_RE.match(stmt)
+        if not m:
+            continue
+        tname = " ".join(m.group("t").split())
+        unsigned = tname in UNSIGNED_TYPES or (tname == "char" and char_unsigned)
+        rest = m.group("rest")
+        pieces = split_top(rest)
+        names = []
+        for off, piece in pieces:
+            dm = re.match(r"\s*([A-Za-z_]\w*)\s*(?:=(?!=)|$)", piece)
+            names.append(dm.group(1) if dm else None)
+        for idx, name in enumerate(names):
+            if name is None or address_taken(src, name):
+                continue
+            widened = [WIDE_UNSIGNED, WIDE_SIGNED] if unsigned else [WIDE_SIGNED]
+            for wide in widened:
+                if len(pieces) == 1:
+                    tstart = s + m.start("t")
+                    edits = [(tstart, s + m.end("t"), wide)]
+                else:
+                    q = m.group("q")
+                    parts = []
+                    for j, (off, piece) in enumerate(pieces):
+                        parts.append(f"{q}{wide if j == idx else m.group('t')} {piece.strip()}")
+                    edits = [(s + m.start("q"), e - 1, "; ".join(parts))]
+                out.append(Variant("local", f"local `{name}`: {tname} -> {wide}", s + m.start("rest") + pieces[idx][0],
+                                   edits, True))
+    return out
+
+
+def address_taken(src, name):
+    """True if `&name` is a unary address-of somewhere in the function (what precedes the `&` is not an operand)."""
+    body = src.lit[src.open:src.close]
+    for m in re.finditer(r"&\s*" + re.escape(name) + r"\b", body):
+        before = body[:m.start()].rstrip()
+        if before.endswith("&"):
+            continue                                              # `&&`
+        if before and (before[-1].isalnum() or before[-1] in "_)]") and not re.search(r"\breturn$", before):
+            continue                                              # a binary `&`
+        return True
+    return False
+
+
+def top_level_rhs(src, s, e, site_s, site_e, kind):
+    """Does the cast or mask at [site_s, site_e) make up the whole right-hand side of its statement (an assignment,
+    an initialiser, a return)? The statement is [s, e)."""
+    stmt = src.lit[s:e]
+    m = re.match(r"\s*return\b", stmt)
+    if m:
+        rhs0 = s + m.end()
+    else:
+        rhs0 = None
+        depth = 0
+        for i, c in enumerate(stmt):
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+            elif c == "=" and depth == 0:
+                prev, nxt = stmt[i - 1] if i else "", stmt[i + 1:i + 2]
+                if nxt == "=" or prev in "=!":
+                    continue
+                if prev in "<>" and not (i > 1 and stmt[i - 2] == prev):
+                    continue
+                rhs0 = s + i + 1
+                break
+        if rhs0 is None:
+            return False
+    if site_s < rhs0:
+        return False
+    rhs_end = e
+    while rhs_end > rhs0 and (src.lit[rhs_end - 1].isspace() or src.lit[rhs_end - 1] == ";"):
+        rhs_end -= 1
+    a = rhs0
+    while a < rhs_end and src.lit[a].isspace():
+        a += 1
+    wraps = 0
+    while a < rhs_end and src.lit[a] == "(" and _match_paren(src.lit, a) == rhs_end - 1:
+        wraps += 1
+        a += 1
+        rhs_end -= 1
+        while a < rhs_end and src.lit[a].isspace():
+            a += 1
+    depth = 0
+    for i in range(a, site_s):
+        depth += {"(": 1, "[": 1, ")": -1, "]": -1}.get(src.lit[i], 0)
+    if depth:
+        return False
+    before, after = src.lit[a:site_s], src.lit[site_e:rhs_end]
+    if kind == "cast":
+        return not before.strip() and not _binary_op(after)
+    if kind == "mask-right":
+        return not re.search(r"[|^?:,]", _top_only(before)) and not _binary_op(after) and not after.strip()
+    return not _binary_op(before) and not _binary_op(after)       # mask-left: `0xFF & x`
+
+
+def _match_paren(text, i):
+    depth = 0
+    for j in range(i, len(text)):
+        depth += {"(": 1, ")": -1}.get(text[j], 0)
+        if depth == 0:
+            return j
+    return -1
+
+
+def _top_only(text):
+    """`text` without what is inside parentheses or brackets."""
+    out, depth = [], 0
+    for c in text:
+        if c in "([":
+            depth += 1
+        elif c in ")]":
+            depth -= 1
+        elif depth == 0:
+            out.append(c)
+    return "".join(out)
+
+
+def _binary_op(text):
+    """True if `text` has a binary operator outside parentheses (a leading unary sign or `*`/`&` is not one)."""
+    top = _top_only(text).replace("->", "  ").replace("++", "  ").replace("--", "  ").lstrip()
+    return bool(re.search(r"[A-Za-z0-9_)]\s*[-+*/%&|^<>?:,=!]", top)) or bool(re.search(r"[-+*/%&|^<>?:,=!]\s*[-+*/%&|^<>]*\s*[A-Za-z0-9_(]", top[1:]))
+
+
+def _on_call_result(lit, a, b, kind):
+    """Is the mask or cast at [a, b) applied to the result of a function call (`f(x) & 0xFF`, `(u8)f(x)`: a narrowed
+    return byte)? A macro (ALL-CAPS name) is no call."""
+    if kind == "cast":
+        m = re.match(r"\s*([A-Za-z_]\w*)\s*\(", lit[b:b + 120])
+    elif kind == "mask-right":
+        before = lit[max(0, a - 400):a].rstrip()
+        if not before.endswith(")"):
+            return False
+        depth, i = 0, len(before) - 1
+        while i >= 0:
+            depth += {")": 1, "(": -1}.get(before[i], 0)
+            if depth == 0:
+                break
+            i -= 1
+        m = re.search(r"([A-Za-z_]\w*)\s*$", before[:i]) if i > 0 else None
+        return bool(m) and not re.fullmatch(r"[A-Z][A-Z0-9_]*|if|while|for|switch|return|sizeof", m.group(1))
+    else:
+        return False
+    return bool(m) and not re.fullmatch(r"[A-Z][A-Z0-9_]*|if|while|for|switch|return|sizeof", m.group(1))
+
+
+def narrow_masks_and_casts(src):
+    """[Variant] for each narrow mask and each narrow cast of the function."""
+    out = []
+    body_lo, body_hi = src.open + 1, src.close
+    spans = []
+    for m in MASK_RIGHT_RE.finditer(src.lit, body_lo, body_hi):
+        spans.append((m.start(), m.end(), "mask-right", m.group(0)))
+    right = [(a, b) for a, b, _, _ in spans]
+    for m in MASK_LEFT_RE.finditer(src.lit, body_lo, body_hi):
+        if not any(a < m.end() and m.start() < b for a, b in right):
+            spans.append((m.start(), m.end(), "mask-left", m.group(0)))
+    for m in CAST_RE.finditer(src.lit, body_lo, body_hi):
+        before = src.lit[body_lo:m.start()].rstrip()
+        word = re.search(r"([A-Za-z_]\w*)$", before)
+        if word and word.group(1) not in CAST_AFTER_WORDS:
+            continue
+        if before and before[-1] in ")]" and not (word and word.group(1) in CAST_AFTER_WORDS):
+            continue
+        after = src.lit[m.end():body_hi].lstrip()
+        if not after or not (after[0].isalnum() or after[0] in "_(-+~!*&"):
+            continue
+        spans.append((m.start(), m.end(), "cast", m.group(0)))
+    for a, b, kind, text in sorted(spans):
+        if in_spans(a, src.cond):
+            continue
+        st = src.statement_at(a)
+        gate = (bool(st) and top_level_rhs(src, st[0], st[1], a, b, kind)) or _on_call_result(src.lit, a, b, kind)
+        what = "mask `" + " ".join(text.split()) + "`" if kind.startswith("mask") else f"cast `{' '.join(text.split())}`"
+        out.append(Variant("cast" if kind == "cast" else "mask", f"{what} removed" + ("" if gate else " (expression)"),
+                           a, [(a, b, " ")], gate))
+    return out
+
+
+def field_chains(src):
+    """{chain: [(start, end, is_write)]} of the field-chain reads of the function: `a->b->c` and, for each maximal chain,
+    its proper prefixes (`a->b`), always reads; a maximal chain that is stored to (`=`, `op=`, `++`, `--`), has its address
+    taken or sits under `sizeof` is a write and not counted as a read."""
+    found = {}
+    lit = src.lit
+    for m in CHAIN_RE.finditer(lit, src.open + 1, src.close):
+        if in_spans(m.start(), src.cond):
+            continue
+        parts = list(re.finditer(r"[A-Za-z_]\w*", m.group(0)))
+        base = m.start()
+        ends = [base + p.end() for p in parts]
+        after = lit[m.end():m.end() + 3].lstrip()
+        before = lit[max(0, m.start() - 8):m.start()].rstrip()
+        write = (bool(re.match(r"(?:[-+*/%&|^]|<<|>>)?=(?!=)", after)) or after.startswith(("++", "--"))
+                 or before.endswith(("++", "--")) or re.search(r"\bsizeof$", before) is not None
+                 or (before.endswith("&") and not before.endswith("&&") and
+                     not re.search(r"[\w)\]]\s*&$", lit[max(0, m.start() - 12):m.start()])))
+        for k in range(1, len(parts)):
+            is_full = k == len(parts) - 1
+            if not is_full and not lit[ends[k]:base + parts[k + 1].start()].lstrip().startswith("-"):
+                continue                       # `a->b.c`: `a->b` is a member, its address is computed, not read
+            name = re.sub(r"\s+", "", lit[m.start():ends[k]])
+            found.setdefault(name, []).append((m.start(), ends[k], is_full and write))
+    return found
+
+
+def rereads(src):
+    """[Variant] caching each field chain read at least twice."""
+    out = []
+    chains = field_chains(src)
+    blocks = _blocks(src)
+    for n, (name, occ) in enumerate(sorted(chains.items(), key=lambda kv: min(o[0] for o in kv[1]))):
+        reads = sorted((s, e) for s, e, w in occ if not w)
+        if len(reads) < 2:
+            continue
+        lo, hi = reads[0][0], reads[-1][1]
+        if any(lo < s < hi for s, e, w in occ if w) or has_call(src, lo, hi):
+            continue                           # a store to it or a call between the reads: caching would change what is read
+        lines = [src.line_of(s) for s, _ in reads]
+        block = min((b for b in blocks if all(b[0] < s and e < b[1] for s, e in reads)), key=lambda b: b[1] - b[0])
+        at = _insertion_point(src, blocks, block, reads[0][0])
+        if at is not None and at < _declarations_end(src):
+            at = None                          # the first read is in a declaration's initialiser
+        if at is None:
+            out.append(Variant("reread", f"reread `{name}` x{len(reads)}", reads[0][0], None, True, lines))
+            continue
+        var, top = f"{HOIST_PREFIX}{n}", _declarations_end(src)
+        # the assignment goes first in the list: at one index the later insertion lands in front (see `apply_edits`)
+        edits = [(at, at, f"{var} = {name}; "), (top, top, f" __typeof__({name}) {var};")] + [(s, e, var) for s, e in reads]
+        out.append(Variant("reread", f"reread `{name}` x{len(reads)} cached in a local", reads[0][0], edits, True, lines))
+    return out
+
+
+CALL_RE = re.compile(r"(?<![\w.>])(?!(?:if|while|for|switch|return|sizeof)\b)([A-Za-z_]\w*)\s*\(")
+
+
+def has_call(src, lo, hi):
+    """True if the text between `lo` and `hi` has a function call: an identifier followed by `(` that is no keyword and
+    no ALL-CAPS macro (`PS1_P(T, v)`, `SCRATCHPAD(off)`: a macro of the repo's conventions is no call)."""
+    return any(not re.fullmatch(r"[A-Z][A-Z0-9_]*", m.group(1)) for m in CALL_RE.finditer(src.lit, lo, hi))
+
+
+DECL_STMT_RE = re.compile(r"(?:(?:register|static|const|volatile|auto|struct|union|enum|unsigned|signed)\s+)*"
+                          r"[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*[\s*]+\(?\**[A-Za-z_]\w*\s*(?:=(?!=)|;|\[|,|\))")
+NOT_DECL = {"return", "goto", "case", "else", "do", "sizeof", "default", "break", "continue", "typedef"}
+
+
+def _declarations_end(src):
+    """The index just past the last declaration of the function's leading declaration section (just past its `{` if
+    there is none): where a declaration of a new local may go."""
+    end = src.open + 1
+    for s, e, t in src.stmts:
+        if s <= src.open or t != ";":
+            if s > src.open and t != ";":
+                break
+            continue
+        text = src.lit[s:e]
+        first = IDENT_RE.match(text)
+        if first and first.group(0) not in NOT_DECL and DECL_STMT_RE.match(text):
+            end = e
+        else:
+            break
+    return end
+
+
+def _blocks(src):
+    """[(open, close)] of every brace block inside the function (the function's own included)."""
+    stack, out = [], []
+    for i in range(src.open, src.close + 1):
+        c = src.lit[i]
+        if c == "{":
+            stack.append(i)
+        elif c == "}" and stack:
+            out.append((stack.pop(), i))
+    return out
+
+
+def _insertion_point(src, blocks, block, pos):
+    """The index in front of the statement of `block` (its own level) that holds `pos`, where a declaration can go; None for
+    an `else` body or when the statement cannot be found. A statement nested in `block` stands for its outermost header
+    (`if (...) {` ...). A `case`/`default`/label prefix is skipped."""
+    def enclosing(p):
+        inside = [b for b in blocks if b[0] < p < b[1]]
+        return min(inside, key=lambda b: b[1] - b[0])
+
+    def header_start(b):
+        """Start of the statement whose `{` opens block `b`, or the `{` itself for a bare block."""
+        return next((s for s, e, t in src.stmts if t == "{" and e == b[0]), b[0])
+
+    st = src.statement_at(pos)
+    if st is None:
+        return None
+    cur, start = enclosing(st[0]), st[0]
+    while cur != block:
+        start = header_start(cur)
+        cur = enclosing(start)
+    text = src.lit
+    while True:
+        m = re.match(r"\s*(?:case\b[^:;{}]*|default|[A-Za-z_]\w*)\s*:(?!:)", text[start:start + 200])
+        if not m:
+            break
+        start += m.end()
+    start += len(text[start:]) - len(text[start:].lstrip())
+    if re.match(r"else\b", text[start:start + 5]):
+        return None
+    return start
+
+
+def variants_for(src, char_unsigned):
+    return narrow_locals(src, char_unsigned) + narrow_masks_and_casts(src) + rereads(src)
+
+
+# --- compiling and comparing --------------------------------------------------------------------------
+
+def compile_variant(root, unit, comp, text, work, name):
+    """Compile `text` as the unit's file into `work/name.o`; returns the path. The real directory is `-iquote`d."""
+    src_dir = (Path(root) / unit["source"]).parent
+    c_file = Path(work) / (name + ".c")
+    c_file.write_text(text, **decompile_text_kw())
+    out = Path(work) / (name + ".o")
+    try:
+        gprobe.compile_c(root, c_file, comp, comp["g"], out, ("-iquote", str(src_dir)))
+    except gprobe.ProbeError as e:
+        raise LintError(str(e)) from e
+    return out
+
+
+def decompile_text_kw():
+    return {"encoding": decompile.ENCODING[0], "errors": decompile.ENCODING[1]}
+
+
+def compare(root, func, obj, target, elf, original):
+    """(score, differing lines, size) of `func` in `obj` against the expected object."""
+    score, n, _, size = diff.diff_function(root, func, obj, target, None, None, False, elf, original)
+    return score, n, size
+
+
+def function_size(obj, func):
+    return diff.function_table(obj)[func][1]
+
+
+# --- driving it ---------------------------------------------------------------------------------------
+
+def unit_for(root, func, unit_name):
+    return diff.resolve(root, func, unit_name)
+
+
+def check_tier(root, unit, func, comp):
+    """The function's tier in its file: 'matching', 'functional' or 'asm' (tools/progress.py)."""
+    tiers = progress.classify_source(unit["source"], configure.cpp_flags(comp, comp["g"]), root)
+    return tiers.get(func)
+
+
+class Job:
+    """One function to lint: its unit, source text and the variants found."""
+
+    def __init__(self, root, unit, func):
+        self.root, self.unit, self.func = root, unit, func
+        self.comp = m2ctx.unit_compiler(unit["name"], source=unit["source"])
+        self.note = None
+        self.src = None
+        self.variants = []
+        self.results = []
+        self.error = False
+
+    def fail(self, message):
+        self.note, self.error = f"error: {message}", True
+
+
+def prepare_job(root, unit, func):
+    job = Job(root, unit, func)
+    try:
+        return _prepare_job(job, root, unit, func)
+    except LintError as e:
+        job.fail(str(e))
+        return job
+
+
+def _prepare_job(job, root, unit, func):
+    tier = check_tier(root, unit, func, job.comp)
+    if tier != "matching":
+        what = {"functional": "FUNCTIONAL (`#ifdef NON_MATCHING`)", "asm": "still INCLUDE_ASM", None: "not found in the file"}[tier]
+        job.note = f"{func} is {what}: skipped"
+        return job
+    text = (Path(root) / unit["source"]).read_text(**decompile_text_kw())
+    job.src = Source(text, func)
+    job.variants = variants_for(job.src, job.comp.get("char") == "unsigned")
+    return job
+
+
+def _compile_only(args):
+    root, unit, comp, text, work, name = args
+    try:
+        return str(compile_variant(root, unit, comp, text, work, name))
+    except LintError as e:
+        return LintError(str(e))
+
+
+def _judge(args):
+    """A pool worker: the function in object `obj` against the expected object. Returns a dict."""
+    root, func, obj, target, elf, original, base_bytes = args
+    try:
+        return _judge_object(root, func, Path(obj), target, elf, original, base_bytes)
+    except Exception as e:  # noqa: BLE001  (one variant's failure must not end the run)
+        return {"status": "error", "message": f"{type(e).__name__}: {e}"[:300]}
+
+
+def _judge_object(root, func, obj, target, elf, original, base_bytes):
+    if base_bytes is not None and obj.read_bytes() == base_bytes:
+        return {"status": "match", "lines": 0, "size": None}
+    try:
+        score, n, size = compare(root, func, obj, target, elf, original)
+    except diff.DiffError as e:
+        return {"status": "error", "message": f"the object cannot be compared: {e}"}
+    if not score and not n and not size:
+        return {"status": "match", "lines": 0, "size": None}
+    expected = diff.function_table(target)[func][1]
+    return {"status": "needed", "lines": n, "score": score,
+            "size": [expected, function_size(obj, func)] if size else None}
+
+
+def _work(args):
+    """A pool worker: compile one variant of a file, then `_judge` it. A compile failure is an `error` result."""
+    root, unit, comp, func, text, work, name, target, elf, original, base_bytes = args
+    try:
+        obj = _compile_only((root, unit, comp, text, work, name))
+    except Exception as e:  # noqa: BLE001
+        return {"status": "error", "message": f"{type(e).__name__}: {e}"[:300]}
+    if isinstance(obj, LintError):
+        lines = [l for l in str(obj).strip().splitlines() if l.strip()]
+        first = next((l for l in lines if "error" in l.lower()), lines[-1] if lines else "compile failed")
+        return {"status": "error", "message": first.split("formlint-", 1)[-1][:300]}
+    return _judge((root, func, obj, target, elf, original, base_bytes))
+
+
+def run_jobs(root, jobs_list, nproc):
+    """Compile and compare every variant of every job in a pool of `nproc` processes (fork: no module is re-imported);
+    fills `job.results`. The file's own text is compiled first and the function in it must match."""
+    todo = [j for j in jobs_list if not j.note]
+    if not todo:
+        return jobs_list
+    ctx = multiprocessing.get_context("fork")
+    units = {j.unit["name"]: j.unit for j in todo}
+
+    def unit_context(u):
+        target = diff.check_objects(root, u, False, built=False)[1]          # these ask `ninja -n`: slow, so in threads
+        elf = diff.current_linked_elf(root, u)
+        return target, elf, diff.original_symbols(root, u) if elf else None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(nproc, len(units))) as threads:
+        ctxs = dict(zip(units, threads.map(unit_context, units.values())))
+    with tempfile.TemporaryDirectory(prefix="formlint-") as work, \
+            concurrent.futures.ProcessPoolExecutor(max_workers=nproc, mp_context=ctx) as pool:
+        base = {}
+        for job in todo:
+            key = job.unit["source"]
+            if key not in base:
+                base[key] = pool.submit(_compile_only, (root, job.unit, job.comp, job.src.text, work, f"base{len(base)}"))
+        base_bytes = {}
+        for key, fut in base.items():
+            obj = fut.result()
+            base_bytes[key] = None if isinstance(obj, LintError) else Path(obj).read_bytes()
+            base[key] = obj
+        pending = []
+        for n, job in enumerate(todo):
+            target, elf, original = ctxs[job.unit["name"]]
+            obj = base[job.unit["source"]]
+            if isinstance(obj, LintError):
+                job.fail(f"the file does not compile: {str(obj).strip().splitlines()[-1] if str(obj).strip() else ''}")
+                continue
+            pending.append((job, None, pool.submit(_judge, (root, job.func, obj, target, elf, original, None))))
+            for k, v in enumerate(job.variants):
+                if v.edits is None:
+                    continue
+                args = (root, job.unit, job.comp, job.func, apply_edits(job.src.text, v.edits), work, f"v{n}_{k}", target,
+                        elf, original, base_bytes[job.unit["source"]])
+                pending.append((job, v, pool.submit(_work, args)))
+        for job, v, fut in pending:
+            res = fut.result()
+            if v is None:
+                if res["status"] != "match":
+                    why = res.get("message") or f"{res.get('lines')} differing lines"
+                    job.fail(f"the baseline does not match in the scratch compile ({why}): `ninja` and "
+                             f"`tools/diff.py {job.func}` first")
+            else:
+                job.results.append((v, res))
+    return jobs_list
+
+
+def render(job, all_contexts):
+    """(lines, findings count, exit-worthy) for a job's report."""
+    out = []
+    uname = job.unit["name"]
+    if job.note:
+        return [f"formlint: {job.func} ({uname}): {job.note}"], 0
+    plain = needed_nocomment = 0
+    rows = []
+    for v in job.variants:
+        if v.edits is None:
+            rows.append((v, {"status": "skip", "message": "no place for a cached local before its first read"}))
+    rows += job.results
+    rows.sort(key=lambda r: r[0].pos)
+    for v, res in rows:
+        line = job.src.line_of(v.pos)
+        where = f"{job.unit['source']}:{line}"
+        lines = v.lines or [line]
+        st = res["status"]
+        if st == "match":
+            need = v.gate or all_contexts
+            plain += need
+            tag = "PLAIN MATCHES" + ("" if need else " (expression)")
+            out.append(f"  {tag:<14} {where}  {v.desc}: " + ("apply it" if need else "optional")
+                       + (" (check that nothing stores to it between the reads)" if v.kind == "reread" else ""))
+        elif st == "needed":
+            commented = job.src.comment_near(lines)
+            detail = f"{res['lines']} differing line{'s' if res['lines'] != 1 else ''}"
+            if res["size"]:
+                detail += f", size {res['size'][0]} -> {res['size'][1]} B"
+            need = v.gate or all_contexts
+            if need and not commented:
+                needed_nocomment += 1
+            tag = "NEEDED" + ("" if need else " (expression)")
+            out.append(f"  {tag:<14} {where}  {v.desc}: {detail}; comment: "
+                       + ("yes" if commented else ("NO" if need else "no, none required")))
+        elif st == "skip":
+            out.append(f"  NOT GENERATED  {where}  {v.desc}: {res['message']}")
+        else:
+            out.append(f"  NOT TESTED     {where}  {v.desc}: {res['message']}")
+    head = (f"formlint: {job.func} ({uname}): {len(job.variants)} variants, {plain} PLAIN MATCHES, "
+            f"{needed_nocomment} NEEDED without a comment")
+    return [head] + out, plain + needed_nocomment
+
+
+def json_job(job, all_contexts):
+    out = {"function": job.func, "unit": job.unit["name"], "note": job.note, "variants": []}
+    if job.src:
+        for v, res in sorted(job.results, key=lambda r: r[0].pos):
+            line = job.src.line_of(v.pos)
+            item = {"kind": v.kind, "what": v.desc, "line": line, "file": job.unit["source"], "result": res["status"]}
+            item["gate"] = bool(v.gate or all_contexts)
+            if res["status"] == "needed":
+                item.update(lines=res["lines"], size=res["size"], comment=job.src.comment_near(v.lines or [line]))
+            elif res["status"] == "error":
+                item["message"] = res["message"]
+            out["variants"].append(item)
+    return out
+
+
+# --- --range ------------------------------------------------------------------------------------------
+
+def git(root, *args):
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+    if r.returncode:
+        raise LintError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def functions_changed(root, base, head):
+    """[(source path, function)] of the MATCHING functions of the C files changed between `base` and `head` (None: the
+    working tree) whose definition is new or differs from the one at `base`."""
+    names = git(root, "diff", "--name-only", base, *( [head] if head else [] ), "--", "src").split()
+    units = {u["source"]: u for u in diff.load_units(root) if u["source"]}
+    found = []
+    for path in names:
+        if path not in units or not (Path(root) / path).is_file():
+            continue
+        if head:
+            now = git(root, "show", f"{head}:{path}")
+            if (Path(root) / path).read_text(**decompile_text_kw()) != now:
+                raise LintError(f"{path} in the working tree is not the one at {head}: use a worktree at {head}")
+        else:
+            now = (Path(root) / path).read_text(**decompile_text_kw())
+        try:
+            before = git(root, "show", f"{base}:{path}")
+        except LintError:
+            before = ""
+        comp = m2ctx.unit_compiler(units[path]["name"], source=path)
+        tiers = progress.classify_source(path, configure.cpp_flags(comp, comp["g"]), root)
+        old_lit = decompile.scan_source(before)[1] if before else ""
+        now_lit = decompile.scan_source(now)[1]
+        for func, tier in tiers.items():
+            if tier != "matching":
+                continue
+            try:
+                new_def = find_definition(blank_directives(now_lit)[0], func)
+                old_def = find_definition(blank_directives(old_lit)[0], func) if before else None
+            except LintError:
+                continue
+            if new_def is None:
+                continue
+            if old_def is None or before[old_def[0]:old_def[2] + 1] != now[new_def[0]:new_def[2] + 1]:
+                found.append((path, func))
+    return found, units
+
+
+# --- the command line ---------------------------------------------------------------------------------
+
+def main(argv=None, root=ROOT):
+    ap = argparse.ArgumentParser(description="Plain-form check of MATCHING functions (narrow locals, masks, casts, rereads).")
+    ap.add_argument("func", nargs="?")
+    ap.add_argument("--unit", help="unit name from objdiff.json (needed if several units have FUNC)")
+    ap.add_argument("--range", nargs="+", metavar=("BASE", "HEAD"), help="every function BASE..HEAD (HEAD: the working tree) "
+                    "converts or changes")
+    ap.add_argument("--json", action="store_true", help="print the findings as JSON")
+    ap.add_argument("-j", "--jobs", type=int, default=DEFAULT_JOBS, help=f"parallel compiles (default {DEFAULT_JOBS}, "
+                    f"at most {jobs.PC_JOBS})")
+    ap.add_argument("--root", help="the project root to lint (a worktree: its src/, include/, expected/ and objdiff.json; "
+                    "the tools run are this checkout's)")
+    ap.add_argument("--list", action="store_true", help="only list the variants (nothing is compiled or compared)")
+    ap.add_argument("--all-contexts", action="store_true",
+                    help="a NEEDED mask or cast inside a larger expression needs a comment too")
+    args = ap.parse_args(argv)
+    if args.root:
+        root = Path(args.root).resolve()
+    try:
+        if bool(args.range) == bool(args.func):
+            raise LintError("give a function name or --range BASE [HEAD]")
+        if args.range and len(args.range) > 2:
+            raise LintError("--range takes BASE and an optional HEAD")
+        if not 1 <= args.jobs <= jobs.PC_JOBS:
+            raise LintError(f"-j {args.jobs}: 1 to {jobs.PC_JOBS}")
+        jlist = []
+        if args.range:
+            pairs, units = functions_changed(root, args.range[0], args.range[1] if len(args.range) > 1 else None)
+            for path, func in pairs:
+                jlist.append(prepare_job(root, units[path], func))
+        else:
+            unit = unit_for(root, args.func, args.unit)
+            jlist.append(prepare_job(root, unit, args.func))
+        if args.list:
+            for job in jlist:
+                print(job.note or f"formlint: {job.func} ({job.unit['name']}): {len(job.variants)} variants")
+                for v in job.variants:
+                    print(f"  {v.kind:<7} {job.unit['source']}:{job.src.line_of(v.pos)}  {v.desc}"
+                          + ("" if v.edits is not None else "  (no insertion point)"))
+            return 0
+        run_jobs(root, jlist, args.jobs)
+    except (LintError, diff.DiffError, decompile.DecompError, m2ctx.CtxError, progress.ScanError) as e:
+        print(f"formlint: error: {e}", file=sys.stderr)
+        return 2
+    status = 0
+    reports = []
+    for job in jlist:
+        lines, bad = render(job, args.all_contexts)
+        reports.append((job, lines))
+        if job.error:
+            status = max(status, 2)
+        elif bad:
+            status = max(status, 1)
+    if args.json:
+        print(json.dumps({"status": status, "functions": [json_job(j, args.all_contexts) for j in jlist]}, indent=1))
+    else:
+        for job, lines in reports:
+            print("\n".join(lines))
+        if args.range:
+            print(f"formlint: {len(jlist)} function{'s' if len(jlist) != 1 else ''} in the range: "
+                  + ("clean" if not status else "findings" if status == 1 else "error"))
+    return status
+
+
+if __name__ == "__main__":
+    os.nice(NICE)
+    sys.exit(main())
