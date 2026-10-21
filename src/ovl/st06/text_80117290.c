@@ -967,7 +967,67 @@ void func_8011A204(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011A2B4);
+void func_8011A59C(StgRec *, StgRec *);
+s16 func_8011A7D8(StgRec *, StgRec *);
+
+/* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
+typedef struct {
+    u8 pad00[0xF];
+    u8 f0F;         /* 0x0F (StgRec fDB) */
+    u8 pad10[0xC];
+    s16 f1C;        /* 0x1C (StgRec fE8) */
+} StgSubCCTimer;
+PS1_LAYOUT(StgSubCCTimer, 0x1E);
+
+void func_8011A2B4(StgRec *arg0) {
+    StgRec *r;
+    StgSubCCTimer *sub;
+    s16 j;   /* narrow loop index kept: widening it to s32 changes 54 lines and shrinks the function from 744 to 712 bytes */
+    s16 hit; /* narrow result kept: s32 changes 33 lines and shrinks the function from 744 to 740 bytes */
+    s16 i;   /* narrow loop index kept: s32 changes 60 lines and shrinks the function from 744 to 704 bytes */
+
+    hit = 0;
+    for (i = 0; i < D_80125A04[arg0->f03][0]; i++) {
+        r = (StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+        r->fDB &= 0xF9;
+        sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
+        for (j = 0; j < D_80125A04[arg0->f03][0]; j++) {
+            if (i != j) {
+                func_8011A59C(r, (StgRec *)(D_8009CF88 + D_8012BB08[j] * 0x10C)); /* PS1-layout */
+            }
+        }
+        if (sub->f0F & 0x20) {
+            if ((sub->f0F & 0x50) == 0x50) {
+                if (sub->f1C > 0) {
+                    sub->f1C--;
+                    continue;
+                }
+                sub->f0F &= 0xEF;
+                sub->f1C = 0xF;
+            }
+            for (j = 0; j < D_80125A04[arg0->f03][0]; j++) {
+                if (i != j) {
+                    hit = func_8011A7D8(r, (StgRec *)(D_8009CF88 + D_8012BB08[j] * 0x10C)); /* PS1-layout */
+                    if (hit == 0) {
+                        break;
+                    }
+                }
+            }
+            if (hit != 0) {
+                sub->f1C = (u16)sub->f1C + 1;
+                if (sub->f1C >= 0x10) {
+                    sub->f1C = 0;
+                    if (!(sub->f0F & 0x40)) {
+                        sub->f0F |= 1;
+                    }
+                    sub->f0F &= 0xCF;
+                }
+            } else {
+                sub->f1C = 0;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011A59C);
 
