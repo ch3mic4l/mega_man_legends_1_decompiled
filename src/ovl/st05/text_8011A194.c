@@ -1590,12 +1590,17 @@ void func_8011C198(StgRec *arg0) {
     }
 }
 
+/* Entry 10 (0xA) of D_80131998: the object's reaction when the damage it has taken adds up to its type's limit (func_8011DA0C sets f09 = 0xA). State 0 starts it: animation 0x20, the turn
+ * f44 = 0, the counter at +0x444 = 0x1C frames and flag 4 of f440 cleared (the flag func_8011DA0C needs to add up damage: no new sum during the reaction). Every frame (state 1, also the first) the counter runs down and at 0 or less flags 1 and 4 are set (flag 1
+ * makes func_8011AFA0 call func_8011D1E0 and pick the next state, func_8011D6F8), the object moves by f44 * 8 (func_8002FEA4), takes the ground height func_80048E6C finds as pos.y (and the word f20),
+ * and when that height is more than 0x20 away from the halfword at +0x2E (the y of the position copy at +0x2C..+0x33, with the words +0x34..+0x40 behind it) it goes back to that saved position and
+ * its fixed-point words (+0x1C..+0x28). The name is open: "stagger" is a guess from the animation and the counter. */
 void func_8011C5D8(StgRec *obj) {
-    s32 ya;
-    s32 yb;
+    s32 y;
+    s32 saved_y;
     s32 dy;
-    s32 h;
-    u16 *sub = (u16 *)((u8 *)obj + 0x440); /* PS1-layout: the block at +0x440, flags +0, counter +4 */
+    s32 ground;
+    u16 *blk = (u16 *)((u8 *)obj + 0x440); /* PS1-layout: the block at +0x440, flags +0, counter +4 */
 
     switch (obj->state) {
     case 0:
@@ -1607,25 +1612,25 @@ void func_8011C5D8(StgRec *obj) {
         obj->f440 &= 0xFFFB;
         /* fall through */
     case 1:
-        sub[2] -= 1;
-        if ((s16)sub[2] <= 0) {
-            sub[0] |= 5;
+        blk[2] -= 1;
+        if ((s16)blk[2] <= 0) {
+            blk[0] |= 5;
         }
         func_8002FEA4((u8 *)obj, obj->f44 << 3, 0, 0);
         func_8004B414((u8 *)obj);
-        h = func_80048E6C((u8 *)obj);
-        obj->pos.y = h;
-        obj->f20 = h << 16;
-        ya = obj->pos.y;
-        yb = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
-        dy = ya - yb;
+        ground = func_80048E6C((u8 *)obj);
+        obj->pos.y = ground;
+        obj->f20 = ground << 16;
+        y = obj->pos.y;
+        saved_y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
+        dy = y - saved_y;
         if (dy >= 0) {
             if (dy < 0x21) {
                 return;
             }
             goto copy;
         }
-        if (yb - ya >= 0x21) {
+        if (saved_y - y >= 0x21) {
 copy:
             *(St05P8 *)&obj->pos = *(St05P8 *)((u8 *)obj + 0x2C); /* PS1-layout */
             obj->f1C = *(s32 *)((u8 *)obj + 0x34); /* PS1-layout */
