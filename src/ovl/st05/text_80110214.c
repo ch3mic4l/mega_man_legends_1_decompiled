@@ -530,7 +530,41 @@ void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011061C);
+void func_80032538(void *rec);
+
+/* A mode handler of D_80131344 (arg1 is the scene record, arg2 the counter group at +0x348 of the object): while the signed halfword f08 is below 0x600 it grows by f0A, counted in f0C, and every 4th
+ * count f0A grows by 0x14; at 0x600 or more it is set to 0x600, f0A to 0xE, f0C cleared and the scene's byte f07 set (once). With the scene in its state 6 and f10 at 0xB or more the object's mode f08
+ * steps on. Then func_80032538 steps the object and f08 is put in the scratchpad halfword 0x130 for func_8003346C. The `do { } while (0)` around the three stores is a form the match needs (a plain block gives
+ * 8 differing lines: the register of the count and the sum swap). */
+void func_8011061C(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
+    s16 ang;
+    u32 c;
+
+    if (arg1->f07 == 0) {
+        ang = arg2->f08;
+        if (ang < 0x600) {
+            do {
+                c = arg2->f0C + 1;
+                arg2->f0C = c;
+                arg2->f08 = ang + arg2->f0A;
+            } while (0);
+            if ((c & 3) == 0) {
+                arg2->f0A += 0x14;
+            }
+        } else {
+            arg2->f08 = 0x600;
+            arg2->f0A = 0xE;
+            arg2->f0C = 0;
+            arg1->f07 = 1;
+        }
+    }
+    if (arg1->f09 == 6 && arg1->f10 >= 0xB) {
+        arg0->f08 = arg0->f08 + 1;
+    }
+    func_80032538(arg0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = arg2->f08;
+    func_8003346C((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011070C);
 
