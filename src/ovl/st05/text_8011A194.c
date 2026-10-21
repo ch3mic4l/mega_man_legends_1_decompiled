@@ -5972,7 +5972,7 @@ void func_80127F58(StgRec *arg0) {
         break;
     case 3:
         if (func_8003A13C() == 0) {
-            D_800B5334 = 0;
+            pl->f184 = 0;
             pl->f09 = 0;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             arg0->f08 = 1;
@@ -6199,7 +6199,7 @@ void func_80128DE8(StgRec *arg0) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             func_80042314((u8 *)pl);
-            D_800B5334 = 0;
+            pl->f184 = 0;
             pl->f00 |= 2;
             arg0->f09 = 0;
             arg0->state = 0;
@@ -6514,7 +6514,7 @@ void func_801297BC(StgRec *arg0) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             func_80042314((u8 *)pl);
-            D_800B5334 = 0;
+            pl->f184 = 0;
             pl->f00 |= 2;
             arg0->f08 = 1;
             arg0->f09 = 0;
