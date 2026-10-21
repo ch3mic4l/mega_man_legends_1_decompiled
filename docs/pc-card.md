@@ -1745,6 +1745,44 @@ Entries in the 60,000-frame runs with the scratch swap (`cnt.gdb`):
 
 **Next stop.** With the swarm's `func_8011C198` and `func_8011B8F8` merged, the card route's poke trio runs 60,000 frames clean under twelve seeds: no stop is left on it. The committed lane tree alone stops at `st05:func_8011C198` (swarm-cleared). New stops need a new game state (a fight that reaches another overlay's objects, `func_8011B534`'s other states, the V = 2 object with its bank set up), not another seed.
 
+### T9zt: the stage object's damage states, its defeat chain and the effect-record steps (m7-card-t9zt: `st05:func_8011C5D8`, `func_80102BDC`, `func_8010301C`, `func_8012CEB8`, `func_8012CFDC`, `func_8012CC84`; six of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run5.sh NAME GDBFILE FRAMES "set $seed=N;set $mode=M"` (the T9zo recipe with `XP="--press-file build/t9zo/sq.txt"`, a SQUARE every 20 frames from pass 10,000), `cov4.gdb` (the T9zk poke pair plus `$mode`), `cov5.gdb` (the first poke is `f09` := 1 instead of 2), `plain.gdb` (only the `pc_missing_func` break). Baseline on `13b535e2`: the eight T9zs seeds run 60,000 frames, no stop [M].
+
+**The routes [M].**
+
+| Route | What was done | Result |
+|---|---|---|
+| (a) `func_8011B534`'s other states | the T9zs poke pair plus SQUARE presses; `$mode` pokes the object when a real hit lands in `func_8011DA0C`: **1** sets the accumulated damage `w44A` near the limit (the object goes to `f09` = 0xA), **2** sets its hit points to 1 (the next hit defeats it: `f09` = 0xB, then the hand-over to the transition handler `func_80102BDC`) | `func_8011B534` has four cases (0..3) and **all four are entered** (the mode-1 logs `d1_m1` / `d1_s2m1`: 15 to 18, 77, 6 to 29 and 13 entries; the object only goes 0, 1, 2, 3); no other state exists. Mode 1 stops at `func_8011C5D8` (the damage step, converted) and then runs clean (three seeds, 60,000 frames each). Mode 2 gives the chain below. The pokes lower numbers the game itself counts down, so the states are ones the game reaches [A] |
+| (b) the V = 2 object of `func_8011B0B4` with its bank set up | `cov5.gdb`: `f09` := 1 at call 1,001 of `func_8011214C` (the sub-state before V = 2, which sets the animation bank up itself) instead of the T9zs `f09` := 2 | 60,000 frames, no stop. `func_8011B0B4` runs with `f09` = 2 (118 entries), 3 (a few dozen, sub-states 0 and 1), 6 (4); the bank is set by the game, so this is the honest form of the T9zs (c) poke |
+| (c) a fight reaching another overlay's objects, from the card route | six random walks (`gen.py` of `.team/userpath-tools/`, seeds 101..106, 120 legs from pass 10,000, profile `mix`, reference card, `plain.gdb`) | **all six stop at `main:func_80055BB0`** (108 B, asm; `game_800485E4.c`), called from `func_80053B40` (the text engine's command loop, `D_8008A91C[cmd]`), after the first button press that opens a text window in stage 5 (`window=0x00000018`: seeds 101 to 106 at presses 66, 52, 45, 54, 72, 55). No other overlay's object was reached [M]; the stop is a text-script command, entered by the game itself [A] |
+| (d) the SUPPORT/card path's open points | not run: (a) to (c) gave stops | |
+
+**The chain of stops [M]** (mode 2, seed 0xB60B637; the same stops with seed 0x16C16C3D):
+
+| After converting | Stop | Notes |
+|---|---|---|
+| none (mode 1) | `st05:func_8011C5D8` (328 B) | the object's reaction when its damage adds up to the limit (entry 0xA of `D_80131998`) |
+| none (mode 2, start) | `st05:func_80102BDC` (608 B, `src/ovl/st05/text.c`) | the intro scene's phase handler, handed the object when it is defeated |
+| `func_80102BDC` | `st05:func_8010301C` (644 B, called by it) | the scene's script step (seven states) |
+| `func_8010301C` | `st05:func_8012CEB8` (292 B, the pool dispatcher `func_800172F4`) | a spark record's step |
+| `func_8012CEB8` | `st05:func_8012CFDC` (320 B) | the trail record's step |
+| `func_8012CFDC` | `st05:func_8012CC84` (248 B) | a shorter spark's step |
+| `func_8012CC84` | `st05:func_8012CD7C` (316 B, seeds 0xB60B637 and 0x16C16C3D) | **next stop**, not converted (the limit of six) |
+
+| # | Function | Size | Tier | Test | Type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_8011C5D8` | 328 B | MATCHING | none | `void (StgRec *)` | kept |
+| 2 | `st05:func_80102BDC` | 608 B | MATCHING | none | `void (StgRec *)` | kept (locals `scene`, `actor`) |
+| 3 | `st05:func_8010301C` | 644 B | FUNCTIONAL (8 differing lines: `cc1` cross-jumps the three save-position blocks, and every order that keeps them apart schedules the three loads differently; `docs/hard.md`; about 40 min by hand, a 15 min permuter run and 700 statement-order variants) | `src/pc/functest/st05_func_8010301C.c`: 28,547 checks (a grid over states 0 to 8, a seeded sweep, literal rows), 29 flawed models rejected, 25 of 26 hand mutations of the production C rejected (the 26th, a second pad store in state 2, is equivalent: the store is dead) | `void (StgRec *)` | kept |
+| 4 | `st05:func_8012CEB8` | 292 B | MATCHING | none | `void (StgFx *)` | kept |
+| 5 | `st05:func_8012CFDC` | 320 B | MATCHING (the `s8` life local is needed: `s32` gives 304 B, `formlint`) | none | `void (StgFx *)` | kept |
+| 6 | `st05:func_8012CC84` | 248 B | MATCHING | none | `void (StgFx *)` | kept |
+
+**Plumbing.** `func_8010301C`'s test needs the CD queue call as a recording double: `Cd_enqueue_4_id` (`FTG_ENQ4ID` in `wraps.h`, `FUNCTEST_GEN_WRAPS` in `tools/pc/configure_pc.py`, two `_Static_assert`s in `wraps.c`). The model is written from the asm over a whole-RAM compare; the position, rotation and fixed-point words of the three save blocks and the pad word `D_800C0F96` are compared after every call.
+
+**Next stop.** Two routes, two stops: the damage-and-defeat chain (mode 2) stops at `st05:func_8012CD7C` (316 B, the next effect-record step of the same dispatcher: smallest first), and the random walks stop at `main:func_80055BB0` (108 B, a text-script command handler). Convert `func_80055BB0` first (main, smallest), then `func_8012CD7C`, then re-run both routes; the walks' other legs (a longer walk, other starts) may reach more text commands. `docs/hard.md` is 524,255 B, 33 B under the hygiene limit: the next entry needs existing text trimmed first.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
