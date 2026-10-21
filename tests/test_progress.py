@@ -129,6 +129,17 @@ def test_a_static_inline_helper_leaves_its_neighbours_and_old_style_definitions_
     assert classify(tmp_path, text) == {"kr": "matching", "plain_static": "matching", "inline_in_name": "matching"}
 
 
+def test_a_static_in_a_parameter_or_attribute_is_not_the_functions_storage_class(tmp_path):
+    text = ("inline int real(int a[static 1]) { return a[0]; }\n"
+            "static int sized(int a[static inline_n]) { return a[0]; }\n")
+    assert classify(tmp_path, text) == {"real": "matching", "sized": "matching"}
+
+
+def test_specifiers_drop_strings_and_gnu_groups():
+    header = 'inline __attribute__((section("static"))) int f(int a[static 1])'
+    assert "static" not in progress.specifiers(header, header.index("f("))
+
+
 def test_include_asm_inside_a_non_matching_block(tmp_path):
     # the asm only exists in the PC build: the matching build has no such function at all
     assert classify(tmp_path, '#ifdef NON_MATCHING\nINCLUDE_ASM("d", f);\n#endif\n') == {}
@@ -295,6 +306,20 @@ def test_a_static_inline_helper_is_not_warned_about(tmp_path):
     unit = project(tmp_path, 'INCLUDE_ASM("d", f_a);\nINCLUDE_ASM("d", f_b);\nstatic inline int helper(void) { return 0; }\n')
     warned = []
     assert set(progress.measure_unit(tmp_path, unit, warned.append, CPP)) == {"f_a", "f_b"} and warned == []
+
+
+@needs_as
+def test_an_inline_function_with_a_static_parameter_is_still_a_function(tmp_path):
+    src = 'INCLUDE_ASM("d", f_b);\ninline int f_a(int a[static 1]) { return a[0]; }\n'
+    got = progress.measure_unit(tmp_path, project(tmp_path, src), [].append, CPP)
+    assert set(got) == {"f_a", "f_b"}
+
+
+@needs_as
+def test_an_unknown_inline_function_with_a_static_parameter_still_warns(tmp_path):
+    unit = project(tmp_path, 'INCLUDE_ASM("d", f_a);\nINCLUDE_ASM("d", f_b);\ninline int helper(int a[static 1]) { return a[0]; }\n')
+    warned = []
+    assert set(progress.measure_unit(tmp_path, unit, warned.append, CPP)) == {"f_a", "f_b"} and len(warned) == 1 and "helper" in warned[0]
 
 
 def test_totals_add_functions_and_bytes_per_category_and_tier():

@@ -59,6 +59,26 @@ class ScanError(ValueError):
     pass
 
 
+STRING_RE = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
+GNU_TRAILER_RE = re.compile(r"\b__(?:attribute|asm)(?:__)?\s*\(")
+
+
+def specifiers(header, name_pos):
+    """The declaration specifiers of a function header: the text before its name, without strings and
+    `__attribute__((...))`/`__asm__(...)` groups (a `static` there or in a parameter declaration is not the
+    function's storage class: `inline int f(int a[static 1])`)."""
+    text = STRING_RE.sub(" ", header[:name_pos])
+    while True:
+        m = GNU_TRAILER_RE.search(text)
+        if not m:
+            return text
+        depth, j = 1, m.end()
+        while j < len(text) and depth:
+            depth += {"(": 1, ")": -1}.get(text[j], 0)
+            j += 1
+        text = text[:m.start()] + " " + text[j:]
+
+
 # --- reading a C file ----------------------------------------------------------------------------
 
 def preprocess(path, flags, cwd, defines=()):
@@ -90,6 +110,12 @@ def c_source_text(cpp_output):
     return "\n".join(out)
 
 
+def is_helper(header, name_pos):
+    """Is this a `static inline` definition (any specifier order)?"""
+    spec = specifiers(header, name_pos)
+    return STATIC_RE.search(spec) is not None and INLINE_RE.search(spec) is not None
+
+
 def top_level(text):
     """(c_functions, asm_functions) of preprocessed C: names defined in C at file scope, and names spliced
     by INCLUDE_ASM (whose expansion carries the `# mml-include-asm NAME` marker, include/include_asm.h:
@@ -98,7 +124,7 @@ def top_level(text):
     of the C, not a function of the original: it is left out."""
     c_funcs, asm_funcs = [], []
     stmt, depth, paren, i, n = [], 0, 0, 0, len(text)
-    is_func, body_start, kr_name, helper = False, 0, None, False
+    is_func, body_start, kr_name, kr_pos, helper = False, 0, None, 0, False
     while i < n:
         ch = text[i]
         if ch in "\"'":
@@ -117,7 +143,7 @@ def top_level(text):
             if ch == ";" and paren == 0 and kr_name is None:
                 kr = KR_HEADER_RE.match("".join(stmt))
                 if kr:
-                    kr_name = kr.group(1)        # an old-style header: its parameter declarations follow
+                    kr_name, kr_pos = kr.group(1), kr.start(1)   # an old-style header: its parameter declarations follow
             if ch == ";" and paren == 0 and kr_name is not None:
                 stmt.append(ch)                  # the header's first or a later parameter declaration
                 i += 1
@@ -132,14 +158,16 @@ def top_level(text):
             if ch == "{" and paren == 0:
                 header = "".join(stmt)
                 is_func = "(" in header and "=" not in re.sub(r"\([^()]*\)", "", header)
-                helper = is_func and STATIC_RE.search(header) is not None and INLINE_RE.search(header) is not None
+                helper = False
                 if is_func and kr_name is not None:
                     stmt = [kr_name]
+                    helper = is_helper(header, kr_pos)
                 elif is_func:
                     m = re.search(r"(\w+)\s*\([^{};]*\)\s*$", header)
                     if not m:
                         raise ScanError(f"cannot read the function header {header.strip()!r}")
                     stmt = [m.group(1)]
+                    helper = is_helper(header, m.start(1))
                 body_start = i
                 depth = 1
                 i += 1
