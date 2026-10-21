@@ -618,6 +618,7 @@ void func_8010B4B0(StgRec *obj) {
     case 2:
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         y = obj->pos.y;
+        /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 83 differing lines, 536 -> 544 B) */
         obj->pos.y = (u16)obj->f180[0].vy + (obj->f46 >> 4);
         obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x1000;
@@ -689,6 +690,7 @@ void func_8010B6C8(StgRec *obj) {
     case 2:
         func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
         y = obj->pos.y;
+        /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 73 differing lines, 516 -> 524 B) */
         obj->pos.y = (u16)obj->f180[0].vy - (obj->f46 >> 4);
         obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x2000;
