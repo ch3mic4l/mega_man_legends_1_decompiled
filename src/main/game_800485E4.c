@@ -6789,7 +6789,81 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E74);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A598);
 
+/* A MojiCmdFn of the answer list with a swap, the sibling of func_800598C8 (which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the delay
+ * counter to 5, keeps the cursor byte +0x79 as +0x71 and stores 0xFF in D_80098851 (the marked entry; 0xFF = none). Every call clears flag 0x400000. While the counter is above 0 it counts down. Then both
+ * screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, keep +0x79 = +0x71, clear flag 0x1000000, start the text of the
+ * slot's data (+0x44) with the command's bytes +1 and +2 (func_8005382C) and unmark; bit 0x4000 sounds 0x82 and, with no entry marked, marks the entry at +0x71 + D_8009899C (D_80098851), else swaps that
+ * entry of D_800B5604 with the marked one, calls func_80061320, keeps +0x79 = +0x71 and unmarks. With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0 and
+ * below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
+ * FUNCTIONAL: 3 lines off in the NON_MATCHING build, the register of the sum +0x71 + D_8009899C stored in D_80098851 (v0/v1 in the original, a0/v1 here; the permuter, 20 minutes, best 20;
+ * src/pc/functest/func_8005A634.c). */
+#ifdef NON_MATCHING
+s32 func_8005A634(MojiSlot *slot) {
+    u8 *entry;
+    u8 *list;
+    u8 other;
+    u8 old;
+    s32 fx;
+
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
+        slot->cnt = 5;
+        slot->b71 = slot->b79;
+        D_80098851 = 0xFF;
+    }
+    slot->flags &= 0xFFBFFFFF;
+    if (slot->cnt <= 0) {
+        func_80063F28(0);
+        func_80063F28(1);
+        if (*(u32 *)((u8 *)slot + 0xB8) & 0x10080000) { /* PS1-layout: hB8 and hBA */
+            func_8001A008(0x83, 1, 0);
+            slot->b79 = slot->b71;
+            slot->flags &= 0xFEFFFFFF;
+            func_8005382C(PS1_P(u8, slot->w6C)[1], slot->w44, PS1_P(u8, slot->w6C)[2]);
+            goto picked;
+        }
+        if (slot->hBA & 0x4000) {
+            func_8001A008(0x82, 1, 0);
+            if (D_80098851 != 0xFF) {
+                list = D_800B5604;
+                entry = list;
+                entry += slot->b71 + D_8009899C;
+                old = *entry;
+                other = D_800B5604[D_80098851];
+                *entry = other;
+                D_800B5604[D_80098851] = old;
+                func_80061320();
+                slot->b79 = slot->b71;
+            picked:
+                D_80098851 = 0xFF;
+                return 0;
+            }
+            old = (u8)slot->b71;
+            D_80098851 = old + D_8009899C;
+            return 0;
+        }
+        if (D_8009899C != 0 && D_8009899C < D_800989D4) {
+            Screen_fx_start(0, 0x20018);
+            fx = 1;
+            goto start;
+        }
+        if (D_8009899C != 0) {
+            Screen_fx_start(0, 0x20018);
+            return 0;
+        }
+        if (D_8009899C < D_800989D4) {
+            fx = 0;
+        start:
+            Screen_fx_start(fx, 0x20019);
+        }
+        return 0;
+    }
+    slot->cnt--;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A634);
+#endif
 
 /* A text-script command: steps the glyph column by 12 and the draw position by 1. */
 void Moji_draw_ED_advance12(MojiSlot *slot) {
