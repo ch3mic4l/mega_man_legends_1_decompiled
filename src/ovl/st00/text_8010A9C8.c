@@ -78,6 +78,7 @@ PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte 
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
+s32 func_80049448(u8 *);
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
 void func_80118960(StgRec *);
@@ -539,7 +540,71 @@ void func_8010B4B0(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B6C8);
+/* The mirror of func_8010B4B0 for a record that rises (PS1-layout; byte +0xA is the phase; 0 falls into 1 and 2 into 3): phase 0 sets the animation 10, both +0x46 and +0x4E to
+ * -0x100, counter +0x4E4 = 10, +0x4E8 = 0 and +0x51E to func_80049448's result (the height above). Phase 1 counts the counter down; at or below 0 it lowers the height +0x16 and its
+ * copy +0x182 by 0x15E, plays the sound 0xD1 and goes to phase 2 (animation 11). Phase 2 moves the record by +0x46 (func_8002FEA4), takes the height from the copy minus +0x46 / 16,
+ * speeds +0x46 up by +0x4E, and stops when func_8004B414 reports bit 0x2000 or the old height was at or below +0x51E: height = +0x51E, animation 12, counter 0x2D, sound 0xD2, phase 3.
+ * Phase 3 plays the sound 0xD4 while +0xA6 is set and counts down: below 0 it sets group flag 1. */
+void func_8010B6C8(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    s32 y;
+    s32 hit;
+    u16 count;
+    u16 top;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 10;
+        obj->f46 = -0x100;
+        obj->f4E = -0x100;
+        *(u16 *)((u8 *)obj + 0x4E4) = 10; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x4E8) = 0; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x51E) = func_80049448((u8 *)obj); /* PS1-layout */
+    case 1:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count <= 0) {
+            obj->state = 2;
+            obj->fAC = 11;
+            obj->pos.y -= 0x15E;
+            obj->f180[0].vy -= 0x15E;
+            obj->f20 = obj->pos.y << 16;
+            func_8001A050(0xD1, &obj->pos);
+        }
+        break;
+    case 2:
+        func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
+        y = obj->pos.y;
+        obj->pos.y = (u16)obj->f180[0].vy - (obj->f46 >> 4);
+        obj->f20 = (u16)obj->pos.y << 16;
+        hit = func_8004B414((u8 *)obj) & 0x2000;
+        obj->f46 += obj->f4E;
+        if (hit || *(s16 *)((u8 *)obj + 0x51E) >= y) { /* PS1-layout */
+            top = *(u16 *)((u8 *)obj + 0x51E); /* PS1-layout */
+            obj->state = 3;
+            obj->fAC = 12;
+            *(u16 *)((u8 *)obj + 0x4E4) = 0x2D; /* PS1-layout */
+            obj->pos.y = top;
+            obj->f20 = top << 16;
+            func_8001A050(0xD2, &obj->pos);
+        } else {
+            obj->pos.y = y;
+            obj->f20 = (u16)y << 16;
+            break;
+        }
+    case 3:
+        if (obj->fA6 != 0) {
+            func_8001A050(0xD4, &obj->pos);
+        }
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            *(u16 *)g |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B8CC);
 
