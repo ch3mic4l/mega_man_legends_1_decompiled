@@ -533,31 +533,32 @@ void func_8010CFC4(StgRec *h) {
                 func_8004B414((u8 *)h);
                 return;
             }
-        } else {
-            sub->f4 = reload;
-            h->fAC = 0x22;
-            h->state = h->state + 1;
-        case 2:
-            cnt = (u16)sub->f4 - 1;
-            step = 4 - cnt;
-            sub->f4 = cnt;
-            h->f46 = step * 8;
-            func_8002FEA4((u8 *)h, h->f44 * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
-            hit = func_8004B414((u8 *)h);
-            if (hit != 0) {
-                if (hit & 0xF00) {
-                    h->f44 = 0;
-                }
-                if ((hit & 0x1000) && (sub->f4 <= 0)) {
-                    sub->f4 = 0x12;
-                    h->fAC = 0x23;
-                    h->state = h->state + 1;
-                    func_8001A008(0xD8, 0, 0);
-                    return;
-                }
-            } else {
+            break;
+        }
+        sub->f4 = reload;
+        h->fAC = 0x22;
+        h->state = h->state + 1;
+        /* fallthrough */
+    case 2:
+        cnt = (u16)sub->f4 - 1;
+        step = 4 - cnt;
+        sub->f4 = cnt;
+        h->f46 = step * 8;
+        func_8002FEA4((u8 *)h, h->f44 * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
+        hit = func_8004B414((u8 *)h);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                h->f44 = 0;
+            }
+            if ((hit & 0x1000) && (sub->f4 <= 0)) {
+                sub->f4 = 0x12;
+                h->fAC = 0x23;
+                h->state = h->state + 1;
+                func_8001A008(0xD8, 0, 0);
                 return;
             }
+        } else {
+            return;
         }
         break;
     case 3:
