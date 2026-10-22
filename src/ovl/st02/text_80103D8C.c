@@ -587,9 +587,50 @@ void func_80104D30(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104D88);
+/* One frame of the 4-entry sprite table at D_80107AD4 (4 bytes each, PS1-layout), as func_80104D88 copies it into the effect: two bytes and a halfword. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u16 f2;
+} StgFxFrame;
+PS1_LAYOUT(StgFxFrame, 4);
+extern StgFxFrame D_80107AD4[4];
 
-void func_80104D88(void *);
+/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle. */
+void func_80104D88(StgRec *arg0) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    s32 ang;
+
+    parent = PS1_P(StgMove, ((StgFx *)arg0)->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)arg0)->pos2.x;
+    in.vy = ((StgMove *)arg0)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)arg0)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    ((StgFx *)arg0)->f1C = out.vx + (parent->fix.x >> 16);
+    ((StgFx *)arg0)->f1E = out.vy + (parent->fix.y >> 16);
+    ((StgFx *)arg0)->f20 = out.vz + (parent->fix.z >> 16);
+    ((StgFx *)arg0)->f26++;
+    if (((StgFx *)arg0)->f26 == 4) {
+        ((StgFx *)arg0)->f26 = 0;
+    }
+    ((StgFx *)arg0)->f22 = D_80107AD4[((StgFx *)arg0)->f26].f0;
+    ((StgFx *)arg0)->f23 = D_80107AD4[((StgFx *)arg0)->f26].f1;
+    ((StgFx *)arg0)->f24 = D_80107AD4[((StgFx *)arg0)->f26].f2;
+}
+
 
 void func_80104EC8(StgRec *arg0) {
     if (arg0->f0D == 0) {
