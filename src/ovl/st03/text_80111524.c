@@ -644,7 +644,33 @@ void func_80112220(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112240);
+/* The three-state handler of an object that binds the player (the twin of func_80111EBC, which starts the same way): state 0 clears the halfword at +0xC0 and the words +0x44 and
+ * +0x48 and falls into 1; 1 waits until the player is bound to this object (Player_work +0x184), then calls func_80063BC8 on its position with its f0C and moves to 2;
+ * 2 goes back to 1 once D_800987B0 is zero. */
+void func_80112240(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 temp_a0 = arg0->state; /* u8: a u32 or s32 loses the sign-less compare tree (192 B -> 180 B or 196 B) */
+
+    switch (temp_a0) {
+    case 0:
+        arg0->state = temp_a0 + 1;
+        *(u16 *)((u8 *)arg0 + 0xC0) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        if (pl->f184 == PS1_A(arg0)) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, arg0->f0C);
+            arg0->state = arg0->state + 1;
+        }
+        return;
+    case 2:
+        if (D_800987B0 == 0) {
+            arg0->state = temp_a0 - 1;
+        }
+        break;
+    }
+}
 
 s32 func_80112300(u8 *arg0) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
