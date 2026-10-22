@@ -354,7 +354,33 @@ void func_8001F9AC(void) {
     D_800981E2 = v;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FA94);
+extern s16 D_800981EE, D_800981F2; /* two halfwords of the stage's table */
+/* Picks two table values by the Game_work byte at +0x52 (signed): 0 stores 0x59 in the first and, by scenario flag 0x630, 0x61 or 0x5F in the second; 1 stores 0x5A in the
+ * first; 2..5 0x5B; anything else (negative, 6 and up) 0x5C. */
+void func_8001FA94(void) {
+    switch (D_800C1B62[0]) {
+    case 0:
+        D_800981EE = 0x59;
+        if (func_8001DA58(0x630) != 0) {
+            D_800981F2 = 0x61;
+        } else {
+            D_800981F2 = 0x5F;
+        }
+        break;
+    case 1:
+        D_800981EE = 0x5A;
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        D_800981EE = 0x5B;
+        break;
+    default:
+        D_800981EE = 0x5C;
+        break;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
@@ -378,7 +404,32 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB54);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB8C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FBC4);
+extern s16 D_8009823A, D_8009823E, D_80098240; /* three consecutive halfwords of the stage's table */
+/* Sets three table halfwords by the Game_work byte at +0x52 (signed) and the scenario flags 0x1C and 0x1B. With the byte 5: flag 0x1C stores 0x7A, 0x7C and -1 in the
+ * three; else flag 0x1B stores -1 in all three; else the last two get 0x7A. Any other byte stores 0x7B in the last two and leaves the first. */
+void func_8001FBC4(void) {
+    s32 v;
+
+    if (D_800C1B62[0] == 5) {
+        if (func_8001DA58(0x1C) != 0) {
+            D_8009823A = 0x7A;
+            D_8009823E = 0x7C;
+            D_80098240 = -1;
+            return;
+        }
+        if (func_8001DA58(0x1B) != 0) {
+            D_80098240 = -1;
+            D_8009823E = -1;
+            D_8009823A = -1;
+            return;
+        }
+        v = 0x7A;
+    } else {
+        v = 0x7B;
+    }
+    D_80098240 = v;
+    D_8009823E = v;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FC50);
 
