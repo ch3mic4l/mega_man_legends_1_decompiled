@@ -1571,7 +1571,7 @@ u8 func_8010FD68(StgRec *arg0, s32 arg1, s32 arg2) {
     s32 o1;
     s32 o5;
 
-    func_80030058(off, arg0->f56, (s16)(arg1 << 4), 0, 0);
+    func_80030058(off, arg0->f56, (s16)((u32)arg1 << 4), 0, 0);
     o1 = ((s16 *)off)[1];
     o5 = ((s16 *)off)[5];
     dx = arg2 + (arg0->pos.x + o1 - D_800B51C4[0]);
