@@ -47,31 +47,34 @@ void func_8005DC10(s32);
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
 
+/* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
+ * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is set to 1 first.
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(a table word (D_80113F94[entry])) runs and the controller's next step func_801003B0 follows. */
 void func_80100250(void) {
-    s32 o;
+    s32 off;
     s32 x, y, w, h;
-    s32 i;
-    u32 *p50;
-    o = D_800C1B61[0] * 8;
-    w = STAGE_RECT_W(o);
+    s32 entry;
+    u32 *extra;
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(o);
+    h = STAGE_RECT_H(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = STAGE_RECT_X(o);
+    x = STAGE_RECT_X(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(o);
+    y = STAGE_RECT_Y(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    o = STAGE_RECT_WORD(o);
+    off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches) */
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    p50 = &D_80114E70[D_800C1B61[0]];
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = o;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *p50;
+    extra = &D_80114E70[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, D_80114C64[D_800C1B61[0]]), D_800C356D[0]);
-    i = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80114F4C[D_80114F7C[i] * 8], &D_80114E84[i * 40]);
+    entry = D_800C1B61[0];
+    func_800371A0((u8 *)&D_80114F4C[D_80114F7C[entry] * 8], &D_80114E84[entry * 40]);
     func_8005DC10(D_80113F94[D_800C1B61[0]]);
     func_801003B0();
 }

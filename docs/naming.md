@@ -1149,3 +1149,7 @@ Twelve main functions converted by m7-swfix10 got their comments and readable lo
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80012F24`, `0x8001E390`, `0x8001E3F0`, `0x8001DFEC`, `0x8006849C`, `0x80068CE0`, `0x80019AA4`, `0x80019A70`, `0x80019AE0`, `0x8001FC50`, `0x80036A88`, `0x80044A00` | same | func | kept: behaviour clear, purpose not |
+
+### The m7-sweep63 conversions (r1, 2026-10-22): names kept
+
+Six overlay functions converted by m7-sweep63 got their comments and readable locals ("The naming pass" above): `st0f 0x801000CC`, `st1c 0x8010008C`, `st02 0x801000B0`, `st14 0x80100250`, `st1e 0x8010011C`, `st12 0x8010023C`. **None is renamed**: each is the draw set-up of the title controller's entry `D_800C1B61` (the siblings of the FUNCTIONAL `st01 0x80100098`, `st07 0x801000B0`, `st03 0x80100524`, `st05 0x801008F4`), and the code shows what it writes to the scratchpad (0x40..0x4C, 0x50) but not which screen of the title or stage it belongs to. Locals: `entry` (the entry byte), `off` (8 * entry, the byte offset in the rectangle table; reused for the entry's word, the form that matches), `x`, `y`, `w`, `h` (the rectangle), `extra` (the pointer to the table word stored at 0x50, a matching form), `entry2` (the entry byte read again after `func_8002EA50`), `rect` (st1e: the pointer to the entry's x byte made before the call). The table at `0x80164004` is `STAGE_RECT_TABLE` in `include/memmap.h` with the `STAGE_RECT_X/Y/W/H/WORD` views in `include/ovl/stgrect.h` (name tentative).
