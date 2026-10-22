@@ -114,7 +114,6 @@ void func_801004BC(StgRec *arg0) {
 }
 
 s32 func_8001DA58(u32 arg0);
-void func_8001DA8C(u32 arg0);
 void func_8001DDE4(s32 arg0);
 void func_8001E20C(s32);
 
