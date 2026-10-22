@@ -81,9 +81,6 @@ extern u8 D_800D8F7C[0xC];
  * +0xB4, registers the record, sets its 0x4000 contact box, plays sound 0x132 and goes to action 1. */
 void func_800D8854(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
-    /* The byte's address is taken first and kept in a register: the original derives the player's base for
-     * func_800375D4 from it (addiu -0x54C); a direct read of the byte gives it an absolute address instead. */
-    s8 *flag = (s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x54C); /* PS1-layout: the player's byte +0x54C */
     MATRIX *mtx;
     SVECTOR ang;
     VECTOR scl;
@@ -102,7 +99,7 @@ void func_800D8854(u8 *arg0) {
     *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
     r->f00 |= 6;
     r->f06 |= 0x20;
-    r->fD0 = *flag;
+    r->fD0 = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x54C); /* PS1-layout: the player's byte +0x54C */
     r->fD4 = func_800375D4(D_800B51B0, 0xB);
     ang.vx = 0;
     ang.vy = (u16)r->f64 & 0xFFF;
