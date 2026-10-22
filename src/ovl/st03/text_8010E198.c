@@ -327,7 +327,7 @@ void func_8010E300(StgRec *arg0) {
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 void func_80039FAC(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-extern s32 D_8011CAE8[3]; /* a 3-word vector (x, y, z) the camera call reads whole; D_8011CAEC and D_8011CAF0 are its y and z */
+extern s32 D_8011CAE8[4]; /* the camera copies four words from its target (func_80039FFC): this handler updates x, y, z and preserves the fourth */
 
 /* The player's interaction with this object: when D_800B5334 holds the record's own address, sets the turn step +0x64 to an eighth of the
  * (positive) angle func_80031BEC measures toward the player, unbinds the player (+0x184 = 0, flag bit 2 off, +0xBD bit 0x40 on), builds the
