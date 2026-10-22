@@ -947,7 +947,33 @@ void func_801168A0(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801168C0);
+s32 func_80048DAC(StgPos *);
+extern u16 D_801317EC[];
+
+/* Float step: applies the velocity (f44, f46); if the probe at the position hits, the record releases its slot. Otherwise it reads
+ * the ground height under the record and keeps pos.y within (h - 0x64 .. h - 0x190) of it, bouncing the vertical speed f46 at
+ * either bound; the per-frame drift comes from the 8-entry table D_801317EC picked by the frame counter. */
+void func_801168C0(StgRec *arg0) {
+    s16 h;    /* s16: the height is a halfword (the probe's result narrowed); s32 changes 13 lines and shrinks the function from 220 to 212 bytes */
+    s32 lift;
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+    if (func_80048DAC(&arg0->pos) != 0) {
+        func_80031824((u8 *)arg0);
+    } else {
+        h = func_80048E6C((u8 *)arg0);
+        lift = D_801317EC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
+        if (arg0->pos.y > h - 0x64) {
+            arg0->pos.y = h - 0x64 + lift;
+            arg0->f46 = -0x10;
+        } else if (arg0->pos.y < h - 0x190) {
+            arg0->pos.y = h - 0x190 + lift;
+            arg0->f46 = 0x10;
+        } else {
+            arg0->pos.y = arg0->pos.y + lift;
+        }
+    }
+}
 
 void func_8011699C(StgRec *arg0) {
     arg0->sub.f4 = (rand() & 0x7F) | 1;
