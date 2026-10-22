@@ -1,9 +1,10 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "stgreq_ids.h"
+#include "stgspawn.h"
 
 /* Prefix of an actor record that the state handlers below touch (PS1-layout): a word at +0x10 that is zero while the handler may change the
- * state (func_8006849C tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64. */
+ * state (func_8006849C tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64 and one at +0xA4. */
 typedef struct {
     u8 pad0[0xC];
     s32 word0C;
@@ -12,8 +13,10 @@ typedef struct {
     u32 sub24, sub28, sub2C, sub30;
     u8 pad34[0x64 - 0x34];
     s32 word64;
+    u8 pad68[0xA4 - 0x68];
+    u32 wordA4;
 } StateRec;
-PS1_LAYOUT(StateRec, 0x68);
+PS1_LAYOUT(StateRec, 0xA8);
 
 /* Prefix of a sub-record: a byte at +0, state bytes at +9, +0xA and +0xD, words at +0x1C and +0x24 and a halfword at +0x56 (PS1-layout). */
 typedef struct {
@@ -327,7 +330,24 @@ void func_80068CB8(StateRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068CE0);
+extern u8 D_8008FF88[]; /* four 0x14-byte spawn records, then the word D_8008FFD8; extent unknown, an incomplete array preserves absolute addressing */
+extern u8 D_8008FFD8[];
+extern u8 D_8009039C[];
+extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array preserves absolute addressing */
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+
+/* Starts the scene script of this record: func_8001E6C0(0, 0, 0), the script's stop word D_8008FFD8 into D_800BC7F0, the address D_8009039C into the word at +0xA4, the four
+ * spawn records at D_8008FF88 spawned with func_8001EAE8, and the word at +0x64 cleared. */
+void func_80068CE0(StateRec *rec) {
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0[0] = PS1_A(D_8008FFD8);
+    rec->wordA4 = PS1_A(D_8009039C);
+    func_8001EAE8(D_8008FF88);
+    func_8001EAE8(D_8008FF88 + 0x14); /* PS1-layout: 0x14-byte records */
+    func_8001EAE8(D_8008FF88 + 0x28);
+    func_8001EAE8(D_8008FF88 + 0x3C);
+    rec->word64 = 0;
+}
 
 typedef void ObjFn(StateRec *rec);
 
