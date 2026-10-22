@@ -1752,7 +1752,10 @@ s32 func_8003F224(u8 *rec, s32 arg1) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F288);
 
-/* An actor record's action state by its step byte +0xA: step 0 starts animation 0x30, step 2 animation 0x31 (each moves on to the next step); step 3 ends the action (bytes +9 and +0xA cleared) when the signed byte +0xA7 is -1. */
+/* Entry 0x10 of the action table D_80089FA4: func_8003C88C (the per-frame step of a player record) runs D_80089FA4[+9] after the collision update, so this one runs while the action
+ * byte +9 is 0x10. The position in the table is the evidence; the action's purpose is not known, so the name stays func_.
+ * By the step byte +0xA: step 0 starts animation 0x30, step 2 animation 0x31 (each moves on to the next step); step 3 ends the action (bytes +9 and +0xA cleared) when the signed byte
+ * +0xA7 is -1; step 1 does nothing. */
 void func_8003F3E8(u8 *rec) {
     switch (rec[0xA]) { /* PS1-layout: the action step byte +0xA of the actor record */
     case 0:
