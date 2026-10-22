@@ -2587,7 +2587,16 @@ void func_80115BD8(StgRec *arg0) {
     *(s16 *)&arg0->f20 = (8 - arg0->f0B) << 9;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115C4C);
+/* A waiting step of an st00 actor: once the scene flag 0x61F is set, loads the countdown byte +0x0B with 0x40, advances the step byte +0x08, sets the scene flag 0x60A and starts the
+ * sound or effect 0x119 at the position +0x38 (func_8001A050). What the actor is is not identified, so the name stays. */
+void func_80115C4C(StgRec *arg0) {
+    if (func_8001DA58(0x61FU) != 0) {
+        arg0->f0B = 0x40;
+        arg0->f08++;
+        func_8001DA8C(0x60A);
+        func_8001A050(0x119, &arg0->f38);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115CA4);
 
