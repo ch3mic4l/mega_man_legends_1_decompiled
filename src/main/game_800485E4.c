@@ -6145,7 +6145,20 @@ void Moji_draw_C9_call_by_answer(MojiSlot *slot) {
     slot->draw = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057DB8);
+/* A MojiCmdFn (opcode 0xCB, index 0x47 of the command table, the entry after Moji_cmd_CA_flag_count_jump; a one-byte command): turns the choice number in the low byte of the window flags
+ * D_80098A58 (the answer of the cursor menu) into the number the list D_800BE2F8 holds at that index (the list Moji_cmd_CA_flag_count_jump builds from the set flags), keeping the upper bits, and
+ * steps the parse position over the opcode. Returns 1. Name source: behaviour + table position (docs/naming.md, m7-decomp62). */
+s32 Moji_cmd_CB_answer_via_list(MojiSlot *slot) {
+    s32 flags = D_80098A58;
+    s32 high = flags & ~0xFF;
+    s32 mapped;
+
+    D_80098A58 = high;
+    mapped = D_800BE2F8[flags & 0xFF];
+    slot->w6C = slot->w6C + 1;
+    D_80098A58 = high | mapped;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057DF4);
 
