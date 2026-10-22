@@ -424,7 +424,29 @@ void func_8001FB8C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FBC4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FC50);
+extern s16 D_8009824C;
+/* Sets D_8009824C from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
+ * once it is set, anything else 0x81. The flag's answer goes into the result variable first (`value`), as in func_80019AA4: with a separate temporary the value takes another register. */
+void func_8001FC50(void) {
+    s32 c = D_800C1B62[0];
+    s32 value;
+
+    if (c != 0 && c >= 0) {
+        if (c < 4) {
+            value = func_8001DA58(0x30);
+            if (value == 0) {
+                value = 0x82;
+            } else {
+                value = 0x81;
+            }
+        } else {
+            value = 0x81;
+        }
+    } else {
+        value = 0x81;
+    }
+    D_8009824C = value;
+}
 
 extern s16 D_8009825A;
 /* Sets D_8009825A from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..4 give 0x85, 5 gives 0x86, anything else 0x87. */
