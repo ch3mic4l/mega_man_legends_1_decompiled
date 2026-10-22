@@ -2501,20 +2501,19 @@ void func_801156C8(StgRec *obj, u8 *entry) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_801159F8.c). The target copies arg0 to a2 and builds the result in v0;
- * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard-ptrorder.md). */
+/* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
+ * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
+ * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard-m7-swfix13.md). */
 s32 func_801159F8(StgRec *arg0, u8 *arg1) {
     StgBoxEnt *e = (StgBoxEnt *)arg1;
 
-    if ((u16)(arg0->f38.x - ((StgBoxEnt *)arg1)->ox) < ((StgBoxEnt *)arg1)->w) {
-        return (u16)(arg0->f38.y - ((StgBoxEnt *)arg1)->oy) < ((StgBoxEnt *)arg1)->h;
+    if ((u16)(arg0->f38.x - e->ox) < e->w) {
+        if ((u16)(arg0->f38.y - e->oy) < e->h) {
+            return 1;
+        }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801159F8);
-#endif
 
 extern u32 D_8011CCE4[];
 
