@@ -427,7 +427,6 @@ extern u8 D_80130638[0x14]; /* a 0x14-byte spawn record */
 
 void func_80106278(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 zero = 0; /* index 0 of D_800B526D kept in a variable: the literal [0] hoists the address into a register (18 lines differ) */
 
     switch (arg0->f10) {
     case 1:
@@ -435,21 +434,21 @@ void func_80106278(StgRec *arg0) {
         func_80031A4C(PS1_P(u8, arg0->f24));
         pl->kind = 3;
         pl->f09 = 1;
-        D_800B55E8 = 0x80;
-        *(s16 *)&D_800B55EA = -1; /* signed store: the original loads -1, the u16 declaration folds it to 0xFFFF */
-        D_800B55EC = 0x640;
-        D_800B55D8 = 0x800000;
-        D_800B55DC = -0x10000;
+        pl->savedPos.x = 0x80;
+        pl->savedPos.y = -1;
+        pl->savedPos.z = 0x640;
+        pl->savedFix.x = 0x800000;
+        pl->savedFix.y = -0x10000;
         D_800BBB00 = 0;
-        D_800B55E0 = 0x06400000;
-        D_800B55F0 = 0;
-        D_800B55F2 = 0;
-        D_800B55F4 = 0;
+        pl->savedFix.z = 0x06400000;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0;
+        pl->savedRot.z = 0;
         pl->f00 |= 2;
-        D_800B526D[zero] |= 0x10;
+        pl->fBD |= 0x10;
         func_80106FBC(4);
         func_80106FF4(4);
-        D_800B55F8 = 0x87;
+        pl->f448 = 0x87;
         func_8001EAE8(D_80130638);
         func_80106F38(0xF);
         break;
@@ -566,28 +565,28 @@ void func_801066A0(StgRec *arg0) {
     switch (arg0->f10) {
     case 0:
         /* the do-while keeps the scheduler from hoisting the argument load of func_80106F38 above the
-           store of D_800B55F8; without it that load moves up two instructions */
+           store of pl->f448; without it that load moves up two instructions */
         do {
             mask = ~2;
             *PS1_P(u8, arg0->f28) &= mask;
             *PS1_P(u8, arg0->f2C) &= mask;
             pl->kind = 3;
             pl->f09 = 1;
-            D_800B55EC = 0x640;
-            D_800B55E8 = 0x80;
-            *(s16 *)&D_800B55EA = -0xC1; /* s16 store: a u16 store shares the li of -0xC1 with child->pos.y and the frame shrinks */
-            D_800B55D8 = 0x800000;
-            D_800B55DC = -0xC10000;
-            D_800B55E0 = 0x06400000;
-            D_800B55F0 = 0;
-            D_800B55F2 = 0;
-            D_800B55F4 = 0;
+            pl->savedPos.z = 0x640;
+            pl->savedPos.x = 0x80;
+            pl->savedPos.y = -0xC1;
+            pl->savedFix.x = 0x800000;
+            pl->savedFix.y = -0xC10000;
+            pl->savedFix.z = 0x06400000;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0;
+            pl->savedRot.z = 0;
             pl->f00 |= 2;
             pl->fBD |= 0x10;
             func_80106FBC(6);
             func_80106FF4(7);
         } while (0);
-        D_800B55F8 = 0x80;
+        pl->f448 = 0x80;
         child = PS1_P(StgRec, arg0->f24);
         child->pos.z = 0x5C0;
         child->f24 = 0x05C00000;
@@ -606,7 +605,7 @@ void func_801066A0(StgRec *arg0) {
         func_80106FBC(0x13);
         break;
     case 0xFA:
-        D_800B55F8 = 0x8B;
+        pl->f448 = 0x8B;
         break;
     case 0xFE:
         func_80106FBC(7);
