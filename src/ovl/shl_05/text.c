@@ -111,7 +111,6 @@ void func_800D8D60(StgRec *arg0) {
     temp_a0 = ((u16 *)((u8 *)arg0 + 0x1C))[3];
     temp_a1 = ((u16 *)((u8 *)arg0 + 0x1C))[5];
     arg0->f8C = 0x2C808080;
-    /* two byte stores to the halves of w (a cached pointer to it changes 11 lines and grows the function from 196 to 208 bytes) */
     ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
     ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */
     *(u16 *)&arg0->f98 = 0x20; /* PS1-layout */
