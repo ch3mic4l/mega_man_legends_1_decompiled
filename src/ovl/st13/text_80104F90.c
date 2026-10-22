@@ -4687,7 +4687,66 @@ void func_8011070C(ObjHdr *h) {
     *(s32 *)(ext + 0xC) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80110870);
+extern u8 D_801185B0[];
+extern u8 D_801185BC[];
+extern u16 D_801185C8[];
+
+void func_80110870(StgRec *arg0) {
+    u32 col;
+    s32 y;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    col = D_801185C8[(s8)arg0->f0E];
+    arg0->f15E = 0x4210;
+    arg0->f78 = (s32)PS1_A(D_801185BC);
+    arg0->f15C = col;
+    *(u16 *)((u8 *)arg0 + 0x15A) = col; /* PS1-layout */
+    *(u16 *)&arg0->f158 = col;
+    y = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 16;
+    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
+    arg0->f10 = (s32)PS1_A(D_801185B0);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f74 = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f08 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->sub.flags = 0;
+    *(u32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    /* Word stores clear the two halves of f354: four halfword assignments change 6 listing lines and grow this function from 384 to 392 bytes. */
+    *(u32 *)&arg0->f354 = 0;
+    *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
+    switch (arg0->f03) {
+    case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
+    default:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f08 = 7;
+        arg0->f00 &= 0xFD;
+        return;
+    }
+}
 
 void func_801109F0(StgRec *arg0) {
     func_80031824((u8 *)arg0);

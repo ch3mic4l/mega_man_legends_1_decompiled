@@ -1764,7 +1764,31 @@ void func_8010DA20(StgRec *rec, u8 *arg1) {
     rec->f20 = (u32)(s32)rec->pos.y << 16;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010DB7C);
+s32 func_8010DB7C(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
+    u8 *target;
+
+    /* the bearing is recomputed with a fresh call in each arm: the original calls func_800310CC three times */
+    if (rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0) {
+        if (func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56 >= 0x50) {
+            /* unused store, required for matching: removing it changes 5 differing lines and shrinks the function from 172 to 160 bytes */
+            target = (u8 *)&pl->fix;
+            return 0;
+        }
+        return 1;
+    }
+    target = (u8 *)&pl->fix;
+    if (rec->f56 - func_800310CC(pos, (VECTOR *)target) >= 0x50) {
+        /* identical arms kept apart so cc1 leaves the two return 0 tails as the original has them */
+        if (target) {
+            return 0;
+        } else {
+            return 0;
+        }
+    }
+    return 1;
+}
 
 void func_8010DC28(StgRec *arg0, u8 *arg1) {
     s16 temp_v0;
