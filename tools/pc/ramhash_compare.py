@@ -75,7 +75,7 @@ RAM_BASE, PAGE_SIZE, PAGES = rr.RAM_BASE, rr.PAGE_SIZE, rr.PAGES
 CLASSES = tuple(ramhash_mask.CLASSES)
 RULE_CLASS = "window-leftover"
 # The window rule's data. The stage overlay window starts at 0x80100000 (the word the checkpoints record) and the primitive buffers
-# begin at 0x801B8000 (docs/pc-port.md, "Game ordering tables and primitive buffers"): the span below is what a stage chunk loads
+# begin at 0x801B8000 (docs/pc-ordering.md, "Game ordering tables and primitive buffers"): the span below is what a stage chunk loads
 # into. The two chunk ids the boot smoke knows (redux/boot_smoke.lua TITLE_WORD, STAGE_WORD); extend as more stages are compared.
 STAGE_WINDOW = (0x80100000, 0x801B8000)
 LOADED_WINDOW_WORDS = frozenset({0x14, 0x13})

@@ -240,7 +240,7 @@ end
 -- Two controls (the write watch must not be silently blind):
 --   ctl   the first 256 bytes of the overlay window, which only a load writes (here CPU stores of libcd's sector copy): must have fired by
 --         the checkpoint at which the title overlay is in (window word 0x14);
---   dctl  the two small-OT display states (0x800C0C48-0x800C0DD7, docs/pc-port.md "Game ordering tables"): the frame loop clears the small
+--   dctl  the two small-OT display states (0x800C0C48-0x800C0DD7, docs/pc-ordering.md "Game ordering tables"): the frame loop clears the small
 --         OT with ClearOTagR, a DMA channel 6 transfer, so a hit whose cause is DMA proves DMA writes reach the breakpoints.
 -- Each log line carries `<hits>/<of them DMA>`; tools/pc/redux_ramhash.py requires both.
 P.ctl, P.dctl = { 0, 0 }, { 0, 0 }

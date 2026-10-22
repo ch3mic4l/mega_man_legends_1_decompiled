@@ -7,7 +7,7 @@
 /* The records of a stage archive's data chunks, as the disc stores them (docs/formats/idx.md, hed.md, stg.md, mdt.md,
  * ebd.md). A field that holds an address is a `u32` on both platforms (C1) and is followed with PS1_P(T, v); the
  * structs are the layout contract (C3), their sizes are checked here. Offsets are from the start of the record.
- * Nothing in this header is used by PS1 code yet: the consumers (docs/pc-port.md, "Data model") will include it. */
+ * Nothing in this header is used by PS1 code yet: the consumers (docs/pc-data-model.md, "Data model") will include it. */
 
 /* IDX (load address 0x8015C000): an array of these; record 0 is null. Chunk size / 12 records. */
 typedef struct {

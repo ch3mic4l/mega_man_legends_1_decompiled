@@ -45,7 +45,7 @@
 # The pointer-extern class has no entry yet: the seven externs (study F) and the TCB records are single words inside pages the game
 # also writes with ordinary data, so excluding their pages would hide real differences; they are masked per word (`words:`) once found.
 # The sound-staging class has no page entry: the two pages that change at the first CD request (0x801B8000, 0x801D8000) are the mode-0
-# primitive-buffer bases (docs/pc-port.md, "Game ordering tables and primitive buffers"), so a missing write there is a graphics bug,
+# primitive-buffer bases (docs/pc-ordering.md, "Game ordering tables and primitive buffers"), so a missing write there is a graphics bug,
 # not a stub; its one entry is the VAB heads' words below. Add an entry only with the evidence (the writer, the span, what the PC holds
 # there and why).
 

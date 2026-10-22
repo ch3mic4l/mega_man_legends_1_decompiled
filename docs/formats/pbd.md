@@ -33,7 +33,7 @@ validated: the same planted-value argument as `ebd.md`); the 2,921 node words ar
 120 address-like words of the unique payloads do not land in their chunk: 74 below 0x80010000, 17 in the resident image's
 range, 28 above 0x800D9000 outside any chunk and 1 inside another chunk's range. They are **unresolved** (`unres-*`); all 120 lie
 in `leaf` nodes (the walk finds no in-chunk target in them). None equals a function entry of main or an overlay in the aligned
-form (`docs/pc-port.md`, "Callbacks and resident targets").
+form (`docs/pc-data-model.md`, "Callbacks and resident targets").
 
 `datawalk` PBD walk: node types `pbd-hdr` (the load address), `pbd-leaf`, `pbd-ptrtab`, `pbd-mixed`. Findings: no in-chunk
 pointer, an empty header.

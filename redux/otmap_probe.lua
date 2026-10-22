@@ -1,5 +1,5 @@
 -- redux/otmap_probe.lua
--- Passive probe of the game's ordering tables and primitive buffers inside PCSX-Redux (docs/pc-port.md, "Game ordering
+-- Passive probe of the game's ordering tables and primitive buffers inside PCSX-Redux (docs/pc-ordering.md, "Game ordering
 -- tables and primitive buffers"; tools/pc/redux_otmap.py runs it). It does not drive the game: redux/boot_smoke.lua does
 -- (title -> New Game menu -> first stage -> N live frames) and loads this file at its end when MML_SMOKE_PROBE names it.
 -- It records facts only (addresses, sizes, counts, never memory contents) in the file named by MML_OTMAP_LOG, rewritten after
