@@ -5,6 +5,7 @@
 #include "scene.h"
 #include "memmap.h"
 #include "plwork.h"
+#include "ovl/stgrect.h"
 
 s32 func_8003648C(void *, u8 *);
 
@@ -38,7 +39,45 @@ void func_801001E8(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011485C);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100250);
+void func_801003B0(void);
+extern u32 D_80114C64[], D_80114E70[], D_80114F7C[], D_80113F94[];
+extern u8 D_80114E84[], D_80114F4C[];
+extern s8 D_800C356D[], D_800B55FE[];
+void func_8005DC10(s32);
+void func_8002EA50(u8 *, s32);
+void func_800371A0(u8 *, u8 *);
+
+/* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
+ * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is set to 1 first.
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(a table word (D_80113F94[entry])) runs and the controller's next step func_801003B0 follows. */
+void func_80100250(void) {
+    s32 off;
+    s32 x, y, w, h;
+    s32 entry;
+    u32 *extra;
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches) */
+    D_800B55FE[0] = 1;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &D_80114E70[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    func_8002EA50(PS1_P(u8, D_80114C64[D_800C1B61[0]]), D_800C356D[0]);
+    entry = D_800C1B61[0];
+    func_800371A0((u8 *)&D_80114F4C[D_80114F7C[entry] * 8], &D_80114E84[entry * 40]);
+    func_8005DC10(D_80113F94[D_800C1B61[0]]);
+    func_801003B0();
+}
 
 extern u8 D_80114FFC[];
 extern u8 D_80115004[];

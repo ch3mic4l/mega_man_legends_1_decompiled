@@ -169,4 +169,8 @@
 /* one CD sector (2048 bytes) is read here: a 32-byte header, then 2016 bytes of data */
 #define LOGO_SECTOR_BUF 0x800F0000
 
+/* The table at the start of the stage chunk's data (loaded with the stage; include/ovl/stgrect.h): one 8-byte entry per title-controller
+ * entry D_800C1B61, read by the overlays' draw set-up (x, y, w, h bytes, then a word). Name tentative. */
+#define STAGE_RECT_TABLE 0x80164004
+
 #endif /* MEMMAP_H */
