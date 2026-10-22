@@ -1560,8 +1560,6 @@ void func_801032A0(StgRec *arg0) {
 
 void func_80103558(StgHdlRec *arg0) {}
 
-void func_80103768(s32);
-void func_801037CC(u8 *);
 
 void func_80103560(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
