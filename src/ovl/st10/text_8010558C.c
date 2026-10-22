@@ -1139,7 +1139,35 @@ void func_80108910(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108964);
+extern u32 D_80114708[];
+
+void func_80108964(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgSubTail *sub;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    PS1_FN(StgFn, D_80114708[arg0->f08])(arg0);
+    sub = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    if (arg0->f0B != 0) {
+        func_80032488(arg0);
+    } else {
+        arg0->f0B = arg0->f0B + 1;
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    if (arg0->f08 != 7) {
+        func_80051B68((u8 *)arg0, 2, -1, 0);
+    }
+    if (arg0->f08 == 1) {
+        *(StgPos *)((u8 *)sub + 0x14) = arg0->pos; /* PS1-layout */
+        sub->f16 = sub->f16 - 0x1E;
+    }
+    *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
+}
 
 extern u8 D_80114728[];
 extern u8 D_80114734[];
