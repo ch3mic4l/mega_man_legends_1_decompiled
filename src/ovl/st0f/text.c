@@ -515,7 +515,7 @@ s32 func_80100E3C(s32 *h) {
         if (func_8001DA58(0x212) != 0 && func_8001DA58(0x214) == 0) {
             flags = D_800B526D;
             *flags |= 0x40;
-            obj[3] = 2;
+            obj[3] = 2; /* PS1-layout */
             return 1;
         } else if (func_8001DA58(0x209) != 0 && func_8001DA58(0x211) == 0 && func_8001DA58(0x545) != 0) {
             func_8001EB98(D_80106118);

@@ -109,7 +109,7 @@ void func_8001DF10(u32 *list) {
         do {
             addr = i * 0x14 + list[1]; /* PS1-layout: 0x14-byte records */
             rec = PS1_P(u8, addr);
-            slot = rec[0];
+            slot = rec[0]; /* PS1-layout */
             func_8001EAE8(rec);
             i++;
             word = D_800ACD40[slot] = D_800C4C6C[slot];

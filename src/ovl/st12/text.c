@@ -100,7 +100,7 @@ void func_801003B8(void) {
 /* The handlers of D_80108410 return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
 typedef s32 StgArgFnR(StgRec *);
 extern s8 D_800C1B62[];
-extern s32 D_800989F8;
+extern u8 D_800989F8[]; /* the controller block (extent unknown) */
 extern u32 D_801083D0[];
 extern u32 D_80108410[];
 
@@ -108,10 +108,10 @@ extern u32 D_80108410[];
  * block D_800989F8; while it is set, calls the handler the entry picks in the table row D_801083D0[D_800C1B62]. (The same function exists in st0f.) */
 void func_801003C8(void) {
     if (func_8001DA58(0x1FF) == 0) {
-        PS1_FN(StgArgFnR, D_80108410[D_800C1B61[0]])((StgRec *)&D_800989F8);
+        PS1_FN(StgArgFnR, D_80108410[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (func_8001DA58(0x1FF) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_801083D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)&D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, D_801083D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
