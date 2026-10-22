@@ -6225,18 +6225,19 @@ void Moji_draw_C9_call_by_answer(MojiSlot *slot) {
     slot->draw = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
 }
 
-/* A MojiCmdFn: replaces the low byte of the message-window flags D_80098A58 with the entry D_800BE2F8[old low byte], steps the parse position by 1 and returns 1. */
-s32 func_80057DB8(MojiSlot *slot) {
-    s32 flags = D_80098A58 & ~0xFF;
-    s32 idx = D_80098A58 & 0xFF;
-    int one; /* codegen: the constant 1 in a local used for both the step and the result (found by the permuter; the plain form is 6 differing lines, 64 B against 60) */
+/* A MojiCmdFn (opcode 0xCB, index 0x47 of the command table, the entry after Moji_cmd_CA_flag_count_jump; a one-byte command): turns the choice number in the low byte of the window flags
+ * D_80098A58 (the answer of the cursor menu) into the number the list D_800BE2F8 holds at that index (the list Moji_cmd_CA_flag_count_jump builds from the set flags), keeping the upper bits, and
+ * steps the parse position over the opcode. Returns 1. Name source: behaviour + table position (docs/naming.md, m7-decomp62). */
+s32 Moji_cmd_CB_answer_via_list(MojiSlot *slot) {
+    s32 flags = D_80098A58;
+    s32 high = flags & ~0xFF;
+    s32 mapped;
 
-    D_80098A58 = flags;
-    one = 1;
-    flags = flags | D_800BE2F8[idx];
-    slot->w6C += one;
-    D_80098A58 = flags;
-    return one;
+    D_80098A58 = high;
+    mapped = D_800BE2F8[flags & 0xFF];
+    slot->w6C = slot->w6C + 1;
+    D_80098A58 = high | mapped;
+    return 1;
 }
 
 extern u8 D_800989D4;

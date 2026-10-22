@@ -63,7 +63,7 @@ meaning (*inferred*: a kind and a count or index) is not decoded.
 
 ## Pointers and non-pointers (evidence levels)
 
-Evidence levels are those of `docs/pc-port.md`, "Data model". Per instance among the 0x80xxxxxx words (41,489; 34,360 in the
+Evidence levels are those of `docs/pc-data-model.md`, "Data model". Per instance among the 0x80xxxxxx words (41,489; 34,360 in the
 unique payloads):
 
 - **Confirmed, 29,181** (24,387 unique): the node `pA`, `pB` and `sub[]` fields. `sub[]`: at a fixed position of a node (the
@@ -104,7 +104,7 @@ unique payloads):
   inside another chunk's range (12 unique), 369 in the resident image's range (296), 1,113 below 0x80010000 (932), 240 in the
   overlay windows outside any chunk (207). Constants, ids and colour pairs by appearance; no decoded field or consumer says so.
   Only 30 of the 1,477 lie within two words of an in-chunk pointer (ids of the form 0x800B00xx and the constants
-  0x80100000/0x80100100 in records that also hold pointers). The callback scan (`docs/pc-port.md`, "Callbacks and resident
+  0x80100000/0x80100100 in records that also hold pointers). The callback scan (`docs/pc-data-model.md`, "Callbacks and resident
   targets") finds no 4-aligned 0x80xxxxxx word equal to a function entry or a main data symbol.
 
 `datawalk` STG walk: node types `stg-node`, `stg-sublist` (the tiled sublists; the proposed ones are kept apart),

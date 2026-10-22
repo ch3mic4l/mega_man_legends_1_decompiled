@@ -537,7 +537,53 @@ void func_8010D730(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D7C4);
+/* A three-state handler of an actor slot (the sibling of func_8010D4C0, without the position copy): state 0 waits until D_800B5334 holds the record's own address (what sets it is
+ * not read), then clears that word, plays sound 0x604, sets +0x0B = 0x10 and +0xAC = 0, steps to state 1 and sets the turn step +0x64 to an eighth of the (positive) angle func_80031BEC measures
+ * from the record to the player at the limit 0x800; state 1 turns the heading +0x56 toward the player by that step and, when bit 0x200000 of D_80098A58 is set, sets +0xAC = 8 and goes on;
+ * state 2 keeps turning and, when the byte +0xA7 is negative, clears +0xAC and steps back to state 1. */
+void func_8010D7C4(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    switch (obj->state) {
+    case 0:
+        if (D_800B5334 != PS1_A(obj)) {
+            break;
+        }
+        func_8001DA8C(0x604);
+        D_800B5334 = 0;
+        obj->f0B = 0x10;
+        obj->fAC = 0;
+        obj->state++;
+        /* matching: the heading of the first call is read through a raw view (PS1-layout, f56): through the named field cc1 hoists its load above the store to D_800B5334 */
+        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)obj + 0x56), 0x800) < 0) {
+            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+        } else {
+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800);
+        }
+        obj->f64 = (u32)turn >> 3;
+        obj->f44 = 0;
+        obj->f46 = 0;
+        obj->f48 = 0;
+        break;
+    case 1:
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        if (D_80098A58 & 0x200000) {
+            obj->fAC = 8;
+            obj->state++;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        if (obj->fA7 < 0) {
+            obj->fAC = 0;
+            obj->state--;
+        }
+        break;
+    }
+}
 
 extern u32 D_80117140[];
 

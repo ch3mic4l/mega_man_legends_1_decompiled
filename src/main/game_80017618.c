@@ -984,7 +984,30 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800196A0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800198C0);
+extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
+
+/* Stage hook, entry 4 of the table D_800823A0 (func_80019C20, func_80019D18 and func_80019FB4 call the table through StageHook with 1 or 0; the argument is unused here). Fills six
+ * halfwords, from D_8008222A down to [-5], with one value: 2 while scene flag 6 is set and flag 0x2C is clear, else 7. What the halfwords and the values 2 and 7 mean is not known (they may
+ * belong to the per-stage u16 tables of D_80082320, indexed by the entry point), so the name stays func_.
+ * PS1-layout: the cursor is a PS1 address stepped back by 2 per store, translated at each store (as func_800199F8). */
+void func_800198C0(s32 unused) {
+    s32 value;
+    u32 cursor;
+    s32 left;
+
+    if (func_8001DA58(6) != 0 && func_8001DA58(0x2C) == 0) {
+        value = 2;
+    } else {
+        value = 7;
+    }
+    left = 5;
+    cursor = PS1_A(D_8008222A);
+    do {
+        *PS1_P(s16, cursor) = value;
+        left--;
+        cursor -= 2;
+    } while (left >= 0);
+}
 
 extern s16 D_8008222C;
 
@@ -1006,9 +1029,33 @@ void func_80019918(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001997C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800199A4);
-
 extern u8 D_800C1B63[];
+extern s16 D_80082278[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Stage hook, entry 12 of the table D_800823A0 (called through StageHook with 1 or 0; the argument is unused). Sets the halfword D_80082278 to 0x108, except 0x16 when the signed byte D_800C1B63 (Game_work +0x53,
+ * meaning not known; func_800199F8 tests it for 1) is 1..3 and scene flag 0x30 is clear. The name stays func_: what the value 0x16 or 0x108 stands for is not known.
+ * Codegen: the constant goes through `mode` to `value` in the flag-set branch (found by the permuter, score 0 after 18 iterations; it gives the result its register). */
+void func_800199A4(s32 unused) {
+    s32 mode = (s8)D_800C1B63[0];
+    s32 value;
+
+    if (mode < 4) {
+        if (mode > 0) {
+            if (func_8001DA58(0x30) == 0) {
+                value = 0x16;
+            } else {
+                mode = 0x108; /* permuter: the constant goes through mode to value (the register of the result) */
+                value = mode;
+            }
+        } else {
+            value = 0x108;
+        }
+    } else {
+        value = 0x108;
+    }
+    D_80082278[0] = value;
+}
+
 extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
 
 /* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to six halfwords, from D_800822A6 down to [-5] (PS1-layout: the block lies before
@@ -1095,7 +1142,37 @@ void func_80019AE0(s32 unused) {
     D_80082218[0] = val;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019B14);
+extern u16 D_80082314[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Stage hook, entry 0x1D of the table D_800823A0 (called through StageHook; the callers pass 1 or 0).
+ * `use_request` 0 reads the current entry point byte D_800C1B61, any other value the requested one D_800C356F (both signed). The entry point `entry` selects one of three cases by `entry % 3`: the
+ * halfword D_80082314[entry] gets 0x3A, 0x3B or 0x3C (remainder 0, 1, 2), or 0xFFFF ("none") while scene flag 0x616, 0x617 or 0x68 (the same order) is set; other remainders (negative entries)
+ * change nothing. What the halfword stands for is not known, so the name stays func_. Each case calls the flag test itself: the
+ * ternary is the form whose result takes the register after the call. */
+void func_80019B14(s32 use_request) {
+    s32 entry_byte;
+    s32 entry;
+    s32 phase;
+
+    if (use_request == 0) {
+        entry_byte = ((u8 *)D_800C1B61)[0]; /* PS1-layout: unsigned view (lbu) of the signed byte */
+    } else {
+        entry_byte = ((u8 *)D_800C356F)[0]; /* PS1-layout: unsigned view (lbu) */
+    }
+    entry = (s8)entry_byte; /* the sign extension (sll/sra 24) of the byte is kept: without it the index and the remainder change (17 lines differ) */
+    phase = (s8)(entry % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
+    switch (phase) {
+    case 0:
+        D_80082314[entry] = func_8001DA58(0x616) != 0 ? 0xFFFF : 0x3A;
+        break;
+    case 1:
+        D_80082314[entry] = func_8001DA58(0x617) != 0 ? 0xFFFF : 0x3B;
+        break;
+    case 2:
+        D_80082314[entry] = func_8001DA58(0x68) != 0 ? 0xFFFF : 0x3C;
+        break;
+    }
+}
 
 typedef void StageHook(s32);
 extern s8 Game_stage;

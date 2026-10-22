@@ -902,6 +902,8 @@ Six functions, all **MATCHING** (no FUNCTIONAL one, so no mutant table), plus th
 - **Next:** `func_80105DEC` (after the swarm's `text_801053B8.c` merge settles); more user-route walks (`u5..`) past it; the states of the two interactive records beyond 8 with a real selection (a route that stands next to one and presses CROSS facing it).
 - **st05 `func_8010301C`** (`src/ovl/st05/text.c`, 644 B, FUNCTIONAL, `src/pc/functest/st05_func_8010301C.c`; m7-card-t9zt): not matched (40 min, permuter, 700 order variants). Best: **8 lines, 644 B** (`extern u16 D_800C0F96[]`, as st17/st1a): only the order of the three fixed-point loads in two of the three save-position blocks. The three blocks (states 1, 3, 4) have an identical tail; at the natural order cc1 cross-jumps them (524 B), and every order that keeps them apart moves the loads. Untried: a shared inline helper.
 t9zu: docs/hard-m7-card-t9zu.md
+t9zv: docs/hard-m7-card-t9zv.md
+t9zw: docs/hard-m7-card-t9zw.md
 
 ## m7-userpath58 (decomp lane, r1)
 
@@ -930,3 +932,11 @@ Written up in `docs/hard-m7-swfix11.md` (same cap).
 ## m7-swfix12 (swfix lane, r1)
 
 Written up in `docs/hard-m7-swfix12.md` (same cap).
+
+## m7-decomp62 (decomp lane, r1)
+
+Written up in `docs/hard-m7-decomp62.md`.
+
+## m7-sweep63 (decomp lane, r1)
+
+Written up in `docs/hard-m7-sweep63.md`.

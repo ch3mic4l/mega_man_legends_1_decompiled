@@ -40,7 +40,7 @@ at 0x8001F2B0 clears a region that starts at 0x8015C000 (the map windows are res
 
 ## Pointers
 
-One typed pointer field per record. **Confirmed** (evidence level in `docs/pc-port.md`, "Data model"): the field is at a fixed
+One typed pointer field per record. **Confirmed** (evidence level in `docs/pc-data-model.md`, "Data model"): the field is at a fixed
 position of the 12-byte record, and its target must be on the 0x30 node grid of the archive's STG chunk and below that
 chunk's decoded node count; a pointer failing either is a finding. Chance that a random 4-aligned value inside the STG
 chunk passes: 0.1% to 1.1% per STG chunk (node count over word count). 18,366 of 18,366 pass in the unique payloads

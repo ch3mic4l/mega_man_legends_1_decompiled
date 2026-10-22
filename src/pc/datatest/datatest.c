@@ -1,4 +1,4 @@
-/* Test of the chunk loader and the C walks (`make pc-test`; docs/pc-port.md, "Data model", "The C walk"), on archives built
+/* Test of the chunk loader and the C walks (`make pc-test`; docs/pc-data-model.md, "Data model", "The C walk"), on archives built
  * here from a formula: no game data, no disc image, no SDL3. The synthetic archive has the shape of tests/test_datawalk.py's
  * (an IDX, MDT, STG, HED, EBD and PBD chunk and a type-9 chunk); the walk lines, checksums and findings expected below were
  * derived by hand (counts, node addresses) and cross-checked against tools/pc/datawalk.py on the same bytes

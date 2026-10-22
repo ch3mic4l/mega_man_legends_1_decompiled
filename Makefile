@@ -363,7 +363,7 @@ pc-xa:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/xa_check.py
 
-# M6 exit test 6: the chunk loader and the C walks over IDX/EBD (and the other five) against tools/pc/datawalk.py on the disc image (docs/pc-port.md,
+# M6 exit test 6: the chunk loader and the C walks over IDX/EBD (and the other five) against tools/pc/datawalk.py on the disc image (docs/pc-data-model.md,
 # "Data model", "The C walk"): needs make extract; builds only pc_datacheck (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
 pc-data:
 	$(PYTHON) tools/pc/configure_pc.py

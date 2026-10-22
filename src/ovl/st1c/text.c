@@ -11,6 +11,7 @@
 #include "plwork.h"
 #include "scene.h"
 #include "actorhelpers.h"
+#include "ovl/stgrect.h"
 
 s16 func_80102D00(StgRec *, s32);
 s32 func_8001DA58(u32);
@@ -39,7 +40,42 @@ void func_8010001C(void) {
     D_800B5320 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_8010008C);
+void func_801001D0(void);
+extern u32 D_801038C0[], D_80103940[], D_80103A18[];
+extern u8 D_80103948[], D_80103998[];
+extern s8 D_800C356D[], D_800B55FE[];
+
+/* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
+ * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_801001D0 follows. */
+void func_8010008C(void) {
+    s32 off;
+    s32 x, y, w, h;
+    s32 entry;
+    u32 *extra;
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches) */
+    D_800B55FE[0] = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &D_80103940[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    func_8002EA50(PS1_P(u8, D_801038C0[D_800C1B61[0]]), D_800C356D[0]);
+    entry = D_800C1B61[0];
+    func_800371A0((u8 *)&D_80103998[D_80103A18[entry] * 8], &D_80103948[entry * 40]);
+    func_8005DC10(0);
+    func_801001D0();
+}
 
 extern u32 D_800989FC;
 void func_801001D0(void) {

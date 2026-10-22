@@ -2363,7 +2363,51 @@ void func_80113858(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C290[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113894);
+extern u8 D_8011C270[];
+extern u8 D_8011C271[];
+extern u16 D_8011C2A4[];
+extern u16 D_8011C2A6[];
+
+void func_80113894(StgRec *rec)
+{
+    StgFx *fx = (StgFx *)rec;
+    u8 *obj;
+    SVECTOR in;
+    StgPos pos;
+    VECTOR out;
+    MATRIX mtx;
+    s32 *pz;
+    s32 stride;
+
+    fx->f08 = 1;
+    fx->f0E = 2;
+    fx->f0F = 0;
+    stride = 2; /* a variable, not the literal: the literal folds the -1 into the table address */
+    fx->f09 = 0;
+    fx->f0A = 0;
+    fx->f0B = 0;
+    fx->f18 = 0x2E404040;
+    fx->f14 = 0x3D080029;
+    fx->f06 |= 0x20;
+    fx->f22 = D_8011C270[fx->f0F * stride]; /* f0F is reread for the second table read; caching it in a local changes 12 lines and shrinks 476 to 472 B */
+    fx->f23 = D_8011C271[fx->f0F * 2];
+    fx->f24 = 0x30;
+    obj = func_80036294((s8)fx->f0C);
+    mtx = *(MATRIX *)(obj + (s8)fx->f0D * 0x20 + 0x1E8); /* PS1-layout */
+    in.vx = D_8011C2A4[((s8)fx->f0D - 1) * stride];
+    in.vy = 0;
+    in.vz = D_8011C2A6[((s8)fx->f0D - 1) * stride];
+    ApplyMatrix(&mtx, &in, &out);
+    pos = *(StgPos *)(obj + (s8)fx->f0D * 8 + 0x180); /* PS1-layout */
+    out.vx += pos.x;
+    out.vy += pos.y;
+    out.vz += pos.z;
+    fx->f1C = out.vx;
+    fx->f1E = out.vy;
+    pz = &out.vz; /* reading vz through a pointer keeps its reload after the f28 store; out.vz directly loads it earlier */
+    fx->f28 = (s8)fx->f0D * 10 + 0xA0;
+    fx->f20 = *pz;
+}
 
 void func_80113A70(StgRec *arg0) {
     u32 temp_v0;
@@ -2389,9 +2433,6 @@ void func_80113A9C(StgRec *arg0) {
         arg0->f00 = (u8)(arg0->f00 | 2);
     }
 }
-
-extern u8 D_8011C270[];
-extern u8 D_8011C271[];
 
 void func_80113AF4(StgRec *arg0) {
     u8 temp_v0;

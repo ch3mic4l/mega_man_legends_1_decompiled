@@ -14,10 +14,10 @@ make tools      # first time: also unpacks the pinned SDL3 source to bin/sdl3-sr
 make pc         # configure_pc.py -> build/pc/build.ninja, then `nice -n 19 ninja -j12` (SDL3 first time: minutes)
 make pc-test    # make pc, then build/pc/pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest and pc_cdtest (one summary line each: `pc-selftest: PASS (N checks; ...)`,
                 # `pc-gputest: PASS (N checks; ...)`, `pc-gpusoft: PASS (N checks)` after a `pc-gpusoft: scene VRAM hash 0x...` line, `pc-gtetest: ...`,
-                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; "The C walk"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video") and `pc_functest` (`pc-functest: PASS (N checks, M function(s))`; "FUNCTIONAL equivalence tests")
+                # `pc-cdtest: PASS (N checks; ...)`; exit 0/1); since task 10 also `pc_xatest`, `pc_xaplay --dummy`, `pc_padtest` and `pc_padinput` ("Clock and pad"), and since task 11 `pc_datatest` (`pc-datatest: PASS (N checks)`; `docs/pc-data-model.md`, "The C walk and the chunk-load test"), since M7 `pc_threadtest` (`pc-threadtest: PASS (N checks; ...)`; "Kernel and events") and `pc_libgtetest` (`pc-libgtetest: PASS (N checks)`; "libgte set-up and libsys") and `pc_sndtest` (`pc-sndtest: PASS (N checks)`; "libsnd/libspu stubs") and `pc_videotest` (`pc-videotest: PASS (N checks; ...)`; "Video") and `pc_functest` (`pc-functest: PASS (N checks, M function(s))`; "FUNCTIONAL equivalence tests")
 make pc-game DUMP="300 600"  # also writes the display area at those vblanks as build/pc/frames/vblank<N>.png ("Video"); `pc_game --window` (by hand) opens the SDL3 window
 make pc-cd      # M6 exit test 3 (needs make extract and make): ROCK_NEO.EXE through the CD HLE ("CD layer"); last line `pc-cd: PASS (...)`
-make pc-data    # M6 exit test 6 (needs make extract and make): archives read from the disc image, chunks loaded into ps1ram, C walks equal datawalk.py ("The C walk"); last line `pc-data: PASS (...)`
+make pc-data    # M6 exit test 6 (needs make extract and make): archives read from the disc image, chunks loaded into ps1ram, C walks equal datawalk.py (`docs/pc-data-model.md`, "The C walk and the chunk-load test"); last line `pc-data: PASS (...)`
 make pc-libsnd  # needs build/pc/libsnd/libsnd.json (tools/pc/redux_libsnd.py, make redux): the libsnd/libspu stubs against the original's recorded returns ("libsnd/libspu stubs"); last line `pc-libsnd: PASS (...)`
 make pc-gtelib  # needs make extract and make: rsin/rcos with ROCK_NEO.EXE's text in ps1ram against a reference read from the extracted EXE's table ("libgte set-up and libsys"); last line `pc-gtelib: PASS (...)`
 make pc-san     # the same build with ASan+UBSan in build/pc-san/ (`configure_pc.py --sanitize`; "Sanitizers"; SDL3 shared with build/pc)
@@ -54,7 +54,7 @@ after the user's two checks (the human listen and the real controller, below; bo
 | 3 | `ROCK_NEO.EXE` read by LBA, SHA-1 right, copied into `ps1ram`, two `D_` symbols read the expected bytes | `make pc-cd`: `pc-cd: PASS (2 image(s), ROCK_NEO.EXE at LBA 172, SHA-1 per config/disc.us.yaml, 2 symbols, wrong LBA and wrong SHA-1 fail)`, 0, 2 s | The EXE found through the ISO 9660 directory and read with the game's own libcd call pattern over the drive model, on the original and on the rebuilt image; its 823,296-byte text segment at `ps1ram+0x10000`; two symbols reached through `syms.ld` equal bytes taken from the extracted EXE at run time; the two negative runs fail | The CD model is psx-spx-first with seven kept differences from Redux ("CD layer", "Assumptions"); no game code runs on it yet. Nothing here reads a stage overlay or a second EXE |
 | 4 | An XA file decoded by the C decoder equals the Python reference; a human listen | `make pc-xa`: `pc-xa: PASS (2 image(s), XA1812E.XA at LBA 52979 (672 sectors), 40 streams, 1975680 samples sample-exact equal, a wrong filter and a history reset make the comparison fail)`, 0, 6 s (40 = 20 streams on each of the two images) | Every (file, channel) of `XA1812E.XA`, through the CD layer driven like the game, equals `xa_ref.py` sample for sample; two negative references differ in every stream | The reference is our own second reading of psx-spx (the same project, not Redux: Lua cannot capture the SPU's input). **The human listen passed (user check 1, 2026-10-17):** all 20 WAVs of `disks-us-MML` played with `paplay` on the user's headset, clear, at normal pitch and speed, no crackle, hiss bursts or clicks; and the streams through `pc_xaplay --listen` (the CD layer, the decoder, CdMix and SDL3) each printed PASS and sounded as good. CdMix, timing against the frame clock and the other XA files are not covered |
 | 5 | The pad read through `pad.c` into the PS1-layout buffer | `make pc-test`: `pc-padtest: PASS (351 checks; synthetic image of 60 sectors)`, `pc-padinput: PASS (410 checks; SDL 3, dummy video driver, virtual gamepad)`, 0, with the rest of `make pc-test` | Every pad bit, the measured buffer bytes, buffer lengths, vblank timing, SDL key events and a virtual gamepad into port 1's four bytes, chords, dead zone, unplug, multi-pad OR | The buffers the tests pass to `InitPAD` are the test's own host arrays, **not `ps1ram` objects** (a game `D_` buffer is a host address through `syms.ld`, so the call is the same, but this is not exercised). The pad bytes are 4-byte data, with no pointers, so "PS1 layout" is the byte values only. **The real-input check passed (user check 2, 2026-10-17):** `pc_padinput --interactive --timeout 300` on X11 with 1 gamepad open; the user pressed all 16 buttons on the keyboard and on the controller (one pass each; both registered), each set exactly its own bit (`b2`: SELECT 0, START 3, UP 4, RIGHT 5, DOWN 6, LEFT 7; `b3`: L2 0, R2 1, L1 2, R1 3, TRIANGLE 4, CIRCLE 5, CROSS 6, SQUARE 7), ID bytes `00 41`, every release back to `FF FF`. Chords were not pressed in that run (the headless test covers them). Analog and DualShock modes are out of scope |
-| 6 | One stage archive's chunks loaded verbatim; the C walk with `PS1_P` over IDX/EBD visits the same nodes as the Python reference | `make pc-data`: `pc-data: PASS (2 image(s), ST02.BIN, 157 archives / 173 walks with --all (all-fnv1a32 0x5F5FB992) and all 205 archives / 388 walks with all seven walks ...)`, 0, 9 s | `ST02.BIN` (IDX, EBD, HED, STG, MDT) and all 205 archives, from both images through the CD HLE; all 568 type-0 chunks across the 205 archives equal the extracted archive (kind, address, size, SHA-1) and sit in `ps1ram` at their load addresses (the other chunk types are stepped over: their loading and dispatch, e.g. to the GPU or SPU, are outside this test's evidence; "The loader" below); the C walks (seven formats, every pointer followed with `PS1_P` over `include/stagedata.h` records) equal `datawalk.py` line for line (counts and checksums); planted bad pointers, a wrong translation and a wrong checksum are caught | The Python and the C walks are one author's reading of the formats: equal node sets are a reproduction contract, not proof that a visited word is a pointer ("The walk tool and the checksum"). No game function consumes the data through `PS1_P` yet; R4 (callbacks in disc data) is open; the formats beyond the seven walks are not walked ("Open (not blocking)") |
+| 6 | One stage archive's chunks loaded verbatim; the C walk with `PS1_P` over IDX/EBD visits the same nodes as the Python reference | `make pc-data`: `pc-data: PASS (2 image(s), ST02.BIN, 157 archives / 173 walks with --all (all-fnv1a32 0x5F5FB992) and all 205 archives / 388 walks with all seven walks ...)`, 0, 9 s | `ST02.BIN` (IDX, EBD, HED, STG, MDT) and all 205 archives, from both images through the CD HLE; all 568 type-0 chunks across the 205 archives equal the extracted archive (kind, address, size, SHA-1) and sit in `ps1ram` at their load addresses (the other chunk types are stepped over: their loading and dispatch, e.g. to the GPU or SPU, are outside this test's evidence; `docs/pc-data-model.md`, "The C walk and the chunk-load test", the loader paragraph); the C walks (seven formats, every pointer followed with `PS1_P` over `include/stagedata.h` records) equal `datawalk.py` line for line (counts and checksums); planted bad pointers, a wrong translation and a wrong checksum are caught | The Python and the C walks are one author's reading of the formats: equal node sets are a reproduction contract, not proof that a visited word is a pointer (`docs/pc-data-model.md`, "The walk tool and the checksum"). No game function consumes the data through `PS1_P` yet; R4 (callbacks in disc data) is open; the formats beyond the seven walks are not walked (`docs/pc-data-model.md`, "Open (not blocking)") |
 | 7 | `make pc-check` green on all `src/main`; `make check` still green | `make pc-check`: `pc-check: 58 files compile clean, lint: 9 sites acknowledged` (historical, M6; m7-a110: `lint: 3 sites acknowledged`), 0, 4 s; `make check`: `make check: shift census: 5,829 main-range reference site(s) in 90 object(s) all acknowledged (abs-sym 5,009, word 810, lui 9, jump 1)` after `all 251 files byte-identical`, the `-G` tripwire and the disc check, 0, 12 s | Every PC-built source compiles on the host as 64-bit with `-Werror` on pointer/int casts; the lint holds; the PS1 side is byte-identical | `pc-check` is `-fsyntax-only` (the real compile is `make pc`'s `libgame.a`, whose game objects are the 165 of main's 1,147 functions that are C so far); *historical (M6):* 9 acknowledged sites incl. 7 pointer-bearing `extern`s. **Now (m7-a110): 3 acknowledged sites** (`addr` 1, `otmask` 1, `extern-ptr` 1: only `D_80098A80` is left under `extern-ptr`). Six of the seven were not objects needing native definitions but PS1-layout address words (`Cd_cur_request`, `Cd_request_tail`, `D_80087670` (a code-address table), `D_800987A4`, `D_80098938`, `D_800AD15C`): an 8-byte host pointer over a 4-byte PS1 slot corrupted the neighbouring word (the cause of the phantom sound command that stopped the PC at `func_8001AC58`). They are now `u32` fields followed with `PS1_P` / `PS1_FN` and written with `PS1_A` / `PS1_FN_ADDR` (C1), byte-identical on the PS1 (`make check`); `config/pc_native_data.yaml` is still empty |
 | 8 | The test programs and the game on the scripted path clean under ASan+UBSan | `make pc-san-test`: `pc-san: PASS (22 programs, 12 negative controls, ASAN_OPTIONS=detect_leaks=1:strict_string_checks=1:detect_stack_use_after_return=1, disc checks ran, 107 s)`, 0, 110 s (m7-sangame r2; the M6 run was 14 programs, 11 controls, 28 s) | 12 controls (`pc_santest`): 11 each stop with their report, `none` must pass; every `make pc-test` program, the GTE replay (output equal to the normal build's), `pc-cd`/`pc-xa`/`pc-data`/`pc-gtelib` on the sanitized programs and `pc_game` through `game_run.py` (scratch card) on the scripted path (`--press cd:9+400 START --press cd:9+700 CROSS --frames 9000`: stop at `st00:func_80112568`, both presses down, no sanitizer text in output or log) are clean: 22 programs in all | Game code is checked only where the scripted path runs it: the user path (`... START` at `pass:4400`, 3 s more, same code up to the stage load) was run by hand, not in the test, and nothing past the first `pc_missing_*` stop runs, so every function behind it is unchecked until the stop moves. SDL3 is not instrumented; `ps1ram` is one array, so an overrun from one disc chunk into a neighbour inside it is not an ASan finding; UBSan `object-size` sees only the declared extent of a symbol ("Sanitizers") |
 
@@ -80,7 +80,7 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 - **GTE unnamed commands** are no-ops (Redux raises an exception); the game uses none of the 42 numbers, so this matters only if a future caller does ("GTE", `config/pc_gte_acknowledged.yaml`).
 - **GPU R14 and R8.** R14 (vertex plus drawing offset wrapped to 11 bits) is copied from Redux where psx-spx is silent, R8 (a slanted line's last pixel at the area's right/bottom) keeps psx-spx against Redux; neither is confirmed on hardware (`docs/pc-redux.md`, "What Redux does", R8/R14), and R9's inexact fit is the same kind of open item.
 - **D9, sound.** In the boot smoke the game calls 16 distinct libsnd/libspu entry points during boot, 21 by the title screen and the New Game menu and 23 by the first stage's opening (an Exec-breakpoint run on the rebuilt disc, 1,200 live frames); none has an HLE. Silent stubs are an unvalidated assumption, not a finding: some calls are result-bearing (`SsVabOpenHeadSticky`'s result is stored by `func_8001BB4C`, `SpuGetKeyStatus`'s is branched on by `func_8001A834`), so each consumer's contract must be read or probed first. Decided after the title boots (`docs/PLAN.md`).
-- **R4, callbacks in disc data.** No typed field names a function entry; the other representations are not scanned and no consumer was read ("Callbacks and resident targets"). Callbacks that runtime code stores into main objects are open too.
+- **R4, callbacks in disc data.** No typed field names a function entry; the other representations are not scanned and no consumer was read (`docs/pc-data-model.md`, "Callbacks and resident targets"). Callbacks that runtime code stores into main objects are open too.
 - The 7 pointer-bearing `extern`s above, the `PC_HOOK(idle)` that ends the main loop's spin on `Frame_vsync_count` ("Clock and pad"), and the kernel threads the game uses (`OpenTh`, `ChangeTh`, `CloseTh`; no HLE yet).
 
 ## What is in `build/pc/`
@@ -225,309 +225,7 @@ C5 applies to the runtime too: it names no literal PS1 address, only the `memmap
 
 ## Data model
 
-Task pcdata (M6 task 6, r1 and the r2 fix round). Replaces the upper bounds of the r3 study (308,722 address-like words, "82%
-intra-chunk") with a classification that says **what was measured and at what evidence level**, and says what the D10 model
-(data in `ps1ram` with PS1 layout, `PS1_P` at access, overlays linked natively) has to do for each kind. Everything here is
-measured with `tools/pc/datawalk.py` over `extract/us/disc/CDDATA/DAT/` unless marked *inferred*; the per-format layouts are in
-`docs/formats/` (`idx.md`, `hed.md` for HED and HD2, `stg.md`, `mdt.md`, `ebd.md`, `pbd.md`; MSG is text and has no file).
-
-### Evidence levels
-
-Reachability from a root is a fact; pointer status is not. A walk that follows every in-range aligned value from a root reaches
-any planted value (a control: a valid EBD header over a zero body accepted 100 of 100 random in-chunk values), so reaching a
-word proves nothing about it. The survey uses three levels, and the tool prints them:
-
-| level | meaning | census classes |
-|---|---|---|
-| **confirmed pointer** | a field at a fixed position of a decoded record (the position itself validated, e.g. the sublists tile exactly) whose target passes structural tests that can reject it (grid, region, phase, exact value, key equality); a failed test is a finding, and the chunk's fields are demoted to candidates | `conf-intra`, `conf-inter` |
-| **candidate (inferred)** | an in-range value the walk reaches, or a typed position with only a range test: no independent test validates it; counted, never asserted | `cand-typed`, `cand-closure-table`, `cand-closure-mixed`, `cand-record` |
-| **not a pointer** | only where a decoded field says so: a key field whose value a HED/HD2 record carries for the same node | `np-key` |
-| **unresolved** | an address-like word no decoder claims; where its value lands is all that is known | `unres-intra/chunk/main/low/ovl` |
-
-The tests per class, and how weak or strong they are, are in "How each class is known". No consumer code was read for any class
-(access addresses are noted where r1 measured them); a consumer that reads a field as an address would raise a candidate to
-confirmed, a trace in PCSX-Redux of which loaded chunk words are used as addresses would do it for a whole kind.
-
-### What an "address-like word" is
-
-An aligned u32 of a type-0 chunk's payload in 0x80000000-0x801FFFFF. 568 chunks of the 205 archives (412 distinct payloads,
-by SHA-1 and load address) hold **308,722** of them (255,528 in the distinct payloads). The 568 chunks are the 51 code
-overlay instances (44 distinct, kind BIN) and 517 data chunks. STG's packed pointers (an 8-bit tag, not 0x80, over a 24-bit
-address) are not address-like by value: they are counted apart (`packed-confirmed`).
-
-### Classification
-
-Per instance (every chunk of every archive; compare r3's 308,722). Columns are the chunk kinds.
-
-| class | IDX | HED | HD2 | STG | MDT | EBD | PBD | MSG | total |
-|---|---|---|---|---|---|---|---|---|---|
-| chunks (instances / distinct) | 37 / 31 | 37 / 30 | 8 / 6 | 39 / 32 | 37 / 31 | 136 / 111 | 94 / 72 | 129 / 55 | 517 / 368 |
-| confirmed, into its own chunk (typed field) | | | | 29,181 | 37 | 136 | | | 29,354 |
-| confirmed, into the archive's STG chunk | 23,081 | 3,891 | 82 | | | | | | 27,054 |
-| **confirmed pointers** | 23,081 | 3,891 | 82 | 29,181 | 37 | 136 | 0 | 0 | **56,408** |
-| candidate: typed position without an independent target test (EBD header slots not at the end of the header) | | | | | 166 | 6,421 | 509 | | 7,096 |
-| candidate: reached by the walk, in a pointer-table node | | | | | | 100,047 | 3,311 | | 103,358 |
-| candidate: reached by the walk, in a mixed node | | | | | | 82,701 | | | 82,701 |
-| candidate: record-array word that passes the stride test | | | | 10,540 | | | | | 10,540 |
-| **candidates** | 0 | 0 | 0 | 10,540 | 166 | 189,169 | 3,820 | 0 | **203,695** |
-| not a pointer: key field equal to its node's key | | 30 | | 30 | | | | | **60** |
-| unresolved: lands in the resident image (0x80010000-0x800D9000) | | | | 369 | 6,992 | 776 | 18 | 14 | 8,169 |
-| unresolved: lands below 0x80010000 | | | | 1,113 | 9,362 | 4,863 | 86 | 12 | 15,436 |
-| unresolved: lands in an overlay window outside every chunk | | | | 240 | 181 | 1,034 | 39 | | 1,494 |
-| unresolved: lands in another chunk of the archive | | | | 16 | 3,852 | 15 | 1 | | 3,884 |
-| unresolved: lands in its own chunk, unaligned | | | | | | 21 | | | 21 |
-| **unresolved** | 0 | 0 | 0 | 1,738 | 20,387 | 6,709 | 144 | 26 | **29,004** |
-| all | 23,081 | 3,921 | 82 | 41,489 | 20,590 | 196,014 | 3,964 | 26 | 289,167 |
-| STG packed pointer words, confirmed (not address-like by value) | | | | 43,230 | | | | | 43,230 |
-
-Per distinct payload (non-BIN total **238,733**): **46,191 confirmed** (IDX 18,366, HED 3,229, HD2 67, STG 24,387, MDT 31, EBD
-111), **170,034 candidates** (STG 8,496, MDT 142, EBD 158,043 = 152,694 closure + 5,349 header slots, PBD 3,353), **60 not-pointer keys**, **22,448 unresolved**
-(3,791 in another chunk, 5,233 in the resident image, 12,167 below 0x80010000, 1,239 in overlay windows, 18 unaligned in
-their own chunk), plus 35,836 confirmed packed pointers. Per kind: IDX 18,366, HED 3,259 (3,229 + 30 keys), HD2 67, STG 34,360
-(24,387 + 8,496 + 30 + 1,447), MDT 15,558 (31 + 142 + 15,385), EBD 163,638 (111 + 158,043 + 5,484), PBD 3,473 (3,353 +
-120), MSG 12. BIN (code overlays, not a data kind, linked natively): 18,650 (16,063 distinct) in their own payload, 788 (619) in
-the resident image, 84 (81) below 0x80010000, 33 (32) in the overlay windows: 19,555 (16,795), not classified.
-
-### How each class is known
-
-Chance is the probability that a random 4-aligned value inside the chunk passes the test alone.
-
-| class | position (decoded) | tests that can reject | chance per field | passes |
-|---|---|---|---|---|
-| IDX record `node` | 12-byte records | target in an STG chunk of the archive, on the 0x30 node grid, below the decoded node count; sublists the node names are sublists the STG decoder tiled | 0.1%-1.1% per STG chunk | 18,366 of 18,366 |
-| HED/HD2 record `node` | 8-byte records to a `{0,0}` terminator | the same grid test, node 0 excluded, plus **key equality** (a 32-bit value) | 0.1%-1.1% and 2^-32 | 3,296 of 3,296 (3,973 per instance; HED and HD2) |
-| STG `sub[]` | 0x30-byte nodes (N found exactly) | targets are the sublists, which **tile the span exactly**, none past the chunk | tiling: all-or-nothing per chunk | 32 of 32 chunks |
-| STG `pA`/`pB` | same | 4-aligned, at or after the end of the sublists, **one 16-byte phase per chunk** | 1/4 per extra distinct target | 32 of 32 chunks (1,906 targets) |
-| STG packed pair words | pairs of the tiled sublists | target in the chunk, at or after the end of the sublists, before the first `pA`/`pB` target, on an 8-byte step from the end of the sublists | 0.27-0.48 | 35,836 of 35,836 |
-| MDT first `run` | count-prefixed 8-byte entries | exactly the end of the header | one in the chunk's word count | 31 of 31 chunks |
-| EBD header slot **equal to the end of the header** | count-prefixed 16-byte records | head top byte 0, `p0` non-null, `p1`/`p2` null for kinds 16/96/128/224, 4-aligned in the body (the shape rules), and the slot's value is **exactly the end of the header** (the lowest slot of the chunk must be, 111 of 111 chunks) | the exact test: one in the chunk's word count | 111 slots of 111 chunks (136 per instance) |
-| EBD header slots **not** equal to the end of the header | the same records | the shape rules only: they reject an out-of-range, unaligned or wrong-slot value, not a planted in-body address (a control plants 100 of 100 random aligned values in `p1`/`p2`: none confirmed) | none independent | not confirmed: `cand-typed`, 5,349 slots in the unique payloads (6,421 per instance) |
-
-What the confirmed tests do **not** do: parse the target. IDX, HED, HD2 and STG sublist targets are parsed nodes; the STG
-`pA`/`pB`, packed, MDT and EBD targets are not parsed (their regions are undecoded), so those are "field at a decoded position
-with a structural test that can reject it". A field is published as confirmed only after the checks it rests on succeeded, and a
-failed check demotes what depends on it (STG: a sublist that does not parse or tile, or a non-null `pA`/`pB` that is unaligned or
-leaves the chunk, leaves the `pA`/`pB` words (the failed one stays at its typed position) and every region-dependent class `cand-typed` / `packed-candidate`, with no `stg-recarr` node and no record-array
-candidates; the walks follow only tiled sublists; an IDX pointer to a node that names an untiled sublist is a finding and a
-candidate). Today every test passes, so nothing is demoted.
-
-**Candidates:**
-
-- `cand-closure-*` (EBD, PBD interior): words in nodes the walk reaches from the header slots, whose value is a 4-aligned
-  in-body target (`docs/formats/ebd.md`). Reachability, not validation (planted values are reached too). The walk reaches every
-  in-body aligned word of 111 EBD and 72 PBD payloads (0 left over), the extra tests (alignment, at or after the header's end,
-  inside a reached node) reject 0 words, and 83,481 + 2,921 of the words (unique) sit in pointer-table nodes: nodes made only
-  of in-body words and zeros, a shape random data rarely has but a table of 16-bit ids with small values can also have. Not
-  confirmed.
-- `cand-record` (STG record arrays): 8,496 unique words (10,540 per instance) pass the stride test (offset 8 of a 16-byte
-  record counted from the first `pA`/`pB` target, target aligned at or after that target; chance 1/4 for the offset; 4,559 land
-  on a record start). The stride is inferred and the records are not decoded.
-- `cand-typed`: EBD header slots not exactly at the end of the header (5,349 unique, 6,421 per instance: the shape rules do not
-  validate their targets and the interior is not parsed; a target-layout or consumer test would promote them), MDT runs after
-  the first (142 unique), PBD header words (432). The PBD header is defined as the words before the first target, so it cannot
-  reject anything. `packed-candidate` (STG packed words the tiling or region tests did not confirm) is 0 today.
-
-**Not a pointer** (`np-key`, 60): HED/HD2 key fields and the STG node keys they equal; the key meaning is an id by the equality.
-
-**Unresolved:** everything else. Appearance (colour pairs 0x800C800C/0x80008000 in MDT runs, repeated constants in EBD leaves,
-STG ids) suggests constants, and the neighbours of 14,653 of MDT's 15,385 words are similar, but no decoded field or consumer says
-so, so none of it is called "not a pointer". A load-time relocation that treats those words as addresses would change them; the
-D10 model leaves them as they are because it translates at access.
-
-### Targets, by where they land
-
-| target | confirmed | candidates | unresolved | treatment |
-|---|---|---|---|---|
-| its own chunk | 29,354 per instance | 203,695 (in-chunk by construction) | 21 unaligned (EBD) | `PS1_P` at access |
-| the archive's STG chunk (IDX/HED/HD2) | 27,054 | | 3,884 land in a chunk of the archive (the stage code overlay shares the 0x80100000 window with MDT cell data by value) | `PS1_P` at access |
-| **the resident image (main EXE, 0x80010000-0x800D9000)** | **0** | **0** (candidates are in-chunk by construction) | **8,169** (5,233 distinct payloads); by main section, the 5,277 distinct-payload words that land there (those 5,233 plus 44 `np-key` key words): .text 1,195, .data 2,059, .sdata 1,214, .bss 292, .rodata 44, tail 473 | open: see "Main-EXE objects" |
-| overlay windows outside every chunk | 0 | 0 | 1,494 (1,239) | open: function entries are scanned below |
-| below 0x80010000 | 0 | 0 | 15,436 (12,167) | small values and colour words by appearance |
-
-The resident-image row split by main section for the distinct payloads (from `datawalk --callbacks`): HED .bss 8, .text 14
-(the key words, counted `np-key`); STG .bss 31, .data 15, .rodata 26, .text 241, tail 5; MDT .bss 114, .data 1,974, .rodata 5,
-.sdata 1,214, .text 517, tail 446; EBD .bss 136, .data 69, .rodata 12, .text 405, tail 22; PBD .bss 3, .data 1, .text 13; MSG
-.rodata 1, .text 5. The split is by value; no symbol is named unless a word equals one exactly (below).
-
-### Callbacks and resident targets (risk R4, open)
-
-`datawalk --callbacks` takes the symbol tables of the built `main.elf` and the 44 overlay ELF files (a default run requires
-exactly that inventory; an explicit `--elf` list is a partial run and says so; a missing file or an ELF without a usable
-symbol table is exit 2): 9,177 function entry addresses (1,744 in the resident image) and 2,683 main data symbols (`D_*`,
-`jtbl_*` in the resident image). For every distinct non-BIN payload it counts words equal to a target in **these
-representations only**: aligned u32; top byte 0x00/0xA0 with the same low 24 bits (KUSEG/KSEG1 alias); any other top byte
-with the same low 24 bits (the STG tag form); a u32 at an offset of 2 mod 4; two halfwords of one aligned 16-byte window read
-as high and low halves. Each count comes with a decoy (the same scan with bit 18 of every target flipped: the count
-expected by chance), and a target inside a data chunk of the archive is not counted (the chunk is loaded there). **Not
-covered:** byte offsets 1 and 3, a split across windows, any address computed by code, tables of indices; and no consumer was read.
-
-| form | result |
-|---|---|
-| aligned, function entries | IDX, HED, HD2, STG, PBD, MSG 0 words. MDT 13 words (5 values: 0x80108008 x6, 0x8012800C x3, 0x8010010C x2, 0x8010025C x1; decoy 51 words, 9 values); EBD 15 (4 values: 0x80111170 x7, 0x8012800C x4, 0x80080000 `ChangeClearPAD` x3, 0x80116F08 x1; decoy 9, 8 values). All in cell data runs or `leaf` nodes, repeated; at decoy level |
-| aligned, main data symbols | IDX, HED, HD2, STG, PBD 0; MDT 4 words (D_80098008, D_8009800C x2, D_80098020), EBD 8 (D_800813F0 x8), MSG 1 (D_80010000); decoy 0, 3, 0 words |
-| the other forms | not interpretable: e.g. function entries tagged form STG 7,621 words (414 values) against a decoy of 1,464 (201), EBD 3,176 (260) against 2,589 (203), kuseg STG 1,929 (114) against 323 (38); split MDT 370 (54) against 1,347 (42); unaligned at or below decoy except STG (2 words, 1 value, against 0); the data-symbol counts show the same pattern (MDT split 386 words, 8 values, against 41, 2). Byte-pattern constants repeat (the most frequent STG tagged hits are repeated values such as 0x1010xxxx words), the function set is dense in the overlay window, and the decoy has another density: the counts neither show nor exclude a reference |
-
-So: **no typed field and no 4-aligned 0x80xxxxxx word names a function entry in a pointer field; the data scans do not
-establish that no callback or resident reference is stored in other representations**. What was found elsewhere (code overlays,
-natively linked): the 31 stage overlays' `.data` holds 7,648 words equal to the overlay's own function entries (callback and
-dispatch tables; 37 more in the SHL overlays, 13 in SUPPORT), 390 equal to main function entries, and the heads of the stage
-overlays (and SUPPORT) hold 4,504 (73) pointers into their own chunk; they become C initialisers once the overlay is C (M7).
-**R4 stays open** for disc data in the unscanned representations and for callbacks that runtime code stores into main
-objects. A function address read from data is called through `PS1_FN` ("Address translation"), which looks the address up in the R4 table ("R4 table") and aborts, naming the nearest functions, when it is no entry. What would close it: the consumer code of each kind (EBD loader at 0x8002FA38, the MDT consumer, STG and IDX consumers
-at 0x8003777C, 0x800219C4, 0x80022278, 0x8003A67C, 0x8003AC28) read for what is done with each field, or a PCSX-Redux trace
-of the loaded words that are used as a jump or memory base.
-
-### Treatment per target kind under D10
-
-The D10 treatment is the same for every tier (`u32` fields typed per consumer, `PS1_P` at access); the tier says how much
-the field roles are known and so how much risk a consumer's typing carries.
-
-| kind | words (per instance) | treatment | cost | risk |
-|---|---|---|---|---|
-| IDX records, HED/HD2 records (confirmed inter-chunk) | 27,054 | the record is a `PS1_LAYOUT` struct (IDX 12, HED/HD2 8 bytes) with `u32 node`; the consumer follows it with `PS1_P(StgNode, v)` (C1); the chunks stay in `ps1ram` at their load addresses | one accessor per consumer: main functions at 0x8003777C (IDX family), 0x800219C4, 0x80022278 (STG node base and HD2), 0x8003A67C, 0x8003AC28 (HED) | low: confirmed, grid- and key-checked |
-| STG nodes and sublists (confirmed intra) | 29,181 | same: `u32` fields, `PS1_P(StgNode/StgSub, v)`; node 0x30 bytes, sublist header and pairs `PS1_LAYOUT` | one struct each, same consumers | low |
-| STG packed pairs (confirmed) | 35,836 unique (43,230) | a helper `PS1_PACKED_P(T, v)` = `PS1_P(T, PS1_KSEG0_BASE \| ((v) & ((1u << 24) - 1)))` and the tag `v >> 24`; the mask is spelled `(1u << 24) - 1` because the `otmask` lint forbids the literal 0xFFFFFF outside `libgpu.h` (and `addr` the literal 0x80000000: use `PS1_KSEG0_BASE`) | one macro | low-medium: weak per-field tests, tag meaning undecoded |
-| STG record arrays (candidates) | 10,540 | `u32` fields in typed records once a consumer is decompiled; undecoded today | proportional to the consumers | medium: the stride is inferred |
-| EBD header slots (136 confirmed at the end of the header, 6,421 `cand-typed`) | 6,557 | `u32` slots in the 16-byte record, `PS1_P` per consumer | one struct | medium: the targets are not parsed and only the slot exactly at the end of the header has an independent test |
-| EBD and PBD interior (candidates) | 186,059 (EBD 182,748 + PBD 3,311; plus 509 PBD header words as `cand-typed`) | the same, per consumer, once the node formats are decoded from the consumer. **The walker's reached set is not an oracle for which words are pointers**: each consumer's decode decides; a `datawalk` census run after a consumer is decompiled says whether it translates exactly those fields | the bulk of the work, spread over the consumers (enemy/event loader 0x8002FA38 first) | medium-high: no format decode, no confirmation |
-| MDT header `run` | 37 confirmed + 166 candidates | typed `u32` + `PS1_P` (2-byte alignment: `u8 *`/`u16 *`) | one accessor | low |
-| unresolved (29,004 words) | | **never translated by a load-time scan**: a typed struct with a `u32` field keeps them as integers; whether any is a pointer is open until the consumer evidence above | none | a consumer decompiled with a pointer type for a constant; `PS1_P` of 0x800C800C is not an error, it is a wrong read (KSEG0 range accepted) |
-| code overlays (BIN) | 18,650 own, 788 main | none: native objects; head tables and `.data` pointer tables are C initialisers, references to main are link symbols (`syms.ld` for data, C for functions) | M7 | callbacks in `.data` need the function to be C before the overlay links |
-
-The unresolved words are the measured argument against load-time relocation only so far as their appearance goes: value
-alone cannot tell them from pointers, and 29,004 words would be rewritten if they were constants; translate-at-access (D10)
-never needs to decide.
-
-### Main-EXE objects that must stay ps1ram-backed
-
-By rule B.1 stage 3 (the target of an address stored in disc data stays ps1ram-backed): **no confirmed pointer targets the
-resident image** (0 of 56,408), and candidates are in-chunk by construction. **8,169 unresolved words (5,233 in distinct
-payloads) land in the resident image by value**, so the list is *not established empty*: it is "none confirmed, unresolved by
-representation". Conservative until the consumer evidence settles it: the words that equal a main object **exactly** are
-MDT D_80098008, D_8009800C, D_80098020, EBD D_800813F0 (8 words) and MSG D_80010000 (five data symbols); all sit in runs of
-constants by appearance, none in a decoded pointer field. Keep those five objects ps1ram-backed (they are not candidates for a
-native C definition under B.1 stage 3) until a consumer or trace shows they are constants. What would settle the whole row: the
-consumer decode of MDT cell data and EBD leaves, or the Redux trace above.
-
-`ChangeClearPAD` (0x80080000, 3 words in EBD leaves) is not on this list: it is a function (`include/psyq/libapi.h`), so the data
-placement rule does not apply to it, and keeping PS1 code bytes in the arena would not make a stored function address callable
-by the native build. The three words belong to the open R4 callback discussion above. If consumer evidence ever shows that one
-is a callback, it has to resolve to the native/HLE function (`ChangeClearPAD`'s HLE implementation) through the eventual
-callback mechanism, not through ps1ram placement; until then they are unresolved words in leaf nodes, repeated constants by
-appearance.
-
-What stays in `ps1ram` regardless is the memory the disc data lives in, which has no main symbol: the chunk windows. Main code
-addresses them by literal (C5: `memmap.h` constants):
-
-| window | content | load addresses |
-|---|---|---|
-| HD2 / HED | script header tables | 0x80139F00 / 0x8013A000 |
-| MSG | message text | 0x80153000 (53 distinct payloads), 0x801E4000, 0x801F2000 |
-| IDX | map index | 0x8015C000 |
-| MDT | tile map | 0x80164000 |
-| EBD | enemy/event data | 0x8016C000, 0x80190000, 0x801F2000 |
-| STG | script graph | 0x80194000, 0x801F6000 (SUPPORT) |
-| PBD | player body parts | 19 addresses 0x800D9D00-0x800FF400 |
-| BIN | overlay code and data | 0x800D8800 (SHL), 0x80100000 (stage), 0x801D8000 (SUPPORT) |
-
-These are ranges of the arena, not objects: the PC runtime owns them (the chunk loader writes them; consumer code reaches
-them through `PS1_P`). Main objects that hold a pointer *to* a chunk (a work block with a `u32` field naming a node) are C1/C2
-fields and can be natively defined; objects that are DMA or CD-read targets or raw-copied from disc (the file table at
-0x80082CD0, sound and VAB buffers) stay ps1ram-backed for those reasons (task 7), not because of the data model.
-
-### The walk tool and the checksum
-
-`tools/pc/datawalk.py` (`docs/commands.md` row; `tests/test_datawalk.py` on synthetic chunks, including planted-value controls) loads an
-archive's type-0 chunks into a 2 MiB image and walks each format from its root, printing per chunk
-
-    <archive> <KIND>@<load address> <node type>=<count> ... nodes=<distinct addresses> fnv1a32=0x........
-
-`fnv1a32` is defined as: the distinct node addresses of all node types, each reduced to its RAM-image offset (`address &
-0x1FFFFF`), sorted ascending, written as little-endian u32 and hashed with 32-bit FNV-1a (basis 0x811C9DC5, prime 0x01000193,
-one xor-then-multiply per byte). Node types per walk: IDX `idx-rec`, `stg-node`, `stg-sublist`; HED/HD2 `hed-rec`/`hd2-rec`,
-`stg-node`; STG `stg-node`, `stg-sublist`, `stg-recarr`; MDT `mdt-hdr`, `mdt-run`; EBD `ebd-rec` and the reached nodes
-`ebd-leaf`/`ebd-ptrtab`/`ebd-mixed`; PBD `pbd-hdr` and `pbd-leaf`/`pbd-ptrtab`/`pbd-mixed`; the definitions of the roots, the
-reachability walk (T, intervals, shapes) and each rule are in the tool's docstrings and `docs/formats/`.
-
-**What the checksum certifies, and what it does not.** It is a *reproduction contract* for task 11: a C walk over a chunk in
-`ps1ram` that visits the same node set through `PS1_P` and prints the same line has read the same structure as the Python
-walk. It does **not** certify that every visited word is a pointer: the EBD and PBD nodes are intervals of a reachability
-walk, so the set is a deterministic traversal, not a decode, and it changes (once, in the commit that decodes the format)
-when a format's node classes become typed ones. The evidence level of a word is the census class, not membership in the walk.
-
-`--all` runs the IDX and EBD walks over every archive that has one (157 archives): last line
-`datawalk: 157 archives, 173 walks, 211371 nodes, 0 findings, all-fnv1a32=0x5F5FB992`, exit 0. With all seven walks
-(`--walks idx,ebd,hed,hd2,stg,mdt,pbd`; 179 archives): `datawalk: 179 archives, 388 walks, 240097 nodes, 0 findings,
-all-fnv1a32=0xB83E8393`. `all-fnv1a32` is the FNV-1a of the per-walk checksums as little-endian u32 in output order. The
-IDX and HED/HD2 walks also report the findings of the STG chunk they follow into, so an invalid STG pointer makes the default
-run exit 1. `--census` prints the table above (per instance and per distinct payload, with the totals per evidence level);
-`--callbacks` the survey of the previous section (it needs `make`'s ELF files).
-
-### The C walk and the chunk-load test (M6 task 11, exit test 6)
-
-**Sources in the tree.** `src/pc/data/chunk.{c,h}` (the loader, in `libpcrt.a`), `src/pc/data/datawalk.{c,h}` (the seven walks), the
-record types in `include/stagedata.h` (`IdxRecord` 12 bytes, `HedRecord` 8, `StgNode` 0x30, `StgSubHead` 4, `MdtEntry` 8, `EbdRecord`
-16; each with `PS1_LAYOUT`, a static size assert added to `include/ps1ptr.h`: it moves no PS1 byte, `make check` is the proof),
-`src/pc/datatest/` (`make pc-test`) and `src/pc/datacheck/` with `tools/pc/data_check.py` (`make pc-data`).
-
-**The loader.** `pc_data_load_disc(name, lba, size, ...)` reads the archive from the disc image through the CD HLE (`pc_cd_hle_read`: the libcd
-calls over the drive model, as `pc_cdcheck` does; the LBA and size come from the caller, the wrapper takes them from `extract/us/disc.xml`
-and the extracted files; the game's own file table in `ps1ram` is not used), `pc_data_load_bytes` the same from memory. It steps the 0x800-byte
-headers with `mmlarc.py`'s stride rule (types 4, 9, 10 one sector; type 1 one fewer than declared unless the param is 0xFFFFFFFF; else the declared
-count), stops at the 0xFFFFFFFF sentinel, and copies each type-0 chunk's `size` bytes (not the sector-rounded payload) verbatim to its load address
-in `ps1ram`. It fails loudly (message, non-zero return, nothing left to free) on: a truncated header, a path without NUL, a stride of 0 or less, a
-chunk that overruns the archive, bytes after the sentinel, a `size` above the payload, a load address outside KSEG0 or a chunk that does not fit the
-2 MiB image. Overlapping type-0 chunks are recorded (not fatal) and reported as `datawalk.py`'s finding `<archive>: type-0 chunks A and B overlap in
-RAM`. Each type-0 chunk carries the SHA-1 of the bytes read. Chunks of the other types are stepped over by the stride rule only: they are not
-copied into `ps1ram`, hashed or checked, so how the game loads or dispatches them (for instance as GPU or SPU transfers) is outside this test's evidence.
-
-**Differences from `datawalk.py`, all stricter.** A load address that is not 4-aligned is refused (the Python tolerates it; the C accesses
-typed words), a `size` above the payload is refused (the Python would shrink its array), and an EBD chunk shorter than its count word is a
-finding (the Python raises). None occurs in the 205 archives. Where chunks overlap the C walks read the image (the later chunk's bytes), the
-Python reads each chunk's own data: only a finding-bearing archive can differ, and none does.
-
-**The walks.** All seven (IDX, EBD, HED, HD2, STG, MDT, PBD), each rule for rule as the Python, with the same finding texts and in the
-same order (overlaps first, then the walks', repeats dropped), the same node-type names (sorted), the same line format and last line.
-Every pointer is a `u32` field of a typed record followed with `PS1_P(T, v)` (C1); the EBD and PBD interval closures read words through
-`PS1_P(const u32, ...)`. `ps1_to_host` aborts on an address outside RAM, so a pointer the walk follows without its range check is loud.
-
-**The test (`pc_datatest`, `make pc-test`).** No game data. Archives built from a formula in the shape of `tests/test_datawalk.py`'s: header
-stepping and the stride rule, every loader failure above, a small chunk below another (the rounded payload must not overwrite its neighbour), an
-overlap, the base archive's six walk lines and checksums, and one case per finding of the decoders (off-grid, not in an STG chunk, a sublist
-past the chunk, a key mismatch, a missing terminator, a count past the chunk, a null p0, a cycle in EBD...). The expected values were derived from the
-formats and checked against `datawalk.py` on the same bytes: `pc_datatest DIR` writes every archive the walk cases build and
-`tests/test_data_check.py` runs `pc_datacheck` and `datawalk.py` on each and compares line for line. One line `pc-datatest: PASS (143 checks)`.
-
-**Exit test 6, `make pc-data`** (`tools/pc/data_check.py`, `build/pc/pc_datacheck`; needs `make extract` and `make` (`configure_pc.py` reads `build/us/main.elf` and the unit settings); never part of `make`, `make check`,
-`make pc-test` or `tools/ci_local.sh`). For `disks/us/MML.cue` and `build/us/MML.cue` (when present) the program reads archives from the image and the
-wrapper compares with `datawalk.py` on the extracted files, three runs per image: the stage archive **ST02.BIN** (IDX, EBD, HED, STG and MDT chunks;
-5 walk lines), all 205 archives with `--all` (IDX and EBD: 157 archives, 173 walks, `all-fnv1a32=0x5F5FB992`, also the recorded value) and all 205
-with all seven walks (179 archives with a walked chunk, 388 walks, `0xB83E8393`, HD2 and PBD included); per archive `MATCH`, or `DIFF <archive>: only in C:
-.../only in Python: ...`. Each type-0 chunk the C loaded (568 across the 205 archives) is also checked against the extracted archive (kind, load address, size, SHA-1 of the bytes), and the
-program checks that `ps1ram` holds those bytes, so "verbatim" is the image's bytes and not only the program's say-so. Negative runs, each of which must
-be caught: a bad pointer planted after the load (`--poke`) into IDX record 0 (off every grid) and into EBD record 0's p0 (null), a reached EBD node read through a wrong translation (`--skew-reached 0`: the closure reads every reached node's words 4 bytes off
-its `PS1_P` address; the walk must differ) and a wrong expected checksum. The archive extent is computed without wrapping (a size above 0xFFFFF800 is
-refused, not rounded to zero sectors), numeric command-line values are range-checked before narrowing, and a `--poke` must be an aligned whole word of a
-loaded chunk (null and end-of-image are setup errors, exit 2); a timed-out Python reference is a `FAIL` line. Output under `build/pc/data/` only (the same rules as `make pc-cd`: an outside or symlinked `--out`/`--program` is exit 2, the log opened
-no-follow with a single link); last line `pc-data: PASS (...)`/`FAIL (...)`; exit 0 / 1 / 2. About 6 s; the program takes under 1 s per run
-(sanitizer build, `-fsanitize=address,undefined`: clean, no leaks). The program's own exit is 1 on a finding, so a stage archive with one cannot pass.
-
-**What it certifies.** The reproduction contract of "The walk tool and the checksum": a C walk over chunks loaded verbatim into `ps1ram` visits the same
-node sets (counts and checksums) and finds the same things as the Python walk, with every pointer followed through `PS1_P`. It does not certify that a
-visited word is a pointer (the census class does), and the EBD/PBD sets are interval closures, not decodes. Consumer code will reuse `include/stagedata.h`'s
-types; the walk logic stays in `src/pc/data/`.
-
-### Open (not blocking)
-
-- **Not done:** the STG record arrays (tier 2b) and the pair-target region, the meaning of IDX a-d, the sublist `type`/tag
-  fields, the EBD kinds and interior, the PBD node meanings, the BIN section split beyond head/data (stage overlays only), the
-  main-function consumers beyond the addresses named above (access patterns were read, not traced), a Redux trace, a MSG walk.
-- **Uncertain:** the 83 words of the overlays' `.data` that name the middle of a main function (not an entry) and 17
-  unaligned ones may be constants, not references; the unaligned MDT `run` alignment (halfword) is measured, its use is not;
-  the 5-bit sublist pair count (`ST05` needs 5 bits; max seen 19); the decoy of the callback scan is a chance proxy, not a
-  proof of the chance level (it does not separate the tagged and kuseg forms).
-- **Decision needed:** none. (The r1 note about the checksum contract is resolved above: a walk checksum is a reproduction
-  contract, not evidence of pointer status.)
+Moved to `docs/pc-data-model.md` (heading `## Data model`; the address-like-word study, classification, D10 treatment per target kind, the walk tool).
 
 ## The self-test
 
@@ -686,283 +384,7 @@ words; `DrawOTag` into the default and an installed sink; every fatal path throu
 
 ## Game ordering tables and primitive buffers
 
-Where the game's own ordering tables (OT) and primitive buffers live, how big they are and when they are live (M6 task 7,
-rounds `pcot r1` and `r2`). Tags: **[M]** measured: PCSX-Redux through `tools/pc/redux_otmap.py` (below), or a read of the built
-ELF's data; **[S]** read from the code statically (objdump of the built ELFs, or the C source for LOGO; no execution);
-**[A]** inferred, not decided by evidence (the assumption is stated where it is used). A base address read from a table is [M]; a
-capacity or an end address derived from it is [A] unless a bound in the code gives it. Only addresses, sizes, counts and names
-appear here.
-
-**Scope of every measured claim.** One run: the boot smoke plays the first stage by itself (no input after the title and New Game
-menu taps), `--frames 1200` (and `--frames 1800` where said). It says what happened in those frames, not what the game can do:
-the other 30 stages, the SHL arm-weapon overlays and the SUPPORT overlay (pause menu) were not reached.
-
-**Answer.** Every OT and primitive buffer the game uses today sits at a fixed PS1 address inside `ps1ram` (`.data`/`.bss`, or the
-stage/support RAM window above the stage data), so `.psxprim` needs **nothing** today. The extents are small (below). Two earlier
-pointers were wrong: `0x801F2000` and `0x8015BC00` are **not** OT or primitive buffers (below).
-
-### The measurement tool
-
-`.venv/bin/python tools/pc/redux_otmap.py [--frames N] [--timeout S] [--out DIR]` (needs `make disc` and `make redux`; `docs/commands.md`
-has the command row): the boot smoke (`redux/boot_smoke.lua`: title, New Game menu, first stage, `--frames` live frames, headless,
-interpreter, `nice -n 10`, own process group, timeout) with `redux/otmap_probe.lua` loaded through `MML_SMOKE_PROBE`. The probe is
-passive: Exec breakpoints on `ClearOTag`, `ClearOTagR`, `AddPrim`, `DrawOTag`, `PutDrawEnv`, `PutDispEnv` (addresses from the ELF,
-never literals), and at each `DrawOTag` it walks the 24-bit chain the GPU would walk. It records per phase (smoke state / word at
-`0x80100000` / `Game_stage`) the distinct argument tuples, the 4 KiB pages the OT entries and primitives lie in, the address and length
-of every primitive linked from below `0x80100000` (main's own data), tags, primitives and primitive bytes per frame, which OT each
-of the eight small-OT slots links to, and the primitive write pointer (scratchpad `0x1F800070`) per buffer mode and double-buffer
-index. Memory contents are never logged. The raw log goes to `build/pc/otmap/otmap.log`; a run counts only if the probe finished
-cleanly (`docs/emulator.md`, "OT map probe").
-
-The numbers in this section are two runs of the committed command, nothing else (no hand-driven input):
-
-- `redux_otmap.py --frames 1200` (default, ~60 s): smoke PASS, title f1805, menu f2316, stage f2368. 4 phases carry frames: LOGO 141
-  drawn frames, MENU 255, STAGE 23, LIVE 594 (a drawn frame is a `DrawOTag`; the game draws about every other vsync).
-- `redux_otmap.py --frames 1800 --out build/pc/otmap-1800` (~70 s): the same, 894 LIVE frames; quoted only where it differs.
-
-Pure-Python parts: `tests/test_redux_otmap.py`.
-
-### Entry points and per-call-site buffers ([S] unless noted)
-
-| Library function | Main call sites | Overlays | LOGO |
-|---|---|---|---|
-| `AddPrim` | 18, in 7 functions | none (open-coded) | none (open-coded `addPrim`) |
-| `ClearOTagR` | 7, in 3 functions | none | none |
-| `ClearOTag` | 0 | none | 2 |
-| `DrawOTag` | 2, both in the frame loops | none | 1 |
-| `PutDrawEnv` / `PutDispEnv` | 2 / 2 | none | 1 / 2 |
-| `DrawSync` | 3 | none | 3 |
-| `AddPrims`, `DrawPrim` | 0 | none | none |
-
-**`AddPrim`, all 18 sites.** The primitive (`a1`) is the bump pointer in scratchpad `0x1F800070` in every one (loaded at the top of the
-function, stored back at the end). The OT entry (`a0`) is a literal-based address, never an argument of the caller:
-
-| Function | Sites | `a0` derived as | Target OT |
-|---|---|---|---|
-| `func_80013FB8` | 1 | `0x800A4F50` + (scratch byte `0x1F800000` << 14) | **big OT**, entry 132 (byte `0x210`) of the current buffer |
-| `func_80013FB8` | 3 | `D_80098934` (the display-state pointer) + `0x8C` | small OT entry 7 (the head) |
-| `func_80013FB8` | 2 | `D_80098934` + `0x88` | small OT entry 6 |
-| `func_80014394` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
-| `func_8001456C` | 5 | `D_80098934` + `0x78` | small OT entry 2 |
-| `Game_over_draw` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
-| `func_80016E90` | 2 | `D_80098934` + `0x74` | small OT entry 1 |
-| `func_800627D8`, `func_80062880` | 1 + 1 | `D_80098934` + `0x78` | small OT entry 2 |
-
-(Small-OT entry *i* is at display state + `0x70` + 4*i*.) Measured: the library `AddPrim` was met only in the MENU and STAGE phases
-(48 + 10 and 170 calls), none in LIVE: the stage code links with open-coded math. **`ClearOTagR`, all 7 sites:** `func_80011C90`
-(the frame loop) clears the small OT (`D_80098934` + `0x70`, n = 8), the big OT (`0x800A4D40` + (scratch byte << 14), n = 4096) and both
-512-entry tables (`0x8009BF88` and `0x8009AE48` + (scratch byte << 11), n = 512); `func_8001246C` (the alternate loop) the small and
-big OT; `Game_buf_reset` a small OT passed in `a0` (+ `0x70`, n = 8). **`DrawOTag`:** `func_80011C90` and `func_8001246C`, both
-`D_80098934` + `0x8C`. Alternate loop `func_8001246C` has no direct `jal` caller and was never entered in the measured run.
-
-**The 44 overlays never call the library**: they link primitives into the display state's small OT by open-coded link math (mask
-`0x00FFFFFF` / `0xFF000000`), taking the primitive pointer from scratchpad `0x70` and the display state from `D_80098934`.
-Library functions are linked objects, not game code; every game function named here is still `INCLUDE_ASM` except `func_8005E9F8` (C).
-
-### Ordering tables
-
-| OT | Base | Entries | Order | Buffering | Cleared by | Drawn / linked by | Tag |
-|---|---|---|---|---|---|---|---|
-| **Small OT** in the display state | `D_80098934` + `0x70` (`0x800C0CB8`, `0x800C0D48`) | 8 | reverse | double (two states of `0x90` bytes at `0x800C0C48`, `0x800C0CD8`; index = scratch byte `0x1F800000`) | `func_80011C90` each frame | `DrawOTag(db + 0x8C)` (the head, entry 7: `0x800C0D64`, `0x800C0CD4`); `AddPrim` links into entries 1, 2, 6, 7 (table above), open-coded math into every entry but 5 | [M][S] |
-| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`func_800137D4`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`func_80013FB8`); other tables are spliced into it (next row) | [M][S] |
-| **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `func_80011C90` | spliced into the big OT by `func_80027F78`, filled by `func_80027BE0`/`func_80027D94` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
-| Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `Logo_main`, `Logo_buf_reset` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
-
-**Consumer flow of the 512-entry OTs ([S]).** `func_80027678` (a per-frame routine that also reads `VSync` around five other
-routines, apparently a timing harness) does nothing if `D_80098824` (a four-byte word of main's data) is non-zero. Otherwise, for two work records (`Player_work`,
-`0x800B51B0`, and the record at `0x800B57A4`, `0x5F4` bytes after it), when `(byte +0) & (byte +6) & 2` it calls
-`func_80027F78(record, table)` with table = `0x8009BF88` (record 1) or `0x8009AE48` (record 2) + (scratch byte << 11), and if that
-returns non-zero `func_8002786C(record, table)`.
-
-- `func_80027F78` runs the record's position through the GTE with the scratchpad matrix (`0x1F800008`), derives a depth, and returns 0
-  if it is beyond the limit in scratch `0x1F800006`. Otherwise it stores the depth base in the gp-relative word at gp + `0xCEC`
-  (`3308(gp)`) and **splices the table into the big OT**: for a run of entries it re-points big-OT entry (`0x800A4D40` + (scratch byte
-  << 14) + 4k) at the table's entry and gives the table entry the big-OT entry's old link (open-coded `0x00FFFFFF`/`0xFF000000` math).
-- `func_8002786C(record, table)` walks the record's model lists and, per list, calls `func_80027BE0` (tag length 7; a count byte at
-  +0 and the block pointer at +4 of the list entry) and `func_80027D94` (tag length 9; count at +1, pointer at +8) with `a1 = table`.
-  Each polygon is one record of the block: `0x44` bytes (two `0x20`-byte primitive slots, one per double-buffer index, and a 4-byte
-  vertex-index word) or `0x54` bytes (two `0x28` slots and the word). The function builds the primitive in the slot of the current
-  index and links it into **table entry (depth - 3308(gp))** by open-coded math. So these primitives live in the object's own data,
-  **not in the bump-pointer buffers**.
-
-Conditional linkage: the splice and the fills happen only when the guard on the record's flag bytes holds and the depth is in range.
-In the measured run no OT tag lay in the four tables and no primitive lay in a model block: they are **absent from the drawn
-chains** [M, this run only]. Whether the `D_80098824` guard held, whether `func_80027678` and its callees ran at all, and whether
-`func_80027F78` rejected the object on depth after the guard passed is **unknown**: the probe samples neither the guard word nor
-these function entries. Whether any stage or state uses the path is open. A native replacement must keep
-the four tables (`0x2000` bytes) and the model-block primitives `ps1ram`-backed while this path exists.
-
-**Measured chain per frame (maximum over the run, `--frames 1200`):** LOGO 10 tags (8 OT entries, 2 primitives); MENU 4812 tags
-(4104 OT entries, 708 primitives, 27,960 primitive bytes); STAGE (23 frames) 4817 tags, 713 primitives, 28,156 bytes; LIVE (594
-frames) 4817 tags, 713 primitives, 27,348 bytes. The 1800-frame run: LIVE (894 frames) 4825 tags, 721 primitives, 27,620 bytes.
-4104 = 4096 + 8 is the walk of the whole big OT **in the frames that link it**: small-OT slot 4 pointed at the big OT in 466 of the
-594 LIVE frames, 103 of 255 MENU frames and 16 of 23 STAGE frames (766 of 894 LIVE frames in the 1800-frame run); in the other
-frames the big OT was not linked and the chain is shorter.
-
-Small-OT slot census (LIVE, 594 frames): slot 0 -> the library's terminator; slot 1 -> primitive buffer 390 / small OT 55 / other 149;
-slot 2 -> small OT 526 / other 56 / prim buffer 12; slot 3 -> primitive buffer 537 / small OT 57; slot 4 -> big OT 466 / small OT 128;
-slots 5 to 7 -> small OT. Which subsystem owns which slot is open; the reverse OT draws entry 7 first.
-
-### Primitive buffers
-
-Frame buffers (bump allocator). **Bases** come from `Buf_table` (`D_800806EC`, 3 rows x 2 words, `Buf_mode` = `D_80098864` picks the
-row, the scratch byte `0x1F800000` the column) and are [M] data. A **capacity** is an **[A]** unless said otherwise: the table holds
-only bases, and no bounds check was found [S] (no comparison against any `0x801Cxxxx`..`0x801Fxxxx` limit in main). The endpoints
-below are the next base in the same row, or base + `0x20000` for the last column (the assumption: the table's spans are the
-intended capacities).
-
-| Buffer | Base [M] | Endpoint / capacity [A] | Observed [M] |
-|---|---|---|---|
-| Mode 0, index 0 | `0x801B8000` (row 0) | `0x801D8000` / `0x20000` (= the next base) | write pointer up to `0x801BEE1C`: 28,188 bytes (STAGE; 27,692 in the 1800-frame LIVE) |
-| Mode 0, index 1 | `0x801D8000` (row 0) | `0x801F8000` / `0x20000` (= base + the index-0 span) | up to `0x801DEDF4`: 28,148 bytes |
-| Mode 1, index 0 | `0x801B8000` (row 1) | `0x801C5000` / `0xD000` (= the next base) | pointer never moved: 0 bytes in the 64 mode-1 frames (57 LIVE, 7 STAGE) |
-| Mode 1, index 1 | `0x801C5000` (row 1) | `0x801D8000` / `0x13000` (the assumption: the buffer ends where the SUPPORT code is loaded, which is also where the table's first row puts index 1) | 0 bytes in the same frames |
-| Mode 2 (row 2) | `0x801B8000`, `0x801C8000` | `0x801C8000` / `0x10000` for index 0 (the next base) | unreachable: all 7 static stores to `Buf_mode` write 0 or 1 [S] |
-| Debug loop `func_8001246C` | `0x801B8000` + idx x `0x20000` (as mode 0) | | not entered |
-
-Use is about 22% of a `0x20000` buffer at most (28 KB); no frame came near an assumed end.
-
-Static and per-object primitives (not in the frame buffers). The probe's `static` lines list every primitive linked from below
-`0x80100000`, exactly; all of it is main's `.data`/`.bss`, `ps1ram`-backed:
-
-| Object (ELF extent) | Primitives (length words after the tag) | Seen | Producers [S] | Tag |
-|---|---|---|---|---|
-| `D_800977D4` (`0x14`, `.data`) | one, 4 words: the library's `ClearOTagR` terminator | every phase | `ClearOTag`/`ClearOTagR` (library) | [M][S] |
-| `D_80098160` (`0x18`, first object of `.bss`) | two, 2 words at +0 and +`0xC` (draw-mode packets, one per buffer index [A]) | STAGE (7 frames), LIVE (56 of 594 frames): the two packets `0x80098160`/`0x8009816C` are met 28 times each in LIVE (one per buffer slot, so 56 frames together) | linked by open-coded math in `func_80018850`, `func_80018BB8`, `func_80019210` (into small-OT entry 2) and `func_800194C4` | [M][S] |
-| `D_80098178` (`0x20`) | two, 3 words at +0 and +`0x10` (16-byte rectangles [A]) | same frames as `D_80098160` (`0x80098178`/`0x80098188`: 28 each in LIVE, 56 frames together) | `func_800194C4` only (the only function that names its address) | [M][S] |
-| `D_80098A10` (`0x18`) and `D_80098A28` (`0x20` by use; the ELF symbol is 4 bytes) | two draw-mode packets (+0, +`0xC`) and two 3-word primitives (+0, +`0x10`) | MENU (150 of 255 frames), STAGE (9 of 23), LIVE (149 of 594): per buffer slot 76/74, 4/5 and 75/74 (`0x80098A10`/`0x80098A1C`; `0x80098A28`/`0x80098A38` the same) | `func_8001326C`, `func_80017B24`, `func_80017C30` | [M][S] |
-| `D_800991D8` (`0x900`, ELF extent) | two banks of 32 records of `0x24` bytes (tag length 8), bank stride `0x480`, bank = the scratch byte `0x1F800000` | **not seen**: no primitive of it in any drawn chain of the measured run | `func_80018850` and `func_80018BB8` (initialise the 2 x 32 records and link the selected bank into small-OT entry 2); `func_80019210` (the first two records of each bank) | [S]; not-drawn [M] |
-| model polygon blocks (512-OT path) | 2 slots per record: `0x20` bytes (tag length 7) or `0x28` (length 9), record stride `0x44` / `0x54` | **not seen** in the measured run | `func_80027BE0`, `func_80027D94` | [S] |
-
-The counts above are *chain encounters* (the probe's `static` lines: one per primitive per chain walk), so a packet pair that is
-selected by the buffer index is met in disjoint frames and its two addresses add up; each frame is counted once. The remaining
-stage-code primitives (all 44 overlays link open-coded) were seen only through the chain's page ranges: none lay outside
-the frame buffers and the objects above in the measured run.
-
-LOGO (LOGO.EXE only; skipped on the PC, so never part of a native allocation; read from `src/logo/main.c` [S]):
-
-| Object | Layout | Extent | Linked into |
-|---|---|---|---|
-| `D_80059C78` (LOGO's data) | 2 banks (selected by scratch byte `0x1F800000`) of 80 `LogoPoly` (`0x14` bytes), stride `0x640` | `0xC80` | OT entry 0 of the current state, by `func_80011F88` |
-| `D_8005A8F8` | 2 banks of five 12-byte packets, stride `0x3C` | `0x78` | the same |
-| `D_8005A970` | `LogoPoly[2]` | `0x28` | `func_80012300`'s `addPrim` (`src/logo/main.c:806`, entry 0) |
-| `D_80059B40` | `LogoDrMode[2]` (12 bytes each) | `0x18` | the same (`:807`) |
-| `D_8005B5A8` | two `LogoBuf` states (DISPENV, DRAWENV, 8-entry forward OT at +0x70) | `0x120` | `ClearOTag`/`DrawOTag` |
-
-All of LOGO's buffers are at fixed addresses of LOGO's own image and bss; none would be natively defined (LOGO is not ported).
-
-The **allocator** is a bump pointer: scratchpad `0x1F800070` is set at the top of the frame to `Buf_table[mode * 2 + idx]` and each
-primitive writer reads it, stores its primitive there and advances it (the 48 main functions and 27 overlay functions that name
-scratch `0x70`). Because the capacities are [A], the extents above are table spans, not enforced limits.
-
-Mode 1 is entered for some frames of a stage (set by `func_800180D4` / `Load_screen_begin_step`, cleared by `func_800182D4` [S]; 57 of the 594
-LIVE frames here [M]) and the pointer does not move in it, which fits a fade or transition where no primitive is added; that is an
-interpretation [A].
-
-### Reconciliation with the disc chunks
-
-The only disc chunks that load into `0x801B8000`..`0x801F8000` belong to the SUPPORT-state archives and `SUB_KEY`/`SUB_WPN` [M, a
-walk of all 205 archives with `tools/mmlarc.py`]; every stage-range chunk ends at or below `0x801B5000`. "Header size" is the chunk
-header's own size field (the bytes loaded); "span" is the sector-rounded distance to the next chunk (`sectors - 1` sectors of
-`0x800`), which is only padding beyond the header size.
-
-| Load address | Header size [M] | Span | Kind | Archives |
-|---|---|---|---|---|
-| `0x801D8000` | `0x42AC` | `0x4800` | BIN (the SUPPORT overlay code) | `SUPPORT.BIN`, `SUPPORT2.BIN` |
-| `0x801E4000` | `0x66D3` | `0x6800` | MSG | `SUPPORT.BIN`, `SUPPORT2.BIN` |
-| `0x801F2000` | `0x3480` | `0x3800` | EBD | `SUPPORT.BIN`, `SUPPORT2.BIN` |
-| `0x801F2000` | `0x38C7` | `0x4000` | MSG | `SUB_KEY.BIN`, `SUB_WPN.BIN` |
-| `0x801F6000` | `0x0EF4` | `0x1000` | STG | `SUPPORT.BIN`, `SUPPORT2.BIN` |
-
-The loaded bytes of the SUPPORT set end at `0x801F6EF4`. Mode 0, index 1 starts at `0x801D8000`, the SUPPORT code's load address, so
-**if SUPPORT is resident, the first `0x42AC` bytes of every mode-0 index-1 buffer overlap its code** [M bases, S]: the measured
-index-1 pointer reached 28 KB, so a frame in that mode would overwrite the code, the MSG (from `0x801E4000`, `0x66D3` bytes) is
-reached only above 49 KB (an [A] extrapolation: there is no bound). Mode 1 puts index 1 at `0x801C5000`, below the SUPPORT code, and
-the span `0x801C5000`..`0x801D8000` (`0x13000`) fits exactly under it. That is the likely purpose of mode 1 [A]: switch the prim buffers
-out of SUPPORT's way. Whether SUPPORT was resident during the 64 mode-1 frames seen was **not measured**: nothing sampled RAM at
-`0x801D8000`, and the driver does not open the pause menu (it gives no input in the stage). So mode 1 may also be a fade state;
-neither reading is decided.
-
-**Corrections.** `0x801F2000` is a *chunk load address* (SUPPORT's EBD, `SUB_KEY`/`SUB_WPN`'s MSG), passed as a data pointer
-(`a1`) to the sound/sequence starter `func_8005382C` by the `func_8005ED9C` family and to `func_8002FA38` by `func_8002FA10`;
-no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
-`0x8015C000` (`func_800177CC` zero-fills `0x8015BC00`..`0x8015BFFC`; `func_8001782C` clears bits in `0x8015BD00`), not OT or primitive
-buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`func_80012BC4`, `func_80012C80`, `func_80012E10` and
-`func_80012E98` to `func_8001319C`) is another work area at the top of RAM; no chain touched it [M]; its identity is open.
-`0x801FFF00` in LOGO is the stack hint passed to `LoadExec` (`docs/boot-flow.md`).
-
-### `.psxprim` proposal
-
-1. **Nothing goes into `.psxprim` now.** All of the above is `ps1ram`-backed: a link to any of it is its PS1 physical
-   address, which equals the byte offset into the arena (`ps1ram` at offset 0). `D_80098934`, the scratch words and `Buf_table`
-   hold fixed addresses in `ps1ram`; the PC build reads them through `PS1_P`/`ps1_to_host` like any other main data.
-2. **What must stay `ps1ram`-backed (the data model):** the display states (`0x800C0C48`, 2 x `0x90`), the big OT (2 x `0x4000`), the
-   512-entry OTs (4 x `0x800`) and the model primitive blocks they are filled from, both prim buffers, the static packets above
-   (`D_800977D4`, `D_80098160`, `D_80098178`, `D_80098A10`, `D_80098A28`: `0x14 + 0x18 + 0x20 + 0x18 + 0x20` bytes of main data, and
-   `D_800991D8`, `0x900` bytes, which no measured chain drew but three functions link),
-   `Buf_table`/`Buf_mode` and the scratchpad words, as long as any `INCLUDE_ASM` function or overlay reaches them by a literal address
-   (all overlays do).
-3. **If a later native definition replaces some of them** (when the writers become C and `BUF_PTR()` exists), the sizes of the items
-   that this section knows are:
-
-| Item | Size |
-|---|---|
-| big OT, 2 buffers | `0x8000` |
-| 512-entry OTs, 4 | `0x2000` |
-| display states, 2 (small OT inside) | `0x120` |
-| prim buffers, 2 x `0x20000` (covers modes 0 and 1; the capacity is [A]) | `0x40000` |
-| **subtotal of the items listed** | **`0x4A120` (296.3 KiB)** |
-
-   This is **not** an exhaustive migration inventory: it leaves out the static packets above (`0x70` bytes plus the `0x14` terminator, and `D_800991D8`'s `0x900`),
-   the model primitive blocks (inside object data, size unknown), the scratchpad words, and every primitive the 44 overlays and
-   unreached states could add. It is the size of the buffers whose extents the code and the measurement agree on.
-4. **Arena budget (R7).** `ps1ram` is `0x200000` (2 MiB); the tag's 24 bits allow 16 MiB: headroom 14 MiB. A native `.psxprim` of
-   296.3 KiB (even doubled, or at the 28 KB use level) is far inside it, and the items left out are small next to the headroom. Nothing
-   is near the limit; the `ps1ram`-based buffers and any later native one can coexist.
-5. **One constraint for later:** because mode 0 overlaps SUPPORT's chunks on the PS1, a native layout must keep the buffer-mode
-   switch (or give each state its own buffers), or the PC must not load SUPPORT chunks into `ps1ram` over live prims.
-
-### Open-coded link math in `INCLUDE_ASM` functions (for R3; nothing converted)
-
-Static scan (linear dataflow over objdump, heuristic: it finds the mask constants and the scratch/display-state words, not every
-site). Functions with the `0x00FFFFFF` and `0xFF000000` masks together: main 39 (33 game functions, the rest library: `AddPrim`,
-`AddPrims`, `CatPrim`, `ClearOTag`, `DrawOTagEnv`, `trapIntrDMA`), overlays 26 in 14 units, LOGO 8 (2 game functions: `func_80011F88`, `func_80012300`;
-the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `func_8005E9F8` is C (already `addPrim`).
-
-- **Main, linking into the small OT through `D_80098934`:** `func_800137D4`, `func_80015DB4` (the big OT's head into entry 4),
-  `func_80017B24`, `func_80018534`, `func_80018850`, `func_80018BB8`, `func_800203A8`, `func_80023144`, `func_800272D0`,
-  `func_80053B40`, `func_8005ACA8`, `func_8005B5D8`, `func_8005D298`, `func_8005D39C`, `func_8005E144`, `Map_backdrop_draw`,
-  `func_80061A2C`, `func_80061C50`, `func_80061E0C`, `func_80062118`, `func_80062368`, `func_800640F0`, `func_8006430C`, `func_80068120`.
-- **Main, 512-entry-OT path:** `func_80027F78` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
-  `func_80027BE0`, `func_80027D94` (per-polygon link into the table passed in `a1`); `func_8002786C` and `func_80027678` call
-  them (flow above).
-- **Main, static packets:** `func_80019210`, `func_800194C4` (consumers of `D_80098160`; `func_800194C4` also of `D_80098178`; with
-  `func_80018850` and `func_80018BB8` above; all three of those also use `D_800991D8`).
-- **Main, link math plus scratch `0x3C`:** `func_80024F30`, `func_8002B644`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `func_80021B14`, `func_8002235C`,
-  `func_80023EA8`, `func_80025900`, `func_80026B04`, `func_800289A0`, `func_80029608`, `func_80029C18`, `func_8002A6E8`, `func_8002AEE4`,
-  `func_8002C0C4`, `func_8002CBDC`, `func_8002D50C`, `func_8002D9A0`, `func_8002E3D0`, `func_8002D464`, `func_8002D4B8`, `func_8005BCE4`.
-- **Main, link math through scratch `0x70` only, or with no recognised buffer word:** `func_80022A94`, `func_8002466C`, `func_8002626C`
-  (scratch `0x70`), `func_8003A918`, `func_800441CC` (none).
-- **Overlays (all `INCLUDE_ASM`):** st00 `80100614`; st01 `80100A70`; st02 `8010032C`, `8010469C`, `8010592C`; st05 `80102944`; st09
-  `801174E0`; st0a `80101BB4`; st0b `80101110`, `80101E90`, `80117F30`; st0e `8010E424`; st11 `801090A8`; st14 `80112868`; st17
-  `80114250`, `801189F0`, `80119A78`; st1a `801022DC`, `801025F4`, `80103B9C`, `80107110`, `8012AE60`; st1e `8010320C`; support
-  `801D8490`, `801D9C74`, `801DA7DC` (all `func_` + that address).
-- **Library calls:** the 18 `AddPrim` sites (table above), 7 `ClearOTagR`, 2 `DrawOTag` already go through the library; on the PC they are
-  the HLE.
-- Wider scans (not the same functions): mask `0x00FFFFFF` in 88 main functions, 162 overlay functions in 23 units, 21 LOGO functions (mostly
-  address masking unrelated to OTs: disc and file offsets, SPU/CD code); `lui 0xFF00`: 48 / 43 in 18 units / 8; scratch `0x70`: 48 / 27 in 14
-  units; `D_80098934`: 37 / 26 in 14 units.
-
-### Open questions
-
-1. Prim use in mode 1 and with SUPPORT resident (the pause menu was not reached), other stages, and SHL states: [A] only.
-2. Whether the 512-entry-OT path (`func_80027678`) is ever taken: its guard (`D_80098824`, flag bits of the two records), the
-   states that set it, and the depth test in `func_80027F78`; its tables and blocks are absent from the drawn chains of the
-   measured frames, but nothing sampled the guard or these functions, so whether it ran is unknown.
-3. Which subsystem owns which small-OT slot; why slot 0 always links to the library terminator and slots 1/2 sometimes to the prim buffer.
-4. The `0x801F8000`..`0x801FFF80` work area at the top of RAM.
-5. `func_8001246C` (alternate loop; nothing calls it): debug only, or a mode the smoke does not reach.
-6. The real capacity of the frame buffers (no bounds check; the endpoints are [A]) and the size of the model primitive blocks.
+Moved to `docs/pc-ordering.md` (heading `## Game ordering tables and primitive buffers`; the measured OT and primitive-buffer sizes, the `.psxprim` proposal).
 
 ## Software GPU
 
@@ -1649,7 +1071,7 @@ critical-section balance (also across a switch); a 128 KiB local on the default 
 ### What R4 still owes
 
 `OpenTh` and `OpenEvent` take native function pointers. A thread entry or an event callback that asm-era code reads from a ps1ram word (`OpenEvent(0xF0000010, 0x1000, 0x1000, 0x8001246C)` is a literal address in asm today) is a `u32` and goes through `PS1_FN` at that call site, which needs the address-to-function table
-(`pc_ps1_fn`, "Callbacks and resident targets"); the table now exists ("R4 table", generated by `tools/pc/closure.py`); there is one `/* R4 */` comment at each of the two places, to be resolved with `PS1_FN` when `pc_game` runs the threads. Also not done: the Redux probe of the kernel calls (`FlushCache` and the memory-card set-up calls are no-ops now: "libgte set-up and libsys").
+(`pc_ps1_fn`, `docs/pc-data-model.md`, "Callbacks and resident targets"); the table now exists ("R4 table", generated by `tools/pc/closure.py`); there is one `/* R4 */` comment at each of the two places, to be resolved with `PS1_FN` when `pc_game` runs the threads. Also not done: the Redux probe of the kernel calls (`FlushCache` and the memory-card set-up calls are no-ops now: "libgte set-up and libsys").
 
 ## Memory card
 
@@ -2399,7 +1821,7 @@ by game code, and the stage window as loaded. Not compared, as ranges with a rea
 documents the format; a malformed entry is exit 2): the **kernel area** `0x80000000-0x8000FFFF` (BIOS tables; the HLE keeps its own
 kernel block), the **stack region** `0x801F0000-0x801FFFFF` (native coroutine stacks differ). The study's other classes have no entry
 yet: the **sound staging** class exists in the format but is empty (the two pages that change at the first CD request, `0x801B8000` and
-`0x801D8000`, are the mode-0 primitive-buffer bases of "Game ordering tables and primitive buffers", so a missing write there is a graphics
+`0x801D8000`, are the mode-0 primitive-buffer bases of `docs/pc-ordering.md`, "Game ordering tables and primitive buffers", so a missing write there is a graphics
 bug until a sound writer is identified with its span and shown to be omitted by the approved stubs); the seven pointer externs (F) and the
 kernel TCB records are single words inside pages the game writes with ordinary data, so they are masked per word once the 64-byte
 narrowing exists, and **host-value** pages are listed only with evidence. A **rule in code** (`ramhash_compare.py`, `window_pages`; H.2
@@ -3266,6 +2688,8 @@ st05 functions (`func_8011C5D8`, `func_80102BDC`, `func_8012CEB8`, `func_8012CFD
 `st05:func_8012CD7C` (damage chain) and `main:func_80055BB0` (every random walk from the card route reaches it: a text-script command). `docs/pc-card.md` 'T9zt'.
 
 M7 task 20 T9zu (lane 3, m7-card-t9zu r1): the text command `main:func_80055BB0` and the mode-2 chain's `st05:func_8012CD7C`, `func_80103744`, `func_801103D8`, `func_8011061C`, then `main:func_80053158` (the one walk that still stopped) run in C (six, all MATCHING). Sixteen random walks from the reference cards then ran 90,000 to 120,000 frames with no stop; mode 2 stops next at `st05:func_8010B8B0`. `docs/pc-card.md` 'T9zu'.
+M7 task 20 T9zv (lane 3, m7-card-t9zv r1): the mode-2 chain `st05:func_8010B8B0`, `func_8010B9E4`, `func_8011070C`, `func_80102E3C`, `func_8010D5FC`, `Stg_player_in_front_box` run in C (six, all MATCHING). Mode 2 is clean for 60,000 frames on both seeds; 18 of 22 walks from the reference cards, the T9p cards, the SUPPORT route and the second door run clean; the others stop at `main:func_8003F3E8` (176 B) and `main:func_80057DB8` (60 B), and stage 3 at `st03:func_80102224`. `docs/pc-card.md` 'T9zv'.
+M7 task 20 T9zw (lane 3, m7-card-t9zw r1): stage 3's first stops `st03:func_80102224`, `func_8010D7C4`, `main:Camera_translate` (the camera block becomes the struct `CamPos`) and `st03:func_80108EC0` run in C (four, all MATCHING); the T9zv review fixes are done (`docs/naming.md`). Stage 3 is clean for 90,000 frames on three of four jump-profile walks and 120,000 on one of four mix walks; the next stop is `st03:func_80100BF8` (724 B). Details and the stop chain: `docs/pc-card.md` "T9zw".
 
 **Not yet tested** (every FUNCTIONAL function but the 143 with a test: 118 of 261). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
@@ -3331,3 +2755,4 @@ initialised data in the EXE that is only read. `func_8005E9F8` is the first func
 pointer into `D_800821F8`, and the read-destination cursor `D_800987A4` (advanced by the read callbacks; the only enqueuer
 of a destination, `Cd_enqueue_1`, has no caller in the code, so no disc/EXE origin is known), besides `Cd_cur_request`,
 `Cd_request_tail`, `D_80087670` and `D_80098938`.
+m7-sweep63 (decomp lane, r1): six title draw set-ups MATCHING; see docs/hard-m7-sweep63.md.

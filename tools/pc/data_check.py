@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M6 exit test 6: the chunk loader and the C walks against tools/pc/datawalk.py (docs/pc-port.md, "Data model", "The C walk";
+"""M6 exit test 6: the chunk loader and the C walks against tools/pc/datawalk.py (docs/pc-data-model.md, "Data model", "The C walk";
 `make pc-data`; needs `make extract` and `make`: configure_pc.py reads the matching build's build/us/main.elf and unit settings).
 
     .venv/bin/python tools/pc/data_check.py [--cue FILE ...] [--program build/pc/pc_datacheck] [--out build/pc/data]
@@ -42,7 +42,7 @@ CONFIG = cd_check.CONFIG
 DISC_XML = cd_check.DISC_XML
 ARCHIVE_DIR = ROOT / "extract/us/disc/CDDATA/DAT"
 DEFAULT_STAGE = "ST02.BIN"
-EXPECTED_ALL = 0x5F5FB992      # `datawalk.py --all` (walks idx,ebd): the checksum over the 173 walk checksums, docs/pc-port.md
+EXPECTED_ALL = 0x5F5FB992      # `datawalk.py --all` (walks idx,ebd): the checksum over the 173 walk checksums, docs/pc-data-model.md, "The walk tool and the checksum"
 CHUNK_RE = re.compile(r"^chunk (\S+) (\d+) ([A-Z0-9]+)@([0-9A-F]{8}) size=(\d+) sha1=([0-9a-f]{40})$")
 SUMMARY_RE = re.compile(r"^datawalk: (\d+) archives, (\d+) walks, (\d+) nodes, (\d+) findings, all-fnv1a32=0x([0-9A-F]{8})$")
 # bad pointers planted after the load: IDX record 0's STG-node word (+8) off every grid, EBD record 0's p0 (+8) null

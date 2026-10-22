@@ -117,7 +117,7 @@ static u32 thread_index(u32 handle, const char *call) {
  * psx-spx has it (OpenTh leaves SR alone). The thread's entry (the TCB's saved pc) is not stored: it is a native pointer here (R4). */
 u32 OpenTh(void (*entry)(void), u32 sp, u32 gp) {
     /* R4: `entry` is a native function pointer here; a thread entry the asm-era code reads from a ps1ram table is a u32 and goes
-     * through PS1_FN (pc_ps1_fn) at that call site, when the table exists (docs/pc-port.md, "Callbacks and resident targets") */
+     * through PS1_FN (pc_ps1_fn) at that call site, when the table exists (docs/pc-data-model.md, "Callbacks and resident targets") */
     PcTcb *t;
     u32 i;
 

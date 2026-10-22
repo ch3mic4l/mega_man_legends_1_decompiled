@@ -1812,6 +1812,66 @@ No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m
 
 **Next stop.** The mode-2 chain stops at `st05:func_8010B8B0` (308 B, `src/ovl/st05/text_8010AECC.c`). Sixteen random walks from the reference cards run clean, so more walks need longer legs or other starts (a stage other than 5, the second door, a fight with the jump profile on another card).
 
+### T9zv: the mode-2 chain on, walks from other starts (m7-card-t9zv: `st05:func_8010B8B0`, `func_8010B9E4`, `func_8011070C`, `func_80102E3C`, `func_8010D5FC`, `Stg_player_in_front_box`; six of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are in `build/t9zv/` (not committed): `run5.sh` / `cov4.gdb` / `sq.txt` of T9zu (mode 2: `$mode=2`, two seeds, SQUARE every 20 passes from pass 10,000), `walk.sh` (a `gen.py SEED LEGS 10000 mix|jump` walk from a reference card, `plain.gdb`; `PRE=` adds route presses, among them `--support-at pass:N`), `door.sh` (the second-door route of `.team/userpath-tools/` retargeted to this tree, then a walk from pass 12,700).
+
+**The chain of stops [M]** (each row re-ran after the conversions above it):
+
+| After converting | Route | Stop | Notes |
+|---|---|---|---|
+| none | mode 2, both seeds | `st05:func_8010B8B0` (308 B) | T9zu's stop: the first-call setup of a stage object, waiting for `fA7 == -1` |
+| `func_8010B8B0` | mode 2 | `st05:func_8010B9E4` (236 B) | the object's next handler: a four-step switch on f09 (animation 0xD, wait, animation 0x2A, 32-frame count) |
+| `func_8010B9E4` | mode 2 | `st05:func_8011070C` (204 B), entry of `D_80131344` | the falling-counter mode handler |
+| `func_8011070C` | mode 2 | `st05:func_80102E3C` (480 B) | the two-phase stage object step |
+| `func_80102E3C` | mode 2 | `st05:func_8010D5FC` (444 B) | the per-frame step of an object with the mode table `D_801310F4` |
+| `func_8010D5FC` | mode 2 | `st05:Stg_player_in_front_box` (168 B), called by `func_8010D5FC` | is the player inside a box in front of the object |
+| all six | mode 2, both seeds (`m2f_*`), 60,000 frames | none | 0 missing [M] |
+| all six | `fin_ref` (`wb221` mix, `wc241`..`wc244` mix with `--support-at` 8000/15000/30000/50000), `fin2_ref` (`wb222` jump), `fin_s1` (`wb223`), `t9o_ref` and `t9q_ref` (the T9p cards, `wc_*`), 90,000 to 120,000 frames; eight more (`wd261`..`wd268`, every reference card, 120,000 frames); the second door (`wd231`..`wd234`, 60,000 frames, mix and jump) | no stop in 18 of the 22 walks (the other four are the rows below) | the second door and the T9p cards ran clean [M] |
+| | `fin_b2` jump walk (`wb224`), `fin_b1` (`wd265`) and `t9o_ref` (`wd267`) walks | **`main:func_8003F3E8`** (176 B), called by `func_8003C88C` (the player record's action step, `src/main/game_8003BE40.c:546`) at stage 5 | not converted (limit of six): a switch on +0x0A (steps 0 and 2 call `func_80041DDC(rec, 0x30 or 0x31, 0, 1)` and step +0x0A; step 3 waits for +0xA7 == 3, then clears +0x09 / +0x0A) [M] |
+| | SUPPORT route (d), `wc242` (support at pass 15,000, TRIANGLE at pass 24,941) | **`main:func_80057DB8`** (60 B), by the message command table `D_8008A91C` (`func_80053B40`) | not converted: replaces the low byte of the gp word `D_80098A58` by `D_800BE2F8[old low byte]` and steps the parse position (+0x6C) by 1 [M] |
+| | stage 3 (`t9a_s3`, `wt_s3`, `wt_s3b`) | `st03:func_80102224` (1,048 B) | another overlay, recorded not converted |
+
+| # | Function | Size | Tier | Test | Type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st05:func_8010B8B0` | 308 B | MATCHING | none | `void (StgRec *)` | kept |
+| 2 | `st05:func_8010B9E4` | 236 B | MATCHING (`f0C` reread from the record) | none | `void (StgRec *)` | kept |
+| 3 | `st05:func_8011070C` | 204 B | MATCHING (`do { } while (0)`) | none | `void (StgRec *, StgRec *, StgCnt *)` | kept |
+| 4 | `st05:func_80102E3C` | 480 B | MATCHING (nested `switch` on f05) | none | `void (StgRec *)` | kept |
+| 5 | `st05:func_8010D5FC` | 444 B | MATCHING (two calls, `u8` animation byte) | none | `void (StgRec *)` | kept |
+| 6 | `st05:Stg_player_in_front_box` | 168 B | MATCHING (`s32` temporaries for the offset halfwords) | none | `u8 (StgRec *, s32, s32)` | kept |
+
+No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m7-card-t9zv.md` lists the forms.
+
+**Next stops.** `main:func_8003F3E8` (176 B, three of the walks from the stage-5 cards), `main:func_80057DB8` (60 B, the SUPPORT route's text command) and `st03:func_80102224` (stage 3, lane 2 / swarm). Mode 2 itself is clean for 60,000 frames on both seeds.
+
+### T9zw: stage 3's first stops (m7-card-t9zw: `st03:func_80102224`, `func_8010D7C4`, `main:Camera_translate`, `st03:func_80108EC0`; four of the four allowed, plus the T9zv review fixes)
+
+Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed): `walk.sh NAME CARD SEED LEGS PROFILE FRAMES [START]` (a `gen.py` walk from a card with `plain.gdb`, which breaks on `pc_missing_func`) and `run5.sh`. The stage-3 card is `build/pc/cards/t9a_s3.mcd`. The T9zv review fixes (header comments, role names, `func_8010FD68` -> `Stg_player_in_front_box`) are in `docs/naming.md`.
+
+**The chain of stops [M]** (each row re-ran after the conversions above it; walks of 150 legs, mix profile, 90,000 frames unless noted):
+
+| After converting | Route | Stop | Notes |
+|---|---|---|---|
+| none | `t9a_s3`, seeds 301..304 | `st03:func_80102224` (1,048 B) | T9zv's stage-3 stop: the title controller's intro scene handler (7 states). Converted MATCHING |
+| `func_80102224` | seeds 301..304 | `st03:func_8010D7C4` (420 B) | 37..129 presses in; a three-state actor handler that turns toward the player |
+| `func_8010D7C4` | seeds 301..304, then jump 311..313 and mix 314 | `main:Camera_translate` (176 B), by `func_800158F0` (the scene record's step, `game_800155A4.c:274`) | adds the displacement to both camera triples; all seven walks stop here. `game_80037534.c` is unclaimed, so converted (the `CamPos` struct, `docs/hard-m7-card-t9zw.md`) |
+| `Camera_translate` | seeds 321..324 | `st03:func_80108EC0` (552 B) in three walks, `st03:func_80100BF8` (724 B) in one | `func_80108EC0` is the idle-choice step of an actor (called from `func_80107D80`'s mode table `D_80116E34`); smaller, so converted |
+| `func_80108EC0` | jump 331..333 (90,000 frames) | none | 0 missing [M] |
+| | jump 334 | `st03:func_80100BF8` (724 B) | not converted (limit of four): recorded |
+| | mix 341..344, 200 legs, 120,000 frames | `st03:func_80100BF8` (724 B) in three (163, 583 and 216 presses in), none in one | not converted: recorded; no walk reached `main:func_8003F3E8` or `main:func_80057DB8` |
+
+| # | Function | Size | Tier | Test | Type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st03:func_80102224` | 1,048 B | MATCHING (a `TitleScn` view; `D_8011CB3C` as an array) | none | `void (StgRec *)` | kept |
+| 2 | `st03:func_8010D7C4` | 420 B | MATCHING (a raw view for the first heading read) | none | `void (StgRec *)` | kept |
+| 3 | `main:Camera_translate` | 176 B | MATCHING (the camera block as the struct `CamPos`) | none | `void (s16 *)` | kept |
+| 4 | `st03:func_80108EC0` | 552 B | MATCHING (permuter: a `u16` copy of the z term) | none | `void (StgRec *)` | kept |
+
+No function is FUNCTIONAL, so there is no functest or mutant batch. `make pc-test-quick` passed after the camera struct (260 of 260). `docs/hard-m7-card-t9zw.md` lists the forms.
+
+**Next stops.** `st03:func_80100BF8` (724 B, reached by one walk of the jump batch and three of the 341..344 batch) and the two main stops of T9zv, `main:func_8003F3E8` and `main:func_80057DB8` (not reached from stage 3). Stage 3 is clean for 90,000 frames on three of four jump-profile walks and for 120,000 on one of four mix walks.
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Data model survey and walker for the type-0 (code/data) chunks of the DAT archives (docs/pc-port.md, "Data model";
+"""Data model survey and walker for the type-0 (code/data) chunks of the DAT archives (docs/pc-data-model.md, "Data model";
 docs/formats/idx.md, ebd.md, stg.md, hed.md, mdt.md, pbd.md).
 
     .venv/bin/python tools/pc/datawalk.py ST00.BIN [--walk idx,ebd,...] [--census] [--callbacks]
@@ -37,7 +37,7 @@ The survey says what it measured. Reachability from a root is a fact; pointer st
   confirmed    a field at a fixed position of a decoded record (the position itself validated, e.g. the sublists tile the
                span exactly) whose target passes structural tests that can reject it (grid, region, phase, exact value,
                a target the decoder parsed). Each test is a finding when it fails, and a failing chunk's fields are
-               demoted to candidate. Per class the doc ("Data model") gives the tests and the chance a random aligned
+               demoted to candidate. Per class the doc (docs/pc-data-model.md, "Data model") gives the tests and the chance a random aligned
                in-chunk value passes them.
   candidate    an in-range value the walk reaches (or a typed position) that no independent test validates: the closure
                words of EBD/PBD (`cand-closure-*`), the STG record-array words that pass the stride test (`cand-record`),
@@ -73,8 +73,8 @@ the totals. Counts are per instance (every chunk of every archive) and per uniqu
 payload ((SHA-1 of the payload, load address); the first instance stands for the key). The table ends with the totals per
 evidence level.
 
-`--callbacks` adds the callback and resident-target survey (docs/pc-port.md, risk R4). Inputs: the symbol tables of
-`build/us/main.elf` and the 44 `build/us/ovl/*.elf` (a missing explicit `--elf`, an ELF without a usable symbol table, or a
+`--callbacks` adds the callback and resident-target survey (docs/pc-data-model.md, "Callbacks and resident targets", risk R4).
+Inputs: the symbol tables of `build/us/main.elf` and the 44 `build/us/ovl/*.elf` (a missing explicit `--elf`, an ELF without a usable symbol table, or a
 default inventory that is not main plus one ELF per built overlay payload is exit 2; an explicit `--elf` run says it is
 partial). Targets: the function entry addresses (ELF FUNC symbols and `func_*` names) and the main data symbols (`D_*`,
 `jtbl_*` in the resident image). For every unique non-BIN payload the scan counts words equal to a target in these
@@ -89,7 +89,8 @@ representations, and nothing else:
 
 Each count comes with a decoy: the same scan against the targets with address bit 18 flipped (same density, in RAM), the
 count expected by chance. Not covered: byte offsets 1 and 3, a pair split across windows, targets computed by code, index
-tables. The survey cannot show that no such reference exists; docs/pc-port.md says what would (consumer code, a Redux trace).
+tables. The survey cannot show that no such reference exists; docs/pc-data-model.md ("Callbacks and resident targets")
+says what would (consumer code, a Redux trace).
 
 Exit 0 clean; 1 a finding; 2 setup error (no archive directory, unreadable file, an unusable ELF input).
 """

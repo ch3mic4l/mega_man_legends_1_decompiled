@@ -381,7 +381,7 @@ is written to a card except a formula pattern of ours.
 
 ## OT map probe (`tools/pc/redux_otmap.py`)
 
-`tools/pc/redux_otmap.py` maps the game's own ordering tables and primitive buffers (`docs/pc-port.md`, "Game ordering tables and
+`tools/pc/redux_otmap.py` maps the game's own ordering tables and primitive buffers (`docs/pc-ordering.md`, "Game ordering tables and
 primitive buffers"). It does not launch Redux differently from `make smoke`: it runs `redux/boot_smoke.lua` (so the same boot,
 liveness and failure rules, `docs/emulator.md` "Boot smoke") with the environment variable `MML_SMOKE_PROBE` set to
 `redux/otmap_probe.lua`; the boot script `dofile`s that file just before it reports the run as running (unset, nothing changes).

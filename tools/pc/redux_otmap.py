@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the game's ordering tables and primitive buffers in PCSX-Redux (docs/pc-port.md, "Game ordering tables and
+"""Measure the game's ordering tables and primitive buffers in PCSX-Redux (docs/pc-ordering.md, "Game ordering tables and
 primitive buffers"; M6 task 7).
 
     .venv/bin/python tools/pc/redux_otmap.py [--cue build/us/MML.cue] [--elf build/us/main.elf] [--frames 1200]

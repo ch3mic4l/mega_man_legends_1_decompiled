@@ -1,4 +1,4 @@
-/* The chunk loader (docs/pc-port.md, "Data model"). The stride rule is tools/mmlarc.py's `stride_sectors`
+/* The chunk loader (docs/pc-data-model.md, "Data model"). The stride rule is tools/mmlarc.py's `stride_sectors`
  * (docs/formats/archive.md), the extent and overlap rules are tools/pc/datawalk.py's `Image.load`. */
 #include "chunk.h"
 

@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-/* The C walks over an archive's chunks in ps1ram (docs/pc-port.md, "Data model", "The C walk"): the reproduction of
+/* The C walks over an archive's chunks in ps1ram (docs/pc-data-model.md, "Data model", "The C walk"): the reproduction of
  * tools/pc/datawalk.py for the IDX, EBD, HED, HD2, STG, MDT and PBD walks. A walk follows every typed pointer with
  * PS1_P over the records of include/stagedata.h (C1), collects nodes, and reports what datawalk.py reports: node counts
  * per type, the number of distinct node addresses, the checksum (FNV-1a 32 over the sorted distinct RAM offsets as

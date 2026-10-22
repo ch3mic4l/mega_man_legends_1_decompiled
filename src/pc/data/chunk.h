@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-/* The chunk loader (docs/pc-port.md, "Data model", "The C walk"): an archive of CDDATA/DAT (docs/formats/archive.md) is
+/* The chunk loader (docs/pc-data-model.md, "Data model", "The C walk"): an archive of CDDATA/DAT (docs/formats/archive.md) is
  * a chain of sector-aligned chunks, each a 0x800-byte header (+0x0 type, +0x4 size, +0x8 sectors incl. the header,
  * +0xC load address, +0x40 NUL-terminated original path) and a payload. The loader reads an archive from the disc
  * image through the libcd HLE (or takes its bytes), steps the chain by the loader's stride rule (types 4, 9 and 10 one

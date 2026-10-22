@@ -1,5 +1,5 @@
 /* The C walks over an archive's chunks in ps1ram: tools/pc/datawalk.py's IDX, EBD, HED, HD2, STG, MDT and PBD walks
- * (docs/pc-port.md, "Data model", "The C walk"). Each decoder below follows its Python counterpart rule by rule, with
+ * (docs/pc-data-model.md, "Data model", "The C walk"). Each decoder below follows its Python counterpart rule by rule, with
  * the same findings text; what the Python keeps only for the census (confirmed/candidate field sets) is not here.
  * Words are read through the record types of include/stagedata.h and PS1_P: a pointer that was a u32 on the disc
  * stays a u32 until it is followed. */
@@ -297,7 +297,7 @@ static int find_t(const U32Vec *t, u32 x) {
     return hit ? (int)(hit - t->v) : -1;
 }
 
-/* docs/pc-port.md "Data model"; datawalk.py's interval_closure: T = the distinct 4-aligned words of the chunk in
+/* docs/pc-data-model.md "Data model"; datawalk.py's interval_closure: T = the distinct 4-aligned words of the chunk in
  * [lo, end); a node is the interval from one element of T to the next (the last to the chunk's end); from the roots,
  * visit a node and push every word of it that is in T. Shape: leaf (no in-T word), ptrtab (only in-T words and zeros),
  * mixed. The node addresses go to `d` under the three node types. A reachability walk, not a decode. */
