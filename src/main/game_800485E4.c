@@ -17,6 +17,7 @@
 #include "stgmove.h"
 #include "startscr.h"
 #include "gauge.h"
+#include "rec16.h"
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
@@ -6226,13 +6227,32 @@ void Moji_draw_C9_call_by_answer(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057DB8);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057DF4);
+extern u8 D_800989D4;
+
+/* The 16-byte records of D_800C1B94 (Rec16, rec16.h) with their halfwords from +4 as an array: the view func_80057DF4 reads them through. */
+typedef struct {
+    u32 a;
+    u16 h[6];
+} Rec16Halves;
+PS1_LAYOUT(Rec16Halves, 0x10);
+
+/* A MojiCmdFn: copies three halfwords (the low bytes are kept) of the record D_800C1B94[D_800989D4], from +4, to the three bytes after the command, and steps the parse position by 1. Returns 1. */
+s32 func_80057DF4(MojiSlot *slot) {
+    Rec16Halves *rows;
+    u32 i;
+
+    for (i = 0; i < 3; i++) {
+        rows = (Rec16Halves *)D_800C1B94; /* codegen: the base pointer is set inside the loop (found by the permuter); without it the +4 folds into the symbol (3 differing lines) */
+        PS1_P(u8, slot->w6C)[i + 1] = rows[D_800989D4].h[i];
+    }
+    slot->w6C += 1;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057E50);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057FF8);
 
-extern u8 D_800989D4;
 extern u16 D_8008D8EC[];
 extern u8 D_8008D029[];
 extern u8 D_800B56A4[];

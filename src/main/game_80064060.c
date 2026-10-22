@@ -12,6 +12,7 @@
 #include "gauge.h"
 #include "gamehelpers.h"
 #include "stgreq_ids.h"
+#include "rec16.h"
 
 
 extern u32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
@@ -1679,15 +1680,6 @@ void func_80067E4C(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80067E6C.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 87 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
-/* Fifteen 16-byte records at D_800C1B94 (PS1-layout, 0xF0 bytes): three words and a cleared word each. */
-typedef struct {
-    u32 a;
-    u32 b;
-    u32 c;
-    u32 zero;
-} Rec16;
-PS1_LAYOUT(Rec16, 16);
-extern Rec16 D_800C1B94[15]; /* beyond the gp window: the aggregate keeps absolute addressing */
 extern u32 D_8008FF64[]; /* nine words */
 extern u32 D_8008D034[]; /* nine pairs */
 extern u32 D_8008D07C[]; /* six pairs */
