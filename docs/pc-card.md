@@ -1872,6 +1872,42 @@ No function is FUNCTIONAL, so there is no functest or mutant batch. `make pc-tes
 
 **Next stops.** `st03:func_80100BF8` (724 B, reached by one walk of the jump batch and three of the 341..344 batch) and the two main stops of T9zv, `main:func_8003F3E8` and `main:func_80057DB8` (not reached from stage 3). Stage 3 is clean for 90,000 frames on three of four jump-profile walks and for 120,000 on one of four mix walks.
 
+### T9zx: stage 3's next stops (m7-card-t9zx: `st03:func_80100BF8`, `func_80111F98`, `func_80112098`, `func_80112240`, `func_8010FE24`, `func_8010FF4C`; six of the six allowed)
+
+Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `walk.sh` / `batch.sh` as in T9zw): the stage-3 card `build/pc/cards/t9a_s3.mcd`, `gen.py` walks of 200 legs, 120,000 frames.
+
+**The chain of stops [M]** (each row re-ran after the conversion above it):
+
+| After converting | Route | Stop | Notes |
+|---|---|---|---|
+| T9zw's four | T9zw's walks (321, 334, 341..344) | `st03:func_80100BF8` (724 B) | the title controller's state handler (stage 3 enters it first). FUNCTIONAL with a functest |
+| `func_80100BF8` | jump 351, 352; mix 364 (200 legs, 120,000 frames) | none | **0 missing [M] to 120,000 frames** (three walks) |
+| | mix 361, 362 (and jump 355: see below) | `st03:func_80111F98` (256 B, 208 and 91 presses in) | a stage object's spawn setup (`Bytes8` / `Quad4` copies, `RotMatrixYXZ`, a first handler through `D_80117414`). MATCHING |
+| | mix 363 | `st03:func_8010263C` (1,920 B, 120 presses in) | a 13-case switch (`jtbl_80100054`) of a scripted scene: **not converted** (over 1,000 B: FUNCTIONAL-first, the next task's) |
+| `func_80111F98` | 361, 362 | `st03:func_80112098` (248 B) | the twin of `func_80110D70`. MATCHING |
+| `func_80112098` | 361, 362, 365 | `st03:func_80112240` (192 B) | a three-state handler of an object that binds the player (the twin of `func_80111EBC`). MATCHING |
+| | jump 355 | `main:func_8003F3E8` (90 presses in) | mml-coder2's: recorded, not converted |
+| `func_80112240` | 361, 362, 365, 356 | `st03:func_8010FE24` (296 B) | a spawn setup with `RotMatrix`. MATCHING |
+| `func_8010FE24` | the same four | `st03:func_8010FF4C` (288 B) | a spawn setup with a kind switch. MATCHING |
+| `func_8010FF4C` | the same four | `st03:func_8011006C` (188 B) | **next**: not converted (limit of six) |
+
+| # | Function | Size | Tier | Test | Type | Name |
+|---|---|---|---|---|---|---|
+| 1 | `st03:func_80100BF8` | 724 B | FUNCTIONAL (696 B: cc1 cross-jumps the three identical tails of state 0's last branch) | `src/pc/functest/st03_func_80100BF8.c` (25 flawed models rejected, 44 mutants killed) | `void (TitleCtl *)` | kept |
+| 2 | `st03:func_80111F98` | 256 B | MATCHING (the call to `func_80051B68` through an unprototyped type: no fourth argument) | none | `void (ObjHdr *)` | kept |
+| 3 | `st03:func_80112098` | 248 B | MATCHING | none | `void (StgRec *)` | kept |
+| 4 | `st03:func_80112240` | 192 B | MATCHING | none | `void (StgRec *)` | kept |
+| 5 | `st03:func_8010FE24` | 296 B | MATCHING (no second pointer local) | none | `void (ObjHdr *)` | kept |
+| 6 | `st03:func_8010FF4C` | 288 B | MATCHING (three separate `switch` arms) | none | `void (StgRec *)` | kept |
+
+**The functest of `func_80100BF8`** [M]: a model of the handler, a grid of states by flag sets, the queue words, the slot pools and the placement of the controller, plus random cases (23,534 checks per run). `tools/pc/` was out of bounds, so the same-unit C callees and `func_8001EAE8` run for real in both the C and the model; the flag query, sound and CD calls and the overlay's asm `func_80103CC4` are recording doubles. All 25 flawed models are rejected, and the 44 mutants of the C all fail (`docs/hard-m7-card-t9zx.md`).
+
+**The CamPos extension: not done.** A scratch compile of `func_800394AC` against one struct over the camera block gets all but two orderings of the tail, but about 25 other functions read the same words through their own externs; retyping them for three conversions is not small (`docs/hard-m7-card-t9zx.md`).
+
+**Other starts: not run.** Every walk used `t9a_s3`.
+
+**Checks.** tablecheck, base `acbe3a41` against head, whole tree: 610 findings at both, 0 new, 0 gone (the first versions of two spawn setups added four; fixed, `docs/hard-m7-card-t9zx.md`).
+
 ### What this settles of "Kernel and events"
 
 - **Flag-mode delivery [M]**: a delivery stores `0x4000` in the control block's status word, a `TestEvent` that returns 1 stores `0x2000`; a `DeliverEvent` or a kernel-internal delivery reaches every busy event of the class and spec (the stub's two events of `F4000001/IOE` and `F0000011/IOE` became ready within 0.16 tick of each other).
