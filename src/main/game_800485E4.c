@@ -6145,7 +6145,18 @@ void Moji_draw_C9_call_by_answer(MojiSlot *slot) {
     slot->draw = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057DB8);
+/* A MojiCmdFn (command 0xCB). */
+s32 func_80057DB8(MojiSlot *slot) {
+    s32 flags = D_80098A58;
+    s32 base = flags & ~0xFF;
+    s32 ans;
+
+    D_80098A58 = base;
+    ans = D_800BE2F8[flags & 0xFF];
+    slot->w6C = slot->w6C + 1;
+    D_80098A58 = base | ans;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057DF4);
 
