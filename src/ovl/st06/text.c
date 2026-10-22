@@ -18,7 +18,26 @@ void func_801004B4(void) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010051C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801006B8);
+void func_8001DEE4(void);
+void func_8001E4C4(u8 *arg0, u8 *arg1);
+extern u8 D_801226A4[];
+extern u8 D_801226AC[];
+
+void func_801006B8(void) {
+    u8 *keys = D_801226A4;  /* the original keeps the table and the byte's address in registers across the calls, the table first */
+    s8 *sel = &D_800C1B62;
+
+    func_8001DEE4();
+    func_8001E4C4(keys, *sel * 8 + D_801226AC);
+    if (*sel == 0) {
+        if (func_8001DA58(1U) != 0) {
+            func_8001E4C4(keys, D_801226AC + 0x68);
+        } else if (func_8001DA58(2U) != 0) {
+            func_8001E4C4(keys, D_801226AC + 0x60);
+        }
+    }
+    D_800989FC = 0;
+}
 
 void func_80100764(void) {
     if (func_8001DA58(0x1FFU) == 0) {
