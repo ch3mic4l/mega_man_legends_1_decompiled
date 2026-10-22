@@ -6027,10 +6027,16 @@ void func_8005753C(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057574);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800576C4);
-
 extern u8 D_80098830;
 extern s32 D_8008CBA4[]; /* per D_80098830: the PS1 address of a text */
+
+/* A MojiCmdFn: the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of D_8008CBA4 that
+ * D_80098830 selects. Returns 1. */
+s32 func_800576C4(MojiSlot *slot) {
+    slot->stack2[slot->hC0++] = slot->w6C + 1;
+    slot->w6C = D_8008CBA4[D_80098830];
+    return 1;
+}
 
 /* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
 void Moji_draw_C1_call(MojiSlot *slot) {
