@@ -19,10 +19,50 @@ void func_800D8804(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8840);
 
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8988);
+s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_800D8A6C(StgRec *arg0);
+void func_800D8AB8(StgRec *arg0);
+void func_800D8D08(StgRec *arg0);
+s32 func_800D9010(StgRec *arg0);
+s32 func_800D91FC(StgRec *arg0);
 
-/* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1. */
-s32 func_800D8A6C(void) {
+void func_800D8988(StgRec *arg0) {
+    u8 *sub;
+    s16 *timer;
+    u32 n;
+    s32 v;
+
+    sub = (u8 *)arg0 + 0xBC; /* PS1-layout */
+    n = *((u8 *)arg0 + 0xBD); /* PS1-layout */
+    *((u8 *)arg0 + 0xBD) = (n < 0x40) ? n + 8 : 0x40; /* PS1-layout */
+    if ((func_800D8A6C(arg0) & 0xFF) != 0) { /* the result is tested as a byte: without the mask the test changes 8 lines and shrinks the function from 228 to 224 bytes */
+        func_8001A050(0x137, &arg0->pos);
+        func_80031930((u8 *)arg0);
+    } else {
+        v = func_800D9010(arg0);
+        if (v != 0) {
+            sub[1] = v; /* PS1-layout */
+        }
+        if (func_800D91FC(arg0) != 0) {
+            arg0->fB4 = 0x02808080;
+        }
+        timer = (s16 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x562); /* PS1-layout */ /* the address stays in a register across the load and the store */
+        if (*timer == 0) { /* the free call repeated in both arms: cc1 cross-jumps them as the original (one shared call changes the block order) */
+            func_8001A050(0x137, &arg0->pos);
+            func_80031930((u8 *)arg0);
+        } else {
+            if (*timer != 0x7FFF) {
+                *timer -= 1;
+            }
+            func_800D8AB8(arg0);
+            func_800D8D08(arg0);
+        }
+    }
+}
+
+/* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
+ * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
+s32 func_800D8A6C(StgRec *arg0) {
     if (D_800B52CC & D_800B52EC) {
         if (func_8004324C((s8 *)D_800B51B0) != 0) {
             return 0;
