@@ -6943,7 +6943,7 @@ extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second li
 void func_80059E24(MojiSlot *slot) {
     s32 answer = PS1_P(u8, slot->draw)[1];
 
-    slot->stack[slot->hBE++] = slot->draw + 2;
+    slot->stack[slot->hBE++] = slot->draw + 2; /* codegen: slot->draw is reread after the hBE update; caching it in a local (u32 draw = slot->draw before the answer read, used for both) gives 11 differing lines, 80 -> 76 B */
     slot->draw = D_8008CE5C[D_800BE2F8[answer]];
 }
 
