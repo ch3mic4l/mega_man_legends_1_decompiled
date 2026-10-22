@@ -498,7 +498,7 @@ void func_801048C0(StgRec *arg0) {
     arg0->f34 += 0x8000;
     m->fix2.y = fall;
     m->pos2.y += fall >> 16;
-    spd = *(s16 *)((u8 *)arg0 + 0x36); /* PS1-layout: high half of fix2.x */
+    spd = m->fix2.x >> 16;
     m->pos2.x = (m->pos2.x + spd) & 0xFFF;
     if (m->pos2.y < 0) {
         func_80031988((u8 *)arg0);
@@ -515,7 +515,7 @@ void func_801048C0(StgRec *arg0) {
     mtx[2] = 0x1000;
     mtx[4] = 0x1000;
     in.vy = prod >> 12;
-    rot = *(s16 *)((u8 *)arg0 + 0x30); /* PS1-layout: pos2.z; a typed read (pos2.z) moves the 0x1000 matrix stores below the mflo: 8 listing lines differ */
+    rot = m->pos2.z;
     mtx[0] = 0x1000;
     RotMatrixY(rot, (MATRIX *)mtx);
     ApplyMatrixSV((MATRIX *)mtx, &in, &out);
