@@ -497,6 +497,7 @@ void func_80111CAC(StgRec *r) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->f54 = 0;
     r->f58 = 0;
+    /* Required for matching: the two speed word stores (four assignments to f44/f46/f48/f4A change eight listing lines and grow the function from 184 to 192 bytes). */
     *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
@@ -874,6 +875,7 @@ void func_801132F8(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    /* Required for matching: the scale is stored z, y, x (changing it to x/y/z changes two listing lines at the same 180-byte size). */
     v.vz = 0x200;
     v.vy = 0x200;
     v.vx = 0x200;
