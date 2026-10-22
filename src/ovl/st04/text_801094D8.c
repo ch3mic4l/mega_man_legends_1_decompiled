@@ -277,7 +277,27 @@ void func_8010967C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109754);
+extern s16 D_80111CB4[8];
+
+/* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
+void func_80109754(StgRec *arg0) {
+    MATRIX *m;
+    s32 idx;
+
+    idx = arg0->f0B & 7; /* read before the matrix stores, as the original schedules it */
+    m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    RotMatrixZ(D_80111CB4[idx] >> 2, m);
+    RotMatrixY((u32)arg0->f0B << 6, m);
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_801097E0);
 
