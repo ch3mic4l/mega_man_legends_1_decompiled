@@ -756,7 +756,7 @@ void func_80030150(s32 *, s16 *);
  * falls through to state 1, which steps the speed, adds it (<< 12) to the fixed-point y, refreshes the position, and counts down: at -1 the state advances. */
 void func_801103F0(StgRec *arg0) {
     s32 st = arg0->state;
-    s16 speed; /* codegen: the halfword sum kept narrow for the << 12 (an s32 local changes 14 lines, 208 -> 204 bytes) */
+    s16 speed; /* codegen: the halfword sum kept narrow for the << 12 (an s32 local changes 12 lines, 208 -> 204 bytes) */
     s32 count;
 
     if (st != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (state 1 first, then the range, then state 0) */
