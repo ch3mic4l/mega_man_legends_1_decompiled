@@ -192,4 +192,49 @@ void func_800D8F0C(ShlSrc *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8F98);
+/* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52) from one position to the next, the two z
+ * values packed in one word and a texture-page word (PS1-layout, 0x20 bytes). */
+typedef struct {
+    u32 xy0;        /* 0x00, the x and y halfwords of the first position */
+    u32 rgb0;       /* 0x04, colour | code 0x52 */
+    u32 xy1;        /* 0x08 */
+    u32 rgb1;       /* 0x0C */
+    u32 z;          /* 0x10, (z0 << 16) | z1 */
+    u32 f14;        /* 0x14 */
+    u32 tpage;      /* 0x18, 0xE1000020 */
+    u32 f1C;        /* 0x1C */
+} ShlTrailLine;
+PS1_LAYOUT(ShlTrailLine, 0x20);
+
+void *func_8002D4B8(void);
+extern u32 D_800D90F8[5]; /* the trail colours, brightest first */
+
+/* Draws the record's trail as four shaded 3D lines: from the position +0x14 to the first saved position (+0xD4), then between the
+ * saved positions +0xD4, +0xDC, +0xE4 and +0xEC, each line coloured from the pair of table entries that fades along the trail. */
+void func_800D8F98(StgRec *arg0) {
+    ShlTrailLine *line;
+    u8 *seg;
+    s32 i;
+
+    line = (ShlTrailLine *)func_8002D4B8();
+    if (line != NULL) {
+        line->xy0 = *(u32 *)&arg0->pos;
+        line->rgb0 = D_800D90F8[1] | 0x52000000;
+        line->xy1 = *(u32 *)((u8 *)arg0 + 0xD4); /* PS1-layout: the x and y of the first saved position */
+        line->rgb1 = D_800D90F8[0];
+        line->z = ((u32)(s32)arg0->pos.z << 16) | *(u16 *)((u8 *)arg0 + 0xD8); /* PS1-layout */
+        line->tpage = 0xE1000020; /* stored after z: written before it, the constant's store moves ahead of z's loads and takes another register (13 lines per block) */
+    }
+    for (i = 0; i < 3; i++) {
+        line = (ShlTrailLine *)func_8002D4B8();
+        if (line != NULL) {
+            seg = (u8 *)arg0 + i * 8; /* PS1-layout: segment i runs between the saved positions at +0xD4 + i * 8 and the next one */
+            line->xy0 = *(u32 *)(seg + 0xD4); /* PS1-layout */
+            line->rgb0 = D_800D90F8[i + 2] | 0x52000000;
+            line->xy1 = *(u32 *)(seg + 0xDC); /* PS1-layout */
+            line->rgb1 = D_800D90F8[i + 1];
+            line->z = ((u32)*(s16 *)(seg + 0xD8) << 16) | *(u16 *)(seg + 0xE0); /* PS1-layout */
+            line->tpage = 0xE1000020; /* stored after z, as above */
+        }
+    }
+}
