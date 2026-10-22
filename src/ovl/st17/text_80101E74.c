@@ -200,7 +200,6 @@ void func_80102368(u8 *arg0, u8 *arg1) {
 
 void func_80102470(u8 *arg0, u8 *arg1) {
     s32 r;
-    s16 life;
 
     r = rand();
     if (((StgSpark *)arg1)->phase == 0) {
