@@ -92,6 +92,7 @@ void func_8010189C(StgHdlRec *h);
 void func_801019DC(StgHdlRec *h);
 void func_80101C80(StgHdlRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
+typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */
 void func_80101FD8(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void func_800334C4(s32);
@@ -249,7 +250,15 @@ void func_80103D8C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80103F08);
+/* Starts the record's animation and sets its scale words: f158 = 0x200/0x200, f15C = 0x200 with f15E = 0x4210 (the brightness). */
+void func_80103F08(StgRec *arg0) {
+    /* the original passes a third argument (a2 = 0) that the two-parameter definition ignores: called through its address as a
+     * three-parameter function (a direct cast of the function is a non-compatible call on the PC build) */
+    PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)arg0, NULL, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C (0x200) and f15E (0x4210) */
+    arg0->f08 += 1;
+}
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80030150(s32 *fix, s16 *pos);
