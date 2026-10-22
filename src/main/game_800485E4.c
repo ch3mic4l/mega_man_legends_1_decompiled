@@ -324,7 +324,21 @@ s16 Map_tile_by_index(s32 cell) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048D08);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048DAC);
+/* Tests whether the point (halfwords x at 0 and z at 4, as Map_cell_index takes them) lies inside the map: 0 when it does, -1 when it does not. */
+s32 func_80048DAC(s16 *point) {
+    u32 cell_x = ((point[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+    u32 cell_z;
+
+    if (cell_x < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
+        cell_z = ((point[2] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        if (cell_z < *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
+            goto inside; /* codegen: as in Map_cell_index; a nested return 0 gives 17 differing lines, early return -1s 3 */
+        }
+    }
+    return -1;
+inside:
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
 
