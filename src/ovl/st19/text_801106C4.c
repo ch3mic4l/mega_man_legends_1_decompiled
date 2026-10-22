@@ -637,9 +637,6 @@ void func_801113C4(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
 
-extern s32 D_800BC7D4;
-extern s16 D_80118E88[];
-
 void func_80111564(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f00 |= 2;
@@ -725,9 +722,6 @@ void func_801117A8(StgHdlRec *h) {
         arg0->state |= 1;
     }
 }
-
-extern s32 D_800BC7D4;
-extern s16 D_80118E88[];
 
 void func_801119DC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
