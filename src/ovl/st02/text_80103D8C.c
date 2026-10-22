@@ -252,9 +252,13 @@ void func_80103D8C(StgRec *arg0) {
 
 /* Starts the record's animation and sets its scale words: f158 = 0x200/0x200, f15C = 0x200 with f15E = 0x4210 (the brightness). */
 void func_80103F08(StgRec *arg0) {
-    /* the original passes a third argument (a2 = 0) that the two-parameter definition ignores: called through its address as a
-     * three-parameter function (a direct cast of the function is a non-compatible call on the PC build) */
+    /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a three-parameter type);
+     * the PC build makes the compatible two-argument call through the hook. */
+#ifdef VERSION_PC
+    PC_HOOK(stage_entry_register, arg0);
+#else
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)arg0, NULL, 0);
+#endif
     arg0->f158 = 0x02000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C (0x200) and f15E (0x4210) */
     arg0->f08 += 1;

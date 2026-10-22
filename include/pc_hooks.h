@@ -38,4 +38,7 @@ int pc_hook_support_frame(void);
  * halfwords); the result is the host pointer of the object (0 when the pool is full), which the caller stores with PS1_A. */
 void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
 
+/* Registers a stage record in the stage bank (func_8002F9C4(rec, NULL)): the PS1 original of func_80103F08 (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
+void pc_hook_stage_entry_register(void *rec);
+
 #endif /* PC_HOOKS_H */
