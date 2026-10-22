@@ -1427,7 +1427,7 @@ s32 func_800310CC(VECTOR *a, VECTOR *b);
 
 /* Whether the object faces the player: 1 if its yaw f56 is within 0x50 of the bearing from its fixed position (+0x1C) to the player's, else 0.
  * The difference goes through an abs()-style ternary that evaluates its argument in the test and again in the chosen arm, so the original calls
- * func_800310CC three times (the twin st0b:func_8010DB7C has the same bytes). */
+ * func_800310CC twice on either execution path (three static call sites; caching one bearing result changes 34 listing lines and shrinks the function from 172 to 108 bytes). The twin st0b:func_8010DB7C has the same bytes. */
 s32 func_80119D90(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */

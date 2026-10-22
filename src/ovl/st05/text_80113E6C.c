@@ -954,7 +954,7 @@ extern u16 D_801317EC[];
  * the ground height under the record and keeps pos.y within (h - 0x64 .. h - 0x190) of it, bouncing the vertical speed f46 at
  * either bound; the per-frame drift comes from the 8-entry table D_801317EC picked by the frame counter. */
 void func_801168C0(StgRec *arg0) {
-    s16 h;    /* s16: the height is a halfword (the probe's result narrowed); s32 changes 13 lines and shrinks the function from 220 to 212 bytes */
+    s16 h;    /* s16: the height is a halfword (the probe's result narrowed); s32 changes 14 lines and shrinks the function from 220 to 212 bytes */
     s32 lift;
 
     func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
