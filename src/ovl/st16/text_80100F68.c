@@ -640,10 +640,25 @@ void func_80102D80(StgRec *arg0) {
     PS1_FN(StgFn, D_80103F88[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102DBC);
-
 s32 func_801030B4(StgAnim *a);
 void func_800319F4(u8 *);
+extern u32 D_80103E78[];
+extern u8 D_800AD168[]; /* main's image-word table */
+
+void func_80102DBC(StgAnim *a) {
+    StgAnimCmd *c, *d;
+    a->f1C = a->f20 = D_80103E78[a->f03];
+    c = PS1_P(StgAnimCmd, a->f20);
+    a->fC = c->dur;
+    d = PS1_P(StgAnimCmd, a->f1C);
+    a->fD = 0;
+    a->f18 = PS1_A(D_800AD168) + (d->lo + (d->hi << 8)) * 2;
+    if (func_801030B4(a)) {
+        func_800319F4((u8 *)a);
+    }
+    a->f08 = 1;
+}
+
 void func_80102EC0(StgRec *);
 void func_80102E58(StgRec *arg0) {
     arg0->f0D++;
@@ -655,7 +670,6 @@ void func_80102E58(StgRec *arg0) {
     func_80102EC0(arg0);
 }
 
-extern u8 D_800AD168[]; /* main's image-word table */
 extern u16 D_80103EE4[];
 extern u16 D_80103EE6[];
 extern u16 D_80103EE8[];
