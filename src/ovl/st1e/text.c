@@ -9,6 +9,7 @@
 #include "psyq/libgte.h"
 #include "scene.h"
 #include "stgmove.h"
+#include "ovl/stgrect.h"
 
 extern u32 D_801098F0;
 extern s16 D_801098F4;
@@ -45,7 +46,47 @@ void func_801000AC(void) {
     D_800B5320 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010011C);
+void func_8010028C(void);
+extern u32 D_80104190[], D_80104238[], D_8010426C[], D_801043B8[];
+extern u8 D_80104288[], D_801043A0[];
+extern s8 D_800B55FE[];
+extern s8 D_800C356D;
+void func_80022FD4(u32 *tab);
+void func_8002EA50(u8 *, s32);
+void func_800371A0(u8 *, u8 *);
+void func_8005DC10(s32);
+
+void func_8010011C(void) {
+    s32 o;
+    s32 x, y, w, h;
+    s32 i;
+    u32 *p50;
+    u8 *r;
+    o = D_800C1B61[0] * 8;
+    r = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + o;
+    func_80022FD4(PS1_P(u32, D_80104190[D_800C1B61[0]]));
+    w = STAGE_RECT_W(o);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(o);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = *r;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(o);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    o = STAGE_RECT_WORD(o);
+    D_800B55FE[0] = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    p50 = &D_8010426C[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = o;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *p50;
+    func_8002EA50(PS1_P(u8, D_80104238[D_800C1B61[0]]), D_800C356D);
+    i = D_800C1B61[0];
+    func_800371A0((u8 *)&D_801043A0[D_801043B8[i] * 8], &D_80104288[i * 40]);
+    func_8005DC10(0);
+    func_8010028C();
+}
 
 extern u32 D_800989FC;
 void func_8010028C(void) {
@@ -73,7 +114,6 @@ extern s16 D_800C3562;
 extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
-extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
