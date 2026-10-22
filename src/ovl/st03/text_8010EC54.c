@@ -652,7 +652,52 @@ u8 *func_8010FD1C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010FE24);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010FF4C);
+void func_8011006C(StgRec *);
+
+/* Initialises the record (flags |= 6, the position copied to +0xAC, the rotation, speed words and +0x78 cleared, the entry-table lookup with key 0),
+ * selects the mode from f03 (0: f09 = 0; 1 or 2: f09 = 1; else untouched), sets the colour 0x808080 and the unit-scaled rotation matrix at +0x8C, then runs the first step func_8011006C. */
+void func_8010FF4C(StgRec *arg0) {
+    MATRIX *mat;
+    VECTOR scale;
+    u8 key = 0;
+
+    arg0->f00 |= 6;
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: word stores over the halfword pairs f44/f46 and f48/f4A */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    func_8002F9C4((u8 *)arg0, &key);
+    arg0->f6E = 0x400;
+    arg0->fBC = 0;
+    arg0->f78 = 0;
+    switch (arg0->f03) {
+    case 0:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+        break;
+    case 1: /* codegen: cases 1 and 2 have identical bodies kept apart; merging them into one arm makes cc1 test the range 1..2 instead of the original's compare tree */
+        arg0->f08 = 1;
+        arg0->f09 = 1;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+        break;
+    case 2:
+        arg0->f08 = 1;
+        arg0->f09 = 1;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+        break;
+    }
+    arg0->fB4 = 0x808080;
+    mat = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fC0 together */
+    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), mat); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(mat, &scale);
+    func_8011006C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011006C);
 
