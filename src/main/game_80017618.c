@@ -1030,9 +1030,9 @@ void func_80019918(void) {
 extern u8 D_800C1B63[];
 extern s16 D_80082274[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Stage hook (a sibling of func_800199A4, same table; the argument is unused). Sets the halfword D_80082274 to 0x108, or to 0x29 when the signed byte D_800C1B63 is 1
+/* Stage hook (a sibling of func_800199A4, same table; the argument is unused, as the StageHook call type has it). Sets the halfword D_80082274 to 0x108, or to 0x29 when the signed byte D_800C1B63 is 1
  * (the `(s8)` is needed: the plain u8 read differs in 1 line). */
-void func_8001997C(void) {
+void func_8001997C(s32 unused) {
     s32 mode = (s8)D_800C1B63[0];
     s32 value;
 
