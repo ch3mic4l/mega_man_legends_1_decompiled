@@ -14,7 +14,63 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80101DAC", func_80101DAC);
+/* A scripted scene step on the player, driven by the step byte +2 of the record (the halfword at +8 is its timer): step 0/1 parks the player
+ * (kind 3, +9 = 1, fBD bit 0x10) at the fixed position (0x258, -0x301, 0x834) with heading 0x990 and the mode byte +0x448 = 0x30; step 2 waits
+ * for scene flag 0x607, clears it and times 0x20; step 3 counts the timer down, then mode 0xD and 0x10 more; step 4 counts down turning the
+ * heading by -0x30 a frame, then mode 0x30 and scene flag 0x608 is cleared. Each finished step advances +2. */
+void func_80101DAC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 timer;
+
+    switch ((s8)arg0->f02) {
+    case 0:
+        arg0->f02++;
+        /* fallthrough */
+    case 1:
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedFix.x = 0x02580000;
+        pl->savedFix.y = 0xFCFF0000;
+        pl->savedFix.z = 0x08340000;
+        pl->fBD |= 0x10;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+        pl->savedRot.y = 0x990;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        arg0->f02++;
+        break;
+    case 2:
+        if (func_8001DA58(0x607) != 0) {
+            func_8001DCD0(0x607);
+            *(u16 *)((u8 *)arg0 + 0x8) = 0x20; /* PS1-layout: a halfword over f08 and f09 */
+            arg0->f02++;
+        }
+        break;
+    case 3:
+        timer = *(u16 *)((u8 *)arg0 + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        *(u16 *)((u8 *)arg0 + 0x8) = timer; /* PS1-layout: a halfword over f08 and f09 */
+        if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
+            pl->f448 = 0xD;
+            *(u16 *)((u8 *)arg0 + 0x8) = 0x10; /* PS1-layout: a halfword over f08 and f09 */
+            arg0->f02++;
+        }
+        break;
+    case 4:
+        timer = *(u16 *)((u8 *)arg0 + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        *(u16 *)((u8 *)arg0 + 0x8) = timer; /* PS1-layout: a halfword over f08 and f09 */
+        if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
+            pl->f448 = 0x30;
+            func_8001DCD0(0x608);
+            arg0->f02++;
+        } else {
+            pl->savedRot.y = (pl->savedRot.y - 0x30) & 0xFFF;
+        }
+        break;
+    case 5: /* the jump table has six entries */
+        break;
+    }
+}
 
 void func_80101F1C(StgRec *arg0) {
     StgRec *s = PS1_P(StgRec, D_8012BE94);
