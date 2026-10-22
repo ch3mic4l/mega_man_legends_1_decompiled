@@ -1179,14 +1179,14 @@ extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets b
 #define CAMB(off) (*((u8 *)D_800A3958 + (off)))
 #endif
 
-/* Starts a camera move to a new aim (PS1-layout offsets of the camera block): arg0 is the 16-byte target vector (+0x88), arg1 the distance (+0x3C), arg2 the goal yaw
- * (masked to 0xFFF, +0x40) and arg3 the pitch word (+0x44); the current position vector (+0x48) is copied to +0x68, the old defaults are loaded (+1 = 1, +0xA = 0x40,
+/* Starts a camera move to a new aim (PS1-layout offsets of the camera block): target is the 16-byte target vector (+0x88), dist the distance (+0x3C), yaw the goal yaw
+ * (masked to 0xFFF, +0x40) and pitch the pitch word (+0x44); the current position vector (+0x48) is copied to +0x68, the old defaults are loaded (+1 = 1, +0xA = 0x40,
  * D_80097D2C = 0x200, D_800B55FD = 0, +0x24 = +0xC, +0x28 = +0x10 masked, +0x2C = +0x14, +9 = -4), and the yaw takes the short way round: the goal (+0x40) or the
  * current yaw (+0x28) is moved by a full turn (0x1000) when they are more than half a turn apart. */
-void func_80039FFC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+void func_80039FFC(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     s32 cur;
 
-    arg2 &= 0xFFF;
+    yaw &= 0xFFF;
     CAMB(1) = 1;
     CAMB(0xA) = 0x40;
     *(Vec16 *)&CAMW(0x68) = *(Vec16 *)&CAMW(0x48);
@@ -1195,21 +1195,21 @@ void func_80039FFC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     CAMW(0x24) = CAMW(0xC);
     CAMW(0x28) = CAMW(0x10) & 0xFFF;
     CAMW(0x2C) = CAMW(0x14);
-    *(Vec16 *)&CAMW(0x88) = *(Vec16 *)arg0;
+    *(Vec16 *)&CAMW(0x88) = *(Vec16 *)target;
     cur = CAMW(0x28);
-    CAMW(0x3C) = arg1;
-    CAMW(0x40) = arg2;
-    CAMW(0x44) = arg3;
+    CAMW(0x3C) = dist;
+    CAMW(0x40) = yaw;
+    CAMW(0x44) = pitch;
     *(s8 *)&CAMB(9) = -4;
-    if (arg2 < cur) {
-        s32 d = cur - arg2;
+    if (yaw < cur) {
+        s32 d = cur - yaw;
         s32 lo = cur - 0x1000;
-        if (arg2 - lo < d) {
-            CAMW(0x40) = arg2 + 0x1000;
+        if (yaw - lo < d) {
+            CAMW(0x40) = yaw + 0x1000;
         }
     } else {
-        s32 d = arg2 - cur;
-        s32 hi = arg2 - 0x1000;
+        s32 d = yaw - cur;
+        s32 hi = yaw - 0x1000;
         if (cur - hi < d) {
             CAMW(0x28) = cur + 0x1000;
         }
