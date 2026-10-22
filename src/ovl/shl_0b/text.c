@@ -117,7 +117,40 @@ void func_800D8AAC(u8 *arg0) {
     func_800D8E64(r, 0x4000);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8C1C);
+u16 func_80050C2C(u8 *rec);
+s32 func_80048E6C(u8 *arg0);
+
+/* Per-frame step of a grounded SHL effect: when the probe func_80037694 finds no floor (0x7FFF) it spawns the
+ * end effect and frees the record; otherwise it saves the previous motion (fix2 = fix, pos2 = pos), runs the
+ * motion/collision helpers, snaps the height to the floor func_80048E6C finds (the halfword +0x16 and its 16.16
+ * copy +0x20), copies the position into +0xAC..+0xB0, and after 60 such frames (the counter +0xCC) goes to
+ * action 3. Ends with the 0x6000 contact box of func_800D8E64. */
+void func_800D8C1C(u8 *arg0) {
+    ShlFxRec *r;
+
+    if (func_80037694(arg0, 0) == 0x7FFF) {
+        func_800D8EF4(arg0);
+        func_80031930(arg0);
+        return;
+    }
+    r = (ShlFxRec *)arg0;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    func_80050C2C((u8 *)r);
+    func_8004B414((u8 *)r);
+    /* The height is stored straight from the call and f16 is read back twice: caching the call's result in a local
+     * folds the rereads (the lhu of +0x16 goes away), changing 14 lines and shrinking the function from 248 to 244 bytes. */
+    r->f16 = func_80048E6C((u8 *)r);
+    r->f20 = (u32)r->f16 << 0x10;
+    r->fAC = r->f14;
+    r->fAE = r->f16;
+    r->fB0 = r->f18;
+    if (--r->fCC == 0) {
+        r->fCC = 0x3C;
+        r->f08 = 3;
+    }
+    func_800D8E64(r, 0x6000);
+}
 
 INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8D14);
 
