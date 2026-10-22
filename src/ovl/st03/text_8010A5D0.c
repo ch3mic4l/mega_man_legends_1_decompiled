@@ -334,12 +334,32 @@ void func_8010A914(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010A9A8);
+void func_8001DCD0(u32 arg0);
+
+/* Two-step wait: step 0 arms the step byte and clears fAC, step 1 waits for scene flag 0x609, then clears it, sets fAC = 0x10 and
+ * advances. */
+void func_8010A9A8(StgRec *r) {
+    u8 st; /* u8: widening it to s32 changes 4 lines and shrinks the function from 128 to 120 bytes */
+
+    st = r->state;
+    switch (st) {
+    case 0:
+        r->state = st + 1;
+        r->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if (func_8001DA58(0x609U) != 0) {
+            func_8001DCD0(0x609U);
+            r->fAC = 0x10;
+            r->state = r->state + 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AA28);
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
-void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
