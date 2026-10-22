@@ -264,7 +264,7 @@ void func_801053B8(StgRec *arg0) {
         arg0->fAC = 7;
         s->f4 = 0xC;
         s->f8 = 0;
-        func_80036470((u8 *)s + 0x24);
+        func_80036470((u8 *)s + 0x24); /* PS1-layout */
         /* fall through */
     case 1:
         s->f4 -= 1;
