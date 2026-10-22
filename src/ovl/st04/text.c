@@ -705,7 +705,30 @@ void func_80101B44(StgRec *arg0) {
     PS1_FN(StgFn, D_8010AFC0[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101B80);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void func_8001F1DC(void);
+extern u32 D_800BC7F0;
+extern u8 D_8010BFCC[];
+extern u8 D_8010BFD4[];
+
+/* Scene-script step: on the first call (byte 6 is 0) starts the script (D_8010BFD4 is its stop word, D_8010BFCC the handler table at 0xA4),
+ * then calls the current table entry's handler (word 1) unless the entry's first byte is the 0xFF terminator. */
+void func_80101B80(StgRec *arg0) {
+    u8 *entry;
+
+    if (arg0->f06 == 0) {
+        func_8001F1DC();
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_8010BFD4);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010BFCC);
+        arg0->f06 += 1;
+    }
+    entry = PS1_P(u8, ((StgHdlRec *)arg0)->fA4);
+    /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
+    if (entry[0] != 0xFF) {
+        PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)arg0); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101C1C);
 
