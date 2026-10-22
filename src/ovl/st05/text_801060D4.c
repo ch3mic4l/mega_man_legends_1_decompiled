@@ -218,9 +218,40 @@ void func_80106524(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106564);
-
+extern s8 D_800C356E[];
+extern s8 D_800C356F[];
+extern s16 D_80098A72;
 void func_80017C30(u32);
+
+/* Title controller, the intro cut: state 0 starts stage program 10, state 1 waits for the fade (D_80098A72) to end,
+ * state 2 sets the camera (-0x40, -1, 0xD0) with yaw 0x400 and mode 2, then clears byte 0 of the controller. */
+void func_80106564(TitleCtl *h) {
+    switch (h->state) {
+    case 0:
+        func_80017C30(0xA);
+        h->state = h->state + 1;
+        break;
+    case 1:
+        if (D_80098A72 == 0) {
+            h->state = h->state + 1;
+        }
+        break;
+    case 2:
+        D_800C356C = 2; /* written first, as the other request fillers do: the scheduler sinks this store below the 356A one (written after 356A it costs the hoisted li v1,2) */
+        D_800C356E[0] = 0xF;
+        D_800C356F[0] = 1;
+        D_800C3560 = -0x40;
+        D_800C3562 = -1;
+        D_800C3564 = 0xD0;
+        D_800C356A = 0x400;
+        D_800C356D[0] = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 2;
+        h->f00 = 0;
+        break;
+    }
+}
+
 void func_8001F158(void);
 extern u32 D_80098A58;
 
@@ -237,7 +268,6 @@ void func_80106670(TitleCtl *h) {
 
 extern u8 D_80130774[0x14];
 extern s32 D_80130788[0x1D];
-extern s16 D_80098A72;
 
 /* Title screen: once the fade (D_80098A72) is over, load the sprite set, aim the camera at (-0x100, -1, 0xB00) with a
  * 0x200 yaw, flag byte 7 of the controller, start stage program 1 of D_80130788 and advance the stage. */
