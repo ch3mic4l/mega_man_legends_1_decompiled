@@ -548,9 +548,37 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_8011476C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_8011493C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80114AE0);
-
 extern u16 D_8013179C[];
+
+/* State step: on entry (state 0) it arms the timer and the half angle from the per-kind table; then counts the timer down
+ * and, when it runs out, sets flag bit 0 and moves to mode 4. */
+void func_80114AE0(StgRec *arg0) {
+    s16 timer; /* s16: the timer is a halfword; s32 changes 5 lines and shrinks the function from 172 to 164 bytes */
+    s16 ang;   /* s16: the table angle, read before the stores so its load is hoisted; s32 changes 3 lines and shrinks it from 172 to 168 bytes */
+    StgTabRec *tab;
+
+    tab = (StgTabRec *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 3;
+        ang = D_8013179C[arg0->f03];
+        arg0->f30C = 5;
+        arg0->f310 = 0;
+        arg0->f308 = arg0->f308 & 0xFEFF;
+        arg0->f44 = ang >> 1;
+        /* fallthrough */
+    case 1:
+        timer = tab->f04 - 1;
+        tab->f04 = timer;
+        if (timer < 0) {
+            *(u16 *)tab |= 1;
+            arg0->fAC = 4;
+        }
+        return;
+    }
+}
+
 
 void func_80114B8C(StgRec *arg0) {
     s16 temp_a1_2;
