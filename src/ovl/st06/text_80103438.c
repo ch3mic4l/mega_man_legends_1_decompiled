@@ -363,7 +363,37 @@ void func_80104084(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_801041FC);
+/* Per-frame step of a cutscene: on frame 0x1F it readies the bound object and requests sound 6; from frame 0x33 on, unless
+ * the skip flag is set, it places the player (saved position, fixed-point copy, facing, counter) and the bound object at
+ * their scripted spots and moves the handler on. */
+void func_801041FC(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)h)->f10 == 0x1F) {
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 8;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        func_80053A08(0, 6U);
+    }
+    if (((StgRec *)h)->f10 >= 0x33 && !(D_80098A58 & 0x08000000)) {
+        pl->savedPos.x = 0x269;
+        pl->savedPos.y = -0x301;
+        pl->savedPos.z = 0x382;
+        pl->savedFix.x = 0x02690000;
+        pl->savedFix.y = 0xFCFF0000;
+        pl->savedFix.z = 0x03820000;
+        pl->savedRot.y = 0x800;
+        pl->f448 = 0xC;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.x = 0x1A1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.y = -0x301;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.z = 0x385;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f1C = 0x01A10000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f20 = 0xFCFF0000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f24 = 0x03850000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0x800;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        func_8001F158();
+    }
+}
 
 /* Per-frame step of a cutscene: on its first frame it sets the player's counter, each frame it lifts the player's saved
  * position by 5 units (the fixed-point copy, then the integer one), and on frame 0x96 it files the stage request
