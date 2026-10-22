@@ -3654,7 +3654,7 @@ def test_lane5_fresh_build_makes_the_tab_the_three_panes_and_the_layout(tmp_path
     assert [agent_pane(st, n) for n in HAND_MADE] == ["w9:p13", "w9:p14", "w9:p15"]
     (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder5"]]
     assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p13"
-    assert start[start.index("--") + 1:] == ["--model", "claude-sonnet-5-5", "--effort", "high", "-n", "MML Coder 5", "--remote-control", "MML Coder 5"]
+    assert start[start.index("--") + 1:] == ["--model", "claude-opus-5-5", "--effort", "high", "-n", "MML Coder 5", "--remote-control", "MML Coder 5"]
     briefs = {c[2]: c[3] for c in st["calls"] if c[:2] == ["agent", "prompt"] and "/rename" not in c[3]}
     assert "'Coder brief' and 'Coder 5 brief'" in briefs["mml-coder5"] and str(tmp_path / "main" / "docs" / "team.md") in briefs["mml-coder5"]
     for name in ("mml-reviewer4", "mml-reviewer5"):

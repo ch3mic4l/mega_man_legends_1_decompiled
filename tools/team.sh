@@ -18,7 +18,7 @@
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
 # MML_CODER4=0 leaves coder4 out; MML_CODER4_DIR is its worktree (default $HOME/MML1-lane4).
-# MML_CODER5=0 leaves coder5 out; MML_CODER5_DIR is its worktree (default $HOME/MML1-swfix).
+# MML_CODER5=0 leaves coder5 out; MML_CODER5_DIR is its worktree (default $HOME/MML1-swfix); MML_CODER5_MODEL its model (default claude-opus-5-5).
 # MML_REVIEWER2=0 / MML_REVIEWER3=0 / MML_REVIEWER4=0 / MML_REVIEWER5=0 leave reviewer2 .. reviewer5 out (started like
 # the reviewer, but their failure is not fatal). Every worker pane is closed and recreated fresh on each run.
 # Run with --background (as the SessionStart hook does) to detach and return immediately.
@@ -157,6 +157,7 @@ CODER2_NAME="$TEAM_PREFIX-coder2"
 CODER3_NAME="$TEAM_PREFIX-coder3"
 CODER4_NAME="$TEAM_PREFIX-coder4"
 CODER5_NAME="$TEAM_PREFIX-coder5"
+CODER5_MODEL=${MML_CODER5_MODEL:-claude-opus-5-5}     # MML_CODER5_MODEL overrides (user 2026-10-22: Opus 5.5 trial)
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
 REVIEWER2_NAME="$TEAM_PREFIX-reviewer2"
 REVIEWER3_NAME="$TEAM_PREFIX-reviewer3"
@@ -1297,11 +1298,12 @@ log "${CODER_NAME} ready"
 # coder2 .. coder5 (and reviewer2 .. reviewer5, below) are the workers whose failure is not fatal: the team is usable
 # without them, so a failed start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes
 # them) and the run carries on.
-# start_extra_coder NAME PANE TERMINAL TITLE: succeeds when the coder started (a Claude agent, the coder's model and flags).
+# start_extra_coder NAME PANE TERMINAL TITLE [MODEL]: succeeds when the coder started (a Claude agent, the coder's flags; MODEL defaults to
+# claude-sonnet-5-5). coder5 runs on CODER5_MODEL (user 2026-10-22: an Opus 5.5 trial on the swarm's hard give-ups).
 start_extra_coder() {
   log "starting $1 agent"
   if run_herdr herdr_write "$2" "$3" "@none" "start $1" start "$1" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-      --model claude-sonnet-5-5 --effort high -n "$4" --remote-control "$4" >/dev/null; then
+      --model "${5:-claude-sonnet-5-5}" --effort high -n "$4" --remote-control "$4" >/dev/null; then
     log "$1 ready"
     return 0
   fi
@@ -1316,7 +1318,7 @@ coder4_ready=0
 if [[ "$coder4_enabled" == "1" ]] && start_extra_coder "$CODER4_NAME" "$coder4_pane" "$coder4_terminal" "MML Coder 4"; then coder4_ready=1; fi
 coder5_ready=0
 if [[ -n "$coder5_pane" ]]; then
-  if start_extra_coder "$CODER5_NAME" "$coder5_pane" "$coder5_terminal" "MML Coder 5"; then
+  if start_extra_coder "$CODER5_NAME" "$coder5_pane" "$coder5_terminal" "MML Coder 5" "$CODER5_MODEL"; then
     coder5_ready=1
   else
     lane5_discard "$CODER5_NAME" "$coder5_pane" "$coder5_terminal"
