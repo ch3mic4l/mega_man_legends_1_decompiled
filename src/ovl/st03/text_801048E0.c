@@ -83,7 +83,58 @@ void func_80104328(StgRec *arg0);
 extern u32 D_801166B4[];
 void func_8010489C(StgRec *arg0);
 void func_801048D8(StgHdlRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_801048E0);
+extern u8 D_800C4C48[];
+extern SVECTOR D_80100108;
+
+void func_801048E0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)arg0; /* the handler table D_80116790 passes the record; this one is the player's work */
+    u8 *scene = D_800C4C48;
+    SVECTOR target;
+    s32 turn;
+
+    switch (*(s8 *)&pl->f0D) { /* lb: the original reads the state byte signed */
+    case 0:
+        pl->savedPos.x = 0x174B;
+        pl->savedPos.y = -1;
+        pl->savedPos.z = 0x4DA0;
+        pl->savedRot.y = 0x524;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        pl->f0D++;
+        /* fallthrough */
+    case 1:
+        pl->f448 = 0x30;
+        pl->f184 = 0;
+        pl->f0D++;
+        break;
+    case 2:
+        if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
+            pl->f0D++;
+        }
+        break;
+    case 3:
+        target = D_80100108;
+        turn = func_80031BEC((SVECTOR *)&pl->pos, &target, pl->rot.y, 0x40);
+        pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
+        if ((s16)turn == 0) {
+            pl->f448 = 0xC;
+            pl->pad0E[0] = 0xA; /* PS1-layout: the byte at +0x0E, a countdown */
+            pl->f0D++;
+        }
+        break;
+    case 4:
+        if (--*(s8 *)&pl->pad0E[0] == 0) { /* PS1-layout: the byte at +0x0E, read signed (sll 24) */
+            pl->f0D++;
+        }
+        break;
+    case 5:
+        func_8002FF34(pl, 0x50, 0, 0);
+        break;
+    }
+}
 
 extern u32 D_80116790[];
 
