@@ -254,7 +254,15 @@ void func_80102C9C(StgRec *arg0) {
             arg0->fAC = arg0->fAC + 1;
             *(s16 *)(s + 4) = 0xA;
             *(s16 *)(s + 8) = 0;
-            goto phase5;
+            if (arg0->f03 & 0x20) {
+                func_80031824((u8 *)arg0);
+            }
+            *(u16 *)(s + 4) -= 1;
+            if ((s16)*(u16 *)(s + 4) < 0) {
+                *(s16 *)(s + 0x34) = 0x1E;
+                *(u16 *)s |= 1;
+            }
+            break;
         }
         if (*(u32 *)(s + 0x14) & 0x02000000) { /* PS1-layout: the group's flag word, +0x33C of the record, read through the group here */
             arg0->f09 = 6;
@@ -283,7 +291,6 @@ void func_80102C9C(StgRec *arg0) {
         }
         break;
     case 5:
-    phase5:
         if (arg0->f03 & 0x20) {
             func_80031824((u8 *)arg0);
         }
