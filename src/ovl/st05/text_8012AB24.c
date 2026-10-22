@@ -1067,7 +1067,55 @@ void func_8012B0B4(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012B15C);
+s32 func_8004920C(s16 *p);
+
+/* Fall step of the same object (sub-state 1 of func_8012B078's mode table): rebuilds the matrix at +0x18 as the identity each frame; f09 0 starts the fall (fall speed
+ * word f4C = 0x400000 = 64.0, fixed-point height f48 = the position's y), then every frame lowers the height by the speed, slows the speed by 4.0 (it falls, then rises),
+ * puts the integer height into the position and, while it is still above the ground (func_8004920C's height at the position minus 0x14), tumbles the matrix by
+ * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
+ * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
+ * views over the halfword pairs are PS1 layout. */
+void func_8012B15C(StgRec *arg0) {
+    MATRIX *m;
+    s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
+    u16 height;
+
+    /* matching form: the matrix at +0x18 is initialised with word stores (as func_8012B0B4 above); a matrix pointer for the whole function would take a saved register */
+    *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    switch (arg0->f09) {
+    case 0:
+        *(s32 *)((u8 *)arg0 + 0x4C) = 0x400000; /* PS1-layout: the fixed-point fall speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
+        *(s32 *)((u8 *)arg0 + 0x48) = (u32)(s32)arg0->f38.y << 0x10; /* PS1-layout */
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        ground = func_8004920C((s16 *)&arg0->f38) - 0x14;
+        *(s32 *)((u8 *)arg0 + 0x48) -= *(s32 *)((u8 *)arg0 + 0x4C); /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x4C) += -0x40000; /* PS1-layout */
+        height = arg0->f4A; /* the integer half of the fixed-point height f48, read once (u16: the original loads it with lhu and sign-extends it for the compare) */
+        arg0->f38.y = height;
+        if (ground < (s16)height) {
+            RotMatrixX(0x400, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+            arg0->f38.y = ground;
+            arg0->state = 0;
+            arg0->f08++;
+        } else {
+            m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+            RotMatrixX(arg0->state * 0x10, m);
+            RotMatrixY(arg0->state * 0x10, m);
+            arg0->state += 0xD;
+        }
+        break;
+    }
+    func_8012B44C(arg0);
+}
 
 
 void func_8012B298(StgRec *arg0) {
