@@ -200,9 +200,9 @@ void func_800D8F08(StgRec *rec, s32 mode) {
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x85;
-        fx->f1C = *(u16 *)&rec->pos.x;
-        fx->f1E = *(u16 *)&rec->pos.y;
-        fx->f20 = *(u16 *)&rec->pos.z;
+        fx->f1C = rec->pos.x;
+        fx->f1E = rec->pos.y;
+        fx->f20 = rec->pos.z;
         *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
         *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
         *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
