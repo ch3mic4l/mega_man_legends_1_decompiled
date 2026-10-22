@@ -374,9 +374,51 @@ void func_8001FB24(ObjHdr *h) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB24);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB54);
+extern s16 D_80098212;
+void func_8001FB54(ObjHdr *h) {
+    s32 v;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB8C);
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        v = 0x69;
+        break;
+    case 6:
+    case 7:
+        v = 0x6A;
+        break;
+    default:
+        v = 0x6B;
+        break;
+    }
+    D_80098212 = v;
+}
+
+extern s16 D_80098236;
+void func_8001FB8C(ObjHdr *h) {
+    s32 v;
+
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+        v = 0x76;
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        v = 0x77;
+        break;
+    default:
+        v = 0x78;
+        break;
+    }
+    D_80098236 = v;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FBC4);
 
