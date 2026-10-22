@@ -910,7 +910,32 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012BA14);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012BB3C);
+extern u32 D_800989CC;
+extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
+
+/* Frees every live record of the 0x50-byte pool D_800BF118 (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
+ * address is handed to func_80052528, then the pool's release function runs on it. */
+void func_8012BB3C(void) {
+    u8 *rec = D_800BF118;
+    u32 bits = D_800989CC;
+    s32 i;
+    s32 kind;
+
+    for (i = 0; i < 0x20; i++, rec += 0x50) {
+        if ((s32)(bits << i) < 0) {
+            kind = ((ObjHdr *)rec)->kind;
+            if (kind < 0x1A) {
+                if (kind < 0x18 && kind != 0xE) {
+                    continue;
+                }
+            } else if (kind != 0x21) {
+                continue;
+            }
+            func_80052528(PS1_A(rec));
+            func_80031A4C(rec);
+        }
+    }
+}
 
 void func_8001D854(u8);
 void func_8012BB3C(void);
