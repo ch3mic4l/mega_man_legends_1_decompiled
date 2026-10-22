@@ -54,7 +54,7 @@ void func_800D8A88(StgHdlRec *h) {
     *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
-    *(u16 *)&r->f46 = *(u16 *)&r->f46 + *(u16 *)&r->f4E; /* f46 is read back below after this store (the original reloads it): caching it in a local changes 34 lines and grows the function from 352 to 356 bytes */
+    r->f46 += r->f4E; /* f46 is read back below after this store (the original reloads it): caching it in a local changes 34 lines and grows the function from 352 to 356 bytes */
     r->f1C += (u32)(s32)r->f44 << 8;
     r->f24 += (u32)(s32)r->f48 << 8;
     r->f20 += (u32)(s32)r->f46 << 8;
