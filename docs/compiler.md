@@ -354,6 +354,7 @@ main, unsigned char) and vary one axis.
     and 160 B at `-G0`, 28 lines and 112 B at `-G32` (it needs `-G0`: the globals at 0x800C4C4x are outside the window and read by `lui`); `func_8001DE84` 7 / 8 lines (88 B, 76 B at `-G32`), `func_8001DEE4` 2 / 3. **The block stops at 0x8001DDE4** (the first function that needs `-G0`) **and starts at 0x8001DD88** (`func_8001DCD0` before it has nothing to gain).
   - The cut is three files in place of one: `game_80017618.c` (0x80017618..0x8001DD88, `-G0`, as before), `game_8001DD88.c` (the block, `-G32`, so no `files:` entry), `game_8001DDE4.c` (0x8001DDE4..0x8001F23C, `-G0`). `config/splat.us.main.yaml` has the two new code starts, 0xE588 and 0xE5E4 (no `.rodata` moves: the four jump tables of the unit,
     0x800101E4..0x800102B0, all belong to functions before the block); the shift census entry was split by `tools/absrefs.py --update` (bss 382 + 2 + 30 = the old 414). `tests/test_expected.py` (30 main C files) and `tests/test_compilers_config.py` follow; the comments of the moved functions' tests name the new file.
+  - Result: `func_8001DDC0` is MATCHING in the block (m7-swfix9); `func_8001DD88` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard-m7-swfix9.md`).
   - Mechanism: `units.main.files: {src/main/game_8001DDE4.c: {g: 0}}` (the block file takes the unit's `-G32`); the `-G` tripwire probes the block file and lists `game_8001DDE4.c` as "own -G, not probed".
 
 ### -fno-expensive-optimizations, observed and not adopted
