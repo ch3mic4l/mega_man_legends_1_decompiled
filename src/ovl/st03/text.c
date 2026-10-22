@@ -1364,7 +1364,49 @@ void func_80103EBC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801041C8);
+void func_80039820(void);
+
+/* Title-flow step: sub 0 (once D_8011CA88 is set) stores the saved player position/fix/rotation, sets bit 4 of fBD and moves the
+ * sprite object to z 0x413C, then puts the object into mode 0x69 (f0D, f08 and f04 cleared) and clears the two halfwords
+ * D_800C0F9A and D_800C0F96[0]; sub 1 resets the player, queues the scene (D_800A395C) and clears the controller's byte 0. */
+void func_801041C8(StgRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (c->sub) {
+    case 0:
+        if (*(u8 *)&D_8011CA88 != 0) { /* the original reads the flag unsigned (lbu); the file declares it s8 for func_80103DC4 */
+            pl->savedPos.x = 0x1884;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = 0x407E;
+            pl->savedFix.x = 0x18840000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0x407E0000;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.z = 0;
+            pl->fBD |= 0x10;
+            /* c->obj is reread at every store (the original reloads 0x24(s0) each time): caching it in a local changes 31 lines
+             * and shrinks the function from 352 to 316 bytes (formlint) */
+            PS1_P(StgRec, c->obj)->pos.z = 0x413C;
+            PS1_P(StgRec, c->obj)->f24 = 0x413C0000;
+        }
+        PS1_P(StgRec, c->obj)->f0C = 0x69;
+        PS1_P(StgRec, c->obj)->f0D = 0;
+        PS1_P(StgRec, c->obj)->f08 = 0;
+        PS1_P(StgRec, c->obj)->f04 = 0;
+        D_800C0F9A = 0;
+        D_800C0F96[0] = 0;
+        c->sub++;
+        break;
+    case 1:
+        func_80042314((u8 *)pl);
+        D_800A395C = 1;
+        func_80039820();
+        c->f00 = 0;
+        break;
+    }
+}
 
 extern u32 D_801166A8[];
 
@@ -1429,7 +1471,6 @@ void func_80104364(StgRec *arg0) {
     }
 }
 
-void func_80039820(void);
 extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 
 void func_801044A4(StgRec *arg0) {
