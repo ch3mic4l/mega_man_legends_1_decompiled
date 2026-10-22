@@ -16,7 +16,62 @@ void func_800D8804(StgHdlRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8854);
 
-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
+/* The pulse table of the projectile's glow: six rows of two words whose low bytes go to +0x96/+0x97 of the record (D_800D90A0 is the
+ * second column of the same table: both arrays cover the six rows the index r->f09 < 6 selects). */
+extern s32 D_800D909C[12];
+extern s32 D_800D90A0[11];
+void func_800D8C2C(StgRec *arg0);
+void func_800D8D28(StgRec *obj);
+
+/* The flight step of the shot: on a hit or when its +0x7C counter is set it spawns the burst and frees itself; otherwise it keeps the
+ * previous position, applies the acceleration, ages out after 0x5A steps, moves by the velocity, copies the new position to the +0x90
+ * block, emits its near-object entry and cycles the glow colour through the six-row table. */
+void func_800D8A6C(StgHdlRec *h) {
+    StgRec *r = (StgRec *)h;
+    StgMove *m = (StgMove *)r;
+    StgPos *p90 = (StgPos *)((u8 *)r + 0x90); /* PS1-layout */
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 pad[8]; /* matching: unused frame local, the original's frame is 0x38 bytes (0x18 without it) */
+
+    if ((func_80037694((u8 *)r, 0x20) != 0) || (r->f7C != 0)) {
+        func_800D8C2C(r);
+        func_80031930((u8 *)r);
+        return;
+    }
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    r->f7C = 0;
+    r->f44 += r->f4C;
+    r->f46 += r->f4E;
+    r->f48 += r->f50;
+    if (r->f0B++ >= 0x5A) {
+        func_80031930((u8 *)r);
+        return;
+    }
+    r->f1C += (u32)(s32)r->f44 << 8;
+    r->f20 += (u32)(s32)r->f46 << 8;
+    r->f24 += (u32)(s32)r->f48 << 8;
+    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    r->f8C = 0x2C808080;
+    r->pos.x = x;
+    p90->x = x;
+    r->pos.y = y;
+    p90->y = y;
+    r->pos.z = z;
+    p90->z = z;
+    func_800D8D28(r);
+    r->f09++;
+    if (r->f09 >= 6) {
+        r->f09 = 0;
+    }
+    /* matching: the two bytes of p90->w are stored one at a time through its address (a word cached in a local changes 18 listing lines and grows the function from 448 to 464 bytes) */
+    ((u8 *)&p90->w)[0] = D_800D909C[r->f09 * 2]; /* PS1-layout */
+    ((u8 *)&p90->w)[1] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
+}
 
 extern s8 D_800B56D4;
 
