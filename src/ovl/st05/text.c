@@ -262,6 +262,9 @@ void func_80100E08(TitleCtl *arg0) {
     }
 }
 
+/* The title's first frames (f10 counts them): the player is flagged and f448 set, the object at +0x24 is nudged by -0x80 in x and its f56 rotated by 0xB4 per
+ * frame until frame 10, when it is reset; the player's savedRot.y is the bearing of the player to that object. The record pointers are re-read from
+ * arg0->f24 and D_80137DA0 at every use (the original reloads them; a local would be shared by cc1). */
 void func_8010105C(TitleCtl *arg0) {
     if (arg0->f10 == 0) {
         PS1_P(PL_WORK, D_80137DA0)->f00 |= 2;
