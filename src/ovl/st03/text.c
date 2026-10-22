@@ -1372,11 +1372,65 @@ void func_80104328(StgRec *arg0) {
     PS1_FN(StgFn, D_801166A8[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104364);
+/* One 0x3C0-byte slot of the 16-slot object pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free), the
+ * kind byte at 2 and the byte at 4; the rest is not understood yet. */
+typedef struct {
+    s8 f0;
+    u8 f1;
+    u8 f2;
+    u8 f3;
+    u8 f4;
+    u8 pad5[0x3BB];
+} StgPoolSlot0;
+PS1_LAYOUT(StgPoolSlot0, 0x3C0);
+
+extern StgPoolSlot0 D_8009F108[];
+extern s8 D_8011CA90;
+
+/* Title state: once the player record is free (func_80042238), find the first pool slot in use of kind 9 with byte 4 == 2 (or the
+ * slot past the pool) and keep it as the controller's obj; set bit 4 of the player's fBD, clear the scene flag D_8011CA90, save
+ * the player's position (as halfwords and 16.16) and its y rotation (x and z zero), reset the sub-state counters and go to the
+ * next state. */
+void func_80104364(StgRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    StgPoolSlot0 *p;
+    s32 i;
+    u16 x, y, z;
+
+    /* The player's fields are spelled through the record's address each time: a `pl` local is kept in a saved
+     * register across the call and the loop by cc1 and the fields become register-relative; the original addresses
+     * each field absolutely. */
+    if (func_80042238(D_800B51B0) != 0) {
+        p = D_8009F108;
+        for (i = 0; i < 16; i++, p++) {
+            if (p->f0 != 0 && p->f2 == 9 && p->f4 == 2) {
+                break;
+            }
+        }
+        c->obj = PS1_A(p);
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        x = ((PL_WORK *)D_800B51B0)->pos.x;
+        y = ((PL_WORK *)D_800B51B0)->pos.y;
+        z = ((PL_WORK *)D_800B51B0)->pos.z;
+        ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
+        ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
+        D_8011CA90 = 0;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = x;
+        ((PL_WORK *)D_800B51B0)->savedPos.y = y;
+        ((PL_WORK *)D_800B51B0)->savedPos.z = z;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = (u32)x << 0x10;
+        ((PL_WORK *)D_800B51B0)->savedFix.y = (u32)y << 0x10;
+        ((PL_WORK *)D_800B51B0)->savedFix.z = (u32)z << 0x10;
+        ((PL_WORK *)D_800B51B0)->savedRot.y = ((PL_WORK *)D_800B51B0)->rot.y;
+        c->sub = 0;
+        c->f06 = 0;
+        *((u8 *)c + 7) = 0; /* PS1-layout: the frame counter at 7 (TitleScn f07), unnamed in TitleCtl */
+        c->state++;
+    }
+}
 
 void func_80039820(void);
 extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
-extern s8 D_8011CA90;
 
 void func_801044A4(StgRec *arg0) {
     TitleCtl *c = (TitleCtl *)arg0;
