@@ -885,7 +885,57 @@ void func_801056E8(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80107B44[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105724);
+/* Spawns a kind-7 effect of sub-kind arg4 at (arg1, arg2, arg3): relative to the parent at arg0 (a StgMove address), with a random spread of 0..127 on x and z and
+ * rotated about its heading, or at the absolute position when there is no parent. Returns the effect or NULL when the pool is full. */
+StgFx *func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    StgFx *fx;
+    s32 rot;
+    /* matching form: the original's x, y, z parameters are halfwords (each one is copied into a second register at entry, as cc1 2.7.2 does for an s16
+     * parameter), but the overlay declares them s32: these narrow copies, declared in this order, make the same registers; the plain form (the parameters
+     * stored directly) puts the copies in v1/a0 and changes 22 lines */
+    s16 x = arg1; /* narrow: an s32 copy changes 20 lines and shrinks the function from 352 to 340 bytes */
+    s16 z = arg3; /* narrow: an s32 copy changes 21 lines and shrinks the function from 352 to 340 bytes */
+    s16 y = arg2; /* narrow: an s32 copy swaps the s5/s6 registers of y and z (9 lines) */
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 7;
+        fx->f3 = arg4;
+        fx->f0C = 7;
+        fx->f0D = 0;
+        if (arg0 != 0) {
+            parent = PS1_P(StgMove, arg0);
+            in.vx = arg1 + (rand() & 0x7F);
+            in.vy = arg2;
+            in.vz = arg3 + (rand() & 0x7F);
+            mtx[1] = 0;
+            mtx[2] = 0x1000;
+            mtx[3] = 0;
+            mtx[4] = 0x1000;
+            mtx[5] = 0;
+            mtx[6] = 0;
+            mtx[7] = 0;
+            rot = parent->rot.y; /* read into a local before the last matrix store: keeps the original order of the load and the store */
+            mtx[0] = 0x1000;
+            RotMatrixY(rot, (MATRIX *)mtx);
+            ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+            fx->f1C = out.vx + (parent->fix.x >> 16);
+            fx->f1E = out.vy + (parent->fix.y >> 16);
+            fx->f20 = out.vz + (parent->fix.z >> 16);
+        } else {
+            fx->f1C = x;
+            fx->f1E = y;
+            fx->f20 = z;
+        }
+        return fx;
+    }
+    return NULL;
+}
 
 StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3) {
     StgFx *fx;
