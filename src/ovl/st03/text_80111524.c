@@ -788,10 +788,28 @@ void func_801133B4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C7FC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801133F0);
-
+extern u32 D_8011C6EC[];
+extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_801136E8(StgAnim *a);
 void func_800319F4(u8 *);
+
+/* The first-state handler of the D_8011C7FC pool (the st00 func_801193D4 pattern): point the slot at its script from D_8011C6EC,
+ * set up the first frame, step it once with func_801136E8, and func_800319F4 on a nonzero result; then state 1. */
+void func_801133F0(StgRec *arg0) {
+    StgAnimCmd *c;
+
+    /* cast at each access: a `StgAnim *a` alias keeps arg0 in a second saved register (13 lines, 168 bytes) */
+    ((StgAnim *)arg0)->f1C = ((StgAnim *)arg0)->f20 = D_8011C6EC[((StgAnim *)arg0)->f03];
+    ((StgAnim *)arg0)->fC = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f20)->dur;
+    ((StgAnim *)arg0)->fD = 0;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f1C);
+    ((StgAnim *)arg0)->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (func_801136E8((StgAnim *)arg0) != 0) {
+        func_800319F4((u8 *)arg0);
+    }
+    arg0->f08 = 1;
+}
+
 void func_801134F4(StgRec *);
 void func_8011348C(StgRec *arg0) {
     arg0->f0D++;
@@ -805,7 +823,6 @@ void func_8011348C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801134F4);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_801136E8(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->f20);
