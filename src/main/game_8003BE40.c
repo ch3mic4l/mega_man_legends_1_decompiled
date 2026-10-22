@@ -1752,7 +1752,27 @@ s32 func_8003F224(u8 *rec, s32 arg1) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F288);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F3E8);
+/* An actor record's action state by its step byte +0xA: step 0 starts animation 0x30, step 2 animation 0x31 (each moves on to the next step); step 3 ends the action (bytes +9 and +0xA cleared) when the signed byte +0xA7 is -1. */
+void func_8003F3E8(u8 *rec) {
+    switch (rec[0xA]) { /* PS1-layout: the action step byte +0xA of the actor record */
+    case 0:
+        func_80041DDC(rec, 0x30, 0, 1);
+        rec[0xA]++; /* PS1-layout */
+        break;
+    case 1:
+        break;
+    case 2:
+        func_80041DDC(rec, 0x31, 0, 1);
+        rec[0xA]++; /* PS1-layout */
+        break;
+    case 3:
+        if ((s8)rec[0xA7] == -1) { /* PS1-layout */
+            rec[9] = 0; /* PS1-layout */
+            rec[0xA] = 0; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 /* Step 0 of an actor record's action state (the byte +0xA still 0): starts animation 0x33 and moves to step 1. */
 void func_8003F498(u8 *rec) {
