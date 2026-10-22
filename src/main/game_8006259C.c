@@ -244,6 +244,8 @@ void func_800629F0(void) {
     PS1_FN(BlockFn, D_8008DBD4[D_800C4C18[0]])(D_800C4C10);
 }
 
+/* The block func_80062A50 and func_80062C6C reset (PS1-layout, 0x38 bytes seen): three words at +0, +8 (a byte too) and +0xC, then five 8-byte channels from +0x10 whose first word is a mode
+ * (3 when set up by func_80062C6C, 0 when cleared by func_80062A50). What the channels are for is not known. */
 typedef struct {
     s32 w0;
     s32 w4;
@@ -259,16 +261,16 @@ typedef struct {
         } v;
         s32 pad;
     } ch[5]; /* +0x10, stride 8 */
-} Func62C6C_Rec;
+} ChannelBlock;
 
 extern u32 D_8008DBE0[5]; /* code addresses of the five init handlers, run in order (PS1_FN) */
-typedef s32 InitFn(Func62C6C_Rec *);
+typedef s32 InitFn(ChannelBlock *);
 
 extern s32 D_8008CACC[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
 
 /* Same record as func_80062C6C, cleared instead: the words at +0, +8, +0xC and the five channel words (+0x10, ... +0x30) to 0, the five handlers of D_8008DBE0 run, the byte at +8 set to 1, and the stage texts D_8008CACC and
  * D_8008CAD0 started in message slots 0 and 1 (func_8005382C). Returns 0. */
-s32 func_80062A50(Func62C6C_Rec *rec) {
+s32 func_80062A50(ChannelBlock *rec) {
     s32 i;
 
     rec->w0 = 0;
@@ -291,7 +293,7 @@ s32 func_80062A50(Func62C6C_Rec *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062B04);
 
 /* Clears the words at +0, +8 and +0xC of the record, sets the mode byte of its five 8-byte channels (+0x10, +0x18, ... +0x30) to 3, runs the five handlers of D_8008DBE0 on it and returns 1. */
-s32 func_80062C6C(Func62C6C_Rec *rec) {
+s32 func_80062C6C(ChannelBlock *rec) {
     s32 i;
 
     rec->w0 = 0;
