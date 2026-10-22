@@ -760,7 +760,30 @@ void func_80111A78(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111B1C);
+extern s8 D_800C356C;
+extern s16 D_800C3564;
+extern s16 D_800C3562;
+extern s16 D_800C3560;
+extern s16 D_800C356A;
+extern s8 D_800C356D[];
+extern u8 D_800C3571;
+extern u8 D_800C3570;
+void func_80111B1C(s32 arg0, s32 arg1) {
+    StgPos tab[3] = {{0, 0, 0, 0}, {-340, 0, 200, 0x800}, {-3200, 0, -2200, 0x800}};
+    s16 *w_ptr; /* pointer to the w field, taken early as in the original */
+    D_800C356C = -1;
+    D_800C356E[0] = 0x19;
+    D_800C356F[0] = arg1;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    w_ptr = &tab[arg0].w;
+    /* do-while(0) kept for the match: it keeps cc1 from hoisting the halfword loads ahead of the stores */
+    do { D_800C3570 = 0xFF; D_800C3560 = tab[arg0].x; } while (0);
+    D_800C3562 = tab[arg0].y;
+    /* do-while(0) kept for the match, same reason as above */
+    do { D_800C3564 = tab[arg0].z; } while (0);
+    D_800C356A = *w_ptr;
+}
 
 extern u32 D_80118FCC[26];
 extern u32 D_80119034[26];
@@ -954,14 +977,6 @@ void func_80111EFC(void) {
     pl->f169 = cur->fF;
 }
 
-extern s8 D_800C356C;
-extern s16 D_800C3564;
-extern s16 D_800C3562;
-extern s16 D_800C3560;
-extern s16 D_800C356A;
-extern s8 D_800C356D[];
-extern u8 D_800C3571;
-extern u8 D_800C3570;
 void func_80111FE4(s32 arg0) {
     D_800C356C = -1;
     D_800C356E[0] = 7;
@@ -1459,4 +1474,3 @@ void func_80112CC0(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_801106C4", D_80100468);
