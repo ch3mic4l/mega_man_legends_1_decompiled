@@ -270,10 +270,10 @@ void func_800D8F50(StgRec *arg0) {
     PS1_RESIDUE(v.pad);
     /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
      * below load the record address again instead of deriving it from the one in a register) */
-    sel = *(s8 *)((u8 *)D_800B51B0 + 0x53C); /* PS1-layout: the player's signed byte +0x53C */
+    sel = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout: the player's signed byte +0x53C */
     t = func_800375D4(D_800B51B0, 9);
-    m = *(MATRIX *)((u8 *)D_800B51B0 + 0x248); /* PS1-layout: the player's matrix +0x248 */
-    pos = *(StgPos *)D_800B5578;
+    m = *(MATRIX *)((u8 *)(PL_WORK *)D_800B51B0 + 0x248); /* PS1-layout: the player's matrix +0x248 */
+    pos = ((PL_WORK *)D_800B51B0)->f3C8;
     mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does */
     *(u32 *)&mtx->m[0][0] = 0x1000;
