@@ -981,7 +981,25 @@ void func_80045A7C(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045AB4);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045BC8);
+extern u16 D_80097E70[]; /* per entry: the reach of the pick-up box */
+extern s16 D_800B57B8[], D_800B57BA[], D_800B57BC[]; /* the second target's position (x, y, z); extent unknown, [] keeps lui addressing */
+
+/* Pick-up test of an effect record: with the reach r = D_80097E70[byte +0xA], sets the state byte +8 to 5 when the player (D_800B51C4/C6/C8) is inside the record's box (the position at +0x38/+0x3A/+0x3C),
+ * then again for the second target D_800B57B8/BA/BC. Inside: as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96. */
+void func_80045BC8(u8 *rec) {
+    s32 reach = D_80097E70[rec[0xA]];
+
+    if ((u32)(D_800B51C4[0] - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(D_800B51C8[0] - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(D_800B51C6[0] - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) {
+        rec[8] = 5;
+    }
+    if ((u32)(D_800B57B8[0] - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(D_800B57BC[0] - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(D_800B57BA[0] - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) {
+        rec[8] = 5;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045CE8);
 
