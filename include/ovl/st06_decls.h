@@ -473,7 +473,7 @@ void func_8010205C(StgRec *arg0);
 void func_80102124(StgHdlRec *arg0);
 void func_8010214C(s32);
 void func_80102238(void);
-void func_80102288(s32);
+void func_80102288(s8 which);
 void func_80102388(s32 arg0, s32 arg1);
 void func_801023D0(s32 arg0);
 void func_801023F4(void);
