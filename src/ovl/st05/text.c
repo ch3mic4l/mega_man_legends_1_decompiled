@@ -1343,7 +1343,68 @@ void func_80102BDC(StgRec *scene) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80102E3C);
+extern u8 D_800B51B9;
+extern u8 D_800B526D;
+void func_8003697C(void);
+void func_80103768(s32);
+void func_801037CC(u8 *);
+
+/* A step of a stage object with two timed phases (f06 is the phase, f05 its step): phase 0 hands the object over (func_80031824 on the object at f28); phases 1 and 2 each run once
+ * at step 0 -- 1: func_8003697C, sound 0x76, Cd_enqueue_2(0, 1, 0), the camera block D_800B55D8..D_800B55F8 (a view -0x200, -1, 0x1900 and its fixed-point words), D_800B51B8/9 and bit 0x10
+ * of D_800B526D; 2: func_8003697C, sound 0x56, Cd_enqueue_2, func_80103768(0) and func_801037CC on the player -- and then step f05; at step 1 they finish: func_80042314 on the player,
+ * D_800A395C := 1, func_80039820 and f00 := 0. The `switch (f05)` in each phase is the form that matches (an `if` chain puts the compare constant and the byte in other registers). */
+void func_80102E3C(StgRec *arg0) {
+    switch (arg0->f06) {
+    case 0:
+        func_80031824(PS1_P(u8, arg0->f28));
+        goto finish;
+    case 1:
+        switch (arg0->f05) {
+        case 0:
+            func_8003697C();
+            func_8002EE90(0x76, 0x80);
+            Cd_enqueue_2(0, 1, 0);
+            *(u8 *)&D_800B51B8 = 3; /* PS1-layout: the byte before D_800B51B9; the file declares the halfword */
+            D_800B51B9 = 1;
+            *(s16 *)&D_800B55E8 = -0x200; /* PS1-layout: the file declares it u16, which compiles -0x200 as ori */
+            D_800B55EA = -1;
+            D_800B55EC = 0x1900;
+            D_800B55D8 = 0xFE000000;
+            D_800B55DC = 0xFFFF0000;
+            D_800B55E0 = 0x19000000;
+            D_800B55F0 = 0;
+            D_800B55F2 = 0x940;
+            D_800B55F4 = 0;
+            D_800B55F8 = 0;
+            D_800B526D |= 0x10;
+            arg0->f05 = arg0->f05 + 1;
+            return;
+        case 1:
+            goto finish;
+        }
+        return;
+    case 2:
+        switch (arg0->f05) {
+        case 0:
+            func_8003697C();
+            func_8002EE90(0x56, 0x80);
+            Cd_enqueue_2(0, 1, 0);
+            func_80103768(0);
+            func_801037CC(D_800B51B0);
+            arg0->f05 = arg0->f05 + 1;
+            return;
+        case 1:
+            goto finish;
+        }
+        return;
+    }
+    return;
+finish:
+    func_80042314(D_800B51B0);
+    D_800A395C = 1;
+    func_80039820();
+    arg0->f00 = 0;
+}
 
 extern u16 D_800C0F96[];
 
