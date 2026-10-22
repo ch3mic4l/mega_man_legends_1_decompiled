@@ -423,7 +423,47 @@ void func_80106018(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106278);
+extern u8 D_80130638[0x14]; /* a 0x14-byte spawn record */
+
+void func_80106278(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 zero = 0; /* index 0 of D_800B526D kept in a variable: the literal [0] hoists the address into a register (18 lines differ) */
+
+    switch (arg0->f10) {
+    case 1:
+        arg0->state &= 0x7F;
+        func_80031A4C(PS1_P(u8, arg0->f24));
+        pl->kind = 3;
+        pl->f09 = 1;
+        D_800B55E8 = 0x80;
+        *(s16 *)&D_800B55EA = -1; /* signed store: the original loads -1, the u16 declaration folds it to 0xFFFF */
+        D_800B55EC = 0x640;
+        D_800B55D8 = 0x800000;
+        D_800B55DC = -0x10000;
+        D_800BBB00 = 0;
+        D_800B55E0 = 0x06400000;
+        D_800B55F0 = 0;
+        D_800B55F2 = 0;
+        D_800B55F4 = 0;
+        pl->f00 |= 2;
+        D_800B526D[zero] |= 0x10;
+        func_80106FBC(4);
+        func_80106FF4(4);
+        D_800B55F8 = 0x87;
+        func_8001EAE8(D_80130638);
+        func_80106F38(0xF);
+        break;
+    case 0x2D:
+        func_80106FF4(0xF);
+        break;
+    case 0x37:
+        func_80106FF4(4);
+        break;
+    case 0x78:
+        func_80106FBC(0x10);
+        break;
+    }
+}
 
 void func_80106400(StgRec *arg0) {
     s32 var_a0;
