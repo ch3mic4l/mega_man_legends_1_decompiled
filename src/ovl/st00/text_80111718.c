@@ -26,6 +26,7 @@
 #include "plwork.h"
 #include "stgreq_ids.h"
 #include "stgmodel.h"
+#include "gamehelpers.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -126,7 +127,6 @@ void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
-void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_8001DE84(void);
@@ -2047,7 +2047,6 @@ void func_801145F4(StgRec *arg0, u8 *arg1) {
 }
 
 s32 func_80053A08(s32, s32);
-void func_8002EE90(s32, s32);
 extern u32 D_80098A58;
 extern u8 D_800B526D;
 
@@ -2598,13 +2597,12 @@ void func_80115C4C(StgRec *arg0) {
     }
 }
 
-void func_8001B2F0(s16 voice);
-
 /* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls func_8001B2F0(0xF) and func_80031A4C on the record (the call the dying
  * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (func_80115B64 stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
 void func_80115CA4(StgRec *arg0) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *w;
+    /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
     arg0->f0B--;
     if (arg0->f0B == 0) {
         func_8001B2F0(0xF);
