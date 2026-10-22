@@ -824,8 +824,8 @@ extern u32 D_8011CB3C[]; /* the asm names the fourth word of D_8011CB30 on its o
  * the ground (func_80048E6C) and turns the player toward D_801164DC by up to 0x20 a frame; state 3 sets the draw vector and the callback, places the player at a
  * fixed spot and starts the scene object; state 4 waits for the callback to finish (or counts f07, turning the player); 5 and 6 set the scene up for the
  * sequel; 7 ends the controller. A finished CD read (func_8001DE84) in states 2 to 5 jumps ahead (to 6, or to 5 from 4 and 5) with the player placed again. */
-void func_80102224(StgRec *arg0) {
-    TitleScn *c = (TitleScn *)arg0;
+void func_80102224(StgRec *ctl) {
+    TitleScn *c = (TitleScn *)ctl;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *r;
     s32 y;

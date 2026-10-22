@@ -220,7 +220,7 @@ void func_8001D990(void);
 void func_80063C30(void);
 void func_80019C20(void);
 void func_80019D18(void);
-void func_80039D38(s16 *v);
+void Camera_translate(s16 *v);
 void func_8002F420(s32 id, s16 *v);
 void func_8003B140(void);
 void func_80063F28(s32 arg0);
@@ -271,7 +271,7 @@ void func_800158F0(GameRec *rec) {
                     D_800A39F0.w[0] += vec[0];
                     D_800A39F4 += vec[1];
                     D_800A39F8 += vec[2];
-                    func_80039D38(vec);
+                    Camera_translate(vec);
                     func_8002EE90(0x200, 0x80);
                     arg = vec;
                 } else {

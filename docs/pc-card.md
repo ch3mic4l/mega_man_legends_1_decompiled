@@ -1845,7 +1845,7 @@ No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m
 
 **Next stops.** `main:func_8003F3E8` (176 B, three of the walks from the stage-5 cards), `main:func_80057DB8` (60 B, the SUPPORT route's text command) and `st03:func_80102224` (stage 3, lane 2 / swarm). Mode 2 itself is clean for 60,000 frames on both seeds.
 
-### T9zw: stage 3's first stops (m7-card-t9zw: `st03:func_80102224`, `func_8010D7C4`, `main:func_80039D38`, `st03:func_80108EC0`; four of the four allowed, plus the T9zv review fixes)
+### T9zw: stage 3's first stops (m7-card-t9zw: `st03:func_80102224`, `func_8010D7C4`, `main:Camera_translate`, `st03:func_80108EC0`; four of the four allowed, plus the T9zv review fixes)
 
 Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed): `walk.sh NAME CARD SEED LEGS PROFILE FRAMES [START]` (a `gen.py` walk from a card with `plain.gdb`, which breaks on `pc_missing_func`) and `run5.sh`. The stage-3 card is `build/pc/cards/t9a_s3.mcd`. The T9zv review fixes (header comments, role names, `func_8010FD68` -> `Stg_player_in_front_box`) are in `docs/naming.md`.
 
@@ -1855,8 +1855,8 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed): 
 |---|---|---|---|
 | none | `t9a_s3`, seeds 301..304 | `st03:func_80102224` (1,048 B) | T9zv's stage-3 stop: the title controller's intro scene handler (7 states). Converted MATCHING |
 | `func_80102224` | seeds 301..304 | `st03:func_8010D7C4` (420 B) | 37..129 presses in; a three-state actor handler that turns toward the player |
-| `func_8010D7C4` | seeds 301..304, then jump 311..313 and mix 314 | `main:func_80039D38` (176 B), by `func_800158F0` (the scene record's step, `game_800155A4.c:274`) | adds the displacement to both camera triples; all seven walks stop here. `game_80037534.c` is unclaimed, so converted (the `CamPos` struct, `docs/hard-m7-card-t9zw.md`) |
-| `func_80039D38` | seeds 321..324 | `st03:func_80108EC0` (552 B) in three walks, `st03:func_80100BF8` (724 B) in one | `func_80108EC0` is the idle-choice step of an actor (called from `func_80107D80`'s mode table `D_80116E34`); smaller, so converted |
+| `func_8010D7C4` | seeds 301..304, then jump 311..313 and mix 314 | `main:Camera_translate` (176 B), by `func_800158F0` (the scene record's step, `game_800155A4.c:274`) | adds the displacement to both camera triples; all seven walks stop here. `game_80037534.c` is unclaimed, so converted (the `CamPos` struct, `docs/hard-m7-card-t9zw.md`) |
+| `Camera_translate` | seeds 321..324 | `st03:func_80108EC0` (552 B) in three walks, `st03:func_80100BF8` (724 B) in one | `func_80108EC0` is the idle-choice step of an actor (called from `func_80107D80`'s mode table `D_80116E34`); smaller, so converted |
 | `func_80108EC0` | jump 331..333 (90,000 frames) | none | 0 missing [M] |
 | | jump 334 | `st03:func_80100BF8` (724 B) | not converted (limit of four): recorded |
 | | mix 341..344, 200 legs, 120,000 frames | `st03:func_80100BF8` (724 B) in three (163, 583 and 216 presses in), none in one | not converted: recorded; no walk reached `main:func_8003F3E8` or `main:func_80057DB8` |
@@ -1865,7 +1865,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed): 
 |---|---|---|---|---|---|---|
 | 1 | `st03:func_80102224` | 1,048 B | MATCHING (a `TitleScn` view; `D_8011CB3C` as an array) | none | `void (StgRec *)` | kept |
 | 2 | `st03:func_8010D7C4` | 420 B | MATCHING (a raw view for the first heading read) | none | `void (StgRec *)` | kept |
-| 3 | `main:func_80039D38` | 176 B | MATCHING (the camera block as the struct `CamPos`) | none | `void (s16 *)` | kept |
+| 3 | `main:Camera_translate` | 176 B | MATCHING (the camera block as the struct `CamPos`) | none | `void (s16 *)` | kept |
 | 4 | `st03:func_80108EC0` | 552 B | MATCHING (permuter: a `u16` copy of the z term) | none | `void (StgRec *)` | kept |
 
 No function is FUNCTIONAL, so there is no functest or mutant batch. `make pc-test-quick` passed after the camera struct (260 of 260). `docs/hard-m7-card-t9zw.md` lists the forms.
