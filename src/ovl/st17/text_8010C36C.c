@@ -2392,7 +2392,21 @@ void func_80113BE0(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C2B0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113C1C);
+void func_80113C1C(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+
+    fx->f08 = 1;
+    fx->f18 = 0x2EC0C0C0;
+    fx->f14 = 0x3D08002E;
+    fx->f0E = 0x10;
+    fx->f22 = 0xE0;
+    fx->f09 = 0;
+    fx->f0A = 0;
+    fx->f0F = 0;
+    fx->f23 = 0x60;
+    fx->f0B = fx->f0D;
+    fx->f0D = (s8)fx->f0D * 6 + 8;
+}
 
 /* A 2-byte entry of the table at 0x28 of the record (PS1-layout, 12 entries). */
 typedef struct {
@@ -2457,7 +2471,31 @@ void func_80113C84(StgRec *rec) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113EC8);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113FBC);
+void func_80114060(StgFx *, s32, s32);
+
+void func_80113FBC(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+    s32 dx;
+    s32 dy;
+    s32 step;
+    s32 life;
+
+    dx = rcos(0) * 0xA >> 0xC;
+    fx->f1C = (u16)fx->f1C + dx;
+    dy = rsin(0) * 0xA >> 0xC;
+    /* load and add kept as separate statements: folding either into one expression changes 4 lines of the schedule */
+    step = fx->f0D;
+    step = step + 1;
+    life = (u8)fx->f0F; /* the original loads f0F zero-extended (lbu); without the cast it differs by 1 line */
+    life = life - 1;
+    fx->f20 = (u16)fx->f20 + dy;
+    fx->f0D = step;
+    fx->f0F = life;
+    func_80114060(fx, step, life);
+    if (fx->f0F == 0) {
+        func_80031988((u8 *)fx);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80114060);
 
