@@ -396,7 +396,66 @@ void func_80109C8C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109CCC);
+s32 func_80042238(u8 *rec);
+void func_80042314(u8 *rec);
+void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot);
+s32 func_80109F34(StgRec *arg0);
+
+/* Pickup collection step (st05's func_801297BC): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
+ * 0x30, the word at 0xC cleared); step 1 opens the item message (func_8005C150: a money amount when f0D has bit 7, else the item
+ * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through func_80063BC8 when f0D is 0; step 2 waits for bit 27 of
+ * D_80098A58 to clear, releases the player (func_80042314, f184 cleared, flag 2) and restarts the record at state 1. */
+void func_80109CCC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
+    s32 n;
+    s32 scaled;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word store over f0C/f0D and the next two bytes */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        /* the & 0xFF on the returned byte is kept: without it 11 lines change (4 bytes shorter) */
+        if (func_80109F34(arg0) & 0xFF) {
+            v = arg0->f0D;
+            if (v == 0) {
+                func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, (s8)arg0->f0E);
+            } else if (v != 1) {
+                if (v & 0x80) {
+                    n = ((u32)(v & 0x7F) << 8) | arg0->f0E;
+                    scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
+                    func_8005C150(1, 1, scaled / 10, 0);
+                    func_8001DA8C(arg0->f0C + 0x400);
+                } else if ((s8)arg0->f0E != -1) {
+                    func_8005C150(1, 0, arg0->f0E, 0);
+                    func_8001DA8C(arg0->f0C + 0x400);
+                } else {
+                    func_8005C150(1, 2, 0, 0);
+                }
+            }
+        } else {
+            func_8005C150(1, 2, 0, 0);
+        }
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80042314((u8 *)pl);
+            pl->f184 = 0;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 void func_80109EB8(StgRec *arg0) {
     StgRec *p = (StgRec *)func_80031618();
