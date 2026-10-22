@@ -1263,7 +1263,7 @@ extern u8 D_80107E75[];
 void func_8010644C(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
-    u8 temp_v0;
+    u8 temp_v0; /* Widening to s32/u32 changes one listing line, with unchanged size. */
     u8 temp_v0_2; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
 
     func_8002DC84(sp18, arg0->f1C, 0, 6);
