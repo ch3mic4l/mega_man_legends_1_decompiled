@@ -39,4 +39,15 @@ PS1_LAYOUT(TitleCtl, 0xA8);
 
 typedef void TitleFn(TitleCtl *);
 
+/* The same record seen by a scene handler that counts a byte at 7 (st03 func_80102224): the state byte at 6, the counter, and the callback record's address at 0xA4. */
+typedef struct {
+    u8 f00;          /* 0x00 */
+    u8 pad1[5];
+    u8 f06;          /* 0x06, the state */
+    u8 f07;          /* 0x07, a frame counter */
+    u8 pad8[0x9C];
+    u32 cb;          /* 0xA4, as TitleCtl's */
+} TitleScn;
+PS1_LAYOUT(TitleScn, 0xA8);
+
 #endif /* OVL_TITLECTL_H */

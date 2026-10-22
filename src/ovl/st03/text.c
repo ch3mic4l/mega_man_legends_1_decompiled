@@ -816,7 +816,130 @@ void func_80101D54(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80102224);
+extern u8 D_8011614C[], D_80116164[], D_801164DC[];
+extern u32 D_8011CB3C[]; /* the asm names the fourth word of D_8011CB30 on its own; read as an array it is reloaded after each store (a plain scalar or its CSE'd loads change the code) */
+
+/* A title controller's intro scene handler (the same record as func_80103578; f06 is the state, f07 a frame counter, cb the callback record): states 0 and 1 wait
+ * for the player record to be free (func_80042238), save its position and angles and skip to state 2; state 2 counts f07 down, waits for the player to stand on
+ * the ground (func_80048E6C) and turns the player toward D_801164DC by up to 0x20 a frame; state 3 sets the draw vector and the callback, places the player at a
+ * fixed spot and starts the scene object; state 4 waits for the callback to finish (or counts f07, turning the player); 5 and 6 set the scene up for the
+ * sequel; 7 ends the controller. A finished CD read (func_8001DE84) in states 2 to 5 jumps ahead (to 6, or to 5 from 4 and 5) with the player placed again. */
+void func_80102224(StgRec *arg0) {
+    TitleScn *c = (TitleScn *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *r;
+    s32 y;
+    s32 turn;
+
+    switch (c->f06) {
+    case 0:
+    case 1:
+        if (func_80042238((u8 *)pl) == 0) {
+            break;
+        }
+        c->f07 = 0xA;
+        c->f06 += 2;
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->fBD |= 0x10;
+        pl->savedPos = pl->pos;
+        pl->savedFix = pl->fix;
+        pl->savedRot = pl->rot;
+        pl->f448 = 0x30;
+    case 2:
+        if (c->f07 != 0) {
+            c->f07--;
+            break;
+        }
+        y = pl->pos.y;
+        if (y != func_80048E6C((u8 *)pl)) {
+            break;
+        }
+        turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)D_801164DC, pl->rot.y, 0x20); /* PS1-layout */
+        if (((u32)turn << 16) == 0) {
+            pl->f448 = 0x30;
+            c->f06++;
+            func_80053A08(0, 0x1F);
+        } else {
+            pl->f448 = 0xD;
+            pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
+        }
+        break;
+    case 3:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        func_8001A008(0x10E, 0, 0);
+        func_8001F1DC();
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80116164);
+        c->cb = PS1_A(D_8011614C);
+        pl->savedFix.x = 0xF6400000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0x13C90000;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+        pl->savedRot.y = 0x8C0;
+        PS1_P(u8, D_8011CB3C[0])[9] = 1;
+        *(s16 *)(PS1_P(u8, D_8011CB3C[0]) + 0xA) = 0; /* PS1-layout: the state byte and f0B cleared together */
+        *(s16 *)(PS1_P(u8, D_8011CB3C[0]) + 0x56) = 0x600; /* PS1-layout */
+        c->f07 = 0xA;
+        c->f06++;
+        break;
+    case 4:
+        if (PS1_P(u8, c->cb)[1] == 1) {
+            if (c->f07 == 0) {
+                pl->savedRot.y = (pl->savedRot.y + 0x20) & 0xFFF;
+            } else {
+                c->f07--;
+            }
+        } else if (PS1_P(u8, c->cb)[0] == 0xFF) {
+            c->f06++;
+            func_80053A08(0, 0x20);
+        }
+        break;
+    case 5:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        c->f06 += 2;
+        pl->savedRot.y = 0;
+        D_800A395C = 1;
+        func_8001DA8C(4);
+        func_80103BA0();
+        func_80103AB0(1);
+        break;
+    case 6:
+        c->f06++;
+        pl->savedRot.y = 0;
+        func_8001DA8C(4);
+        func_80103BA0();
+        func_80103AB0(1);
+        break;
+    case 7:
+        c->f00 = 0;
+        func_80042314((u8 *)pl);
+        break;
+    }
+    if (c->f06 == 4 && PS1_P(u8, c->cb)[0] != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])((TitleCtl *)c);
+    }
+    if ((u32)(c->f06 - 2) < 4 && func_8001DE84() != 0) {
+        func_80053A30();
+        func_80063BA8();
+        Cd_enqueue_2(0, 1, 0);
+        func_8001B314();
+        func_8001A008(0x108, 0, 0);
+        if (c->f06 < 4) {
+            c->f06 = 6;
+        } else {
+            c->f06 = 5;
+        }
+        pl->savedFix.x = 0xF6400000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0x13C90000;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010263C);
 
