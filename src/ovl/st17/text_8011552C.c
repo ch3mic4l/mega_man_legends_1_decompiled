@@ -1202,7 +1202,35 @@ void func_80117A40(s32 arg0, s32 arg1) {
     D_800C356A[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
+extern s32 D_801219B0[3];
+extern s32 D_801219BC[3];
+extern s8 D_80122B68;
+extern s8 D_80122B69;
+extern s8 D_80122B6A;
+extern s8 D_80122B6B;
+extern s8 D_80122B6C;
+extern s8 D_80122B6D;
+extern s32 D_80122B70;
+extern s32 D_80122B74;
+
+void func_80117AA4(s32 arg0) {
+    s32 *next;
+    s32 cur;
+
+    next = &D_801219BC[arg0];
+    D_80122B6A = 0;
+    D_80122B69 = 0;
+    D_80122B68 = 0;
+    /* the one-pass do/while block keeps the first table load after the three byte stores; without it the load is hoisted above them */
+    do {
+        cur = D_801219B0[arg0];
+        D_80122B6D = 0;
+        D_80122B6C = 0;
+        D_80122B6B = 0;
+        D_80122B70 = cur;
+    } while (0);
+    D_80122B74 = *next;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117B08);
 
