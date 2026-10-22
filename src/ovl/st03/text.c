@@ -1216,6 +1216,7 @@ void func_80103BA0(void) {
 
 /* Runs the handler of the one object record D_8011CB30[n] if its bit (31 - n) is set in D_8011536C, the way func_80103BA0 does for every set bit,
  * and clears the bit. */
+/* Required for matching: the narrow s8 parameter (changing n to s32 changes 13 listing lines and shrinks the function from 256 to 248 bytes). */
 void func_80103CC4(s8 n) {
     if (D_8011536C & ((1u << 31) >> n)) {
         u8 *p = PS1_P(u8, D_8011CB30[n]);
@@ -1437,7 +1438,7 @@ void func_80104364(StgRec *arg0) {
     TitleCtl *c = (TitleCtl *)arg0;
     StgPoolSlot0 *p;
     s32 i;
-    u16 x, y, z;
+    u16 x, y, z; /* narrow copies as the original keeps them: widening any one of them to s32 or u32 changes one listing line */
 
     /* The player's fields are spelled through the record's address each time: a `pl` local is kept in a saved
      * register across the call and the loop by cc1 and the fields become register-relative; the original addresses
