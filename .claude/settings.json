@@ -1,5 +1,6 @@
 {
   "autoCompactWindow": 300000,
+  "promptSuggestionEnabled": false,
   "hooks": {
     "SessionStart": [
       {
