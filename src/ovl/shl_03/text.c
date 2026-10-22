@@ -6,6 +6,8 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "nearobj.h"
+#include "psyq/libgte.h"
+#include "stgqueue.h"
 
 typedef void ShlFn(u8 *);
 void func_80051BAC(u8 *rec);
@@ -16,13 +18,90 @@ void func_800D8804(u8 *rec) {
     func_80051BAC(rec);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_03/nonmatchings/text", func_800D8854);
+extern s8 D_800B56BC;
+extern u8 D_800D8E18[];
+extern u8 D_800D8E24[];
+void func_800D8D5C(StgRec *obj);
+typedef struct { s32 a, b, c, d; } Shl03P16; /* four words copied as one unit */
+PS1_LAYOUT(Shl03P16, 16);
+
+/* The shell's spawn: sets the flags (bit 1 of +0, bit 5 of +6), clears the near-object mask of the byte +0xD, the words +0xC4/+0xC8
+ * and the handler word +0x78 (D_800D8E18), builds the rotation (func_80039B80 for x, the heading +0x64 & 0xFFF for y) and applies it to
+ * (0, 0, -0x1000) for the direction, which it stores at +0xA4 and halved as the velocity +0x4C..+0x50 (the acceleration +0x44..+0x48 is 0).
+ * The primitive words +0x88/+0x8C, the position +0x14 and +0x90 from the high halfwords of the fixed-point words, the saved words
+ * +0x34..+0x40 and position +0x2C, the bytes 0x96/0x97, the halfword +0x98 from D_800D8E24 by D_800B56BC, the counters and the w halfwords
+ * +0x1A/+0x32 (0x6208 when the byte +0xA is set, else 0x4208) follow; then the record is registered (func_800D8D5C) and the sound 0x122
+ * is queued at its position (PS1-layout record offsets). */
+void func_800D8854(u8 *rec) {
+    StgRec *r = (StgRec *)rec;
+    SVECTOR dir;
+    SVECTOR rot;
+    VECTOR vec;
+    MATRIX mtx;
+    s32 x;
+    s32 y;
+    s32 z;
+
+    r->f00 |= 2;
+    r->f06 |= 0x20;
+    Nearobj_mask_clear(r->f0D);
+    r->fC4 = 0;
+    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    r->f78 = PS1_A(D_800D8E18);
+    rot.vx = func_80039B80();
+    rot.vy = r->f64 & 0xFFF;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, &mtx);
+    dir.vx = 0;
+    dir.vy = 0;
+    dir.vz = -0x1000;
+    ApplyMatrix(&mtx, &dir, &vec);
+    dir.vx = vec.vx;
+    dir.vy = vec.vy;
+    dir.vz = vec.vz;
+    PS1_RESIDUE(dir.pad); /* the fourth halfword is PS1 stack residue (the 8-byte copy below takes it along) */
+    r->f44 = 0;
+    r->f46 = 0;
+    r->f48 = 0;
+    *(SVECTOR *)((u8 *)r + 0xA4) = dir; /* PS1-layout: the direction at +0xA4 */
+    r->f4C = dir.vx / 2;
+    r->f4E = dir.vy / 2;
+    r->f50 = dir.vz / 2;
+    r->f88 = 0x3D08000E;
+    r->f8C = 0x2C808080;
+    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    r->pos.x = x;
+    *(u16 *)&r->f90 = x; /* PS1-layout: the halfwords 0x90, 0x92 and 0x94 of the words f90 and f94 */
+    r->pos.y = y;
+    *(u16 *)((u8 *)r + 0x92) = y; /* PS1-layout */
+    r->pos.z = z;
+    *(u16 *)&r->f94 = z; /* PS1-layout */
+    *(Shl03P16 *)((u8 *)r + 0x34) = *(Shl03P16 *)((u8 *)r + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
+    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    *(u8 *)((u8 *)r + 0x96) = 0x80; /* PS1-layout: the bytes 0x96 and 0x97 of f94 */
+    *(u8 *)((u8 *)r + 0x97) = 0x80; /* PS1-layout */
+    *(u16 *)&r->f98 = D_800D8E24[D_800B56BC]; /* PS1-layout */
+    r->f7C = 0;
+    r->f0B = 0;
+    r->f09 = 0;
+    r->f08++;
+    if (r->state != 0) { /* matching form: the two halfword stores are written in each arm (cc1 merges the tails); a local holding the value hoists the constant and moves the stores past the call: 23 differing lines */
+        r->pos.w = 0x6208;
+        *(u16 *)((u8 *)r + 0x32) = 0x6208; /* PS1-layout: the w halfword of the position copy at +0x2C */
+    } else {
+        r->pos.w = 0x4208;
+        *(u16 *)((u8 *)r + 0x32) = 0x4208; /* PS1-layout */
+    }
+    func_800D8D5C(r);
+    func_8001A050(0x122, &r->pos);
+}
 
 #include "distbyte.h"
 
 void func_800D8C6C(u8 *rec);
 void func_800D8CF4(ShlSrc *arg0);
-void func_800D8D5C(StgRec *obj);
 
 /* The shell's flight step: when the hit test (func_80037694, 0x20) or the halfword +0x7C ends it, spawns the impact effect (func_800D8C6C),
  * marks the distance byte (func_800398F8) and frees the record (func_80031930). Otherwise it saves the fixed-point words 0x1C..0x28 at
@@ -85,7 +164,6 @@ void func_800D8A7C(u8 *rec) {
     }
 }
 
-extern s8 D_800B56BC;
 extern u8 D_800D8E2C[];
 
 void func_800D8C6C(u8 *rec) {
