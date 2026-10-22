@@ -2635,7 +2635,9 @@ void func_80115E34(u8 *arg0) {
     arg0[8]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115E48);
+/* An empty step of an st00 actor (a state whose handler does nothing; the state table still calls it with the record). */
+void func_80115E48(StgRec *arg0) {
+}
 
 void func_80115E50(u8 *arg0) {
     func_80031A4C(arg0);
