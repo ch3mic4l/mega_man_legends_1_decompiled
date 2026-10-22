@@ -186,7 +186,68 @@ void func_801035F4(StgRec *a);
 void func_80103704();
 void func_80103D8C(StgRec *);
 void func_80103D18(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80103D8C);
+extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */
+extern s16 D_801079E4[];
+extern s16 D_80107A26[];
+extern s16 D_80107A6C[];
+
+void func_80103D8C(StgRec *arg0) {
+    StgRec *obj = PS1_P(StgRec, D_800C4C7C);
+    u32 idx;
+    s16 *tab; /* shared by case 3 and case 7: taking case 3's address through it keeps case 7's index and table in the original registers (plain form differs by 6 listing lines) */
+    s32 val; /* a signed local: the load is lh, and a direct -table[i] store compiles to lhu */
+
+    obj->f0C = 1;
+    switch ((u8)arg0->fAC) {
+    case 0:
+        return;
+    case 1:
+        val = D_801079E4[*PS1_P(u8, arg0->f98)];
+        obj->f58 = -val;
+        return;
+    case 2: /* the same body as case 1, kept as its own arm: merging the labels changes 56 listing lines */
+        val = D_801079E4[*PS1_P(u8, arg0->f98)];
+        obj->f58 = -val;
+        return;
+    case 3: /* as case 1 and 2, through the shared tab pointer */
+        tab = &D_801079E4[*PS1_P(u8, arg0->f98)];
+        val = *tab;
+        obj->f58 = -val;
+        return;
+    case 4:
+        val = D_80107A26[*PS1_P(u8, arg0->f98)];
+        obj->f58 = -val;
+        return;
+    case 5:
+        obj->f58 = 0x13E;
+        return;
+    case 6:
+        obj->f58 = -0x3F;
+        return;
+    case 7:
+        idx = *PS1_P(u8, arg0->f98);
+        tab = D_80107A6C;
+        if (idx < 0x1F) {
+            val = tab[idx];
+            obj->f58 = -val;
+            return;
+        }
+        obj->f0C = 0;
+        obj->f58 -= 0x11C;
+        return;
+    case 8:
+        obj->f58 = -0x13E;
+        return;
+    case 9:
+        obj->f58 = -0x13E;
+        if (*PS1_P(u8, arg0->f98) >= 0x12) {
+            obj->f0C = 0;
+        }
+        return;
+    default:
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80103F08);
 
@@ -422,7 +483,47 @@ void func_80104870(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_801048C0);
+void func_801048C0(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    StgFx *fx = (StgFx *)arg0;
+    s32 mtx[8]; /* the MATRIX, built by word stores like func_80104FF8's */
+    SVECTOR in;
+    SVECTOR out;
+    s32 fall;
+    s32 prod;
+    s32 rot;
+    s32 spd;
+
+    fall = m->fix2.y - 0x147A;
+    arg0->f34 += 0x8000;
+    m->fix2.y = fall;
+    m->pos2.y += fall >> 16;
+    spd = *(s16 *)((u8 *)arg0 + 0x36); /* PS1-layout: high half of fix2.x */
+    m->pos2.x = (m->pos2.x + spd) & 0xFFF;
+    if (m->pos2.y < 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    in.vx = (rcos(m->pos2.x) * m->pos2.y) >> 12;
+    prod = rsin(m->pos2.x) * m->pos2.y;
+    in.vz = 0;
+    mtx[1] = 0;
+    mtx[3] = 0;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    mtx[2] = 0x1000;
+    mtx[4] = 0x1000;
+    in.vy = prod >> 12;
+    rot = *(s16 *)((u8 *)arg0 + 0x30); /* PS1-layout: pos2.z; a typed read (pos2.z) moves the 0x1000 matrix stores below the mflo: 8 listing lines differ */
+    mtx[0] = 0x1000;
+    RotMatrixY(rot, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    /* the parent address is read again for each halfword: caching it in a local changes 4 listing lines */
+    fx->f1C = PS1_P(StgFx, arg0->f28)->f1C + out.vx;
+    fx->f1E = PS1_P(StgFx, arg0->f28)->f1E + out.vy;
+    fx->f20 = PS1_P(StgFx, arg0->f28)->f20 + out.vz;
+}
 
 void func_80104A04(StgRec *arg0) {
     if (arg0->f08 == 0) {
