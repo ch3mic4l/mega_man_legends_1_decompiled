@@ -1053,7 +1053,21 @@ void func_80019A34(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019A70);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019AA4);
+extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays preserve absolute addressing */
+
+/* Sets the halfwords D_800822F2 and D_800822F4 to 0x2D, or to 0xFFFF while scene flag 0x35 is clear. The flag test is kept in the variable first (`val` = "flag is clear", then the
+ * value): a ternary or an if/else on the call gives the value another register. */
+void func_80019AA4(void) {
+    s32 val = func_8001DA58(0x35) == 0;
+
+    if (val) {
+        val = 0xFFFF;
+    } else {
+        val = 0x2D;
+    }
+    D_800822F2[0] = val;
+    D_800822F4[0] = val;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019AE0);
 
