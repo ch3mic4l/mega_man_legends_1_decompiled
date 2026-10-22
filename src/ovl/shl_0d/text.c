@@ -167,7 +167,56 @@ void func_800D8AB8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8D08);
 
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D9010);
+s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+u8 *func_80031618(void);
+
+/* Steps along the shot's path: for each of the sub[1] segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
+ * step i = j - 1 (func_80049C54, the vector D_800D92A8, every class); on a hit a kind-1 effect record (func_80031618) of type 0x8A is placed at the
+ * segment's start unless the scratchpad word's bits 0-1 are set, and the segment number i + 1 is returned; 0 when nothing is hit. */
+s32 func_800D9010(StgRec *arg0) {
+    u8 *sub;
+    StgFx *fx;
+    StgPos32 step; /* a struct, as the original: it lives on the stack (sp+0x10, reloaded every iteration), three scalars take registers and the frame changes */
+    StgPos at;
+    StgPos from;
+    s32 sx;
+    s32 sy;
+    s32 sz;
+    u8 i; /* narrow step count, as the original (andi 0xFF before the multiplies, the test and the return): a u32 changes 54 lines and shrinks the function from 492 to 480 bytes */
+
+    sub = (u8 *)arg0 + 0xBC; /* PS1-layout */
+    step.x = (s32)((u32)arg0->f44 << 8);
+    step.y = (s32)((u32)arg0->f46 << 8);
+    step.z = (s32)((u32)arg0->f48 << 8);
+    for (i = 0; i < sub[1]; i++) { /* PS1-layout: the segment count byte +0xBD */
+        /* The next step's number as a byte, as the original (andi on its own loop register: cc1 strength-reduces the expression); a u8 local for it
+         * computes it at the loop's top instead and changes the loop's registers. */
+        sx = step.x;
+        sy = step.y;
+        sz = step.z;
+        at.x = (((StgMove *)arg0)->fix.x + sx * (u8)(i + 1)) >> 16;
+        at.y = (((StgMove *)arg0)->fix.y + sy * (u8)(i + 1)) >> 16;
+        at.z = (((StgMove *)arg0)->fix.z + sz * (u8)(i + 1)) >> 16;
+        from.x = (((StgMove *)arg0)->fix.x + sx * i) >> 16;
+        from.y = (((StgMove *)arg0)->fix.y + sy * i) >> 16;
+        from.z = (((StgMove *)arg0)->fix.z + sz * i) >> 16;
+        if (func_80049C54((u8 *)&at, (u8 *)&from, (s32 *)D_800D92A8, 0xFFFF) != 0) {
+            if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 1;
+                    fx->f2 = 0x8A;
+                    fx->f3 = 1;
+                    fx->f1C = from.x;
+                    fx->f1E = from.y;
+                    fx->f20 = from.z;
+                }
+            }
+            return i + 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_800D91FC(StgRec *arg0) {
     u8 n;
