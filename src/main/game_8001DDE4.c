@@ -97,7 +97,8 @@ extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute 
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
  * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask D_800988E8 (bit 31 - slot); the loop of func_8001DFEC.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
-void func_8001DF10(u32 *list) {
+void func_8001DF10(void *data) {
+    u32 *list = data;
     s16 i;
     u8 *rec;
     s32 slot;
