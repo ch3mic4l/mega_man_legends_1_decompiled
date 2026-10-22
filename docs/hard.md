@@ -934,6 +934,10 @@ Written up in `docs/hard-m7-swfix11.md` (same cap).
 
 Written up in `docs/hard-m7-swfix12.md` (same cap).
 
+## m7-swfix13 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix13.md` (same cap).
+
 ## m7-decomp62 (decomp lane, r1)
 
 Written up in `docs/hard-m7-decomp62.md`.
