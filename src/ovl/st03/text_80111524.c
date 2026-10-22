@@ -852,7 +852,29 @@ void func_8011379C(ObjHdr *h) {
     PS1_FN(StgFn, PS1_P(u32, D_8011C8E4[arg0->f03])[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801137E4);
+extern u32 D_8011C804[];
+extern u32 D_8011C8C0[];
+s32 func_8003AC24(s32);
+
+/* The first-state handler of the D_8011C8E4 dispatcher's state tables: look up the HED node D_8011C804[f03] names; none: free the slot;
+ * else pick the frame row (0, 3 or 1 by the script number), the first row byte, and advance the state. */
+void func_801137E4(StgRec *arg0) {
+    arg0->f20 = func_8003AC24(D_8011C804[arg0->f03]);
+    if (arg0->f20 == 0) {
+        func_800319F4((u8 *)arg0);
+        return;
+    }
+    if (arg0->f03 == 0) {
+        arg0->f0C = 0;
+    } else if (arg0->f03 == 2) {
+        arg0->f0C = 3;
+    } else {
+        arg0->f0C = 1;
+    }
+    arg0->f0D = 0;
+    arg0->f0E = *PS1_P(u8, D_8011C8C0[arg0->f0C]);
+    arg0->f08++;
+}
 
 void func_80113894(StgRec *arg0) {
     if (func_8001DA58(0x60DU) != 0) {
