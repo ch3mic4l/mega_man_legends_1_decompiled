@@ -1180,11 +1180,46 @@ void func_80103BA0(void) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103CC4);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103DC4);
-
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern s16 D_800C0F9A;
 extern u16 D_800C0F96[];
 extern s8 D_8011CA88;
+
+/* Title state: once the player record is free (func_80042238), spawn the sprite object (kind 1, type 0x24, sub 4) at (0x1884, -1, 0x5CDF) and
+ * keep it in the controller's obj field, clear the halfwords D_800C0F9A and D_800C0F96[0] and the byte D_8011CA88, set bit 0x20 and clear bit 0x40 of the
+ * player's flag byte fBD, reset the sub-state counters and go to the next state. */
+void func_80103DC4(StgRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *r;
+
+    if (func_80042238((u8 *)pl) != 0) {
+        r = (StgRec *)func_80031418();
+        if (r != NULL) {
+            r->f00 = 1;
+            r->f02 = 0x24;
+            r->f04 = 4;
+            r->pos.x = 0x1884;
+            r->pos.y = -1;
+            r->pos.z = 0x5CDF;
+            r->f03 = 0;
+            r->f56 = 0;
+            r->f0E = 0;
+            r->f1C = (s32)((u32)r->pos.x << 16);
+            r->f20 = (s32)((u32)r->pos.y << 16);
+            r->f24 = (s32)((u32)r->pos.z << 16);
+            ((TitleCtl *)h)->obj = PS1_A(r);
+        }
+        D_800C0F9A = 0;
+        D_800C0F96[0] = 0;
+        D_8011CA88 = 0;
+        pl->fBD = (pl->fBD | 0x20) & 0xBF;
+        ((TitleCtl *)h)->sub = 0;
+        ((TitleCtl *)h)->f06 = 0;
+        *((u8 *)h + 7) = 0; /* PS1-layout */
+        ((TitleCtl *)h)->state++;
+    }
+}
+
+extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 void func_80053AA4(s32);
 
 void func_80103EBC(StgRec *arg0) {
