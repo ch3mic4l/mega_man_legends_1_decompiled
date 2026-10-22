@@ -1124,7 +1124,45 @@ void func_8010849C(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801085EC);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108794);
+/* Collision step of a thrown object: bounces the record by func_8004B414's mask. On a floor hit (bit 0x1000) a vertical speed of at most 0xA00
+ * lands it (speed cleared, state 0, f54 = 0x400, sound 0x13A, returns 1); a faster one keeps 0xA0/0x100 of its vertical speed and halves the
+ * others (sound 0x139); any other hit plays 0x13B. The speed vector at +0x44 is then turned by func_8004AC8C. */
+s32 func_80108794(StgRec *arg0) {
+    s32 landed = 0;
+    s32 hit;
+    s32 vy;
+    hit = func_8004B414((u8 *)arg0);
+    if (hit != 0) {
+        if (hit & 0x1000) {
+            if ((arg0->f46 < 0 ? -arg0->f46 : arg0->f46) < 0xA01) { /* the magnitude test spelled out: each arm compares, as the original does */
+                landed = 1;
+                arg0->f44 = 0;
+                arg0->f46 = 0;
+                arg0->f48 = 0;
+                arg0->f4C = 0;
+                arg0->f4E = 0;
+                arg0->f50 = 0;
+                arg0->state = 0;
+                arg0->f54 = 0x400;
+                func_8001A050(0x13A, &arg0->pos); /* one sound call per arm: a shared call with the id in a local hoists the argument setup out of the arms */
+            } else {
+                vy = arg0->f46 * 0xA0;
+                if (vy < 0) {
+                    vy = -vy;
+                }
+                vy = (u32)vy >> 8; /* shifted in the local before the store: shifting in the store expression puts the value in another register (19 lines) */
+                arg0->f46 = vy;
+                arg0->f44 = arg0->f44 >> 1;
+                arg0->f48 = arg0->f48 >> 1;
+                func_8001A050(0x139, &arg0->pos);
+            }
+        } else {
+            func_8001A050(0x13B, &arg0->pos);
+        }
+        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, hit);
+    }
+    return landed;
+}
 
 void func_801088BC(StgRec *arg0) {
     arg0->f44 = arg0->f44 + arg0->f4C;
