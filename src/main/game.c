@@ -343,9 +343,9 @@ s32 func_800123FC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800123FC);
 #endif
 
-extern u16 D_800C0C26[], D_800C0D8E[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
-/* Toggles the debug flag D_80097864 when the Game_work pad word D_800C0C26 has all of 0xF00 set and the pad word D_800C0D8E has 0x2000 set (a button
- * combination; which buttons is not read). Where it is called from is not known. */
+extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and D_800C0D68; [] keeps lui addressing (outside the gp window) */
+/* Toggles the debug flag D_80097864 when the current-button halfword of the first pad record, D_800C0C26, has all of 0xF00 set and that of the second, D_800C0D8E,
+ * has 0x2000 set (a button combination; which buttons is not read). Where it is called from is not known. */
 void func_80012424(void) {
     if ((D_800C0C26[0] & 0xF00) == 0xF00 && (D_800C0D8E[0] & 0x2000) != 0) {
         D_80097864 ^= 1;
