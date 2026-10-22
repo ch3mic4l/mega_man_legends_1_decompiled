@@ -86,6 +86,7 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 
 extern s32 D_800979D8;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
+extern s32 D_80097864; /* the debug flag; at gp itself */
 extern GameDB D_800C0C48[]; /* the two display buffers */
 extern u32 D_80098934[]; /* the address of the buffer being filled */
 extern u8 D_80098A8C;
@@ -100,7 +101,6 @@ extern volatile s32 Frame_vsync_count[]; /* vsyncs since the last frame ended: t
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
 extern s32 D_80098A90;                   /* the last DrawSync(1) result */
 extern s32 D_80098810[];                 /* nonzero: skip DrawOTag */
-extern s32 D_80097864;                   /* the debug flag; at gp itself */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
 extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd (two buffers each) */
@@ -343,7 +343,12 @@ s32 func_800123FC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800123FC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012424);
+extern u16 D_800C0C26[], D_800C0D8E[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
+void func_80012424(void) {
+    if ((D_800C0C26[0] & 0xF00) == 0xF00 && (D_800C0D8E[0] & 0x2000) != 0) {
+        D_80097864 ^= 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001246C);
 
@@ -522,7 +527,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FEC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800130D0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001319C);
+/* The running thread's slot seen as the original clears it (PS1-layout): eight halfwords from +0x60 and sixteen bytes from +0x71 (the last byte is
+ * the first of the next slot, so the view is one byte longer than ThreadSlot, padded to 0x82). */
+typedef struct {
+    u8 pad0[0x60];
+    u16 hw[8];
+    u8 pad70;
+    u8 bytes[16];
+} ThreadSlotClear;
+PS1_LAYOUT(ThreadSlotClear, 0x82);
+
+void func_8001319C(void) {
+    u32 *p, *q;
+    s32 i;
+
+    for (i = 0, p = (u32 *)MEMMAP_PTR(THREAD_CURRENT); i < 8; i++) {
+        PS1_P(ThreadSlotClear, *p)->hw[i] = 0;
+    }
+    for (i = 0, q = (u32 *)MEMMAP_PTR(THREAD_CURRENT); i < 16; i++) {
+        PS1_P(ThreadSlotClear, *q)->bytes[i] = 0;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
