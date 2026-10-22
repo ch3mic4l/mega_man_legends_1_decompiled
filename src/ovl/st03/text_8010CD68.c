@@ -511,7 +511,46 @@ void func_8010D4C0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D5EC);
+/* A two-state approach handler: state 0 sets +0xAC = 1, the speed +0x44 = 0x30 and the turn limit +0x64 = 0x20, and copies the position of the near-object +0x0C
+ * names (func_80036294) to +0x354; state 1 (also entered from 0) turns +0x56 toward that position by func_80031BEC's angle, moves by func_8002FEA4 at +0x44,
+ * plays sound 0x10D when the byte +0xA6 is 1 and, once within sqrt(0x800) of the target in x/z, stops (+0xAC, +0x44, +0x64 cleared), steps to state 2 and
+ * calls func_8001DA8C(0x606). */
+void func_8010D5EC(StgRec *arg0) {
+    StgRec *obj;
+    s32 state;
+    s32 dx;
+    s32 dz;
+
+    state = arg0->state;
+    if (state != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (mode 1 first, then the range, then mode 0) */
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        arg0->state++;
+        arg0->fAC = 1;
+        arg0->f44 = 0x30;
+        arg0->f64 = 0x20;
+        obj = (StgRec *)func_80036294(arg0->f0C);
+        arg0->f354 = obj->pos;
+    }
+    arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&arg0->f354, arg0->f56, arg0->f64)) & 0xFFF;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    if (arg0->fA6 == 1) {
+        func_8001A008(0x10D, 0, 0);
+    }
+    dx = arg0->pos.x - arg0->f354.x;
+    dz = arg0->pos.z - arg0->f354.z;
+    if (dx * dx + dz * dz < 0x800) {
+        arg0->fAC = 0;
+        arg0->f44 = 0;
+        arg0->f64 = 0;
+        arg0->state++;
+        func_8001DA8C(0x606);
+    }
+}
 
 void func_8010D730(StgRec *r) {
     u8 st;
