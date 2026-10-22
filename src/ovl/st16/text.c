@@ -3,6 +3,7 @@
 #include "ovl/stgrec.h"
 #include "memmap.h"
 #include "stgreq_ids.h"
+#include "ovl/stgrect.h"
 
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
@@ -30,7 +31,50 @@ void func_8010009C(void) {
     D_800B5320 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_8010010C);
+void func_80100270(void);
+extern u32 D_801034C4[], D_80103570[], D_80103594[], D_80103698[];
+extern u8 D_801035A0[], D_80103618[];
+extern s8 D_800B55FE[];
+extern s8 D_800C1B61[];
+extern s8 D_800C356C, D_800C356D;
+void func_80022FD4(u32 *tab);
+void func_8002EA50(u8 *, s32);
+void func_800371A0(u8 *, u8 *);
+void func_8005DC10(s32);
+
+/* Draw set-up of the title entry D_800C1B61 selects (st16's copy of the family; the form of st15:func_8010009C): the entry's rectangle goes to scratchpad 0x40..0x47 and its word to 0x48,
+ * STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list; D_800B55FE is cleared; then func_8002EA50, func_800371A0, func_8005DC10(0) and
+ * func_80100270 follow. */
+void func_8010010C(void) {
+    s32 off;
+    s32 x, y, w, h;
+    s32 entry;
+    u32 *extra;
+
+    func_80022FD4(PS1_P(u32, D_801034C4[D_800C1B61[0]]));
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off);
+    D_800B55FE[0] = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &D_80103594[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    func_8002EA50(PS1_P(u8, D_80103570[D_800C1B61[0]]), D_800C356D);
+    entry = D_800C1B61[0];
+    func_800371A0((u8 *)&D_80103618[D_80103698[entry] * 8], &D_801035A0[entry * 40]);
+    func_8005DC10(0);
+    func_80100270();
+}
 
 extern s32 D_800989FC;
 
@@ -39,7 +83,6 @@ void func_80100270(void) {
 }
 
 extern s8 D_800C1B62[];
-extern s8 D_800C1B61[];
 extern u32 D_801036BC[];
 extern u8 D_800989F8[];
 void func_80100280(void) {
@@ -65,7 +108,6 @@ void func_80100328(StgRec *arg0) {
 }
 
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
-extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570, D_800C3571;
 
 void func_80100374(s8 arg0) {
