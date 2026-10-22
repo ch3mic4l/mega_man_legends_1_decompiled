@@ -261,7 +261,7 @@ void func_80102C9C(StgRec *arg0) {
             *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword +0xA, the state and the byte +0xB */
             break;
         }
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->f64);
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f64);
         *(s16 *)(s + 0x44) = turn;
         arg0->f56 = (arg0->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)arg0, 0x300, 0, 0);
