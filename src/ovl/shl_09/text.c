@@ -240,7 +240,75 @@ void func_800D8EDC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
+extern s32 D_800D9758[8];
+extern s32 D_800D9778[8];
+
+/* A row of the scale table D_800D9798: the matrix scale (minus 0x1000) of the y column and of the x and z columns, by the player's byte +0x53C. */
+typedef struct {
+    s32 y;
+    s32 xz;
+} ShlScaleRow;
+PS1_LAYOUT(ShlScaleRow, 8);
+extern ShlScaleRow D_800D9798[8];
+
+/* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
+ * times 0x50 / 16, then (as 8.8) times D_800D9758[sel] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
+ * halves); the matrix is then scaled by the row D_800D9798[sel] + 0x1000, and the record is registered in the near-object table (func_8003430C) with
+ * that position and its own (+0x14), the radius D_800D9778[sel], the flag 0x4000 and the player's table value (slot 9) | 0x28000000; the words
+ * +0xBC/+0xC0 are cleared. sel is the player's signed byte +0x53C. */
+void func_800D8F50(StgRec *arg0) {
+    MATRIX m;
+    SVECTOR sv;
+    StgPos pos;
+    VECTOR v;
+    MATRIX *mtx;
+    s32 sel;
+    s32 t;
+
+    PS1_RESIDUE(sv.pad);
+    PS1_RESIDUE(v.pad);
+    /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
+     * below load the record address again instead of deriving it from the one in a register) */
+    sel = *(s8 *)((u8 *)D_800B51B0 + 0x53C); /* PS1-layout: the player's signed byte +0x53C */
+    t = func_800375D4(D_800B51B0, 9);
+    m = *(MATRIX *)((u8 *)D_800B51B0 + 0x248); /* PS1-layout: the player's matrix +0x248 */
+    pos = *(StgPos *)D_800B5578;
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does */
+    *(u32 *)&mtx->m[0][0] = 0x1000;
+    *(u32 *)&mtx->m[0][2] = 0;
+    *(u32 *)&mtx->m[1][1] = 0x1000;
+    *(u32 *)&mtx->m[2][0] = 0;
+    *(u32 *)&mtx->m[2][2] = 0x1000;
+    mtx->t[0] = 0;
+    mtx->t[1] = 0;
+    mtx->t[2] = 0;
+    v.vz = 0x1000; /* stored z, y, x: the original's store order (x, y, z swaps two stack stores) */
+    v.vy = 0x1000;
+    v.vx = 0x1000;
+    ScaleMatrix(mtx, &v);
+    MulMatrix2(&m, mtx);
+    sv.vx = 0;
+    sv.vy = 0x1000;
+    sv.vz = 0;
+    ApplyMatrix(mtx, &sv, &v);
+    sv.vx = (v.vx * 0x50) >> 4;
+    sv.vy = (v.vy * 0x50) >> 4;
+    sv.vz = (v.vz * 0x50) >> 4;
+    v.vx = (s32)((u32)pos.x << 16) + (s32)((u32)sv.vx << 8) * D_800D9758[sel];
+    v.vy = (s32)((u32)pos.y << 16) + (s32)((u32)sv.vy << 8) * D_800D9758[sel];
+    v.vz = (s32)((u32)pos.z << 16) + (s32)((u32)sv.vz << 8) * D_800D9758[sel];
+    sv.vx = v.vx >> 16;
+    sv.vy = v.vy >> 16;
+    sv.vz = v.vz >> 16;
+    v.vx = D_800D9798[sel].xz + 0x1000;
+    v.vz = D_800D9798[sel].xz + 0x1000;
+    v.vy = D_800D9798[sel].y + 0x1000;
+    ScaleMatrix(mtx, &v);
+    func_8003430C((u8 *)&sv, D_800D9778[sel], (u8 *)arg0 + 0x14 /* PS1-layout */, D_800D9778[sel], 0x200, 0x4000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, t | 0x28000000, 0, 0x80);
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+}
 
 extern u8 D_800B56EC;
 extern s32 D_800D9704[];
