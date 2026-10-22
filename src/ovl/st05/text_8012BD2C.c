@@ -861,7 +861,25 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BD2C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BF74);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C1F4);
+/* Sequence step of the st05 record (state byte f0B): state 0 waits for the player check func_80042238, requests message 0x32 and advances; state 1 waits for
+ * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
+s32 func_8001A0A8(s32 idx);
+
+void func_8012C1F4(StgRec *arg0) {
+    switch (arg0->f0B) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_80053A08(0, 0x32);
+            arg0->f0B += 1;
+        }
+        return;
+    case 1:
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
+            func_8012B8FC(arg0);
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C29C);
 
