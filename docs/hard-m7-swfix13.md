@@ -66,8 +66,10 @@ Not converted:
 - **st00 `func_80115D38`** (188 B, FUNCTIONAL since m7-sndsep, 2 lines then): the original compares with limits held in registers
   (`sltu` with the limit first: a `>` against a register, which cc1 never folds into `sltiu`), 0x78 once for two tests, 0xAA loaded right
   before the third. A second local for 0xAA, assigned after the height difference is computed, matches. Set at the top it is hoisted into
-  the first branch's delay slot (12 lines); `lim` reused for it, 4; assigned inside a third `||` operand, 3; a block-scoped local, 4;
-  nested ifs, 8.
+  the first branch's delay slot (12 lines); `lim` reused for it, 4 (188 -> 184 B); 0xAA written in the test, 3 (188 -> 184 B: `sltiu`).
+  What matters is only that order: the whole test as one `||` chain with dy and the limit assigned in its third operand, nested ifs, or a
+  block-scoped limit all match too; dy computed before the chain with only the limit assigned in the third operand gives 25 lines.
+  (Re-measured in m7-swfix14; the figures first written here for the `||`, block-scoped and nested-if forms did not reproduce.)
 
 Tried, not matched (stays FUNCTIONAL):
 

@@ -2619,8 +2619,9 @@ void func_80115CA4(StgRec *obj) {
  * of it in height (each difference offset and compared unsigned), scene flag 0x607 is set, sound/effect 0x11E is queued at the point
  * (func_8001A050), f0B = 0x10 and the next state.
  * codegen: the limits are locals and the height difference is computed before its limit is set: the original holds 0x78 in a register for the
- * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (2 lines, 4 bytes short); `lim` reused
- * for it, 4 lines; the second local set at the top, 12 lines; assigned in a third `||` operand, 3 lines (docs/hard-m7-swfix13.md). */
+ * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (3 differing lines, 188 -> 184 B); `lim`
+ * reused for it, 4 lines (188 -> 184 B); the second local set at the top, 12 lines. The same order as one `||` chain (dy and the limit assigned
+ * in its third operand), as nested ifs, or with a block-scoped limit also matches (docs/hard-m7-swfix13.md). */
 void func_80115D38(StgRec *rec) {
     u32 lim = 0x78;
     u32 dy;
