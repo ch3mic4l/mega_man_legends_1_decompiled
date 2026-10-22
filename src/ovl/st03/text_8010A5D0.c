@@ -492,6 +492,7 @@ void func_8010ACFC(StgRec *r) {
         r->f0B = 0x10;
         r->fAC = 0;
         r->state++;
+        /* Required for matching: the angle call is repeated in the test and in the arms; caching one call before the sign test changes 44 listing lines and shrinks the function from 496 to 444 bytes. */
         if (func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800) < 0) {
             turn = -func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
         } else {
