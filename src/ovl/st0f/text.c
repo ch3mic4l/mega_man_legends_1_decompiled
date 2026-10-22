@@ -495,10 +495,9 @@ s32 func_80100DD0(s32 *h) {
 
 extern u8 D_80106144[];
 extern u8 D_80106118[];
-extern u8 D_800B526D[];
 
 /* Step of the entry-transition handler with the state byte f04: state 1 does nothing (returns 1). State 0 with the byte D_800C1B62 >= 2 spawns the object of D_80106144 (func_8001EB98),
- * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of the byte D_800B526D (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
+ * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of PL_WORK.fBD (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
  * the object of D_80106118; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
 s32 func_80100E3C(s32 *h) {
     StgRec *arg0 = (StgRec *)h; /* called through D_80104E24 with the controller block */
@@ -513,7 +512,7 @@ s32 func_80100E3C(s32 *h) {
         obj = func_8001EB98(D_80106144);
         arg0->f04++;
         if (func_8001DA58(0x212) != 0 && func_8001DA58(0x214) == 0) {
-            flags = D_800B526D;
+            flags = &((PL_WORK *)D_800B51B0)->fBD;
             *flags |= 0x40;
             obj[3] = 2; /* PS1-layout */
             return 1;
