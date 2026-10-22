@@ -222,6 +222,13 @@ void func_8010C6DC(StgRec *arg0, s32 *arg1) {
     }
 }
 
+/* PS1-layout: twelve brightness-bearing vectors at record offset 0x180. */
+typedef struct {
+    u8 pad0[0x180];
+    SVECTOR vectors[12];
+} StgBrightness12;
+PS1_LAYOUT(StgBrightness12, 0x1E0);
+
 void func_8010EBC0(StgRec *, u8 *, s32, s32);
 extern u32 D_8011BE08[];
 
