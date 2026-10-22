@@ -1027,9 +1027,24 @@ void func_80019918(void) {
     D_8008222C = v;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001997C);
-
 extern u8 D_800C1B63[];
+extern s16 D_80082274[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Stage hook (a sibling of func_800199A4, same table; the argument is unused). Sets the halfword D_80082274 to 0x108, or to 0x29 when the signed byte D_800C1B63 is 1
+ * (the `(s8)` is needed: the plain u8 read differs in 1 line). */
+void func_8001997C(void) {
+    s32 mode = (s8)D_800C1B63[0];
+    s32 value;
+
+    if (mode == 1) {
+        mode = 0x29; /* same register trick as func_800199A4: the constant goes through mode to value */
+        value = mode;
+    } else {
+        value = 0x108;
+    }
+    D_80082274[0] = value;
+}
+
 extern s16 D_80082278[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Stage hook, entry 12 of the table D_800823A0 (called through StageHook with 1 or 0; the argument is unused). Sets the halfword D_80082278 to 0x108, except 0x16 when the signed byte D_800C1B63 (Game_work +0x53,
