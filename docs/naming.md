@@ -1150,6 +1150,21 @@ Twelve main functions converted by m7-swfix10 got their comments and readable lo
 |---|---|---|---|
 | `main 0x80012F24`, `0x8001E390`, `0x8001E3F0`, `0x8001DFEC`, `0x8006849C`, `0x80068CE0`, `0x80019AA4`, `0x80019A70`, `0x80019AE0`, `0x8001FC50`, `0x80036A88`, `0x80044A00` | same | func | kept: behaviour clear, purpose not |
 
+### The m7-swfix11 conversions (r1, 2026-10-22): names kept
+
+Twelve main functions converted by m7-swfix11 got their comments and readable locals and parameters ("The naming pass" above); **none is renamed**, because the code shows what each does to which words but not what the records are for:
+`func_800629F0` (copies the first pad record's edge and state halfwords to `D_800C4C14`/`D_800C4C16`, then calls the handler `D_8008DBD4[D_800C4C18]` on the block `D_800C4C10`; the block and the mode byte are not read elsewhere),
+`func_80062C6C` and `func_80062A50` (set up / clear the same `ChannelBlock`, the type named for its five 8-byte channels; both run the five handlers of `D_8008DBE0`, `func_80062A50` also starts the texts `D_8008CACC`/`D_8008CAD0` in message slots 0 and 1),
+`func_80068290` and `func_80068BE4` (state handlers of the `StateRec` family: sub-record states 0xB / 0 and 9 / 0xA with flag bit 1; `StateSub.w20` is a new prefix field whose meaning is unknown),
+`func_80047CD8` (steps a record through the 8-byte rows of `D_8008A6C8`, the sibling of `func_80047C84`; the rows' meaning is unknown), `func_800130D0` (the development PC-link loader for the running thread's slot; `ThreadSlot.entry` +0x14 and `.image` +0x1C are new fields, named for their use there),
+`func_800459C0` (state 6 of the effect-record dispatcher `func_8004569C`, the twin of `func_8004678C`), `func_80045AB4` (the body of `func_80046890`), `func_80045BC8` (pick-up box test against the player and a second target `D_800B57B8..BC`),
+`func_8001F8DC` (sets `D_800981D0`/`D_800981D2` by the stage number; what they select is not known) and `func_80042A40` (the phase step of a player-record action, the shorter sibling of `func_80042770`).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x800629F0`, `0x80062A50`, `0x80062C6C`, `0x80068290`, `0x80068BE4`, `0x80047CD8`, `0x800130D0`, `0x800459C0`, `0x80045AB4`, `0x80045BC8`, `0x8001F8DC`, `0x80042A40` | same | func | kept: behaviour clear, purpose not |
+| `Func62C6C_Rec` -> `ChannelBlock` | renamed | type | `game_8006259C.c`: five 8-byte channels from +0x10 (the name of the type only; it is a local typedef) |
+
 ### The T9zw conversions (m7-card-t9zw r1, 2026-10-22)
 
 Four functions have a header comment and role names; one is renamed (r2), the others stay `func_` (no honest name yet). `st03:func_80102224(ctl)` (the title controller's intro scene handler: a `TitleScn` view, new in `include/ovl/titlectl.h`, with the player `pl`, the record `r`, `turn`); `st03:func_8010D7C4(obj)` (a three-state actor handler: `pl`, `turn`); `st03:func_80108EC0(obj)` (an idle-choice step: tables `pick` / `calm` / `wait`, the table byte `action`, the box test `dx` / `dz` / `w` / `h`); `main:func_80039D38` -> **`Camera_translate(disp)`** (r2, `tools/rename.py func`, six consumers; evidence: the body adds the same three-halfword displacement to the camera position `D_800A39C0` and to the target `D_800A39E0`, i.e. moves the whole camera rigidly; its one caller `game_800155A4.c:274` passes a scene vector; no Capcom name is attested, so Capcom style `Subsys_verb_noun`) (adds the three-halfword displacement `disp` to the camera's two triples). **One new type**: `CamPos` in `src/main/game_80037534.c` (the camera block at `D_800A39C0`: position `x`/`y`/`z`, the target triple `tx`/`ty`/`tz` 0x20 further; `D_800A39E0`, `D_800A39C4` .. `D_800A39E8` are its fields now). **Proposal, not applied**: `func_80108EC0` -> an `Actor_idle_choose` name when the owner of the tables (the kind 0x2A actor of stage 3) is known. (r2 review: the earlier `Camera_shift` proposal needed no second camera function; applied as `Camera_translate`.)

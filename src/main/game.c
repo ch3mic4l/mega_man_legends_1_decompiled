@@ -4,6 +4,7 @@
 #include "memmap.h"
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
+#include "psyq/libpc.h"
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
 
@@ -17,7 +18,10 @@ typedef struct {
     u32 handle;     /* 0x08, the OpenTh handle */
     u32 tcb;        /* 0x0C, the thread's TCB */
     u32 sp;         /* 0x10 */
-    u8 pad14[0x30];
+    u32 entry;      /* 0x14, the routine address a development loader reads in (func_80012FEC, func_800130D0) */
+    u8 pad18[4];
+    u32 image;      /* 0x1C, where the loader puts the program */
+    u8 pad20[0x24];
     u32 gp;         /* 0x44 */
     u8 pad48[0x28];
     u8 restore;     /* 0x70, set while the VSync callback is stopped */
@@ -533,9 +537,32 @@ void func_80012FC8(s32 slot) {
     ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS))[slot].state &= 0xFFBF;
 }
 
+typedef void LoadedFn(void);
+
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FEC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800130D0);
+/* Development loader: opens the file `name` over the PC link, skips a 16-byte header, reads 0x3C bytes into the running thread's slot (the one THREAD_CURRENT names) from +0x14,
+ * then the program (0x7B4 bytes, then 0x800-byte blocks, each read at the slot's load address +0), flushes the code cache and reopens the thread on the routine word read into +0x14
+ * (func_80012F78). func_80012FEC is the same for slot `idx`. */
+void func_800130D0(char *name) {
+    u8 header[0x10];
+    s32 fd;
+    u32 *curp;
+    u8 *dst;
+
+    fd = PCopen(name, 0, 0);
+    PCread(fd, header, 0x10);
+    curp = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
+    PCread(fd, PS1_P(u8, *curp) + 0x14, 0x3C); /* PS1-layout: the read spans the fields from +0x14 */
+    PCread(fd, PS1_P(void, PS1_P(ThreadSlot, *curp)->image), 0x7B4);
+    dst = PS1_P(u8, PS1_P(ThreadSlot, *curp)->image);
+    while (PCread(fd, dst, 0x800) == 0x800) {
+        dst += 0x800;
+    }
+    PCclose(fd);
+    FlushCache();
+    func_80012F78(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
+}
 
 /* The running thread's slot seen as the original clears it (PS1-layout): eight halfwords from +0x60 and sixteen bytes from +0x71 (the last byte is
  * the first of the next slot, so the view is one byte longer than ThreadSlot, padded to 0x82). */

@@ -114,7 +114,49 @@ case3:
 }
 
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042A40);
+/* A shorter sibling of func_80042770 on a player record (PS1-layout): phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84. Phase 0: when the animation byte +0x100 reaches
+ * row byte +0, the phase goes up by 2, bit 4 of +0x174 is set and the turn +0x44 becomes -0x300 (0 when D_800C1B93 is 1); else the turn is 0. Phases 1 and 2: bits 4 and 5 of +0x174 are cleared and the phase goes up
+ * by 1. Phase 3: +0x103 = -1 clears +0x174 and +0x177. Every step then adds 0xE0 to the turn: a negative turn goes to func_80041E90(rec, turn, 0, 0), else the turn is 0. */
+void func_80042A40(u8 *rec) {
+    /* PS1-layout: phase +0x178, row +0x170, animation +0x100, +0x103, flags +0x174, +0x177, turn +0x44 */
+    s32 phase = *(s8 *)(rec + 0x178);
+    s32 row = *(s8 *)(rec + 0x170);
+    s32 turn;
+
+    switch (phase) {
+    case 0:
+        if (rec[0x100] == D_80089A84[row * 12]) { /* PS1-layout */
+            rec[0x178] += 2; /* PS1-layout */
+            rec[0x174] |= 0x10; /* PS1-layout */
+            if (D_800C1B93[0] == 1) {
+                *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+            } else {
+                *(s16 *)(rec + 0x44) = -0x300; /* PS1-layout */
+            }
+        } else {
+            *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+        }
+        break;
+    case 1:
+    case 2:
+        rec[0x174] &= 0xCF; /* PS1-layout */
+        rec[0x178]++; /* PS1-layout */
+        break;
+    case 3:
+        if (*(s8 *)(rec + 0x103) == -1) { /* PS1-layout */
+            rec[0x174] = 0; /* PS1-layout */
+            rec[0x177] = 0; /* PS1-layout */
+        }
+        break;
+    }
+    *(s16 *)(rec + 0x44) += 0xE0; /* PS1-layout */
+    turn = *(s16 *)(rec + 0x44); /* PS1-layout */
+    if (turn < 0) {
+        func_80041E90(rec, turn, 0, 0);
+    } else {
+        *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042B58);
 

@@ -11,6 +11,7 @@
 #include "memmap.h"
 #include "gamehelpers.h"
 #include "movecheck.h"
+#include "plwork.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -947,7 +948,32 @@ void func_800459A0(u8 *rec) {
     rec[8]++;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800459C0);
+extern u16 D_80097E64[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* State 6 of the dispatcher func_8004569C (PS1-layout): clears the halfwords +0x1A..+0x26 of the record's matrix block, sets +0x18 and +0x28 to half of the signed halfword at +0x3E and +0x20 to the halfword itself, builds
+ * the Y rotation 0x180 into the matrix at +0x18, then adds the halfword +0x34 to +0x2E and that sum to +0x3A, takes D_80097E64[byte +0xA] >> 3 off +0x3E and steps the state (byte +8) once +0x2E is not negative. */
+void func_800459C0(u8 *rec) {
+    s32 turn;
+
+    /* PS1-layout: matrix block +0x18..+0x28, halfwords +0x2E, +0x34, +0x3A, +0x3E, count +0xA, state +8 */
+    *(s16 *)(rec + 0x26) = 0;
+    *(s16 *)(rec + 0x24) = 0;
+    *(s16 *)(rec + 0x22) = 0;
+    *(s16 *)(rec + 0x1E) = 0;
+    *(s16 *)(rec + 0x1C) = 0;
+    *(s16 *)(rec + 0x1A) = 0;
+    turn = *(s16 *)(rec + 0x3E) >> 1;
+    *(s16 *)(rec + 0x28) = turn;
+    *(s16 *)(rec + 0x18) = turn;
+    *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
+    RotMatrixY(0x180, (MATRIX *)(rec + 0x18));
+    *(u16 *)(rec + 0x2E) += *(u16 *)(rec + 0x34);
+    *(u16 *)(rec + 0x3A) += *(u16 *)(rec + 0x2E);
+    *(u16 *)(rec + 0x3E) -= D_80097E64[rec[0xA]] >> 3;
+    if (*(s16 *)(rec + 0x2E) >= 0) {
+        rec[8]++; /* PS1-layout */
+    }
+}
 
 /* Starts the effect 0xCF at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
 void func_80045A7C(u8 *rec) {
@@ -955,9 +981,58 @@ void func_80045A7C(u8 *rec) {
     func_80031988(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045AB4);
+/* The turn matrix of an effect record, the same as func_80046890 (which has the same body) for the record this state handler belongs to: the matrix at +0x18 is copied to the stack, a random turn is added to the halfwords
+ * +0xE (0x80 + rand() & 0x7F) and +0xC (0x40 + rand() & 0x3F) of the record, RotMatrix builds the rotation (x = +0xE, y = +0xC, z = 0) in the copy, ScaleMatrix scales it by the halfword +0x3E on all three axes,
+ * and the copy goes back. */
+void func_80045AB4(u8 *rec) {
+    SVECTOR rot;
+    MATRIX mat;
+    VECTOR scale;
+    s32 r;
+    s32 scale_v;
+    s32 turn_x;
+    u8 *angle_x;
+    int ystep; /* codegen: the constant 0x40 in an int local, as in func_80046890 */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045BC8);
+    mat = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
+    r = rand();
+    turn_x = *(u16 *)(rec + 0xE) + 0x80; /* PS1-layout: the record's own fE */
+    angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next two lines work on */
+    *(u16 *)angle_x = turn_x + (r & 0x7F);
+    rot.vx = *(u16 *)angle_x;
+    ystep = 0x40;
+    *(u16 *)(rec + 0xC) = *(u16 *)(rec + 0xC) + ystep + (r & 0x3F); /* PS1-layout: the record's own fC */
+    rot.vy = *(u16 *)(rec + 0xC); /* PS1-layout: the record's own fC */
+    rot.vz = 0;
+    RotMatrix(&rot, &mat);
+    scale_v = *(s16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
+    scale.vz = scale_v;
+    scale.vy = scale_v;
+    scale.vx = scale_v;
+    ScaleMatrix(&mat, &scale);
+    *(MATRIX *)(rec + 0x18) = mat; /* PS1-layout: the matrix at +0x18 */
+}
+
+extern u16 D_80097E70[]; /* per entry: the reach of the pick-up box */
+extern s16 D_800B57B8[], D_800B57BA[], D_800B57BC[]; /* the second target's position (x, y, z); extent unknown, [] keeps lui addressing */
+
+/* Pick-up test of an effect record: with the reach r = D_80097E70[byte +0xA], sets the state byte +8 to 5 when the player (Player_work.pos) is inside the record's box (the position at +0x38/+0x3A/+0x3C),
+ * then again for the second target D_800B57B8/BA/BC. Inside: as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96. */
+void func_80045BC8(u8 *rec) {
+    s32 reach = D_80097E70[rec[0xA]]; /* PS1-layout */
+
+    /* PS1-layout: kind +0xA, state +8, position +0x38 (x), +0x3A (y), +0x3C (z) */
+    if ((u32)(((PL_WORK *)D_800B51B0)->pos.x - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(((PL_WORK *)D_800B51B0)->pos.z - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(((PL_WORK *)D_800B51B0)->pos.y - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) {
+        rec[8] = 5; /* PS1-layout */
+    }
+    if ((u32)(D_800B57B8[0] - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64) /* PS1-layout */
+        && (u32)(D_800B57BC[0] - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64) /* PS1-layout */
+        && (u32)(D_800B57BA[0] - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) { /* PS1-layout */
+        rec[8] = 5; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045CE8);
 

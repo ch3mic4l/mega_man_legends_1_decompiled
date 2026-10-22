@@ -309,7 +309,43 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F828);
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game_8001F23C", D_800102B0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F8DC);
+extern s16 D_800981D0, D_800981D2;
+
+/* Sets the halfwords D_800981D0 and D_800981D2 by the stage number D_800C1B62 (what they select is not known): D_800981D0 is 0x3C, except 0x3D in stage 0 once flag 6 is set and flag 0x59 is not (D_800981D2 is left alone there);
+ * D_800981D2 is 0x3F for stage 1, 0x40 for 2 and 3, 0x41 for 4 and 5, 0x43 for 11 and 0x42 for every other stage. */
+void func_8001F8DC(void) {
+    switch (D_800C1B62[0]) {
+    case 0:
+        if (func_8001DA58(6) != 0 && func_8001DA58(0x59) == 0) {
+            D_800981D0 = 0x3D;
+        } else {
+            D_800981D0 = 0x3C;
+        }
+        break;
+    case 1:
+        D_800981D0 = 0x3C;
+        D_800981D2 = 0x3F;
+        break;
+    case 2:
+    case 3:
+        D_800981D0 = 0x3C;
+        D_800981D2 = 0x40;
+        break;
+    case 4:
+    case 5:
+        D_800981D0 = 0x3C;
+        D_800981D2 = 0x41;
+        break;
+    case 11:
+        D_800981D0 = 0x3C;
+        D_800981D2 = 0x43;
+        break;
+    default:
+        D_800981D0 = 0x3C;
+        D_800981D2 = 0x42;
+        break;
+    }
+}
 
 extern s16 D_800981E2;
 void func_8001F9AC(void) {
