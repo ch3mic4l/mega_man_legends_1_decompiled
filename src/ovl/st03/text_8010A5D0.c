@@ -455,7 +455,73 @@ void func_8010AB8C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010ACFC);
+/* Player-bound object script: 0 waits for message flag 0x200000 of D_80098A58 (fAC = 8, step 1), 1 drops back to 0 when fA7 goes negative; from either,
+ * once the player is bound to this record (PL_WORK f184) it releases him and jumps to 2, which sets scene flag 0x604, f0B = 0x10, fAC = 0, clears the
+ * 16.16 angles and takes an eighth of the turn toward the player as the turn speed f64 (the three calls are the abs() of the turn, as in
+ * st03:text_8010CD68); 3 and 4 then turn toward the player at that speed: 3 waits for the message flag (fAC = 8, step 4), 4 drops back to 3 when fA7 goes
+ * negative. */
+void func_8010ACFC(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    switch (r->state) {
+    case 0:
+        if (D_80098A58 & 0x200000) {
+            r->fAC = 8;
+            r->state++;
+        }
+        if (pl->f184 != PS1_A(r)) {
+            break;
+        }
+        pl->f184 = 0;
+        r->state = 2;
+        /* fallthrough */
+    case 1:
+        if (r->fA7 < 0) {
+            r->fAC = 0;
+            r->state--;
+        }
+        if (pl->f184 != PS1_A(r)) {
+            break;
+        }
+        pl->f184 = 0;
+        r->state = 2;
+        /* fallthrough */
+    case 2:
+        func_8001DA8C(0x604);
+        r->f0B = 0x10;
+        r->fAC = 0;
+        r->state++;
+        if (func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800) < 0) {
+            turn = -func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
+        } else {
+            turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
+        }
+        r->f64 = (u32)turn >> 3;
+        r->f44 = 0;
+        r->f46 = 0;
+        r->f48 = 0;
+        break;
+    case 3:
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + turn) & 0xFFF;
+        if (D_80098A58 & 0x200000) {
+            r->fAC = 8;
+            r->state++;
+        }
+        break;
+    case 4:
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + turn) & 0xFFF;
+        if (r->fA7 < 0) {
+            r->fAC = 0;
+            r->state--;
+        }
+        break;
+    case 5:
+        break;
+    }
+}
 
 void func_8010AFC0(StgRec *);
 void func_8010AEEC(ObjHdr *arg0) {
