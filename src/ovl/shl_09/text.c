@@ -124,7 +124,8 @@ void func_800D8A98(StgRec *arg0) {
     v.vx = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, &v);
     func_800D9608((s16 *)((u8 *)arg0 + 0x44) /* PS1-layout */, 0x32);
-    ((StgMove *)arg0)->pos = *(StgPos *)D_800B5578;
+    /* the copy through the field's address and cast, as the original: the direct `->f3C8` copy changes four lines and grows the function from 460 to 464 bytes */
+    ((StgMove *)arg0)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->f3C8;
     *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
     ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
     ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
