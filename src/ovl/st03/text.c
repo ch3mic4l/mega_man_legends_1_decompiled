@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 
 void func_80103AB0(s32);
-void func_80103BA0(); /* some callers pass 0, most none: no prototype */
+void func_80103BA0(void);
 u8 *func_8001EAE8(u8 *arg0);
 
 s32 func_8003648C(void *, u8 *);
@@ -345,7 +345,7 @@ void func_80100BF8(TitleCtl *ctl) {
     case 3:
         if (func_8001DA58(0x1A) != 0) {
             func_80053A08(0, 0x67);
-            func_80103BA0(0);
+            func_80103BA0();
             func_80103AB0(0xA);
             ctl->state = 0xFF;
         }
