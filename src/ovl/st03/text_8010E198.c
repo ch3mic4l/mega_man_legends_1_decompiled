@@ -193,7 +193,6 @@ void func_8010A100(StgRec *arg0);
 void func_8010A13C(StgRec *arg0);
 void func_8010A224(StgRec *arg0);
 void func_8010A2A4(StgRec *arg0);
-extern u32 D_800B5334;
 void func_8010A344(StgRec *arg0);
 s32 func_8010A3AC(s32 arg0);
 s32 func_8010A44C(s32 arg0);
@@ -336,7 +335,7 @@ extern s32 D_8011CAE8[4]; /* the camera copies four words from its target (func_
 s32 func_8010E3A8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (D_800B5334 == PS1_A(arg0)) {
+    if (pl->f184 == PS1_A(arg0)) {
         /* matching: the angle call is repeated in the test and in each arm (one call in a local merges the arms), and each result is narrowed
          * to s16 as the original does (the s32 form changes 5, 9 and 6 lines and shrinks the function from 304 to 300, 296 and 300 bytes);
          * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling func_8010D7C4 */
