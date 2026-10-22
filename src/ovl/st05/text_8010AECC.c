@@ -788,7 +788,55 @@ void func_8010BFA4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BFF8);
+/* The three waypoints of the walker func_8010BFF8 steers to, one per f03 (x, y, z and the turn limit it uses as f64). */
+extern StgPos D_80130B24[3];
+
+/* The walk state of a stage object (st05, the table D_80130B08): state 0 arms it (anim 9, speed 0x80, timer 10, turn limit from the waypoint), state 1 alternates
+ * anim 9 (16 + (f36A & 0x1F) frames) and anim 10 (5 frames) on the timer f36C, plays sound 0xD7 while fA6 is set, turns toward the waypoint D_80130B24[f03], moves,
+ * and on reaching it (within sqrt(0x800)) stops (speed 0, state 2) and sets scene flag 0x61A + f03. */
+void func_8010BFF8(StgRec *obj) {
+    s32 st = obj->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
+    s32 dx;
+    s32 dz;
+
+    if (st != 1) {
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        obj->state = obj->state + 1;
+        obj->fAC = 2;
+        obj->f44 = 0x80;
+        obj->f64 = D_80130B24[obj->f03].w; /* kept between the f44 and f110 stores: the scheduler places the f03 load by the statement's position (3 lines) */
+        obj->f110 = 9;
+        obj->f36C = 0xA;
+        return;
+    }
+    if ((s16)--obj->f36C < 0) {
+        if (obj->f110 == 9) {
+            obj->f110 = 0xA;
+            obj->f36C = 5;
+        } else {
+            obj->f110 = 9;
+            obj->f36C = (obj->f36A & 0x1F) + 0x10;
+        }
+    }
+    if (obj->fA6 != 0) {
+        func_8001A050(0xD7, &obj->pos);
+    }
+    obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&D_80130B24[obj->f03], obj->f56, obj->f64)) & 0xFFF;
+    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, obj->f48);
+    dx = obj->pos.x - D_80130B24[obj->f03].x;
+    dz = obj->pos.z - D_80130B24[obj->f03].z;
+    if (dx * dx + dz * dz < 0x800) {
+        obj->fAC = 0;
+        obj->f44 = 0;
+        obj->state++;
+        func_8001DA8C(0x61A + obj->f03); /* operand order kept: `obj->f03 + 0x61A` loads f03 before the state byte (4 lines) */
+    }
+}
 
 extern u32 D_80130B3C[];
 
