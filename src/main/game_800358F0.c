@@ -405,7 +405,7 @@ void func_80036A78(s16 arg0) {
 extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
 extern u16 D_8009A374[];
 
-/* Sets the far colour (r, g, b) and the fog start `near` (fog slope 0x180) and keeps the four values in D_8009A370..74 (func_80036B00 copies them out). */
+/* Sets the far colour (r, g, b) and the fog start `near` (projection distance 0x180) and keeps the four values in D_8009A370..74 (func_80036B00 copies them out). */
 void func_80036A88(s32 r, s32 g, s32 b, s32 near) {
     SetFarColor(r, g, b);
     SetFogNear(near, 0x180);

@@ -427,10 +427,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FBC4);
 extern s16 D_8009824C;
 /* Sets D_8009824C from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 1..3 give 0x82 while scene flag 0x30 is clear and 0x81
  * once it is set, anything else 0x81. The flag's answer goes into the result variable first (`value`), as in func_80019AA4: with a separate temporary the value takes another register. */
-void func_8001FC50(void) {
+void func_8001FC50(ObjHdr *unused) {
     s32 c = D_800C1B62[0];
     s32 value;
 
+    /* The expanded tests keep the original branch shape: `c > 0` for the outer test gives 3 differing lines (80 B against 84), `c > 0 && c < 4` flattened gives 7 lines (76 B). */
     if (c != 0 && c >= 0) {
         if (c < 4) {
             value = func_8001DA58(0x30);
