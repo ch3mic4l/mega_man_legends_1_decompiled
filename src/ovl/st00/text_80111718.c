@@ -2551,10 +2551,9 @@ void func_80115A88(StgRec *arg0) {
     func_8001DCD0(0x607);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115B64.c). The target's last store is `lui at,%hi(D_8015C008)` /
- * `addu at,v0,at` / `sw`, the IDX node word of the record's entry with the symbol relocation; this C (the address as a constant, or the symbol with
- * `sym($reg)`) gives `addu at,at,v0` for the symbol (gas's expansion order) or no relocation for the constant: 1 or 2 differing lines (docs/hard-ptrorder.md). */
+/* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
+ * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
+ * with +0x2C). */
 void func_80115B64(StgRec *arg0) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
     s32 *w;
@@ -2566,9 +2565,6 @@ void func_80115B64(StgRec *arg0) {
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115B64);
-#endif
 
 void func_800398E0(s32 arg0);
 
