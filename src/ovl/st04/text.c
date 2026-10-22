@@ -1886,7 +1886,45 @@ s32 func_8010528C(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801053BC);
+/* The item or message code for the current scene (the Game_work byte D_800C1B62): scene 0 answers 0x40 when the scene flag 0x20 is set, else 0x3F when 0x60E is,
+ * else 0x3E; scene 3 answers 0 when the flag 0x211 is set, else, when 0x20B is set, sets 0x20C and answers 0x20, else 0; every other scene 0. */
+s32 func_801053BC(void) {
+    s32 code;
+
+    code = 0;
+    switch (*D_800C1B62) {
+    case 0:
+        if (func_8001DA58(0x20) == 0) {
+            if (func_8001DA58(0x60E) != 0) {
+                code = 0x3F;
+            } else {
+                code = 0x3E;
+            }
+        } else {
+            code = 0x40;
+        }
+        break;
+    case 1:
+    case 2:
+        break;
+    case 3:
+        if (func_8001DA58(0x211) == 0) {
+            if (func_8001DA58(0x20B) != 0) {
+                code = 0x20;
+                func_8001DA8C(0x20C);
+            } else {
+                code = 0; /* matching: the repeated zero stores of both arms (the original re-stores s0 after each test; without them 10 lines differ, 184 -> 176 B) */
+            }
+        } else {
+            code = 0; /* matching: see above */
+        }
+        break;
+    case 4:
+    case 5:
+        break;
+    }
+    return code;
+}
 
 extern u32 D_8010C9AC[];
 
