@@ -631,7 +631,45 @@ void func_8010D968(ObjHdr *h) {
     PS1_FN(StgFn, D_80117140[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D9A4);
+extern s32 D_8011CAD8[];
+extern u8 D_8011715C[];
+void func_8010DAE8(StgRec *arg0);
+
+/* The initialiser of this stage's object record (the sibling of func_8010D130): binds the record (to its kind byte +3 when it is set), sets the colour words,
+ * saves the position and the 16 bytes at +0x1C (to D_8011CAD8) and moves the saved position by the angle (func_8002FFC4), sets the state byte +9 to 3,
+ * starts animation 0 and runs the update func_8010DAE8. */
+void func_8010D9A4(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub and the saved position at +0xC from the record base */
+
+    arg0->f00 |= 2;
+    if (arg0->f03 != 0) {
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the kind byte +3 */
+    } else {
+        func_8002F9C4((u8 *)arg0, 0);
+    }
+    arg0->f158 = 0x01D701D7;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    sub->flags = 0;
+    *(u32 *)&sub->f4 = 0; /* PS1-layout: f4 and f6 as one word */
+    *(Quad4 *)D_8011CAD8 = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    func_8002FFC4((s16 *)((u8 *)sub + 0xC), D_8011CAD8, arg0->f56, 0x100, 0, 0); /* PS1-layout */
+    arg0->f6E = 0x80;
+    arg0->fB0 = 0x80;
+    arg0->fB2 = 0x80;
+    arg0->f78 = PS1_A(D_8011715C);
+    arg0->f08 = 1;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    arg0->f10 = 0;
+    arg0->f09 = 3;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_8010DAE8(arg0);
+}
 
 extern u32 D_8011714C[];
 void func_80051B68(u8 *, s32, s32, u32);
