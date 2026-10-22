@@ -197,7 +197,7 @@ void func_8010A934(StgRec *r) {
 void func_8010AA54(StgMove *arg0) {
     s32 temp_v0;
 
-    s32 func_8001A050(s16 id, StgPos *pos);
+    s32 func_8001A050(s32 id, StgPos *pos);
 
     temp_v0 = func_80049C24((u8 *)arg0);
     if (temp_v0 != 0) {

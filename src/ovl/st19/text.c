@@ -2360,7 +2360,7 @@ void func_80107090(u8 *h) {
     *(u32 *)((u8 *)arg0 + 0x32C) = 0; /* PS1-layout: a word over f32C and f32E */
 }
 
-s32 func_8001A050(s16, StgPos *);
+s32 func_8001A050(s32, StgPos *);
 
 void func_801070FC(StgRec *arg0) {
     arg0->fAC = 6;

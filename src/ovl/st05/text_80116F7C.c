@@ -49,7 +49,7 @@ void func_80106B28(void);
 s32 func_80048C60(s16 *);
 void func_801008F4(void);
 void func_80100B5C(StgHdlRec *arg0);
-s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(StgHdlRec *h);
 void func_8003187C(u8 *rec);
@@ -1033,7 +1033,7 @@ void func_80119188(u8 *rec, u8 *sub) {
     }
 }
 
-s32 func_8001A050(s16, StgPos *);
+s32 func_8001A050(s32, StgPos *);
 
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E

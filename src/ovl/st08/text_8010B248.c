@@ -284,7 +284,7 @@ void func_8010A910(StgFx *arg0);
 void func_8010AD74(u8 *arg0);
 void func_8001D648(u32);
 void func_8010AEC8(StgRec *);
-s32 func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s32 id, StgPos *pos);
 s32 func_800302E4(u8 *, u8 *);
 extern u8 D_8011402C[];
 

@@ -270,7 +270,7 @@ void func_8010673C(u8 *rec);
 void func_80106974(StgRec *);
 s32 func_801073A4(StgRec *);
 s32 func_801073F0(u8 *);
-s32 func_8001A050(s16, StgPos *);
+s32 func_8001A050(s32, StgPos *);
 void func_8002EE90(s32, s32);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80051B68(u8 *, s32, s32, u32);

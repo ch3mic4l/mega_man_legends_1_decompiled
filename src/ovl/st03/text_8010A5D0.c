@@ -408,7 +408,7 @@ INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", D_80100294);
 extern SVECTOR D_80100294;
 void func_8010B2CC(StgRec *);
 void func_8001F158(void);
-s32 func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s32 id, StgPos *pos);
 
 /* The 15-step sequence (f08) of a stage object that takes over the player: 0 runs func_8010B2CC; 1 waits for the player to be bound to this object (Player_work
  * +0x184 == the object), frees the binding, sets the title record's state byte to 4 (D_800989F8 + 4, the word D_800989FC) and a countdown of 5 in the byte at +0xA;

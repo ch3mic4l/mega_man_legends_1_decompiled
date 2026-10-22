@@ -221,7 +221,7 @@ extern u32 D_8010C9AC[];
 void func_80105474(StgRec *arg0);
 void func_80105794(u8 *arg0);
 void func_80106568(StgRec *arg0);
-s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_80039820(void);

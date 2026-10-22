@@ -1056,7 +1056,7 @@ void func_8010AEC8(StgRec *arg0) {
 }
 
 void func_8010B774(StgMove *arg0);
-s32 func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s32 id, StgPos *pos);
 void func_8010AF40(StgRec *arg0) {
     s32 temp_v0_3;
     s16 temp_v1;
