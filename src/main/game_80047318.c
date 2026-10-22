@@ -65,7 +65,28 @@ void func_80047C84(u8 *rec) {
     *(u16 *)(rec + 0x24) = D_8008A6CC[0];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047CD8);
+void func_80031988(u8 *rec);
+
+/* Steps a record through the 8-byte table at D_8008A6C8 (PS1-layout): counts byte +0xA down, and when it reaches 0 steps byte +9 on and reloads the record from that row; a row whose count byte
+ * D_8008A6CD is 0 ends the record (func_80031988). Rows have the same layout func_80047C84 reads for row 0. `step` is a u8: as a u32 or s32 it drops the mask and the function is 192 B instead of 196 B. */
+void func_80047CD8(u8 *rec) {
+    u8 step;
+
+    rec[0xA]--;
+    if (rec[0xA] == 0) {
+        step = rec[9] + 1;
+        rec[9] = step;
+        rec[0xA] = D_8008A6CD[step * 8];
+        if (rec[0xA] == 0) {
+            func_80031988(rec);
+            return;
+        }
+        *(u32 *)(rec + 0x14) = *(u32 *)((u8 *)D_8008A6C8 + step * 8);
+        rec[0x22] = D_8008A6CE[step * 8];
+        rec[0x23] = D_8008A6CF[step * 8];
+        *(u16 *)(rec + 0x24) = D_8008A6CC[step * 8];
+    }
+}
 
 extern u32 D_8008A724[]; /* per record byte, PS1 code address of its handler */
 
