@@ -591,7 +591,20 @@ void func_8011122C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_8011125C);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801113C4);
+void func_80111B1C(s32, s32);
+extern s32 D_800BC7D4;
+extern s16 D_80118E88[];
+
+void func_801113C4(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    if (arg0->f10 == 0) {
+        s32 m = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
+        *(u8 *)PS1_P(StgRec, arg0->f2C) &= m;
+        *(u8 *)PS1_P(StgRec, arg0->f30) &= m;
+        func_80111B1C(0, 0);
+    }
+    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
 
@@ -1006,7 +1019,32 @@ void func_80112048(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80112328);
+void func_80112328(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *e; /* one pointer local reused for all the record loads: separate PS1_P reads change the registers and load f28 twice */
+    s32 m = ~2; /* the asm keeps -3 in a register for both ANDs: the plain `&= ~2` is an andi 0xFD */
+    if (((StgRec *)h)->f10 == 0) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 1;
+        e->state = 0;
+        e = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        *(u8 *)e &= m;
+        e = PS1_P(StgRec, ((StgRec *)h)->f30);
+        *(u8 *)e &= m;
+        D_800B55D8 = 0x01040000;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+    }
+    if (((StgRec *)h)->f10 == 0xA) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 1;
+        e->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x1E) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 2;
+        e->state = 0;
+    }
+}
 
 void func_801123F8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -1020,7 +1058,24 @@ void func_801123F8(StgHdlRec *h) {
     func_80111EFC();
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80112464);
+void func_80112464(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)h)->f10 == 0) {
+        StgRec *e = PS1_P(StgRec, ((StgRec *)h)->f28); /* one load of f28: two PS1_P reads load it twice and change 14 lines */
+        e->f09 = 3;
+        e->state = 0;
+        D_800B55F8 = 0x81;
+    }
+    if (((StgRec *)h)->f10 < 0xC) {
+        D_800B55D8 += 0xFFFD0000;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+    }
+    if (((StgRec *)h)->f10 == 0xC) {
+        func_80111E84(1);
+        D_800B55F8 = 0x82;
+    }
+    func_80111EFC();
+}
 
 void func_8011251C(StgRec *arg0) {
     StgRec *temp_v1;
