@@ -98,7 +98,34 @@ void func_80102124(StgHdlRec *arg0) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80101DAC", func_8010214C);
+typedef struct {
+    u32 count; /* 0x00: how many 0x14-byte spawn records */
+    u32 recs;  /* 0x04: the PS1 address of the records */
+} SpawnList8; /* PS1-layout: an 8-byte spawn list of D_80123194 */
+PS1_LAYOUT(SpawnList8, 8);
+extern SpawnList8 D_80123194[];
+extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
+
+/* Spawns every record of spawn list `which` of D_80123194 with func_8001EAE8, copies each slot's actor address from D_800C4C6C
+ * to D_8012BE88, clears bit 0x20 of the actor's byte +6 and flags the slot in the mask D_801228A4 (bit 31 - slot). */
+void func_8010214C(s32 which) {
+    SpawnList8 *list = &D_80123194[(s8)which]; /* the caller passes a byte-sized list number */
+    s16 i = 0; /* halfword counter: the original sign-extends it each turn (s32 changes 37 lines and shrinks the function from 236 to 220 bytes) */
+    s32 slot;
+    u32 addr;
+
+    if (list->count != 0) {
+        do {
+            u8 *rec = PS1_P(u8, i * 0x14 + list->recs); /* PS1-layout: 0x14-byte spawn records; the index first as the original adds it */
+            slot = rec[0]; /* PS1-layout: byte 0 of the spawn record is its actor slot */
+            func_8001EAE8(rec);
+            i++;
+            addr = D_8012BE88[slot] = D_800C4C6C[slot];
+            PS1_P(StgRec, addr)->f06 &= 0xDF;
+            D_801228A4 |= (1U << 31) >> slot;
+        } while ((u32)i < list->count);
+    }
+}
 
 void func_80102238(void) {
     s8 var_s0;
