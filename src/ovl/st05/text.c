@@ -3028,7 +3028,31 @@ void func_80105D08(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80105E2C);
+/* The same routine as func_80105F2C below, byte for byte (the stage scripts of text_801060D4.c call this copy for slots 0 and 3..8, this file for 1
+ * and 3): runs the queued call of one slot (0..31) if its bit is set in D_8012F454. */
+void func_80105E2C(s8 slot) {
+    StgRec *obj;
+    s32 kind;
+
+    if (D_8012F454 & ((1u << 31) >> slot)) {
+        obj = PS1_P(StgRec, D_80138038[slot]);
+        kind = func_8002FE74(obj->f01);
+        switch (kind) {
+        case 0x20: {
+            obj->f08 = 2;
+            /* codegen: obj->f02 is read in each arm; one local read before the switch gives 17 differing lines, 256 -> 260 B */
+            PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[obj->f02]))[obj->f04])((ObjHdr *)obj);
+            break;
+        }
+        case 0x60: {
+            obj->f08 = 2;
+            PS1_FN(ObjCall, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60))))[obj->f02])((ObjHdr *)obj);
+            break;
+        }
+        }
+        D_8012F454 &= ~((1u << 31) >> slot);
+    }
+}
 
 /* Runs the queued call of one slot (slot, 0..31): the same step as one pass of func_80105D08's loop, only if the slot's bit is set in D_8012F454. */
 void func_80105F2C(s8 slot) {
