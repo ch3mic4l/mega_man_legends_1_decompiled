@@ -408,7 +408,7 @@ extern s16 D_8009823A, D_8009823E, D_80098240; /* three consecutive halfwords of
 /* Sets three table halfwords by the Game_work byte at +0x52 (signed) and the scenario flags 0x1C and 0x1B. With the byte 5: flag 0x1C stores 0x7A, 0x7C and -1 in the
  * three; else flag 0x1B stores -1 in all three; else the last two get 0x7A. Any other byte stores 0x7B in the last two and leaves the first. */
 void func_8001FBC4(void) {
-    s32 v;
+    s32 table_value;
 
     if (D_800C1B62[0] == 5) {
         if (func_8001DA58(0x1C) != 0) {
@@ -423,12 +423,12 @@ void func_8001FBC4(void) {
             D_8009823A = -1;
             return;
         }
-        v = 0x7A;
+        table_value = 0x7A;
     } else {
-        v = 0x7B;
+        table_value = 0x7B;
     }
-    D_80098240 = v;
-    D_8009823E = v;
+    D_80098240 = table_value;
+    D_8009823E = table_value;
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FC50);

@@ -2599,20 +2599,20 @@ void func_80115C4C(StgRec *arg0) {
 
 /* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls func_8001B2F0(0xF) and func_80031A4C on the record (the call the dying
  * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (func_80115B64 stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
-void func_80115CA4(StgRec *arg0) {
+void func_80115CA4(StgRec *obj) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
-    s32 *w;
+    s32 *record_words;
     /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
-    arg0->f0B--;
-    if (arg0->f0B == 0) {
+    obj->f0B--;
+    if (obj->f0B == 0) {
         func_8001B2F0(0xF);
-        func_80031A4C((u8 *)arg0);
+        func_80031A4C((u8 *)obj);
     } else {
-        if (arg0->f0B == 0x10) {
-            w = (s32 *)arg0;
-            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[11];
+        if (obj->f0B == 0x10) {
+            record_words = (s32 *)obj;
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
         }
-        *(s16 *)&arg0->f20 = arg0->f0B << 6;
+        *(s16 *)&obj->f20 = obj->f0B << 6;
     }
 }
 
