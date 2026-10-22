@@ -335,7 +335,7 @@ void func_800D922C(ShlSrc *arg0) {
      * copy the words 3+1 and reload the record address for the call below instead of deriving it from the field's */
     fix = *(StgPos32 *)&((PL_WORK *)D_800B51B0)->fix;
     fix.y += -0x500000;
-    range = D_800D97D8[*(s8 *)&D_800B56EC];
+    range = D_800D97D8[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
     t = func_800375D4(D_800B51B0, 9);
     func_800D9608(step, 0x3C);
     x = fix.x;
