@@ -465,7 +465,38 @@ void func_8010E8FC(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E950);
+extern u32 D_80117198[];
+
+/* Per-frame wrapper of the stage object D_8011434C names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
+ * D_80117198[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
+ * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame. */
+void func_8010E950(ObjHdr *h) {
+    StgTail348 *s;
+
+    /* codegen: the record is viewed through a cast at each use, as in func_8010E4D8 (a StgRec * local: 3 differing lines) */
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    PS1_FN(StgFn, D_80117198[((StgRec *)h)->f08])((StgRec *)h);
+    s = (StgTail348 *)((u8 *)h + 0x348); /* PS1-layout */
+    if (((StgRec *)h)->f0B != 0) {
+        func_80032488(h);
+    } else {
+        ((StgRec *)h)->f0B++;
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)h)->f08 != 7) {
+        func_80051B68((u8 *)h, 2, -1, 0U);
+    }
+    if (((StgRec *)h)->f08 == 1) {
+        *(StgPos *)((u8 *)s + 0x14) = ((StgRec *)h)->pos; /* PS1-layout: record +0x35C */
+        *(u16 *)((u8 *)s + 0x16) -= 0x1E; /* PS1-layout: its y */
+    }
+    *(u32 *)((u8 *)s + 0xC) = 0; /* PS1-layout: record +0x354 */
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010EAB4);
 
