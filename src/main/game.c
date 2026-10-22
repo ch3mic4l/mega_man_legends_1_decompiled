@@ -4,6 +4,7 @@
 #include "memmap.h"
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
+#include "psyq/libpc.h"
 #include "psyq/libgte.h"
 #include "psyq/libgpu.h"
 
@@ -537,11 +538,6 @@ void func_80012FC8(s32 slot) {
 }
 
 typedef void LoadedFn(void);
-
-/* PCdrv calls of the development link (Psy-Q libpc); the shipped game flow does not use them. */
-s32 PCopen(char *name, s32 flags, s32 perms);
-s32 PCread(s32 fd, void *buf, s32 len);
-s32 PCclose(s32 fd);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FEC);
 
