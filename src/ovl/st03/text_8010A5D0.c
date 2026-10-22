@@ -357,7 +357,59 @@ void func_8010A9A8(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AA28);
+extern SVECTOR D_8011709C[];
+
+/* Six-step script: 0 arms the step byte; 1 waits for scene flag 0x609, clears it, sets fAC = 0x14 and the sub timer 0x46; 2 waits for fA7 to go
+ * negative (fAC = 0x15); 3 waits for 0x609 again (fAC = 0x11, heading 0x800); 4 waits for 0x609 once more (fAC = 1); 5 turns the object
+ * toward D_8011709C (0x40 per step) and, once it faces it, sets scene flag 0x607 and fAC = 0x11. Each step advances the step byte. */
+void func_8010AA28(StgRec *r) {
+    StgSub *sub = &r->sub;
+    s32 turn;
+
+    switch (r->state) {
+    case 0:
+        r->state = r->state + 1;
+        /* fallthrough */
+    case 1:
+        if (func_8001DA58(0x609U) != 0) {
+            func_8001DCD0(0x609U);
+            r->fAC = 0x14;
+            r->state = r->state + 1;
+            sub->f4 = 0x46;
+        }
+        break;
+    case 2:
+        if (r->fA7 < 0) {
+            r->fAC = 0x15;
+            r->state = r->state + 1;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x609U) != 0) {
+            func_8001DCD0(0x609U);
+            r->fAC = 0x11;
+            r->f56 = 0x800;
+            r->state = r->state + 1;
+        }
+        break;
+    case 4:
+        if (func_8001DA58(0x609U) != 0) {
+            func_8001DCD0(0x609U);
+            r->fAC = 1;
+            r->state = r->state + 1;
+        }
+        break;
+    case 5:
+        turn = func_80031BEC((SVECTOR *)&r->pos, D_8011709C, r->f56, 0x40);
+        r->f56 = ((u16) r->f56 + turn) & 0xFFF;
+        if ((s16) turn == 0) {
+            func_8001DA8C(0x607U);
+            r->fAC = 0x11;
+            r->state = r->state + 1;
+        }
+        break;
+    }
+}
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 s32 func_8004B414(u8 *rec);
