@@ -439,7 +439,43 @@ void func_80100A28(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
+u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+
+/* Scene step of the st02 handler: on its first frame (f10 == 0) it enters mode 1, clears D_800BBCC0, sets flag bit 1 of the f2C record and clears
+ * it on the f30 record, resets the five D_8010A5xx counters, starts the 0x40/0x80 effect and places two 0x18-byte records at fixed positions. */
+void func_80100B6C(StgHdlRec *h) {
+    s16 sp18[3];
+    u8 *temp_v1;
+    u8 *temp_v1_2;
+    s32 mask;
+    s32 flags;
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_801002C8(1);
+        D_800BBCC0 = 0;
+        /* matching form: the raw read of f2C (not the field) keeps the load after the global store */
+        temp_v1 = PS1_P(u8, *(u32 *)((u8 *)h + 0x2C)); /* PS1-layout */
+        *temp_v1 |= 2;
+        temp_v1_2 = PS1_P(u8, ((StgRec *)h)->f30);
+        mask = ~2; /* matching form: the original keeps -3 in a register (s0), shared by the clear below and the 5th argument of func_80104448 */
+        flags = *temp_v1_2 & mask; /* matching form: the clear through a word-wide local keeps the register and (a plain `*p &= mask` folds to andi 0xFD) */
+        *temp_v1_2 = flags;
+        D_8010A5E4 = 1;
+        D_8010A5F0 = 0x20;
+        D_8010A5EC = 0x20;
+        D_8010A5E8 = 0x20;
+        D_8010A5F4 = 2;
+        func_8002EE90(0x40, 0x80);
+        sp18[0] = -0x7DA;
+        sp18[1] = -0x17;
+        sp18[2] = 0x82A;
+        func_80104448(sp18, 0x18, 0, 0x1E, mask, 1);
+        sp18[0] = -0x7BC;
+        sp18[1] = -0x64;
+        sp18[2] = 0x88E;
+        func_80104448(sp18, 0x18, 0, 0x1E, mask, 1);
+    }
+}
 
 void func_80100C90(StgHdlRec *h) {
     u8 *temp_v1;
@@ -621,8 +657,6 @@ void func_801012A0(StgHdlRec *h) {
         func_80105724(arg0->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
-
-u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 void func_801012E8(StgHdlRec *h) {
     s16 sp18[3];
