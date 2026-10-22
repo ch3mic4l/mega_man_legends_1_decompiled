@@ -590,7 +590,33 @@ void func_8010B8B0(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B9E4);
+void func_8010B9E4(StgRec *arg0) {
+    switch (arg0->f09) {
+    case 0:
+        func_800322A8((u8 *)arg0, 0xD, 0);
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 1:
+        if (arg0->fA7 == -1) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        func_80032488(arg0);
+        return;
+    case 2:
+        func_800322A8((u8 *)arg0, 0x2A, 0);
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 3:
+        arg0->f0C = arg0->f0C + 1; /* matching: the counter is reread from the record; a local copy gives 240 B for 236 */
+        if (arg0->f0C == 0x20) {
+            arg0->f0C = 0;
+            arg0->f09 = 0;
+            arg0->f08 = arg0->f08 + 1;
+        }
+        func_80032488(arg0);
+        return;
+    }
+}
 
 extern u8 D_800C4C4F;
 
