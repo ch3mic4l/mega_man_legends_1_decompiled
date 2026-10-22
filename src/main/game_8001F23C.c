@@ -473,9 +473,57 @@ void func_8001FCE4(ObjHdr *h) {
     D_80098276 = var_v0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FD3C);
+extern s16 D_8009827C, D_8009827E;
+void func_8001FD3C(ObjHdr *h) {
+    s32 v;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FD90);
+    if (D_800C1B62[0] == 1) {
+        D_8009827C = 0x93;
+    } else {
+        D_8009827C = 0x94;
+    }
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+        v = 0x95;
+        break;
+    case 2:
+    case 3:
+    case 4:
+        v = 0x96;
+        break;
+    default:
+        v = 0x97;
+        break;
+    }
+    D_8009827E = v;
+}
+
+extern s16 D_8009828C, D_8009828E;
+void func_8001FD90(ObjHdr *h) {
+    s32 v;
+
+    if (D_800C1B62[0] == 1) {
+        D_8009828C = 0x9D;
+    } else {
+        D_8009828C = 0x9E;
+    }
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+        v = 0x9F;
+        break;
+    case 2:
+    case 3:
+    case 4:
+        v = 0xA0;
+        break;
+    default:
+        v = 0xA1;
+        break;
+    }
+    D_8009828E = v;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FDE4);
 
