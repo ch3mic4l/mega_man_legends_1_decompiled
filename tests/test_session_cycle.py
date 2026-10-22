@@ -1588,7 +1588,8 @@ def test_screen_prompt_reasons_name_what_it_saw():
     assert "typed text" in sc.screen_prompt(SCREEN_TYPED_TEXT)[1]
     assert "esc to interrupt" in sc.screen_prompt(SCREEN_WORKING)[1]
     assert "Enter to select" in sc.screen_prompt(SCREEN_QUESTION)[1]
-    assert "below the input box" in sc.screen_prompt(SCREEN_MENU)[1]
+    menu = sc.screen_prompt(SCREEN_MENU)[1]  # the whole footer is scanned for markers first (m7-cycle r14 review)
+    assert "below the input box" in menu or "a question is open" in menu
 
 
 def box(input_line, footer="  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m", above="\x1b[0m✻ Brewed for 11s · done 8:25 AM\x1b[0m\n"):
@@ -2109,6 +2110,29 @@ def test_the_known_passive_footers_are_accepted(footer):
 def test_the_subagent_panel_hides_nothing_else(footer):
     ok, why = sc.screen_prompt(box("❯\xa0", footer=footer))
     assert not ok and why
+
+
+PANEL_INLINE_BAD = {  # m7-cycle r14 review: a marker on a panel row itself, which PANEL_AGENT's `.*` would take
+    "a panel row running": "  ● main\n  ◯ general-purpose  esc to interrupt 45m 57s · ↓ 87.9k tokens",
+    "a panel row selecting": "  ● main\n  ◯ general-purpose  Enter to select 45m 57s · ↓ 87.9k tokens",
+    "a panel row asking": "  ● main\n  ◯ general-purpose  Do you want to proceed? (y/n) 45m 57s · ↓ 87.9k tokens",
+}
+
+
+@pytest.mark.parametrize("name", list(PANEL_INLINE_BAD))
+def test_a_marker_on_a_panel_row_refuses(name):
+    ok, why = sc.screen_prompt(box("❯\xa0", footer=PANEL_INLINE_BAD[name]))
+    assert not ok and "a turn is running or a question is open" in why
+
+
+@pytest.mark.parametrize("name", list(PANEL_INLINE_BAD))
+def test_a_marker_on_a_panel_row_never_runs_the_cycle(checkout, tmp_path, name):
+    cyc, sim, clock = make(checkout, tmp_path, status="done")
+    sim.a.update(interactive_ready=None)
+    sim.prompt_text = box("❯\xa0", footer=PANEL_INLINE_BAD[name])
+    with pytest.raises(sc.Failed, match="overall timeout"):
+        cyc.run()
+    assert sim.sent() == []
 
 
 @pytest.mark.parametrize("name", list(BELOW_BAD) + list(DIM_BAD))

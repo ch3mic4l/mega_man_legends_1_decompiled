@@ -426,14 +426,14 @@ def screen_prompt(ansi):
         return False, "no input box on the screen"
     bottom = rules[-1]
     footer = [ln for ln in plain[bottom + 1:end] if ln.strip()]
+    for ln in footer:  # the whole footer, the subagent panel's rows included: a row may say `esc to interrupt` or ask (y/n)
+        if NOT_AN_INPUT_SCREEN.search(ln):
+            return False, f"the footer says a turn is running or a question is open ({ln.strip()[:60]!r})"
     panel = next((i for i, ln in enumerate(footer) if PANEL_MAIN.fullmatch(ln.strip())), None)
     if panel is not None and all(PANEL_AGENT.fullmatch(ln.strip()) for ln in footer[panel + 1:]):
         footer = footer[:panel]
     if len(footer) > 6:
         return False, "more than 6 lines below the input box (a menu or a question?)"
-    for ln in footer:
-        if NOT_AN_INPUT_SCREEN.search(ln):
-            return False, f"the footer says a turn is running or a question is open ({ln.strip()[:60]!r})"
     for ln in footer:
         if not FOOTER_LINE.fullmatch(ln.strip()):
             return False, f"the footer holds something that is not a known passive footer line ({ln.strip()[:60]!r})"

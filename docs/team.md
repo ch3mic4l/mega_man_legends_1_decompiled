@@ -101,7 +101,8 @@ line, exactly one line starting with `❯`, a rule line (**m7-cycle r12:** a rul
 after the `❯` nothing, or **exactly one built-in placeholder, drawn dim** (`Try "how does <filepath> work?"` from a real screen; the renderer's own list in 2.1.302 is
 `fix lint errors`, `fix typecheck errors`, `how do I log an error?`, `create a util logging.py that...`, and `how does F work?`, `refactor F`, `edit F to...`, `write a test for F`
 with F = `<filepath>` or a path-like word). Any other text, dim or not, is pending input (voice dictation draws its interim draft dim; a prompt suggestion is not
-supported either; a colour such as `38;2;2;2;2` is not dim; a dim `[Pasted ...]` is content); no footer or spinner line saying `esc to interrupt`, `Esc to cancel`,
+supported either: it cannot be told from a paused dictation draft (m7-cycle r14 review), so the orchestrator's sessions need
+`"promptSuggestionEnabled": false` in their settings, or every cycle times out with nothing sent; a colour such as `38;2;2;2;2` is not dim; a dim `[Pasted ...]` is content); no footer or spinner line saying `esc to interrupt`, `Esc to cancel`,
 `Enter to select`, `(y/n)` or `Foo… (2s`; only SGR escapes. A question or approval UI, a menu (`/model`:
 herdr calls it `idle`), a running tool, a typed input line, an empty or unreadable read, an escape that is not styling: not ready, nothing sent. The record herdr
 gave is not rewritten; a working agent costs no read. **Why it waits (m7-cycle r11):** while a settle is not met the cycle logs the reason at most every 30 s
