@@ -1051,7 +1051,19 @@ void func_80019A34(void) {
     } while (n >= 0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019A70);
+extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Sets the halfword D_800822D6 to 0x25, or to 0x30 while scene flag 0x1E1 is clear (the flag test is kept in the variable first, as in func_80019AA4). */
+void func_80019A70(void) {
+    s32 val = func_8001DA58(0x1E1) == 0;
+
+    if (val) {
+        val = 0x30;
+    } else {
+        val = 0x25;
+    }
+    D_800822D6[0] = val;
+}
 
 extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays preserve absolute addressing */
 
@@ -1069,7 +1081,19 @@ void func_80019AA4(void) {
     D_800822F4[0] = val;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019AE0);
+extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* The twin of func_80019A70 for the halfword D_80082218. */
+void func_80019AE0(void) {
+    s32 val = func_8001DA58(0x1E1) == 0;
+
+    if (val) {
+        val = 0x30;
+    } else {
+        val = 0x25;
+    }
+    D_80082218[0] = val;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019B14);
 
