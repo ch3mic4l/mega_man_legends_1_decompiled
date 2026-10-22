@@ -419,7 +419,43 @@ void func_8010806C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_801080C0);
+void func_801080C0(StgRec *arg0) {
+    SVECTOR target;
+    u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 turn_rate = 0x20; /* matching form: widening to s32 changes 2 listing lines (the narrowing of the limit argument) */
+    s32 dx;
+    s32 dz;
+    s16 a; /* matching form: the halfword position copies; widening a changes 8 listing lines */
+    s16 b; /* matching form: the halfword target copies; widening b changes 14 listing lines */
+
+    if (*(u8 *)&arg0->fAC == 2) { /* the original loads fAC unsigned (lbu) */
+        turn_rate = 0xC8;
+    }
+    target.vx = arg0->f364;
+    target.vz = arg0->f366;
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &target, arg0->f56, turn_rate)) & 0xFFF;
+    arg0->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    a = arg0->pos.x;
+    b = arg0->f364;
+    dx = a - b;
+    if ((dx >= 0) ? (dx < 0x29) : ((b - a) < 0x29)) {
+        a = arg0->pos.z;
+        b = *(s16 *)(sub + 0x1E); /* PS1-layout */
+        dz = a - b;
+        if ((dz >= 0) ? (dz < 0x29) : ((b - a) < 0x29)) {
+            arg0->f08 = 1;
+        }
+    }
+    /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 432 to 428 B */
+    if ((*(s32 *)(sub + 0x18) != 0) /* PS1-layout: a word over f360 and f362 */ || (func_80108CAC(pl->pos, arg0->pos, 0x64, 0x64) & 0xFF)) {
+        arg0->f08 = 1;
+    }
+}
 
 void func_80108270(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
