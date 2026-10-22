@@ -658,24 +658,24 @@ extern u32 D_801171E4[];
 /* Sets up a stage object as it is spawned (the twin of func_80111F98): copies its position (+0x14) to +0x2C, the 16 bytes at +0x1C to +0x34 and the angles at +0x54 to +0x5C,
  * sets the colour 0x808080 and a random halfword at +0xBE, runs the object's first handler (D_801171E4 indexed by the step byte f08), builds the matrix at +0x8C from the
  * angles with a scale of 0x200, calls func_8002C8CC(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
-void func_8010FE24(ObjHdr *arg0) {
+void func_8010FE24(ObjHdr *obj) {
     s32 scale[3];
 
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    *(Quad4 *)((u8 *)arg0 + 0x34) = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
-    ((StgRec *)arg0)->fB4 = 0x808080;
-    *(s16 *)((u8 *)arg0 + 0xBE) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_801171E4[((StgRec *)arg0)->f08])((StgRec *)arg0);
-    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    *(Bytes8 *)((u8 *)obj + 0x2C) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
+    *(Quad4 *)((u8 *)obj + 0x34) = *(Quad4 *)((u8 *)obj + 0x1C); /* PS1-layout */
+    *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
+    ((StgRec *)obj)->fB4 = 0x808080;
+    *(s16 *)((u8 *)obj + 0xBE) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_801171E4[((StgRec *)obj)->f08])((StgRec *)obj);
+    RotMatrix((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)scale); /* PS1-layout */
-    if (((StgRec *)arg0)->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0x1000008U);
+    func_80051B68((u8 *)obj, 1, -1, 0x1000008U);
 }
 
 void func_8011006C(StgRec *arg0);
@@ -683,45 +683,45 @@ void func_8011006C(StgRec *arg0);
 /* Sets up a stage object as it is spawned (the twin of func_80110D70): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
  * words at +0x44, +0x48 and +0x78 are cleared, func_8002F9C4 is given a zero byte, the step and phase bytes (f08, f09) are set from the kind byte f03 (0: 1 and 0; 1 and 2:
  * 1 and 1), the colour is 0x808080, the matrix at +0x8C is built from the angles with a scale of 0x200, and the object runs func_8011006C once. */
-void func_8010FF4C(StgRec *arg0) {
+void func_8010FF4C(StgRec *obj) {
     u8 zero = 0;
     s32 scale[3];
 
-    arg0->f00 |= 6;
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    func_8002F9C4((u8 *)arg0, &zero);
-    arg0->f6E = 0x400;
-    *(u16 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x78) = 0; /* PS1-layout */
-    switch (arg0->f03) { /* three arms of their own: a shared 1/2 arm compiles to a range test (252 B against 288 B) */
+    obj->f00 |= 6;
+    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    func_8002F9C4((u8 *)obj, &zero);
+    obj->f6E = 0x400;
+    *(u16 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x78) = 0; /* PS1-layout */
+    switch (obj->f03) { /* three arms of their own: a shared 1/2 arm compiles to a range test (252 B against 288 B) */
     case 0:
-        arg0->f08 = 1;
-        arg0->f09 = 0;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        obj->f08 = 1;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         break;
     case 1:
-        arg0->f08 = 1;
-        arg0->f09 = 1;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        obj->f08 = 1;
+        obj->f09 = 1;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         break;
     case 2:
-        arg0->f08 = 1;
-        arg0->f09 = 1;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        obj->f08 = 1;
+        obj->f09 = 1;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         break;
     }
-    arg0->fB4 = 0x808080;
-    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
-    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    obj->fB4 = 0x808080;
+    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+    RotMatrix((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)scale); /* PS1-layout */
-    func_8011006C(arg0);
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    func_8011006C(obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011006C);
