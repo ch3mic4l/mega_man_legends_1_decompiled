@@ -518,7 +518,83 @@ void func_80106628(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
+void func_801066A0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *child;
+    s32 mask;
+
+    switch (arg0->f10) {
+    case 0:
+        /* the do-while keeps the scheduler from hoisting the argument load of func_80106F38 above the
+           store of D_800B55F8; without it that load moves up two instructions */
+        do {
+            mask = ~2;
+            *PS1_P(u8, arg0->f28) &= mask;
+            *PS1_P(u8, arg0->f2C) &= mask;
+            pl->kind = 3;
+            pl->f09 = 1;
+            D_800B55EC = 0x640;
+            D_800B55E8 = 0x80;
+            *(s16 *)&D_800B55EA = -0xC1; /* s16 store: a u16 store shares the li of -0xC1 with child->pos.y and the frame shrinks */
+            D_800B55D8 = 0x800000;
+            D_800B55DC = -0xC10000;
+            D_800B55E0 = 0x06400000;
+            D_800B55F0 = 0;
+            D_800B55F2 = 0;
+            D_800B55F4 = 0;
+            pl->f00 |= 2;
+            pl->fBD |= 0x10;
+            func_80106FBC(6);
+            func_80106FF4(7);
+        } while (0);
+        D_800B55F8 = 0x80;
+        child = PS1_P(StgRec, arg0->f24);
+        child->pos.z = 0x5C0;
+        child->f24 = 0x05C00000;
+        child->pos.x = 0x80;
+        child->pos.y = -0xC1;
+        child->f1C = 0x800000;
+        child->f20 = 0xFF3F0000;
+        child->f58 = 0;
+        child->f54 = 0;
+        child->f56 = 0x800;
+        child->f00 |= 2;
+        func_80106F38(2);
+        break;
+    case 0xB4:
+    case 0x46:
+        func_80106FBC(0x13);
+        break;
+    case 0xFA:
+        D_800B55F8 = 0x8B;
+        break;
+    case 0xFE:
+        func_80106FBC(7);
+        break;
+    case 0x104:
+        func_80106FBC(8);
+        break;
+    case 0x124:
+        func_80106FF4(0x11);
+        break;
+    case 0x13B:
+        func_80106FF4(7);
+        break;
+    case 0x14A:
+        func_80106FBC(0x14);
+        func_80106FF4(0x11);
+        break;
+    case 0x159:
+        func_80106FF4(7);
+        break;
+    case 0x168:
+        func_80106FF4(0x11);
+        break;
+    case 0x186:
+        func_80106FF4(7);
+        break;
+    }
+}
 
 void func_8010693C(StgRec *arg0) {
     PL_WORK *pl;
