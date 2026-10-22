@@ -2825,8 +2825,6 @@ void func_8010573C(StgRec *arg0) {
     }
 }
 
-void func_80105E2C(s32);
-
 void func_8010582C(StgFx *arg0) {
     TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
 
