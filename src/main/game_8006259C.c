@@ -234,13 +234,14 @@ void func_800629E0(void) {
 extern u16 D_800C0C26[], D_800C0C2A[]; /* PadState `now` (+0x26) and edge (+0x2A) of the first pad record; [] keeps lui addressing */
 extern u16 D_800C4C14[], D_800C4C16[]; /* [] keeps lui addressing (outside the gp window) */
 extern s8 D_800C4C18[];
-extern void (*D_8008DBD4[])(s32 *); /* handlers picked by the mode byte D_800C4C18 */
+extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte D_800C4C18 (PS1_FN) */
+typedef void BlockFn(s32 *);
 
 /* Copies the pad edge word and the pad state word of the first pad record to D_800C4C14 and D_800C4C16, then calls the handler D_8008DBD4[D_800C4C18] on the block D_800C4C10. */
 void func_800629F0(void) {
     D_800C4C14[0] = D_800C0C2A[0];
     D_800C4C16[0] = D_800C0C26[0];
-    D_8008DBD4[D_800C4C18[0]](D_800C4C10);
+    PS1_FN(BlockFn, D_8008DBD4[D_800C4C18[0]])(D_800C4C10);
 }
 
 typedef struct {
@@ -260,7 +261,8 @@ typedef struct {
     } ch[5]; /* +0x10, stride 8 */
 } Func62C6C_Rec;
 
-extern s32 (*D_8008DBE0[5])(Func62C6C_Rec *); /* five init handlers run in order */
+extern u32 D_8008DBE0[5]; /* code addresses of the five init handlers, run in order (PS1_FN) */
+typedef s32 InitFn(Func62C6C_Rec *);
 
 extern s32 D_8008CACC[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
 
@@ -278,7 +280,7 @@ s32 func_80062A50(Func62C6C_Rec *rec) {
     rec->ch[3].v.word = 0;
     rec->ch[4].v.word = 0;
     for (i = 0; i < 5; i++) {
-        D_8008DBE0[i](rec);
+        PS1_FN(InitFn, D_8008DBE0[i])(rec);
     }
     rec->w8.byte = 1;
     func_8005382C(0, D_8008CACC[0], -1);
@@ -301,7 +303,7 @@ s32 func_80062C6C(Func62C6C_Rec *rec) {
     rec->ch[3].v.mode = 3;
     rec->ch[4].v.mode = 3;
     for (i = 0; i < 5; i++) {
-        D_8008DBE0[i](rec);
+        PS1_FN(InitFn, D_8008DBE0[i])(rec);
     }
     return 1;
 }
