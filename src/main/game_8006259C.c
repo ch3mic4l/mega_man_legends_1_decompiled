@@ -231,19 +231,6 @@ void func_800629E0(void) {
     D_800C4C10[0] = 0;
 }
 
-extern u16 D_800C0C26[]; /* PadState `now` (+0x26) of the first pad record (D_800C0C2A, the edge word at +0x2A, is declared in startscr.h); [] keeps lui addressing */
-extern u16 D_800C4C14[], D_800C4C16[]; /* [] keeps lui addressing (outside the gp window) */
-extern s8 D_800C4C18[];
-extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte D_800C4C18 (PS1_FN) */
-typedef void BlockFn(s32 *);
-
-/* Copies the pad edge word and the pad state word of the first pad record to D_800C4C14 and D_800C4C16, then calls the handler D_8008DBD4[D_800C4C18] on the block D_800C4C10. */
-void func_800629F0(void) {
-    D_800C4C14[0] = D_800C0C2A[0];
-    D_800C4C16[0] = D_800C0C26[0];
-    PS1_FN(BlockFn, D_8008DBD4[D_800C4C18[0]])(D_800C4C10);
-}
-
 /* The block func_80062A50 and func_80062C6C reset (PS1-layout, 0x38 bytes seen): three words at +0, +8 (a byte too) and +0xC, then five 8-byte channels from +0x10 whose first word is a mode
  * (3 when set up by func_80062C6C, 0 when cleared by func_80062A50). What the channels are for is not known. */
 typedef struct {
@@ -262,6 +249,19 @@ typedef struct {
         s32 pad;
     } ch[5]; /* +0x10, stride 8 */
 } ChannelBlock;
+
+extern u16 D_800C0C26[]; /* PadState `now` (+0x26) of the first pad record (D_800C0C2A, the edge word at +0x2A, is declared in startscr.h); [] keeps lui addressing */
+extern u16 D_800C4C14[], D_800C4C16[]; /* [] keeps lui addressing (outside the gp window) */
+extern s8 D_800C4C18[];
+extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte D_800C4C18 (PS1_FN) */
+typedef s32 BlockFn(ChannelBlock *);
+
+/* Copies the pad edge word and the pad state word of the first pad record to D_800C4C14 and D_800C4C16, then calls the handler D_8008DBD4[D_800C4C18] on the block D_800C4C10. */
+void func_800629F0(void) {
+    D_800C4C14[0] = D_800C0C2A[0];
+    D_800C4C16[0] = D_800C0C26[0];
+    PS1_FN(BlockFn, D_8008DBD4[D_800C4C18[0]])((ChannelBlock *)D_800C4C10);
+}
 
 extern u32 D_8008DBE0[5]; /* code addresses of the five init handlers, run in order (PS1_FN) */
 typedef s32 InitFn(ChannelBlock *);
