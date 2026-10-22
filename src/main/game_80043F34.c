@@ -996,9 +996,8 @@ void func_80045AB4(u8 *rec) {
     mat = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
     r = rand();
     turn_x = *(u16 *)(rec + 0xE) + 0x80; /* PS1-layout: the record's own fE */
-    angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next three lines work on */
-    *(u16 *)angle_x = turn_x;
-    *(u16 *)angle_x = *(u16 *)angle_x + (r & 0x7F);
+    angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next two lines work on */
+    *(u16 *)angle_x = turn_x + (r & 0x7F);
     rot.vx = *(u16 *)angle_x;
     ystep = 0x40;
     *(u16 *)(rec + 0xC) = *(u16 *)(rec + 0xC) + ystep + (r & 0x3F); /* PS1-layout: the record's own fC */
