@@ -904,6 +904,7 @@ Six functions, all **MATCHING** (no FUNCTIONAL one, so no mutant table), plus th
 t9zu: docs/hard-m7-card-t9zu.md
 t9zv: docs/hard-m7-card-t9zv.md
 t9zw: docs/hard-m7-card-t9zw.md
+t9zx: docs/hard-m7-card-t9zx.md
 
 ## m7-userpath58 (decomp lane, r1)
 

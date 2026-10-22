@@ -268,7 +268,7 @@ void func_8010FB18(u8 *arg0);
 extern u32 D_801171D8[];
 void func_8010FB38(StgRec *arg0);
 void func_8010FCBC(ObjHdr *h);
-void func_80110128(u8 *arg0);
+void func_80110128(StgRec *arg0);
 void func_8011027C(void);
 extern u32 D_80117260[];
 void func_801106B8(StgRec *arg0);
@@ -564,9 +564,73 @@ void func_80111F78(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80111F98);
+typedef struct {
+    s32 a, b, c, d;
+} Quad4;
+extern u32 D_80117414[];
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112098);
+/* Sets up a stage object as it is spawned: copies its position (+0x14) to +0x2C, the 16 bytes at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword
+ * into +0xBE, runs the object's first handler (D_80117414 indexed by the step byte f08), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with bit 0 of the
+ * flag byte set, queues a collision test of kind 1 against the object with the offset index -1 (func_80051B68; the PC build gives it the value 0, PC_HOOK(hit_queue)). */
+void func_80111F98(ObjHdr *obj) {
+    u8 *r = (u8 *)obj;
+    s32 scale[3];
+
+    *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
+    *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
+    *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
+    *(s16 *)(r + 0xBE) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_80117414[((StgRec *)obj)->f08])((StgRec *)obj);
+    RotMatrixYXZ((SVECTOR *)(r + 0x54) /* PS1-layout */, (MATRIX *)(r + 0x8C)); /* PS1-layout */
+    scale[0] = 0x200;
+    scale[1] = 0x200;
+    scale[2] = 0x200;
+    ScaleMatrix((MATRIX *)(r + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    if (((StgRec *)obj)->f00 & 1) {
+#ifdef VERSION_PC
+        PC_HOOK(hit_queue, r, 1, -1);
+#else
+        ((void (*)())func_80051B68)(r, 1, -1); /* the original sets no fourth argument: a3 is stale (the handler's or rand's leftover), and kind 1 reads it as the hit's value (+0x188 of the target) */
+#endif
+    }
+}
+
+extern u8 D_80117424[];
+extern u8 D_80117430[];
+void func_80112190(StgRec *arg0);
+
+/* Sets up a stage object as it is spawned (the twin of func_80110D70): the position (+0x14) is copied to +0xAC, the angles, speeds and offsets are cleared, the flag byte gets
+ * bits 1 and 2, the matrix at +0x8C is built from the angles with a scale of 0x200, and the tables D_80117424 (+0x78) and D_80117430 (+0x10) are set, with step 1,
+ * the colour 0x808080, before the object runs func_80112190 once. */
+void func_80112098(StgRec *obj) {
+    s32 scale[3];
+
+    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x70) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, 0);
+    *(u16 *)&obj->fBC = 0;
+    *(u32 *)((u8 *)obj + 0xC0) = 0; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
+    scale[0] = 0x200;
+    scale[1] = 0x200;
+    scale[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    obj->f6E = 0x400;
+    obj->f78 = (s32)PS1_A(D_80117424);
+    obj->f10 = (s32)PS1_A(D_80117430);
+    obj->f08 = 1;
+    obj->f09 = 0;
+    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+    obj->fB4 = 0x808080;
+    func_80112190(obj);
+}
 
 extern u32 D_80117420[];
 
@@ -580,11 +644,37 @@ void func_80112190(StgRec *arg0) {
     }
 }
 
-void func_80112220(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80112220(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112240);
+/* The three-state handler of an object that binds the player (the twin of func_80111EBC, which starts the same way): state 0 clears the halfword at +0xC0 and the words +0x44 and
+ * +0x48 and falls into 1; 1 waits until the player is bound to this object (Player_work +0x184), then calls func_80063BC8 on its position with its f0C and moves to 2;
+ * 2 goes back to 1 once D_800987B0 is zero. */
+void func_80112240(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 state = obj->state; /* u8: a u32 or s32 loses the sign-less compare tree (192 B -> 180 B or 196 B) */
+
+    switch (state) {
+    case 0:
+        obj->state = state + 1;
+        *(u16 *)((u8 *)obj + 0xC0) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        if (pl->f184 == PS1_A(obj)) {
+            func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, obj->f0C);
+            obj->state = obj->state + 1;
+        }
+        return;
+    case 2:
+        if (D_800987B0 == 0) {
+            obj->state = state - 1;
+        }
+        break;
+    }
+}
 
 s32 func_80112300(u8 *arg0) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
