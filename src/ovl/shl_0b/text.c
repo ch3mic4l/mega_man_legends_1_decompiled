@@ -4,6 +4,7 @@
 #include "ovl/stgrec.h"
 #include "actorhelpers.h"
 #include "psyq/libc.h"
+#include "memmap.h"
 
 
 extern u32 D_800D8F88[];
@@ -152,7 +153,57 @@ void func_800D8C1C(u8 *arg0) {
     func_800D8E64(r, 0x6000);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8D14);
+s32 func_8001A050(s16 id, StgPos *pos);
+
+/* Per-frame step of a lit SHL effect: like func_800D8C1C (floor probe, saved motion, height snap, position
+ * copy to +0xAC) but the colour +0xB4 follows the pad halfword at scratchpad +2: bit 1 set gives 0xE0E0E0 (and
+ * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
+ * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
+void func_800D8D14(u8 *arg0) {
+    ShlFxRec *r;
+    /* The counter's address is taken before the floor probe: the original keeps it in a saved register across
+     * the calls (a plain `--r->fCC` folds the offset into the load and store). */
+    s32 *timer = &((ShlFxRec *)arg0)->fCC;
+    StgPos *pos;
+    u32 pad;
+
+    if (func_80037694(arg0, 0) == 0x7FFF) {
+        func_800D8EF4(arg0);
+        func_80031930(arg0);
+    } else {
+        r = (ShlFxRec *)arg0;
+        pos = &((StgMove *)r)->pos;
+        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+        ((StgMove *)r)->pos2 = *pos;
+        func_80050C2C((u8 *)r);
+        func_8004B414((u8 *)r);
+        /* The height is stored straight from the call and f16 read back (as in func_800D8C1C): caching it in
+         * a local folds the reread. */
+        r->f16 = func_80048E6C((u8 *)r);
+        r->f20 = (u32)r->f16 << 0x10;
+        r->fAC = r->f14;
+        r->fAE = r->f16;
+        r->fB0 = r->f18;
+        pad = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+        /* The colour store is written in each arm (a shared local hoists the common lui above the +0xD0 test). */
+        if (pad & 2) {
+            if (pad & 1) {
+                func_8001A050(0x133, pos);
+            }
+            *(u32 *)((u8 *)r + 0xB4) = 0xE0E0E0; /* PS1-layout */
+        } else if (r->fD0 != 0) {
+            *(u32 *)((u8 *)r + 0xB4) = 0x8080C0; /* PS1-layout */
+        } else {
+            *(u32 *)((u8 *)r + 0xB4) = 0x808080; /* PS1-layout */
+        }
+        if (--*timer == 0) {
+            func_800D8EF4((u8 *)r);
+            func_80031930((u8 *)r);
+        } else {
+            func_800D8E64(r, 0x6000);
+        }
+    }
+}
 
 void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     StgPos pos;
