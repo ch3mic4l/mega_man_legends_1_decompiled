@@ -1034,7 +1034,7 @@ INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
 extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
-void func_8010A508(StgRec *arg0);
+s32 func_8010A508(StgRec *arg0);
 
 /* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
  * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
@@ -1883,7 +1883,61 @@ void func_8010A21C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A508);
+extern u8 D_80130AA4[8];
+extern u8 D_80130A9C[8];
+
+/* Picks the next drift step of the object from the low nibble of its random halfword at +0x34A: the nibble is weighed against
+ * the running sum of a 6-entry weight table (D_80130A9C for an odd f03, D_80130AA4 otherwise), and the band it falls in sets the
+ * yaw step f66 (0, +6, -6; +0x10 / -0x10 with mode 4 and a 0x40 countdown); past the table the mode is cleared. Returns 1. */
+s32 func_8010A508(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u8 *tab;
+    s16 acc; /* a halfword sum: the original sign-extends it before each compare (widening it changes 20 lines and shrinks the function from 256 to 244 bytes) */
+    s16 i;   /* a halfword index: the original sign-extends it for the loop test and the switch (widening it changes 26 lines and shrinks the function from 256 to 240 bytes) */
+    s32 r;
+
+    tab = D_80130AA4;
+    if (arg0->f03 & 1) {
+        tab = D_80130A9C;
+    }
+    r = *(u16 *)((u8 *)arg0 + 0x34A) & 0xF; /* PS1-layout */
+    acc = 0;
+    for (i = 0; i < 6; i++) {
+        acc += *tab;
+        if (r < acc) {
+            break;
+        }
+        tab++;
+    }
+    switch (i) {
+    case 0:
+        arg0->f66 = 0;
+        break;
+    case 1:
+        arg0->f66 = 6;
+        break;
+    case 2:
+        arg0->f66 = -6;
+        break;
+    case 3:
+        arg0->f09 = 4;
+        arg0->f66 = 0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        sub->f4 = 0x40;
+        break;
+    case 4:
+        arg0->f09 = 4;
+        arg0->f66 = -0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        sub->f4 = 0x40;
+        break;
+    default:
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        break;
+    }
+    return 1;
+}
 
 extern SVECTOR D_80100384;
 s32 func_8010A608(StgRec *arg0) {
