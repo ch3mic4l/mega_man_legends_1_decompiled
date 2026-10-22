@@ -26,6 +26,8 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
+#include "bearing.h"
+#include "gamehelpers.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -243,7 +245,103 @@ extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *arg0);
 void func_80104DC8(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_801053B8);
+/* A state handler of an actor slot whose group sits at +0x348 (PS1-layout; the byte +0xA is the phase, 0 falls into 1, 1 into 2, 2 into 3, 3 into 4). Phase 0 sets +0xAC = 7,
+ * the group's +0x4 = 0xC and +0x8 = 0 and clears the block at +0x36C (func_80036470). Phase 1 counts +0x4 down: from 3 up the record is moved (func_8002FEA4 -0x50) and takes its height
+ * from func_80048E6C (a height more than 0x20 from +0x2E restores the motion block from its second copy); below 0 it goes on to phase 2 with +0xAC = 0xC + the low bit of the
+ * group's +0x2, +0x4 = 6 and group flag 0x20. Phase 2 counts +0x4 down; below 0 it goes to phase 3 (+0xAC += 2), takes +0x4 = 8 + the low 3 bits of the group's +0x2 and +0x6 = the
+ * number of rounds: 1 + the low 2 bits when func_80031DCC finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
+ * Phase 3 counts +0x4 down: below 0 it counts +0x6 down, and below 0 it goes to phase 4 (+0xAC += 2, +0x4 = 0xD), else toggles bit 0 of +0xAC and reloads +0x4 with 7 + the low 3 bits;
+ * while +0x4 stays non-negative group flag 0x10 clears +0x6. Phase 4 moves the record as phase 1 does (func_8002FEA4 0x33) and sets group flag 1 when +0x4 counted down goes negative. */
+void func_801053B8(StgRec *arg0) {
+    StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 d;
+    s32 height;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 7;
+        s->f4 = 0xC;
+        s->f8 = 0;
+        func_80036470((u8 *)s + 0x24);
+        /* fall through */
+    case 1:
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            arg0->state = 2;
+            arg0->fAC = (s->f2 & 1) + 0xC;
+            s->f4 = 6;
+            s->flags |= 0x20;
+        } else {
+            if (s->f4 >= 3) {
+                func_8002FEA4((u8 *)arg0, -0x50, 0, 0);
+                func_8004B414((u8 *)arg0);
+                height = func_80048E6C((u8 *)arg0);
+                arg0->pos.y = height;
+                ((StgMove *)arg0)->fix.y = (u32)height << 16;
+                d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+                if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                }
+            }
+            break;
+        }
+        /* fall through */
+    case 2:
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            arg0->state = 3;
+            arg0->fAC += 2;
+            s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 8; /* PS1-layout: the halfword over f2 and cnt */
+            if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+                s->f6 = (*(u16 *)((u8 *)s + 2) & 3) + 1; /* PS1-layout */
+            } else {
+                s->f6 = (*(u16 *)((u8 *)s + 2) & 7) + 3; /* PS1-layout */
+            }
+        } else {
+            break;
+        }
+        /* fall through */
+    case 3:
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            s->f6 -= 1;
+            if (s->f6 < 0) {
+                arg0->state = 4;
+                arg0->fAC += 2;
+                s->f4 = 0xD;
+            } else {
+                arg0->fAC ^= 1;
+                s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 7; /* PS1-layout */
+                break;
+            }
+        } else {
+            if (s->flags & 0x10) {
+                s->f6 = 0;
+            }
+            break;
+        }
+        /* fall through */
+    case 4:
+        func_8002FEA4((u8 *)arg0, 0x33, 0, 0);
+        func_8004B414((u8 *)arg0);
+        height = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = height;
+        ((StgMove *)arg0)->fix.y = (u32)height << 16;
+        d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        s->f4 -= 1;
+        if (s->f4 < 0) {
+            s->flags |= 1;
+        }
+        break;
+    }
+}
 
 s32 func_8004B414(u8 *);
 
