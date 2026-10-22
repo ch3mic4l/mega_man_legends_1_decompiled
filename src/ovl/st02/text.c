@@ -1578,12 +1578,12 @@ void func_80103CDC(StgRec *arg0) {
 
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
-void func_80103704();
+void func_80103704(StgRec *h);
 void func_80103D8C(StgRec *);
 
 void func_80103D18(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80103704();
+        func_80103704((StgRec *)h);
     }
     func_80103CDC((StgRec *)h);
     if (((StgRec *)h)->f0C == 0) {
