@@ -132,7 +132,7 @@ void func_800179FC(void);
 
 /* Adds the table step D_800891B4[which] to the fade level halfword D_800C1B70 (clamped to 0..0xFF) and redraws the darkened palette. */
 void func_8001E3F0(s32 which) {
-    u16 lvl = D_800C1B70[0] + D_800891B4[(s16)which];
+    s32 lvl = D_800C1B70[0] + D_800891B4[(s16)which];
 
     D_800C1B70[0] = lvl;
     if ((s16)lvl < 0) {
