@@ -29,7 +29,10 @@ void func_800D9570(StgRec *arg0);
 s32 func_8001A050(s16 arg0, StgPos *arg1);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800D8F50(StgRec *);
+void func_800D9398(StgRec *arg0);
+void func_800D9608(s16 *arg0, s32 arg1);
 extern u8 D_800D96F8[];
+extern u8 D_800B5578[];
 
 void func_800D8884(StgRec *arg0) {
     arg0->f78 = (s32)PS1_A(D_800D96F8);
@@ -87,9 +90,56 @@ void func_800D8A5C(StgRec *arg0) {
     PS1_FN(StgFn, D_800D9744[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8A98);
+/* Spawns the record: the handler table D_800D96F8, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
+ * func_80039B80, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is func_800D9608 with length 0x32;
+ * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
+ * (func_8002F9C4), the near-object entry (func_800D9398), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
+void func_800D8A98(StgRec *arg0) {
+    SVECTOR sv;
+    VECTOR v;
+    s32 facing;
+    u32 player_rot_y;
+    s32 t;
 
-void func_800D9398(StgRec *arg0);
+    PS1_RESIDUE(sv.pad);
+    PS1_RESIDUE(v.pad);
+    arg0->f78 = (s32)PS1_A(D_800D96F8);
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f06 |= 0x20;
+    facing = func_80039B80();
+    arg0->f54 = facing;
+    /* matching: the halfword through an address formed from the symbol; a plain `pl->rot.y` reads it from the constant address and the call
+     * to func_80037634 below then loads the record address again instead of deriving it from the one kept in a register */
+    player_rot_y = *(u16 *)&((PL_WORK *)D_800B51B0)->rot.y;
+    sv.vx = facing;
+    arg0->f56 = player_rot_y;
+    sv.vy = player_rot_y;
+    arg0->f58 = 0x680;
+    sv.vz = 0x680;
+    RotMatrixYXZ(&sv, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    v.vz = 0x200; /* stored z, y, x: the original's store order */
+    v.vy = 0x200;
+    v.vx = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, &v);
+    func_800D9608((s16 *)((u8 *)arg0 + 0x44) /* PS1-layout */, 0x32);
+    ((StgMove *)arg0)->pos = *(StgPos *)D_800B5578;
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
+    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->fB4 = 0x02808080;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 0x3); /* PS1-layout */
+    func_800D9398(arg0);
+    arg0->f0E = 4;
+    t = func_80037634(D_800B51B0, 9);
+    arg0->f08 = 1;
+    arg0->f0F = t / 50;
+}
+
 
 /* The flight step: counts the life byte +0xF down; at 0, or when the hit test (func_80037694) hits, the state byte +8 goes to 2. Otherwise it keeps the
  * previous fix and position (fix2, pos2), moves fix by the 16.16 velocity +0x44..+0x48 (each halfword << 8), copies the upper halves of fix into pos and
@@ -195,7 +245,6 @@ INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
 extern u8 D_800B56EC;
 extern s32 D_800D9704[];
 extern s32 D_800D97D8[];
-void func_800D9608(s16 *arg0, s32 arg1);
 
 /* Registers the record in the near-object table (func_8003430C) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
  * facing step of func_800D9608 (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
@@ -301,8 +350,6 @@ void func_800D947C(ShlSrc *arg0) {
     }
 }
 
-
-extern u8 D_800B5578[];
 
 void func_800D9570(StgRec *arg0) {
     StgPos p;
