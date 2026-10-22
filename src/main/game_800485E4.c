@@ -6841,7 +6841,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059B44);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059D20);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E24);
+extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second list; the first is D_8008CE10) */
+
+/* A MojiDrawFn like Moji_draw_C9_call_by_answer, but jumping into the table D_8008CE5C: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry that the
+ * answer D_800BE2F8[n] picks, n being the byte after the command. */
+void func_80059E24(MojiSlot *slot) {
+    s32 answer = PS1_P(u8, slot->draw)[1];
+
+    slot->stack[slot->hBE++] = slot->draw + 2;
+    slot->draw = D_8008CE5C[D_800BE2F8[answer]];
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E74);
 
