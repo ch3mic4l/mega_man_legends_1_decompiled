@@ -621,7 +621,7 @@ void func_8010C6A8(StgRec *rec) {
     rec->f10 = 0;
     rec->f08 = 1;
     rec->f09 = 0;
-    *(u16 *)&rec->state = 0; /* state and f0B as one halfword */
+    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
     func_800322A8((u8 *)rec, 0, 0);
     func_8010C7E8(rec);
 }
