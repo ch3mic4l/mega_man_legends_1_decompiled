@@ -829,14 +829,14 @@ s32 func_801077E8(StgRec *arg0) {
 }
 
 /* Selected-object reaction: when this record is the selected one, start state 1 at f09, set bit 0x80 of Player_work fBD and clear bit 0x10 of the sub group's flags; always returns 1. */
-s32 func_80107850(StgRec *arg0) {
+s32 func_80107850(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (D_800B5334 == PS1_A(arg0)) {
-        arg0->f09 = 1;
-        *(u16 *)&arg0->state = 0; /* one halfword store clears state and f0B */
+    if (D_800B5334 == PS1_A(rec)) {
+        rec->f09 = 1;
+        *(u16 *)&rec->state = 0; /* one halfword store clears state and f0B */
         pl->fBD |= 0x80;
-        arg0->sub.flags = arg0->sub.flags & 0xFFEF;
+        rec->sub.flags = rec->sub.flags & 0xFFEF;
     }
     return 1;
 }
