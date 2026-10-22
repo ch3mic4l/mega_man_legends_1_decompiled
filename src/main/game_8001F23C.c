@@ -525,7 +525,28 @@ void func_8001FD90(ObjHdr *h) {
     D_8009828E = v;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FDE4);
+extern s16 D_800982FA, D_800982FC, D_800982FE;
+void func_8001FDE4(ObjHdr *h) {
+    s32 v;
+
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        v = 0xC3;
+        break;
+    case 4:
+    case 11:
+        v = 0xC4;
+        break;
+    default:
+        return;
+    }
+    D_800982FE = v;
+    D_800982FC = v;
+    D_800982FA = v;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: written from the asm (every load and store in its order, the labels as gotos); equivalence test: src/pc/functest/func_8001FE38.c. Not attempted for a
