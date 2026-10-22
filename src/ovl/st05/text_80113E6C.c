@@ -843,15 +843,15 @@ typedef void StgFnW(StgRec *, u32);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116578);
 
-void func_80116668(StgRec *arg0, s32 arg1) {
-    s16 temp_v0;
+void func_80116668(StgRec *arg0) {
+    s32 temp_v0;
 
     arg0->f54 = 0;
     arg0->f56 = 0;
     arg0->f58 = 0;
     arg0->f64 = 0x80;
     arg0->f00 |= 2;
-    arg0->f66 = (s16) ((rand() & 0xF) - 8);
+    arg0->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x01800180;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x180; /* PS1-layout */
@@ -867,7 +867,7 @@ void func_80116668(StgRec *arg0, s32 arg1) {
     arg0->f44 = 0x10;
     arg0->f46 = 0;
     arg0->f48 = 0;
-    *(s16 *)((u8 *)arg0 + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f08 = 1;
     arg0->f0B = 0;
@@ -884,10 +884,10 @@ void func_80116768(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_8011699C(StgRec *arg0);
-void func_801167C0(StgRec *arg0, s32 arg1) {
+void func_801167C0(StgRec *arg0) {
     s32 temp_v0;
-    s8 temp_v1_2;
-    u8 temp_a0;
+    s32 temp_v1_2;
+    u8 temp_a0; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
     temp_v0 = func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x364 /* PS1-layout */) >> 7;
     *(s32 *)((u8 *)arg0 + 0x350) = temp_v0; /* PS1-layout */
@@ -901,7 +901,7 @@ void func_801167C0(StgRec *arg0, s32 arg1) {
         }
         goto reset_state;
     case 1:
-        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)arg0 + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
@@ -914,8 +914,8 @@ reset_state:
     func_801168C0(arg0);
 }
 
-void func_801168A0(u8 *arg0) {
-    func_80031824(arg0);
+void func_801168A0(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801168C0);
