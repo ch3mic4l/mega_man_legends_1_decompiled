@@ -577,7 +577,34 @@ void func_801112E0(StgRec *arg0, s32 arg1) {
     *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111368);
+s32 func_80030254(u8 *, StgRec *);
+
+/* Picks the object's mode byte f08 by its distance to the player (func_80030254): 4 when closer than 0x190, 3 up to 0x258 (restarting animation 2),
+ * else 1 (restarting animation 1) unless it is already 1 or 2; a restart also clears the flag bytes at +0xFF/+0x103 and sets the one at +0x107. The st03 twin is func_8010C13C. */
+void func_80111368(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    u32 dist;
+
+    dist = func_80030254(D_800B51B0, r);
+    if (dist < 0x258) {
+        if (dist < 0x190) {
+            if (r->f08 != 4) {
+                r->f08 = 4;
+            }
+        } else if (r->f08 != 3) {
+            r->f08 = 3;
+            /* the three calls are repeated in both arms: a shared tail changes the branch layout */
+            func_800322A8(arg0, 2, 0);
+            func_80111450(arg0, 0);
+            func_80111430(arg0, 1);
+        }
+    } else if ((u32)(r->f08 - 1) >= 2) {
+        r->f08 = 1;
+        func_800322A8(arg0, 1, 0);
+        func_80111450(arg0, 0);
+        func_80111430(arg0, 1);
+    }
+}
 
 void func_80111430(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
