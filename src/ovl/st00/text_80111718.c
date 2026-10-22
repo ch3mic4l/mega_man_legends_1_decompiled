@@ -3160,15 +3160,12 @@ void func_801172FC(StgFx *a) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand (every store, load width and branch; the NULL result of func_80031618 skips the
- * ageing, as in the asm); compiled by make pc-check; the stage-rung RAM compare (M7) is pending. Matching stopped at 18 differing lines
- * (the scheduling of the f14/f18/f23 stores around the second rand(); the permuter's best score was 340 of 690 in 10 minutes). */
 /* Every fourth call (f09 counts them) spawns a kind-3 effect near the position (f1C/f1E/f20, x and z spread by a random -3..4, y
- * lowered by 0x30 or 0x18 by f0F), then, from the fifth call on, advances f08/f0D; f09 counts up. */
+ * lowered by 0x30 or 0x18 by f0F), then, from the fifth call on, advances f08/f0D; f09 counts up.
+ * codegen: f20 is set before the two word constants (set after them: 11 differing lines), f22 before f23 (the other way: 3 lines,
+ * 340 -> 344 B), and f24 by an if/else (a `?:`: 7 lines). */
 void func_80117368(StgFx *a) {
     StgFx *e;
-    s32 r;
     if ((a->f09 & 3) == 0) {
         e = (StgFx *)func_80031618();
         if (e == NULL) {
@@ -3181,18 +3178,21 @@ void func_80117368(StgFx *a) {
         e->f0D = 1;
         e->f0E = 0;
         e->f1C = a->f1C + (rand() & 7) - 3;
-        if (a->f0F == 0) {
+        if (a->f0F == 0) { /* f1E read in each arm (read once into a local: 11 differing lines, 340 -> 320 B) */
             e->f1E = a->f1E + 0x30;
         } else {
             e->f1E = a->f1E + 0x18;
         }
-        r = rand() & 7;
+        e->f20 = a->f20 + (rand() & 7) - 3;
         e->f14 = 0x3D080026;
         e->f18 = 0x2C804040;
-        e->f20 = a->f20 + r - 3;
-        e->f23 = 0;
         e->f22 = D_8011CDA8[0];
-        e->f24 = a->f0F == 0 ? 0x30 : 0x18;
+        e->f23 = 0;
+        if (a->f0F == 0) {
+            e->f24 = 0x30;
+        } else {
+            e->f24 = 0x18;
+        }
         e->f08 = 0;
         e->f0A = 1;
     }
@@ -3202,9 +3202,6 @@ void func_80117368(StgFx *a) {
     }
     a->f09++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117368);
-#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174BC);
 
