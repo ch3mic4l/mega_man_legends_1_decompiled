@@ -273,7 +273,108 @@ adv:
     c->state++;
 }
 
+extern u32 D_800C4C6C[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the title controller's state handler of stage 3 (a switch on the state byte c->state: 0 picks the next screen from the flag queries, 2 and 3 wait for a
+ * flag, 4 and 5 save D_800C4C6C's first slot across a call and free the record it points to). The C is 696 B against the original's 724 B: the compare tree, the registers
+ * and every case body match, but cc1 merges the three arms of state 0's last branch (`func_80103AB0(7)`, `(6)`, `(6)`, each followed by the same `func_8001DA8C(0x60A)`
+ * call) into one, and every form that keeps them apart (volatile argument, per-arm calls, goto per arm, -fno-expensive-optimizations) costs stack traffic the original does
+ * not have (docs/hard-m7-card-t9zx.md). Equivalence: src/pc/functest/st03_func_80100BF8.c. */
+void func_80103BA0();
+void func_80103CC4(s32);
+u8 *func_8001EAE8(u8 *arg0);
+void func_8001DA8C(u32 arg0);
+extern u8 D_80116754[];
+
+void func_80100BF8(TitleCtl *c) {
+    u8 *obj;
+    u32 arg;
+
+    switch (c->state) {
+    case 0:
+        if (func_8001DA58(6) != 0) {
+            func_80103AB0(0x10);
+            c->state = 0xFF;
+        } else if (func_8001DA58(0x17) != 0) {
+            func_80103AB0(0xC);
+            c->state = 2;
+        } else if (func_8001DA58(1) != 0 && func_8001DA58(2) != 0) {
+            c->state = 2;
+            func_8001DDE4(8);
+            SCENE_STATE_BYTE = 3;
+        } else if (func_8001DA58(0x1A) != 0) {
+            func_80103AB0(0xA);
+            c->state = 0xFF;
+        } else if (func_8001DA58(0xC) != 0) {
+            func_80103AB0(9);
+            if (func_8001DA58(0x22) != 0 && func_8001DA58(0x45) == 0) {
+                func_80103CC4(0);
+                obj = func_8001EAE8(D_80116754);
+                obj[6] &= 0xDF;
+            }
+            c->state = 0xFF;
+        } else if (func_8001DA58(0xE) != 0) {
+            func_80103AB0(8);
+            c->state = 0xFF;
+        } else {
+            if (func_8001DA58(0xD) != 0) {
+                func_80103AB0(7);
+                arg = 0x60A;
+                goto call;
+            }
+            if (func_8001DA58(4) != 0) {
+                func_80103AB0(6);
+                arg = 0x60A;
+                goto call;
+            }
+            func_80103AB0(6);
+            arg = 0x60A;
+            goto call;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(6) != 0) {
+            c->state = 0xFF;
+        } else if (func_8001DA58(0x604) != 0) {
+            func_8001DCD0(0x604);
+            func_8001DDE4(8);
+            SCENE_STATE_BYTE = 4;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x1A) != 0) {
+            func_80053A08(0, 0x67);
+            func_80103BA0(0);
+            func_80103AB0(0xA);
+            c->state = 0xFF;
+        }
+        break;
+    case 4:
+        arg = D_800C4C6C[0];
+        func_8001DDE4(0x60);
+        D_800C4C6C[0] = arg;
+        c->state = 5;
+        break;
+    case 5:
+        if (func_8001DA58(0x45) != 0) {
+            if (*PS1_P(s8, D_800C4C6C[0]) != 0) {
+                func_80031824(PS1_P(u8, D_800C4C6C[0]));
+            }
+            func_8001DDE4(0x61);
+            arg = 0x46;
+        call:
+            func_8001DA8C(arg);
+            c->state = 0xFF;
+        }
+        break;
+    case 0xFF:
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100BF8);
+#endif
 
 void func_80100ECC(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -1123,7 +1224,6 @@ void func_80103A88(StgHdlRec *arg0) {
 }
 
 extern StgEnt8 D_80116578[];
-extern u32 D_800C4C6C[];
 extern u32 D_8011536C;
 u8 *func_8001EAE8(u8 *arg0);
 
