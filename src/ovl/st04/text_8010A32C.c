@@ -260,4 +260,27 @@ s32 func_8010A484(StgRec *arg0);
 void func_8010A2D4(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_8010A32C", func_8010A32C);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_8010A32C", func_8010A484);
+extern s16 D_80111D40;
+extern s16 D_80111D42;
+extern s16 D_80111D44;
+extern s16 D_80111D48;
+extern s16 D_80111D4A;
+extern s16 D_80111D4C;
+
+/* Is the record inside the box D_80111D40..D_80111D4C (max x, y, z at +0, +2, +4; min x, y, z at +8, +A, +C)? */
+/* Is the record inside the box D_80111D40..D_80111D4C (max x, y, z at +0, +2, +4; min x, y, z at +8, +A, +C)?
+ * pos.y and pos.z are read twice from the record: a local read up front hoists their loads before the first
+ * test (lhu + sll/sra; 9 and 7 differing lines), only pos.x takes a local. */
+/* Is the record inside the box D_80111D40..D_80111D4C (max x, y, z at +0, +2, +4; min x, y, z at +8, +A, +C)? */
+s32 func_8010A484(StgRec *arg0) {
+    s16 x = arg0->pos.x; /* s16: an s32 local sign-extends the halfword (4 lines) */
+
+    if (D_80111D40 >= x && x >= D_80111D48 &&
+        /* pos.y read twice: a local read up front hoists its load before the first test (lhu + sll/sra, 12 lines) */
+        D_80111D42 >= arg0->pos.y && arg0->pos.y >= D_80111D4A &&
+        /* pos.z read twice: the same hoist (8 lines, 160 -> 156 B) */
+        D_80111D44 >= arg0->pos.z && arg0->pos.z >= D_80111D4C) {
+        return 1;
+    }
+    return 0;
+}
