@@ -105,7 +105,7 @@ void func_8001DFEC(u32 *list, s32 idx) {
 
     func_8001EAE8(recs + idx * 0x14);
     word = D_800C4C6C[slot];
-    D_800988E8 |= 0x80000000U >> slot;
+    D_800988E8 |= (1U << 31) >> slot;
     D_800ACD40[slot] = word;
 }
 
