@@ -4,6 +4,7 @@
 #include "ovl/stgrec.h"
 #include "psyq/libgte.h"
 #include "actorhelpers.h"
+#include "nearobj.h"
 
 extern u32 D_800D9730[];
 u8 *func_80031598(void);
@@ -130,7 +131,18 @@ INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
 
 INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D922C);
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D9398);
+extern u8 D_800B56EC;
+extern s32 D_800D9704[];
+
+/* Registers the record in the near-object table (func_8003430C): its position +0x14 with radius 8, its copy +0x2C with radius 0x5C, the flag 0x4000,
+ * and the range from D_800D9704 picked by the signed byte D_800B56EC; then clears the words +0xC4 and +0xC8. */
+void func_800D9398(StgRec *arg0) {
+    s32 sel = D_800B56EC; /* the table index: the signed byte read unsigned and sign-extended at the index (lbu, sll 24, sra 22) */
+
+    func_8003430C((u8 *)arg0 + 0x14 /* PS1-layout */, 8, (u8 *)arg0 + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, D_800D9704[(s8)sel] | 0x08000000, 0, 0x80);
+    arg0->fC4 = 0;
+    *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+}
 
 /* Spawns an effect record (kind 1, f3 1) when the allocator has a free one: f2 from the caller's byte 2, f0C from its byte 1. */
 void func_800D942C(ShlSrc *arg0) {
