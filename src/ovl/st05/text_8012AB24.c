@@ -1002,7 +1002,38 @@ void func_8012B078(StgRec *arg0) {
     PS1_FN(StgFn, D_801378A0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012B0B4);
+void func_8012B44C(StgRec *arg0);
+extern u32 D_801378B0[];
+
+/* Init step of the stage object func_8012B078 runs (sub-state 0 of its mode table D_801378A0): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
+ * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
+ * and scaled by 0x200 on each axis (func_8012B44C), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
+ * two state bytes, and moves the record to mode 1. */
+void func_8012B0B4(StgRec *arg0) {
+    MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    /* matching form: the matrix is initialised with word stores (as st00's func_80106B10 unit does) */
+    *(s32 *)m = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)m + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)m + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)m + 0xC) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)m + 0x10) = 0x1000; /* PS1-layout */
+    m->t[0] = 0;
+    m->t[1] = 0;
+    m->t[2] = 0;
+    RotMatrixY((u32)(s32)*(s8 *)&arg0->f0F << 0xA, m); /* a signed byte: the original loads it with lb */
+    func_8012B44C(arg0);
+    arg0->f40 = 0x808080;
+    arg0->f10 = (s32)PS1_A(D_801378B0);
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word stores over the halfword pairs f48/f4A and f4C/f4E, as the original */
+    *(u32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012B15C);
 
