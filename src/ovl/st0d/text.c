@@ -105,7 +105,6 @@ void func_80100358(void) {
     D_800989FC = 0;
 }
 
-extern s8 D_800C1B61[];
 extern u32 D_8010C3FC[];
 extern u8 D_800989F8[];
 void func_801003A4(void) {
@@ -326,7 +325,6 @@ extern s16 D_800C3562;
 extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
-extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 

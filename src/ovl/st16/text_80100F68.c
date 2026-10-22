@@ -652,7 +652,7 @@ void func_80102DBC(StgAnim *a) {
     a->fC = c->dur;
     d = PS1_P(StgAnimCmd, a->f1C);
     a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (d->lo + (d->hi << 8)) * 2;
+    a->f18 = PS1_A(D_800AD168) + (d->lo + ((u32)d->hi << 8)) * 2;
     if (func_801030B4(a)) {
         func_800319F4((u8 *)a);
     }

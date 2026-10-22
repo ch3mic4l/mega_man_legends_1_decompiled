@@ -99,7 +99,7 @@ extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute 
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void func_8001DF10(void *data) {
     u32 *list = data;
-    s16 i;
+    s16 i; /* s16: an s32 gives 41 differing lines (see above) */
     u8 *rec;
     s32 slot;
     u32 word, addr;

@@ -111,7 +111,6 @@ void func_801001D8(void) {
 }
 
 extern s8 D_800C1B62[];
-extern s8 D_800C1B61[];
 extern u32 D_801020E8[];
 extern u8 D_800989F8[];
 void func_801001E8(void) {
