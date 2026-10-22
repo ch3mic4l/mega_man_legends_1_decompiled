@@ -1238,7 +1238,46 @@ void func_80108888(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801088F4);
+/* Mode step of a stage-5 object with the StgSub tail at +0x348 (the twin of func_80108A54 with a 0x5A-frame timer, fAC = 1 and a turn by f66 each frame): state 0 arms the timer, state 1 counts it down and, when it runs out, sets sub flag 1. While it runs the object turns by f66, moves (func_8002FEA4 with mode 0x30), is put on the ground (func_80048E6C) and, if it rose more than 16 units above its previous ground, is sent back to its saved position/fix in mode 0xC; a wall hit (func_8004B414 bits 0xF00) reverses its heading. */
+void func_801088F4(StgRec *arg0) {
+    StgSub *sub;
+    s32 hit;
+    s32 y;
+    s16 t; /* matching: t stays an s16 (a full-width local changes 14 listing lines and shrinks the function from 352 to 348 bytes) */
+
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        sub->f4 = 0x5A;
+        /* fallthrough */
+    case 1:
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if (t < 0) {
+            sub->flags |= 1;
+            return;
+        }
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x30, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x11) {
+            arg0->f09 = 0xC;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        return;
+    }
+}
 
 void func_80108A54(StgRec *arg0) {
     StgSub *sub;
