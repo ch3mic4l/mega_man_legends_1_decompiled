@@ -48,7 +48,7 @@ void func_800D8840(StgRec *arg0) {
     /* Byte 2 of the player's slot-0xD row: the per-slot rows of Player_work, 32 of 8 bytes from +0x4F4 to the record's end (actorhelpers.h, Player_row_offset).
      * The two-level view on the symbol itself is kept for the match: the original forms this byte's address in a register and derives the record's
      * address for func_800375D4 from it (addiu -0x55E); a `(u8 *)pl + 0x55E` read or a call with `(u8 *)pl` folds both into direct symbol references (8 lines off). */
-    idx = (*(u8 (*)[32][8])&D_800B51B0[0x4F4])[0xD][2]; /* PS1-layout */
+    idx = (*(u8 (*)[32][8])((u8 *)(PL_WORK *)D_800B51B0 + 0x4F4))[0xD][2]; /* PS1-layout */
     *((u8 *)arg0 + 0xBD) = 8; /* PS1-layout */
     *((u8 *)arg0 + 0xBE) = D_800D9260[idx]; /* PS1-layout */
     *((u8 *)arg0 + 0xBF) = D_800D9258[idx]; /* PS1-layout */
