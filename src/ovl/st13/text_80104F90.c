@@ -4727,6 +4727,7 @@ void func_80110870(StgRec *arg0) {
     arg0->f0B = 0;
     arg0->sub.flags = 0;
     *(u32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    /* Word stores clear the two halves of f354: four halfword assignments change 6 listing lines and grow this function from 384 to 392 bytes. */
     *(u32 *)&arg0->f354 = 0;
     *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
     switch (arg0->f03) {
