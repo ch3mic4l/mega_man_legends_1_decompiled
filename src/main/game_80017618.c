@@ -210,7 +210,7 @@ void func_80017994(void) {
     func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
 }
 
-extern s16 D_800C1B70;       /* the fade level */
+extern u16 D_800C1B70[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
 extern u16 D_8008F168[];     /* 16-bit (5-5-5, bit 15 the mask) colours, 256 per row; the darkened copy is 0x2000 colours further */
 extern u8 D_80097A38[];      /* with D_80097A3A, two 4-byte entries (halfwords): x and y of a 128-colour run in D_8008F168 */
 extern u8 D_80097A3A[];
@@ -223,7 +223,7 @@ extern u8 D_80097A3A[];
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
  * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
 void func_800179FC(void) {
-    s32 lvl = D_800C1B70;
+    s32 lvl = (s16)D_800C1B70[0];
     u32 j;
     u32 i;
     u16 *base = D_8008F168;

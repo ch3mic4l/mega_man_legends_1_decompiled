@@ -421,19 +421,20 @@ void func_80044998(u8 *rec) {
 }
 
 /* Second step of a stage effect record: counts the byte +0xB down (at zero the state byte +8 goes on), scales the matrix at +0x18 by 0x1115 (4.12) on all three
- * axes and adds 0xFFF7F7F8 to the colour word +0x40 (PS1-layout: the bytes +8 and +0xB, the matrix at +0x18, the word +0x40 of the effect record). */
+ * axes and adds 0xFFF7F7F8 to the colour word +0x40. */
 void func_80044A00(u8 *rec) {
     VECTOR scale;
 
+    /* PS1-layout: the bytes +8 and +0xB, the matrix at +0x18 and the word +0x40 of the effect record */
     rec[0xB]--;
     if (rec[0xB] == 0) {
-        rec[8]++;
+        rec[8]++; /* PS1-layout */
     }
     scale.vz = 0x1115;
     scale.vy = 0x1115;
     scale.vx = 0x1115;
-    ScaleMatrix((MATRIX *)(rec + 0x18), &scale);
-    *(u32 *)(rec + 0x40) += 0xFFF7F7F8;
+    ScaleMatrix((MATRIX *)(rec + 0x18), &scale); /* PS1-layout */
+    *(u32 *)(rec + 0x40) += 0xFFF7F7F8; /* PS1-layout */
 }
 
 /* Handler that ends its record: clears its first byte and frees it (func_80031988). */
