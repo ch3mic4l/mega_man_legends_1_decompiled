@@ -257,9 +257,9 @@ void func_80102C9C(StgRec *arg0) {
             if (arg0->f03 & 0x20) {
                 func_80031824((u8 *)arg0);
             }
-            *(u16 *)(s + 4) -= 1;
-            if ((s16)*(u16 *)(s + 4) < 0) {
-                *(s16 *)(s + 0x34) = 0x1E;
+            *(u16 *)(s + 4) -= 1; /* PS1-layout: the group at +0x328 */
+            if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
+                *(s16 *)(s + 0x34) = 0x1E; /* PS1-layout */
                 *(u16 *)s |= 1;
             }
             break;
