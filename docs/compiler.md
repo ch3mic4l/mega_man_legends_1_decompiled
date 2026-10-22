@@ -3,8 +3,8 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c` and `src/main/game_8002037C.c`, per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
-D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18 and 2026-10-19 (the tenth amendment); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
+`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c` and `src/main/game_8001DDE4.c` (the loader file's tail after the `-G32` block `src/main/game_8001DD88.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment) and 2026-10-21 (the eleventh); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
@@ -25,7 +25,7 @@ the binaries) from the **interpretation** we draw from it.
 
 | Unit | cc1 | char | aspsx | -G |
 |---|---|---|---|---|
-| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c` and `src/main/game_8002037C.c` **0** (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18 (twice) and 2026-10-19, "-G for the main EXE") |
+| main (`ROCK_NEO.EXE`) | 2.7.2-psx | unsigned | 2.56 | **32, provisional** (64 is not ruled out); `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c` and `src/main/game_8001DDE4.c` **0**; `src/main/game_8001DD88.c` (the 92-byte block cut out of the loader file) is **32**, the unit's value (amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18 (twice), 2026-10-19 and 2026-10-21, "-G for the main EXE") |
 | overlays (stage, SHL, SUPPORT) | 2.7.2-psx | unsigned | 2.56 | 0 |
 | logo (`SLUS_006.03`) | 2.7.2-psx | unsigned | 2.56 | 0 |
 
@@ -345,6 +345,17 @@ main, unsigned char) and vary one axis.
     `func_80024E94`, and the comments of the moved functions' tests name the new files.
   - Mechanism: `units.main.files: {src/main/game_8002037C.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed". `func_8002037C` is MATCHING with plain `s8` scalars for `D_800987D4` / `D_800987DC` and the array
     `D_800BEAD8`.
+
+- *D1 amendment, 2026-10-21 (eleventh): `src/main/game_8001DD88.c` (`func_8001DD88` and `func_8001DDC0`, 92 B, 0x8001DD88..0x8001DDE4) is compiled at the unit's `-G32`, cut out of the `-G0` loader file `game_80017618.c`
+  (provisional with the main `-G`).* Approved by the user (2026-10-21, the second question of m7-swfix8), adopted in m7-swfix9. The block is the opposite of the earlier ones: a `-G32` island in a `-G0` file. Evidence, measured on the binary and the C:
+  - The two functions read and write `D_80098198` (a halfword) and `D_80098199` (a byte) through `$gp` (`%gp_rel`), the only `$gp` references in the unit's code from 0x80017618 to 0x8001F23C. `func_8001DDC0`'s C (`D_80098198[0] = arg0[0]; D_80098199 = arg0[1]; return *(s16 *)D_80098198;`, with `u8 D_80098198[2]`)
+    matches at `-G32` and `-G64` and not at `-G0` (lui/lh/sb against `$gp`-relative access); the globals are small data there.
+  - The neighbours, `tools/diff.py FUNC -G N --nonmatching` at `-G0` against `-G32` (the INCLUDE_ASM ones compare the asm with itself and say nothing): `func_8001DCD0` before (FUNCTIONAL) 26 lines at both (180 B built against 184 B expected, both), no `$gp` reference, no gain; `func_8001DDE4` after (MATCHING, the transition starter) MATCH
+    (160 B) at `-G0`, 24 lines and 112 B against 160 B at `-G32` (it needs `-G0`: the globals at 0x800C4C4x are outside the window and read by `lui`); `func_8001DE84` MATCH at `-G0`, 7 lines at `-G32` (76 B against 88 B); `func_8001DEE4` MATCH at `-G0`, 4 lines at `-G32` (40 B against 44 B). (The first draft of this entry gave other line counts; the review could not reproduce them, and these were re-measured on the final tree, 2026-10-21.) **The block stops at 0x8001DDE4** (the first function that needs `-G0`) **and starts at 0x8001DD88** (`func_8001DCD0` before it has nothing to gain).
+  - The cut is three files in place of one: `game_80017618.c` (0x80017618..0x8001DD88, `-G0`, as before), `game_8001DD88.c` (the block, `-G32`, so no `files:` entry), `game_8001DDE4.c` (0x8001DDE4..0x8001F23C, `-G0`). `config/splat.us.main.yaml` has the two new code starts, 0xE588 and 0xE5E4 (no `.rodata` moves: the four jump tables of the unit,
+    0x800101E4..0x800102B0, all belong to functions before the block); the shift census entry was split by `tools/absrefs.py --update` (bss 382 + 2 + 30 = the old 414). `tests/test_expected.py` (30 main C files) and `tests/test_compilers_config.py` follow; the comments of the moved functions' tests name the new file.
+  - Result: `func_8001DDC0` is MATCHING in the block (m7-swfix9); `func_8001DD88` (6 lines, score 475) is not yet: its stream-pointer load and store want two `%hi` computations (`docs/hard-m7-swfix9.md`).
+  - Mechanism: `units.main.files: {src/main/game_8001DDE4.c: {g: 0}}` (the block file takes the unit's `-G32`); the `-G` tripwire probes the block file and lists `game_8001DDE4.c` as "own -G, not probed".
 
 ### -fno-expensive-optimizations, observed and not adopted
 

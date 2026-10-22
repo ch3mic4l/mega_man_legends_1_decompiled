@@ -31,7 +31,9 @@ units:
     src/main/game.c.o: {abs-sym.bss: 96, abs-sym.data: 4}
     src/main/game_80014AC0.c.o: {abs-sym.bss: 4}
     src/main/game_800155A4.c.o: {abs-sym.bss: 50, lui.bss: 2}
-    src/main/game_80017618.c.o: {abs-sym.bss: 414, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
+    src/main/game_80017618.c.o: {abs-sym.bss: 382, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
+    src/main/game_8001DD88.c.o: {abs-sym.bss: 2}
+    src/main/game_8001DDE4.c.o: {abs-sym.bss: 30}
     src/main/game_8001F23C.c.o: {abs-sym.bss: 85}
     src/main/game_800203A8.c.o: {abs-sym.bss: 40}
     src/main/game_8002C794.c.o: {abs-sym.bss: 20}

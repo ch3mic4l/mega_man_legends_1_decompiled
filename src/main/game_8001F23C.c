@@ -374,15 +374,80 @@ void func_8001FB24(ObjHdr *h) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB24);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB54);
+extern s16 D_80098212;
+/* Sets D_80098212 from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..5 gives 0x69, 6 and 7 give 0x6A, anything else (negative, 8 and up) 0x6B. */
+void func_8001FB54(ObjHdr *h) {
+    s32 value;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB8C);
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        value = 0x69;
+        break;
+    case 6:
+    case 7:
+        value = 0x6A;
+        break;
+    default:
+        value = 0x6B;
+        break;
+    }
+    D_80098212 = value;
+}
+
+extern s16 D_80098236;
+/* Sets D_80098236 from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0 and 1 give 0x76, 2..5 give 0x77, anything else 0x78. */
+void func_8001FB8C(ObjHdr *h) {
+    s32 value;
+
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+        value = 0x76;
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        value = 0x77;
+        break;
+    default:
+        value = 0x78;
+        break;
+    }
+    D_80098236 = value;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FBC4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FC50);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FCA4);
+extern s16 D_8009825A;
+/* Sets D_8009825A from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..4 give 0x85, 5 gives 0x86, anything else 0x87. */
+void func_8001FCA4(ObjHdr *h) {
+    s32 value;
+
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        value = 0x85;
+        break;
+    case 5:
+        value = 0x86;
+        break;
+    default:
+        value = 0x87;
+        break;
+    }
+    D_8009825A = value;
+}
 
 extern s16 D_80098276;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
@@ -411,11 +476,83 @@ void func_8001FCE4(ObjHdr *h) {
     D_80098276 = var_v0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FD3C);
+extern s16 D_8009827C, D_8009827E;
+/* Sets D_8009827C and D_8009827E from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): the first is 0x93 for 1 and 0x94 otherwise; the second is 0x95 for 0 and 1, 0x96 for 2..4, 0x97 otherwise. */
+void func_8001FD3C(ObjHdr *h) {
+    s32 value;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FD90);
+    if (D_800C1B62[0] == 1) {
+        D_8009827C = 0x93;
+    } else {
+        D_8009827C = 0x94;
+    }
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+        value = 0x95;
+        break;
+    case 2:
+    case 3:
+    case 4:
+        value = 0x96;
+        break;
+    default:
+        value = 0x97;
+        break;
+    }
+    D_8009827E = value;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FDE4);
+extern s16 D_8009828C, D_8009828E;
+/* Sets D_8009828C and D_8009828E from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): the first is 0x9D for 1 and 0x9E otherwise; the second is 0x9F for 0 and 1, 0xA0 for 2..4, 0xA1 otherwise. */
+void func_8001FD90(ObjHdr *h) {
+    s32 value;
+
+    if (D_800C1B62[0] == 1) {
+        D_8009828C = 0x9D;
+    } else {
+        D_8009828C = 0x9E;
+    }
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+        value = 0x9F;
+        break;
+    case 2:
+    case 3:
+    case 4:
+        value = 0xA0;
+        break;
+    default:
+        value = 0xA1;
+        break;
+    }
+    D_8009828E = value;
+}
+
+extern s16 D_800982FA, D_800982FC, D_800982FE;
+/* Sets D_800982FA, D_800982FC and D_800982FE from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..3 store 0xC3 in all three, 4 and 11 store 0xC4, any other value stores nothing. */
+void func_8001FDE4(ObjHdr *h) {
+    s32 value;
+
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        value = 0xC3;
+        break;
+    case 4:
+    case 11:
+        value = 0xC4;
+        break;
+    default:
+        return;
+    }
+    D_800982FE = value;
+    D_800982FC = value;
+    D_800982FA = value;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: written from the asm (every load and store in its order, the labels as gotos); equivalence test: src/pc/functest/func_8001FE38.c. Not attempted for a

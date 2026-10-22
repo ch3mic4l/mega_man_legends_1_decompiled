@@ -643,7 +643,28 @@ void func_800334C4(u8 *rec) {
     func_80033598(rec, &rot_matrix);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033500);
+typedef struct { u8 r, g, b, pad; } AnimRgb;
+/* The part of an actor record (PS1-layout) whose colour table func_80033500 clears: a lead entry at +0x540 and 24 more. */
+typedef struct {
+    u8 pad0[6];
+    u8 flags;
+    u8 pad7[0x540 - 7];
+    AnimRgb lead;
+    AnimRgb tab[24];
+} ActAnimColor;
+PS1_LAYOUT(ActAnimColor, 0x5A4);
+
+/* Sets the 25 three-byte colours at +0x540 (the lead entry and the 24 after it) of an actor record to 0x20 each and sets flag 0x40 in the record's byte +6.
+ * The arguments of its callers are not read yet (st1a func_8011C620 passes the record it was handed). */
+void func_80033500(ActAnimColor *rec) {
+    s32 i;
+
+    rec->lead.r = rec->lead.g = rec->lead.b = 0x20;
+    for (i = 0; i < 24; i++) {
+        rec->tab[i].r = rec->tab[i].g = rec->tab[i].b = 0x20;
+    }
+    rec->flags |= 0x40;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_8003354C);
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are flag numbers, record offsets and byte masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8001E4C4` (src/main/game_80017618.c): applies a row of up to eight (id, state) byte pairs to the scenario flags. The
+/* Equivalence test of the FUNCTIONAL `func_8001E4C4` (src/main/game_8001DDE4.c): applies a row of up to eight (id, state) byte pairs to the scenario flags. The
  * callee func_8001E460 (MATCHING, C) and, below it, func_8001DA8C and func_8001DCD0 (FUNCTIONAL, their own tests) are the real compiled game functions.
  * The expectation comes from the original asm, read instruction by instruction (func_8001E4C4.s and func_8001E460.s of the matching build's split):
  *
