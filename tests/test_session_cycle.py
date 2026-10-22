@@ -2065,15 +2065,6 @@ DIM_BAD = {
     "a dim prompt suggestion": box("❯\xa0\x1b[2mrun the tests\x1b[0m"),
     "a bracket": box("❯\xa0\x1b[2m[Pasted text #1 +20 lines]\x1b[0m"),
 }
-# Dim text alone in the box: a prompt suggestion or a dictation draft, told apart only by staying put (accepted at the turn end
-# when stable through the settle; the others stay refused everywhere).
-DIM_ONLY = ["dim pending input", "dim interim dictation, not bracketed", "dim interim dictation up to the end of the line",
-            "dim text after the placeholder", "dim text before the placeholder", "a placeholder-like text that is not on the list",
-            "an example file with a space", "a dim prompt suggestion"]
-# A real screen (2026-10-21 19:57) whose prompt suggestion stalled two cycles.
-SCREEN_SUGGESTION = box("❯\xa0\x1b[0m\x1b[2mCut the -G32 block for func_8001DDC0\x1b[0m",
-                        footer="  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b[0m\x1b[38;2;153;153;153m (shift+tab to cycle)\x1b[0m\n"
-                               "           \x1b[0m\x1b[38;2;78;186;101m✔ Update installed · Restart to update\x1b[0m")
 PLACEHOLDERS_OK = [
     'Try "how does <filepath> work?"', 'Try "fix lint errors"', 'Try "fix typecheck errors"', 'Try "how do I log an error?"',
     'Try "create a util logging.py that..."', 'Try "refactor <filepath>"', 'Try "edit <filepath> to..."', 'Try "write a test for <filepath>"',
@@ -2120,61 +2111,7 @@ def test_the_subagent_panel_hides_nothing_else(footer):
     assert not ok and why
 
 
-def test_a_dim_suggestion_is_reported_and_only_screen_prompt_refuses_it():
-    assert sc.screen_state(SCREEN_SUGGESTION) == (True, "", "Cut the -G32 block for func_8001DDC0")
-    assert sc.screen_prompt(SCREEN_SUGGESTION)[0] is False
-    assert sc.screen_state(DIM_BAD["a bracket"])[0] is False
-    assert sc.screen_state(DIM_BAD["a placeholder in two styles"])[0] is False
-
-
-@pytest.mark.parametrize("screen", [SCREEN_SUGGESTION] + [DIM_BAD[n] for n in DIM_ONLY])
-def test_a_stable_dim_suggestion_at_the_turn_end_is_cleared(checkout, tmp_path, screen):
-    cyc, sim, clock = make(checkout, tmp_path)
-    sim.a.update(interactive_ready=None)
-    sim.prompt_text = screen
-    stamp_sends(sim, clock)
-    orig = sim.prompt
-
-    def prompt(p, t):
-        if t == "/clear":
-            sim.prompt_text = SCREEN_PLACEHOLDER
-        return orig(p, t)
-
-    sim.prompt = prompt
-    cyc.run()
-    assert [x for _, x in sim.sent_at] == ["/clear", sc.DEFAULT_PROMPT]
-    assert sim.sent_at[0][0] >= cyc.o.settle
-
-
-def test_dim_text_that_keeps_changing_never_runs_the_cycle(checkout, tmp_path):
-    cyc, sim, clock = make(checkout, tmp_path)
-    sim.a.update(interactive_ready=None)
-    sim.prompt_text = box("❯\xa0\x1b[2mturn\x1b[0m")
-    clock.hooks.append(lambda t: setattr(sim, "prompt_text", box(f"❯\xa0\x1b[2mturn the heating on {int(t) % 7}\x1b[0m")))
-    with pytest.raises(sc.Failed, match="overall timeout"):
-        cyc.run()
-    assert sim.sent() == []
-
-
-def test_a_suggestion_in_the_new_session_is_never_sent_over(checkout, tmp_path):
-    cyc, sim, clock = make(checkout, tmp_path)
-    sim.a.update(interactive_ready=None)
-    sim.prompt_text = SCREEN_PLACEHOLDER
-    stamp_sends(sim, clock)
-    orig = sim.prompt
-
-    def prompt(p, t):
-        if t == "/clear":
-            sim.prompt_text = SCREEN_SUGGESTION
-        return orig(p, t)
-
-    sim.prompt = prompt
-    with pytest.raises(sc.Failed):
-        cyc.run()
-    assert [x for _, x in sim.sent_at] == ["/clear"]
-
-
-@pytest.mark.parametrize("name", list(BELOW_BAD) + [n for n in DIM_BAD if n not in DIM_ONLY])
+@pytest.mark.parametrize("name", list(BELOW_BAD) + list(DIM_BAD))
 def test_addendum_screens_never_run_the_cycle(checkout, tmp_path, name):
     cyc, sim, clock = make(checkout, tmp_path, status="done")
     sim.a.update(interactive_ready=None)
