@@ -48,4 +48,33 @@ void func_800D89F8(void *arg0) {
 
 void func_800D8ADC(void) {}
 
-INCLUDE_ASM("asm/us/ovl/shl_04/nonmatchings/text", func_800D8AE4);
+extern u32 D_800DD600; /* the address of a record whose vector +0x20 is the offset applied (PS1_P) */
+
+/* Places the near-object's matrix +0x248 (PS1-layout): a copy of its matrix +0x228 is rotated by rot (RotMatrix, MulMatrix) and gets as translation the
+ * vector +0x20 of the record D_800DD600 transformed by the unrotated copy (ApplyMatrix) plus the position +0x3C0; the translation is also stored as the halfword
+ * position +0x3C8. */
+void func_800D8AE4(u8 *obj, SVECTOR *rot) {
+    VECTOR out;
+    s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */
+    SVECTOR off;
+    MATRIX r;
+    MATRIX m;
+    u8 *src;
+
+    PS1_RESIDUE(off.pad);
+    src = PS1_P(u8, D_800DD600);
+    off.vx = *(u16 *)(src + 0x20); /* PS1-layout */
+    off.vy = *(u16 *)(src + 0x22); /* PS1-layout */
+    off.vz = *(u16 *)(src + 0x24); /* PS1-layout */
+    m = *(MATRIX *)(obj + 0x228); /* PS1-layout */
+    ApplyMatrix(&m, &off, &out);
+    RotMatrix(rot, &r);
+    MulMatrix(&m, &r);
+    m.t[0] = out.vx + *(s16 *)(obj + 0x3C0); /* PS1-layout */
+    m.t[1] = out.vy + *(s16 *)(obj + 0x3C2); /* PS1-layout */
+    m.t[2] = out.vz + *(s16 *)(obj + 0x3C4); /* PS1-layout */
+    *(s16 *)(obj + 0x3C8) = m.t[0]; /* PS1-layout */
+    *(s16 *)(obj + 0x3CA) = m.t[1]; /* PS1-layout */
+    *(s16 *)(obj + 0x3CC) = m.t[2]; /* PS1-layout */
+    *(MATRIX *)(obj + 0x248) = m; /* PS1-layout */
+}
