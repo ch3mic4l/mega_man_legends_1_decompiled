@@ -2,6 +2,9 @@
 #include "ps1ptr.h"
 #include "ovl/shlrec.h"
 #include "ovl/stgrec.h"
+#include "actorhelpers.h"
+#include "plwork.h"
+#include "nearobj.h"
 
 void func_80051BAC(u8 *rec);
 extern u32 D_800D90CC[];
@@ -53,7 +56,15 @@ void func_800D8CC0(ShlSrc *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8D28);
+void func_800D8D28(StgRec *obj) {
+    s32 t = func_800375D4(D_800B51B0, 6);
+
+    if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 22 listing lines and shrinks the function from 176 to 148 bytes) */
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+    } else {
+        func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+    }
+}
 
 /* The effect record func_800D8DD8 copies (PS1-layout: offsets in the comments; StgPos and StgPos32 as the stage records have them). */
 typedef struct {
