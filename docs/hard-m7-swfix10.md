@@ -13,6 +13,8 @@ What made the matches:
   The ternary, a plain `if`/`else` on the call and a separate temporary all give the value `v1` (or `s0` across the call) where the original keeps it in `v0`, the register of the call's result. The permuter found this
   form for both `func_80019AA4` and `func_8001FC50` (score 0 in a few minutes); it is the same blocker the swfix8 notes list for `func_8001997C` and the FUNCTIONAL `func_8001FB24`, but the cure there is not the same
   (see below).
+- **`func_8001FC50` keeps the expanded test** `if (c != 0 && c >= 0) { if (c < 4) ... }` (the original's branch shape, measured): the outer test as `c > 0` gives 3 differing lines (80 B against 84),
+  the range flattened to `c > 0 && c < 4` gives 7 differing lines (76 B against 84). The comment at the function says so.
 - **`func_8001DFEC`**: the record base is kept in a pointer variable (`recs`), the slot byte read through `(recs + idx * 0x14)[0]` and the call made with `recs + idx * 0x14` again, and the table word (`D_800C4C6C[slot]`) read
   *before* the `|=` on `D_800988E8`. Every form with one `rec` pointer ends with a `move a0, v0` too few (size 120 against 124 B). Found by the permuter (score 0 after about 6 minutes at `-j 6`).
 - **`func_8006849C`** is `func_8006890C`'s sibling; the record tests the word at +0xC, not the one at +0x10 (a field `word0C` in `StateRec`).
@@ -35,3 +37,10 @@ The ones that stay `INCLUDE_ASM`:
   as the result variable (`s32 val = 1; if ((s8)D_800C1B63[0] == val) val = 0x29; else val = 0x108;`: 7 lines, score 45): both worse than the swfix8 form (3 lines, score 15, the value in `a0` where the original has `v0`).
 - Not attempted (other lanes' files or earlier notes): the functions of `game_8002D004.c`, `game_80037534.c`, `game_800485E4.c`, `game_800203A8.c` (card lane), `func_8003354C` (overlay prototypes), `func_80017668` (loads `$sp`), `func_80064BB4`
   and `func_80064FF0` (dead, user decision), `func_80045FE4`/`func_80046008` and `func_8001DD88` (scored in swfix9).
+
+## Lessons
+
+- **A function stored in a dispatch table gets the table's handler type, even when it ignores the argument.** `func_80019A70`/`AA4`/`AE0` sit in `D_800823A0`, called through `StageHook` (`void (s32)`), and `func_8001FC50` in
+  `D_80089820`, called through `ObjCall` (`void (ObjHdr *)`); the r1 conversions took `(void)` and were incompatible indirect calls on the PC build (r2: `s32 unused`, `ObjHdr *unused`, same bytes). Check
+  `tools/tablecheck.py` (overlay tables), and for main's own tables the dispatcher's call type (`StageHook`, `ObjCall`, ...), before choosing a signature. tablecheck's normal scope does not cover main's own tables.
+- "projection distance", not "fog slope": the second argument of `SetFogNear(a, h)` is `h` (`include/psyq/libgte.h`); the depth-cue coefficient is computed from both.
