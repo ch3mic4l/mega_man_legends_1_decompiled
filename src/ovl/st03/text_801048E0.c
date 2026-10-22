@@ -1651,8 +1651,9 @@ void func_80108E64(StgRec *arg0) {
 extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
 
 /* An actor's idle-choice step: a random entry of a per-kind table (kind 0x2A has its own tables) picks the next action: 0 sets the walk-or-wait animation (+0xAC) and the turn
- * target +0x44 (kind-dependent: it waits when the flag +0x0D & 8 or a second table entry says so), 1 sets another animation, 2 walks back when the record has left its box
- * (the position group at +0x354 with half-sizes +0x35C/+0x35E; +0xAC = 2), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
+ * target +0x44 (kind-dependent: it waits when the flag +0x0D & 8 or a second table entry says so), 1 sets another animation, 2 is accepted only while the record is inside its box
+ * (centre taken from the position group at +0x354, full dimensions +0x35C/+0x35E, half of each used as the offset: both wrapped distances must be under the dimension; +0xAC = 2;
+ * outside, the action becomes 0xFF), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
  * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read. */
 /* matching form: dx is built in two steps and the compare of the z term goes through a u16 copy (found by the permuter); both change only the order cc1 schedules the loads in */
 void func_80108EC0(StgRec *obj) {
