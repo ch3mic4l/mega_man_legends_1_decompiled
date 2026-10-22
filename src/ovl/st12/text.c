@@ -97,9 +97,8 @@ void func_801003B8(void) {
     D_800989FC = 0;
 }
 
-typedef void StgArgFn(s32 *);
 /* The handlers of D_80108410 return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
-typedef s32 StgArgFnR(s32 *);
+typedef s32 StgArgFnR(StgRec *);
 extern s8 D_800C1B62[];
 extern s32 D_800989F8;
 extern u32 D_801083D0[];
@@ -109,10 +108,10 @@ extern u32 D_80108410[];
  * block D_800989F8; while it is set, calls the handler the entry picks in the table row D_801083D0[D_800C1B62]. (The same function exists in st0f.) */
 void func_801003C8(void) {
     if (func_8001DA58(0x1FF) == 0) {
-        PS1_FN(StgArgFnR, D_80108410[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(StgArgFnR, D_80108410[D_800C1B61[0]])((StgRec *)&D_800989F8);
     }
     if (func_8001DA58(0x1FF) != 0) {
-        PS1_FN(StgArgFn, PS1_P(u32, D_801083D0[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, D_801083D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)&D_800989F8);
     }
 }
 
@@ -201,7 +200,7 @@ void func_8010070C(StgRec *arg0) {
 void func_8001EB98(u8 *);
 extern u8 D_801087F0[];
 
-s32 func_801007B4(void) {
+s32 func_801007B4(StgRec *unused) { /* called through D_80108410 with the controller block D_800989F8; unused */
     if (((func_8001DA58(0x21) == 0) || (func_8001DA58(0x6A) != 0) || (D_800C1B62[0] != 7)) && (func_8001DA58(0x238) == 0)) {
         func_8001EB98(D_801087F0);
     }
