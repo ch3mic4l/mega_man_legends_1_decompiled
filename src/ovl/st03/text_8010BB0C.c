@@ -191,7 +191,6 @@ void func_8010A100(StgRec *arg0);
 void func_8010A13C(StgRec *arg0);
 void func_8010A224(StgRec *arg0);
 void func_8010A2A4(StgRec *arg0);
-extern u32 D_800B5334;
 void func_8010A344(StgRec *arg0);
 s32 func_8010A3AC(s32 arg0);
 s32 func_8010A44C(s32 arg0);
@@ -503,7 +502,7 @@ s32 func_8010C24C(u8 *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    if (D_800B5334 == PS1_A(obj)) {
+    if (pl->f184 == PS1_A(obj)) {
         /* codegen: the angle is a halfword the original sign-extends after each call (sll/sra 16, stgturn.h); without the (s16) casts the sign test, the negation and the
          * arithmetic shift change (5, 9 and 6 lines, 304 -> 300/296/300 bytes). The call is repeated in each arm as the original does (one call per arm). */
         if ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) < 0) {
