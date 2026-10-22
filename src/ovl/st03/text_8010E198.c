@@ -324,7 +324,39 @@ void func_8010E300(StgRec *arg0) {
     arg0->state = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E3A8);
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+void func_80039FAC(s32 *, s32, s32, s32);
+extern s32 D_800A396C;
+extern s32 D_8011CAE8[3]; /* a 3-word vector (x, y, z) the camera call reads whole; D_8011CAEC and D_8011CAF0 are its y and z */
+
+/* The player's interaction with this object: when D_800B5334 holds the record's own address, sets the turn step +0x64 to an eighth of the
+ * (positive) angle func_80031BEC measures toward the player, unbinds the player (+0x184 = 0, flag bit 2 off, +0xBD bit 0x40 on), builds the
+ * camera target from the object's first 8-byte vector (+0x180; y lifted by 0x20) and aims the camera (func_80039FAC) at the player's heading
+ * seen from the object plus 0x800. Returns 1 when it reacted, else 0. */
+s32 func_8010E3A8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        /* matching: the angle call is repeated in the test and in each arm (one call in a local merges the arms), and each result is narrowed
+         * to s16 as the original does (the s32 form changes 5, 9 and 6 lines and shrinks the function from 304 to 300, 296 and 300 bytes);
+         * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling func_8010D7C4 */
+        if ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) {
+            arg0->f64 = (u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3;
+        } else {
+            /* matching: the (s16) narrowing again (without it 6 lines change and the function shrinks from 304 to 300 bytes) */
+            arg0->f64 = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3;
+        }
+        pl->f184 = 0;
+        pl->f00 &= ~2;
+        pl->fBD |= 0x40;
+        D_8011CAE8[0] = arg0->f180[0].vx;
+        D_8011CAE8[1] = arg0->f180[0].vy - 0x20;
+        D_8011CAE8[2] = arg0->f180[0].vz;
+        func_80039FAC(D_8011CAE8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E4D8);
 
