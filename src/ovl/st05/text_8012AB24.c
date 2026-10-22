@@ -1047,7 +1047,7 @@ void func_8012B0B4(StgRec *arg0) {
 
     arg0->f00 |= 6;
     func_8002F9C4((u8 *)arg0, &arg0->f03);
-    /* matching form: the matrix is initialised with word stores (as st00's func_80106B10 unit does) */
+    /* Matching: halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 168 to 188 bytes. */
     *(s32 *)m = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)m + 0x4) = 0; /* PS1-layout */
     *(s32 *)((u8 *)m + 0x8) = 0x1000; /* PS1-layout */
@@ -1080,7 +1080,7 @@ void func_8012B15C(StgRec *arg0) {
     s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
     u16 height;
 
-    /* matching form: the matrix at +0x18 is initialised with word stores (as func_8012B0B4 above); a matrix pointer for the whole function would take a saved register */
+    /* Matching: halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 316 to 336 bytes; a matrix pointer for the whole function would take a saved register. */
     *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
