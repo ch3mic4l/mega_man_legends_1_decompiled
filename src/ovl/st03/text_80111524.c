@@ -591,7 +591,42 @@ void func_80111F98(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112098);
+extern u8 D_80117424[];
+extern u8 D_80117430[];
+void func_80112190(StgRec *arg0);
+
+/* Sets up a stage object as it is spawned (the twin of func_80110D70): the position (+0x14) is copied to +0xAC, the angles, speeds and offsets are cleared, the flag byte gets
+ * bits 1 and 2, the matrix at +0x8C is built from the angles with a scale of 0x200, and the tables D_80117424 (+0x78) and D_80117430 (+0x10) are set, with step 1,
+ * the colour 0x808080, before the object runs func_80112190 once. */
+void func_80112098(StgRec *arg0) {
+    s32 scale[3];
+
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x70) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, 0);
+    *(u16 *)&arg0->fBC = 0;
+    *(u32 *)((u8 *)arg0 + 0xC0) = 0; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    scale[0] = 0x200;
+    scale[1] = 0x200;
+    scale[2] = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    arg0->f6E = 0x400;
+    arg0->f78 = (s32)PS1_A(D_80117424);
+    arg0->f10 = (s32)PS1_A(D_80117430);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)&arg0->state = 0;
+    arg0->fB4 = 0x808080;
+    func_80112190(arg0);
+}
 
 extern u32 D_80117420[];
 
