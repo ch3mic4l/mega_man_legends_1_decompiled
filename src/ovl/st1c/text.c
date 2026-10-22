@@ -11,6 +11,7 @@
 #include "plwork.h"
 #include "scene.h"
 #include "actorhelpers.h"
+#include "ovl/stgrect.h"
 
 s16 func_80102D00(StgRec *, s32);
 s32 func_8001DA58(u32);
@@ -39,7 +40,39 @@ void func_8010001C(void) {
     D_800B5320 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_8010008C);
+void func_801001D0(void);
+extern u32 D_801038C0[], D_80103940[], D_80103A18[];
+extern u8 D_80103948[], D_80103998[];
+extern s8 D_800C356D[], D_800B55FE[];
+
+void func_8010008C(void) {
+    s32 o;
+    s32 x, y, w, h;
+    s32 i;
+    u32 *p50;
+    o = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(o);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(o);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(o);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(o);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    o = STAGE_RECT_WORD(o);
+    D_800B55FE[0] = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    p50 = &D_80103940[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = o;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *p50;
+    func_8002EA50(PS1_P(u8, D_801038C0[D_800C1B61[0]]), D_800C356D[0]);
+    i = D_800C1B61[0];
+    func_800371A0((u8 *)&D_80103998[D_80103A18[i] * 8], &D_80103948[i * 40]);
+    func_8005DC10(0);
+    func_801001D0();
+}
 
 extern u32 D_800989FC;
 void func_801001D0(void) {
