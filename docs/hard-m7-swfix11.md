@@ -38,3 +38,10 @@ The ones that stay `INCLUDE_ASM`:
   0x1F800380 would also need names in `include/memmap.h` (C5) before it could be committed.
 - **Not attempted** (outside the 12): `func_80068388` (276 B, a state handler writing many halfwords and bytes at offsets up to at least +0x21E of a sub-record: needs a layout for that record first), `func_80062CF0` (a switch with table walks; the m2c output is 144 lines; not read further), `func_8006227C`, `func_80061640`, `func_80061740` (`game_8005ECE0.c`), `func_80048390`, `func_80048484` (`game_80047318.c`), `func_80067B7C` (`game_80064060.c`, 404 B).
 - **Skipped by the brief** (files of other lanes): everything the `next.py` top 60 lists in `game_80017618.c`, `game_800485E4.c`, `game_8003BE40.c`, `game_8002D004.c`, `game_80037534.c`, and `func_8003354C`.
+
+Lessons (from the review, `.team/m7-swfix11-r1-review.md`, fixed in the `(review P2|P3; m7-swfix11)` commits):
+
+- A table whose handlers have a record type is called through that type (`BlockFn` is `s32 (ChannelBlock *)`, not `void (s32 *)`): `tablecheck` does not walk main's tables, so the call type is checked by hand against the definitions.
+- New records get `PS1_LAYOUT`; player fields go through `PL_WORK`; every artificial form (a second pointer, a repeated expression) gets its comment at the line, with the measured cost of the plain form.
+- Hand-declared SDK-style calls (`PCopen` ...) go into a project-authored `include/psyq/` header (`libpc.h`), never into the game file.
+- Commits: one function per commit unless the asm is identical apart from immediates (`c8465ed9` combined `func_800629F0` and `func_80062C6C`, which are not a family; finding 7, waived by the orchestrator: no history rewrite).
