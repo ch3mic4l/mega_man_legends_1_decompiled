@@ -1133,3 +1133,14 @@ the six ground-class halfword setters `func_8001FB54`, `func_8001FB8C`, `func_80
 
 `main:func_8001DDC0` (`game_8001DD88.c`, converted by m7-swfix9 after the eleventh D1 amendment) got its comment and the parameter name `arg0` stays (the caller is not read): it stores a byte pair in the gp-window halfword `D_80098198` (low byte) and the byte `D_80098199`
 and returns the halfword. **Not renamed**: what the pair is (and the stream `func_8001DD88` reads it from through `D_80098B60`) is not known; the globals keep `D_`.
+
+### The m7-swfix10 conversions (r1, 2026-10-21): names kept
+
+Twelve main functions converted by m7-swfix10 got their comments and readable locals and parameters ("The naming pass" above); **none is renamed**, because the code shows what each does to which words but not what the records and flags are for:
+`func_80012F24` (frees a thread slot and closes its thread: `ThreadSlot.state`/`handle`; the callers are not read), `func_8001E390` (sets one scene flag of 0x2E0..0x2EB and clears the rest), `func_8001E3F0` (steps the fade level `D_800C1B70` by `D_800891B4[which]`, clamped 0..0xFF, then `func_800179FC`),
+`func_8001DFEC` (spawns one 0x14-byte record of a list and copies its table slot), `func_8006849C` and `func_80068CE0` (state handlers of the `StateRec` family; `word0C` and `wordA4` are new prefix fields whose meaning is unknown),
+`func_80019AA4`, `func_80019A70`, `func_80019AE0`, `func_8001FC50` (a halfword set from a scene flag), `func_80036A88` (far colour and fog start, kept for `func_80036B00`; the parameters are `r`, `g`, `b`, `near`) and `func_80044A00` (a stage effect record's second step).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80012F24`, `0x8001E390`, `0x8001E3F0`, `0x8001DFEC`, `0x8006849C`, `0x80068CE0`, `0x80019AA4`, `0x80019A70`, `0x80019AE0`, `0x8001FC50`, `0x80036A88`, `0x80044A00` | same | func | kept: behaviour clear, purpose not |
