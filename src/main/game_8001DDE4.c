@@ -93,7 +93,21 @@ void func_8001DEE4(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001DF10);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001DFEC);
+extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Spawns spawn record `idx` of the list `list` (the address of its 0x14-byte records is the word +4) with func_8001EAE8, flags its table slot in the mask D_800988E8 (bit 31 - slot) and
+ * copies the slot's actor address from D_800C4C6C to D_800ACD40. */
+void func_8001DFEC(u32 *list, s32 idx) {
+    u8 *recs = PS1_P(u8, list[1]);
+    s32 slot = (recs + idx * 0x14)[0]; /* PS1-layout: 0x14-byte records */
+    u32 word;
+
+    func_8001EAE8(recs + idx * 0x14);
+    word = D_800C4C6C[slot];
+    D_800988E8 |= 0x80000000U >> slot;
+    D_800ACD40[slot] = word;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E068);
 
