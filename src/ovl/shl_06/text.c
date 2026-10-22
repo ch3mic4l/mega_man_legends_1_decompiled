@@ -32,7 +32,6 @@ typedef struct {
 
 void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1);
 void func_800D8E44(StgRec *r, s32 ang, s32 spread);
-extern s8 D_800B56D8[]; /* the signed level byte (main declares it the same way) */
 
 /* The spawn of the shot: clears its near-object mask, aims the record at the player's heading, then spawns two to six copies with a
  * random spread (two more per level of D_800B56D8, up to 2), each a copy of this record with its own aim, and queues the fire sound. */
@@ -41,7 +40,6 @@ void func_800D8854(StgHdlRec *h) {
     s32 pad[2]; /* matching: unused frame local, the original's aim sits 8 bytes above the argument area */
     s16 ang[0x1C]; /* matching: the aim is kept in a stack array (a scalar local is held in a register: 41 differing lines, frame 0x20 instead of 0x60) */
     u8 *n;
-    s8 *level;
 
     Nearobj_mask_clear(r->f0D);
     ang[0] = func_80039B80();
@@ -57,8 +55,7 @@ void func_800D8854(StgHdlRec *h) {
         func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
         func_800D8E44((StgRec *)n, ang[0], (r->f64 - 0x80) + (rand() & 0x1F));
     }
-    level = D_800B56D8; /* matching: the level byte is read through a pointer taken here (direct reads of the global drop the s2 address register: 24 differing lines, 528 instead of 536 bytes) */
-    if (*level > 0) {
+    if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
         n = func_80031598();
         if (n != NULL) {
             func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
@@ -69,7 +66,7 @@ void func_800D8854(StgHdlRec *h) {
             func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
             func_800D8E44((StgRec *)n, ang[0], (r->f64 - 0x100) + (rand() & 0x1F));
         }
-        if (*level >= 2) {
+        if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
             n = func_80031598();
             if (n != NULL) {
                 func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
