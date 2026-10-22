@@ -7,6 +7,7 @@
 #include "actorhelpers.h"
 #include "stgqueue.h"
 #include "plwork.h"
+#include "nearobj.h"
 
 extern s8 D_800B56E4;
 extern u8 D_800D90F0[];
@@ -152,7 +153,24 @@ void func_800D8AE0(StgRec *arg0) {
     func_800D8F98(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_08/nonmatchings/text", func_800D8E38);
+/* Registers the record in the near-object table (func_8003430C): the first position is the record's +0x14, the second a stack copy of the
+ * three halfwords at +0x2C, both with extent 0x30; the flag is 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is; the other
+ * arguments are 0x200, the byte +1, the area +0xC4, the player's table value (func_800375D4, slot 8) | 0x88000000, 0 and 0x80. */
+void func_800D8E38(StgRec *arg0) {
+    s16 pos[4]; /* func_8003430C copies 8 bytes from its third argument: the fourth halfword is never written (stack residue on the PS1) */
+    s32 t;
+
+    PS1_RESIDUE(pos[3]);
+    t = func_800375D4(D_800B51B0, 8);
+    pos[0] = *(u16 *)((u8 *)arg0 + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
+    pos[1] = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+    pos[2] = *(u16 *)((u8 *)arg0 + 0x30); /* PS1-layout */
+    if (arg0->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 22 listing lines and shrinks the function from 212 to 180 bytes) */
+        func_8003430C((u8 *)arg0 + 0x14 /* PS1-layout */, 0x30, (u8 *)pos, 0x30, 0x200, 0x6000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+    } else {
+        func_8003430C((u8 *)arg0 + 0x14 /* PS1-layout */, 0x30, (u8 *)pos, 0x30, 0x200, 0x4000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
+    }
+}
 
 /* Spawns an effect record (kind 5, f2 0x80, f3 2, f0E 1) when the allocator has a free one: f0D from the table D_800D90F0 at the byte
  * D_800B56E4, the position from the caller's halfwords 0x14, 0x16 and 0x18. */
