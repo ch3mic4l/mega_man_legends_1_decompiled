@@ -627,7 +627,21 @@ s32 func_8011161C(StgRec *arg0, u32 *arg1) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_8011168C);
+void func_800334C4(u8 *);
+
+/* Raises the object's Y angle rot.y by 0x20 a frame up to 0x400 (a quarter turn) while f46 counts up by 4, then steps its animation and builds its matrix from the angles. */
+void func_8011168C(StgRec *arg0) {
+    s16 count = arg0->f46 + 4; /* narrow locals: s32 locals change 4 lines (count) and 3 lines (angle, 100 -> 92 B) */
+    s16 angle = arg0->f54 + 0x20; /* narrow (see above) */
+
+    arg0->f54 = angle;
+    arg0->f46 = count;
+    if (angle > 0x400) {
+        arg0->f54 = 0x400;
+    }
+    func_80032538(arg0);
+    func_800334C4((u8 *) arg0);
+}
 
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0) {
