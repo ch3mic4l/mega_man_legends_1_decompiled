@@ -1560,7 +1560,30 @@ s16 func_8010FD18(StgRec *arg0, s32 arg1) {
     return D_8013106C[arg0->f02];
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010FD68);
+/* Whether the player is within a box around the point at distance arg1 * 16 in front of the object (func_80030058 turns that offset by the heading f56): the 16-bit distances of the
+ * object's x and z (+0x14, +0x18) plus the offset, less the player's (D_800B51C4, D_800B51C8), plus the margin arg2, are both below twice the margin (unsigned halfwords). The two offset
+ * halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness). */
+u8 func_8010FD68(StgRec *arg0, s32 arg1, s32 arg2) {
+    s32 off[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 lim;
+    u16 dx; /* matching: u16 (a wider local gives 164 B) */
+    s32 dz;
+    s32 o1;
+    s32 o5;
+
+    func_80030058(off, arg0->f56, (s16)(arg1 << 4), 0, 0);
+    o1 = ((s16 *)off)[1];
+    o5 = ((s16 *)off)[5];
+    dx = arg2 + (arg0->pos.x + o1 - D_800B51C4[0]);
+    dz = arg2 + ((u16)arg0->pos.z + o5 - (u16)D_800B51C8[0]);
+    lim = (u16)arg2 << 1;
+    if (dx < lim) {
+        if ((u16)dz < lim) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 extern u32 D_80131320[];
 
