@@ -1180,7 +1180,35 @@ s32 func_80102DF8(void) {
     return 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102E3C);
+extern u8 D_80104460[];
+
+void func_80102E3C(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    m->rot2.x = 0;
+    m->rot.x = 0;
+    *(u32 *)&m->rot.z = 0; /* PS1-layout */
+    *(u32 *)&m->rot2.z = 0; /* PS1-layout */
+    m->ang.x = 0;
+    m->ang.y = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    m->rot2 = m->rot;
+    m->pos2 = m->pos;
+    m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 0x10;
+    m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 0x10;
+    m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 0x10;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f78 = 0;
+    arg0->f10 = PS1_A(D_80104460);
+    arg0->f08 += 1;
+}
 
 extern u32 D_800B5334;
 extern u8 D_800B526D;
