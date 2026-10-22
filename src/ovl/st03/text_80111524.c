@@ -571,7 +571,7 @@ extern u32 D_80117414[];
 
 /* Sets up a stage object as it is spawned: copies its position (+0x14) to +0x2C, the 16 bytes at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword
  * into +0xBE, runs the object's first handler (D_80117414 indexed by the step byte f08), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with bit 0 of the
- * flag byte set, starts animation 1 (func_80051B68). */
+ * flag byte set, queues a collision test of kind 1 against the object with the offset index -1 (func_80051B68; the PC build gives it the value 0, PC_HOOK(hit_queue)). */
 void func_80111F98(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
     s32 scale[3];
@@ -587,7 +587,11 @@ void func_80111F98(ObjHdr *arg0) {
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)(r + 0x8C), (VECTOR *)scale); /* PS1-layout */
     if (((StgRec *)arg0)->f00 & 1) {
-        ((void (*)())func_80051B68)(r, 1, -1); /* the original sets no fourth argument (a3 is stale; kind 1 does not read it) */
+#ifdef VERSION_PC
+        PC_HOOK(hit_queue, r, 1, -1);
+#else
+        ((void (*)())func_80051B68)(r, 1, -1); /* the original sets no fourth argument: a3 is stale (the handler's or rand's leftover), and kind 1 reads it as the hit's value (+0x188 of the target) */
+#endif
     }
 }
 
