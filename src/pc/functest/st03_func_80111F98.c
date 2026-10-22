@@ -145,7 +145,7 @@ static void want_matrix(const u8 *rec, u8 *out32, s32 scale) {
     MATRIX m;
     int i, j;
 
-    memcpy(&ang, rec + 0x54, 6);
+    memcpy(&ang, rec + 0x54, 6); /* PS1-layout */
     ang.pad = 0;
     memcpy(&m, out32, sizeof(m));
     RotMatrixYXZ(&ang, &m);
@@ -157,7 +157,7 @@ static void want_matrix(const u8 *rec, u8 *out32, s32 scale) {
     memcpy(out32, &m, 18);
     /* ScaleMatrix's last store is a whole word at +0x10 (`sw t1, 0x10(a0)`, no mask): the element m[2][2] sign-extended, so the pad halfword that follows it is 0xFFFF for a negative
      * element and 0 otherwise (the other four stores are masked words whose high half is the next element) */
-    out32[18] = out32[19] = (m.m[2][2] < 0) ? 0xFF : 0x00;
+    out32[18] = out32[19] = (m.m[2][2] < 0) ? 0xFF : 0x00; /* PS1-layout */
 }
 
 /* flawed expectations of the queue check: each must be rejected */
