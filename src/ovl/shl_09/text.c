@@ -90,7 +90,33 @@ INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8A98);
 
 INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8C64);
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8D68);
+/* Builds the record's matrix (+0x8C) from its rotation (+0x54) scaled by 0x200, 0x200 and 0x100 + 16 * the signed counter +0xE, stores the counter
+ * as a gray level (32 * it in each of the three colour bytes, code byte 0x02) in the word +0xB4, then counts it down and frees the record
+ * (func_80031930) when it reaches 0. */
+void func_800D8D68(StgRec *arg0) {
+    SVECTOR sv;
+    VECTOR scale;
+    MATRIX *mtx;
+    s32 gray;
+    s8 left; /* matching: the counter copy tested as a signed byte (sll 24 before the branch); an s32 changes 3 lines and shrinks the function from 196 to 188 bytes */
+
+    gray = (u32)(s8)arg0->f0E << 5;
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    arg0->fB4 = 0x02000000 | ((u32)gray << 16) | ((u32)gray << 8) | gray;
+    sv.vx = ((StgMove *)arg0)->rot.x;
+    sv.vy = ((StgMove *)arg0)->rot.y;
+    sv.vz = ((StgMove *)arg0)->rot.z;
+    RotMatrixYXZ(&sv, mtx);
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    scale.vz = ((s8)arg0->f0E * 0x10) + 0x100;
+    ScaleMatrix(mtx, &scale);
+    left = arg0->f0E - 1;
+    arg0->f0E = left;
+    if (left == 0) {
+        func_80031930((u8 *)arg0);
+    }
+}
 
 extern u32 D_800D9750[];
 
