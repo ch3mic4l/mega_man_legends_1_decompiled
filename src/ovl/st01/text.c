@@ -333,25 +333,23 @@ void func_801008FC(StgRec *o) {
     o->f08++;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * title-rung RAM compare (M7) is pending. */
 /* Draw the strips of the title picture: 16 rows of a grey ramp up, 144 rows of a flat grey, 16 rows of the ramp down, each
  * a one-line quad through func_80100A70 at depth pos.w + row; every third frame pos.w moves one down, and at 0x400
  * func_800319F4 ends the object. */
 void func_80100920(StgRec *o) {
-    s32 i, c;
+    s32 i;
+    u32 c;
     s32 base = o->pos.w;
     for (i = 0; i < 0x10; i++) {
-        c = i << 3;
-        func_80100A70(o, 0x20 + i, base + i, (c << 16) | ((c << 8) | 0x02000000) | c);
+        c = (u32)i << 3;
+        func_80100A70(o, 0x20 + i, base + i, 0x02000000 | (c << 16) | (c << 8) | c);
     }
     for (i = 0; i < 0x90; i++) {
         func_80100A70(o, 0x30 + i, base + 0x10 + i, 0x02808080);
     }
     for (i = 0; i < 0x10; i++) {
-        c = (0x10 - i) << 3;
-        func_80100A70(o, 0xC0 + i, base + 0xA0 + i, (c << 16) | ((c << 8) | 0x02000000) | c);
+        c = (u32)(0x10 - i) << 3;
+        func_80100A70(o, 0xC0 + i, base + 0xA0 + i, 0x02000000 | (c << 16) | (c << 8) | c);
     }
     o->f0B++;
     if (o->f0B >= 3) {
@@ -362,9 +360,6 @@ void func_80100920(StgRec *o) {
         func_800319F4((u8 *)o);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100920);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
