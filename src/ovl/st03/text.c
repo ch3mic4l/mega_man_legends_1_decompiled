@@ -921,7 +921,7 @@ void func_80102224(StgRec *arg0) {
         break;
     }
     if (c->f06 == 4 && PS1_P(u8, c->cb)[0] != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])((TitleCtl *)c);
+        PS1_FN(StgHdlFn, PS1_P(u32, c->cb)[1])((StgHdlRec *)c);
     }
     if ((u32)(c->f06 - 2) < 4 && func_8001DE84() != 0) {
         func_80053A30();
