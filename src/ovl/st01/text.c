@@ -35,8 +35,8 @@ extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 extern TitleCtl D_800989F8;
 extern s16 D_80098A72;
 extern u8 D_80098A8C, D_80098AA8, D_80098AA9, D_800A395C;
-extern u8 D_800BBA90;
-extern s16 D_800BBA9C; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
+extern u8 D_800BBA90[]; /* the 0x264-byte record; its byte 0 and the halfword at +0xC are addressed through a register (array form) */
+extern s16 D_800BBA9C[]; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
 extern u16 D_800BBB20, D_800BBAE8;
 extern u32 D_800BC7F0;
 extern u32 D_80098934[];
@@ -142,40 +142,39 @@ void func_801002D4(void) {}
 
 void func_801002DC(void) {}
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * title-rung RAM compare (M7) is pending. */
 /* The controller's per-frame callback (entry 1 of the record D_80100F7C): on its first frame it moves the sprite object into
  * state 1 and shifts two screen values; it only reads the counter f10 (advanced elsewhere): at 0x898 it sets a flag, and from 0x899 on it
  * ticks every third frame until the screen value reaches -11. */
 void func_801002E4(TitleCtl *c) {
     StgRec *o;
+    /* c->f10 is read again at each of its three tests (the stores between may alias it as far as cc1 knows): caching it in a local
+     * changes 10 lines and shrinks the function from 284 to 272 bytes. */
     if (c->f10 == 0) {
-        D_800BBA9C = 0x82;
-        D_800BBA90 &= 0xFD;
+        D_800BBA9C[0] = 0x82;
+        D_800BBA90[0] &= 0xFD;
         D_800BBB20 -= 0x38;
         D_800BBAE8 -= 0x10;
-        o = PS1_P(StgRec, c->obj);
+        /* The object's address read as a word of the record (not the field c->obj): the original's load is not a struct access, which
+         * is what keeps it below the two halfword stores (cc1 orders a scalar load after fixed-address stores; a field read as
+         * c->obj moves above the second one and swaps v0/v1, 9 lines). */
+        o = PS1_P(StgRec, *(u32 *)((u8 *)c + 0x24)); /* PS1-layout */
         o->f09 = 1;
         o->state = 0;
         c->f0C = 3;
     }
     if (c->f10 == 0x898) {
-        D_800BBA90 |= 2;
+        D_800BBA90[0] |= 2;
     }
     if (c->f06 == 0 && c->f10 >= 0x899) {
         if (--c->f0C == 0) {
             c->f0C = 3;
-            D_800BBA9C--;
-            if (D_800BBA9C == -11) {
+            D_800BBA9C[0]--;
+            if (D_800BBA9C[0] == -11) {
                 c->f06++;
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_801002E4);
-#endif
 
 void func_80100400(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
