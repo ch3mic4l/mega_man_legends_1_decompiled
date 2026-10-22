@@ -726,7 +726,33 @@ void func_8010BE44(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BE64);
+/* A three-state timer handler (st05): state 0 arms it (anim 9, timer f36C 10 frames), state 1 counts f36C down and then goes to state 2 (anim 10, 5 frames),
+ * state 2 counts down and goes back to state 1 (anim 9, 16 + (f36A & 0x3F) frames: f36A holds a random value). The timer is decremented in the
+ * test itself: a local for the new value lets the scheduler load f36A before it stores f110 (2 lines off). */
+void func_8010BE64(StgRec *obj) {
+    switch (obj->state) {
+    case 0:
+        obj->state = obj->state + 1;
+        obj->f110 = 9;
+        obj->fAC = 0;
+        obj->f36C = 0xA;
+        break;
+    case 1:
+        if ((s16)--obj->f36C < 0) {
+            obj->f110 = 0xA;
+            obj->f36C = 5;
+            obj->state++;
+        }
+        break;
+    case 2:
+        if ((s16)--obj->f36C < 0) {
+            obj->f110 = 9;
+            obj->f36C = (obj->f36A & 0x3F) + 0x10;
+            obj->state--;
+        }
+        break;
+    }
+}
 
 void func_8010BF3C(StgRec *arg0) {
     s32 st = arg0->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
