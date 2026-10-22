@@ -462,7 +462,22 @@ void func_80101A38(TitleCtl *arg0) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80101A60);
+extern u32 D_801228A8[];
+typedef void ObjSlotFn(ObjSlot *);
+
+/* Runs the stage handler of the record's kind byte, then every live object slot's per-frame code. */
+void func_80101A60(StgHdlRec *arg0) {
+    ObjSlot *s;
+
+    s = (ObjSlot *)D_8012B990; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */
+    PS1_FN(StgHdlFn, D_801228A8[((StgRec *)arg0)->f04])(arg0);
+    while (s < (ObjSlot *)D_8012B990 + 8) {
+        if (s->flags & 1) {
+            PS1_FN(ObjSlotFn, s->fn)(s);
+        }
+        s++;
+    }
+}
 
 void func_80101AF4(StgHdlRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
