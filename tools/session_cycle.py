@@ -349,6 +349,11 @@ _CONTEXT_NOTICE = (rf"(?:{_PCT}% (?:until auto-compact|context used){_MODEL_HINT
                    rf"|Context low \({_PCT}% remaining\)(?: · Run /compact to compact & continue|{_MODEL_HINT})?)")
 _FOOTER_ITEM = rf"(?:⏵⏵ auto mode on|\(shift\+tab to cycle\)|Ctrl\+Y to paste deleted text|/rc|[0-9]+ shells?|↓ to manage|{_CONTEXT_NOTICE}|{_UPDATE_NOTICE})"
 FOOTER_LINE = re.compile(rf"{_FOOTER_ITEM}(?:(?:\s*·\s*|\s+){_FOOTER_ITEM})*")
+# The subagent panel Claude Code draws below the footer once a background subagent ran, seen on a real screen (2026-10-21 17:11, it
+# stalled a cycle for 15 min): a `● main` line (the session itself; `◯` when another row is selected) and one row per subagent,
+# `◯ general-purpose  Wr… 45m 57s · ↓ 87.9k tokens`. Passive like the shell notice; the panel may run past the 6-line footer cap.
+PANEL_MAIN = re.compile(r"[●◯] main")
+PANEL_AGENT = re.compile(r"[●◯] [A-Za-z0-9_:.-]+ .* · ↓ [0-9.,]+[kKmM]? tokens")
 NOT_AN_INPUT_SCREEN = re.compile(r"esc to interrupt|esc to cancel|enter to (select|confirm)|to navigate|\(y/n\)|\[y/n\]", re.I)
 RUNNING_LINE = re.compile(r"^[^\w\s]\s.*(…|\.\.\.)")  # a spinner or tool line ("✻ Cooking… (2s · thinking)", "⎿  Running…")
 
@@ -421,6 +426,9 @@ def screen_prompt(ansi):
         return False, "no input box on the screen"
     bottom = rules[-1]
     footer = [ln for ln in plain[bottom + 1:end] if ln.strip()]
+    panel = next((i for i, ln in enumerate(footer) if PANEL_MAIN.fullmatch(ln.strip())), None)
+    if panel is not None and all(PANEL_AGENT.fullmatch(ln.strip()) for ln in footer[panel + 1:]):
+        footer = footer[:panel]
     if len(footer) > 6:
         return False, "more than 6 lines below the input box (a menu or a question?)"
     for ln in footer:
@@ -863,11 +871,21 @@ def main(argv=None):
     except Failed as e:
         log(f"FAILED: {e}")
         print(f"session_cycle: FAILED: {e}", file=sys.stderr)
+        alert(herdr, args, str(e))
         return 1
     except Exception as e:  # a bug must not leave the orchestrator guessing
         log(f"FAILED: unexpected {type(e).__name__}: {e}")
         print(f"session_cycle: FAILED: {type(e).__name__}: {e}", file=sys.stderr)
+        alert(herdr, args, f"{type(e).__name__}: {e}")
         return 1
+
+
+def alert(herdr, args, why):
+    """A detached copy's failure reaches nobody's screen (2026-10-21: one sat unnoticed for 6 h): show a herdr notification."""
+    if not args.foreground or args.dry_run or sys.stderr.isatty():
+        return
+    herdr.limit = None  # the overall deadline may be what failed
+    herdr.run("notification", "show", "MML session cycle failed", "--body", f"{why[:200]} (log: {log_path()})", "--sound", "request")
 
 
 def argv_for_child(argv, pane, terminal):

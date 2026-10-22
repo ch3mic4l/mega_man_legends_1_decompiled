@@ -2090,11 +2090,25 @@ def test_every_builtin_placeholder_is_accepted_dim(text):
     "  ⏵⏵ auto mode on · 2 shells · ↓ to manage",
     "  ⏵⏵ auto mode on · 1 shell · ↓ to manage",
     "  ⏵⏵ auto mode on (shift+tab to cycle)\n           ✔ Update installed · Restart to update",
+    "  ⏵⏵ auto mode on · 1 shell · ↓ to manage\n           ✔ Update installed · Restart to update\n\n  ● main\n"
+    "  ◯ general-purpose  Wr… 45m 57s · ↓ 87.9k tokens",
+    "  ⏵⏵ auto mode on\n  ◯ main\n" + "".join(f"  ● Explore  task {i}… {i}m 2s · ↓ 1,204 tokens\n" for i in range(9)),
     "  /rc",
     "",
 ])
 def test_the_known_passive_footers_are_accepted(footer):
     assert sc.screen_prompt(box("❯\xa0", footer=footer)) == (True, "")
+
+
+@pytest.mark.parametrize("footer", [
+    "  ● main\n  ◯ general-purpose  Wr… 45m 57s · ↓ 87.9k tokens\n  esc to interrupt",
+    "  ● main\n  ◯ general-purpose  Wr… 45m 57s · ↓ 87.9k tokens\n  ❯ 1. Yes",
+    "  ◯ general-purpose  Wr… 45m 57s · ↓ 87.9k tokens",
+    "  ● main\n  Do you want to proceed?",
+])
+def test_the_subagent_panel_hides_nothing_else(footer):
+    ok, why = sc.screen_prompt(box("❯\xa0", footer=footer))
+    assert not ok and why
 
 
 @pytest.mark.parametrize("name", list(BELOW_BAD) + list(DIM_BAD))
