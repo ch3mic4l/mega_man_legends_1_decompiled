@@ -251,7 +251,98 @@ void func_80109FDC(StgRec *arg0);
 extern u8 D_800987B5;
 extern u8 D_80111CE0[];
 void func_80109FE8(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_8010A044", func_8010A044);
+void Cd_enqueue_4_id(u32 id);
+void func_8001D854(u8 value);
+s32 func_8001D878(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_80053AA4(s32 slot);
+extern u8 D_80098788;
+extern s16 D_800AD146;
+extern u16 D_800C0C26;
+extern u32 D_80111CF0[];
+extern u8 D_80111D0C[];
+
+/* The stage-4 player cutscene stepper (state in arg0->f09): 0 waits for func_80042238 to release the player and sets him to kind 3
+ * (f09, and f0C..f0F cleared), 1 puts him in pose 0x30, 2 waits for sound flag 0x08000000 to clear (a low byte set skips to
+ * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from D_80111D0C[f0C]
+ * and the CD chunk D_80111CF0[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
+ * func_8001D878 is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
+ * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
+ * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
+void func_8010A044(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: f0C, f0D and two pad bytes cleared as one word */
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x30;
+        arg0->f09++;
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (D_80098A58 & 0xFF) {
+                arg0->f09 = 0xA;
+            } else {
+                func_8001D854(0x10);
+                arg0->f09++;
+            }
+        }
+        break;
+    case 3:
+        if (D_80098788 == 0) {
+            func_80053A08(0, 0xB);
+            D_800AD146 = D_80111D0C[arg0->f0C];
+            Cd_enqueue_4_id(D_80111CF0[arg0->f0C]);
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        if (func_8001D878() != 0) {
+            arg0->f09++;
+        }
+        break;
+    case 5:
+        if (D_800C0C26 == 0 && (D_80098A58 & 0x08000000) && func_8001D878() != 0) {
+            break;
+        }
+        pl->f448 = 0x31;
+        func_80053AA4(0);
+        func_8001D854(0x40);
+        arg0->f09++;
+        break;
+    case 6:
+        if (D_80098788 == 0) {
+            D_800AD146 = 0x7F;
+            arg0->f09++;
+        }
+        break;
+    case 7:
+        func_8001D854(0x20);
+        arg0->f09 = 0xA;
+        break;
+    case 8:
+        break;
+    case 9:
+        break;
+    case 10:
+        if (func_8003A13C() == 0) {
+            func_80042314(D_800B51B0); /* the address itself, not `pl`: `(u8 *)pl` reuses s1 (`move a0,s1`) and loses the lui/addiu pair */
+            pl->f184 = 0;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 extern u32 D_80111D20[];
 
