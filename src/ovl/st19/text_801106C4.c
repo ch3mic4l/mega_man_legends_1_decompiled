@@ -340,7 +340,41 @@ extern u32 D_80118DA8[];
 void func_801103DC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801106C4);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801108C8);
+extern s16 D_800B55F0;
+extern s16 D_800B55F4;
+
+void func_80111C6C(u8 *);
+
+void func_801108C8(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *rec = (StgRec *)h;
+    s16 camX; /* narrow: the asm stores the halfword before shifting it, an s32 local changes 1 line */
+    s32 frame;
+    /* reading f10 through a pointer keeps the original's second load; two plain rec->f10 reads share one load and the function is 8 bytes shorter */
+    s32 *frameP = &rec->f10;
+
+    if (*frameP == 0xEB) {
+        D_800B55F8 = 0x80;
+        D_800B55E8 = -0x1C2;
+        D_800B55EC = 0x64;
+        D_800B55D8 = -0x01C20000;
+        D_800B55EA = 0;
+        D_800B55DC = 0;
+        D_800B55E0 = 0x640000;
+        D_800B55F0 = 0;
+        D_800B55F2 = 0xC00;
+        D_800B55F4 = 0;
+        pl->f00 |= 2;
+    }
+    camX = D_800B55E8 + 3;
+    D_800B55E8 = camX;
+    D_800B55D8 = (u32)camX << 16;
+    frame = *frameP;
+    if (frame >= 0xEC && (frame & 0xF) == 0) {
+        func_8001A050(0x90, &pl->savedPos);
+    }
+    func_80111C6C((u8 *)pl);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801109C0);
 
@@ -351,7 +385,6 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80110AC0);
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 void func_80111C08(s32);
-void func_80111C6C();
 
 void func_80110BD0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -385,7 +418,6 @@ void func_80110C88(StgHdlRec *h) {
 }
 
 void func_80111C08(s32);
-void func_80111C6C(u8 *);
 extern u8 D_800B55F8;
 
 void func_80110CCC(StgHdlRec *h) {
@@ -755,7 +787,47 @@ void func_80111C08(s32 arg0) {
     D_8011F4C4 = *(u32 *)((u8 *)D_80119034 + arg0 * 4);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111C6C);
+/* The two-channel script cursor at D_8011F4B8 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
+typedef struct {
+    u8 f0;          /* 0x00 */
+    u8 f1;          /* 0x01 */
+    s8 f2;          /* 0x02 */
+    u8 f3;          /* 0x03 */
+    u8 f4;          /* 0x04 */
+    s8 f5;          /* 0x05 */
+    u8 pad6[0x2];
+    u32 f8;         /* 0x08 */
+    u32 fC;         /* 0x0C */
+} StgScriptCur;
+PS1_LAYOUT(StgScriptCur, 0x10);
+
+void func_80111C6C(u8 *arg0) {
+    s8 code;
+    /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
+    StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_8011F4B8)); /* PS1-layout: D_8011F4B8 is the first byte of the 0x10-byte cursor */
+
+    code = PS1_P(s8, D_8011F4C0)[D_8011F4BA + 1];
+    if (code != 0x7E) {
+        if (code == 0x7F) {
+            D_8011F4BA = 0;
+        } else {
+            D_8011F4BA = D_8011F4BA + 1;
+        }
+    }
+    cur->f1 = cur->f0 = PS1_P(u8, cur->f8)[cur->f2];
+    /* cur->fC is read twice (not cached in a local): caching it changes 7 lines; code is s8 because the asm does lb (a s32 local changes 23 lines) */
+    code = PS1_P(s8, cur->fC)[cur->f5 + 1];
+    if (code != 0x7E) {
+        if (code == 0x7F) {
+            cur->f5 = 0;
+        } else {
+            cur->f5 = cur->f5 + 1;
+        }
+    }
+    cur->f4 = cur->f3 = PS1_P(u8, cur->fC)[cur->f5];
+    ((PL_WORK *)arg0)->f168 = cur->f0;
+    ((PL_WORK *)arg0)->f169 = cur->f3;
+}
 
 u8 *func_80031418(void);
 
