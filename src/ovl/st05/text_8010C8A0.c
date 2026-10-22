@@ -578,7 +578,53 @@ void func_8010D43C(StgRec *arg0) {
     func_8010D5FC(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010D5FC);
+extern u32 D_80130B8C[][3];
+extern u32 D_801310F4[];
+void func_8010FBC0(StgRec *);
+u8 func_8010FD68(StgRec *, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
+
+/* The per-frame step of a stage object with a mode handler table (D_801310F4, indexed by f09), the sibling of func_8010BD0C: only while func_8010FD68(arg0, 0, f368) reports true it copies
+ * the position, fix and heading to their previous-frame copies (fAD := fAC), calls func_8010FBC0 when the group's flag 2 is set, runs the mode's handler, re-reads the ground height
+ * (func_80048E6C) unless f0D bit 5 is set, restarts the animation fAC (func_800322A8) when it changed, else steps it (func_80032488), queues the shadow from the 12-byte row of D_80130B8C
+ * for f02 when f00 bit 1 is set, and calls func_80051B68 with 1 (flag 2 set) or 3. */
+void func_8010D5FC(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    u32 *row = D_80130B8C[arg0->f02];
+    s32 d;
+    u8 temp_a1; /* matching: the animation byte as an unsigned byte (a wider type adds 2 differing lines) */
+
+    if (func_8010FD68(arg0, 0, arg0->f368)) {
+        arg0->fAD = arg0->fAC;
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        if (sub->flags & 2) {
+            func_8010FBC0(arg0);
+        }
+        PS1_FN(StgFn, D_801310F4[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            d = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = d;
+            arg0->f20 = (u32)d << 16;
+        }
+        temp_a1 = arg0->fAC;
+        if (arg0->fAD != temp_a1) {
+            func_800322A8((u8 *)arg0, temp_a1, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, row[0], row[1], row[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0U); /* matching: two calls; a `mode` local or a ternary argument gives 5 differing lines and 440 B for 444 */
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0U);
+        }
+    }
+}
 
 void func_8010D7B8(u8 *arg0) {
     func_80031824(arg0);
@@ -690,7 +736,6 @@ void func_8010DA10(StgRec *arg0) {
     }
 }
 
-u8 func_8010FD68(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -786,7 +831,6 @@ void func_8010DEC4(StgRec *arg0) {
     }
 }
 
-u8 func_8010FD68(StgRec *, s32, s32);
 s32 func_8010FCD8(u8);
 void func_8010DF80(StgRec *arg0) {
     if (--arg0->f350 == 0) {
@@ -972,7 +1016,6 @@ void func_8010E570(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)delta) & 0xFFF;
 }
 
-u8 func_8010FD68(StgRec *, s32, s32);
 void func_8010E618(StgRec *arg0) {
     if (--arg0->f350 == 0) {
         if (func_8010FD68(arg0, 0x40, 0x64)) {
@@ -1570,7 +1613,6 @@ extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
-void func_80051B68(u8 *, s32, s32, u32);
 
 void func_8010FF58(StgRec *arg0) {
     u8 temp_a1;
