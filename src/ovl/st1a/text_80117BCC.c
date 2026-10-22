@@ -156,7 +156,16 @@ void func_80118234(void *arg0, void *arg1) {
     PS1_FN(StgFnSub, D_80132C18[r->f08])(arg0, &r->f4E0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118270);
+void func_80118270(void *rec, void *owner) {
+    func_80117AB4((StgRec *)rec);
+    /* the one-pass do-while wrapper keeps owner in s0 and rec in s1 as the original has them; the plain statements swap s0/s1 (9 lines differ) */
+    do {
+        func_80117910((StgRec *)owner, 4);
+        func_80117930(owner, 7);
+        func_800322A8((u8 *)rec, 0x16, 0);
+        ((StgRec *)rec)->f08 += 1;
+    } while (0);
+}
 
 void func_801182DC(void *arg0, void *arg1) {
     if (SCENE_STATE_BYTE == 1) {
