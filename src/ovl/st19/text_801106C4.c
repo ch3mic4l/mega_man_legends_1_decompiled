@@ -340,9 +340,6 @@ extern u32 D_80118DA8[];
 void func_801103DC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801106C4);
 
-extern s16 D_800B55F0;
-extern s16 D_800B55F4;
-
 void func_80111C6C(u8 *);
 
 void func_801108C8(StgHdlRec *h) {
@@ -354,21 +351,21 @@ void func_801108C8(StgHdlRec *h) {
     s32 *frameP = &rec->f10;
 
     if (*frameP == 0xEB) {
-        D_800B55F8 = 0x80;
-        D_800B55E8 = -0x1C2;
-        D_800B55EC = 0x64;
-        D_800B55D8 = -0x01C20000;
-        D_800B55EA = 0;
-        D_800B55DC = 0;
-        D_800B55E0 = 0x640000;
-        D_800B55F0 = 0;
-        D_800B55F2 = 0xC00;
-        D_800B55F4 = 0;
+        pl->f448 = 0x80;
+        pl->savedPos.x = -0x1C2;
+        pl->savedPos.z = 0x64;
+        pl->savedFix.x = -0x01C20000;
+        pl->savedPos.y = 0;
+        pl->savedFix.y = 0;
+        pl->savedFix.z = 0x640000;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0xC00;
+        pl->savedRot.z = 0;
         pl->f00 |= 2;
     }
-    camX = D_800B55E8 + 3;
-    D_800B55E8 = camX;
-    D_800B55D8 = (u32)camX << 16;
+    camX = pl->savedPos.x + 3;
+    pl->savedPos.x = camX;
+    pl->savedFix.x = (u32)camX << 16;
     frame = *frameP;
     if (frame >= 0xEC && (frame & 0xF) == 0) {
         func_8001A050(0x90, &pl->savedPos);
@@ -1118,7 +1115,7 @@ void func_80112328(StgHdlRec *h) {
         *(u8 *)e &= m;
         e = PS1_P(StgRec, ((StgRec *)h)->f30);
         *(u8 *)e &= m;
-        D_800B55D8 = 0x01040000;
+        pl->savedFix.x = 0x01040000;
         func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
     }
     if (((StgRec *)h)->f10 == 0xA) {
@@ -1151,15 +1148,15 @@ void func_80112464(StgHdlRec *h) {
         StgRec *e = PS1_P(StgRec, ((StgRec *)h)->f28); /* one load of f28: two PS1_P reads load it twice and change 14 lines */
         e->f09 = 3;
         e->state = 0;
-        D_800B55F8 = 0x81;
+        pl->f448 = 0x81;
     }
     if (((StgRec *)h)->f10 < 0xC) {
-        D_800B55D8 += 0xFFFD0000;
+        pl->savedFix.x += 0xFFFD0000;
         func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
     }
     if (((StgRec *)h)->f10 == 0xC) {
         func_80111E84(1);
-        D_800B55F8 = 0x82;
+        pl->f448 = 0x82;
     }
     func_80111EFC();
 }
