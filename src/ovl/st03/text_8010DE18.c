@@ -278,7 +278,7 @@ void func_8010DE18(StgRec *arg0) {
         if (arg0->fA6 == 1) {
             func_8001A008(0x10C, 0, 0);
         }
-        if ((s32)((u32)turn << 16) == 0) { /* matching form: the remaining turn is tested through the shift, as the original does */
+        if ((s16)turn == 0) {
             func_8001DA8C(0x606U);
             arg0->state = arg0->state + 1;
         }
