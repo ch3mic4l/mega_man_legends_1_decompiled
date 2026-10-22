@@ -984,7 +984,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800196A0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800198C0);
+extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
+
+/* Stage hook (the D_800823A0 table is called through StageHook; the argument is unused). Writes 2 (7 unless scene flag 6 is set and flag 0x2C is clear) to six halfwords, from D_8008222A down to [-5] (PS1-layout: a PS1 address cursor, as func_800199F8). */
+void func_800198C0(s32 unused) {
+    s32 val;
+    u32 p;
+    s32 n;
+
+    if (func_8001DA58(6) != 0 && func_8001DA58(0x2C) == 0) {
+        val = 2;
+    } else {
+        val = 7;
+    }
+    n = 5;
+    p = PS1_A(D_8008222A);
+    do {
+        *PS1_P(s16, p) = val;
+        n--;
+        p -= 2;
+    } while (n >= 0);
+}
 
 extern s16 D_8008222C;
 
@@ -1006,9 +1026,31 @@ void func_80019918(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001997C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800199A4);
-
 extern u8 D_800C1B63[];
+extern s16 D_80082278[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Stage hook (the argument is unused). Sets the halfword D_80082278 from the stage byte D_800C1B63: 0x108, except 0x16 when it is 1..3 and scene flag 0x30 is clear. */
+void func_800199A4(s32 unused) {
+    s32 v = (s8)D_800C1B63[0];
+    s32 val;
+
+    if (v < 4) {
+        if (v > 0) {
+            if (func_8001DA58(0x30) == 0) {
+                val = 0x16;
+            } else {
+                v = 0x108; /* permuter: the constant goes through v to val (the register of the result) */
+                val = v;
+            }
+        } else {
+            val = 0x108;
+        }
+    } else {
+        val = 0x108;
+    }
+    D_80082278[0] = val;
+}
+
 extern s16 D_800822A6[]; /* the halfwords D_800822A6[0] down to [-5]: not $gp in the asm: [] */
 
 /* Writes 0x108 (0x17 when the byte D_800C1B63 is 1) to six halfwords, from D_800822A6 down to [-5] (PS1-layout: the block lies before
@@ -1095,7 +1137,34 @@ void func_80019AE0(s32 unused) {
     D_80082218[0] = val;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019B14);
+extern u16 D_80082314[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Stage hook (the D_800823A0 table calls it through StageHook, the argument tells which entry byte to use: 0 = D_800C1B61, else D_800C356F). The entry e picks one of three
+ * halfwords by e % 3 (D_80082314[e], e signed) and a scene flag (0x616, 0x617, 0x68 for remainder 0, 1, 2); the halfword gets 0x3A, 0x3B or 0x3C, or 0xFFFF when the flag is set. */
+void func_80019B14(s32 which) {
+    s32 b;
+    s32 e;
+    s32 r;
+
+    if (which == 0) {
+        b = ((u8 *)D_800C1B61)[0]; /* PS1-layout: unsigned view (lbu) of the signed byte */
+    } else {
+        b = ((u8 *)D_800C356F)[0]; /* PS1-layout: unsigned view (lbu) */
+    }
+    e = (s8)b; /* the sign extension (sll/sra 24) of the byte is kept: without it the index and the remainder change (17 lines differ) */
+    r = (s8)(e % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
+    switch (r) {
+    case 0:
+        D_80082314[e] = func_8001DA58(0x616) != 0 ? 0xFFFF : 0x3A;
+        break;
+    case 1:
+        D_80082314[e] = func_8001DA58(0x617) != 0 ? 0xFFFF : 0x3B;
+        break;
+    case 2:
+        D_80082314[e] = func_8001DA58(0x68) != 0 ? 0xFFFF : 0x3C;
+        break;
+    }
+}
 
 typedef void StageHook(s32);
 extern s8 Game_stage;
