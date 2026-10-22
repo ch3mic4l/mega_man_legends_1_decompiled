@@ -490,7 +490,30 @@ void func_80111ABC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80111B64);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80111CAC);
+extern u8 D_801173FC[];
+extern u8 D_80117408[];
+
+void func_80111CAC(StgRec *r) {
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    r->f54 = 0;
+    r->f58 = 0;
+    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    r->f70 = 0;
+    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f78 = (s32)PS1_A(D_801173FC);
+    r->f10 = (s32)PS1_A(D_80117408);
+    if (r->f0D != 0) {
+        r->f08 = 3;
+    } else {
+        r->f08 = 1;
+    }
+    r->state = 0;
+    r->fB4 = 0x808080;
+}
 
 extern u16 D_800B5206;
 extern s8 D_800C1B91;
