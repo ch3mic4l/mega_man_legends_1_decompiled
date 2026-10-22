@@ -73,7 +73,30 @@ void func_80068244(StateRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068290);
+/* While the record is idle: calls func_800680BC(1), clears the flag bit 1 of the sub-record at +0x24, gives the sub-record at +0x28 state 0xB (state byte +0xA cleared, words at +0x1C = 0xFE480000 and
+ * +0x24 = 0xFE700000, flag bit 1 set), the one at +0x2C state 0 (flag bit 1 set) and sets the flag bit 1 of the one at +0x30. */
+void func_80068290(StateRec *rec) {
+    StateSub *sub;
+    StateSub *flagged;
+
+    if (rec->busy == 0) {
+        func_800680BC(1);
+        flagged = PS1_P(StateSub, rec->sub24);
+        flagged->b0 &= ~2;
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 0xB;
+        sub->w1C = 0xFE480000;
+        sub->bA = 0;
+        sub->w24 = 0xFE700000;
+        sub->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub2C);
+        sub->b9 = 0;
+        sub->bA = 0;
+        sub->b0 |= 2;
+        flagged = PS1_P(StateSub, rec->sub30);
+        flagged->b0 |= 2;
+    }
+}
 
 /* While the record is idle: the sub-record at +0x2C gets state 1 (state byte +0xA cleared, flag bit 1 set), its halfword at +0x56 = 0x800 and
  * its word at +0x1C = 0xFEA20000. Same state as func_80068728 sets, with these extra values. */
