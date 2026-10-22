@@ -5129,7 +5129,21 @@ s32 func_8005497C(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A04);
+/* A MojiDrawFn: the draw-side twin of func_8005497C: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the n-th script, n being the byte after the command. */
+void func_80054A04(MojiSlot *slot) {
+    u32 target;
+    u32 text;
+
+    slot->stack[slot->hBE++] = slot->draw + 2;
+    text = slot->w44;
+    /* codegen: slot->draw is read again at each use; a local caching it differs by 15 lines (128 -> 108 B) */
+    if (text != 0) {
+        target = text + *PS1_P(u16, text + PS1_P(u8, slot->draw)[1] * 2);
+    } else {
+        target = D_8008CACC[PS1_P(u8, slot->draw)[1]];
+    }
+    slot->draw = target;
+}
 
 /* A MojiCmdFn, the return of Moji_cmd_D0_call: pops the parse position saved on the slot's second stack (index hC0). Returns 1. */
 s32 Moji_cmd_91_return(MojiSlot *slot) {
