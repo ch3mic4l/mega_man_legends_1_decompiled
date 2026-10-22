@@ -541,7 +541,7 @@ s32 func_80109F34(StgRec *arg0) {
 
     flag = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
     if (flag == 0 || func_8001DA58(flag) != 0) {
-        if (func_8001DA58((s8)arg0->f0C + 0x400) == 0) {
+        if (func_8001DA58(arg0->f0C + 0x400) == 0) {
             if ((s8)arg0->f0E != -1) {
                 return 1;
             }
