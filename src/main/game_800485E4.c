@@ -6017,10 +6017,10 @@ void func_8005753C(MojiSlot *slot) {
     u8 *p = PS1_P(u8, slot->draw);
     u8 *next;
 
-    if (p[0] == 0xD5) {
-        next = p + (p[1] + 2);
+    if (p[0] == 0xD5) { /* PS1-layout: the element's tag byte +0 */
+        next = p + (p[1] + 2); /* PS1-layout: its length byte +1 */
     } else {
-        next = p + 3;
+        next = p + 3; /* PS1-layout: the fixed size */
     }
     slot->draw = PS1_A(next);
 }
