@@ -281,7 +281,35 @@ void func_8010127C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101330);
+extern s32 D_8012E4DC[0x4C];
+extern s32 D_8012E60C[0x4D];
+extern s32 D_8012E740[0x14];
+extern s32 D_8012E790[0x16];
+extern u32 D_80138088;
+extern u32 D_8013808C;
+extern u32 D_800BC7F0;
+void func_8001E6C0(s32, s32, s32);
+
+/* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
+ * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
+void func_80101330(StgRec *arg0) {
+    s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
+
+    func_8001E6C0(0, 0, 0);
+    if (func_8001DA58(0x641) != 0) {
+        D_800BC7F0 = PS1_A(D_8012E4DC);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012E740);
+    } else {
+        D_800BC7F0 = PS1_A(D_8012E60C);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012E790);
+    }
+    *(u32 *)((u8 *)arg0 + 0x24) = D_80138088; /* PS1-layout: a word view of f24 (the member form lets cc1 sink this store below the D_8013808C load) */
+    arg0->f28 = D_8013808C;
+    arg0->f0B = 0;
+    arg0->state = 0;
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
+    arg0->state = 1;
+}
 
 void func_801013E0(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
@@ -527,8 +555,6 @@ extern u8 D_800A395B;
 extern u8 D_8012E7FC[0x78];
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
-extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 
 void func_801019DC(StgRec *arg0) {
