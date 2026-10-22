@@ -1182,6 +1182,9 @@ s32 func_80102DF8(void) {
 
 extern u8 D_80104460[];
 
+/* Initialises a stage object (the title scene's, state 0): marks it (f00 bit 1), registers it with func_8002F9C4, clears the rotation and angle words and the velocity words f70/f74/f78, sets the
+ * brightness words f158/f15C, copies the position and rotation to their second copies (pos2, rot2), makes the 16.16 position words from the position (fix, fix2), starts the animation 0 (func_800322A8),
+ * points the handler word f10 at D_80104460 and advances the state f08. The zero stores that look repeated (0x64 twice) are the original's. */
 void func_80102E3C(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 

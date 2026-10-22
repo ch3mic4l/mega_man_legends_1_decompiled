@@ -645,8 +645,11 @@ void func_800319F4(u8 *);
 extern u32 D_80103E78[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
+/* Starts the animation script of the object (the script table D_80103E78, indexed by the script number f03): the script address goes to both the first entry f1C and the current entry f20,
+ * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of func_801030B4, which then runs once; a non-zero result
+ * hands the object to func_800319F4), and the state f08 becomes 1. */
 void func_80102DBC(StgAnim *a) {
-    StgAnimCmd *c, *d;
+    StgAnimCmd *c, *d; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice, as the original does */
     a->f1C = a->f20 = D_80103E78[a->f03];
     c = PS1_P(StgAnimCmd, a->f20);
     a->fC = c->dur;
