@@ -606,7 +606,7 @@ void func_8010C6A8(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout */
     rec->f15E = 0x4210;
     sub->flags = 0;
-    *(u32 *)&sub->f4 = 0;
+    *(u32 *)((u8 *)sub + 4) = 0; /* PS1-layout: f4 and f6 as one word */
     *(Quad4 *)D_8011CAB8 = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     func_8002FFC4((s16 *)((u8 *)sub + 0xC), D_8011CAB8, rec->f56, 0x100, 0, 0); /* PS1-layout */
