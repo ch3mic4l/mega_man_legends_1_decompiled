@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8001E968` (src/main/game_80017618.c): allocates an actor of class c from its pool and fills it from the spawn extra block d.
+/* Equivalence test of the FUNCTIONAL `func_8001E968` (src/main/game_8001DDE4.c): allocates an actor of class c from its pool and fills it from the spawn extra block d.
  * Class 0x20 only here: its allocator func_80031418 is the real C function (pool D_8009F108, in-use word D_800987E8 = 0, so slot 0 at 0x9F108 comes back).
  * The expectation comes from the original asm (func_8001E968.s of the matching build's split), by construction, act the slot, d the block:
  *
