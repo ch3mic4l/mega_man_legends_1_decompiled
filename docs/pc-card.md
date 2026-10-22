@@ -1812,7 +1812,7 @@ No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m
 
 **Next stop.** The mode-2 chain stops at `st05:func_8010B8B0` (308 B, `src/ovl/st05/text_8010AECC.c`). Sixteen random walks from the reference cards run clean, so more walks need longer legs or other starts (a stage other than 5, the second door, a fight with the jump profile on another card).
 
-### T9zv: the mode-2 chain on, walks from other starts (m7-card-t9zv: `st05:func_8010B8B0`, `func_8010B9E4`, `func_8011070C`, `func_80102E3C`, `func_8010D5FC`, `func_8010FD68`; six of the six allowed)
+### T9zv: the mode-2 chain on, walks from other starts (m7-card-t9zv: `st05:func_8010B8B0`, `func_8010B9E4`, `func_8011070C`, `func_80102E3C`, `func_8010D5FC`, `Stg_player_in_front_box`; six of the six allowed)
 
 Evidence tags as in T9p. Scripts and logs are in `build/t9zv/` (not committed): `run5.sh` / `cov4.gdb` / `sq.txt` of T9zu (mode 2: `$mode=2`, two seeds, SQUARE every 20 passes from pass 10,000), `walk.sh` (a `gen.py SEED LEGS 10000 mix|jump` walk from a reference card, `plain.gdb`; `PRE=` adds route presses, among them `--support-at pass:N`), `door.sh` (the second-door route of `.team/userpath-tools/` retargeted to this tree, then a walk from pass 12,700).
 
@@ -1825,7 +1825,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zv/` (not committed): 
 | `func_8010B9E4` | mode 2 | `st05:func_8011070C` (204 B), entry of `D_80131344` | the falling-counter mode handler |
 | `func_8011070C` | mode 2 | `st05:func_80102E3C` (480 B) | the two-phase stage object step |
 | `func_80102E3C` | mode 2 | `st05:func_8010D5FC` (444 B) | the per-frame step of an object with the mode table `D_801310F4` |
-| `func_8010D5FC` | mode 2 | `st05:func_8010FD68` (168 B), called by `func_8010D5FC` | is the player inside a box in front of the object |
+| `func_8010D5FC` | mode 2 | `st05:Stg_player_in_front_box` (168 B), called by `func_8010D5FC` | is the player inside a box in front of the object |
 | all six | mode 2, both seeds (`m2f_*`), 60,000 frames | none | 0 missing [M] |
 | all six | `fin_ref` (`wb221` mix, `wc241`..`wc244` mix with `--support-at` 8000/15000/30000/50000), `fin2_ref` (`wb222` jump), `fin_s1` (`wb223`), `t9o_ref` and `t9q_ref` (the T9p cards, `wc_*`), 90,000 to 120,000 frames; eight more (`wd261`..`wd268`, every reference card, 120,000 frames); the second door (`wd231`..`wd234`, 60,000 frames, mix and jump) | no stop in 18 of the 22 walks (the other four are the rows below) | the second door and the T9p cards ran clean [M] |
 | | `fin_b2` jump walk (`wb224`), `fin_b1` (`wd265`) and `t9o_ref` (`wd267`) walks | **`main:func_8003F3E8`** (176 B), called by `func_8003C88C` (the player record's action step, `src/main/game_8003BE40.c:546`) at stage 5 | not converted (limit of six): a switch on +0x0A (steps 0 and 2 call `func_80041DDC(rec, 0x30 or 0x31, 0, 1)` and step +0x0A; step 3 waits for +0xA7 == 3, then clears +0x09 / +0x0A) [M] |
@@ -1839,7 +1839,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zv/` (not committed): 
 | 3 | `st05:func_8011070C` | 204 B | MATCHING (`do { } while (0)`) | none | `void (StgRec *, StgRec *, StgCnt *)` | kept |
 | 4 | `st05:func_80102E3C` | 480 B | MATCHING (nested `switch` on f05) | none | `void (StgRec *)` | kept |
 | 5 | `st05:func_8010D5FC` | 444 B | MATCHING (two calls, `u8` animation byte) | none | `void (StgRec *)` | kept |
-| 6 | `st05:func_8010FD68` | 168 B | MATCHING (`s32` temporaries for the offset halfwords) | none | `u8 (StgRec *, s32, s32)` | kept |
+| 6 | `st05:Stg_player_in_front_box` | 168 B | MATCHING (`s32` temporaries for the offset halfwords) | none | `u8 (StgRec *, s32, s32)` | kept |
 
 No function is FUNCTIONAL, so there is no functest or mutant batch. `docs/hard-m7-card-t9zv.md` lists the forms.
 

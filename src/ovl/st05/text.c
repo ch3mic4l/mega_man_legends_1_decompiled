@@ -1353,13 +1353,13 @@ void func_801037CC(u8 *);
  * at step 0 -- 1: func_8003697C, sound 0x76, Cd_enqueue_2(0, 1, 0), the camera block D_800B55D8..D_800B55F8 (a view -0x200, -1, 0x1900 and its fixed-point words), D_800B51B8/9 and bit 0x10
  * of D_800B526D; 2: func_8003697C, sound 0x56, Cd_enqueue_2, func_80103768(0) and func_801037CC on the player -- and then step f05; at step 1 they finish: func_80042314 on the player,
  * D_800A395C := 1, func_80039820 and f00 := 0. The `switch (f05)` in each phase is the form that matches (an `if` chain puts the compare constant and the byte in other registers). */
-void func_80102E3C(StgRec *arg0) {
-    switch (arg0->f06) {
+void func_80102E3C(StgRec *obj) {
+    switch (obj->f06) {
     case 0:
-        func_80031824(PS1_P(u8, arg0->f28));
+        func_80031824(PS1_P(u8, obj->f28));
         goto finish;
     case 1:
-        switch (arg0->f05) {
+        switch (obj->f05) {
         case 0:
             func_8003697C();
             func_8002EE90(0x76, 0x80);
@@ -1377,21 +1377,21 @@ void func_80102E3C(StgRec *arg0) {
             D_800B55F4 = 0;
             D_800B55F8 = 0;
             D_800B526D |= 0x10;
-            arg0->f05 = arg0->f05 + 1;
+            obj->f05 = obj->f05 + 1;
             return;
         case 1:
             goto finish;
         }
         return;
     case 2:
-        switch (arg0->f05) {
+        switch (obj->f05) {
         case 0:
             func_8003697C();
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             func_80103768(0);
             func_801037CC(D_800B51B0);
-            arg0->f05 = arg0->f05 + 1;
+            obj->f05 = obj->f05 + 1;
             return;
         case 1:
             goto finish;
@@ -1403,7 +1403,7 @@ finish:
     func_80042314(D_800B51B0);
     D_800A395C = 1;
     func_80039820();
-    arg0->f00 = 0;
+    obj->f00 = 0;
 }
 
 extern u16 D_800C0F96[];
