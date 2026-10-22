@@ -778,7 +778,34 @@ void func_801132BC(StgRec *arg0) {
     PS1_FN(StgFn, D_8011748C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801132F8);
+/* The first-state handler of the D_8011748C pool: mark the slot (f00 |= 6), register it with func_8002F9C4, set its matrix at 0x18 to the
+ * identity word-wise (the original stores the eight words), scale it by 0x200 (half size) and turn it by f0C * 32 about Y, then the
+ * colour word 0x808080 and cleared 0x48..0x4F; then state 1. */
+void func_801132F8(StgRec *arg0) {
+    MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    VECTOR v;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    /* the matrix's eight words at 0x18..0x34, stored word-wise as the original does */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    v.vz = 0x200;
+    v.vy = 0x200;
+    v.vx = 0x200;
+    ScaleMatrix(m, &v);
+    RotMatrixY(arg0->f0C * 32, m);
+    arg0->f40 = 0x808080;
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: f48 and f4A */
+    *(u32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout: f4C and f4E */
+    arg0->f08++;
+}
 
 void func_801133AC(void) {}
 
