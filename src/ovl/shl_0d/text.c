@@ -184,6 +184,8 @@ s32 func_800D9010(StgRec *arg0) {
     s32 sz;
     u8 i; /* narrow step count, as the original (andi 0xFF before the multiplies, the test and the return): a u32 changes 54 lines and shrinks the function from 492 to 480 bytes */
 
+    PS1_RESIDUE(at.w); /* func_80049C54 copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
+    PS1_RESIDUE(from.w);
     sub = (u8 *)arg0 + 0xBC; /* PS1-layout */
     step.x = (s32)((u32)arg0->f44 << 8);
     step.y = (s32)((u32)arg0->f46 << 8);
