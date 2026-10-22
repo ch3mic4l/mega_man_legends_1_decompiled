@@ -951,45 +951,31 @@ void func_801169F0(StgRec *arg0) {
 extern s32 D_80137F58[4];
 extern u32 D_80131814[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/st05_func_80116A2C.c; the build keeps the asm. Not matched in the time box (45 min by hand + 30 min permuter, best
- * permuter score 195): the original keeps the address of the sub-record at +0x348 in a callee-saved register across the call to func_8002FFC4, and every variant tried makes GCC fold
- * `record + 0x348` into each use (the same failure as func_8010FE4C). */
 /* The init of a stage object (the same shape as func_8010FE4C, with a position): marks the record live (bit 1 of the first byte), looks its entry up with func_8002F9C4 (the address of byte
  * +3 as the key, or 0 when that byte is 0), stores the words 0x158 and 0x15C and the halfword 0x15E, clears the sub-record at +0x348, copies the fixed-point position (+0x1C..+0x2B) to the
  * scratch position D_80137F58 and the 16-bit position (+0x14) into the sub-record at +0xC, rounds them with func_8002FFC4 (angle: the halfword at +0x56, offsets 0x100, 0, 0), clears the
- * work words, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 0 (func_800322A8) and runs one frame of it (func_80116B70). Name: unknown (which object it drives was not seen on screen). */
+ * work words, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 0 (func_800322A8) and runs one frame of it (func_80116B70). Name: unknown (which object it drives was not seen on screen).
+ * codegen: the lookup is an if/else of two calls (one call with `?:`: 32 differing lines, 324 -> 296 B; it is what lets the sub-record
+ * address stay in a saved register); the record is addressed through `obj` only (a `u8 *` copy of it: 13 lines, 332 B); the two positions
+ * are struct copies (word by word: 17 lines, 336 B; halfword by halfword: 12 lines, 336 B); `sub` is a local (folded into each use: 29
+ * lines, 304 B). */
 void func_80116A2C(StgRec *obj) {
-    u8 *rec = (u8 *)obj;
-    u8 *sub = rec + 0x348; /* PS1-layout: the sub-record (flag halfword, word, a position at +0xC) */
-    u32 w0, w1, w2, w3;
-    s32 ang;
+    u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record (flag halfword, word, a position at +0xC) */
 
     obj->f00 |= 2;
-    func_8002F9C4(rec, obj->f03 != 0 ? &obj->f03 : 0);
+    if (obj->f03 != 0) {
+        func_8002F9C4((u8 *)obj, &obj->f03);
+    } else {
+        func_8002F9C4((u8 *)obj, 0);
+    }
     obj->f158 = 0x021A021A;
-    *(u32 *)(rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    *(u32 *)((u8 *)obj + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
     obj->f15E = 0x4210;
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0;
-    w0 = *(u32 *)(rec + 0x1C); /* PS1-layout: the four words of the fixed-point position, loaded together, then stored */
-    w1 = *(u32 *)(rec + 0x20);
-    w2 = *(u32 *)(rec + 0x24);
-    w3 = *(u32 *)(rec + 0x28);
-    PS1_ORDER();
-    ((u32 *)D_80137F58)[0] = w0;
-    ((u32 *)D_80137F58)[1] = w1;
-    ((u32 *)D_80137F58)[2] = w2;
-    ((u32 *)D_80137F58)[3] = w3;
-    PS1_ORDER();
-    w0 = *(u32 *)(rec + 0x14); /* PS1-layout: the 16-bit position (8 bytes), loaded together, then stored */
-    w1 = *(u32 *)(rec + 0x18);
-    PS1_ORDER();
-    *(u32 *)(sub + 0xC) = w0;
-    *(u32 *)(sub + 0x10) = w1;
-    PS1_ORDER();
-    ang = obj->f56;
-    func_8002FFC4((s16 *)(sub + 0xC), D_80137F58, ang, 0x100, 0, 0);
+    *(StgPos32 *)D_80137F58 = *(StgPos32 *)&obj->f1C; /* PS1-layout: the fixed-point position */
+    *(StgPos *)(sub + 0xC) = obj->pos;
+    func_8002FFC4((s16 *)(sub + 0xC), D_80137F58, obj->f56, 0x100, 0, 0);
     *(u16 *)(sub + 0xA) = 0;
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
@@ -997,18 +983,15 @@ void func_80116A2C(StgRec *obj) {
     obj->f78 = PS1_A(D_80131814);
     obj->f54 = 0;
     obj->f58 = 0;
-    *(u32 *)(rec + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
-    *(u32 *)(rec + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;
-    *(u16 *)(rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
-    func_800322A8(rec, 0, 0);
+    *(u16 *)((u8 *)obj + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
+    func_800322A8((u8 *)obj, 0, 0);
     func_80116B70(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);
-#endif
 
 extern u32 D_80131808[];
 
