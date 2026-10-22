@@ -16,6 +16,8 @@
 #include "actorhelpers.h"
 
 void func_80103AB0(s32);
+void func_80103BA0(); /* some callers pass 0, most none: no prototype */
+u8 *func_8001EAE8(u8 *arg0);
 
 s32 func_8003648C(void *, u8 *);
 
@@ -281,9 +283,7 @@ extern u32 D_800C4C6C[];
  * and every case body match, but cc1 merges the three arms of state 0's last branch (`func_80103AB0(7)`, `(6)`, `(6)`, each followed by the same `func_8001DA8C(0x60A)`
  * call) into one, and every form that keeps them apart (volatile argument, per-arm calls, goto per arm, -fno-expensive-optimizations) costs stack traffic the original does
  * not have (docs/hard-m7-card-t9zx.md). Equivalence: src/pc/functest/st03_func_80100BF8.c. */
-void func_80103BA0();
 void func_80103CC4(s32);
-u8 *func_8001EAE8(u8 *arg0);
 void func_8001DA8C(u32 arg0);
 extern u8 D_80116754[];
 
@@ -311,7 +311,7 @@ void func_80100BF8(TitleCtl *ctl) {
             if (func_8001DA58(0x22) != 0 && func_8001DA58(0x45) == 0) {
                 func_80103CC4(0);
                 spawned = func_8001EAE8(D_80116754);
-                spawned[6] &= 0xDF;
+                spawned[6] &= 0xDF; /* PS1-layout */
             }
             ctl->state = 0xFF;
         } else if (func_8001DA58(0xE) != 0) {
@@ -757,7 +757,6 @@ s32 func_8001DE84(void);
 void func_80063BA8(void);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001B314(void);
-void func_80103BA0(void);
 
 /* The title controller's state handler (D_80115370): state f06 counts up through the switch (cases 0 to 11, most fall into the next); the callback record at
  * cb (byte 0 = 0xFF: none, byte 1 = its answer, the word at 4 its per-frame code) runs after it in states 2 and up, and in states 3 to 10 a finished CD read
@@ -1225,7 +1224,6 @@ void func_80103A88(StgHdlRec *arg0) {
 
 extern StgEnt8 D_80116578[];
 extern u32 D_8011536C;
-u8 *func_8001EAE8(u8 *arg0);
 
 void func_80103AB0(s32 arg0) {
     StgEnt8 *e = &D_80116578[(s8)arg0];

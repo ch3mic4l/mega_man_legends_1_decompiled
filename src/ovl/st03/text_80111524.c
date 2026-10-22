@@ -581,7 +581,7 @@ void func_80111F98(StgRec *arg0) {
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
     *(s16 *)(r + 0xBE) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_80117414[arg0->f08])(arg0);
-    RotMatrixYXZ((SVECTOR *)(r + 0x54), (MATRIX *)(r + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)(r + 0x54) /* PS1-layout */, (MATRIX *)(r + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
@@ -613,7 +613,7 @@ void func_80112098(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, 0);
     *(u16 *)&arg0->fBC = 0;
     *(u32 *)((u8 *)arg0 + 0xC0) = 0; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
@@ -623,7 +623,7 @@ void func_80112098(StgRec *arg0) {
     arg0->f10 = (s32)PS1_A(D_80117430);
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(u16 *)&arg0->state = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
     arg0->fB4 = 0x808080;
     func_80112190(arg0);
 }

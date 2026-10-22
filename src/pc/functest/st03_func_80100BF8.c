@@ -285,7 +285,7 @@ static void model(void) {
                     }
                     obj = func_8001EAE8(ps1ram + O_P754);
                     if (flaw != F_OBJ_KEEP) {
-                        obj[6] &= 0xDF;
+                        obj[6] &= 0xDF; /* PS1-layout */
                     }
                 }
             }
