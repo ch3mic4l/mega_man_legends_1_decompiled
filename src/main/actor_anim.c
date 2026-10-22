@@ -654,6 +654,8 @@ typedef struct {
 } ActAnimColor;
 PS1_LAYOUT(ActAnimColor, 0x5A4);
 
+/* Sets the 25 three-byte colours at +0x540 (the lead entry and the 24 after it) of an actor record to 0x20 each and sets flag 0x40 in the record's byte +6.
+ * The arguments of its callers are not read yet (st1a func_8011C620 passes the record it was handed). */
 void func_80033500(ActAnimColor *rec) {
     s32 i;
 

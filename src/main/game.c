@@ -344,6 +344,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800123FC);
 #endif
 
 extern u16 D_800C0C26[], D_800C0D8E[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
+/* Toggles the debug flag D_80097864 when the Game_work pad word D_800C0C26 has all of 0xF00 set and the pad word D_800C0D8E has 0x2000 set (a button
+ * combination; which buttons is not read). Where it is called from is not known. */
 void func_80012424(void) {
     if ((D_800C0C26[0] & 0xF00) == 0xF00 && (D_800C0D8E[0] & 0x2000) != 0) {
         D_80097864 ^= 1;
@@ -537,6 +539,8 @@ typedef struct {
 } ThreadSlotClear;
 PS1_LAYOUT(ThreadSlotClear, 0x82);
 
+/* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address D_801F8300 holds (the running thread's). Which fields
+ * they are is not known. */
 void func_8001319C(void) {
     u32 *p, *q;
     s32 i;

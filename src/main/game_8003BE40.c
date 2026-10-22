@@ -3522,6 +3522,8 @@ typedef struct {
 } PairDst;
 PS1_LAYOUT(PairDst, 0x40);
 
+/* Fills the command header dst (kind 7, flag 0x80, count 2) and copies the 8-byte entry of src's table at +0x3A8 picked by src's byte +0xA halved
+ * (a pair index) to dst+0x38. What the command is for is not known. */
 void func_800424D4(PairSrc *src, PairDst *dst) {
     dst->kind = 7;
     dst->flag = 0x80;
@@ -3550,6 +3552,8 @@ typedef struct {
 } PosDst;
 PS1_LAYOUT(PosDst, 0x22);
 
+/* Fills the command header dst (kind 3, flag 0x83, count 0) and a position at dst+0x1C: x, y + 0x10 and z of the position in src picked by mode (0 the
+ * record's own at +0x14, 1 the one at +0x418, 2 the one at +0x400); any other mode leaves the position alone. What the command is for is not known. */
 void func_80042528(PosSrc *src, PosDst *dst, s16 mode) {
     dst->kind = 3;
     dst->flag = 0x83;

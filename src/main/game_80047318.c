@@ -90,24 +90,25 @@ void func_80048268(u8 *rec) {
 extern u8 D_800B51B9[];
 extern u16 D_800B52CC[], D_800B52D8[], D_800B52DA[]; /* unsized: addressed with lui, outside the gp window */
 
-/* Handler step that returns 1: with D_800B51B9 equal to 3 it tests the mask D_800B52CC against D_800B52DA and D_800B52D8 (the order depends on
- * rec byte 3) and returns 0 while both overlap it, 1 if the second does not; otherwise (and when the first does not overlap it) it sets rec byte 8 to 2 and returns 1. */
+/* A handler step: with D_800B51B9 equal to 3 it tests the mask D_800B52CC against D_800B52DA and D_800B52D8 (the order depends on rec byte 3) and
+ * returns 1 when it overlaps both, 0 when it overlaps the first but not the second; in every other case (D_800B51B9 not 3, or no overlap with the first)
+ * it sets rec byte 8 to 2 and returns 1. The meaning of the three halfwords is not read yet. */
 s32 func_800482A8(u8 *rec) {
-    u32 m;
+    u32 mask;
 
     if (D_800B51B9[0] == 3) {
         if (rec[3] != 0) {
-            m = D_800B52CC[0];
-            if ((D_800B52DA[0] & m) != 0) {
-                if ((D_800B52D8[0] & m) != 0) {
+            mask = D_800B52CC[0];
+            if ((D_800B52DA[0] & mask) != 0) {
+                if ((D_800B52D8[0] & mask) != 0) {
                     return 1;
                 }
                 goto zero; /* a shared `return 0` after the set-up path; adjacent `return 1` / `return 0` fold into an sltu */
             }
         } else {
-            m = D_800B52CC[0];
-            if ((D_800B52D8[0] & m) != 0) {
-                if ((D_800B52DA[0] & m) != 0) {
+            mask = D_800B52CC[0];
+            if ((D_800B52D8[0] & mask) != 0) {
+                if ((D_800B52DA[0] & mask) != 0) {
                     return 1;
                 }
                 goto zero;
