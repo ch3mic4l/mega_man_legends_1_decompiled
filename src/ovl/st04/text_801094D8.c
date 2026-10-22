@@ -277,9 +277,94 @@ void func_8010967C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109754);
+extern s16 D_80111CB4[8];
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_801097E0);
+/* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
+void func_80109754(StgRec *arg0) {
+    MATRIX *m;
+    s32 idx;
+
+    idx = arg0->f0B & 7; /* read before the matrix stores, as the original schedules it */
+    m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    RotMatrixZ(D_80111CB4[idx] >> 2, m);
+    RotMatrixY((u32)arg0->f0B << 6, m);
+}
+
+void func_80109A60(StgRec *arg0);
+
+/* Step of a pickup rising out of its holder (st0d's func_8010A7D4): the holder record is at 0x44. Step 0 starts the 16.16
+ * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (func_80109A60) when its
+ * f0C word says 0x1001xx; step 2 moves the pickup up under gravity (0x40000 per frame) while spinning it (matrix at 0x18: Z
+ * tilt from D_80111CB4 by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
+ * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (func_80031A4C). */
+void func_801097E0(StgRec *arg0) {
+    StgRec *holder = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x44)); /* PS1-layout: the holder record's address at 0x44 */
+    s32 top;
+    u16 y; /* the new height's halfword, kept narrow: a u32 or s32 local changes 15 lines (8 bytes shorter) */
+
+    switch (arg0->f09) {
+    case 0:
+        *(s32 *)((u8 *)arg0 + 0x4C) = 0x200000; /* PS1-layout: the 16.16 speed at 0x4C */
+        arg0->f09 = 1;
+        *(s32 *)((u8 *)arg0 + 0x48) = (s32)((u32)arg0->f38.y << 0x10); /* PS1-layout: the 16.16 height at 0x48 */
+        /* fallthrough */
+    case 1:
+        if ((*(u32 *)((u8 *)holder + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout: the word over f0C..f0F */
+            func_80109A60(holder);
+        }
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 2:
+        top = (s16)(holder->f38.y - 0x50); /* the halfword wrap of the subtraction is kept: without the cast 17 lines change */
+        *(s32 *)((u8 *)arg0 + 0x48) = *(s32 *)((u8 *)arg0 + 0x48) - *(s32 *)((u8 *)arg0 + 0x4C); /* PS1-layout: height and speed words */
+        y = arg0->f4A;
+        arg0->f38.y = y;
+        *(s32 *)((u8 *)arg0 + 0x4C) = *(s32 *)((u8 *)arg0 + 0x4C) + 0xFFFC0000; /* PS1-layout: the speed word */
+        if (top < (s16)y) {
+            holder->f03 = 0;
+            holder->f08 = 1;
+            holder->f09 = 0;
+            *(s32 *)((u8 *)holder + 0x48) = 0; /* PS1-layout: the holder's words at 0x48 and 0x4C */
+            *(s32 *)((u8 *)holder + 0x4C) = 0; /* PS1-layout */
+            func_8002F9C4((u8 *)holder, (u8 *)holder + 3); /* PS1-layout: the record and its byte at 3 */
+            /* identity matrix written word by word, as the original does */
+            *(u32 *)((u8 *)holder + 0x18) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words) */
+            *(u32 *)((u8 *)holder + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x34) = 0; /* PS1-layout */
+            RotMatrixX(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
+            RotMatrixY((u32)holder->f0B << 6, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
+            RotMatrixZ(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
+            func_80031A4C((u8 *)arg0);
+            return;
+        }
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words) */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+        RotMatrixZ(D_80111CB4[holder->f0B & 7], (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s8)arg0->f0F << 6), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        holder->f0B = holder->f0B + 1;
+        return;
+    }
+}
 
 s32 func_801099D8(StgRec *arg0) {
     u32 temp_v0;
@@ -336,7 +421,34 @@ void func_80109B28(ObjHdr *h) {
     *(u32 *)((u8 *)arg0 + 0x48) = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109BE8);
+extern u8 D_80111CD4[];
+
+/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_80111CD4 and advances f08. */
+void func_80109BE8(StgRec *arg0) {
+    s32 saved;
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
+
+    arg0->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
+    saved = *(s16 *)((u8 *)arg0 + 0x3E); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x3E) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x44) = saved; /* PS1-layout */
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    RotMatrixY((u32)(s32)(s8)arg0->f0F << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+    arg0->f40 = 0x808080;
+    arg0->f10 = (s32)PS1_A(D_80111CD4);
+    *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout */
+    arg0->f08++;
+}
 
 /* PS1-layout: the word at +0x48 spans f48 and f4A */
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
@@ -349,7 +461,66 @@ void func_80109C8C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109CCC);
+s32 func_80042238(u8 *rec);
+void func_80042314(u8 *rec);
+void func_8005C150(s32 kind, u32 mode, u32 arg, s32 slot);
+s32 func_80109F34(StgRec *arg0);
+
+/* Pickup collection step (st05's func_801297BC): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
+ * 0x30, the word at 0xC cleared); step 1 opens the item message (func_8005C150: a money amount when f0D has bit 7, else the item
+ * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through func_80063BC8 when f0D is 0; step 2 waits for bit 27 of
+ * D_80098A58 to clear, releases the player (func_80042314, f184 cleared, flag 2) and restarts the record at state 1. */
+void func_80109CCC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
+    s32 n;
+    s32 scaled;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word store over f0C/f0D and the next two bytes */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        /* the & 0xFF on the returned byte is kept: without it 11 lines change (4 bytes shorter) */
+        if (func_80109F34(arg0) & 0xFF) {
+            v = arg0->f0D;
+            if (v == 0) {
+                func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, (s8)arg0->f0E);
+            } else if (v != 1) {
+                if (v & 0x80) {
+                    n = ((u32)(v & 0x7F) << 8) | arg0->f0E;
+                    scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
+                    func_8005C150(1, 1, scaled / 10, 0);
+                    func_8001DA8C(arg0->f0C + 0x400);
+                } else if ((s8)arg0->f0E != -1) {
+                    func_8005C150(1, 0, arg0->f0E, 0);
+                    func_8001DA8C(arg0->f0C + 0x400);
+                } else {
+                    func_8005C150(1, 2, 0, 0);
+                }
+            }
+        } else {
+            func_8005C150(1, 2, 0, 0);
+        }
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80042314((u8 *)pl);
+            pl->f184 = 0;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 void func_80109EB8(StgRec *arg0) {
     StgRec *p = (StgRec *)func_80031618();
@@ -364,7 +535,20 @@ void func_80109EB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109F34);
+/* Can arg0 act: its flag word f44 (if set) tests true, its scene flag 0x400 + f0C is clear and f0E is not -1. */
+s32 func_80109F34(StgRec *arg0) {
+    u32 flag;
+
+    flag = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
+    if (flag == 0 || func_8001DA58(flag) != 0) {
+        if (func_8001DA58(arg0->f0C + 0x400) == 0) {
+            if ((s8)arg0->f0E != -1) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 extern u32 D_80111D14[];
 

@@ -37,9 +37,67 @@ void func_800D8804(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8928);
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8B90);
-
+extern s8 Game_stage[];
+extern s32 D_800D95BC[12]; /* six (w, h) pairs of size bytes, picked by f09 */
+extern s32 D_800D95C0[11]; /* the same table from its second word (PS1-layout: D_800D95BC + 4; func_800D8DF4 reads the h column through it) */
+void func_800D94C0(StgRec *arg0);
+void func_800D935C(StgRec *arg0);
 void func_800D9450(StgRec *, StgRec *);
+s32 func_800D90B0(StgRec *arg0);
+void func_80030150(s32 *, s16 *);
+
+/* Per-frame step of the object: a hit (func_80037694) or a set f7C ends it (an effect record from the pool, if one is free, is set up by
+ * func_800D9450; then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the display word reset,
+ * the motion stepped (func_800D935C) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the object is released too.
+ * A landing (func_800D90B0) or the 150th frame of the state counter switches to handler 3; otherwise the counter and the 6-frame size
+ * cycle f09 advance. The display position at 0x90 follows pos (y raised by 8) with the size pair of the cycle at 0x96/0x97. */
+void func_800D8B90(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0; /* PS1-layout */
+    u8 *fx;
+
+    func_800D94C0(arg0);
+    if (func_80037694((u8 *)arg0, 0) != 0 || arg0->f7C != 0) {
+        arg0->f9C = 0;
+        fx = func_80031618();
+        if (fx != NULL) {
+            func_800D9450(arg0, (StgRec *)fx);
+        }
+        arg0->f00 = 0;
+        func_80031930((u8 *)arg0);
+        return;
+    }
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    arg0->f8C = 0x2C808080;
+    func_800D935C(arg0);
+    func_80030150((s32 *)&m->fix2, (s16 *)&m->pos2); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
+    func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    if ((u32)((u8)Game_stage[0] - 0x10) < 2 && arg0->pos.y >= -1) {
+        arg0->f00 = 0;
+        func_80031930((u8 *)arg0);
+        return;
+    }
+    /* the result is tested as a halfword (sll 16): without the cast 11 lines change and the function shrinks from 464 to 460 bytes */
+    if ((s16)func_800D90B0(arg0) != 0) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+    if (arg0->state >= 0x96) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    } else {
+        arg0->state++;
+        arg0->f09++;
+        if (arg0->f09 >= 6) {
+            arg0->f09 = 0;
+        }
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 8; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    *((u8 *)arg0 + 0x96) = D_800D95BC[arg0->f09 * 2]; /* PS1-layout */
+    *((u8 *)arg0 + 0x97) = D_800D95BC[arg0->f09 * 2 + 1]; /* PS1-layout */
+}
 
 void func_800D8D60(StgRec *arg0) {
     u16 temp_a0;
@@ -70,12 +128,93 @@ void func_800D8D60(StgRec *arg0) {
     func_80031930((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8DF4);
+/* Per-frame step of the object once it has landed: a hit (func_80037694) or a set f7C releases it (an effect record from the pool, if one is
+ * free, is set up by func_800D9450, then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the
+ * motion stepped (func_800D935C) and both positions refreshed. In stages 0x10/0x11 at or above y -1 the record is cleared and released at
+ * once. Then the landing test (func_800D90B0), the display position at 0x90 (y raised by 8) with the size pair of the cycle f09 at
+ * 0x96/0x97 (the cycle advances while the x speed f44 is not zero), func_800D94C0, and for 30 frames of f0D the display word 0x8C blinks
+ * (every frame for the first 15, every other frame after) between 0x2C808080 and 0x2CFFFFFF; after them the record is released. */
+void func_800D8DF4(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0; /* PS1-layout */
+    u8 *fx;
+    s32 c;
+    s16 mask; /* a halfword mask (sll/sra 16 before the and): an s32 one changes 11 lines and shrinks the function from 504 to 496 bytes */
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8FEC);
+    if (func_80037694((u8 *)arg0, 0) != 0 || arg0->f7C != 0) {
+        arg0->f9C = 0;
+    } else {
+        m->fix2 = m->fix;
+        m->pos2 = m->pos;
+        func_800D935C(arg0);
+        func_80030150((s32 *)&m->fix2, (s16 *)&m->pos2); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
+        func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+        if ((u32)((u8)Game_stage[0] - 0x10) < 2 && arg0->pos.y >= -1) {
+            arg0->f00 = 0;
+            func_80031930((u8 *)arg0);
+            return;
+        }
+        func_800D90B0(arg0);
+        *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 8; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+        *((u8 *)arg0 + 0x96) = D_800D95BC[arg0->f09 * 2]; /* PS1-layout */
+        /* the h column read from its own symbol D_800D95C0 (= &D_800D95BC[1]): indexing it as D_800D95BC[f09 * 2 + 1] gives the function
+         * an 8-byte stack slot it never uses (frame 0x20 instead of 0x18); the wrap above (and func_800D8B90's) keeps f09 below 6, so every
+         * index lies inside the 11 words from D_800D95C0 to the end of the pair table */
+        *((u8 *)arg0 + 0x97) = D_800D95C0[arg0->f09 * 2]; /* PS1-layout */
+        if (arg0->f44 != 0) {
+            arg0->f09++;
+            if (arg0->f09 >= 6) {
+                arg0->f09 = 0;
+            }
+        }
+        func_800D94C0(arg0);
+        c = *(s8 *)&arg0->f0D;
+        if (c < 0x1E) {
+            mask = c < 0xF ? 1 : -1;
+            if (c & mask) {
+                if (*((u8 *)arg0 + 0x8C) == 0xFF) { /* PS1-layout: the low byte of f8C */
+                    arg0->f8C = 0x2C808080;
+                } else {
+                    arg0->f8C = 0x2CFFFFFF;
+                }
+            }
+            arg0->f0D++;
+            return;
+        }
+    }
+    fx = func_80031618();
+    if (fx != NULL) {
+        func_800D9450(arg0, (StgRec *)fx);
+    }
+    arg0->f00 = 0;
+    func_80031930((u8 *)arg0);
+}
 
-extern s8 Game_stage[];
-void func_800D94C0(StgRec *arg0);
+/* Sets the record up for its next placement: the two display words at 0x88/0x8C, the halfword position refreshed from the fixed-point one
+ * (func_80030150), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
+ * at 0x98 and bit 1 of the flags. */
+void func_800D8FEC(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0; /* PS1-layout */
+    StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    /* fix and pos are read again below after the call (the callee reads the fixed-point words and writes pos: caching them in locals changes 22 lines and grows the
+     * function from 196 to 228 bytes) */
+    func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    p90->x = arg0->pos.x;
+    p90->y = arg0->pos.y - 0x10;
+    p90->z = arg0->pos.z;
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    /* two byte stores to the halves of w (a cached pointer to it changes 11 lines and grows the function from 196 to 208 bytes) */
+    ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
+    ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */
+    *(u16 *)&arg0->f98 = 0x20; /* PS1-layout */
+    arg0->f00 |= 2;
+}
+
 void func_800D9574(StgRec *arg0, StgFx *arg1);
 
 /* The 0x34 bytes from 0x88 of the record, copied whole into an effect record from 0x14 (PS1-layout). */

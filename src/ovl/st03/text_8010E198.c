@@ -193,7 +193,6 @@ void func_8010A100(StgRec *arg0);
 void func_8010A13C(StgRec *arg0);
 void func_8010A224(StgRec *arg0);
 void func_8010A2A4(StgRec *arg0);
-extern u32 D_800B5334;
 void func_8010A344(StgRec *arg0);
 s32 func_8010A3AC(s32 arg0);
 s32 func_8010A44C(s32 arg0);
@@ -324,7 +323,39 @@ void func_8010E300(StgRec *arg0) {
     arg0->state = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E3A8);
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+void func_80039FAC(s32 *, s32, s32, s32);
+extern s32 D_800A396C;
+extern s32 D_8011CAE8[4]; /* the camera copies four words from its target (func_80039FFC): this handler updates x, y, z and preserves the fourth */
+
+/* The player's interaction with this object: when D_800B5334 holds the record's own address, sets the turn step +0x64 to an eighth of the
+ * (positive) angle func_80031BEC measures toward the player, unbinds the player (+0x184 = 0, flag bit 2 off, +0xBD bit 0x40 on), builds the
+ * camera target from the object's first 8-byte vector (+0x180; y lifted by 0x20) and aims the camera (func_80039FAC) at the player's heading
+ * seen from the object plus 0x800. Returns 1 when it reacted, else 0. */
+s32 func_8010E3A8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (pl->f184 == PS1_A(arg0)) {
+        /* matching: the angle call is repeated in the test and in each arm (one call in a local merges the arms), and each result is narrowed
+         * to s16 as the original does (the s32 form changes 5, 9 and 6 lines and shrinks the function from 304 to 300, 296 and 300 bytes);
+         * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling func_8010D7C4 */
+        if ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) {
+            arg0->f64 = (u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3;
+        } else {
+            /* matching: the (s16) narrowing again (without it 6 lines change and the function shrinks from 304 to 300 bytes) */
+            arg0->f64 = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3;
+        }
+        pl->f184 = 0;
+        pl->f00 &= ~2;
+        pl->fBD |= 0x40;
+        D_8011CAE8[0] = arg0->f180[0].vx;
+        D_8011CAE8[1] = arg0->f180[0].vy - 0x20;
+        D_8011CAE8[2] = arg0->f180[0].vz;
+        func_80039FAC(D_8011CAE8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E4D8);
 
@@ -449,7 +480,70 @@ void func_8010E8FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E950);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010EAB4);
+extern u8 D_801171B8[];
+extern u8 D_801171C4[];
+extern u16 D_801171D0[];
+
+/* Initialiser of a drifting stage object (the st13 func_80110870 / st1b func_80107820 family): clears its steps, sets the brightness and colour (the
+ * colour halfword from D_801171D0 by the index byte f0E, stored over 0x158..0x15E), drops the object to the ground height func_80048E6C returns and
+ * keeps that position at 0x36C, installs its handler tables (f78, f10), clears its counters and sub-record, then picks the animation and state by
+ * the kind byte f03 (0: anim 1, state 1; 1: anim 3, state 3; 2: anim 2, state 7 and flag bit 1 cleared). */
+void func_8010EAB4(StgRec *arg0) {
+    u32 col;
+    s32 y;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    col = D_801171D0[(s8)arg0->f0E];
+    arg0->f15E = 0x4210;
+    arg0->f78 = (s32)PS1_A(D_801171C4);
+    arg0->f15C = col;
+    *(u16 *)((u8 *)arg0 + 0x15A) = col; /* PS1-layout */
+    *(u16 *)&arg0->f158 = col;
+    y = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 16;
+    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
+    arg0->f10 = (s32)PS1_A(D_801171B8);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f74 = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f08 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->sub.flags = 0;
+    *(u32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout: a word over f350 and f352 */
+    /* Word stores clear the two halves of f354 (the original stores two words; four halfword assignments change the listing). */
+    *(u32 *)&arg0->f354 = 0;
+    *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
+    switch (arg0->f03) {
+    case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
+    default:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f08 = 7;
+        arg0->f00 &= 0xFD;
+        return;
+    }
+}
 
 void func_8010EC34(u8 *arg0) {
     func_80031824(arg0);

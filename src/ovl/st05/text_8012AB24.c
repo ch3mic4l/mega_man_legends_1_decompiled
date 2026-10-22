@@ -841,7 +841,7 @@ extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
 void func_8012AA30(StgRec *arg0);
 void func_80037738(s32 a, s32 b);
-void func_8012AFA0(void);
+s32 func_8012AFA0(void);
 u8 *func_80031618(void);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 extern s16 D_80137820[]; /* 8-byte entries */
@@ -994,7 +994,39 @@ void func_8012AB24(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012AFA0);
+void func_8001E390(u32 which);
+void func_8001E3F0(s32 which);
+extern s8 D_800C1B88;
+
+/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and func_8001E390: with the flags 0x575 and 0x576 both set scene 8
+ * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
+ * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
+s32 func_8012AFA0(void) {
+    if (func_8001DA58(0x671) == 0) {
+        return 0;
+    }
+    if (func_8001DA58(0x672) == 0) {
+        return 0;
+    }
+    if (func_8001DA58(0x575) == 0 || func_8001DA58(0x576) == 0) {
+        /* one call per arm (cc1 cross-jumps them): an argument local would live across the flag tests in s0 */
+        if (func_8001DA58(0x575) == 0 && func_8001DA58(0x576) == 0) {
+            func_8001E3F0(5);
+        } else {
+            func_8001E3F0(4);
+        }
+        func_8001DA8C(0x205);
+        func_8001E390(0x2E6);
+    } else {
+        func_8001E3F0(8);
+        func_8001E390(0x2E5);
+    }
+    func_8001DCD0(0x7E0);
+    func_8001DCD0(0x236);
+    func_8001DA8C(0x206);
+    D_800C1B88 = 1;
+    return 1;
+}
 
 extern u32 D_801378A0[];
 
@@ -1002,9 +1034,88 @@ void func_8012B078(StgRec *arg0) {
     PS1_FN(StgFn, D_801378A0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012B0B4);
+void func_8012B44C(StgRec *arg0);
+extern u32 D_801378B0[];
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012B15C);
+/* Init step of the stage object func_8012B078 runs (sub-state 0 of its mode table D_801378A0): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
+ * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
+ * and scaled by 0x200 on each axis (func_8012B44C), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
+ * two state bytes, and moves the record to mode 1. */
+void func_8012B0B4(StgRec *arg0) {
+    MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    /* Matching: halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 168 to 188 bytes. */
+    *(s32 *)m = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)m + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)m + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)m + 0xC) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)m + 0x10) = 0x1000; /* PS1-layout */
+    m->t[0] = 0;
+    m->t[1] = 0;
+    m->t[2] = 0;
+    RotMatrixY((u32)(s32)*(s8 *)&arg0->f0F << 0xA, m); /* a signed byte: the original loads it with lb */
+    func_8012B44C(arg0);
+    arg0->f40 = 0x808080;
+    arg0->f10 = (s32)PS1_A(D_801378B0);
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word stores over the halfword pairs f48/f4A and f4C/f4E, as the original */
+    *(u32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f08++;
+}
+
+s32 func_8004920C(s16 *p);
+
+/* Fall step of the same object (sub-state 1 of func_8012B078's mode table): rebuilds the matrix at +0x18 as the identity each frame; f09 0 starts the fall (fall speed
+ * word f4C = 0x400000 = 64.0, fixed-point height f48 = the position's y), then every frame lowers the height by the speed, slows the speed by 4.0 (it falls, then rises),
+ * puts the integer height into the position and, while it is still above the ground (func_8004920C's height at the position minus 0x14), tumbles the matrix by
+ * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
+ * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
+ * views over the halfword pairs are PS1 layout. */
+void func_8012B15C(StgRec *arg0) {
+    MATRIX *m;
+    s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
+    u16 height;
+
+    /* Matching: halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 316 to 336 bytes; a matrix pointer for the whole function would take a saved register. */
+    *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    switch (arg0->f09) {
+    case 0:
+        *(s32 *)((u8 *)arg0 + 0x4C) = 0x400000; /* PS1-layout: the fixed-point fall speed and height are words over the halfword pairs f4C/f4E and f48/f4A */
+        *(s32 *)((u8 *)arg0 + 0x48) = (u32)(s32)arg0->f38.y << 0x10; /* PS1-layout */
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        ground = func_8004920C((s16 *)&arg0->f38) - 0x14;
+        *(s32 *)((u8 *)arg0 + 0x48) -= *(s32 *)((u8 *)arg0 + 0x4C); /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x4C) += -0x40000; /* PS1-layout */
+        height = arg0->f4A; /* the integer half of the fixed-point height f48, read once (u16: the original loads it with lhu and sign-extends it for the compare) */
+        arg0->f38.y = height;
+        if (ground < (s16)height) {
+            RotMatrixX(0x400, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+            arg0->f38.y = ground;
+            arg0->state = 0;
+            arg0->f08++;
+        } else {
+            m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+            RotMatrixX(arg0->state * 0x10, m);
+            RotMatrixY(arg0->state * 0x10, m);
+            arg0->state += 0xD;
+        }
+        break;
+    }
+    func_8012B44C(arg0);
+}
 
 
 void func_8012B298(StgRec *arg0) {

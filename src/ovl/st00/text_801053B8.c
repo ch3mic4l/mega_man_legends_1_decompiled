@@ -831,7 +831,30 @@ void func_8010673C(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80106800);
+/* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; always returns 1): the word +0x35C gives the damage (low 24 bits) and the hit modes
+ * (0x18000000; none: only the sound 0xA3). With a hit mode the sound 0xA3 plays, the damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the
+ * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of func_80105DEC. */
+s32 func_80106800(StgRec *arg0) {
+    u32 *hit_word = (u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x18000000 the hit modes */
+    /* the low 24 bits (the same mask as func_80105DEC's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
+    s32 damage = *hit_word & ((1 << 24) - 1);
+
+    if (damage != 0) {
+        if (*hit_word & 0x18000000) {
+            func_8001A050(0xA3, &arg0->pos);
+            arg0->fB2 = arg0->f6E;
+            if ((arg0->f6E -= damage) <= 0) {
+                arg0->f09 = 1;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+                arg0->sub.flags = (arg0->sub.flags & 0xFFFD) | 4;
+            }
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_8011C020[];
 

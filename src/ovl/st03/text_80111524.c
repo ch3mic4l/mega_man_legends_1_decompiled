@@ -490,7 +490,31 @@ void func_80111ABC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80111B64);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80111CAC);
+extern u8 D_801173FC[];
+extern u8 D_80117408[];
+
+void func_80111CAC(StgRec *r) {
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    r->f54 = 0;
+    r->f58 = 0;
+    /* Required for matching: the two speed word stores (four assignments to f44/f46/f48/f4A change eight listing lines and grow the function from 184 to 192 bytes). */
+    *(u32 *)((u8 *)r + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout */
+    r->f70 = 0;
+    *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+    r->f00 |= 6;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f78 = (s32)PS1_A(D_801173FC);
+    r->f10 = (s32)PS1_A(D_80117408);
+    if (r->f0D != 0) {
+        r->f08 = 3;
+    } else {
+        r->f08 = 1;
+    }
+    r->state = 0;
+    r->fB4 = 0x808080;
+}
 
 extern u16 D_800B5206;
 extern s8 D_800C1B91;
@@ -738,7 +762,36 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112448);
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801125F8);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801128FC);
+void func_80047148(void *rec, void *pos);
+u8 *func_80031618(void);
+
+/* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
+ * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame. */
+void func_801128FC(StgRec *r) {
+    StgFx *fx;
+    s32 timer;
+
+    if (r->f0C == 1) {
+        r->f56 = r->f56 + 0x190;
+        r->f54 = r->f54 + 0x190;
+        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+    }
+    timer = r->fE4 + 0x330000;
+    r->fE4 = timer;
+    if (timer > 0x2FFFFFF) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x42;
+            fx->f38 = r->pos;
+        }
+        r->f08 = 2;
+        func_80047148(r, &r->pos);
+    }
+    func_8004B414((u8 *)r);
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801129E8);
 
@@ -868,7 +921,35 @@ void func_801132BC(StgRec *arg0) {
     PS1_FN(StgFn, D_8011748C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801132F8);
+/* The first-state handler of the D_8011748C pool: mark the slot (f00 |= 6), register it with func_8002F9C4, set its matrix at 0x18 to the
+ * identity word-wise (the original stores the eight words), scale it by 0x200 (half size) and turn it by f0C * 32 about Y, then the
+ * colour word 0x808080 and cleared 0x48..0x4F; then state 1. */
+void func_801132F8(StgRec *arg0) {
+    MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    VECTOR v;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    /* the matrix's eight words at 0x18..0x34, stored word-wise as the original does */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    /* Required for matching: the scale is stored z, y, x (changing it to x/y/z changes two listing lines at the same 180-byte size). */
+    v.vz = 0x200;
+    v.vy = 0x200;
+    v.vx = 0x200;
+    ScaleMatrix(m, &v);
+    RotMatrixY(arg0->f0C * 32, m);
+    arg0->f40 = 0x808080;
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: f48 and f4A */
+    *(u32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout: f4C and f4E */
+    arg0->f08++;
+}
 
 void func_801133AC(void) {}
 
@@ -878,10 +959,28 @@ void func_801133B4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C7FC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801133F0);
-
+extern u32 D_8011C6EC[];
+extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_801136E8(StgAnim *a);
 void func_800319F4(u8 *);
+
+/* The first-state handler of the D_8011C7FC pool (the st00 func_801193D4 pattern): point the slot at its script from D_8011C6EC,
+ * set up the first frame, step it once with func_801136E8, and func_800319F4 on a nonzero result; then state 1. */
+void func_801133F0(StgRec *arg0) {
+    StgAnim *a = (StgAnim *)arg0;
+    StgAnimCmd *c;
+
+    a->f1C = a->f20 = D_8011C6EC[a->f03];
+    a->fC = PS1_P(StgAnimCmd, a->f20)->dur;
+    a->fD = 0;
+    c = PS1_P(StgAnimCmd, a->f1C);
+    a->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (func_801136E8(a) != 0) {
+        func_800319F4((u8 *)arg0);
+    }
+    arg0->f08 = 1;
+}
+
 void func_801134F4(StgRec *);
 void func_8011348C(StgRec *arg0) {
     arg0->f0D++;
@@ -895,7 +994,6 @@ void func_8011348C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801134F4);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_801136E8(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->f20);
@@ -925,7 +1023,29 @@ void func_8011379C(ObjHdr *h) {
     PS1_FN(StgFn, PS1_P(u32, D_8011C8E4[arg0->f03])[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801137E4);
+extern u32 D_8011C804[];
+extern u32 D_8011C8C0[];
+s32 func_8003AC24(s32);
+
+/* The first-state handler of the D_8011C8E4 dispatcher's state tables: look up the HED node D_8011C804[f03] names; none: free the slot;
+ * else pick the frame row (0, 3 or 1 by the script number), the first row byte, and advance the state. */
+void func_801137E4(StgRec *arg0) {
+    arg0->f20 = func_8003AC24(D_8011C804[arg0->f03]);
+    if (arg0->f20 == 0) {
+        func_800319F4((u8 *)arg0);
+        return;
+    }
+    if (arg0->f03 == 0) {
+        arg0->f0C = 0;
+    } else if (arg0->f03 == 2) {
+        arg0->f0C = 3;
+    } else {
+        arg0->f0C = 1;
+    }
+    arg0->f0D = 0;
+    arg0->f0E = *PS1_P(u8, D_8011C8C0[arg0->f0C]);
+    arg0->f08++;
+}
 
 void func_80113894(StgRec *arg0) {
     if (func_8001DA58(0x60DU) != 0) {

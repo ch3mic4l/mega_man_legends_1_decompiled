@@ -373,7 +373,6 @@ void func_8010F97C(StgRec *arg0);
 void func_8010F9B8(StgRec *arg0);
 void func_8010FAA0(StgRec *arg0);
 void func_8010FB20(StgRec *arg0);
-extern u32 D_800B5334;
 void func_8010FBC0(StgRec *arg0);
 s32 func_8010FC28(s32 arg0);
 s32 func_8010FCC8(s32 arg0);
@@ -550,7 +549,56 @@ animate:
     *(u32 *)sub = 0; /* PS1-layout: the word over flags, f2 and cnt of the StgSub tail */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111178);
+s32 func_80111478(StgRec *);
+
+/* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for func_80111478, phase 2 turns the object
+ * (f56) toward the player and, once it faces them and no text is open, starts message 0x2A of slot 0 and animation 8, phase 3 waits
+ * for bit 27 of D_80098A58 to clear and calls func_80039E18, and phase 4 waits for the text to close, then clears bit 6 of the
+ * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
+ * arg1 (the handler table D_80131364's second argument) is unused. */
+void func_80111178(StgRec *arg0, s32 *arg1) {
+    PL_WORK *pl;
+    s32 turn;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->f08) {
+    case 0:
+        func_80110C64(arg0);
+        arg0->f08++;
+        break;
+    case 1:
+        if (func_80111478(arg0) != 0) {
+            arg0->f08++;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        if ((s16)turn == 0) {
+            if (func_8003A13C() == 0) {
+                func_80053A08(0, 0x2A);
+                func_800322A8((u8 *)arg0, 8, 0);
+                arg0->f09 = 0;
+                arg0->f08++;
+            }
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80039E18();
+            arg0->f08++;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+        }
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
 
 void func_801112E0(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
@@ -577,7 +625,34 @@ void func_801112E0(StgRec *arg0, s32 arg1) {
     *(s16 *)(temp_s0 + 0x1C) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111368);
+s32 func_80030254(u8 *, StgRec *);
+
+/* Picks the object's mode byte f08 by its distance to the player (func_80030254): 4 when closer than 0x190, 3 up to 0x258 (restarting animation 2),
+ * else 1 (restarting animation 1) unless it is already 1 or 2; a restart also clears the flag bytes at +0xFF/+0x103 and sets the one at +0x107. The st03 twin is func_8010C13C. */
+void func_80111368(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    u32 dist;
+
+    dist = func_80030254(D_800B51B0, r);
+    if (dist < 0x258) {
+        if (dist < 0x190) {
+            if (r->f08 != 4) {
+                r->f08 = 4;
+            }
+        } else if (r->f08 != 3) {
+            r->f08 = 3;
+            /* the three calls are repeated in both arms: a shared tail changes the branch layout */
+            func_800322A8(arg0, 2, 0);
+            func_80111450(arg0, 0);
+            func_80111430(arg0, 1);
+        }
+    } else if ((u32)(r->f08 - 1) >= 2) {
+        r->f08 = 1;
+        func_800322A8(arg0, 1, 0);
+        func_80111450(arg0, 0);
+        func_80111430(arg0, 1);
+    }
+}
 
 void func_80111430(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
@@ -599,7 +674,40 @@ void func_80111450(u8 *arg0, u8 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111478);
+void func_80039FAC(s32 *, s32, s32, s32);
+extern s32 D_800A396C;
+extern s32 D_80137E80[4];
+
+/* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (func_80031BEC, measured from f56 within
+ * 0x800), unbinds the player from it (f184 = 0, flag bit 1 cleared, fBD bit 0x40 set), copies the object's point f180[0] (lowered by 0x20) to D_80137E80 and starts a camera
+ * move to it (func_80039FAC) facing the object from the player; returns 1, else 0. The st06 twin is func_8010F024. */
+s32 func_80111478(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    if (pl->f184 == PS1_A(arg0)) {
+        SVECTOR *pos = (SVECTOR *)&arg0->pos;
+        SVECTOR *plpos = (SVECTOR *)&pl->pos;
+
+        /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. The (s16) casts narrow the
+         * result as the original does (sll/sra 16): without them 5, 9 and 6 lines change (304 -> 300/296 B). */
+        if ((s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) < 0) {
+            turn = (u32)-(s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3;
+        } else {
+            turn = (s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3; /* narrowed (see above) */
+        }
+        arg0->f64 = turn;
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_80137E80[0] = arg0->f180[0].vx;
+        D_80137E80[1] = arg0->f180[0].vy - 0x20;
+        D_80137E80[2] = arg0->f180[0].vz;
+        func_80039FAC(D_80137E80, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_801115A8(StgRec *arg0, s32 arg1) {
     s32 r;
@@ -627,7 +735,21 @@ s32 func_8011161C(StgRec *arg0, u32 *arg1) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_8011168C);
+void func_800334C4(u8 *);
+
+/* Raises the object's Y angle rot.y by 0x20 a frame up to 0x400 (a quarter turn) while f46 counts up by 4, then steps its animation and builds its matrix from the angles. */
+void func_8011168C(StgRec *arg0) {
+    s16 count = arg0->f46 + 4; /* narrow locals: s32 locals change 4 lines (count) and 3 lines (angle, 100 -> 92 B) */
+    s16 angle = arg0->f54 + 0x20; /* narrow (see above) */
+
+    arg0->f54 = angle;
+    arg0->f46 = count;
+    if (angle > 0x400) {
+        arg0->f54 = 0x400;
+    }
+    func_80032538(arg0);
+    func_800334C4((u8 *) arg0);
+}
 
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0) {

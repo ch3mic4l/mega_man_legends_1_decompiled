@@ -730,13 +730,83 @@ void func_80110128(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110148);
+extern u8 D_80117200[];
+
+/* D_801171F0 entry (state 0): state 0 starts the hop (counter 0x40, vertical speed -0x40, acceleration 1, bounce index 0); state 1
+ * flies until the speed is 0, then starts the bounce; state 2 counts the bounce down and, every 0x20 frames, takes the next
+ * acceleration of D_80117200 (1, 1, -1, -1). Every state adds the speed to the 16.16 height and moves the object. */
+void func_80110148(StgRec *arg0) {
+    u16 *p = (u16 *)((u8 *)arg0 + 0xBC); /* PS1-layout: p[2] is the counter halfword at +0xC0, p[3] the bounce index at +0xC2 */
+    s16 speed; /* codegen: the halfword sum kept narrow for the << 12 (an s32 local changes 26 lines, 308 -> 292 bytes) */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        *(s16 *)&arg0->fC0 = 0x40;
+        arg0->f46 = -0x40;
+        arg0->f4E = 1;
+        *(s16 *)((u8 *)arg0 + 0xC2) = 0; /* PS1-layout */
+    case 1:
+        if (arg0->f46 != 0) { /* the move repeats the tail below: written in each arm, the original jumps to the shared tail */
+            speed = arg0->f46 + arg0->f4E;
+            arg0->f46 = speed;
+            ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
+            func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+            break;
+        }
+        arg0->state++;
+        p[2] = 0;
+    case 2:
+        p[2]--;
+        if ((s16)p[2] < 0) {
+            p[3] = (p[3] + 1) & 3;
+            arg0->f4E = (s8)D_80117200[p[3]]; /* the table holds signed bytes (1, 1, -1, -1): the sign extension is the original's (without the cast 5 lines change, 308 -> 300 bytes) */
+            p[2] = 0x1F;
+        }
+        speed = arg0->f46 + arg0->f4E;
+        arg0->f46 = speed;
+        ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
+        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        break;
+    }
+}
 
 void func_8011027C(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110284);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_801103F0);
+void func_80030150(s32 *, s16 *);
+
+/* D_801171F0 entry (state 3): state 0 starts the fall (counter 0x82 at +0xC0, vertical speed -0x10, acceleration -4, sound 0x156) and
+ * falls through to state 1, which steps the speed, adds it (<< 12) to the fixed-point y, refreshes the position, and counts down: at -1 the state advances. */
+void func_801103F0(StgRec *arg0) {
+    s32 st = arg0->state;
+    s16 speed; /* codegen: the halfword sum kept narrow for the << 12 (an s32 local changes 12 lines, 208 -> 204 bytes) */
+    s32 count;
+
+    if (st != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (state 1 first, then the range, then state 0) */
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        arg0->state++;
+        *(u16 *)((u8 *)arg0 + 0xC0) = 0x82; /* PS1-layout: the counter halfword in fC0 */
+        arg0->f46 = -0x10;
+        arg0->f4E = -4;
+        func_8001A008(0x156, 0, 0);
+    }
+    speed = arg0->f46 + arg0->f4E;
+    arg0->f46 = speed;
+    ((StgMove *)arg0)->fix.y += (s32)((u32)speed << 12);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    count = *(u16 *)((u8 *)arg0 + 0xC0) - 1; /* PS1-layout: the counter halfword in fC0 */
+    *(u16 *)((u8 *)arg0 + 0xC0) = count; /* PS1-layout */
+    if ((s16)count < 0) {
+        arg0->state++;
+    }
+}
 
 extern u32 D_80117254[];
 

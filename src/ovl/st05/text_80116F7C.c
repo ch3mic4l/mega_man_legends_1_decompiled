@@ -559,13 +559,83 @@ void func_801175E8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117608);
+/* A three-state timer: state 0 sets the anim byte fAC to 0x11 and goes to state 1; state 1 waits for the animation's end flag fA7 to go negative,
+ * then clears fAC, sets a countdown f36C of 0x10..0x2F from the random seed f36A and goes to state 2; state 2 counts f36C down and at -1 sets
+ * fAC back to 0x11 and returns to state 1. */
+void func_80117608(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 0x11;
+        break;
+    case 1:
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->state++; /* stored before the countdown, as the original orders it */
+            arg0->f36C = (arg0->f36A & 0x1F) + 0x10;
+        }
+        break;
+    case 2:
+        arg0->f36C--;
+        if ((s16)arg0->f36C < 0) {
+            arg0->fAC = 0x11;
+            arg0->state--;
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801176C0);
+extern SVECTOR D_80131858[1]; /* the fixed point the record turns toward */
+
+/* A two-phase turn of a record toward the fixed point D_80131858: phase 0 waits until fA7 goes negative, then sets fAC = 0x10 and the turn limit
+ * f64 = 0x1E and goes on at once; phase 1 turns the heading f56 by func_80031BEC's limited angle each call and steps to phase 2 when the turn is 0. */
+void func_801176C0(StgRec *r) {
+    s32 turn;
+    s32 state = r->state; /* signed: the range test is slti */
+
+    /* a two-case switch (0 falls into 1) lowered to the compare chain the original has: == 1, >= 2, != 0 */
+    if (state != 1) {
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        if (r->fA7 >= 0) {
+            return;
+        }
+        r->state++;
+        r->fAC = 0x10;
+        r->f64 = 0x1E;
+    }
+    turn = func_80031BEC((SVECTOR *)&r->pos, D_80131858, r->f56, r->f64);
+    if ((s16)turn != 0) {
+        r->f56 = (r->f56 + turn) & 0xFFF;
+    } else {
+        r->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011777C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801178EC);
+extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f08 */
+
+/* An init of a moving record: colour f15E = 0x4210, the motion block copied (rot2 = rot, fix2 = fix, pos2 = pos), the kind's handler from D_80131868
+ * run on it, func_8002C8CC(0x30, 0x100) when flag bit 1 of f00 is set, then func_80051B68(3, -1, 0). */
+void func_801178EC(ObjHdr *h) {
+    StgRec *r = (StgRec *)h; /* called through D_8012D988 as an ObjHdr handler */
+    s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs (0x20, not 0x18) */
+
+    r->f15E = 0x4210;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    PS1_FN(StgFn, D_80131868[r->f08])(r);
+    if (r->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x100, 0);
+    }
+    func_80051B68((u8 *)h, 3, -1, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801179D4);
 
@@ -575,7 +645,35 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117CFC);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117DFC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117FC4);
+void func_8001D854(u8 arg0);
+extern u8 D_80098788;
+extern s16 D_800AD146;
+
+/* A cutscene step on the record's f0B: phase 0 waits for func_80042238 on the player, then puts the player in kind 3 (f09 and f448 cleared), requests music 0x10
+ * and sets D_800AD146 = 0x64; phase 1 waits for the music request to clear, plays sound 0xB and steps f09 of the record (f0B back to 0). */
+void func_80117FC4(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (r->f0B) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0;
+            func_8001D854(0x10);
+            D_800AD146 = 0x64;
+            r->f0B++;
+        }
+        break;
+    case 1:
+        if (D_80098788 == 0) {
+            func_8001A008(0xB, 0, 0);
+            r->f0B = 0;
+            r->f09++;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
 
@@ -627,7 +725,27 @@ void func_801186FC(StgRec *arg0) {
     PS1_FN(StgFn, D_801318D8[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118748);
+extern s32 D_80131890;
+
+/* Sub-state 0 of the object: places it at the fixed position (0x790, 0x105F), refreshes the halfword position from the fixed one, sets
+ * a heading of 0x800, flags it and starts animation D_80131890; afterwards it just plays the animation. */
+void func_80118748(StgRec *arg0) {
+    u8 next;
+
+    if (arg0->f09 == 0) {
+        arg0->f24 = 0x105F0000;
+        arg0->f1C = 0x07900000;
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+        next = arg0->f09 + 1; /* read before the f56 store, as the original orders it */
+        arg0->f56 = 0x800;
+        arg0->f0F = 0;
+        arg0->f00 |= 2;
+        arg0->f09 = next;
+        func_800322A8((u8 *)arg0, D_80131890, 0);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 void func_801187DC(StgRec *arg0) {
     s32 temp_v0;
@@ -1305,7 +1423,22 @@ void func_80119BE0(u8 *rec, u16 *s) {
 }
 #undef SW
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80119D90);
+s32 func_800310CC(VECTOR *a, VECTOR *b);
+
+/* Whether the object faces the player: 1 if its yaw f56 is within 0x50 of the bearing from its fixed position (+0x1C) to the player's, else 0.
+ * The difference goes through an abs()-style ternary that evaluates its argument in the test and again in the chosen arm, so the original calls
+ * func_800310CC twice on either execution path (three static call sites; caching one bearing result changes 34 listing lines and shrinks the function from 172 to 108 bytes). The twin st0b:func_8010DB7C has the same bytes. */
+s32 func_80119D90(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
+
+    if ((rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0
+             ? func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56
+             : rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix)) < 0x50) {
+        return 1;
+    }
+    return 0;
+}
 
 extern s16 D_800BBCF8[];
 

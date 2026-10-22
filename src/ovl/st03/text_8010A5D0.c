@@ -334,12 +334,84 @@ void func_8010A914(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010A9A8);
+void func_8001DCD0(u32 arg0);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AA28);
+/* Two-step wait: step 0 arms the step byte and clears fAC, step 1 waits for scene flag 0x609, then clears it, sets fAC = 0x10 and
+ * advances. */
+void func_8010A9A8(StgRec *r) {
+    u8 st; /* u8: widening it to s32 changes 4 lines and shrinks the function from 128 to 120 bytes */
+
+    st = r->state;
+    switch (st) {
+    case 0:
+        r->state = st + 1;
+        r->fAC = 0;
+        /* fallthrough */
+    case 1:
+        if (func_8001DA58(0x609U) != 0) {
+            func_8001DCD0(0x609U);
+            r->fAC = 0x10;
+            r->state = r->state + 1;
+        }
+        return;
+    }
+}
+
+extern SVECTOR D_8011709C[];
+
+/* Six-step script: 0 arms the step byte; 1 waits for scene flag 0x609, clears it, sets fAC = 0x14 and the sub timer 0x46; 2 waits for fA7 to go
+ * negative (fAC = 0x15); 3 waits for 0x609 again (fAC = 0x11, heading 0x800); 4 waits for 0x609 once more (fAC = 1); 5 turns the object
+ * toward D_8011709C (0x40 per step) and, once it faces it, sets scene flag 0x607 and fAC = 0x11. Each step advances the step byte. */
+void func_8010AA28(StgRec *r) {
+    StgSub *sub = &r->sub;
+    s32 turn;
+
+    switch (r->state) {
+    case 0:
+        r->state = r->state + 1;
+        /* fallthrough */
+    case 1:
+        if (func_8001DA58(0x609U) != 0) {
+            func_8001DCD0(0x609U);
+            r->fAC = 0x14;
+            r->state = r->state + 1;
+            sub->f4 = 0x46;
+        }
+        break;
+    case 2:
+        if (r->fA7 < 0) {
+            r->fAC = 0x15;
+            r->state = r->state + 1;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x609U) != 0) {
+            func_8001DCD0(0x609U);
+            r->fAC = 0x11;
+            r->f56 = 0x800;
+            r->state = r->state + 1;
+        }
+        break;
+    case 4:
+        if (func_8001DA58(0x609U) != 0) {
+            func_8001DCD0(0x609U);
+            r->fAC = 1;
+            r->state = r->state + 1;
+        }
+        break;
+    case 5:
+        turn = func_80031BEC((SVECTOR *)&r->pos, D_8011709C, r->f56, 0x40);
+        r->f56 = ((u16) r->f56 + turn) & 0xFFF;
+        if ((s16) turn == 0) {
+            func_8001DA8C(0x607U);
+            r->fAC = 0x11;
+            r->state = r->state + 1;
+        }
+        break;
+    }
+}
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
-void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
@@ -383,7 +455,74 @@ void func_8010AB8C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010ACFC);
+/* Player-bound object script: 0 waits for message flag 0x200000 of D_80098A58 (fAC = 8, step 1), 1 drops back to 0 when fA7 goes negative; from either,
+ * once the player is bound to this record (PL_WORK f184) it releases him and jumps to 2, which sets scene flag 0x604, f0B = 0x10, fAC = 0, clears the
+ * 16.16 angles and takes an eighth of the turn toward the player as the turn speed f64 (the three calls are the abs() of the turn, as in
+ * st03:text_8010CD68); 3 and 4 then turn toward the player at that speed: 3 waits for the message flag (fAC = 8, step 4), 4 drops back to 3 when fA7 goes
+ * negative. */
+void func_8010ACFC(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    switch (r->state) {
+    case 0:
+        if (D_80098A58 & 0x200000) {
+            r->fAC = 8;
+            r->state++;
+        }
+        if (pl->f184 != PS1_A(r)) {
+            break;
+        }
+        pl->f184 = 0;
+        r->state = 2;
+        /* fallthrough */
+    case 1:
+        if (r->fA7 < 0) {
+            r->fAC = 0;
+            r->state--;
+        }
+        if (pl->f184 != PS1_A(r)) {
+            break;
+        }
+        pl->f184 = 0;
+        r->state = 2;
+        /* fallthrough */
+    case 2:
+        func_8001DA8C(0x604);
+        r->f0B = 0x10;
+        r->fAC = 0;
+        r->state++;
+        /* Required for matching: the angle call is repeated in the test and in the arms; caching one call before the sign test changes 44 listing lines and shrinks the function from 496 to 444 bytes. */
+        if (func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800) < 0) {
+            turn = -func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
+        } else {
+            turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x800);
+        }
+        r->f64 = (u32)turn >> 3;
+        r->f44 = 0;
+        r->f46 = 0;
+        r->f48 = 0;
+        break;
+    case 3:
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + turn) & 0xFFF;
+        if (D_80098A58 & 0x200000) {
+            r->fAC = 8;
+            r->state++;
+        }
+        break;
+    case 4:
+        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + turn) & 0xFFF;
+        if (r->fA7 < 0) {
+            r->fAC = 0;
+            r->state--;
+        }
+        break;
+    case 5:
+        break;
+    }
+}
 
 void func_8010AFC0(StgRec *);
 void func_8010AEEC(ObjHdr *arg0) {

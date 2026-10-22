@@ -152,7 +152,40 @@ void func_801028B8(StgHdlRec *h) {
     func_8001EC0C();
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010246C", func_80102908);
+/* Intro cutscene frame: on frame 0 parks the player at (-0x804, -1, -0xE20) facing 0x800 and sets fBD bit 0x10; on frame 1
+ * starts the player (D_800A395C, func_80039820). Before frame 0x78 the pad words D_800C0F96 mirror the player's held
+ * buttons (f124), with the pressed ones (f12A) added during frames 0x69..0x75. */
+void func_80102908(StgHdlRec *h) {
+    PL_WORK *pl;
+    StgRec *arg0;
+    u16 keys; /* narrow: a u32 or s32 local changes 1 line (the OR takes the other operand order) */
+
+    pl = (PL_WORK *)D_800B51B0;
+    arg0 = (StgRec *)h;
+    if (arg0->f10 == 0) {
+        pl->savedPos.x = -0x804;
+        pl->savedPos.y = -1;
+        pl->savedPos.z = -0xE20;
+        pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
+        pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
+        pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0x800;
+        pl->savedRot.z = 0;
+        pl->fBD |= 0x10;
+    } else if (arg0->f10 == 1) {
+        D_800A395C = 1;
+        func_80039820();
+    }
+    D_800C0F96[0] = 0;
+    if (arg0->f10 < 0x78) {
+        keys = pl->f124; /* read once: re-reading pl->f124 for the OR changes 6 lines and grows the function from 300 to 304 bytes */
+        D_800C0F96[0] = keys;
+        if ((u32)(arg0->f10 - 0x69) < 0xD) {
+            D_800C0F96[0] = keys | pl->f12A;
+        }
+    }
+}
 
 void func_80102A34(StgRec *arg0) {
     PS1_FN(StgFn, D_80123490[arg0->f04])(arg0);
@@ -184,7 +217,40 @@ void func_80102A70(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010246C", func_80102B3C);
+extern u32 D_801238CC[];
+extern u32 D_801238E0[];
+extern u32 D_801238F4[];
+
+/* Step 0 queues the CD chunk D_801238F4[f0B] (0x000B0004..7); step 1 waits for the drive, then installs the
+ * variant's script (D_800BC7F0 = D_801238CC[f0B]) and handler table (fA4 = D_801238E0[f0B]), clears f0C..f0F and
+ * the state byte, puts the player in kind 3, and advances f04. */
+void func_80102B3C(StgRec *arg0) {
+    PL_WORK *pl;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->f05) {
+    case 0:
+        Cd_enqueue_4_id(D_801238F4[arg0->f0B]);
+        arg0->f05 += 1;
+        break;
+    case 1:
+        if (func_8001D878() != 0) {
+            func_8001E6C0(0, 0, 0);
+            D_800BC7F0 = D_801238CC[arg0->f0B];
+            ((StgHdlRec *)arg0)->fA4 = D_801238E0[arg0->f0B];
+            *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f00 &= ~2;
+            arg0->state = 0;
+            func_8001EC0C();
+            func_8001F070();
+            arg0->f05 = 0;
+            arg0->f04 += 1;
+        }
+        break;
+    }
+}
 
 void func_80102C5C(StgRec *arg0) {
     if (func_8001DE84() != 0) {
@@ -255,7 +321,33 @@ void func_80102F5C(StgRec *arg0) {
     arg0->f00 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010246C", func_8010305C);
+s32 Cd_is_busy(void);
+
+/* Three-step sequence: start event 0xA once the flag clears, queue a CD read
+ * (0x20000013) after 100 frames once the CD is idle, then wait for the
+ * fade and restart. */
+void func_8010305C(StgRec *arg0) {
+    switch (arg0->f06) {
+    case 0:
+        if (D_80098788 == 0) {
+            func_8001A008(0xA, 0, 0);
+            arg0->f06 += 1;
+        }
+        break;
+    case 1:
+        if (Cd_is_busy() == 0 && arg0->f10 >= 0x65) {
+            Cd_enqueue_4_id(0x20000013U);
+            arg0->f06 += 1;
+        }
+        break;
+    case 2:
+        if (func_8001D878() != 0) {
+            arg0->f06 = 0;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 void func_8010313C(StgRec *arg0) {
     if (arg0->f10 == 2) {

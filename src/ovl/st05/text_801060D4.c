@@ -103,14 +103,7 @@ void func_80102130(StgHdlRec *h);
 void func_80102150(StgHdlRec *h);
 void func_8010216C(StgHdlRec *h);
 void func_80102188(StgHdlRec *h);
-extern u16 D_800B55E8;
-extern s16 D_800B55EA;
-extern s16 D_800B55EC;
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern s32 D_800B55E0;
 extern s16 D_800B55F0;
-extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
@@ -218,9 +211,40 @@ void func_80106524(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106564);
-
+extern s8 D_800C356E[];
+extern s8 D_800C356F[];
+extern s16 D_80098A72;
 void func_80017C30(u32);
+
+/* Title controller, the intro cut: state 0 starts stage program 10, state 1 waits for the fade (D_80098A72) to end,
+ * state 2 sets the camera (-0x40, -1, 0xD0) with yaw 0x400 and mode 2, then clears byte 0 of the controller. */
+void func_80106564(TitleCtl *h) {
+    switch (h->state) {
+    case 0:
+        func_80017C30(0xA);
+        h->state = h->state + 1;
+        break;
+    case 1:
+        if (D_80098A72 == 0) {
+            h->state = h->state + 1;
+        }
+        break;
+    case 2:
+        D_800C356C = 2; /* written first, as the other request fillers do: the scheduler sinks this store below the 356A one (written after 356A it costs the hoisted li v1,2) */
+        D_800C356E[0] = 0xF;
+        D_800C356F[0] = 1;
+        D_800C3560 = -0x40;
+        D_800C3562 = -1;
+        D_800C3564 = 0xD0;
+        D_800C356A = 0x400;
+        D_800C356D[0] = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 2;
+        h->f00 = 0;
+        break;
+    }
+}
+
 void func_8001F158(void);
 extern u32 D_80098A58;
 
@@ -235,9 +259,29 @@ void func_80106670(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801066D4);
+extern u8 D_80130774[0x14];
+extern s32 D_80130788[0x1D];
 
-extern s16 D_80098A72;
+/* Title screen: once the fade (D_80098A72) is over, load the sprite set, aim the camera at (-0x100, -1, 0xB00) with a
+ * 0x200 yaw, flag byte 7 of the controller, start stage program 1 of D_80130788 and advance the stage. */
+void func_801066D4(TitleCtl *h) {
+    if (D_80098A72 == 0) {
+        func_8001EAE8(D_80130774);
+        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
+        ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
+        ((PL_WORK *)D_800B51B0)->savedPos.z = 0xB00;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = -0x1000000;
+        ((PL_WORK *)D_800B51B0)->savedFix.y = -0x10000;
+        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x0B000000;
+        ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
+        ((StgRec *)h)->f07 = 1;
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80130788);
+        func_80017C30(1);
+        func_8001F158();
+    }
+}
+
 
 void func_801067A0(TitleCtl *h) {
     if (D_80098A72 == 0) {
@@ -983,7 +1027,7 @@ INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", D_801002E0);
 
 extern u32 D_80130A50[];
 s32 func_8010A608(StgRec *arg0);
-void func_8010A508(StgRec *arg0);
+s32 func_8010A508(StgRec *arg0);
 
 /* Entry 1 of the mode table D_80130A44 (selected by the record's byte f08 in func_80107E08); it dispatches the handler table D_80130A50 by f09: the per-frame step of a stage object with the
  * sub-record at +0x348 (the tail StgTail348). Argument: the object. If sub flag 4 is set it first calls func_8010A608; then it
@@ -1187,7 +1231,46 @@ void func_80108888(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801088F4);
+/* Mode step of a stage-5 object with the StgSub tail at +0x348 (the twin of func_80108A54 with a 0x5A-frame timer, fAC = 1 and a turn by f66 each frame): state 0 arms the timer, state 1 counts it down and, when it runs out, sets sub flag 1. While it runs the object turns by f66, moves (func_8002FEA4 with mode 0x30), is put on the ground (func_80048E6C) and, if it rose more than 16 units above its previous ground, is sent back to its saved position/fix in mode 0xC; a wall hit (func_8004B414 bits 0xF00) reverses its heading. */
+void func_801088F4(StgRec *arg0) {
+    StgSub *sub;
+    s32 hit;
+    s32 y;
+    s16 t; /* matching: t stays an s16 (a full-width local changes 14 listing lines and shrinks the function from 352 to 348 bytes) */
+
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        sub->f4 = 0x5A;
+        /* fallthrough */
+    case 1:
+        t = sub->f4 - 1;
+        sub->f4 = t;
+        if (t < 0) {
+            sub->flags |= 1;
+            return;
+        }
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x30, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x11) {
+            arg0->f09 = 0xC;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        return;
+    }
+}
 
 void func_80108A54(StgRec *arg0) {
     StgSub *sub;
@@ -1832,7 +1915,61 @@ void func_8010A21C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A508);
+extern u8 D_80130AA4[8];
+extern u8 D_80130A9C[8];
+
+/* Picks the next drift step of the object from the low nibble of its random halfword at +0x34A: the nibble is weighed against
+ * the running sum of a 6-entry weight table (D_80130A9C for an odd f03, D_80130AA4 otherwise), and the band it falls in sets the
+ * yaw step f66 (0, +6, -6; +0x10 / -0x10 with mode 4 and a 0x40 countdown); past the table the mode is cleared. Returns 1. */
+s32 func_8010A508(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u8 *tab;
+    s16 acc; /* a halfword sum: the original sign-extends it before each compare (widening it changes 20 lines and shrinks the function from 256 to 244 bytes) */
+    s16 i;   /* a halfword index: the original sign-extends it for the loop test and the switch (widening it changes 26 lines and shrinks the function from 256 to 240 bytes) */
+    s32 r;
+
+    tab = D_80130AA4;
+    if (arg0->f03 & 1) {
+        tab = D_80130A9C;
+    }
+    r = *(u16 *)((u8 *)arg0 + 0x34A) & 0xF; /* PS1-layout */
+    acc = 0;
+    for (i = 0; i < 6; i++) {
+        acc += *tab;
+        if (r < acc) {
+            break;
+        }
+        tab++;
+    }
+    switch (i) {
+    case 0:
+        arg0->f66 = 0;
+        break;
+    case 1:
+        arg0->f66 = 6;
+        break;
+    case 2:
+        arg0->f66 = -6;
+        break;
+    case 3:
+        arg0->f09 = 4;
+        arg0->f66 = 0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        sub->f4 = 0x40;
+        break;
+    case 4:
+        arg0->f09 = 4;
+        arg0->f66 = -0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        sub->f4 = 0x40;
+        break;
+    default:
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        break;
+    }
+    return 1;
+}
 
 extern SVECTOR D_80100384;
 s32 func_8010A608(StgRec *arg0) {

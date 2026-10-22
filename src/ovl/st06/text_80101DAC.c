@@ -14,7 +14,63 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80101DAC", func_80101DAC);
+/* A scripted scene step on the player, driven by the step byte +2 of the record (the halfword at +8 is its timer): step 0/1 parks the player
+ * (kind 3, +9 = 1, fBD bit 0x10) at the fixed position (0x258, -0x301, 0x834) with heading 0x990 and the mode byte +0x448 = 0x30; step 2 waits
+ * for scene flag 0x607, clears it and times 0x20; step 3 counts the timer down, then mode 0xD and 0x10 more; step 4 counts down turning the
+ * heading by -0x30 a frame, then mode 0x30 and scene flag 0x608 is cleared. Each finished step advances +2. */
+void func_80101DAC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 timer;
+
+    switch ((s8)arg0->f02) {
+    case 0:
+        arg0->f02++;
+        /* fallthrough */
+    case 1:
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedFix.x = 0x02580000;
+        pl->savedFix.y = 0xFCFF0000;
+        pl->savedFix.z = 0x08340000;
+        pl->fBD |= 0x10;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+        pl->savedRot.y = 0x990;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        arg0->f02++;
+        break;
+    case 2:
+        if (func_8001DA58(0x607) != 0) {
+            func_8001DCD0(0x607);
+            *(u16 *)((u8 *)arg0 + 0x8) = 0x20; /* PS1-layout: a halfword over f08 and f09 */
+            arg0->f02++;
+        }
+        break;
+    case 3:
+        timer = *(u16 *)((u8 *)arg0 + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        *(u16 *)((u8 *)arg0 + 0x8) = timer; /* PS1-layout: a halfword over f08 and f09 */
+        if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
+            pl->f448 = 0xD;
+            *(u16 *)((u8 *)arg0 + 0x8) = 0x10; /* PS1-layout: a halfword over f08 and f09 */
+            arg0->f02++;
+        }
+        break;
+    case 4:
+        timer = *(u16 *)((u8 *)arg0 + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        *(u16 *)((u8 *)arg0 + 0x8) = timer; /* PS1-layout: a halfword over f08 and f09 */
+        if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as func_8010205C does */
+            pl->f448 = 0x30;
+            func_8001DCD0(0x608);
+            arg0->f02++;
+        } else {
+            pl->savedRot.y = (pl->savedRot.y - 0x30) & 0xFFF;
+        }
+        break;
+    case 5: /* the jump table has six entries */
+        break;
+    }
+}
 
 void func_80101F1C(StgRec *arg0) {
     StgRec *s = PS1_P(StgRec, D_8012BE94);
@@ -98,7 +154,34 @@ void func_80102124(StgHdlRec *arg0) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80101DAC", func_8010214C);
+typedef struct {
+    u32 count; /* 0x00: how many 0x14-byte spawn records */
+    u32 recs;  /* 0x04: the PS1 address of the records */
+} SpawnList8; /* PS1-layout: an 8-byte spawn list of D_80123194 */
+PS1_LAYOUT(SpawnList8, 8);
+extern SpawnList8 D_80123194[];
+extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
+
+/* Spawns every record of spawn list `which` of D_80123194 with func_8001EAE8, copies each slot's actor address from D_800C4C6C
+ * to D_8012BE88, clears bit 0x20 of the actor's byte +6 and flags the slot in the mask D_801228A4 (bit 31 - slot). */
+void func_8010214C(s32 which) {
+    SpawnList8 *list = &D_80123194[(s8)which]; /* the caller passes a byte-sized list number */
+    s16 i = 0; /* halfword counter: the original sign-extends it each turn (s32 changes 37 lines and shrinks the function from 236 to 220 bytes) */
+    s32 slot;
+    u32 addr;
+
+    if (list->count != 0) {
+        do {
+            u8 *rec = PS1_P(u8, i * 0x14 + list->recs); /* PS1-layout: 0x14-byte spawn records; the index first as the original adds it */
+            slot = rec[0]; /* PS1-layout: byte 0 of the spawn record is its actor slot */
+            func_8001EAE8(rec);
+            i++;
+            addr = D_8012BE88[slot] = D_800C4C6C[slot];
+            PS1_P(StgRec, addr)->f06 &= 0xDF;
+            D_801228A4 |= (1U << 31) >> slot;
+        } while ((u32)i < list->count);
+    }
+}
 
 void func_80102238(void) {
     s8 var_s0;

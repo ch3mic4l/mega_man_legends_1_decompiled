@@ -861,9 +861,42 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BD2C);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BF74);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C1F4);
+/* Sequence step of the st05 record (state byte f0B): state 0 waits for the player check func_80042238, requests message 0x32 and advances; state 1 waits for
+ * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
+s32 func_8001A0A8(s32 idx);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C29C);
+void func_8012C1F4(StgRec *arg0) {
+    switch (arg0->f0B) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_80053A08(0, 0x32);
+            arg0->f0B += 1;
+        }
+        return;
+    case 1:
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
+            func_8012B8FC(arg0);
+        }
+        return;
+    }
+}
+
+/* Same step as func_8012C1F4 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then func_8012B8FC resets the record. */
+void func_8012C29C(StgRec *arg0) {
+    switch (arg0->f0B) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_80053A08(0, 0x34);
+            arg0->f0B += 1;
+        }
+        return;
+    case 1:
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
+            func_8012B8FC(arg0);
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C344);
 
@@ -1039,7 +1072,24 @@ void func_8012CFDC(StgRec *rec) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D11C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D244);
+/* Step of a sinking kind-3 trail record (called through the tables D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
+ * position words f1C and f20 each fall by a random 0..7, f1E falls by 10 plus a random 0..7, the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
+ * life counts down. At 0 the record frees itself (func_80031988). */
+void func_8012D244(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+    s8 life = fx->f0E; /* signed byte local: the original tests the life with a signed byte load (lb); an s32 local changes 1 line (lbu) */
+
+    if (life > 0) {
+        fx->f1C -= rand() & 7;
+        fx->f20 -= rand() & 7;
+        fx->f1E -= 10 + (rand() & 7);
+        fx->f0E--;
+        fx->f24 += 2;
+        fx->f18 += -0x10101;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D2F4);
 

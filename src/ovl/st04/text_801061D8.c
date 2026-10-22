@@ -1124,7 +1124,45 @@ void func_8010849C(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801085EC);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108794);
+/* Collision step of a thrown object: bounces the record by func_8004B414's mask. On a floor hit (bit 0x1000) a vertical speed of at most 0xA00
+ * lands it (speed cleared, state 0, f54 = 0x400, sound 0x13A, returns 1); a faster one keeps 0xA0/0x100 of its vertical speed and halves the
+ * others (sound 0x139); any other hit plays 0x13B. The speed vector at +0x44 is then turned by func_8004AC8C. */
+s32 func_80108794(StgRec *arg0) {
+    s32 landed = 0;
+    s32 hit;
+    s32 vy;
+    hit = func_8004B414((u8 *)arg0);
+    if (hit != 0) {
+        if (hit & 0x1000) {
+            if ((arg0->f46 < 0 ? -arg0->f46 : arg0->f46) < 0xA01) { /* the magnitude test spelled out: each arm compares, as the original does */
+                landed = 1;
+                arg0->f44 = 0;
+                arg0->f46 = 0;
+                arg0->f48 = 0;
+                arg0->f4C = 0;
+                arg0->f4E = 0;
+                arg0->f50 = 0;
+                arg0->state = 0;
+                arg0->f54 = 0x400;
+                func_8001A050(0x13A, &arg0->pos); /* one sound call per arm: a shared call with the id in a local hoists the argument setup out of the arms */
+            } else {
+                vy = arg0->f46 * 0xA0;
+                if (vy < 0) {
+                    vy = -vy;
+                }
+                vy = (u32)vy >> 8; /* shifted in the local before the store: shifting in the store expression puts the value in another register (19 lines) */
+                arg0->f46 = vy;
+                arg0->f44 = arg0->f44 >> 1;
+                arg0->f48 = arg0->f48 >> 1;
+                func_8001A050(0x139, &arg0->pos);
+            }
+        } else {
+            func_8001A050(0x13B, &arg0->pos);
+        }
+        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, hit);
+    }
+    return landed;
+}
 
 void func_801088BC(StgRec *arg0) {
     arg0->f44 = arg0->f44 + arg0->f4C;
@@ -1298,7 +1336,42 @@ void func_80108E40(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108EAC);
+/* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
+ * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1. */
+void func_80108EAC(StgRec *arg0) {
+    s32 i;
+    s32 tab;
+    s32 ent;
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
+
+    if (arg0->f0B < 0x18) {
+        arg0->f0B++;
+        /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) /* PS1-layout */ = (s32)((u32)arg0->f0B << 0xC) / 24;
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 0xA), (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+        i = 0;
+        tab = 0;
+        ent = 0;
+        do {
+            u8 *p = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */ + ent);
+
+            p[1] = p[1] - D_8010CBD4[tab]; /* PS1-layout */
+            i++;
+            p[3] = p[3] - D_8010CBD5[tab]; /* PS1-layout */
+            ent += 0xC;
+            p[5] = p[5] - D_8010CBD6[tab]; /* PS1-layout */
+            p[7] = p[7] - D_8010CBD7[tab]; /* PS1-layout */
+            tab += 4;
+        } while (i < 4);
+    } else {
+        arg0->f08 = 1;
+    }
+}
 
 void func_80108FD0(void) {}
 

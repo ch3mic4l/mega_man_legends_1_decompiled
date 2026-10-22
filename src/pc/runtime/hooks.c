@@ -81,6 +81,13 @@ void pc_hook_hit_queue(void *rec, int kind, int arg) {
     func_80051B68((u8 *)rec, (s32)kind, (s32)arg, 0);
 }
 
+/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines func_8002F9C4 (src/main/game_8002D004.c), so the reference is weak. */
+extern void func_8002F9C4(u8 *rec, u8 *key) __attribute__((weak));
+
+void pc_hook_stage_entry_register(void *rec) {
+    func_8002F9C4((u8 *)rec, NULL);
+}
+
 void pc_hook_matrix_trans_zero(void *m) {
     MATRIX *mat = (MATRIX *)m;
 

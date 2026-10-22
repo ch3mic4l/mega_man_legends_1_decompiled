@@ -213,7 +213,54 @@ void func_80100D90(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80100E08);
+extern s8 D_8012E45C;
+extern s8 D_8012E45D;
+extern s8 D_8012E466;
+extern s8 D_8012E467;
+extern s16 D_8012E468[0x3A];
+
+/* A title phase handler driven by the frame counter f10: at 0 it toggles the player's f00 bit 2 and restarts the glyph index f0A; at 3..5 it draws the
+ * glyph pair (f10 - 1) of the pair table that starts at D_8012E45C through the sprite object's f88 (slots 0x10000F and 0x120011); at 0xF the pair
+ * D_8012E466/D_8012E467; at 0x1E it plays sound 9; at 0x2D..0x88 it steps through the glyph run D_8012E468 (f0A indexes it: -1 restarts the run, 0 jumps
+ * back by the count in the low byte of the next entry) drawing one glyph per frame; at 0x89 it draws D_8012E467 once more. f10 is re-read after every call
+ * (the original reloads it). */
+void func_80100E08(TitleCtl *arg0) {
+    s32 glyph;
+    s32 idx;
+
+    if (arg0->f10 == 0) {
+        PS1_P(PL_WORK, D_80137DA0)->f00 ^= 2;
+        arg0->f0A = 0;
+    }
+    if ((u32)(arg0->f10 - 3) < 3) {
+        /* PS1-layout: D_8012E45C is the first byte of a table of six (s8, s8) glyph pairs (D_8012E45D the second byte of pair 0; D_8012E466/D_8012E467 are
+         * pair 5), indexed by the pair f10 - 1; the other units declare the pair bytes as scalars, so each byte is read from its own base. The stride is
+         * written as a shift: the `* 2` form folds the -1 into the table address (`%lo(D_8012E45C - 2)`), the original keeps the `addiu -1`. */
+        func_8002D320(PS1_P(StgRec, arg0->obj)->f88, 0x10000F, func_8002D404((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45C))[(u32)(arg0->f10 - 1) << 1], 0x33, 0x37, 5));
+        func_8002D320(PS1_P(StgRec, arg0->obj)->f88, 0x120011, func_8002D404((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45D))[(u32)(arg0->f10 - 1) << 1], 0x33, 0x37, 5));
+    }
+    if (arg0->f10 == 0xF) {
+        func_8002D320(PS1_P(StgRec, arg0->obj)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E466, 0x33, 0x37, 5));
+        func_8002D320(PS1_P(StgRec, arg0->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E467, 0x33, 0x37, 5));
+    }
+    if (arg0->f10 == 0x1E) {
+        func_80053A08(0, 9);
+    }
+    if ((u32)(arg0->f10 - 0x2D) < 0x5C) {
+        idx = arg0->f0A;
+        glyph = D_8012E468[idx];
+        if (glyph == -1) {
+            arg0->f0A = 0;
+        } else if (glyph == 0) {
+            arg0->f0A = idx - *(u8 *)&D_8012E468[idx + 1]; /* the low byte of the next entry is the count to jump back by (the original reads one byte) */
+        }
+        func_8002D320(PS1_P(StgRec, arg0->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E468[arg0->f0A], 0x33, 0x37, 5));
+        arg0->f0A++;
+    }
+    if (arg0->f10 == 0x89) {
+        func_8002D320(PS1_P(StgRec, arg0->obj)->f88, 0x120011, func_8002D404((u32)(s32)D_8012E467, 0x33, 0x37, 5));
+    }
+}
 
 /* The title's first frames (f10 counts them): the player is flagged and f448 set, the object at +0x24 is nudged by -0x80 in x and its f56 rotated by 0xB4 per
  * frame until frame 10, when it is reset; the player's savedRot.y is the bearing of the player to that object. The record pointers are re-read from
@@ -268,9 +315,6 @@ void func_80101228(StgHdlRec *h) {
     }
 }
 
-extern s8 D_8012E45C;
-extern s8 D_8012E45D;
-
 void func_8010127C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8002D320(PS1_P(StgRec, ((StgRec *)h)->f24)->f88, 0x10000F, func_8002D404((u32)(s32)D_8012E45C, 0x33, 0x37, 5));
@@ -281,7 +325,35 @@ void func_8010127C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101330);
+extern s32 D_8012E4DC[0x4C];
+extern s32 D_8012E60C[0x4D];
+extern s32 D_8012E740[0x14];
+extern s32 D_8012E790[0x16];
+extern u32 D_80138088;
+extern u32 D_8013808C;
+extern u32 D_800BC7F0;
+void func_8001E6C0(s32, s32, s32);
+
+/* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
+ * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
+void func_80101330(StgRec *arg0) {
+    s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
+
+    func_8001E6C0(0, 0, 0);
+    if (func_8001DA58(0x641) != 0) {
+        D_800BC7F0 = PS1_A(D_8012E4DC);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012E740);
+    } else {
+        D_800BC7F0 = PS1_A(D_8012E60C);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012E790);
+    }
+    *(u32 *)((u8 *)arg0 + 0x24) = D_80138088; /* PS1-layout: a word view of f24 (the member form lets cc1 sink this store below the D_8013808C load) */
+    arg0->f28 = D_8013808C;
+    arg0->f0B = 0;
+    arg0->state = 0;
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
+    arg0->state = 1;
+}
 
 void func_801013E0(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
@@ -527,8 +599,6 @@ extern u8 D_800A395B;
 extern u8 D_8012E7FC[0x78];
 extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
-extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
 u8 *func_8001EAE8(u8 *arg0);
 
 void func_801019DC(StgRec *arg0) {

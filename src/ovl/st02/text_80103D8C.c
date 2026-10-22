@@ -92,6 +92,7 @@ void func_8010189C(StgHdlRec *h);
 void func_801019DC(StgHdlRec *h);
 void func_80101C80(StgHdlRec *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
+typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103F08 calls it, with a third argument */
 void func_80101FD8(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void func_800334C4(s32);
@@ -249,7 +250,19 @@ void func_80103D8C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80103F08);
+/* Starts the record's animation and sets its scale words: f158 = 0x200/0x200, f15C = 0x200 with f15E = 0x4210 (the brightness). */
+void func_80103F08(StgRec *arg0) {
+    /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a three-parameter type);
+     * the PC build makes the compatible two-argument call through the hook. */
+#ifdef VERSION_PC
+    PC_HOOK(stage_entry_register, arg0);
+#else
+    PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)arg0, NULL, 0);
+#endif
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C (0x200) and f15E (0x4210) */
+    arg0->f08 += 1;
+}
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80030150(s32 *fix, s16 *pos);
@@ -578,9 +591,50 @@ void func_80104D30(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104D88);
+/* One frame of the 4-entry sprite table at D_80107AD4 (4 bytes each, PS1-layout), as func_80104D88 copies it into the effect: two bytes and a halfword. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u16 f2;
+} StgFxFrame;
+PS1_LAYOUT(StgFxFrame, 4);
+extern StgFxFrame D_80107AD4[4];
 
-void func_80104D88(void *);
+/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle. */
+void func_80104D88(StgRec *arg0) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    s32 ang;
+
+    parent = PS1_P(StgMove, ((StgFx *)arg0)->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)arg0)->pos2.x;
+    in.vy = ((StgMove *)arg0)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)arg0)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    ((StgFx *)arg0)->f1C = out.vx + (parent->fix.x >> 16);
+    ((StgFx *)arg0)->f1E = out.vy + (parent->fix.y >> 16);
+    ((StgFx *)arg0)->f20 = out.vz + (parent->fix.z >> 16);
+    ((StgFx *)arg0)->f26++;
+    if (((StgFx *)arg0)->f26 == 4) {
+        ((StgFx *)arg0)->f26 = 0;
+    }
+    ((StgFx *)arg0)->f22 = D_80107AD4[((StgFx *)arg0)->f26].f0;
+    ((StgFx *)arg0)->f23 = D_80107AD4[((StgFx *)arg0)->f26].f1;
+    ((StgFx *)arg0)->f24 = D_80107AD4[((StgFx *)arg0)->f26].f2;
+}
+
 
 void func_80104EC8(StgRec *arg0) {
     if (arg0->f0D == 0) {
@@ -835,7 +889,57 @@ void func_801056E8(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80107B44[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105724);
+/* Spawns a kind-7 effect of sub-kind arg4 at (arg1, arg2, arg3): relative to the parent at arg0 (a StgMove address), with a random spread of 0..127 on x and z and
+ * rotated about its heading, or at the absolute position when there is no parent. Returns the effect or NULL when the pool is full. */
+StgFx *func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    StgFx *fx;
+    s32 rot;
+    /* matching form: the original's x, y, z parameters are halfwords (each one is copied into a second register at entry, as cc1 2.7.2 does for an s16
+     * parameter), but the overlay declares them s32: these narrow copies, declared in this order, make the same registers; the plain form (the parameters
+     * stored directly) puts the copies in v1/a0 and changes 22 lines */
+    s16 x = arg1; /* narrow: an s32 copy changes 20 lines and shrinks the function from 352 to 340 bytes */
+    s16 z = arg3; /* narrow: an s32 copy changes 21 lines and shrinks the function from 352 to 340 bytes */
+    s16 y = arg2; /* narrow: an s32 copy swaps the s5/s6 registers of y and z (9 lines) */
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 7;
+        fx->f3 = arg4;
+        fx->f0C = 7;
+        fx->f0D = 0;
+        if (arg0 != 0) {
+            parent = PS1_P(StgMove, arg0);
+            in.vx = arg1 + (rand() & 0x7F);
+            in.vy = arg2;
+            in.vz = arg3 + (rand() & 0x7F);
+            mtx[1] = 0;
+            mtx[2] = 0x1000;
+            mtx[3] = 0;
+            mtx[4] = 0x1000;
+            mtx[5] = 0;
+            mtx[6] = 0;
+            mtx[7] = 0;
+            rot = parent->rot.y; /* read into a local before the last matrix store: keeps the original order of the load and the store */
+            mtx[0] = 0x1000;
+            RotMatrixY(rot, (MATRIX *)mtx);
+            ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+            fx->f1C = out.vx + (parent->fix.x >> 16);
+            fx->f1E = out.vy + (parent->fix.y >> 16);
+            fx->f20 = out.vz + (parent->fix.z >> 16);
+        } else {
+            fx->f1C = x;
+            fx->f1E = y;
+            fx->f20 = z;
+        }
+        return fx;
+    }
+    return NULL;
+}
 
 StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3) {
     StgFx *fx;
@@ -1155,7 +1259,35 @@ void func_8010636C(StgRec *arg0) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010644C);
+extern u8 D_80107E75[];
+
+/* Texture animation of a stage object (the sibling of func_8010628C/func_8010636C for tile 6): counts f0C against the frame time
+ * D_80107E75[2 * f0D] and steps the frame f0D (9 frames), then writes the frame's UV box (0x30 * D_80107E4C[2 * f0D], width 0x2F)
+ * into the object's tile. */
+void func_8010644C(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    u8 temp_v0; /* Widening to s32/u32 changes one listing line, with unchanged size. */
+    u8 temp_v0_2; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
+
+    func_8002DC84(sp18, arg0->f1C, 0, 6);
+    func_8002DD1C(sp10, sp18[2], 0);
+    temp_v0 = arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80107E75[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 9) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_v0_2 = D_80107E4C[arg0->f0D * 2] * 0x30;
+    sp10[0] = temp_v0_2;
+    sp10[2] = temp_v0_2 + 0x2F;
+    sp10[4] = temp_v0_2;
+    sp10[6] = temp_v0_2 + 0x2F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+}
 
 extern u8 D_80107E88[];
 extern u8 D_80107E89[];
