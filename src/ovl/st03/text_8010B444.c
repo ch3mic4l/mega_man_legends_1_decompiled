@@ -326,6 +326,7 @@ void func_8010B6D0(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
     arg0->f158 = 0x02000200;
     *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    /* Required for matching: the two rotation word stores (four assignments to m->rot.x/y/z/w change four listing lines and grow the function from 268 to 276 bytes). */
     *(u32 *)&m->rot.x = 0;
     *(u32 *)&m->rot.z = 0;
     m->ang.x = 0;

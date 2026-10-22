@@ -662,6 +662,7 @@ void func_8010D9A4(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f54 = 0;
     arg0->f58 = 0;
+    /* Required for matching: the two speed word stores (four assignments to f44/f46/f48/f4A change five listing lines and grow the function from 324 to 332 bytes). */
     *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
     arg0->f10 = 0;
