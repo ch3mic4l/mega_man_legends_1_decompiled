@@ -1178,7 +1178,26 @@ void func_80103BA0(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103CC4);
+/* Runs the handler of the one object record D_8011CB30[n] if its bit (31 - n) is set in D_8011536C, the way func_80103BA0 does for every set bit,
+ * and clears the bit. */
+void func_80103CC4(s8 n) {
+    if (D_8011536C & ((1u << 31) >> n)) {
+        u8 *p = PS1_P(u8, D_8011CB30[n]);
+
+        /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
+        switch (func_8002FE74(p[1])) {
+        case 0x20:
+            p[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+            break;
+        case 0x60:
+            p[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+            break;
+        }
+        D_8011536C &= ~((1u << 31) >> n);
+    }
+}
 
 extern s16 D_800C0F9A;
 extern u16 D_800C0F96[];
