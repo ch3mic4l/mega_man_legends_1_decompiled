@@ -3331,3 +3331,4 @@ initialised data in the EXE that is only read. `func_8005E9F8` is the first func
 pointer into `D_800821F8`, and the read-destination cursor `D_800987A4` (advanced by the read callbacks; the only enqueuer
 of a destination, `Cd_enqueue_1`, has no caller in the code, so no disc/EXE origin is known), besides `Cd_cur_request`,
 `Cd_request_tail`, `D_80087670` and `D_80098938`.
+m7-sweep63 (decomp lane, r1): six title draw set-ups MATCHING; see docs/hard-m7-sweep63.md.
