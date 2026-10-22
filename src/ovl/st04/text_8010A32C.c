@@ -258,7 +258,64 @@ extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
 void func_8010A284(StgRec *arg0);
 s32 func_8010A484(StgRec *arg0);
 void func_8010A2D4(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_8010A32C", func_8010A32C);
+void func_8001E3F0(s32);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+
+/* Sub-state machine (f09) of the record: waits for the message/pause bits of D_80098A58, hands the player to
+ * kind 3, sets the player's f448 timer, requests the messages 0xD2 and 0xD3 of slot 0, and at the end restores
+ * the player (func_80042314) and flags it (f00 bit 1) once the stage is idle (func_8003A13C); every step
+ * advances f09 when done. */
+void func_8010A32C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if ((D_80098A58 & 0x0F800000) == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 2:
+        pl->f448 = 0x30;
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 3:
+        pl->f448 = 0x35;
+        func_80053A08(0, 0xD2);
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 4:
+        if (pl->fA7 < 0 && (D_80098A58 & 0x08000000) == 0) {
+            func_80053A08(0, 0xD3);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 5:
+        if ((D_80098A58 & 0x08000000) == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 6:
+        if (func_8003A13C() == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            func_8001E3F0(0x1A);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 7:
+    case 8:
+        break;
+    }
+}
 
 extern s16 D_80111D40;
 extern s16 D_80111D42;
