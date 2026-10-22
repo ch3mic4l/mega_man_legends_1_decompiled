@@ -1054,7 +1054,7 @@ void func_80019A34(void) {
 extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Stage hook (the argument is unused; the D_800823A0 table is called through StageHook). Sets the halfword D_800822D6 to 0x25, or to 0x30 while scene flag 0x1E1 is clear (the flag test is kept in the variable first, as in func_80019AA4). */
-void func_80019A70(void) {
+void func_80019A70(s32 unused) {
     s32 val = func_8001DA58(0x1E1) == 0;
 
     if (val) {
@@ -1069,7 +1069,7 @@ extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays pres
 
 /* Sets the halfwords D_800822F2 and D_800822F4 to 0x2D, or to 0xFFFF while scene flag 0x35 is clear. The flag test is kept in the variable first (`val` = "flag is clear", then the
  * value): a ternary or an if/else on the call gives the value another register. */
-void func_80019AA4(void) {
+void func_80019AA4(s32 unused) {
     s32 val = func_8001DA58(0x35) == 0;
 
     if (val) {
@@ -1084,7 +1084,7 @@ void func_80019AA4(void) {
 extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* The twin of func_80019A70 for the halfword D_80082218. */
-void func_80019AE0(void) {
+void func_80019AE0(s32 unused) {
     s32 val = func_8001DA58(0x1E1) == 0;
 
     if (val) {
