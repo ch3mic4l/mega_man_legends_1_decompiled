@@ -855,7 +855,31 @@ void func_8012B44C(StgRec *arg0) {
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B484);
+u8 *func_80031518(void);
+
+/* Spawns a kind-0x1F object of the pool of func_80031518 at (x, -1, z) with the sub-kind sub and the slot number slot, owned by the record owner (its
+ * +1 byte is copied to +0xE); the sub-kinds 0..3 start with the rotation 0x400 unless flat is set. No free record: nothing. */
+void func_8012B484(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
+    StgRec *obj;
+
+    obj = (StgRec *)func_80031518();
+    if (obj != NULL) {
+        obj->f00 = 1;
+        obj->f02 = 0x1F;
+        obj->pos.y = -1;
+        obj->f03 = sub;
+        obj->f0C = 0;
+        obj->pos.x = x;
+        obj->pos.z = z;
+        if (sub < 4 && flat == 0) {
+            obj->f56 = 0x400;
+        } else {
+            obj->f56 = 0;
+        }
+        obj->f0E = owner->f01;
+        obj->f0F = slot;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B544);
 
