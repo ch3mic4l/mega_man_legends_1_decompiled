@@ -3114,14 +3114,15 @@ void func_80117094(StgFx *a) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801171C4);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * stage-rung RAM compare (M7) is pending. Matching stopped at 41 differing lines (the original keeps the record pointer in a2 and loads
- * f28 twice; permuter best 735). */
 /* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
  * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. The table index
- * f0E is a signed byte (lb), hence the casts. */
+ * f0E is a signed byte (lb), hence the casts; it is read at each use (cached in a local: 25 differing lines, 272 -> 256 B).
+ * codegen: kind 1 reads the table step first (read where it is used: 39 differing lines, 272 -> 276 B), adds f28 to f2C before
+ * decrementing f28 (f28 copied to a local first: 9 lines, 268 B; decremented first: 30 lines); the empty case 2 gives the original's
+ * compare tree (without it: 7 lines). */
 void func_801171CC(StgFx *a) {
+    s32 step;
+
     switch (a->f3) {
     case 0:
         if (a->f0B >= 9) {
@@ -3130,23 +3131,21 @@ void func_801171CC(StgFx *a) {
             a->f18 -= D_8011CD74[(s8)a->f0E] * 0x10;
         }
         break;
-    case 1: {
-        s32 t = a->f28;
+    case 1:
+        step = D_8011CD74[(s8)a->f0E];
+        a->f2C += a->f28;
         a->f28 -= 8;
-        a->f2C += t;
-        a->f18 -= D_8011CD74[(s8)a->f0E] * 4;
+        a->f18 -= step * 4;
         a->f24 = a->f2C >> 8;
         break;
-    }
+    case 2:
+        break;
     }
     a->f0B--;
     if (a->f0B == 0) {
         a->f08++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801171CC);
-#endif
 
 void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
     func_80031988((u8 *)a);
