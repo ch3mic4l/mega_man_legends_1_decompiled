@@ -99,7 +99,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E068);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E20C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E390);
+/* Sets scene flag `which` and clears the other flags 0x2E0..0x2EB. */
+void func_8001E390(u32 which) {
+    u32 n;
+
+    for (n = 0x2E0; n < 0x2EC; n++) {
+        if (which == n) {
+            func_8001DA8C(n);
+        } else {
+            func_8001DCD0(n);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E3F0);
 
