@@ -2267,4 +2267,19 @@ void func_80106048(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801060E8);
+extern u32 D_8010CA2C[];
+
+void func_801060E8(ObjHdr *h) {
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_8010CA2C[((StgRec *)h)->f03])((StgRec *)h);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)h)->f09 != 0) {
+        func_80032488(h);
+    } else {
+        ((StgRec *)h)->f09++;
+    }
+}
