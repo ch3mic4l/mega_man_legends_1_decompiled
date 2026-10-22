@@ -88,7 +88,43 @@ void func_800D8A5C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8A98);
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8C64);
+void func_800D9398(StgRec *arg0);
+
+/* The flight step: counts the life byte +0xF down; at 0, or when the hit test (func_80037694) hits, the state byte +8 goes to 2. Otherwise it keeps the
+ * previous fix and position (fix2, pos2), moves fix by the 16.16 velocity +0x44..+0x48 (each halfword << 8), copies the upper halves of fix into pos and
+ * into the halfwords +0xAC..+0xB0, and registers the record in the near-object table (func_800D9398). */
+void func_800D8C64(StgRec *arg0) {
+    s8 left; /* matching: the counter copy tested as a signed byte (sll 24 before the branch); an s32 changes 5 lines and shrinks the function from 260 to 256 bytes */
+    u32 x;
+    u32 y;
+    u32 z;
+
+    left = arg0->f0F - 1;
+    arg0->f0F = left;
+    if (left == 0) { /* matching: the two early exits are written apart (cc1 merges the tails; one `||` reuses a0 for the hit test's argument and changes 7 lines) */
+        arg0->f08 = 2;
+        return;
+    }
+    if (func_80037694((u8 *)arg0, 0) != 0) {
+        arg0->f08 = 2;
+        return;
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix.x += (u32)(s32)arg0->f44 << 8;
+    ((StgMove *)arg0)->fix.y += (u32)(s32)arg0->f46 << 8;
+    ((StgMove *)arg0)->fix.z += (u32)(s32)arg0->f48 << 8;
+    x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
+    y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    ((StgMove *)arg0)->pos.x = x;
+    *(u16 *)((u8 *)arg0 + 0xAC) = x; /* PS1-layout */
+    ((StgMove *)arg0)->pos.y = y;
+    *(u16 *)((u8 *)arg0 + 0xAE) = y; /* PS1-layout */
+    ((StgMove *)arg0)->pos.z = z;
+    *(u16 *)((u8 *)arg0 + 0xB0) = z; /* PS1-layout */
+    func_800D9398(arg0);
+}
 
 /* Builds the record's matrix (+0x8C) from its rotation (+0x54) scaled by 0x200, 0x200 and 0x100 + 16 * the signed counter +0xE, stores the counter
  * as a gray level (32 * it in each of the three colour bytes, code byte 0x02) in the word +0xB4, then counts it down and frees the record
