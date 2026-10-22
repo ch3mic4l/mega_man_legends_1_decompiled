@@ -1772,7 +1772,7 @@ s32 func_8010DB7C(StgRec *rec) {
     /* the bearing is recomputed with a fresh call in each arm: the original calls func_800310CC three times */
     if (rec->f56 - func_800310CC(pos, (VECTOR *)&pl->fix) < 0) {
         if (func_800310CC(pos, (VECTOR *)&pl->fix) - rec->f56 >= 0x50) {
-            /* unused store: without it the two return 0 tails are merged and the function is 24 bytes shorter */
+            /* unused store, required for matching: removing it changes 7 differing lines and shrinks the function from 172 to 160 bytes */
             target = (u8 *)&pl->fix;
             return 0;
         }
