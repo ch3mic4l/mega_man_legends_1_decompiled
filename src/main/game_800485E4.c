@@ -5115,10 +5115,13 @@ extern u32 D_8008CACC[];
  * slot's text (the halfword offset table at +0x44, when set) or of the table D_8008CACC. Returns 1. */
 s32 func_8005497C(MojiSlot *slot) {
     u32 target;
+    u32 text;
 
     slot->stack2[slot->hC0++] = slot->w6C + 2;
-    if (slot->w44 != 0) {
-        target = slot->w44 + *PS1_P(u16, slot->w44 + PS1_P(u8, slot->w6C)[1] * 2);
+    text = slot->w44;
+    /* codegen: slot->w6C is read again at each use; a local caching it differs by 15 differing lines (136 -> 116 B) */
+    if (text != 0) {
+        target = text + *PS1_P(u16, text + PS1_P(u8, slot->w6C)[1] * 2);
     } else {
         target = D_8008CACC[PS1_P(u8, slot->w6C)[1]];
     }
