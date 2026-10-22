@@ -255,7 +255,33 @@ void func_80102F5C(StgRec *arg0) {
     arg0->f00 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010246C", func_8010305C);
+s32 Cd_is_busy(void);
+
+/* Three-step sequence: start event 0xA once the flag clears, queue a CD read
+ * (0x20000013) after 100 frames once the CD is idle, then wait for the
+ * fade and restart. */
+void func_8010305C(StgRec *arg0) {
+    switch (arg0->f06) {
+    case 0:
+        if (D_80098788 == 0) {
+            func_8001A008(0xA, 0, 0);
+            arg0->f06 += 1;
+        }
+        break;
+    case 1:
+        if (Cd_is_busy() == 0 && arg0->f10 >= 0x65) {
+            Cd_enqueue_4_id(0x20000013U);
+            arg0->f06 += 1;
+        }
+        break;
+    case 2:
+        if (func_8001D878() != 0) {
+            arg0->f06 = 0;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 void func_8010313C(StgRec *arg0) {
     if (arg0->f10 == 2) {
