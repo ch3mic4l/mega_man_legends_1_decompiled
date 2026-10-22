@@ -23,7 +23,60 @@ void func_800D8840(StgRec *arg0) {
     func_8001A050(0x123, &arg0->pos);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_04/nonmatchings/text", func_800D8894);
+extern u8 D_80089AB6;
+void func_800D8ADC(StgRec *rec, s32 arg1);
+void func_800D8AE4(u8 *obj, SVECTOR *rot);
+
+/* The per-frame step of the record: its position follows the position +0x3C8 of the near-object of id +0xC (func_80036294) extrapolated by four times its
+ * distance from the position +0x3C0. A hit (func_80037694, mask 0x80) calls func_800D8ADC and plays sound 0x125. When the near-object's byte +0x170 is 4 and
+ * its timer +0x51A is running (not 0; counted down unless it is 0x7FFF), its byte +0x100 is at most D_80089AB6 and its byte +0x174 is set, the record keeps
+ * going: the near-object's matrix is placed with the rotation (+0xB & 7) << 9 (func_800D8AE4), the byte +0xB is decremented and the record re-registered
+ * (func_800D89F8). Otherwise the record is freed (func_80031930), with sound 0x124 when the byte +0x170 was 4. */
+void func_800D8894(StgRec *rec) {
+    s32 pad[8]; /* unused: the original frame is 0x20 bytes larger than the C needs */
+    SVECTOR rot;
+    u8 *obj;
+    s16 timer; /* matching: the halfword timer +0x51A is kept narrow (an s32 local changes 17 lines and shrinks the function from 356 to 352 bytes) */
+
+    PS1_RESIDUE(rot.pad);
+    obj = func_80036294(rec->f0C);
+    rec->pos.x = *(s16 *)(obj + 0x3C8) + (*(s16 *)(obj + 0x3C8) - *(s16 *)(obj + 0x3C0)) * 4; /* PS1-layout */
+    rec->pos.y = *(s16 *)(obj + 0x3CA) + (*(s16 *)(obj + 0x3CA) - *(s16 *)(obj + 0x3C2)) * 4; /* PS1-layout */
+    rec->pos.z = *(s16 *)(obj + 0x3CC) + (*(s16 *)(obj + 0x3CC) - *(s16 *)(obj + 0x3C4)) * 4; /* PS1-layout */
+    if (func_80037694((u8 *)rec, 0x80) != 0) {
+        func_800D8ADC(rec, 1);
+        func_8001A008(0x125, 0, 0);
+    }
+    if (*(s8 *)(obj + 0x170) != 4) { /* PS1-layout */
+        func_80031930((u8 *)rec);
+        return;
+    }
+    timer = *(s16 *)(obj + 0x51A); /* PS1-layout */
+    if (timer == 0) {
+        func_8001A008(0x124, 0, 0);
+        func_80031930((u8 *)rec);
+        return;
+    }
+    if (timer != 0x7FFF) {
+        *(s16 *)(obj + 0x51A) = timer - 1; /* PS1-layout */
+    }
+    if (obj[0x100] > D_80089AB6) { /* PS1-layout */
+        func_8001A008(0x124, 0, 0);
+        func_80031930((u8 *)rec);
+        return;
+    }
+    if (*(s8 *)(obj + 0x174) == 0) { /* PS1-layout */
+        func_8001A008(0x124, 0, 0);
+        func_80031930((u8 *)rec);
+        return;
+    }
+    rot.vx = 0;
+    rot.vy = (rec->f0B & 7) << 9;
+    rot.vz = 0;
+    func_800D8AE4(obj, &rot);
+    rec->f0B = rec->f0B - 1;
+    func_800D89F8(rec);
+}
 
 /* Registers the record in the near-object table (func_8003430C): the first position is the position +0x3C8 of the near-object of id +0xC
  * (func_80036294) extrapolated by four times its distance from the position +0x3C0, the second that position +0x3C8 itself (extents 8 and 0x14),
@@ -46,7 +99,7 @@ void func_800D89F8(void *arg0) {
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
 
-void func_800D8ADC(void) {}
+void func_800D8ADC(StgRec *rec, s32 arg1) {} /* an empty step: func_800D8894 passes the record and 1 */
 
 extern u32 D_800DD600; /* the address of a record whose vector +0x20 is the offset applied (PS1_P) */
 
