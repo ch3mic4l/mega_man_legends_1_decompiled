@@ -6012,7 +6012,18 @@ s32 Moji_cmd_BF_jump(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005753C);
+/* Steps the draw position over one element of the message text: a 0xD5 element is its length byte (+1) plus 2 long, any other is 3 bytes. */
+void func_8005753C(MojiSlot *slot) {
+    u8 *p = PS1_P(u8, slot->draw);
+    u8 *next;
+
+    if (p[0] == 0xD5) {
+        next = p + (p[1] + 2);
+    } else {
+        next = p + 3;
+    }
+    slot->draw = PS1_A(next);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057574);
 
