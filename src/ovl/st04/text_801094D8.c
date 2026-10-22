@@ -364,7 +364,20 @@ void func_80109EB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109F34);
+/* Can arg0 act: its flag word f44 (if set) tests true, its scene flag 0x400 + f0C is clear and f0E is not -1. */
+s32 func_80109F34(StgRec *arg0) {
+    u32 flag;
+
+    flag = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
+    if (flag == 0 || func_8001DA58(flag) != 0) {
+        if (func_8001DA58((s8)arg0->f0C + 0x400) == 0) {
+            if ((s8)arg0->f0E != -1) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 extern u32 D_80111D14[];
 
