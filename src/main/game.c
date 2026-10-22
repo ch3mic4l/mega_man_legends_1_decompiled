@@ -506,7 +506,15 @@ void func_80012ECC(void) {
     ChangeTh(TH_HANDLE(0));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012F24);
+/* Frees thread slot `idx` (state 0) and closes its thread (critical section around the kernel call). */
+void func_80012F24(s32 idx) {
+    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx;
+
+    slot->state = 0;
+    EnterCriticalSection();
+    CloseTh(slot->handle);
+    ExitCriticalSection();
+}
 
 /* Asks the scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
 void func_80012F78(void (*fn)(void)) {
