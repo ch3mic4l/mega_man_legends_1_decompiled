@@ -2515,13 +2515,12 @@ void func_80114060(StgFx *, s32, s32);
 
 void func_80113FBC(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
-    s32 dx;
     s32 dy;
     s32 step;
     s32 life;
 
-    dx = rcos(0) * 0xA >> 0xC;
-    fx->f1C = (u16)fx->f1C + dx;
+    fx->f1C = (u16)fx->f1C + (rcos(0) * 0xA >> 0xC);
+    /* dy is evaluated here: inlining it moves the rsin call after the counter loads, changes 31 listing lines and grows the function from 164 to 188 bytes */
     dy = rsin(0) * 0xA >> 0xC;
     /* load and add kept as separate statements: folding either into one expression changes 4 lines of the schedule */
     step = fx->f0D;
