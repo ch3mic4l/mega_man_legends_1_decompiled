@@ -791,26 +791,26 @@ void func_80105464(StgFx *arg0) {
 
 /* Effect handler: set-up (draw words, size 0xA0/0x64, kind bit 2) on its first pass, freed in state 2, otherwise placed at the parent
  * object's position (the high halves of the parent's fixed-point f1C/f20/f24) plus its offsets f2C/f30/f34. */
-void func_8010554C(StgFx *arg0) {
+void func_8010554C(StgFx *fx) {
     StgRec *parent;
 
-    if (arg0->f08 == 0) {
-        arg0->f24 = 0x64;
-        arg0->f14 = 0x3C80000F; /* codegen: stored second, which gives the original order of the two constants' lui (found by the farm permuter; stored after f18: 3 differing lines) */
-        arg0->f23 = 0xA0;
-        arg0->f22 = 0;
-        arg0->f18 = 0x2E808080;
-        arg0->kind |= 2;
-        arg0->f08++;
+    if (fx->f08 == 0) {
+        fx->f24 = 0x64;
+        fx->f14 = 0x3C80000F; /* codegen: stored second, which gives the original order of the two constants' lui (found by the farm permuter; stored after f18: 3 differing lines) */
+        fx->f23 = 0xA0;
+        fx->f22 = 0;
+        fx->f18 = 0x2E808080;
+        fx->kind |= 2;
+        fx->f08++;
     }
-    if (arg0->f08 == 2) {
-        func_80031988((u8 *)arg0);
+    if (fx->f08 == 2) {
+        func_80031988((u8 *)fx);
         return;
     }
-    parent = PS1_P(StgRec, arg0->f28);
-    arg0->f1C = (parent->f1C >> 16) + arg0->f2C;
-    arg0->f1E = ((s32)parent->f20 >> 16) + arg0->f30;
-    arg0->f20 = ((s32)parent->f24 >> 16) + arg0->f34;
+    parent = PS1_P(StgRec, fx->f28);
+    fx->f1C = (parent->f1C >> 16) + fx->f2C;
+    fx->f1E = ((s32)parent->f20 >> 16) + fx->f30;
+    fx->f20 = ((s32)parent->f24 >> 16) + fx->f34;
 }
 
 /* One spark of the burst table at D_80107B14 (4 entries of 12 bytes, PS1-layout), as func_8010592C takes it: the shape byte, then the offset and the size. */
