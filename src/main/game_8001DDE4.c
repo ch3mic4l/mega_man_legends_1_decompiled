@@ -112,7 +112,22 @@ void func_8001E390(u32 which) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E3F0);
+extern u16 D_800891B4[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u16 D_800C1B70[]; /* extent unknown; incomplete array preserves absolute addressing */
+void func_800179FC(void);
+
+/* Adds the table step D_800891B4[which] to the fade level halfword D_800C1B70 (clamped to 0..0xFF) and redraws the darkened palette. */
+void func_8001E3F0(s32 which) {
+    u16 lvl = D_800C1B70[0] + D_800891B4[(s16)which];
+
+    D_800C1B70[0] = lvl;
+    if ((s16)lvl < 0) {
+        D_800C1B70[0] = 0;
+    } else if ((s16)lvl >= 0x100) {
+        D_800C1B70[0] = 0xFF;
+    }
+    func_800179FC();
+}
 
 /* Sets (`set` nonzero) or clears scene flag slot + 0x7E0, and sets (`set` and `set_both` both nonzero) or clears scene flag slot + 0x7C0. */
 void func_8001E460(s32 slot, s32 set, s32 set_both) {
