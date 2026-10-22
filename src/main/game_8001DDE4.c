@@ -91,10 +91,33 @@ void func_8001DEE4(void) {
     } while (i >= 0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001DF10);
-
 extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with func_8001EAE8 and, for each, copies the slot's actor address (the record's
+ * byte 0 picks the slot) from D_800C4C6C to D_800ACD40, clears bit 5 of the actor's byte 6 and flags the slot in the mask D_800988E8 (bit 31 - slot); the loop of func_8001DFEC.
+ * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
+void func_8001DF10(u32 *list) {
+    s16 i;
+    u8 *rec;
+    s32 slot;
+    u32 word, addr;
+    s32 zero;
+
+    if (list[0] != 0) {
+        i = 0;
+        do {
+            addr = i * 0x14 + list[1]; /* PS1-layout: 0x14-byte records */
+            rec = PS1_P(u8, addr);
+            slot = rec[0];
+            func_8001EAE8(rec);
+            i++;
+            word = D_800ACD40[slot] = D_800C4C6C[slot];
+            PS1_P(u8, word)[6] &= 0xDF;
+            D_800988E8 |= (1U << 31) >> slot;
+        } while ((u32)i < list[zero = 0]);
+    }
+}
 
 /* Spawns spawn record `idx` of the list `list` (the address of its 0x14-byte records is the word +4) with func_8001EAE8, flags its table slot in the mask D_800988E8 (bit 31 - slot) and
  * copies the slot's actor address from D_800C4C6C to D_800ACD40. */
