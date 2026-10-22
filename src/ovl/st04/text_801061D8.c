@@ -1298,7 +1298,42 @@ void func_80108E40(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108EAC);
+/* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
+ * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1. */
+void func_80108EAC(StgRec *arg0) {
+    s32 i;
+    s32 tab;
+    s32 ent;
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
+
+    if (arg0->f0B < 0x18) {
+        arg0->f0B++;
+        /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) /* PS1-layout */ = (s32)((u32)arg0->f0B << 0xC) / 24;
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 0xA), (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+        i = 0;
+        tab = 0;
+        ent = 0;
+        do {
+            u8 *p = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */ + ent);
+
+            p[1] = p[1] - D_8010CBD4[tab]; /* PS1-layout */
+            i++;
+            p[3] = p[3] - D_8010CBD5[tab]; /* PS1-layout */
+            ent += 0xC;
+            p[5] = p[5] - D_8010CBD6[tab]; /* PS1-layout */
+            p[7] = p[7] - D_8010CBD7[tab]; /* PS1-layout */
+            tab += 4;
+        } while (i < 4);
+    } else {
+        arg0->f08 = 1;
+    }
+}
 
 void func_80108FD0(void) {}
 
