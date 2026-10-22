@@ -5772,9 +5772,17 @@ s32 func_800561E8(MojiSlot *slot) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056234);
-
 s32 func_8005DA1C(s32 arg);
+
+/* The twin of func_800561E8 waiting on func_8005DA1C(1) (the cursor state of func_8005D528) instead: returns 0 (the parse position stays) until that says done, then steps the parse position by 1 and
+ * returns 1. */
+s32 func_80056234(MojiSlot *slot) {
+    if (func_8005DA1C(1) != 0) {
+        slot->w6C = slot->w6C + 1;
+        return 1;
+    }
+    return 0;
+}
 
 /* A MojiCmdFn (opcode 0xB5), the jump on two conditions: [cmd, entry if neither, entry if the second only, entry if the first only, entry if both] (the entry bytes at +1 .. +4; 0xFF = none: the parse
  * position steps past the 5 bytes). The conditions are the low bytes of func_8005DA1C(0) (the byte D_800BBD87 is clear) and func_8005DAEC(0) (the player slot's halfword at +0x4FA equals the table step
