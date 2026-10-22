@@ -841,7 +841,7 @@ extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
 void func_8012AA30(StgRec *arg0);
 void func_80037738(s32 a, s32 b);
-void func_8012AFA0(void);
+s32 func_8012AFA0(void);
 u8 *func_80031618(void);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 extern s16 D_80137820[]; /* 8-byte entries */
@@ -994,7 +994,39 @@ void func_8012AB24(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012AFA0);
+void func_8001E390(u32 which);
+void func_8001E3F0(s32 which);
+extern s8 D_800C1B88;
+
+/* End of a scene step of this stage: once both scene flags 0x671 and 0x672 are set it picks a scene (func_8001E3F0 and func_8001E390: with the flags 0x575 and 0x576 both set scene 8
+ * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
+ * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
+s32 func_8012AFA0(void) {
+    if (func_8001DA58(0x671) == 0) {
+        return 0;
+    }
+    if (func_8001DA58(0x672) == 0) {
+        return 0;
+    }
+    if (func_8001DA58(0x575) == 0 || func_8001DA58(0x576) == 0) {
+        /* one call per arm (cc1 cross-jumps them): an argument local would live across the flag tests in s0 */
+        if (func_8001DA58(0x575) == 0 && func_8001DA58(0x576) == 0) {
+            func_8001E3F0(5);
+        } else {
+            func_8001E3F0(4);
+        }
+        func_8001DA8C(0x205);
+        func_8001E390(0x2E6);
+    } else {
+        func_8001E3F0(8);
+        func_8001E390(0x2E5);
+    }
+    func_8001DCD0(0x7E0);
+    func_8001DCD0(0x236);
+    func_8001DA8C(0x206);
+    D_800C1B88 = 1;
+    return 1;
+}
 
 extern u32 D_801378A0[];
 
