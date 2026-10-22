@@ -22,4 +22,4 @@ What made the matches:
 Names: the three setters and `func_8003F3E8` keep `func_`: the values they write (2, 7, 0x16, 0x108, 0x3A..0x3C) are not known to stand for anything certain. `func_80057DB8` is
 `Moji_cmd_CB_answer_via_list` (`docs/naming.md`, behaviour + table position).
 
-Tables: `StageHook` (`void (s32)`) for the three setters, `MojiCmdFn` for the command, `RecFn` (`void (u8 *)`) for `func_8003F3E8`; `tools/tablecheck.py` is clean on all 44 units.
+Tables: `StageHook` (`void (s32)`) for the three setters, `MojiCmdFn` for the command, `RecFn` (`void (u8 *)`) for `func_8003F3E8`; the five handlers were verified against their dispatchers; the three changed main files add no finding identities once the Moji command/draw table boundary is used (`0x8008AB2C..0x8008ACD4` and `0x8008ACD4..0x8008AE7C`; the unadjusted container inference counts one false positive at `0x8008AC48`); the full `tools/tablecheck.py` scan still reports 610 mismatches, as on the base.
