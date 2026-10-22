@@ -881,7 +881,22 @@ void func_8012C1F4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C29C);
+/* Same step as func_8012C1F4 with message 0x34: state 0 waits for func_80042238 and requests it, state 1 waits for the message window and sound slot 0, then func_8012B8FC resets the record. */
+void func_8012C29C(StgRec *arg0) {
+    switch (arg0->f0B) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_80053A08(0, 0x34);
+            arg0->f0B += 1;
+        }
+        return;
+    case 1:
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
+            func_8012B8FC(arg0);
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C344);
 
