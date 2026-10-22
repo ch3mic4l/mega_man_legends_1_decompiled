@@ -359,7 +359,7 @@ void func_801097E0(StgRec *arg0) {
         *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
         *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
-        RotMatrixZ((s16)D_80111CB4[holder->f0B & 7], (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        RotMatrixZ(D_80111CB4[holder->f0B & 7], (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
         RotMatrixY((s32)((u32)(s8)arg0->f0F << 6), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
         holder->f0B = holder->f0B + 1;
         return;
