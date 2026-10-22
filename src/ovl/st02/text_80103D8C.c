@@ -1164,7 +1164,35 @@ void func_8010636C(StgRec *arg0) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010644C);
+extern u8 D_80107E75[];
+
+/* Texture animation of a stage object (the sibling of func_8010628C/func_8010636C for tile 6): counts f0C against the frame time
+ * D_80107E75[2 * f0D] and steps the frame f0D (9 frames), then writes the frame's UV box (0x30 * D_80107E4C[2 * f0D], width 0x2F)
+ * into the object's tile. */
+void func_8010644C(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    u8 temp_v0;
+    u8 temp_v0_2; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
+
+    func_8002DC84(sp18, arg0->f1C, 0, 6);
+    func_8002DD1C(sp10, sp18[2], 0);
+    temp_v0 = arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80107E75[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 9) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_v0_2 = D_80107E4C[arg0->f0D * 2] * 0x30;
+    sp10[0] = temp_v0_2;
+    sp10[2] = temp_v0_2 + 0x2F;
+    sp10[4] = temp_v0_2;
+    sp10[6] = temp_v0_2 + 0x2F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+}
 
 extern u8 D_80107E88[];
 extern u8 D_80107E89[];
