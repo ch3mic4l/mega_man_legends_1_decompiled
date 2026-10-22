@@ -231,7 +231,7 @@ void func_800629E0(void) {
     D_800C4C10[0] = 0;
 }
 
-extern u16 D_800C0C26[], D_800C0C2A[]; /* PadState `now` (+0x26) and edge (+0x2A) of the first pad record; [] keeps lui addressing */
+extern u16 D_800C0C26[]; /* PadState `now` (+0x26) of the first pad record (D_800C0C2A, the edge word at +0x2A, is declared in startscr.h); [] keeps lui addressing */
 extern u16 D_800C4C14[], D_800C4C16[]; /* [] keeps lui addressing (outside the gp window) */
 extern s8 D_800C4C18[];
 extern u32 D_8008DBD4[]; /* code addresses of the handlers picked by the mode byte D_800C4C18 (PS1_FN) */

@@ -954,6 +954,7 @@ extern u16 D_80097E64[]; /* extent unknown; incomplete array preserves absolute 
 void func_800459C0(u8 *rec) {
     s32 turn;
 
+    /* PS1-layout: matrix block +0x18..+0x28, halfwords +0x2E, +0x34, +0x3A, +0x3E, count +0xA, state +8 */
     *(s16 *)(rec + 0x26) = 0;
     *(s16 *)(rec + 0x24) = 0;
     *(s16 *)(rec + 0x22) = 0;
@@ -969,7 +970,7 @@ void func_800459C0(u8 *rec) {
     *(u16 *)(rec + 0x3A) += *(u16 *)(rec + 0x2E);
     *(u16 *)(rec + 0x3E) -= D_80097E64[rec[0xA]] >> 3;
     if (*(s16 *)(rec + 0x2E) >= 0) {
-        rec[8]++;
+        rec[8]++; /* PS1-layout */
     }
 }
 
@@ -1018,17 +1019,18 @@ extern s16 D_800B57B8[], D_800B57BA[], D_800B57BC[]; /* the second target's posi
 /* Pick-up test of an effect record: with the reach r = D_80097E70[byte +0xA], sets the state byte +8 to 5 when the player (D_800B51C4/C6/C8) is inside the record's box (the position at +0x38/+0x3A/+0x3C),
  * then again for the second target D_800B57B8/BA/BC. Inside: as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96. */
 void func_80045BC8(u8 *rec) {
-    s32 reach = D_80097E70[rec[0xA]];
+    s32 reach = D_80097E70[rec[0xA]]; /* PS1-layout */
 
+    /* PS1-layout: kind +0xA, state +8, position +0x38 (x), +0x3A (y), +0x3C (z) */
     if ((u32)(D_800B51C4[0] - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
         && (u32)(D_800B51C8[0] - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
         && (u32)(D_800B51C6[0] - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) {
-        rec[8] = 5;
+        rec[8] = 5; /* PS1-layout */
     }
-    if ((u32)(D_800B57B8[0] - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
-        && (u32)(D_800B57BC[0] - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
-        && (u32)(D_800B57BA[0] - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) {
-        rec[8] = 5;
+    if ((u32)(D_800B57B8[0] - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64) /* PS1-layout */
+        && (u32)(D_800B57BC[0] - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64) /* PS1-layout */
+        && (u32)(D_800B57BA[0] - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) { /* PS1-layout */
+        rec[8] = 5; /* PS1-layout */
     }
 }
 
