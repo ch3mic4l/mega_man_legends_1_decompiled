@@ -235,9 +235,30 @@ void func_80106670(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801066D4);
-
+extern u8 D_80130774[0x14];
+extern s32 D_80130788[0x1D];
 extern s16 D_80098A72;
+
+/* Title screen: once the fade (D_80098A72) is over, load the sprite set, aim the camera at (-0x100, -1, 0xB00) with a
+ * 0x200 yaw, flag byte 7 of the controller, start stage program 1 of D_80130788 and advance the stage. */
+void func_801066D4(TitleCtl *h) {
+    if (D_80098A72 == 0) {
+        func_8001EAE8(D_80130774);
+        *(s16 *)&D_800B55E8 = -0x100; /* the original stores the signed -0x100 (li v0,-0x100), the u16 declaration would fold it to 0xFF00 */
+        D_800B55EA = -1;
+        D_800B55EC = 0xB00;
+        D_800B55D8 = -0x1000000;
+        D_800B55DC = -0x10000;
+        D_800B55E0 = 0x0B000000;
+        D_800B55F2 = 0x200;
+        ((StgRec *)h)->f07 = 1;
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80130788);
+        func_80017C30(1);
+        func_8001F158();
+    }
+}
+
 
 void func_801067A0(TitleCtl *h) {
     if (D_80098A72 == 0) {
