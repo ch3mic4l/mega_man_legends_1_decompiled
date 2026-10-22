@@ -688,10 +688,40 @@ void func_801014BC(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101500);
-
+extern s32 D_800BBC54;
+extern s32 D_800BBC58;
+extern s16 D_800BBC72;
+extern s32 D_800BBC8C;
+extern s32 D_800BBC90;
+extern s16 D_800BBCAA;
 extern s8 D_800BBC50;
 extern s8 D_800BBC88;
+extern s8 D_800BBBE0;
+extern s8 D_8010A5E0;
+
+/* Camera/light setup step: on the first frame (f10 == 0) it writes three of the 0x38-byte records at D_800BBB70
+ * (D_800BBBE0 is entry 2, D_800BBC50 entry 4, D_800BBC88 entry 5: byte +0 the kind, words +4 and +8 the position,
+ * halfword +0x22 a timer); on frame 0x28 it sets D_8010A5E0. Matching forms: the stores go record by record, field
+ * by field (the scheduler hoists the +0x22 halfword store of entry 4 to the front; storing that halfword first, as
+ * the asm reads, lets the position constant share v0 with 0x18 and 0x10 and the two position stores are pulled up:
+ * 17 differing lines, 4 bytes shorter), and the record is read through the cast at each use (a local `StgRec *r`
+ * copy lets cse keep the first load on a0 and sinks the a1 copy into the branch delay slot: 4 bytes shorter). */
+void func_80101500(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0) {
+        D_800BBBE0 = 0;
+        D_800BBC50 = 3;
+        D_800BBC54 = 0;
+        D_800BBC58 = 0xAE0000;
+        D_800BBC72 = 0x18;
+        D_800BBC88 = 3;
+        D_800BBC8C = 0;
+        D_800BBC90 = 0xAE0000;
+        D_800BBCAA = 0x10;
+    }
+    if (((StgRec *)h)->f10 == 0x28) {
+        D_8010A5E0 = 2;
+    }
+}
 
 void func_80101588(StgHdlRec *h) {
     if (*(u32 *)&((StgRec *)h)->f0C == 0) { /* PS1-layout */
@@ -704,7 +734,6 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801015B0);
 
 extern s8 D_800BBB70;
 extern s8 D_800BBBA8;
-extern s8 D_800BBBE0;
 
 void func_8010176C(StgHdlRec *h) {
     StgRec *temp_v1;
@@ -725,8 +754,6 @@ void func_8010176C(StgHdlRec *h) {
         func_8002EE90(0x40, 0x80);
     }
 }
-
-extern s8 D_8010A5E0;
 
 void func_80101800(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
