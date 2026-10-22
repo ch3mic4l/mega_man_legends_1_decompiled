@@ -1648,7 +1648,74 @@ void func_80108E64(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80108EC0);
+extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
+
+/* An actor's idle-choice step: a random entry of a per-kind table (kind 0x2A has its own tables) picks the next action: 0 sets the walk-or-wait animation (+0xAC) and the turn
+ * target +0x44 (kind-dependent: it waits when the flag +0x0D & 8 or a second table entry says so), 1 sets another animation, 2 is accepted only while the record is inside its box
+ * (centre taken from the position group at +0x354, full dimensions +0x35C/+0x35E, half of each used as the offset: both wrapped distances must be under the dimension; +0xAC = 2;
+ * outside, the action becomes 0xFF), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
+ * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read. */
+/* matching form: dx is built in two steps and the compare of the z term goes through a u16 copy (found by the permuter); both change only the order cc1 schedules the loads in */
+void func_80108EC0(StgRec *obj) {
+    StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
+    u8 *pick;
+    u8 *calm;
+    u8 *wait;
+    u8 action; /* the table byte: u8 is what the lbu/andi 0xFF and the 0xFF test of the failed box need */
+    s32 dx;
+    s32 dz;
+    u16 dz16; /* the z term as a halfword: a word here compares the full sum and the code shrinks by 4 bytes */
+    s32 w;
+    s16 h; /* the box depth is a signed halfword: as a word the sign extension is not emitted and 8 lines differ */
+
+    if (obj->f02 == 0x2A) {
+        pick = D_80116FCC;
+        calm = D_80116FEC;
+        wait = D_80116FFC;
+    } else {
+        pick = D_80116FBC;
+        calm = D_80116FDC;
+        wait = D_80116FFC;
+    }
+    action = pick[rand() & 0xF];
+    switch (action) {
+    case 0:
+        if ((obj->f0D & 8) || calm[rand() & 0xF] != 0) {
+            obj->fAC = 2;
+            obj->f44 = func_8010A49C(obj, 2);
+        } else {
+            obj->fAC = func_8010A45C(obj->f02);
+            obj->f44 = func_8010A49C(obj, 1);
+        }
+        break;
+    case 1:
+        obj->fAC = func_8010A44C(obj->f02);
+        break;
+    case 2:
+        dx = (u16)obj->pos.x - *(u16 *)((u8 *)t + 0xC); /* PS1-layout */
+        w = t->f14;
+        dx = dx + (w >> 1);
+        h = t->f16;
+        dz = (u16)obj->pos.z - *(u16 *)((u8 *)t + 0x10) + (h >> 1); /* PS1-layout */
+        dz16 = dz;
+        if ((u16)dx < w && dz16 < h) { /* the compare is of the low halfword of dx: without the cast cc1 compares the full word and the code shrinks by 4 bytes */
+            obj->f44 = func_8010A49C(obj, 1);
+            obj->fAC = 2;
+        } else {
+            action = 0xFF;
+        }
+        break;
+    default:
+        obj->f64 = rand() & 0xFFF;
+        obj->fAC = func_8010A45C(obj->f02);
+        t->f1E = 1;
+        break;
+    }
+    t->f8 = wait[rand() & 0xF];
+    if (action != 0xFF) {
+        obj->state += action + 1;
+    }
+}
 
 void func_801090E8(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */

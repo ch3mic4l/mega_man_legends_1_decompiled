@@ -561,14 +561,71 @@ void func_8010B814(StgRec *arg0) {
     PS1_FN(StgFn, D_80130AF0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B8B0);
+void func_8002F9C4(u8 *, u8 *);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B9E4);
+/* The first two steps of a stage object's handler (the object's mode f08 selects it): sub-state 0 marks the record live, registers it (func_8002F9C4), sets the draw size words
+ * f158 / f15C / f15E, clears f0C and f78, puts the object on the ground (pos.y plus the ground height func_80048E6C, the fixed-point copy in f20), makes the previous-frame copies of its
+ * position, fix and heading, starts animation 0xC (func_800322A8) and goes to sub-state 1; sub-state 1 plays the animation (func_80032488) until the end flag fA7 is -1, then returns
+ * to sub-state 0 and steps the mode f08. Which object it drives is not known. */
+void func_8010B8B0(StgRec *obj) {
+    if (obj->f09 == 0) {
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, NULL);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
+        obj->f0C = 0;
+        obj->f15E = 0x4210;
+        obj->f78 = 0;
+        obj->pos.y = obj->pos.y + func_80048E6C((u8 *)obj);
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
+        ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+        ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+        ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+        func_800322A8((u8 *)obj, 0xC, 0);
+        obj->f09 = obj->f09 + 1;
+        return;
+    }
+    if (obj->fA7 == -1) {
+        obj->f09 = 0;
+        obj->f08 = obj->f08 + 1;
+    }
+    func_80032488(obj);
+}
+
+/* The next mode handler of the object of func_8010B8B0 (sub-state f09): 0 starts animation 0xD, 1 plays it until fA7 is -1, 2 starts animation 0x2A, 3 plays it while the counter f0C
+ * counts 32 frames, then resets f09 and f0C and steps the mode f08. */
+void func_8010B9E4(StgRec *obj) {
+    switch (obj->f09) {
+    case 0:
+        func_800322A8((u8 *)obj, 0xD, 0);
+        obj->f09 = obj->f09 + 1;
+        return;
+    case 1:
+        if (obj->fA7 == -1) {
+            obj->f09 = obj->f09 + 1;
+        }
+        func_80032488(obj);
+        return;
+    case 2:
+        func_800322A8((u8 *)obj, 0x2A, 0);
+        obj->f09 = obj->f09 + 1;
+        return;
+    case 3:
+        obj->f0C = obj->f0C + 1; /* matching: the counter is reread from the record; a local copy gives 240 B for 236 */
+        if (obj->f0C == 0x20) {
+            obj->f0C = 0;
+            obj->f09 = 0;
+            obj->f08 = obj->f08 + 1;
+        }
+        func_80032488(obj);
+        return;
+    }
+}
 
 extern u8 D_800C4C4F;
 
-void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
 
 void func_8010BAD0(StgRec *arg0) {
     u8 temp_v0;
@@ -605,7 +662,6 @@ void func_8010BBC0(StgRec *arg0) {
     PS1_FN(StgFn, D_80130AFC[arg0->f08])(arg0);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80130B18[];
 void func_8010BD0C(StgRec *arg0);
 void func_8010BBFC(StgRec *arg0) {
@@ -638,9 +694,7 @@ void func_8010BBFC(StgRec *arg0) {
 }
 
 extern u32 D_80130B08[];
-void func_800322A8(u8 *, s32, s32);
 void func_8002C8CC(u8 *, s32, s32, s32);
-void func_80032488(void *rec);
 
 void func_8010BD0C(StgRec *arg0) {
     u8 temp_a1;

@@ -311,7 +311,7 @@ extern u8 D_80131194[];
 s32 func_8010FCD8(u8);
 extern u8 D_801311F4[];
 void func_8010DA10(StgRec *arg0);
-u8 func_8010FD68(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0);
 void func_8010DC58(u8 *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -565,7 +565,35 @@ void func_8011061C(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     func_8003346C((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011070C);
+/* A mode handler of D_80131344 (`scene` the scene record, `group` the counter group at +0x348), the counterpart of func_8011061C: while the signed halfword f08 is above 0 it falls by f0A, counted in f0C,
+ * and every 4th count f0A grows by 0x14; at 0 or below it is set to 0. With the scene in its state 6 and f10 at 0x33 or more the group's f00 is cleared, its f04 set to 0x10000 and the object's mode f08
+ * steps on. Then func_80032538 steps the object and f08 goes to the scratchpad halfword 0x130 for func_8003346C. The `do { } while (0)` is the same register-order form as in func_8011061C. */
+void func_8011070C(StgRec *obj, StgRec *scene, StgCnt *group) {
+    s16 ang;
+    u32 c;
+
+    ang = group->f08;
+    if (ang > 0) {
+        do {
+            c = group->f0C + 1;
+            group->f0C = c;
+            group->f08 = ang - group->f0A;
+        } while (0);
+        if ((c & 3) == 0) {
+            group->f0A += 0x14;
+        }
+    } else {
+        group->f08 = 0;
+    }
+    if (scene->f09 == 6 && scene->f10 >= 0x33) {
+        group->f00 = 0;
+        group->f04 = 0x10000;
+        obj->f08 = obj->f08 + 1;
+    }
+    func_80032538(obj);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
+    func_8003346C((u8 *)obj);
+}
 
 void func_80032488(void *rec);
 
