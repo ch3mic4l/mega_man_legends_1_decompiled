@@ -6225,7 +6225,19 @@ void Moji_draw_C9_call_by_answer(MojiSlot *slot) {
     slot->draw = D_8008CE10[D_800BE2F8[PS1_P(u8, slot->draw)[1]]];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057DB8);
+/* A MojiCmdFn: replaces the low byte of the message-window flags D_80098A58 with the entry D_800BE2F8[old low byte], steps the parse position by 1 and returns 1. */
+s32 func_80057DB8(MojiSlot *slot) {
+    s32 flags = D_80098A58 & ~0xFF;
+    s32 idx = D_80098A58 & 0xFF;
+    int one; /* codegen: the constant 1 in a local used for both the step and the result (found by the permuter; the plain form is 6 differing lines, 64 B against 60) */
+
+    D_80098A58 = flags;
+    one = 1;
+    flags = flags | D_800BE2F8[idx];
+    slot->w6C += one;
+    D_80098A58 = flags;
+    return one;
+}
 
 extern u8 D_800989D4;
 
