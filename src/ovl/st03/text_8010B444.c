@@ -239,7 +239,38 @@ void func_8010B63C(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B6D0);
+/* Resets the record for its intro: flags it (f03 = 1, kind bit 2), clears the motion block (rot/ang/f64/f70/f74 word-wise), sets the colour
+ * words (0x02000200, 0x200 and 0x4210), faces 0x800, copies rot2 = rot, places it at (-0x9C0, -1, -0x5277) with fix = fix2 = pos as 16.16,
+ * runs the frame setup, selects animation 0 and advances f08. */
+void func_8010B6D0(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->f03 = 1;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)&m->rot.x = 0;
+    *(u32 *)&m->rot.z = 0;
+    m->ang.x = 0;
+    m->ang.y = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: f64 cleared again, as the original does */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    m->rot.y = 0x800;
+    arg0->f00 |= 2;
+    m->rot2 = m->rot;
+    m->pos.x = -0x9C0;
+    m->pos.y = -1;
+    m->pos.z = -0x5277;
+    arg0->f15E = 0x4210;
+    m->fix.x = m->fix2.x = (u32)m->pos.x << 0x10;
+    /* z written before y: the original schedules the z load ahead of the y stores (the x, y, z order swaps the two loads, 6 lines) */
+    m->fix.z = m->fix2.z = (u32)m->pos.z << 0x10;
+    m->fix.y = m->fix2.y = (u32)m->pos.y << 0x10;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80032488(void *rec);
