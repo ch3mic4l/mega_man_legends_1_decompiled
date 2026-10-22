@@ -2232,11 +2232,9 @@ s16 func_8010A49C(StgRec *arg0, s32 arg1) {
 }
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/st03_func_8010A4EC.c). The match attempt stopped at 21 differing lines
- * (the register numbers of the position halfwords and the result in a2 with a move into v0; the permuter, 20 min, reached 280 of 560, hand variants 275 to 370).
- * Whether the record lies within arg2 of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved by the
- * vector func_80030058 makes from (arg1 << 4, 0) and the record's angle, each distance plus arg2 as an unsigned halfword below twice arg2's low halfword. */
+/* Whether the record lies within arg2 of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved by the
+ * vector func_80030058 makes from (arg1 << 4, 0) and the record's angle, each distance plus arg2 as an unsigned halfword below twice arg2's low halfword.
+ * The two tests are nested ifs returning 1, then 0: the `&&` gives the result in a2 and a move into v0 (21 differing lines, docs/hard-m7-swfix13.md). */
 u8 func_8010A4EC(StgRec *arg0, s32 arg1, s32 arg2) {
     s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
     s32 ox;
@@ -2251,11 +2249,13 @@ u8 func_8010A4EC(StgRec *arg0, s32 arg1, s32 arg2) {
     dx = arg2 + ((u16)arg0->pos.x + ox - (u16)D_800B51C4[0]);
     dz = arg2 + ((u16)arg0->pos.z + oz - (u16)D_800B51C8[0]);
     lim = (arg2 & 0xFFFF) * 2;
-    return (dx & 0xFFFF) < lim && (dz & 0xFFFF) < lim;
+    if ((dx & 0xFFFF) < lim) {
+        if ((dz & 0xFFFF) < lim) {
+            return 1;
+        }
+    }
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010A4EC);
-#endif
 
 extern u32 D_80117060[];
 
