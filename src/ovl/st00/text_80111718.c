@@ -2615,14 +2615,23 @@ void func_80115CA4(StgRec *obj) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115D38.c). The target compares each difference with a limit held in a
- * register (`sltu`, the 0xAA one loaded just before its test); the C with the limit in a local keeps the first two and gives `sltiu 0xAB` for the third: 2 differing
- * lines, 4 bytes short (docs/hard-ptrorder.md). */
+/* State step of a stage object: when the player (D_800B51C4/C6/C8) is within 0x3C of the record's point (+0x38) on x and z and within -0xA..0xA0
+ * of it in height (each difference offset and compared unsigned), scene flag 0x607 is set, sound/effect 0x11E is queued at the point
+ * (func_8001A050), f0B = 0x10 and the next state.
+ * codegen: the limits are locals and the height difference is computed before its limit is set: the original holds 0x78 in a register for the
+ * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (2 lines, 4 bytes short); `lim` reused
+ * for it, 4 lines; the second local set at the top, 12 lines; assigned in a third `||` operand, 3 lines (docs/hard-m7-swfix13.md). */
 void func_80115D38(StgRec *arg0) {
     u32 lim = 0x78;
-    if ((u32)(D_800B51C4[0] - arg0->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - arg0->f38.z + 0x3C) > lim ||
-        (u32)(D_800B51C6[0] - arg0->f38.y + 0xA) > 0xAA) {
+    u32 dy;
+    u32 limy;
+
+    if ((u32)(D_800B51C4[0] - arg0->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - arg0->f38.z + 0x3C) > lim) {
+        return;
+    }
+    dy = D_800B51C6[0] - arg0->f38.y + 0xA;
+    limy = 0xAA;
+    if (dy > limy) {
         return;
     }
     func_8001DA8C(0x607);
@@ -2630,9 +2639,6 @@ void func_80115D38(StgRec *arg0) {
     arg0->f0B = 0x10;
     arg0->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115D38);
-#endif
 
 /* The state after func_80115D38 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
