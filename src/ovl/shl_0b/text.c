@@ -4,6 +4,9 @@
 #include "ovl/stgrec.h"
 #include "actorhelpers.h"
 #include "psyq/libc.h"
+#include "memmap.h"
+#include "plwork.h"
+#include "psyq/libgte.h"
 
 
 extern u32 D_800D8F88[];
@@ -65,11 +68,93 @@ void func_800D8804(u8 *rec) {
     func_80051BAC(rec);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8854);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_800D8E64(ShlFxRec *arg0, s32 arg1);
+s32 func_8001A050(s16 id, StgPos *pos);
+extern u8 D_800D8F7C[0xC];
+
+/* Init of the SHL effect record (its handler 0): clears its near-object mask, sets its piece table D_800D8F7C,
+ * a 240-frame life (+0xCC), the player's byte +0x54C as the colour choice (+0xD0) and the player's value 0xB
+ * (+0xD4); builds the matrix +0x8C from the record's yaw +0x64, derives the velocity +0x44..+0x48 (5/2 of the
+ * rotated -0x1000 z unit), copies the 16.16 position into the halfword positions (+0x14, +0xAC), sets the saved
+ * position fix2 one step back and pos2 from it, scales the matrix to (0x200, 0x300, 0x200), picks the colour
+ * +0xB4, registers the record, sets its 0x4000 contact box, plays sound 0x132 and goes to action 1. */
+void func_800D8854(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    MATRIX *mtx;
+    SVECTOR ang;
+    VECTOR scl;
+    s32 x;
+    s32 y;
+    s32 z;
+
+    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    Nearobj_mask_clear(r->f0D);
+    r->f78 = PS1_A(D_800D8F7C);
+    r->f74 = 1;
+    r->fCC = 0xF0;
+    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout: the word at +0xBC (fBC is a halfword in StgRec) */
+    r->fC0 = 0;
+    r->fC4 = 0;
+    *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    r->f00 |= 6;
+    r->f06 |= 0x20;
+    r->fD0 = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x54C); /* PS1-layout: the player's byte +0x54C */
+    r->fD4 = func_800375D4(D_800B51B0, 0xB);
+    ang.vx = 0;
+    ang.vy = (u16)r->f64 & 0xFFF;
+    ang.vz = 0;
+    RotMatrixYXZ(&ang, mtx);
+    scl.vy = 0x1000; /* store order kept for the match (y, z, x; the same below) */
+    scl.vz = 0x1000;
+    scl.vx = 0x1000;
+    ScaleMatrix(mtx, &scl);
+    ang.vx = 0;
+    ang.vy = 0;
+    ang.vz = -0x1000;
+    ApplyMatrix(mtx, &ang, &scl);
+    r->f44 = (u32)(scl.vx * 5) >> 1;
+    r->f46 = (u32)(scl.vy * 5) >> 1;
+    r->f48 = (u32)(scl.vz * 5) >> 1;
+    r->f4C = 0;
+    r->f4E = 0x200;
+    r->f50 = 0;
+    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the upper halves of fix */
+    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    ((StgMove *)r)->pos.x = x;
+    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: the halfword at +0xAC (fAC is a byte in StgRec) */
+    ((StgMove *)r)->pos.y = y;
+    r->fAE = y;
+    ((StgMove *)r)->pos.z = z;
+    r->fB0 = z;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->fix2.x -= (u32)(s32)r->f44 << 8;
+    ((StgMove *)r)->fix2.y -= (u32)(s32)r->f46 << 8;
+    ((StgMove *)r)->fix2.z -= (u32)(s32)r->f48 << 8;
+    /* The upper halves of fix2 as signed halfword loads (lh): the shift form gives them, a halfword view gives lhu. */
+    ((StgMove *)r)->pos2.x = ((StgMove *)r)->fix2.x >> 16;
+    ((StgMove *)r)->pos2.y = ((StgMove *)r)->fix2.y >> 16;
+    ((StgMove *)r)->pos2.z = ((StgMove *)r)->fix2.z >> 16;
+    r->f7C = 0;
+    scl.vz = 0x200; /* store order kept for the match (z, x, y) */
+    scl.vx = 0x200;
+    scl.vy = 0x300;
+    ScaleMatrix(mtx, &scl);
+    /* The colour store is written in each arm (a shared local hoists the common lui above the test). */
+    if (r->fD0 != 0) {
+        r->fB4 = 0x8080C0;
+    } else {
+        r->fB4 = 0x808080;
+    }
+    func_8002F9C4((u8 *)r, NULL);
+    func_800D8E64((ShlFxRec *)r, 0x4000);
+    func_8001A050(0x132, &((StgMove *)r)->pos);
+    r->f08 = 1;
+}
 
 s32 func_80048C60(s16 *arg0);
 s32 func_8004B414(u8 *rec);
-void func_800D8E64(ShlFxRec *arg0, s32 arg1);
 
 void func_800D8EF4(u8 *rec);
 
@@ -117,9 +202,90 @@ void func_800D8AAC(u8 *arg0) {
     func_800D8E64(r, 0x4000);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8C1C);
+u16 func_80050C2C(u8 *rec);
+s32 func_80048E6C(u8 *arg0);
 
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8D14);
+/* Per-frame step of a grounded SHL effect: when the probe func_80037694 finds no floor (0x7FFF) it spawns the
+ * end effect and frees the record; otherwise it saves the previous motion (fix2 = fix, pos2 = pos), runs the
+ * motion/collision helpers, snaps the height to the floor func_80048E6C finds (the halfword +0x16 and its 16.16
+ * copy +0x20), copies the position into +0xAC..+0xB0, and after 60 such frames (the counter +0xCC) goes to
+ * action 3. Ends with the 0x6000 contact box of func_800D8E64. */
+void func_800D8C1C(u8 *arg0) {
+    ShlFxRec *r;
+
+    if (func_80037694(arg0, 0) == 0x7FFF) {
+        func_800D8EF4(arg0);
+        func_80031930(arg0);
+        return;
+    }
+    r = (ShlFxRec *)arg0;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    func_80050C2C((u8 *)r);
+    func_8004B414((u8 *)r);
+    /* The height is stored straight from the call and f16 is read back twice: caching the call's result in a local
+     * folds the rereads (the lhu of +0x16 goes away), changing 14 lines and shrinking the function from 248 to 244 bytes. */
+    r->f16 = func_80048E6C((u8 *)r);
+    r->f20 = (u32)r->f16 << 0x10;
+    r->fAC = r->f14;
+    r->fAE = r->f16;
+    r->fB0 = r->f18;
+    if (--r->fCC == 0) {
+        r->fCC = 0x3C;
+        r->f08 = 3;
+    }
+    func_800D8E64(r, 0x6000);
+}
+
+/* Per-frame step of a lit SHL effect: like func_800D8C1C (floor probe, saved motion, height snap, position
+ * copy to +0xAC) but the colour +0xB4 follows the pad halfword at scratchpad +2: bit 1 set gives 0xE0E0E0 (and
+ * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
+ * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
+void func_800D8D14(u8 *arg0) {
+    ShlFxRec *r;
+    /* The counter's address is taken before the floor probe: the original keeps it in a saved register across
+     * the calls (a plain `--r->fCC` folds the offset into the load and store). */
+    s32 *timer = &((ShlFxRec *)arg0)->fCC;
+    StgPos *pos;
+    u32 pad;
+
+    if (func_80037694(arg0, 0) == 0x7FFF) {
+        func_800D8EF4(arg0);
+        func_80031930(arg0);
+    } else {
+        r = (ShlFxRec *)arg0;
+        pos = &((StgMove *)r)->pos;
+        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+        ((StgMove *)r)->pos2 = *pos;
+        func_80050C2C((u8 *)r);
+        func_8004B414((u8 *)r);
+        /* The height is stored straight from the call and f16 read back (as in func_800D8C1C): caching it in
+         * a local folds the reread. */
+        r->f16 = func_80048E6C((u8 *)r);
+        r->f20 = (u32)r->f16 << 0x10;
+        r->fAC = r->f14;
+        r->fAE = r->f16;
+        r->fB0 = r->f18;
+        pad = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+        /* The colour store is written in each arm (a shared local hoists the common lui above the +0xD0 test). */
+        if (pad & 2) {
+            if (pad & 1) {
+                func_8001A050(0x133, pos);
+            }
+            *(u32 *)((u8 *)r + 0xB4) = 0xE0E0E0; /* PS1-layout */
+        } else if (r->fD0 != 0) {
+            *(u32 *)((u8 *)r + 0xB4) = 0x8080C0; /* PS1-layout */
+        } else {
+            *(u32 *)((u8 *)r + 0xB4) = 0x808080; /* PS1-layout */
+        }
+        if (--*timer == 0) {
+            func_800D8EF4((u8 *)r);
+            func_80031930((u8 *)r);
+        } else {
+            func_800D8E64(r, 0x6000);
+        }
+    }
+}
 
 void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     StgPos pos;

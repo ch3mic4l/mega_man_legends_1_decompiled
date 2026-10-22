@@ -252,7 +252,62 @@ void func_8010DAE8(StgRec *arg0);
 void func_8010DC34(StgRec *arg0);
 void func_8010DC54(StgRec *arg0);
 void func_8010DC74(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010DE18", func_8010DE18);
+/* State machine of a walk toward two near objects in turn: state 0 starts the walk animation (fAC 1, speed 0x3C, turn rate 0x20) toward the object of id
+ * +0xC (its position copied to +0x354), state 1 turns toward it until the turn is done (then sets scene flag 0x606 and steps the state), state 2 takes
+ * the object of id +0xD, state 3 turns and walks (func_8002FEA4) until the distance squared is under 0x800 (stops the animation, sets flag 0x606).
+ * Both walking states play sound 0x10C while fA6 is 1. */
+void func_8010DE18(StgRec *arg0) {
+    s32 turn;
+    s32 dx;
+    s32 dz;
+    u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
+    u8 *near;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 1;
+        arg0->f44 = 0x3C;
+        arg0->f64 = 0x20;
+        arg0->state = arg0->state + 1;
+        near = func_80036294(arg0->f0C);
+        *(StgPos *)(sub + 0xC) = ((StgMove *)near)->pos; /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(sub + 0xC), arg0->f56, arg0->f64); /* PS1-layout */
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if (arg0->fA6 == 1) {
+            func_8001A008(0x10C, 0, 0);
+        }
+        if ((s16)turn == 0) {
+            func_8001DA8C(0x606U);
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 2:
+        arg0->state = arg0->state + 1;
+        near = func_80036294(arg0->f0D);
+        *(StgPos *)(sub + 0xC) = ((StgMove *)near)->pos; /* PS1-layout */
+        /* fallthrough */
+    case 3:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(sub + 0xC), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (arg0->fA6 == 1) {
+            func_8001A008(0x10C, 0, 0);
+        }
+        dx = arg0->pos.x - *(s16 *)(sub + 0xC);  /* PS1-layout */
+        dz = arg0->pos.z - *(s16 *)(sub + 0x10); /* PS1-layout */
+        if (dx * dx + dz * dz < 0x800) {
+            arg0->fAC = 0;
+            arg0->f44 = 0;
+            arg0->f64 = 0;
+            arg0->state = arg0->state + 1;
+            func_8001DA8C(0x606U);
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 void func_8010E014(StgRec *r) {
     u8 st;
@@ -278,4 +333,23 @@ void func_8010E014(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010DE18", func_8010E0A8);
+extern u32 D_80117168[];
+
+/* The per-frame update of this stage's object record: keeps the position, fix and rotation blocks in their previous-frame copies, runs the
+ * handler of the state byte +8 (D_80117168), then, when bit 1 of the flags is set, func_8002C8CC; steps the animation (func_80032488) once
+ * the animation state byte +0xA is non-zero, else sets it to 1. Called through D_80114340 as an ObjHdr handler; the record is cast at
+ * each use: a `StgRec *r` local is copied into a second register (s1) before the func_8002C8CC call and the function grows by 12 bytes. */
+void func_8010E0A8(ObjHdr *hdr) {
+    ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
+    ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
+    ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;
+    PS1_FN(StgFn, D_80117168[((StgRec *)hdr)->f08])((StgRec *)hdr);
+    if (((StgRec *)hdr)->f00 & 2) {
+        func_8002C8CC((u8 *)hdr, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)hdr)->state != 0) {
+        func_80032488(hdr);
+    } else {
+        ((StgRec *)hdr)->state = ((StgRec *)hdr)->state + 1;
+    }
+}

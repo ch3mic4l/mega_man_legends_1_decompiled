@@ -283,7 +283,7 @@ extern u32 D_800C4C6C[];
  * and every case body match, but cc1 merges the three arms of state 0's last branch (`func_80103AB0(7)`, `(6)`, `(6)`, each followed by the same `func_8001DA8C(0x60A)`
  * call) into one, and every form that keeps them apart (volatile argument, per-arm calls, goto per arm, -fno-expensive-optimizations) costs stack traffic the original does
  * not have (docs/hard-m7-card-t9zx.md). Equivalence: src/pc/functest/st03_func_80100BF8.c. */
-void func_80103CC4(s32);
+void func_80103CC4(s8);
 void func_8001DA8C(u32 arg0);
 extern u8 D_80116754[];
 
@@ -392,7 +392,43 @@ void func_80100F10(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100F54);
+extern s8 D_80114F30;
+extern s8 D_80114F31;
+extern u8 D_80114F32;
+extern u8 D_80114F33;
+void func_8001DDE4(s32 arg0);
+void func_8001DA8C(u32 arg0);
+
+/* Title state: state 0 starts the script 0x14 and goes to state 1; state 1 ends the state (f04 = 0xFF) unless the flags 0x2C is set and 0x2D, 0x26, 0x2E clear,
+ * and then, while the player stands in the window (D_80114F30.., x and z in 256-unit cells), runs func_8001DDE4(0x1C) and sets the flag 0x2E. */
+void func_80100F54(TitleCtl *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 state = ((StgRec *)h)->f04; /* signed: the range test is slti */
+    s32 dx;
+    s32 dz;
+
+    if (state != 1) {
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        func_80103AB0(0x14);
+        ((StgRec *)h)->f04 = 1;
+    }
+    if (func_8001DA58(0x2C) != 0 && func_8001DA58(0x2D) == 0 && func_8001DA58(0x26) == 0 && func_8001DA58(0x2E) == 0) {
+        /* the halfwords read unsigned and sign-extended by the shift (lhu; sll 16; sra 24): a plain s16 read becomes lh; sra 8 */
+        dx = ((s32)((u32)*(u16 *)&pl->pos.x << 16) >> 24) - D_80114F30;
+        dz = ((s32)((u32)*(u16 *)&pl->pos.z << 16) >> 24) - D_80114F31;
+        if ((u32)dx < D_80114F32 && (u32)dz < D_80114F33) {
+            func_8001DDE4(0x1C);
+            func_8001DA8C(0x2E);
+        }
+    } else {
+        ((StgRec *)h)->f04 = 0xFF;
+    }
+}
 
 u8 *func_80031418(void);
 
@@ -1276,13 +1312,68 @@ void func_80103BA0(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103CC4);
+/* Runs the handler of the one object record D_8011CB30[n] if its bit (31 - n) is set in D_8011536C, the way func_80103BA0 does for every set bit,
+ * and clears the bit. */
+/* Required for matching: the narrow s8 parameter (changing n to s32 changes 13 listing lines and shrinks the function from 256 to 248 bytes). */
+void func_80103CC4(s8 n) {
+    if (D_8011536C & ((1u << 31) >> n)) {
+        u8 *p = PS1_P(u8, D_8011CB30[n]);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80103DC4);
+        /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
+        switch (func_8002FE74(p[1])) {
+        case 0x20:
+            p[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+            break;
+        case 0x60:
+            p[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+            break;
+        }
+        D_8011536C &= ~((1u << 31) >> n);
+    }
+}
 
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern s16 D_800C0F9A;
 extern u16 D_800C0F96[];
 extern s8 D_8011CA88;
+
+/* Title state: once the player record is free (func_80042238), spawn the sprite object (kind 1, type 0x24, sub 4) at (0x1884, -1, 0x5CDF) and
+ * keep it in the controller's obj field, clear the halfwords D_800C0F9A and D_800C0F96[0] and the byte D_8011CA88, set bit 0x20 and clear bit 0x40 of the
+ * player's flag byte fBD, reset the sub-state counters and go to the next state. */
+void func_80103DC4(StgRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *r;
+
+    if (func_80042238((u8 *)pl) != 0) {
+        r = (StgRec *)func_80031418();
+        if (r != NULL) {
+            r->f00 = 1;
+            r->f02 = 0x24;
+            r->f04 = 4;
+            r->pos.x = 0x1884;
+            r->pos.y = -1;
+            r->pos.z = 0x5CDF;
+            r->f03 = 0;
+            r->f56 = 0;
+            r->f0E = 0;
+            r->f1C = (s32)((u32)r->pos.x << 16);
+            r->f20 = (s32)((u32)r->pos.y << 16);
+            r->f24 = (s32)((u32)r->pos.z << 16);
+            ((TitleCtl *)h)->obj = PS1_A(r);
+        }
+        D_800C0F9A = 0;
+        D_800C0F96[0] = 0;
+        D_8011CA88 = 0;
+        pl->fBD = (pl->fBD | 0x20) & 0xBF;
+        ((TitleCtl *)h)->sub = 0;
+        ((TitleCtl *)h)->f06 = 0;
+        *((u8 *)h + 7) = 0; /* PS1-layout */
+        ((TitleCtl *)h)->state++;
+    }
+}
+
+extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 void func_80053AA4(s32);
 
 void func_80103EBC(StgRec *arg0) {
@@ -1372,7 +1463,49 @@ void func_80103EBC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_801041C8);
+void func_80039820(void);
+
+/* Title-flow step: sub 0 (once D_8011CA88 is set) stores the saved player position/fix/rotation, sets bit 4 of fBD and moves the
+ * sprite object to z 0x413C, then puts the object into mode 0x69 (f0D, f08 and f04 cleared) and clears the two halfwords
+ * D_800C0F9A and D_800C0F96[0]; sub 1 resets the player, queues the scene (D_800A395C) and clears the controller's byte 0. */
+void func_801041C8(StgRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (c->sub) {
+    case 0:
+        if (*(u8 *)&D_8011CA88 != 0) { /* the original reads the flag unsigned (lbu); the file declares it s8 for func_80103DC4 */
+            pl->savedPos.x = 0x1884;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = 0x407E;
+            pl->savedFix.x = 0x18840000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0x407E0000;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.z = 0;
+            pl->fBD |= 0x10;
+            /* c->obj is reread at every store (the original reloads 0x24(s0) each time): caching it in a local changes 31 lines
+             * and shrinks the function from 352 to 316 bytes (formlint) */
+            PS1_P(StgRec, c->obj)->pos.z = 0x413C;
+            PS1_P(StgRec, c->obj)->f24 = 0x413C0000;
+        }
+        PS1_P(StgRec, c->obj)->f0C = 0x69;
+        PS1_P(StgRec, c->obj)->f0D = 0;
+        PS1_P(StgRec, c->obj)->f08 = 0;
+        PS1_P(StgRec, c->obj)->f04 = 0;
+        D_800C0F9A = 0;
+        D_800C0F96[0] = 0;
+        c->sub++;
+        break;
+    case 1:
+        func_80042314((u8 *)pl);
+        D_800A395C = 1;
+        func_80039820();
+        c->f00 = 0;
+        break;
+    }
+}
 
 extern u32 D_801166A8[];
 
@@ -1380,11 +1513,64 @@ void func_80104328(StgRec *arg0) {
     PS1_FN(StgFn, D_801166A8[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104364);
+/* One 0x3C0-byte slot of the 16-slot object pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free), the
+ * kind byte at 2 and the byte at 4; the rest is not understood yet. */
+typedef struct {
+    s8 f0;
+    u8 f1;
+    u8 f2;
+    u8 f3;
+    u8 f4;
+    u8 pad5[0x3BB];
+} StgPoolSlot0;
+PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 
-void func_80039820(void);
-extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
+extern StgPoolSlot0 D_8009F108[];
 extern s8 D_8011CA90;
+
+/* Title state: once the player record is free (func_80042238), find the first pool slot in use of kind 9 with byte 4 == 2 (or the
+ * slot past the pool) and keep it as the controller's obj; set bit 4 of the player's fBD, clear the scene flag D_8011CA90, save
+ * the player's position (as halfwords and 16.16) and its y rotation (x and z zero), reset the sub-state counters and go to the
+ * next state. */
+void func_80104364(StgRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    StgPoolSlot0 *p;
+    s32 i;
+    u16 x, y, z; /* narrow copies as the original keeps them: widening any one of them to s32 or u32 changes one listing line */
+
+    /* The player's fields are spelled through the record's address each time: a `pl` local is kept in a saved
+     * register across the call and the loop by cc1 and the fields become register-relative; the original addresses
+     * each field absolutely. */
+    if (func_80042238(D_800B51B0) != 0) {
+        p = D_8009F108;
+        for (i = 0; i < 16; i++, p++) {
+            if (p->f0 != 0 && p->f2 == 9 && p->f4 == 2) {
+                break;
+            }
+        }
+        c->obj = PS1_A(p);
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        x = ((PL_WORK *)D_800B51B0)->pos.x;
+        y = ((PL_WORK *)D_800B51B0)->pos.y;
+        z = ((PL_WORK *)D_800B51B0)->pos.z;
+        ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
+        ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
+        D_8011CA90 = 0;
+        ((PL_WORK *)D_800B51B0)->savedPos.x = x;
+        ((PL_WORK *)D_800B51B0)->savedPos.y = y;
+        ((PL_WORK *)D_800B51B0)->savedPos.z = z;
+        ((PL_WORK *)D_800B51B0)->savedFix.x = (u32)x << 0x10;
+        ((PL_WORK *)D_800B51B0)->savedFix.y = (u32)y << 0x10;
+        ((PL_WORK *)D_800B51B0)->savedFix.z = (u32)z << 0x10;
+        ((PL_WORK *)D_800B51B0)->savedRot.y = ((PL_WORK *)D_800B51B0)->rot.y;
+        c->sub = 0;
+        c->f06 = 0;
+        *((u8 *)c + 7) = 0; /* PS1-layout: the frame counter at 7 (TitleScn f07), unnamed in TitleCtl */
+        c->state++;
+    }
+}
+
+extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 
 void func_801044A4(StgRec *arg0) {
     TitleCtl *c = (TitleCtl *)arg0;
@@ -1454,7 +1640,42 @@ void func_801044A4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104778);
+void func_8001D974(void);
+
+/* Title-flow step: sub 0 (once D_8011CA90 is set) stores the saved player position/fix/rotation, flags the player
+ * (f00 bit 1, fBD bit 4), starts the object's script and queues the scene (D_800A395C); sub 1 resets the player and
+ * clears the controller's byte 0. */
+void func_80104778(StgRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (c->sub) {
+    case 0:
+        if (*(u8 *)&D_8011CA90 != 0) { /* the original reads the flag unsigned (lbu); the file declares it s8 for func_801044A4 */
+            pl->savedPos.x = -0xB12;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = -0x5289;
+            pl->savedFix.x = 0xF4EE0000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0xAD770000;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.z = 0;
+            pl->f00 |= 2;
+            pl->fBD |= 0x10;
+            func_80031824(PS1_P(u8, c->obj));
+            D_800A395C = 1;
+            func_80039820();
+        }
+        c->sub++;
+        break;
+    case 1:
+        func_80042314((u8 *)pl);
+        func_8001D974();
+        c->f00 = 0;
+        break;
+    }
+}
 
 extern u32 D_801166B4[];
 

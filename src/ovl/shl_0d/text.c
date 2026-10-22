@@ -17,12 +17,92 @@ void func_800D8804(StgRec *arg0) {
     PS1_FN(StgFn, D_800D92B4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8840);
+s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_800D8A6C(StgRec *arg0);
+void func_800D8AB8(StgRec *arg0);
+void func_800D8D08(StgRec *arg0);
+s32 func_800D9010(StgRec *arg0);
+s32 func_800D91FC(StgRec *arg0);
+void func_8002F9C4(u8 *rec, u8 *arg1);
+extern u8 D_800D9258[8];
+extern u8 D_800D9260[8];
+extern s32 D_800D9268[8];
+extern s32 D_800D9288[8];
+extern u8 D_800D92A8[12];
 
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8988);
+void func_800D8840(StgRec *arg0) {
+    u8 idx; /* narrow, as the original (lbu then andi 0xFF): a u32/s32 index changes 12 lines and shrinks the function from 328 to 324 bytes */
+    u8 i; /* narrow loop count, as the original (andi 0xFF, sltiu 0x10): a u32 changes 13 lines and shrinks the function from 328 to 316 bytes */
 
-/* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1. */
-s32 func_800D8A6C(void) {
+    Nearobj_mask_clear(arg0->f0D);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0C = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f00 |= 6;
+    arg0->f06 |= 0x20;
+    /* Byte 2 of the player's slot-0xD row: the per-slot rows of Player_work, 32 of 8 bytes from +0x4F4 to the record's end (actorhelpers.h, Player_row_offset).
+     * The two-level view on the symbol itself is kept for the match: the original forms this byte's address in a register and derives the record's
+     * address for func_800375D4 from it (addiu -0x55E); a `(u8 *)pl + 0x55E` read or a call with `(u8 *)pl` folds both into direct symbol references (8 lines off). */
+    idx = (*(u8 (*)[32][8])((u8 *)(PL_WORK *)D_800B51B0 + 0x4F4))[0xD][2]; /* PS1-layout */
+    *((u8 *)arg0 + 0xBD) = 8; /* PS1-layout */
+    *((u8 *)arg0 + 0xBE) = D_800D9260[idx]; /* PS1-layout */
+    *((u8 *)arg0 + 0xBF) = D_800D9258[idx]; /* PS1-layout */
+    arg0->fC0 = D_800D9268[idx];
+    arg0->fC4 = func_800375D4(D_800B51B0, 0xD);
+    *(s32 *)((u8 *)arg0 + 0xC8) = D_800D9288[idx]; /* PS1-layout */
+    func_800D8AB8(arg0);
+    arg0->fB4 = 0x02808080;
+    func_8002F9C4((u8 *)arg0, 0);
+    for (i = 0; i < 16; i++) {
+        *(s32 *)((u8 *)arg0 + 0xCC + i * 4) = 0; /* PS1-layout */
+    }
+    arg0->f78 = PS1_A(D_800D92A8);
+    func_800D8D08(arg0);
+    func_8001A050(0x136, &arg0->pos);
+}
+
+void func_800D8988(StgRec *arg0) {
+    u8 *sub;
+    s16 *timer;
+    u32 n;
+    s32 v;
+
+    sub = (u8 *)arg0 + 0xBC; /* PS1-layout */
+    n = *((u8 *)arg0 + 0xBD); /* PS1-layout */
+    *((u8 *)arg0 + 0xBD) = (n < 0x40) ? n + 8 : 0x40; /* PS1-layout */
+    if ((func_800D8A6C(arg0) & 0xFF) != 0) { /* the result is tested as a byte: without the mask the test changes 8 lines and shrinks the function from 228 to 224 bytes */
+        func_8001A050(0x137, &arg0->pos);
+        func_80031930((u8 *)arg0);
+    } else {
+        v = func_800D9010(arg0);
+        if (v != 0) {
+            sub[1] = v; /* PS1-layout */
+        }
+        if (func_800D91FC(arg0) != 0) {
+            arg0->fB4 = 0x02808080;
+        }
+        timer = (s16 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x562); /* PS1-layout */ /* the address stays in a register across the load and the store */
+        if (*timer == 0) { /* the free call repeated in both arms: cc1 cross-jumps them as the original (one shared call changes the block order) */
+            func_8001A050(0x137, &arg0->pos);
+            func_80031930((u8 *)arg0);
+        } else {
+            if (*timer != 0x7FFF) {
+                *timer -= 1;
+            }
+            func_800D8AB8(arg0);
+            func_800D8D08(arg0);
+        }
+    }
+}
+
+/* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
+ * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
+s32 func_800D8A6C(StgRec *arg0) {
     if (D_800B52CC & D_800B52EC) {
         if (func_8004324C((s8 *)D_800B51B0) != 0) {
             return 0;
@@ -87,7 +167,58 @@ void func_800D8AB8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8D08);
 
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D9010);
+s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+u8 *func_80031618(void);
+
+/* Steps along the shot's path: for each of the sub[1] segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
+ * step i = j - 1 (func_80049C54, the vector D_800D92A8, every class); on a hit a kind-1 effect record (func_80031618) of type 0x8A is placed at the
+ * segment's start unless the scratchpad word's bits 0-1 are set, and the segment number i + 1 is returned; 0 when nothing is hit. */
+s32 func_800D9010(StgRec *arg0) {
+    u8 *sub;
+    StgFx *fx;
+    StgPos32 step; /* a struct, as the original: it lives on the stack (sp+0x10, reloaded every iteration), three scalars take registers and the frame changes */
+    StgPos at;
+    StgPos from;
+    s32 sx;
+    s32 sy;
+    s32 sz;
+    u8 i; /* narrow step count, as the original (andi 0xFF before the multiplies, the test and the return): a u32 changes 54 lines and shrinks the function from 492 to 480 bytes */
+
+    PS1_RESIDUE(at.w); /* func_80049C54 copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
+    PS1_RESIDUE(from.w);
+    sub = (u8 *)arg0 + 0xBC; /* PS1-layout */
+    step.x = (s32)((u32)arg0->f44 << 8);
+    step.y = (s32)((u32)arg0->f46 << 8);
+    step.z = (s32)((u32)arg0->f48 << 8);
+    for (i = 0; i < sub[1]; i++) { /* PS1-layout: the segment count byte +0xBD */
+        /* The next step's number as a byte, as the original (andi on its own loop register: cc1 strength-reduces the expression); a u8 local for it
+         * computes it at the loop's top instead and changes the loop's registers. */
+        sx = step.x;
+        sy = step.y;
+        sz = step.z;
+        at.x = (((StgMove *)arg0)->fix.x + sx * (u8)(i + 1)) >> 16;
+        at.y = (((StgMove *)arg0)->fix.y + sy * (u8)(i + 1)) >> 16;
+        at.z = (((StgMove *)arg0)->fix.z + sz * (u8)(i + 1)) >> 16;
+        from.x = (((StgMove *)arg0)->fix.x + sx * i) >> 16;
+        from.y = (((StgMove *)arg0)->fix.y + sy * i) >> 16;
+        from.z = (((StgMove *)arg0)->fix.z + sz * i) >> 16;
+        if (func_80049C54((u8 *)&at, (u8 *)&from, (s32 *)D_800D92A8, 0xFFFF) != 0) {
+            if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 1;
+                    fx->f2 = 0x8A;
+                    fx->f3 = 1;
+                    fx->f1C = from.x;
+                    fx->f1E = from.y;
+                    fx->f20 = from.z;
+                }
+            }
+            return i + 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_800D91FC(StgRec *arg0) {
     u8 n;

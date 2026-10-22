@@ -705,7 +705,30 @@ void func_80101B44(StgRec *arg0) {
     PS1_FN(StgFn, D_8010AFC0[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101B80);
+void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void func_8001F1DC(void);
+extern u32 D_800BC7F0;
+extern u8 D_8010BFCC[];
+extern u8 D_8010BFD4[];
+
+/* Scene-script step: on the first call (byte 6 is 0) starts the script (D_8010BFD4 is its stop word, D_8010BFCC the handler table at 0xA4),
+ * then calls the current table entry's handler (word 1) unless the entry's first byte is the 0xFF terminator. */
+void func_80101B80(StgRec *arg0) {
+    u8 *entry;
+
+    if (arg0->f06 == 0) {
+        func_8001F1DC();
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_8010BFD4);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010BFCC);
+        arg0->f06 += 1;
+    }
+    entry = PS1_P(u8, ((StgHdlRec *)arg0)->fA4);
+    /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
+    if (entry[0] != 0xFF) {
+        PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)arg0); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101C1C);
 
@@ -1734,7 +1757,33 @@ s16 func_80104A74(StgRec *arg0, s32 arg1) {
     return D_8010C6C0[arg0->f02];
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80104AC4);
+s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+/* Whether the player is within a box in front of the object: the centre is the object's x and z (pos) displaced by about `ahead` position units along its heading f56
+ * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player, plus `margin`, are both below twice `margin` (unsigned
+ * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness). */
+u8 func_80104AC4(StgRec *obj, s32 ahead, s32 margin) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 lim;
+    u16 dx; /* Required for matching: s32 changes 4 lines, u32 changes 5; either shrinks 168 to 164 bytes. */
+    s32 dz;
+    s32 offset_x;
+    s32 offset_z;
+
+    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    offset_x = ((s16 *)offset)[1];
+    offset_z = ((s16 *)offset)[5];
+    dx = margin + (obj->pos.x + offset_x - pl->pos.x);
+    dz = margin + ((u16)obj->pos.z + offset_z - (u16)pl->pos.z);
+    lim = (u16)margin << 1;
+    if (dx < lim) {
+        if ((u16)dz < lim) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 extern u32 D_8010C974[];
 
@@ -1783,7 +1832,22 @@ void func_80104E08(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80104E28);
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80104F7C);
+extern u32 D_8010C984[];
+
+void func_80104F7C(ObjHdr *h) {
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_8010C984[((StgRec *)h)->f03])((StgRec *)h);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)h)->f09 != 0) {
+        func_80032488(h);
+    } else {
+        ((StgRec *)h)->f09++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_8010506C);
 
@@ -1837,7 +1901,45 @@ s32 func_8010528C(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801053BC);
+/* The item or message code for the current scene (the Game_work byte D_800C1B62): scene 0 answers 0x40 when the scene flag 0x20 is set, else 0x3F when 0x60E is,
+ * else 0x3E; scene 3 answers 0 when the flag 0x211 is set, else, when 0x20B is set, sets 0x20C and answers 0x20, else 0; every other scene 0. */
+s32 func_801053BC(void) {
+    s32 code;
+
+    code = 0;
+    switch (*D_800C1B62) {
+    case 0:
+        if (func_8001DA58(0x20) == 0) {
+            if (func_8001DA58(0x60E) != 0) {
+                code = 0x3F;
+            } else {
+                code = 0x3E;
+            }
+        } else {
+            code = 0x40;
+        }
+        break;
+    case 1:
+    case 2:
+        break;
+    case 3:
+        if (func_8001DA58(0x211) == 0) {
+            if (func_8001DA58(0x20B) != 0) {
+                code = 0x20;
+                func_8001DA8C(0x20C);
+            } else {
+                code = 0; /* matching: the repeated zero stores of both arms (the original re-stores s0 after each test; without them 10 lines differ, 184 -> 176 B) */
+            }
+        } else {
+            code = 0; /* matching: see above */
+        }
+        break;
+    case 4:
+    case 5:
+        break;
+    }
+    return code;
+}
 
 extern u32 D_8010C9AC[];
 
@@ -1994,7 +2096,22 @@ s32 func_80105A8C(s32 arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80105B18);
+extern u32 D_8010C9CC[];
+
+void func_80105B18(ObjHdr *h) {
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_8010C9CC[((StgRec *)h)->f03])((StgRec *)h);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)h)->f09 != 0) {
+        func_80032488(h);
+    } else {
+        ((StgRec *)h)->f09++;
+    }
+}
 
 s32 func_8001A050(s16 arg0, StgPos *arg1);
 void func_80042314(u8 *);
@@ -2150,4 +2267,19 @@ void func_80106048(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801060E8);
+extern u32 D_8010CA2C[];
+
+void func_801060E8(ObjHdr *h) {
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_8010CA2C[((StgRec *)h)->f03])((StgRec *)h);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)h)->f09 != 0) {
+        func_80032488(h);
+    } else {
+        ((StgRec *)h)->f09++;
+    }
+}

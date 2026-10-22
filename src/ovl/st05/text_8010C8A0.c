@@ -502,7 +502,72 @@ void func_8010CE38(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010CFC4);
+/* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
+ * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two
+ * ticks, then reloads it with 12 and goes to animation 0x22; state 2 moves it with a step that grows as the countdown runs (f46 = (4 - f4) * 8), zeroes f44 on
+ * a wall hit (bits 0xF00) and, on a floor hit (bit 0x1000) once the countdown is spent, reloads it with 0x12, goes to animation 0x23 and plays sound 0xD8;
+ * state 3 counts sub.f4 down and then goes to group 6 with flag bits 0 and 3 set. */
+void func_8010CFC4(StgRec *h) {
+    StgSub *sub = &h->sub; /* states 1 and 2 reach the tail through this pointer (s1), states 0 and 3 through the record (s0) */
+    s32 reload = 0xC;      /* the state-1 reload, held in a register from the entry: a1 is loaded at the top, a literal is loaded at the store */
+    s32 step;
+    s32 hit;
+    s32 cnt;
+
+    switch (h->state) {
+    case 0:
+        h->state = h->state + 1;
+        h->fAC = 0x21;
+        h->f44 = 0x12;
+        h->f46 = -0x40;
+        h->f110 = 7;
+        h->sub.f4 = 4;
+        h->f350 = 0;
+        h->sub.flags = h->sub.flags & 0xFFF7;
+        /* fallthrough */
+    case 1:
+        if (--sub->f4 >= 0) {
+            if (sub->f4 < 2) {
+                func_8002FEA4((u8 *)h, h->f44, h->f46, 0);
+                func_8004B414((u8 *)h);
+                return;
+            }
+            break;
+        }
+        sub->f4 = reload;
+        h->fAC = 0x22;
+        h->state = h->state + 1;
+        /* fallthrough */
+    case 2:
+        cnt = (u16)sub->f4 - 1;
+        step = 4 - cnt;
+        sub->f4 = cnt;
+        h->f46 = step * 8;
+        func_8002FEA4((u8 *)h, h->f44 * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
+        hit = func_8004B414((u8 *)h);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                h->f44 = 0;
+            }
+            if ((hit & 0x1000) && (sub->f4 <= 0)) {
+                sub->f4 = 0x12;
+                h->fAC = 0x23;
+                h->state = h->state + 1;
+                func_8001A008(0xD8, 0, 0);
+                return;
+            }
+        } else {
+            return;
+        }
+        break;
+    case 3:
+        if (--h->sub.f4 < 0) {
+            h->f110 = 6;
+            h->sub.flags = h->sub.flags | 9;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010D1A8);
 
@@ -1043,7 +1108,82 @@ void func_8010E6E0(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E73C);
+/* The tail at 0x348 of the record as func_8010E73C sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
+ * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u8 padA[0x2];
+    StgPos pos;     /* 0x0C (StgRec f354) */
+    u16 f14;        /* 0x14 (StgRec f35C) */
+    u16 f16;        /* 0x16 (StgRec f35E) */
+    u8 pad18[0x6];
+    u16 f1E;        /* 0x1E (StgRec f366) */
+} StgSubBox;
+PS1_LAYOUT(StgSubBox, 0x20);
+extern u8 D_8013127C[], D_8013128C[], D_8013129C[], D_801312AC[], D_801312BC[]; /* 16-byte random rows */
+/* Picks the next action of the st05 enemy from a random row (D_8013128C for kind 0x2A, else D_8013127C): 0 = walk (toward the player, func_8010FCD8, or
+ * away when f0D bit 3 or a second random row says so), 1 = turn (func_8010FCC8), 2 = return to the home position when the object is outside its box
+ * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_801312BC and adds the action to the state. */
+void func_8010E73C(StgRec *arg0) {
+    StgSubBox *t = (StgSubBox *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u8 *row;
+    u8 *away;
+    u8 *wait;
+    s32 hx;
+    s32 hz;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
+    u16 dz;
+    u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+
+    if (arg0->f02 == 0x2A) {
+        row = D_8013128C;
+        away = D_801312AC;
+        wait = D_801312BC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+    } else {
+        row = D_8013127C;
+        away = D_8013129C;
+        wait = D_801312BC;
+    }
+    s = row[rand() & 0xF];
+    switch (s) {
+    case 0:
+        if ((arg0->f0D & 8) || away[rand() & 0xF] != 0) {
+            arg0->fAC = 2;
+            arg0->f44 = func_8010FD18(arg0, 2);
+        } else {
+            arg0->fAC = func_8010FCD8(arg0->f02);
+            arg0->f44 = func_8010FD18(arg0, 1);
+        }
+        break;
+    case 1:
+        arg0->fAC = func_8010FCC8(arg0->f02);
+        break;
+    case 2:
+        hx = t->f14;
+        hz = t->f16;
+        dx = arg0->pos.x - t->pos.x + ((s16)hx >> 1);
+        dz = arg0->pos.z - t->pos.z + ((s16)hz >> 1);
+        if (dx < (s16)hx && dz < (s16)hz) {
+            arg0->f44 = func_8010FD18(arg0, 1);
+            arg0->fAC = 2;
+        } else {
+            s = 0xFF;
+        }
+        break;
+    default:
+        arg0->f64 = rand() & 0xFFF;
+        arg0->fAC = func_8010FCD8(arg0->f02);
+        t->f1E = 1;
+        break;
+    }
+    t->f8 = wait[rand() & 0xF];
+    if (s != 0xFF) {
+        s32 st = arg0->state + 1;
+
+        arg0->state = s + st;
+    }
+}
 
 void func_8010E964(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */

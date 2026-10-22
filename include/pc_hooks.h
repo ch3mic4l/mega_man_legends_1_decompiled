@@ -44,4 +44,7 @@ void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
  * `u8 *` (the object's record). */
 void pc_hook_hit_queue(void *rec, int kind, int arg);
 
+/* Registers a stage record in the stage bank (func_8002F9C4(rec, NULL)): the PS1 original of func_80103F08 (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
+void pc_hook_stage_entry_register(void *rec);
+
 #endif /* PC_HOOKS_H */

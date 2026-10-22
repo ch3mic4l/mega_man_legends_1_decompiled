@@ -15,14 +15,74 @@ void func_800D8804(StgRec *arg0) {
     PS1_FN(StgFn, D_800D90EC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0c/nonmatchings/text", func_800D8840);
-
+void func_8002F9C4(u8 *, u8 *);
 s32 func_8001A050(s16 arg0, StgPos *arg1);
-s32 func_800D8E8C(StgRec *);
+void func_800D8D74(StgRec *);
 extern s32 D_800D908C[];
+extern u8 D_800D9080[];
+
+/* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by D_800D908C[f0F], and seeds its position from
+ * the player's sound position f3C8 one step ahead, then steps to the next state. */
+void func_800D8840(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    MATRIX *mtx;
+    SVECTOR ang;
+    StgPos tmp;
+    VECTOR scl;
+    s32 hx;
+    s32 hy;
+    s32 hz;
+
+    arg0->f78 = PS1_A(D_800D9080);
+    arg0->f00 |= 6;
+    arg0->f06 |= 0x20;
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    Nearobj_mask_clear(arg0->f0D);
+    arg0->f0F = *((u8 *)pl + 0x558); /* PS1-layout */
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    ang.vx = func_80039B80();
+    ang.vz = 0;
+    ang.vy = pl->rot.y & 0xFFF;
+    RotMatrixYXZ(&ang, mtx);
+    scl.vz = D_800D908C[(s8)arg0->f0F];
+    scl.vy = scl.vz;
+    scl.vx = scl.vz;
+    ScaleMatrix(mtx, &scl);
+    ang.vx = 0;
+    ang.vy = 0;
+    ang.vz = -0x1000;
+    ApplyMatrix(mtx, &ang, &scl);
+    arg0->f44 = (u32)(scl.vx * 5) >> 1;
+    arg0->f46 = (u32)(scl.vy * 5) >> 1;
+    arg0->f48 = (u32)(scl.vz * 5) >> 1;
+    tmp = pl->f3C8;
+    ((StgMove *)arg0)->fix.x = (s32)((u32)(s32)tmp.x << 16) + (s32)((u32)(s32)arg0->f44 << 10);
+    ((StgMove *)arg0)->fix.y = (s32)((u32)(s32)tmp.y << 16) + (s32)((u32)(s32)arg0->f46 << 10);
+    ((StgMove *)arg0)->fix.z = (s32)((u32)(s32)tmp.z << 16) + (s32)((u32)(s32)arg0->f48 << 10);
+    hx = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
+    hy = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    hz = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    ((StgMove *)arg0)->pos.x = hx;
+    *(u16 *)((u8 *)arg0 + 0xAC) = hx; /* PS1-layout: fAC/fAD as one halfword */
+    ((StgMove *)arg0)->pos.y = hy;
+    arg0->fAE = hy;
+    ((StgMove *)arg0)->pos.z = hz;
+    arg0->fB0 = hz;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->fB4 = 0x02808080;
+    func_8002F9C4((u8 *)arg0, 0);
+    func_800D8D74(arg0);
+    func_8001A050(0x134, &arg0->pos);
+    arg0->f08++;
+}
+
+s32 func_800D8E8C(StgRec *);
 
 s32 func_800D8D28(void);
-void func_800D8D74(StgRec *);
 
 void func_800D8A88(StgRec *arg0) {
     MATRIX *mtx;
@@ -132,4 +192,61 @@ void func_800D8D74(StgRec *arg0) {
     w->fC8 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0c/nonmatchings/text", func_800D8E8C);
+extern u8 D_8009CF88[];
+extern s32 D_800D90CC[];
+
+/* Returns 1 when some live record of the 32-entry table at D_8009CF88 lies within 2000 units of the player on every axis and within
+ * ~1000 units in all, and its direction from the player is within the half-angle D_800D90CC[f0F] of the player's facing (rot.y); else 0. */
+s32 func_800D8E8C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos ppos;
+    StgPos prot;
+    StgPos opos;
+    VECTOR d;   /* the deltas, stored to the stack by the original but never read back from it (kept for the match: without it the frame shrinks and the three stores vanish) */
+    u32 n;
+    s32 half;
+    StgRec *r;
+    s32 dx, dy, dz;
+    s32 ry;
+    u32 ang;
+    u32 hi;
+
+    ppos = pl->pos;
+    prot = pl->rot;
+    half = D_800D90CC[(s8)arg0->f0F];
+    for (n = 0; n < 0x20; n++) {
+        r = (StgRec *)(D_8009CF88 + n * 0x10C); /* PS1-layout */
+        if ((s8)r->f00 != 0) {
+            opos = r->pos;
+            dx = ppos.x - opos.x;
+            d.vx = dx;
+            if ((u32)(dx + 0x7D0) < 0xFA1) {
+                dy = ppos.y - opos.y;
+                d.vy = dy;
+                if ((u32)(dy + 0x7D0) < 0xFA1) {
+                    dz = ppos.z - opos.z;
+                    d.vz = dz;
+                    if ((u32)(dz + 0x7D0) < 0xFA1) {
+                        if ((u32)(dx * dx + dy * dy + dz * dz) <= 999999) {
+                            ang = ratan2(dx, dz) & 0xFFF;
+                            ry = prot.y;
+                            hi = (ry + half) & 0xFFF;
+                            /* the lower bound (ry - half) & 0xFFF is recomputed where it is needed: the original evaluates it lazily on each path */
+                            if (hi < (u32)ry || (u32)ry < ((ry - half) & 0xFFF)) {
+                                /* the window wraps around 0x1000 */
+                                if (ang < hi || ((ry - half) & 0xFFF) < ang) {
+                                    return 1;
+                                }
+                            } else {
+                                if (ang < hi && ((ry - half) & 0xFFF) < ang) {
+                                    return 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}

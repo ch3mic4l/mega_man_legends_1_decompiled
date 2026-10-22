@@ -196,10 +196,6 @@ void func_80102864(u8 *arg0);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void func_801029B4(StgRec *arg0);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_80102C9C.c (pc_functest). The asm switches over the state byte by the
- * table jtbl_80100074 of the overlay's head data, which a C switch cannot reuse (cc1 emits its own .rodata table), so it cannot byte-match, docs/hard.md. */
-
 /* The state handler of an actor slot whose group sits at +0x328 (PS1-layout; the sibling of func_80102FC0 with the state handler row D_8011BEA8): the group word +0x33C bit 25 clears
  * +8 of the group. Phase 0 sets +0xAC = 2, +0x64 = 0, the counter (group +4) to 5 and group +8 to the byte +0xA of the descriptor (D_80098844 by the byte +2, then the halfword +6
  * of the group) and falls into phase 1: the counter counts down; at or above 0 the handler ends, below it the state is 2 and the counter 5 and phase 2 counts it down (above 0: ends),
@@ -213,6 +209,7 @@ void func_80102C9C(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s32 turn;
     s32 h;
+    s32 y;
 
     if (arg0->f33C & 0x02000000) {
         arg0->f330 = 0;
@@ -257,15 +254,22 @@ void func_80102C9C(StgRec *arg0) {
             arg0->fAC = arg0->fAC + 1;
             *(s16 *)(s + 4) = 0xA;
             *(s16 *)(s + 8) = 0;
-            goto phase5;
-        }
-        if (arg0->f33C & 0x02000000) {
-            arg0->f09 = 6;
-            arg0->state = 0; /* the asm clears the halfword +0xA: also +0xB */
-            arg0->f0B = 0;
+            if (arg0->f03 & 0x20) {
+                func_80031824((u8 *)arg0);
+            }
+            *(u16 *)(s + 4) -= 1; /* PS1-layout: the group at +0x328 */
+            if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
+                *(s16 *)(s + 0x34) = 0x1E; /* PS1-layout */
+                *(u16 *)s |= 1;
+            }
             break;
         }
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->f64);
+        if (*(u32 *)(s + 0x14) & 0x02000000) { /* PS1-layout: the group's flag word, +0x33C of the record, read through the group here */
+            arg0->f09 = 6;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword +0xA, the state and the byte +0xB */
+            break;
+        }
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f64);
         *(s16 *)(s + 0x44) = turn;
         arg0->f56 = (arg0->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)arg0, 0x300, 0, 0);
@@ -273,10 +277,10 @@ void func_80102C9C(StgRec *arg0) {
         h = func_80048E6C((u8 *)arg0);
         arg0->pos.y = h;
         ((StgMove *)arg0)->fix.y = (u32)h << 16;
-        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+        y = arg0->pos.y;
+        if (y - ((StgMove *)arg0)->pos2.y >= 0 ? y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - y >= 0x21) {
             arg0->f09 = 8;
-            arg0->state = 0; /* the asm clears the halfword +0xA: also +0xB */
-            arg0->f0B = 0;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword +0xA, the state and the byte +0xB */
             arg0->f03 |= 0x40;
             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
@@ -287,7 +291,6 @@ void func_80102C9C(StgRec *arg0) {
         }
         break;
     case 5:
-    phase5:
         if (arg0->f03 & 0x20) {
             func_80031824((u8 *)arg0);
         }
@@ -299,9 +302,6 @@ void func_80102C9C(StgRec *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80102C9C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_80102FC0.c (pc_functest). The asm switches over the state byte by the

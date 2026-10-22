@@ -191,7 +191,6 @@ void func_8010A100(StgRec *arg0);
 void func_8010A13C(StgRec *arg0);
 void func_8010A224(StgRec *arg0);
 void func_8010A2A4(StgRec *arg0);
-extern u32 D_800B5334;
 void func_8010A344(StgRec *arg0);
 s32 func_8010A3AC(s32 arg0);
 s32 func_8010A44C(s32 arg0);
@@ -489,7 +488,41 @@ void func_8010C224(u8 *arg0, u8 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C24C);
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+void func_80039FAC(s32 *, s32, s32, s32);
+extern s32 D_800A396C;
+extern s32 D_8011CAA8[4];
+
+/* The selection step of func_8010BF4C (state 1): waits until D_800B5334 holds the record's own address, then sets the turn step +0x64 to an eighth of the (positive) angle
+ * func_80031BEC measures from the record to the player at the limit 0x800, unbinds the player (+0x184 = 0, bit 2 of +0x00 cleared, bit 0x40 of +0xBD set), copies the record's
+ * point +0x180 (y lowered by 0x20) to the camera target D_8011CAA8 and asks func_80039FAC for a 0x100-step camera move facing the record from the player (+0x800), and returns 1;
+ * 0 while waiting. */
+s32 func_8010C24C(u8 *arg0) {
+    StgRec *obj = (StgRec *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    if (pl->f184 == PS1_A(obj)) {
+        /* codegen: the angle is a halfword the original sign-extends after each call (sll/sra 16, stgturn.h); without the (s16) casts the sign test, the negation and the
+         * arithmetic shift change (5, 9 and 6 lines, 304 -> 300/296/300 bytes). The call is repeated in each arm as the original does (one call per arm). */
+        if ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) < 0) {
+            turn = (u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3;
+        } else {
+            /* codegen: (s16) kept, the original shifts the sign-extended halfword (sll 16, sra 19); without it 6 lines change, 304 -> 300 bytes */
+            turn = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3;
+        }
+        obj->f64 = turn;
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_8011CAA8[0] = obj->f180[0].vx;
+        D_8011CAA8[1] = obj->f180[0].vy - 0x20;
+        D_8011CAA8[2] = obj->f180[0].vz;
+        func_80039FAC(D_8011CAA8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_8010C37C(StgRec *arg0, s32 arg1) {
     s32 r;
@@ -667,7 +700,53 @@ void func_8010C954(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C974);
+u8 *func_80036294(s32 arg);
+void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+
+/* A two-state approach step: state 0 steps to 1, sets +0xAC = 1, the speed +0x44 = 0x2C and the turn step +0x64 = 0x20 and copies the position of the object func_80036294
+ * finds for the id +0x0C into the target +0x354; state 1 (and the fresh state 0) turns the heading +0x56 toward the target by func_80031BEC's angle, moves by the speed
+ * (func_8002FEA4), plays sound 0x10A while the animation byte +0xA6 is 1 and, once the squared x/z distance to the target is under 0x800, stops (+0xAC, +0x44, +0x64 = 0),
+ * steps to state 2 and sets scene flag 0x606. Other states do nothing. */
+void func_8010C974(StgRec *r) {
+    u8 st; /* codegen: a byte copy of the state (lbu, then andi for the widened compares); an s32 or u32 local changes 9 lines and shrinks the function from 324 to 316 bytes */
+    s32 state;
+    s32 turn;
+    s32 dx;
+    s32 dz;
+    u8 *target;
+
+    st = r->state;
+    state = st; /* codegen: the compares use a widened signed copy of the byte (andi, then slti); comparing the u8 itself gives sltiu */
+    if (state != 1) { /* codegen: the two-case switch is written as the compare chain the original dispatch produces (mode 1 first, then the range, then mode 0) */
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        r->state = st + 1;
+        r->fAC = 1;
+        r->f44 = 0x2C;
+        r->f64 = 0x20;
+        target = func_80036294(r->f0C);
+        *(Bytes8 *)&r->f354 = *(Bytes8 *)(target + 0x14); /* PS1-layout */
+    }
+    turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&r->f354, r->f56, r->f64);
+    r->f56 = (r->f56 + turn) & 0xFFF;
+    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    if (r->fA6 == 1) {
+        func_8001A008(0x10A, 0, 0);
+    }
+    dx = r->pos.x - r->f354.x;
+    dz = r->pos.z - r->f354.z;
+    if (dx * dx + dz * dz < 0x800) {
+        r->fAC = 0;
+        r->f44 = 0;
+        r->f64 = 0;
+        r->state++;
+        func_8001DA8C(0x606);
+    }
+}
 
 void func_8010CAB8(StgRec *r) {
     u8 st;

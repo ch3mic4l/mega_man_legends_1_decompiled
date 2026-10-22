@@ -854,7 +854,31 @@ void func_8012B44C(StgRec *arg0) {
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B484);
+u8 *func_80031518(void);
+
+/* Spawns a kind-0x1F object of the pool of func_80031518 at (x, -1, z) with the sub-kind sub and the slot number slot, owned by the record owner (its
+ * +1 byte is copied to +0xE); the sub-kinds 0..3 start with the rotation 0x400 unless flat is set. No free record: nothing. */
+void func_8012B484(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
+    StgRec *obj;
+
+    obj = (StgRec *)func_80031518();
+    if (obj != NULL) {
+        obj->f00 = 1;
+        obj->f02 = 0x1F;
+        obj->pos.y = -1;
+        obj->f03 = sub;
+        obj->f0C = 0;
+        obj->pos.x = x;
+        obj->pos.z = z;
+        if (sub < 4 && flat == 0) {
+            obj->f56 = 0x400;
+        } else {
+            obj->f56 = 0;
+        }
+        obj->f0E = owner->f01;
+        obj->f0F = slot;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B544);
 
@@ -909,7 +933,32 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012BA14);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012BB3C);
+extern u32 D_800989CC;
+extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
+
+/* Frees every live record of the 0x50-byte pool D_800BF118 (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
+ * address is handed to func_80052528, then the pool's release function runs on it. */
+void func_8012BB3C(void) {
+    u8 *rec = D_800BF118;
+    u32 bits = D_800989CC;
+    s32 i;
+    s32 kind;
+
+    for (i = 0; i < 0x20; i++, rec += 0x50) {
+        if ((s32)(bits << i) < 0) {
+            kind = ((ObjHdr *)rec)->kind;
+            if (kind < 0x1A) {
+                if (kind < 0x18 && kind != 0xE) {
+                    continue;
+                }
+            } else if (kind != 0x21) {
+                continue;
+            }
+            func_80052528(PS1_A(rec));
+            func_80031A4C(rec);
+        }
+    }
+}
 
 void func_8001D854(u8);
 void func_8012BB3C(void);
