@@ -2598,7 +2598,25 @@ void func_80115C4C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115CA4);
+void func_8001B2F0(s16 voice);
+
+/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls func_8001B2F0(0xF) and func_80031A4C on the record (the call the dying
+ * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (func_80115B64 stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
+void func_80115CA4(StgRec *arg0) {
+    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    s32 *w;
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_8001B2F0(0xF);
+        func_80031A4C((u8 *)arg0);
+    } else {
+        if (arg0->f0B == 0x10) {
+            w = (s32 *)arg0;
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[11];
+        }
+        *(s16 *)&arg0->f20 = arg0->f0B << 6;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115D38.c). The target compares each difference with a limit held in a
