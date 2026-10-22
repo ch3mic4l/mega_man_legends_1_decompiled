@@ -827,14 +827,15 @@ extern u8 D_800A395E[];
 extern s8 D_800A3961[];
 extern s32 D_800A3968[], D_800A397C[], D_800A3980[], D_800A3984[], D_800A3994[], D_800A3998[], D_800A399C[];
 extern s32 D_800A39A4[], D_800A39A8[];
-/* The camera's two position triples: the camera position at D_800A39C0 and the target at D_800A39E0 (0x20 further), in one block. The asm reaches them by lui/lw per access, so
- * the object is outside small data at -G32; its real extent is not known, and 0x48 bytes (past the 64 of the -G64 probe) keeps it out there too: not a finding for -G (docs/compiler.md). */
+/* A view of the camera's two position triples: the camera position at D_800A39C0 and the target at D_800A39E0 (0x20 further), in one block. The asm reaches them by lui/lw per
+ * access, which an incomplete-array extern of this view gives; the view covers the 0x30 bytes the code uses (the 16-byte vector copies reach the target's fourth word tw), and the backing
+ * object's extent is unknown. */
 typedef struct {
     s32 x, y, z;
     u8 pad0C[0x14];
-    s32 tx, ty, tz;
-    u8 pad2C[0x1C];
+    s32 tx, ty, tz, tw;
 } CamPos;
+PS1_LAYOUT(CamPos, 0x30);
 extern CamPos D_800A39C0[];
 
 #ifdef NON_MATCHING
