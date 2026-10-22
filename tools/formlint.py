@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The plain-form check of a MATCHING function's C (docs/PLAN.md section 2.6, the review rules of docs/team.md).
 
-    .venv/bin/python tools/formlint.py FUNC [--unit NAME] [--json] [-j N]
+    .venv/bin/python tools/formlint.py FUNC [--unit NAME] [--json] [-j N] [--elf ELF]
     .venv/bin/python tools/formlint.py --range BASE [HEAD] [--json] [-j N]
 
 Reviewers keep asking the same thing of a function that matches: use the plain form where it still matches (`s32` for a
@@ -43,6 +43,11 @@ written and `ninja`/`make` never run, only `ninja -n` (the up-to-date question `
 line- and token-based on the text with comments and string literals blanked (`decompile.scan_source`): no pycparser (it
 would not keep the source text the edits are made on; macros are not expanded, so a narrow cast hidden in a macro is not
 seen). The baseline (the file as it is) is compiled first and must MATCH, or the function is an error.
+
+Relocations are compared by the address they point at, which needs the unit's linked ELF; `tools/diff.py` takes the build tree's
+only when `ninja` has nothing to do for it, and otherwise compares symbols by name (a function that reaches a global through an
+alias symbol, `D_800B51B8` for `D_800B51B0+8`, then differs although its bytes are identical). A worker tree of the swarm is
+never current for the overlay its worker edits, so its `check` relinks privately; `--elf ELF` hands formlint that same link.
 
 `--range BASE [HEAD]`: every function of the C files `git diff BASE [HEAD]` touches that is MATCHING now and is new or has
 a different definition text than at BASE. Without HEAD the working tree is meant (what a coder has not yet committed);
@@ -763,18 +768,24 @@ def _work(args):
     return _judge((root, func, obj, target, elf, original, base_bytes, base_obj))
 
 
-def run_jobs(root, jobs_list, nproc):
+def run_jobs(root, jobs_list, nproc, elf_override=None):
     """Compile and compare every variant of every job in a pool of `nproc` processes (fork: no module is re-imported);
-    fills `job.results`. The file's own text is compiled first and the function in it must match."""
+    fills `job.results`. The file's own text is compiled first and the function in it must match. `elf_override` is a
+    linked ELF the caller vouches for as current (tools/diff.py's `current_linked_elf` would give None for a stale one): it
+    resolves the relocations to addresses exactly as `swarm.sh check` does with its private relink."""
     todo = [j for j in jobs_list if not j.note]
     if not todo:
         return jobs_list
     ctx = multiprocessing.get_context("fork")
     units = {j.unit["name"]: j.unit for j in todo}
 
+    stale = set()                                                              # units whose shared ELF is out of date
+
     def unit_context(u):
         target = diff.check_objects(root, u, False, built=False)[1]          # these ask `ninja -n`: slow, so in threads
-        elf = diff.current_linked_elf(root, u)
+        elf = elf_override or diff.current_linked_elf(root, u)
+        if not elf and diff.linked_elf(root, u):
+            stale.add(u["name"])
         return target, elf, diff.original_symbols(root, u) if elf else None
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(nproc, len(units))) as threads:
         ctxs = dict(zip(units, threads.map(unit_context, units.values())))
@@ -809,8 +820,11 @@ def run_jobs(root, jobs_list, nproc):
             if v is None:
                 if res["status"] != "match":
                     why = res.get("message") or f"{res.get('lines')} differing lines"
+                    hint = (f"; the unit's linked ELF is out of date, so relocations were compared by symbol name, not by address "
+                            f"(`ninja` it, or pass --elf with a current link: a worker tree's build is stale by design)"
+                            if job.unit["name"] in stale else "")
                     job.fail(f"the baseline does not match in the scratch compile ({why}): `ninja` and "
-                             f"`tools/diff.py {job.func}` first")
+                             f"`tools/diff.py {job.func}` first{hint}")
             else:
                 job.results.append((v, res))
     return jobs_list
@@ -939,6 +953,9 @@ def main(argv=None, root=ROOT):
                     f"at most {jobs.PC_JOBS})")
     ap.add_argument("--root", help="the project root to lint (a worktree: its src/, include/, expected/ and objdiff.json; "
                     "the tools run are this checkout's)")
+    ap.add_argument("--elf", help="a current linked ELF of the function's unit, for the addresses of the symbols the objects only name "
+                    "(what tools/diff.py takes from the build tree when `ninja` has nothing to do for it; a worker tree's is stale, "
+                    "so `swarm.sh check` relinks privately: pass that link here). Only with a function, not --range")
     ap.add_argument("--list", action="store_true", help="only list the variants (nothing is compiled or compared)")
     ap.add_argument("--all-contexts", action="store_true",
                     help="a NEEDED mask or cast inside a larger expression needs a comment too")
@@ -950,6 +967,9 @@ def main(argv=None, root=ROOT):
             raise LintError("give a function name or --range BASE [HEAD]")
         if args.range and len(args.range) > 2:
             raise LintError("--range takes BASE and an optional HEAD")
+        if args.elf and (args.range or not Path(args.elf).is_file()):
+            raise LintError("--elf takes an existing linked ELF and goes with a function name, not --range" if args.range
+                            else f"--elf {args.elf}: no such file")
         if not 1 <= args.jobs <= jobs.PC_JOBS:
             raise LintError(f"-j {args.jobs}: 1 to {jobs.PC_JOBS}")
         jlist = []
@@ -967,7 +987,7 @@ def main(argv=None, root=ROOT):
                     print(f"  {v.kind:<7} {job.unit['source']}:{job.src.line_of(v.pos)}  {v.desc}"
                           + ("" if v.edits is not None else "  (no insertion point)"))
             return 0
-        run_jobs(root, jlist, args.jobs)
+        run_jobs(root, jlist, args.jobs, args.elf)
     except (LintError, diff.DiffError, decompile.DecompError, m2ctx.CtxError, progress.ScanError) as e:
         print(f"formlint: error: {e}", file=sys.stderr)
         return 2

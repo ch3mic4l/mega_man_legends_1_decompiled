@@ -293,6 +293,51 @@ def test_baseline_that_does_not_match_is_an_error(tmp_path, capsys):
     assert rc == 2 and "the baseline does not match" in out
 
 
+ALIAS_EXPECTED = TYPES + "extern u8 D_800B51B0[];\nextern u8 D_800B51B8[];\ns32 f(s32 a) {\n    s16 h = a;\n    D_800B51B8[0] = h;\n    return h;\n}\n"
+ALIAS_SOURCE = ALIAS_EXPECTED.replace("D_800B51B8[0]", "D_800B51B0[8]")
+
+
+def alias_root(tmp_path):
+    """The swarm's wave-25 case: the original reaches the global through the alias symbol D_800B51B8, the C through D_800B51B0+8 (the bytes
+    are identical, the relocations differ by name); the unit's linked ELF exists in the build tree but is out of date (a worker's own edit)."""
+    root = make_root(tmp_path, ALIAS_SOURCE, expected_text=ALIAS_EXPECTED)
+    empty = tmp_path / "empty.o"
+    subprocess.run("echo | mipsel-linux-gnu-as -o " + str(empty) + " -", shell=True, check=True)
+    elf = tmp_path / "current.elf"          # the private relink of `swarm.sh check`: the two symbols at their original addresses
+    subprocess.run(["mipsel-linux-gnu-ld", "-e", "0", "--defsym", "D_800B51B0=0x800B51B0", "--defsym", "D_800B51B8=0x800B51B8",
+                    "-o", str(elf), str(empty)], check=True)
+    stale = root / "build/us/main.elf"
+    shutil.copy(elf, stale)
+    with open(root / "build.ninja", "a") as f:
+        f.write("build build/us/main.elf: cc src/main/syn.c\n")
+    import os
+    os.utime(root / "src/main/syn.c", (stale.stat().st_mtime + 10,) * 2)     # the source is newer than the ELF: ninja has work to do
+    return root, elf
+
+
+@needs_pipeline
+def test_a_stale_linked_elf_gives_a_by_name_baseline_error_that_says_so(tmp_path, capsys):
+    root, _ = alias_root(tmp_path)
+    rc, out, _ = run(root, capsys, "f")
+    assert rc == 2 and "the baseline does not match" in out and "linked ELF is out of date" in out and "--elf" in out
+
+
+@needs_pipeline
+def test_elf_option_compares_relocations_by_address_like_check(tmp_path, capsys):
+    root, elf = alias_root(tmp_path)
+    rc, out, _ = run(root, capsys, "f", "--elf", str(elf))
+    assert rc in (0, 1) and "the baseline does not match" not in out and "variants" in out
+
+
+@needs_pipeline
+def test_elf_option_needs_an_existing_file_and_no_range(tmp_path, capsys):
+    root, elf = alias_root(tmp_path)
+    rc, _, err = run(root, capsys, "f", "--elf", str(tmp_path / "missing.elf"))
+    assert rc == 2 and "no such file" in err
+    rc, _, err = run(root, capsys, "--range", "HEAD", "--elf", str(elf))
+    assert rc == 2 and "--elf" in err
+
+
 @needs_pipeline
 def test_reread_and_reread_with_a_call_between(tmp_path, capsys):
     text = TYPES + "typedef struct { s32 v; s32 w; } Cx;\n" \
