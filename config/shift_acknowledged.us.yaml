@@ -207,7 +207,7 @@ units:
     src/ovl/st19/text_80107898.c.o: {abs-sym.bss: 2}
     src/ovl/st19/text_8010B7F4.c.o: {abs-sym.bss: 12, abs-sym.data: 16}
     src/ovl/st19/text_8010F628.c.o: {abs-sym.bss: 16}
-    src/ovl/st19/text_801106C4.c.o: {abs-sym.bss: 64}
+    src/ovl/st19/text_801106C4.c.o: {abs-sym.bss: 46}
   st1a:
     asm/us/ovl/st1a/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 21}
     src/ovl/st1a/text.c.o: {abs-sym.bss: 78}
