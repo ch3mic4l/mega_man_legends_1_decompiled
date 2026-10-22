@@ -515,10 +515,9 @@ s32 func_8010C24C(u8 *arg0) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        /* codegen: the target point is read through plain halfword views (not the f180 vector), so the loads stay after the stores to the player as in the original */
-        D_8011CAA8[0] = *(s16 *)((u8 *)obj + 0x180); /* PS1-layout */
-        D_8011CAA8[1] = *(s16 *)((u8 *)obj + 0x182) - 0x20; /* PS1-layout */
-        D_8011CAA8[2] = *(s16 *)((u8 *)obj + 0x184); /* PS1-layout */
+        D_8011CAA8[0] = obj->f180[0].vx;
+        D_8011CAA8[1] = obj->f180[0].vy - 0x20;
+        D_8011CAA8[2] = obj->f180[0].vz;
         func_80039FAC(D_8011CAA8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
