@@ -1660,10 +1660,12 @@ void func_80108EC0(StgRec *arg0) {
     u8 *pick;
     u8 *calm;
     u8 *wait;
-    u8 sel;
+    u8 sel; /* the table byte: u8 is what the lbu/andi 0xFF and the 0xFF test of the failed box need */
     s32 dx;
     s32 dz;
-    u16 dz16;
+    u16 dz16; /* the z term as a halfword: a word here compares the full sum and the code shrinks by 4 bytes */
+    s32 w;
+    s16 h; /* the box depth is a signed halfword: as a word the sign extension is not emitted and 8 lines differ */
 
     if (arg0->f02 == 0x2A) {
         pick = D_80116FCC;
@@ -1690,10 +1692,12 @@ void func_80108EC0(StgRec *arg0) {
         break;
     case 2:
         dx = (u16)arg0->pos.x - *(u16 *)((u8 *)t + 0xC); /* PS1-layout */
-        dx = dx + (t->f14 >> 1);
-        dz = (u16)arg0->pos.z - *(u16 *)((u8 *)t + 0x10) + (t->f16 >> 1);
-        dz16 = (u16)dz;
-        if ((u16)dx < t->f14 && dz16 < t->f16) {
+        w = t->f14;
+        dx = dx + (w >> 1);
+        h = t->f16;
+        dz = (u16)arg0->pos.z - *(u16 *)((u8 *)t + 0x10) + (h >> 1);
+        dz16 = dz;
+        if ((u16)dx < w && dz16 < h) { /* the compare is of the low halfword of dx: without the cast cc1 compares the full word and the code shrinks by 4 bytes */
             arg0->f44 = func_8010A49C(arg0, 1);
             arg0->fAC = 2;
         } else {
