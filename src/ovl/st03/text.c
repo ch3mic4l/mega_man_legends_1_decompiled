@@ -1446,7 +1446,42 @@ void func_801044A4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104778);
+void func_8001D974(void);
+
+/* Title-flow step: sub 0 (once D_8011CA90 is set) stores the saved player position/fix/rotation, flags the player
+ * (f00 bit 1, fBD bit 4), starts the object's script and queues the scene (D_800A395C); sub 1 resets the player and
+ * clears the controller's byte 0. */
+void func_80104778(StgRec *arg0) {
+    TitleCtl *c = (TitleCtl *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (c->sub) {
+    case 0:
+        if (*(u8 *)&D_8011CA90 != 0) { /* the original reads the flag unsigned (lbu); the file declares it s8 for func_801044A4 */
+            pl->savedPos.x = -0xB12;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = -0x5289;
+            pl->savedFix.x = 0xF4EE0000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0xAD770000;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.z = 0;
+            pl->f00 |= 2;
+            pl->fBD |= 0x10;
+            func_80031824(PS1_P(u8, c->obj));
+            D_800A395C = 1;
+            func_80039820();
+        }
+        c->sub++;
+        break;
+    case 1:
+        func_80042314((u8 *)pl);
+        func_8001D974();
+        c->f00 = 0;
+        break;
+    }
+}
 
 extern u32 D_801166B4[];
 
