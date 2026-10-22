@@ -1217,6 +1217,7 @@ void func_80117AA4(s32 arg0) {
     s32 *next;
     s32 cur;
 
+    /* next is taken early: replacing its final dereference with D_801219BC[arg0] changes three listing lines */
     next = &D_801219BC[arg0];
     D_80122B6A = 0;
     D_80122B69 = 0;
