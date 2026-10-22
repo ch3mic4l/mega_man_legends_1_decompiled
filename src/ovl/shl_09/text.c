@@ -5,6 +5,7 @@
 #include "psyq/libgte.h"
 #include "actorhelpers.h"
 #include "nearobj.h"
+#include "plwork.h"
 
 extern u32 D_800D9730[];
 u8 *func_80031598(void);
@@ -191,10 +192,48 @@ void func_800D8EDC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D8F50);
 
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", func_800D922C);
-
 extern u8 D_800B56EC;
 extern s32 D_800D9704[];
+extern s32 D_800D97D8[];
+void func_800D9608(s16 *arg0, s32 arg1);
+
+/* Registers the record in the near-object table (func_8003430C) around the player: the player's 16.16 position (PL_WORK fix) lowered by 0x50, plus the
+ * facing step of func_800D9608 (length 0x3C) scaled by 2 for the position and by 1 for the copy, both as halfwords; the radius for both comes from
+ * D_800D97D8 picked by the signed byte D_800B56EC, the flag is 0x4000 and the range the player's table value (func_800375D4, slot 9) | 0x28000000.
+ * Then clears the words +0xC4 and +0xC8. */
+void func_800D922C(ShlSrc *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    s16 step[4];
+    StgPos pos;
+    StgPos pos2;
+    StgPos32 fix;
+    s32 range;
+    s32 t;
+    s32 x, y, z;
+
+    PS1_RESIDUE(pos.w);  /* func_8003430C copies 8 bytes from each position: the fourth halfword is never written (stack residue on the PS1) */
+    PS1_RESIDUE(pos2.w);
+    /* matching: the copy through the field's address, straight from the symbol; a plain `pl->fix` (or a `PL_WORK *pl` local) makes cc1
+     * copy the words 3+1 and reload the record address for the call below instead of deriving it from the field's */
+    fix = *(StgPos32 *)&((PL_WORK *)D_800B51B0)->fix;
+    fix.y += -0x500000;
+    range = D_800D97D8[*(s8 *)&D_800B56EC];
+    t = func_800375D4(D_800B51B0, 9);
+    func_800D9608(step, 0x3C);
+    x = fix.x;
+    y = fix.y;
+    z = fix.z;
+    pos.x = (x + (s32)((u32)step[0] << 9)) >> 16;
+    pos.y = (y + (s32)((u32)step[1] << 9)) >> 16;
+    pos.z = (z + (s32)((u32)step[2] << 9)) >> 16;
+    pos2.x = (x + (s32)((u32)step[0] << 8)) >> 16;
+    pos2.y = (y + (s32)((u32)step[1] << 8)) >> 16;
+    pos2.z = (z + (s32)((u32)step[2] << 8)) >> 16;
+    func_8003430C((u8 *)&pos, range, (u8 *)&pos2, range, 0x200, 0x4000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, t | 0x28000000, 0, 0x80);
+    r->fC4 = 0;
+    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+}
+
 
 /* Registers the record in the near-object table (func_8003430C): its position +0x14 with radius 8, its copy +0x2C with radius 0x5C, the flag 0x4000,
  * and the range from D_800D9704 picked by the signed byte D_800B56EC; then clears the words +0xC4 and +0xC8. */
@@ -226,7 +265,6 @@ typedef struct {
 } ShlVecRaw;
 
 extern ShlVecRaw D_800B5558;
-void func_800D9608(s16 *arg0, s32 arg1);
 
 void func_800D947C(ShlSrc *arg0) {
     s16 out[3];
