@@ -841,7 +841,23 @@ void func_80116528(StgRec *r) {
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116578);
+/* Per-frame wrapper of the stage object D_8012D99C names (the st03 func_8010E4D8 body): keeps last frame's position, fix and turn (pos2, fix2,
+ * rot2), runs the state handler D_801317DC[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488. */
+void func_80116578(ObjHdr *h) {
+    /* codegen: the record is viewed through a cast at each use; a StgRec * local copy of h takes a second saved register (12 differing lines, 240 -> 252 B) */
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_801317DC[((StgRec *)h)->f08])((StgRec *)h);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+    }
+    if (((StgRec *)h)->f0B != 0) {
+        func_80032488(h);
+    } else {
+        ((StgRec *)h)->f0B++;
+    }
+}
 
 void func_80116668(StgRec *arg0) {
     s32 temp_v0;
