@@ -165,7 +165,7 @@ void func_800D8E38(StgRec *arg0) {
     pos[0] = *(u16 *)((u8 *)arg0 + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     pos[1] = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
     pos[2] = *(u16 *)((u8 *)arg0 + 0x30); /* PS1-layout */
-    if (arg0->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 22 listing lines and shrinks the function from 212 to 180 bytes) */
+    if (arg0->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a local `s32 flag`, assigned from `arg0->f0C` just before it, changes 21 listing lines and shrinks the function from 212 to 180 bytes) */
         func_8003430C((u8 *)arg0 + 0x14 /* PS1-layout */, 0x30, (u8 *)pos, 0x30, 0x200, 0x6000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
     } else {
         func_8003430C((u8 *)arg0 + 0x14 /* PS1-layout */, 0x30, (u8 *)pos, 0x30, 0x200, 0x4000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);

@@ -191,7 +191,7 @@ void func_800D8DF4(StgRec *arg0) {
     func_80031930((u8 *)arg0);
 }
 
-/* Sets the record up for its next placement: the two display words at 0x88/0x8C, the fixed-point position refreshed from the halfword one
+/* Sets the record up for its next placement: the two display words at 0x88/0x8C, the halfword position refreshed from the fixed-point one
  * (func_80030150), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
  * at 0x98 and bit 1 of the flags. */
 void func_800D8FEC(StgRec *arg0) {
@@ -200,7 +200,7 @@ void func_800D8FEC(StgRec *arg0) {
 
     arg0->f88 = 0x3D48000E;
     arg0->f8C = 0x2C808080;
-    /* fix and pos are read again below after the call (the callee rewrites both: caching them in locals changes 22 lines and grows the
+    /* fix and pos are read again below after the call (the callee reads the fixed-point words and writes pos: caching them in locals changes 22 lines and grows the
      * function from 196 to 228 bytes) */
     func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     p90->x = arg0->pos.x;

@@ -38,7 +38,7 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread);
 void func_800D8854(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 pad[2]; /* matching: unused frame local, the original's aim sits 8 bytes above the argument area */
-    s16 ang[0x1C]; /* matching: the aim is kept in a stack array (a scalar local is held in a register: 41 differing lines, frame 0x20 instead of 0x60) */
+    s16 ang[0x1C]; /* matching: the aim is kept in a stack array (an s32 scalar local in place of the array changes 56 lines, grows the function from 536 to 540 bytes and shrinks the frame from 0x60 to 0x30; an s16 scalar also gives the 0x30 frame) */
     u8 *n;
 
     Nearobj_mask_clear(r->f0D);
@@ -134,7 +134,7 @@ void func_800D8A6C(StgHdlRec *h) {
     if (r->f09 >= 6) {
         r->f09 = 0;
     }
-    /* matching: the two bytes of p90->w are stored one at a time through its address (a word cached in a local changes 18 listing lines and grows the function from 448 to 464 bytes) */
+    /* matching: the two bytes of p90->w are stored one at a time through its address (a word cached in a local changes 21 listing lines and grows the function from 448 to 464 bytes) */
     ((u8 *)&p90->w)[0] = D_800D909C[r->f09 * 2]; /* PS1-layout */
     ((u8 *)&p90->w)[1] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
 }
@@ -180,7 +180,7 @@ void func_800D8CC0(ShlSrc *arg0) {
 void func_800D8D28(StgRec *obj) {
     s32 t = func_800375D4(D_800B51B0, 6);
 
-    if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a conditional flag argument changes 22 listing lines and shrinks the function from 176 to 148 bytes) */
+    if (obj->f0C != 0) { /* matching: the large func_8003430C call is written in both arms (one call with a local `s32 flag`, assigned `obj->f0C != 0 ? 0x6000 : 0x4000` just before it, changes 21 listing lines and shrinks the function from 176 to 148 bytes) */
         func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);
     } else {
         func_8003430C((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, t | 0x88000000, 0, 0x80);

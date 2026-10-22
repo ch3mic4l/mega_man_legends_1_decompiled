@@ -38,7 +38,7 @@ void func_800D8A88(StgHdlRec *h) {
 
     hit = func_80037694((u8 *)r, 0x40);
     if ((hit != 0) || (r->f7C != 0)) {
-        if (hit == 0x7FFF) { /* matching: the shell template tells a 0x7FFF hit (the record's byte +0xC7 set) from a mask hit, as main's func_80043A8C does; here both arms do the same, and the identical arms are kept apart because one arm compiles the hit test's result without the copy into a second register (1 line) */
+        if (hit == 0x7FFF) { /* matching: the shell template tells a 0x7FFF hit (the record's byte +0xC7 set) from a mask hit, as main's func_80043A8C does; here both arms do the same, and the identical arms are kept apart because merging them into their single common body changes 9 lines and shrinks the function from 352 to 348 bytes */
             func_800D8BE8(r);
             func_8001A050(0x130, &r->pos);
             func_80031930((u8 *)r);
