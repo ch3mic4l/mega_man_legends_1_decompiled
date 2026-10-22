@@ -217,7 +217,84 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void func_8010B2CC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B444);
+void func_8001F158(void);
+extern u8 D_800C4C48[];
+extern u8 D_800C4C51;
+extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+void func_8010B63C(StgRec *arg0);
+
+/* The step of the scene actor's cutscene script, by f08: 0 sets the record up (func_8010B63C) and turns it toward the first actor of D_800C4C6C;
+ * 1, 4 and 6 (1 and 6 once the scene byte D_800C4C51 reaches 3 / 7) start animation 8 and print message 0xB5 / 0xB7 / 0xB9; 3 (at D_800C4C51 == 5) turns
+ * it toward the player; 2, 5 and 7 wait for the message window flag 0x08000000 of D_80098A58 to clear and advance the script (func_8001F158); 8 resets
+ * the record (f0C = 0x5C) once the scene byte D_800C4C48 is 0. func_80051B68 runs in every step. */
+void func_8010B444(u8 *rec) {
+    StgRec *arg0 = (StgRec *)rec;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the locals need */
+
+    switch (arg0->f08) {
+    case 0:
+        func_8010B63C(arg0);
+        arg0->f08 += 1;
+        arg0->f56 = (u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&PS1_P(StgRec, D_800C4C6C[0])->pos, arg0->f56, 0x800);
+        break;
+    case 1:
+        if (D_800C4C51 != 3) {
+            break;
+        }
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80053A08(0, 0xB5);
+        arg0->f09 = 0;
+        arg0->f08 += 1;
+        break;
+    case 3:
+        if (D_800C4C51 != 5) {
+            break;
+        }
+        arg0->f56 = (u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        arg0->f08++; /* `++`, not `+= 1`: the latter loads f08 after f56 (3 lines) */
+        break;
+    case 4:
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80053A08(0, 0xB7);
+        arg0->f09 = 0;
+        arg0->f08 += 1;
+        break;
+    case 6:
+        if (D_800C4C51 != 7) {
+            break;
+        }
+        func_800322A8((u8 *)arg0, 8, 0);
+        func_80053A08(0, 0xB9);
+        arg0->f09 = 0;
+        arg0->f08 += 1;
+        break;
+    case 2:
+    case 5:
+    case 7:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        func_8001F158();
+        arg0->f08 += 1;
+        break;
+    case 8:
+        if (D_800C4C48[0] != 0) {
+            break;
+        }
+        arg0->f0B = 0;
+        arg0->state = 0;
+        arg0->f09 = 0;
+        arg0->f08 = 0;
+        arg0->f0C = 0x5C;
+        arg0->f0F = 0;
+        arg0->f0E = 0;
+        arg0->f0D = 0;
+        arg0->f04 = 0;
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
 
 void func_8010B63C(StgRec *arg0) {
     s16 temp_v0;
