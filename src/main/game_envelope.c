@@ -77,7 +77,7 @@ void func_80068244(StateRec *rec) {
  * +0x24 = 0xFE700000, flag bit 1 set), the one at +0x2C state 0 (flag bit 1 set) and sets the flag bit 1 of the one at +0x30. */
 void func_80068290(StateRec *rec) {
     StateSub *sub;
-    StateSub *flagged;
+    StateSub *flagged; /* codegen: a second pointer for the sub-records that only get their flag bit changed; with `sub` for all of them the registers swap (6 differing lines) */
 
     if (rec->busy == 0) {
         func_800680BC(1);
@@ -344,7 +344,7 @@ void func_80068BC0(StateRec *rec) {
  * +0x24 = 0xFE700000, state byte +0xA cleared, halfword +0x56 = 0x400, flag bit 1 set) and sets the flag bit 1 of the one at +0x2C; at 0x32 the sub-record at +0x28 goes to state 0xA (flag bit 1 set). */
 void func_80068BE4(StateRec *rec) {
     StateSub *sub;
-    StateSub *flagged;
+    StateSub *flagged; /* codegen: a second pointer for the +0x24 sub-record, which only gets its flag bit cleared; with `sub` the registers swap (3 differing lines) */
 
     if (rec->busy == 0) {
         func_800680BC(1);

@@ -71,6 +71,7 @@ void func_80047CD8(u8 *rec) {
     u8 step;
 
     /* PS1-layout: the record's count +0xA, row +9, word +0x14, bytes +0x22, +0x23, halfword +0x24 */
+    /* codegen: `step * 8` is written out at each use; one `s32 i = step * 8` local sends the table reads through $a1 and adds a move (10 differing lines, same 196 B) */
     rec[0xA]--;
     if (rec[0xA] == 0) {
         step = rec[9] + 1; /* PS1-layout */
