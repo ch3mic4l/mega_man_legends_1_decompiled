@@ -26,3 +26,9 @@ one declaration in `stgqueue.h` with a `make check` over all overlays.
 
 The hit's `life = life;` self-assignment is a held `s16 life` local: the field is read once into it and the same value is written back, which keeps the load before the `step` update (an `s32` local
 changes one line). It is commented at the line; the function carries the doc comment of its siblings `func_80102368` and `func_801064E4`.
+
+### Item 2 (IMPROVED items): not run
+
+The second farm run (st0b `func_8010C264`, st10 `func_801080E8`, st19 `func_8010B340`) waits for the permfarm fixes to be approved (no farm run before that). By hand, st10 `func_801080E8` stays at
+**6 differing lines (score 30)**: after `move a0,s0` the target keeps using `a0` where the honest C uses `s0`. Tried: passing `&arg0->f00` as the argument, an if/else structure (worse, score 590) and
+`pos.x` reads (score 45). Not converted; st0b `func_8010C264` and st19 `func_8010B340` were not attempted by hand.
