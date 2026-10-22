@@ -112,7 +112,35 @@ void func_80102238(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80101DAC", func_80102288);
+extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
+
+/* Despawns slot `which` of this file's actors if its bit is set in the mask D_801228A4 (bit 31 - slot): a class-0x20 actor (func_8002FE74 of its byte +1)
+ * gets state 2 and its handler from main's table at scratchpad +0x58 (row byte +2, entry byte +4), a class-0x60 one state 2 and the handler at
+ * scratchpad +0x60 (entry byte +2); then the slot's mask bit is cleared. */
+void func_80102288(s8 which) {
+    StgRec *rec;
+    s32 cls;
+    s32 kind;
+    u32 *tab;
+
+    if (D_801228A4 & ((1U << 31) >> which)) {
+        rec = PS1_P(StgRec, D_8012BE88[which]);
+        cls = func_8002FE74(rec->f01);
+        switch (cls) {
+        case 0x20:
+            kind = rec->f02; /* read before the state store, as the original does */
+            rec->f08 = 2;
+            tab = PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[kind]);
+            PS1_FN(ObjCall, tab[rec->f04])((ObjHdr *)rec);
+            break;
+        case 0x60:
+            rec->f08 = 2;
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[rec->f02])((ObjHdr *)rec);
+            break;
+        }
+        D_801228A4 &= ~((1U << 31) >> which);
+    }
+}
 
 void func_80102388(s32 arg0, s32 arg1) {
     u8 *ent = &D_8012B990[(arg0 & 0xFF) * 0xC];
