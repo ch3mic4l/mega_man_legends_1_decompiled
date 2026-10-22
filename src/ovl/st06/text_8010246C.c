@@ -184,7 +184,40 @@ void func_80102A70(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010246C", func_80102B3C);
+extern u32 D_801238CC[];
+extern u32 D_801238E0[];
+extern u32 D_801238F4[];
+
+/* Step 0 queues the CD chunk D_801238F4[f0B] (0x000B0004..7); step 1 waits for the drive, then installs the
+ * variant's script (D_800BC7F0 = D_801238CC[f0B]) and handler table (fA4 = D_801238E0[f0B]), clears f0C..f0F and
+ * the state byte, puts the player in kind 3, and advances f04. */
+void func_80102B3C(StgRec *arg0) {
+    PL_WORK *pl;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->f05) {
+    case 0:
+        Cd_enqueue_4_id(D_801238F4[arg0->f0B]);
+        arg0->f05 += 1;
+        break;
+    case 1:
+        if (func_8001D878() != 0) {
+            func_8001E6C0(0, 0, 0);
+            D_800BC7F0 = D_801238CC[arg0->f0B];
+            ((StgHdlRec *)arg0)->fA4 = D_801238E0[arg0->f0B];
+            *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f00 &= ~2;
+            arg0->state = 0;
+            func_8001EC0C();
+            func_8001F070();
+            arg0->f05 = 0;
+            arg0->f04 += 1;
+        }
+        break;
+    }
+}
 
 void func_80102C5C(StgRec *arg0) {
     if (func_8001DE84() != 0) {
