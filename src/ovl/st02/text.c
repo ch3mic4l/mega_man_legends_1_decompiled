@@ -791,7 +791,42 @@ void func_8010189C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801018DC);
+/* Setup step of a scene: on its first frame (f10 == 0) it clears bit 1 of the first byte of the object at f28 (three
+ * times, as the original does), places two markers with func_80104448 and starts mode 3; on frame 0x3B it fades in.
+ * Matching forms: the mask -3 is a local set before the `if` and passed on as the first call's fifth argument (the
+ * original keeps one register, t0, for both; a literal ~2 folds the three masks to andi 0xFD and loads -3 again for
+ * the call: 14 lines, 4 bytes longer), and the and is done on the word through the local `bits` (`*obj &= w` narrows
+ * the and to a byte and loads a byte copy of the mask: 16 lines, 4 bytes longer). */
+void func_801018DC(StgHdlRec *h) {
+    s16 sp18[3];
+    u8 *obj;
+    s32 bits;
+    s32 w = -3;
+
+    if (((StgRec *)h)->f10 == 0) {
+        obj = PS1_P(u8, ((StgRec *)h)->f28);
+        bits = *obj & w;
+        *obj = bits;
+        obj = PS1_P(u8, ((StgRec *)h)->f28);
+        bits = *obj & w;
+        *obj = bits;
+        obj = PS1_P(u8, ((StgRec *)h)->f28);
+        bits = *obj & w;
+        *obj = bits;
+        sp18[0] = 0x12C;
+        sp18[1] = -0x1F4;
+        sp18[2] = 0x1900;
+        func_80104448(sp18, 0x30, 1, 0x1E, w, 1);
+        sp18[0] = -0x12C;
+        sp18[1] = -0x190;
+        sp18[2] = 0x1900;
+        func_80104448(sp18, 0x30, 1, 0x1E, -2, 1);
+        func_801002C8(3);
+    }
+    if (((StgRec *)h)->f10 == 0x3B) {
+        func_8002EE90(0x40, 0x80);
+    }
+}
 
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
