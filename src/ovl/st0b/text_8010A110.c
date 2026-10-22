@@ -3837,7 +3837,56 @@ void func_80114B24(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114B44);
+void func_80114B44(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+    s32 old;
+    u8 cnt; /* byte counter: a wider local changes 7 lines and shrinks the function from 336 to 332 bytes */
+    s32 scale;
+    s32 ang;
+    int phase;
+
+    old = fx->f0A;
+    /* the matrix at 0x18 is cleared to the identity with word stores (the original does; halfword stores change the code) */
+    *(u32 *)((u8 *)fx + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)fx + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)fx + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)fx + 0x24) = 0; /* PS1-layout */
+    if (old == 0x80) {
+        scale = 0x80;
+    } else {
+        old += 0x10;
+        scale = old - fx->f09;
+        if (scale >= 0x80) {
+            scale = 0x80;
+        }
+        fx->f0A = scale;
+    }
+    cnt = fx->f09 + 1;
+    fx->f09 = cnt;
+    phase = (u32)cnt << 7;
+    /* the angle is copied from a second register (the original passes it through a move); a single variable loads f3 before the shift */
+    ang = phase;
+    switch (fx->f3 - 2) {
+    case 0:
+        *(s16 *)((u8 *)fx + 0x28) = 0x300; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x18) = 0x300; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x20) = scale * 0xC + rsin(ang) / 32; /* PS1-layout */
+        break;
+    case 1:
+        *(s16 *)((u8 *)fx + 0x28) = 0x200; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x18) = 0x200; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x20) = scale * 0x10 + rcos(ang) / 16; /* PS1-layout */
+        break;
+    case 2:
+        *(s16 *)((u8 *)fx + 0x28) = 0x300; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x18) = 0x300; /* PS1-layout */
+        break;
+    default:
+        break;
+    }
+    RotMatrixY((u32)fx->f09 << 7, (MATRIX *)((u8 *)fx + 0x18)); /* PS1-layout */
+}
 
 extern u8 D_8011BD30[];
 

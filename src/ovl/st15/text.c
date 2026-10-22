@@ -30,7 +30,7 @@ void func_80101AB8(StgRec *);
 void func_80101524();
 void func_8010191C(StgRec *);
 
-void func_80100FF0();
+void func_80100FF0(StgRec *);
 void func_80101148(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
@@ -108,7 +108,38 @@ void func_8010031C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801003A0);
+void func_801003A0(StgRec *arg0) {
+    s32 bit = 2; /* the bit lives in a variable: a literal ~2 compiles to andi 0xFD instead of the original's and with a register holding -3 */
+    StgRec *obj;
+    StgRec *obj2; /* a second pointer variable: with one pointer cc1 picks other registers for the child records */
+
+    if (arg0->f10 == 0) {
+        func_801002B8(0);
+        obj2 = PS1_P(StgRec, arg0->f34);
+        obj2->f00 &= ~bit;
+        obj2 = PS1_P(StgRec, arg0->f2C);
+        obj2->f00 &= ~bit;
+        obj2 = PS1_P(StgRec, *(u32 *)&arg0->f38);
+        obj2->f09 = 1;
+        obj2->f00 &= ~bit;
+        /* f24 is read again in the second if; caching it in a local changes 23 lines of the function */
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f1C = 0xFF380000;
+        obj->f09 = 0;
+        obj->state = 0;
+        obj->f24 = 0xFF9C0000;
+        obj->f00 |= bit;
+        obj = PS1_P(StgRec, arg0->f28);
+        obj->f00 |= bit;
+        obj2 = PS1_P(StgRec, arg0->f30);
+        obj2->f00 |= bit;
+    }
+    if (arg0->f10 == 0x96) {
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 1;
+        obj->state = 0;
+    }
+}
 
 void func_801004A0(StgRec *arg0) {
     StgRec *temp_v0;
@@ -517,7 +548,21 @@ void func_80100EA8(StgRec *rec) {
     func_80100D80(rec);
 }
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
+extern u8 D_80102C54[];
+extern u8 D_80102C8C[];
+void func_8002F9C4(u8 *, u8 *);
+
+void func_80100FF0(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, (u8 *)0);
+    /* the wrapper keeps the 0x158 store after the address load: without it cc1 sinks the constant into the lbu delay slot and the function is 112 bytes, not 116 */
+    do {
+        rec->f158 = 0x02000200;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+        D_80108504 = PS1_A(D_80102C54);
+    } while (0);
+    D_80108508 = PS1_A(D_80102C8C);
+    rec->f08 += 1;
+}
 
 void func_80101064(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -555,7 +600,7 @@ void func_80101148(StgRec *arg0) {
 /* An object-loop handler (D_80102604[9][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801011B8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80100FF0();
+        func_80100FF0((StgRec *)h);
     }
     func_80101148((StgRec *)h);
 }
@@ -641,7 +686,6 @@ void func_801013DC(StgRec *rec) {
     func_801012B4(rec);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80102E04[];
 
 void func_80101524(StgRec *arg0) {

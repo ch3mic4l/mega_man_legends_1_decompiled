@@ -1594,7 +1594,56 @@ void func_8011D18C(ObjHdr *h) {
     func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D2B4);
+void func_8011D2B4(StgRec *arg0) {
+    u32 vx;
+    u32 vz;
+    s32 pad[4]; /* keeps the original frame 0x10 larger than the locals need */
+
+    arg0->f0B = 0;
+    arg0->state = 0;
+    arg0->f0C = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f7C = 0;
+    vx = -rsin(arg0->f64) * arg0->f9C;
+    arg0->f46 = -arg0->fA0 << 8;
+    arg0->f44 = vx >> 4;
+    vz = -rcos(arg0->f64) * arg0->f9C;
+    arg0->f4C = 0;
+    arg0->f50 = 0;
+    arg0->f9C = 0;
+    arg0->f88 = 0x3D48000E;
+    arg0->f4E = 0x200;
+    arg0->f8C = 0x2C808080;
+    arg0->f48 = vz >> 4;
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x - ((u32)(s32)arg0->f44 << 10);
+    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
+    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z - ((u32)(s32)arg0->f48 << 10);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
+    arg0->f78 = 0;
+    if (arg0->f03 & 0x80) {
+        /* f0F is reread for each lookup as in the original; caching it in a local changes 13 lines and shrinks the function from 504 to 480 bytes */
+        *((u8 *)arg0 + 0x96) = D_8012B6A8[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8012B6AA[(s8)arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_8012B690[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8012B692[(s8)arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    arg0->f74 = 1;
+    arg0->f00 |= 2;
+    /* the original tests only the low halfword of the result; without the cast 2 lines differ and the function shrinks from 504 to 500 bytes */
+    if ((s16)func_8011DC0C(arg0) != 0) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    arg0->f0E &= 0xFB;
+    arg0->f08++;
+}
 
 /* Per-frame step of a moving stage object (its kind is not known). f9C is the word of contact flags the collision code sets; it is cleared here every frame. With bit 0x20000000
  * the object gets a velocity (f44, f46 = -0x1000, f48) from the player's heading D_800B5206 (-rsin and -rcos scaled by 2^5 / 2^4) and state 1. The flags 0x1A000000 (state 0) or
@@ -1940,7 +1989,58 @@ void func_8011E75C(ObjHdr *h) {
     *(u32 *)((u8 *)r + 0xDC) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011E7E8);
+extern u8 D_8012B7D8[];
+void func_8011F1B4(StgRec *arg0);
+
+void func_8011E7E8(StgRec *r, s32 *arg1) {
+    s16 *h = (s16 *)arg1;
+    u32 bob;
+
+    switch (r->f09) {
+    case 0:
+        r->pos.x = 0x870;
+        r->pos.y = -0x610;
+        r->pos.z = -0x328;
+        ((StgMove *)r)->rot.x = 0;
+        ((StgMove *)r)->rot.y = 0x400;
+        ((StgMove *)r)->rot.z = 0;
+        r->f00 |= 6;
+        *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+        func_8002F9C4((u8 *)r, NULL);
+        r->fB4 = 0x808080;
+        r->f78 = PS1_A(D_8012B7D8);
+        r->f0D = 0;
+        r->f0C = 0;
+        h[0] = 1;
+        h[2] = 0;
+        arg1[3] = 0x180; /* the original stores +0xC before +8; the other order changes 2 lines */
+        arg1[2] = 0x180;
+        r->state = 0;
+        r->f09++;
+        break;
+    case 1:
+        ((StgMove *)r)->pos2 = r->pos;
+        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+        ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+        /* the original loads the table entry as a signed halfword through this word; a plain s16 expression gives lhu + sll/sra, 4 bytes more */
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0x610;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (*D_800C4C48 == 0) {
+            r->f09 = 0;
+            r->state = 0;
+            r->f08 += 1;
+        }
+        break;
+    }
+
+    ((StgMove *)r)->fix.x = (u32)(s32)r->pos.x << 16;
+    ((StgMove *)r)->fix.y = (u32)(s32)r->pos.y << 16;
+    ((StgMove *)r)->fix.z = (u32)(s32)r->pos.z << 16;
+    func_8011F1B4(r);
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    func_8002C8CC((u8 *)r, 0x12C, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011EA08);
 

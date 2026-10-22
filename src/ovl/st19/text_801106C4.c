@@ -340,7 +340,38 @@ extern u32 D_80118DA8[];
 void func_801103DC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801106C4);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801108C8);
+void func_80111C6C(u8 *);
+
+void func_801108C8(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *rec = (StgRec *)h;
+    s16 camX; /* narrow: the asm stores the halfword before shifting it, an s32 local changes 1 line */
+    s32 frame;
+    /* reading f10 through a pointer keeps the original's second load; two plain rec->f10 reads share one load and the function is 8 bytes shorter */
+    s32 *frameP = &rec->f10;
+
+    if (*frameP == 0xEB) {
+        pl->f448 = 0x80;
+        pl->savedPos.x = -0x1C2;
+        pl->savedPos.z = 0x64;
+        pl->savedFix.x = -0x01C20000;
+        pl->savedPos.y = 0;
+        pl->savedFix.y = 0;
+        pl->savedFix.z = 0x640000;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0xC00;
+        pl->savedRot.z = 0;
+        pl->f00 |= 2;
+    }
+    camX = pl->savedPos.x + 3;
+    pl->savedPos.x = camX;
+    pl->savedFix.x = (u32)camX << 16;
+    frame = *frameP;
+    if (frame >= 0xEC && (frame & 0xF) == 0) {
+        func_8001A050(0x90, &pl->savedPos);
+    }
+    func_80111C6C((u8 *)pl);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801109C0);
 
@@ -351,7 +382,6 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80110AC0);
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 void func_80111C08(s32);
-void func_80111C6C();
 
 void func_80110BD0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -385,7 +415,6 @@ void func_80110C88(StgHdlRec *h) {
 }
 
 void func_80111C08(s32);
-void func_80111C6C(u8 *);
 extern u8 D_800B55F8;
 
 void func_80110CCC(StgHdlRec *h) {
@@ -591,12 +620,22 @@ void func_8011122C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_8011125C);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801113C4);
-
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
-
+void func_80111B1C(s32, s32);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
+
+void func_801113C4(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    if (arg0->f10 == 0) {
+        s32 m = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
+        *(u8 *)PS1_P(StgRec, arg0->f2C) &= m;
+        *(u8 *)PS1_P(StgRec, arg0->f30) &= m;
+        func_80111B1C(0, 0);
+    }
+    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
+}
+
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
 
 void func_80111564(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -684,9 +723,6 @@ void func_801117A8(StgHdlRec *h) {
     }
 }
 
-extern s32 D_800BC7D4;
-extern s16 D_80118E88[];
-
 void func_801119DC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 1) {
@@ -715,7 +751,35 @@ void func_80111A78(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111B1C);
+extern s8 D_800C356C;
+extern s16 D_800C3564;
+extern s16 D_800C3562;
+extern s16 D_800C3560;
+extern s16 D_800C356A;
+extern s8 D_800C356D[];
+extern u8 D_800C3571;
+extern u8 D_800C3570;
+void func_80111B1C(s32 arg0, s32 arg1) {
+    StgPos tab[3] = {{0, 0, 0, 0}, {-340, 0, 200, 0x800}, {-3200, 0, -2200, 0x800}};
+    s16 *w_ptr; /* taken early: inlining tab[arg0].w at the final store changes ten listing lines */
+    D_800C356C = -1;
+    D_800C356E[0] = 0x19;
+    D_800C356F[0] = arg1;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    w_ptr = &tab[arg0].w;
+    /* do-while(0) kept for the match: it keeps cc1 from hoisting the halfword loads ahead of the stores */
+    do {
+        D_800C3570 = 0xFF;
+        D_800C3560 = tab[arg0].x;
+    } while (0);
+    D_800C3562 = tab[arg0].y;
+    /* do-while(0) kept for the match, same reason as above */
+    do {
+        D_800C3564 = tab[arg0].z;
+    } while (0);
+    D_800C356A = *w_ptr;
+}
 
 extern u32 D_80118FCC[26];
 extern u32 D_80119034[26];
@@ -742,7 +806,47 @@ void func_80111C08(s32 arg0) {
     D_8011F4C4 = *(u32 *)((u8 *)D_80119034 + arg0 * 4);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111C6C);
+/* The two-channel script cursor at D_8011F4B8 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
+typedef struct {
+    u8 f0;          /* 0x00 */
+    u8 f1;          /* 0x01 */
+    s8 f2;          /* 0x02 */
+    u8 f3;          /* 0x03 */
+    u8 f4;          /* 0x04 */
+    s8 f5;          /* 0x05 */
+    u8 pad6[0x2];
+    u32 f8;         /* 0x08 */
+    u32 fC;         /* 0x0C */
+} StgScriptCur;
+PS1_LAYOUT(StgScriptCur, 0x10);
+
+void func_80111C6C(u8 *arg0) {
+    s8 code;
+    /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
+    StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_8011F4B8)); /* PS1-layout: D_8011F4B8 is the first byte of the 0x10-byte cursor */
+
+    code = PS1_P(s8, D_8011F4C0)[D_8011F4BA + 1];
+    if (code != 0x7E) {
+        if (code == 0x7F) {
+            D_8011F4BA = 0;
+        } else {
+            D_8011F4BA = D_8011F4BA + 1;
+        }
+    }
+    cur->f1 = cur->f0 = PS1_P(u8, cur->f8)[cur->f2];
+    /* cur->fC is read twice (not cached in a local): caching it changes 7 lines; code is s8 because the asm does lb (a s32 local changes 23 lines) */
+    code = PS1_P(s8, cur->fC)[cur->f5 + 1];
+    if (code != 0x7E) {
+        if (code == 0x7F) {
+            cur->f5 = 0;
+        } else {
+            cur->f5 = cur->f5 + 1;
+        }
+    }
+    cur->f4 = cur->f3 = PS1_P(u8, cur->fC)[cur->f5];
+    ((PL_WORK *)arg0)->f168 = cur->f0;
+    ((PL_WORK *)arg0)->f169 = cur->f3;
+}
 
 u8 *func_80031418(void);
 
@@ -869,14 +973,6 @@ void func_80111EFC(void) {
     pl->f169 = cur->fF;
 }
 
-extern s8 D_800C356C;
-extern s16 D_800C3564;
-extern s16 D_800C3562;
-extern s16 D_800C3560;
-extern s16 D_800C356A;
-extern s8 D_800C356D[];
-extern u8 D_800C3571;
-extern u8 D_800C3570;
 void func_80111FE4(s32 arg0) {
     D_800C356C = -1;
     D_800C356E[0] = 7;
@@ -1006,7 +1102,32 @@ void func_80112048(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80112328);
+void func_80112328(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *e; /* one pointer local reused for all the record loads: separate PS1_P reads change the registers and load f28 twice */
+    s32 m = ~2; /* the asm keeps -3 in a register for both ANDs: the plain `&= ~2` is an andi 0xFD */
+    if (((StgRec *)h)->f10 == 0) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 1;
+        e->state = 0;
+        e = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        *(u8 *)e &= m;
+        e = PS1_P(StgRec, ((StgRec *)h)->f30);
+        *(u8 *)e &= m;
+        pl->savedFix.x = 0x01040000;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+    }
+    if (((StgRec *)h)->f10 == 0xA) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 1;
+        e->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x1E) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 2;
+        e->state = 0;
+    }
+}
 
 void func_801123F8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -1020,7 +1141,24 @@ void func_801123F8(StgHdlRec *h) {
     func_80111EFC();
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80112464);
+void func_80112464(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)h)->f10 == 0) {
+        StgRec *e = PS1_P(StgRec, ((StgRec *)h)->f28); /* one load of f28: two PS1_P reads load it twice and change 14 lines */
+        e->f09 = 3;
+        e->state = 0;
+        pl->f448 = 0x81;
+    }
+    if (((StgRec *)h)->f10 < 0xC) {
+        pl->savedFix.x += 0xFFFD0000;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+    }
+    if (((StgRec *)h)->f10 == 0xC) {
+        func_80111E84(1);
+        pl->f448 = 0x82;
+    }
+    func_80111EFC();
+}
 
 void func_8011251C(StgRec *arg0) {
     StgRec *temp_v1;
@@ -1331,5 +1469,3 @@ void func_80112CC0(StgHdlRec *arg0) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
     }
 }
-
-INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_801106C4", D_80100468);

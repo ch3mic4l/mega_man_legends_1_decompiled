@@ -1049,7 +1049,74 @@ void func_8010B5DC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B7A4);
+extern u8 D_8011BCC8[8];
+extern u8 D_8011BCC9[7]; /* the second byte of each pair of D_8011BCC8 (the same table, read at its element 1 on: the asm names it) */
+extern u8 D_8011BD48[8];
+extern u8 D_8011BD50[16];
+u8 *func_80031618(void);
+
+/* PS1-layout: StgCursor followed by the four effect pointers func_8010B7A4 reads at 0x24..0x30. */
+typedef struct {
+    u8 pad0[0x2];
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    u8 pad6[0x14];
+    StgPos pos;     /* 0x1A */
+    s16 f22;        /* 0x22 */
+    u32 fx[4];      /* 0x24 */
+} StgCursorFx;
+PS1_LAYOUT(StgCursorFx, 0x34);
+
+/* PS1-layout: the position-index tables select vectors through index 14. */
+typedef struct {
+    u8 pad0[0x180];
+    SVECTOR points[15];
+} StgEffectPoints;
+PS1_LAYOUT(StgEffectPoints, 0x1F8);
+
+void func_8010B7A4(u8 *a0) {
+    StgRec *arg0 = (StgRec *)a0;
+    StgCursorFx *c = (StgCursorFx *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgPos pos;
+    u8 *slot;
+    u32 i;
+    u32 j;
+
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+    if (c->f04 == 0) {
+        /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
+        c->f04 = (s8)D_8011BD48[rand() & 7];
+        for (i = 0; i < 3; i++) {
+            u32 idx = D_8011BD50[rand() & 0xF];
+            StgFx *fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 2;
+                fx->f38 = *(StgPos *)&((StgEffectPoints *)arg0)->points[idx];
+                fx->f0D = 2;
+            }
+        }
+    } else {
+        c->f04 = c->f04 - 1;
+    }
+    i = 0;
+    slot = (u8 *)c;
+    j = 0;
+    do {
+        pos = *(StgPos *)&((StgEffectPoints *)arg0)->points[D_8011BCC8[j]];
+        pos.y = pos.y - D_8011BCC9[j];
+        i++;
+        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1C = pos.x; /* PS1-layout */
+        j += 2;
+        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1E = pos.y; /* PS1-layout */
+        PS1_P(StgFx, *(u32 *)(slot + 0x24))->f20 = pos.z; /* PS1-layout */
+        /* the cursor steps up and down by one before its step of four: without the pair the compiler folds the 0x24 into the cursor's start value and the pointer loads lose their offset */
+        slot++;
+        slot--;
+        slot += 4;
+    } while (i < 4);
+}
 
 void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2);
 

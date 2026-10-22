@@ -222,6 +222,13 @@ void func_8010C6DC(StgRec *arg0, s32 *arg1) {
     }
 }
 
+/* PS1-layout: twelve brightness-bearing vectors at record offset 0x180. */
+typedef struct {
+    u8 pad0[0x180];
+    SVECTOR vectors[12];
+} StgBrightness12;
+PS1_LAYOUT(StgBrightness12, 0x1E0);
+
 void func_8010EBC0(StgRec *, u8 *, s32, s32);
 extern u32 D_8011BE08[];
 
@@ -969,7 +976,40 @@ void func_8010EA58(StgRec *arg0, s32 *arg1) {
     arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010EBC0);
+void func_8010EBC0(StgRec *arg0, u8 *arg1, s32 arg2, s32 arg3) {
+    s16 kind = arg2; /* narrow: the asm sign-extends the parameter once (widening it changes 6 lines and shrinks the function from 276 to 268 bytes) */
+    s16 i; /* narrow: the asm re-extends the loop counter each pass (widening it changes 51 lines and shrinks the function from 276 to 216 bytes) */
+    s32 b;
+
+    if (kind == 0xC) {
+        for (i = 0; i < 0xC; i++) {
+            if ((arg0->f6E > 0) && (i < 4)) {
+                if (i > 0) {
+                    /* the original forms this address as (arg1 + 0x9E) - (-(i * 2)): the plain sum puts the operands of the addu the other way round */
+                    if (*(s16 *)((arg1 + 0x9E) - (-(i * 2))) <= 0) { /* PS1-layout */
+                        b = arg1[0x1F]; /* PS1-layout */
+                        if (b < 0x10U) {
+                            ((StgBrightness12 *)arg0)->vectors[i].pad = b + 0x4210;
+                        } else {
+                            ((StgBrightness12 *)arg0)->vectors[i].pad = 0x422F - b;
+                        }
+                        continue;
+                    }
+                    /* the same store sits in both arms: one shared store compiles differently (index kept in a register) */
+                    ((StgBrightness12 *)arg0)->vectors[i].pad = arg3;
+                    continue;
+                }
+            }
+            ((StgBrightness12 *)arg0)->vectors[i].pad = arg3;
+        }
+    } else if (kind == 9) {
+        for (i = 0; i < 0xC; i++) {
+            ((StgBrightness12 *)arg0)->vectors[i].pad = arg3;
+        }
+    } else {
+        ((StgBrightness12 *)arg0)->vectors[kind + 1].pad = arg3;
+    }
+}
 
 /* The part of the second record the function reads (PS1-layout): a flag halfword at 0x14, a halfword with a 3-bit field at 0x16 and three
  * byte counters at 0x13C..0x13E. */
@@ -2392,7 +2432,21 @@ void func_80113BE0(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C2B0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113C1C);
+void func_80113C1C(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+
+    fx->f08 = 1;
+    fx->f18 = 0x2EC0C0C0;
+    fx->f14 = 0x3D08002E;
+    fx->f0E = 0x10;
+    fx->f22 = 0xE0;
+    fx->f09 = 0;
+    fx->f0A = 0;
+    fx->f0F = 0;
+    fx->f23 = 0x60;
+    fx->f0B = fx->f0D;
+    fx->f0D = (s8)fx->f0D * 6 + 8;
+}
 
 /* A 2-byte entry of the table at 0x28 of the record (PS1-layout, 12 entries). */
 typedef struct {
@@ -2457,7 +2511,30 @@ void func_80113C84(StgRec *rec) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113EC8);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113FBC);
+void func_80114060(StgFx *, s32, s32);
+
+void func_80113FBC(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+    s32 dy;
+    s32 step;
+    s32 life;
+
+    fx->f1C = (u16)fx->f1C + (rcos(0) * 0xA >> 0xC);
+    /* dy is evaluated here: inlining it moves the rsin call after the counter loads, changes 31 listing lines and grows the function from 164 to 188 bytes */
+    dy = rsin(0) * 0xA >> 0xC;
+    /* load and add kept as separate statements: folding either into one expression changes 4 lines of the schedule */
+    step = fx->f0D;
+    step = step + 1;
+    life = (u8)fx->f0F; /* the original loads f0F zero-extended (lbu); without the cast it differs by 1 line */
+    life = life - 1;
+    fx->f20 = (u16)fx->f20 + dy;
+    fx->f0D = step;
+    fx->f0F = life;
+    func_80114060(fx, step, life);
+    if (fx->f0F == 0) {
+        func_80031988((u8 *)fx);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80114060);
 
