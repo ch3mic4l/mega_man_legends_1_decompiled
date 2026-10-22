@@ -489,7 +489,42 @@ void func_8010C224(u8 *arg0, u8 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010BB0C", func_8010C24C);
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+void func_80039FAC(s32 *, s32, s32, s32);
+extern s32 D_800A396C;
+extern s32 D_8011CAA8[4];
+
+/* The selection step of func_8010BF4C (state 1): waits until D_800B5334 holds the record's own address, then sets the turn step +0x64 to an eighth of the (positive) angle
+ * func_80031BEC measures from the record to the player at the limit 0x800, unbinds the player (+0x184 = 0, bit 2 of +0x00 cleared, bit 0x40 of +0xBD set), copies the record's
+ * point +0x180 (y lowered by 0x20) to the camera target D_8011CAA8 and asks func_80039FAC for a 0x100-step camera move facing the record from the player (+0x800), and returns 1;
+ * 0 while waiting. */
+s32 func_8010C24C(u8 *arg0) {
+    StgRec *obj = (StgRec *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    if (D_800B5334 == PS1_A(obj)) {
+        /* codegen: the angle is a halfword the original sign-extends after each call (sll/sra 16, stgturn.h); without the (s16) casts the sign test, the negation and the
+         * arithmetic shift change (5, 9 and 6 lines, 304 -> 300/296/300 bytes). The call is repeated in each arm as the original does (one call per arm). */
+        if ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) < 0) {
+            turn = (u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3;
+        } else {
+            /* codegen: (s16) kept, the original shifts the sign-extended halfword (sll 16, sra 19); without it 6 lines change, 304 -> 300 bytes */
+            turn = (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x800) >> 3;
+        }
+        obj->f64 = turn;
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        /* codegen: the target point is read through plain halfword views (not the f180 vector), so the loads stay after the stores to the player as in the original */
+        D_8011CAA8[0] = *(s16 *)((u8 *)obj + 0x180); /* PS1-layout */
+        D_8011CAA8[1] = *(s16 *)((u8 *)obj + 0x182) - 0x20; /* PS1-layout */
+        D_8011CAA8[2] = *(s16 *)((u8 *)obj + 0x184); /* PS1-layout */
+        func_80039FAC(D_8011CAA8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_8010C37C(StgRec *arg0, s32 arg1) {
     s32 r;
