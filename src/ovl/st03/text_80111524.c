@@ -607,7 +607,33 @@ void func_80112220(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112240);
+/* State handler of a stage record (arg0) that waits for the player to pick it: state 0 clears fC0 (halfword), f44..f4B and becomes 1; in state 1, once
+ * the player's selection (pl->f184) is this record, func_80063BC8 is called for its position with f0C and the state becomes 2; state 2 drops back to 1 when
+ * D_800987B0 is 0. Sibling of func_80111EBC (which also clears fC0 here and returns to state 1 by state - 1). */
+void func_80112240(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 state = arg0->state; /* narrow on purpose: an s32 local changes 14 lines (192 -> 196 B), a u32 one 18 lines (192 -> 180 B) */
+
+    switch (state) {
+    case 0:
+        arg0->state = state + 1;
+        *(u16 *)((u8 *)arg0 + 0xC0) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        if (pl->f184 == PS1_A(arg0)) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, arg0->f0C);
+            arg0->state = arg0->state + 1;
+        }
+        return;
+    case 2:
+        if (D_800987B0 == 0) {
+            arg0->state = state - 1;
+        }
+        break;
+    }
+}
 
 s32 func_80112300(u8 *arg0) {
     /* PS1-layout: a sub-record at +0xCC of an unidentified record */
