@@ -8241,7 +8241,11 @@ void func_8005D98C(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9C4);
+/* Clears the byte D_800BBD87 (what func_8005D528 tests), then runs func_8005D528. */
+void func_8005D9C4(void) {
+    D_800BBD87[0] = 0;
+    func_8005D528();
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9EC);
 
