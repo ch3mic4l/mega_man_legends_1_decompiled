@@ -231,13 +231,52 @@ void func_800629E0(void) {
     D_800C4C10[0] = 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800629F0);
+extern u16 D_800C0C26[], D_800C0C2A[]; /* PadState `now` (+0x26) and edge (+0x2A) of the first pad record; [] keeps lui addressing */
+extern u16 D_800C4C14[], D_800C4C16[]; /* [] keeps lui addressing (outside the gp window) */
+extern s8 D_800C4C18[];
+extern void (*D_8008DBD4[])(s32 *); /* handlers picked by the mode byte D_800C4C18 */
+
+/* Copies the pad edge word and the pad state word of the first pad record to D_800C4C14 and D_800C4C16, then calls the handler D_8008DBD4[D_800C4C18] on the block D_800C4C10. */
+void func_800629F0(void) {
+    D_800C4C14[0] = D_800C0C2A[0];
+    D_800C4C16[0] = D_800C0C26[0];
+    D_8008DBD4[D_800C4C18[0]](D_800C4C10);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062A50);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062B04);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062C6C);
+typedef struct {
+    s32 w0;
+    s32 w4;
+    s32 w8;
+    s32 wC;
+    struct {
+        u8 mode;
+        u8 pad[7];
+    } ch[5]; /* +0x10, stride 8 */
+} Func62C6C_Rec;
+
+extern s32 (*D_8008DBE0[5])(Func62C6C_Rec *); /* five init handlers run in order */
+
+/* Clears the words at +0, +8 and +0xC of the record, sets the mode byte of its five 8-byte channels (+0x10, +0x18, ... +0x30) to 3, runs the five handlers of D_8008DBE0 on it and returns 1. */
+s32 func_80062C6C(Func62C6C_Rec *rec) {
+    s32 i;
+
+    rec->w0 = 0;
+    rec->w8 = 0;
+    rec->wC = 0;
+    rec->ch[0].mode = 3;
+    rec->ch[1].mode = 3;
+    rec->ch[2].mode = 3;
+    rec->ch[3].mode = 3;
+    rec->ch[4].mode = 3;
+    for (i = 0; i < 5; i++) {
+        D_8008DBE0[i](rec);
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062CF0);
 
