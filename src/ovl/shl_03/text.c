@@ -82,7 +82,7 @@ void func_800D8854(u8 *rec) {
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     *(u8 *)((u8 *)r + 0x96) = 0x80; /* PS1-layout: the bytes 0x96 and 0x97 of f94 */
     *(u8 *)((u8 *)r + 0x97) = 0x80; /* PS1-layout */
-    *(u16 *)&r->f98 = D_800D8E24[D_800B56BC]; /* PS1-layout */
+    *(u16 *)&r->f98 = D_800D8E24[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x50C)]; /* PS1-layout: the player's signed byte +0x50C */
     r->f7C = 0;
     r->f0B = 0;
     r->f09 = 0;
