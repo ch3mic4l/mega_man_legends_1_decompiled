@@ -8150,7 +8150,18 @@ void func_8005D7C0(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D844);
+/* The sixth 0x24-byte row of the D_800BBD78 table of func_8005D620 (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place. Separate unsized
+ * symbols: a sized one lands in $gp and the original has a lui per store. */
+extern s8 D_800BBE2C[], D_800BBE38[], D_800BBE39[];
+extern s16 D_800BBE44[], D_800BBE46[];
+
+void func_8005D844(s16 x, s16 y, s8 arg2) {
+    D_800BBE2C[0] = 3;
+    D_800BBE44[0] = x;
+    D_800BBE46[0] = y;
+    D_800BBE38[0] = arg2;
+    D_800BBE39[0] = 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D87C);
 
