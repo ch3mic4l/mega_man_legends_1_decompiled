@@ -18,7 +18,7 @@ typedef struct {
 } StateRec;
 PS1_LAYOUT(StateRec, 0xA8);
 
-/* Prefix of a sub-record: a byte at +0, state bytes at +9, +0xA and +0xD, words at +0x1C and +0x24 and a halfword at +0x56 (PS1-layout). */
+/* Prefix of a sub-record: a byte at +0, state bytes at +9, +0xA and +0xD, words at +0x1C, +0x20 and +0x24 and a halfword at +0x56 (PS1-layout). */
 typedef struct {
     u8 b0;
     u8 pad1[8];
@@ -27,7 +27,7 @@ typedef struct {
     u8 bD;
     u8 padE[0x1C - 0xE];
     u32 w1C;
-    u8 pad20[0x24 - 0x20];
+    u32 w20;
     u32 w24;
     u8 pad28[0x56 - 0x28];
     s16 h56;
@@ -340,7 +340,34 @@ void func_80068BC0(StateRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068BE4);
+/* Two steps keyed on the word at +0x10: at 0 it calls func_800680BC(1), clears the flag bit 1 of the sub-record at +0x24, gives the sub-record at +0x28 state 9 (words +0x1C = 0xFF1F0000, +0x20 = 0xFFFB0000,
+ * +0x24 = 0xFE700000, state byte +0xA cleared, halfword +0x56 = 0x400, flag bit 1 set) and sets the flag bit 1 of the one at +0x2C; at 0x32 the sub-record at +0x28 goes to state 0xA (flag bit 1 set). */
+void func_80068BE4(StateRec *rec) {
+    StateSub *sub;
+    StateSub *flagged;
+
+    if (rec->busy == 0) {
+        func_800680BC(1);
+        flagged = PS1_P(StateSub, rec->sub24);
+        flagged->b0 &= ~2;
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 9;
+        sub->w1C = 0xFF1F0000;
+        sub->w20 = 0xFFFB0000;
+        sub->w24 = 0xFE700000;
+        sub->bA = 0;
+        sub->h56 = 0x400;
+        sub->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub2C);
+        sub->b0 |= 2;
+    }
+    if (rec->busy == 0x32) {
+        sub = PS1_P(StateSub, rec->sub28); /* read again: a local cached across both steps differs by 14 lines */
+        sub->b9 = 0xA;
+        sub->bA = 0;
+        sub->b0 |= 2;
+    }
+}
 
 /* Sets the sub-record at +0x2C to state 7, while the record is idle. */
 void func_80068CB8(StateRec *rec) {
