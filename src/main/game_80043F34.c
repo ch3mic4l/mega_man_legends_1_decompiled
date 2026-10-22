@@ -1437,14 +1437,45 @@ void func_80046F38(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046F38);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80047148);
-
 /* each holds the stored address of one of four tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
 extern u32 D_80098844[];
 extern u32 D_8009884C[];
 extern u32 D_80098928[];
 extern u32 D_8009892C[];
 void func_80046B34(void *pos, u32 arg1);
+
+/* The first-row twin of func_80047228: the class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists, entry (byte +2)
+ * of the table is a list of rows, and the first word of its first row goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). */
+void func_80047148(void *rec, void *pos) {
+    u8 *bytes = rec;
+    u32 tab;
+    u32 entry_off;
+    u32 rows;
+
+    switch ((u32)func_8002FE74(bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
+    case 0x40:
+        entry_off = bytes[2] * 4; /* PS1-layout */
+        tab = D_8009884C[0];
+        break;
+    case 0x20:
+        entry_off = bytes[2] * 4; /* PS1-layout */
+        tab = D_80098844[0];
+        break;
+    case 0x60:
+        entry_off = bytes[2] * 4; /* PS1-layout */
+        tab = D_80098928[0];
+        break;
+    case 0xE0:
+        entry_off = bytes[2] * 4; /* PS1-layout */
+        tab = D_8009892C[0];
+        break;
+    default:
+        return;
+    }
+    rows = *PS1_P(u32, entry_off + tab); /* PS1-layout: the entry's word, a PS1 address (4-byte entries) */
+    func_80046B34(pos, *PS1_P(u32, rows));
+}
+
 
 /* The class of the record's animation set (byte +1, func_8002FE74: 0x20, 0x40, 0x60 or 0xE0) picks one of four tables of row lists; entry (byte +2) of the table is a list of 16-byte rows, whose
  * first word of row `row_index` goes with `pos` to func_80046B34. Another class does nothing. What the rows are was not read (the name stays). */

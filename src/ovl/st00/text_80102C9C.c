@@ -27,6 +27,7 @@
 #include "ovl/st00_handlers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
+#include "bearing.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -1306,4 +1307,72 @@ void func_80104E64(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_801050E8);
+/* A state handler of an actor slot whose group sits at +0x348 (the twin of func_80104E64, which turns by a fixed step: this one chases the player; byte +0xA is the phase, 0 falls into 1).
+ * Phase 0 sets +0xAC = 2, the heading step +0x44 = 0x100 (+0x4C = 0x10 added to it each frame), the group's +0x4 = 0xC and +0x8 = 0. Phase 1 counts +0x4 down (below 0: +0x44 = 0x100 and
+ * +0x4 = 0xC again), turns +0x56 by func_80031BEC's angle toward the player (limit 0x30), moves the record by the byte +0xA6 (func_8002FEA4) and takes the height +0x16 from
+ * func_80048E6C. func_8004B414 with bits 0xF00 turns the record round (+0x56 += 0x800) and restores the motion block from its second copy. A height more than 0x20 above +0x2E
+ * restores it again and sends the record to +0x9 = 4 (+0xA, +0xB = 0, animation +0xAC = +0xAD); more than 0x20 below it turns the record round. Then, with +0x80 at most 0x1E847 and the
+ * player inside the two windows of func_80031DCC (0x40 around +0x56, 0x400 around the player's yaw), the record goes to +0x9 = 5 (the same way); else, unless group flag 0x10 is set,
+ * group flag 1 is set and 0x20 cleared. */
+void func_801050E8(StgRec *arg0) {
+    StgSub *sub = &arg0->sub;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 step;
+    s32 hit;
+    s32 h;
+    s32 d;
+    s32 y;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 2;
+        arg0->f44 = 0x100;
+        arg0->f4C = 0x10;
+        sub->f4 = 0xC;
+        arg0->f350 = 0;
+        /* fallthrough */
+    case 1:
+        sub->f4--;
+        if (sub->f4 < 0) {
+            arg0->f44 = 0x100;
+            sub->f4 = 0xC;
+        }
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x30);
+        arg0->f56 = (arg0->f56 + step) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, (u8)arg0->fA6, 0, 0); /* lbu: the byte unsigned (fA6 is s8) */
+        arg0->f44 += arg0->f4C;
+        hit = func_8004B414((u8 *)arg0);
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        arg0->f20 = (u32)(s32)h << 16;
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        y = arg0->pos.y;
+        d = y - ((StgMove *)arg0)->pos2.y;
+        if (d >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            arg0->fAC = arg0->fAD;
+            break;
+        }
+        if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - y >= 0x21) { /* |d| > 0x20; the first test above already took the positive side */
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        if ((u32)arg0->f80 <= 0x1E847 && func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x40, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+            arg0->f09 = 5;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            arg0->fAC = arg0->fAD;
+        } else if (!(sub->flags & 0x10)) {
+            sub->flags = (sub->flags | 1) & 0xFFDF;
+        }
+        break;
+    }
+}

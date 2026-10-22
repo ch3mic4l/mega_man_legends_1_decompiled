@@ -26,6 +26,7 @@
 #include "plwork.h"
 #include "stgreq_ids.h"
 #include "stgmodel.h"
+#include "gamehelpers.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -126,7 +127,6 @@ void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
-void func_80017C30(u32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s32 func_8001DE84(void);
@@ -2047,7 +2047,6 @@ void func_801145F4(StgRec *arg0, u8 *arg1) {
 }
 
 s32 func_80053A08(s32, s32);
-void func_8002EE90(s32, s32);
 extern u32 D_80098A58;
 extern u8 D_800B526D;
 
@@ -2587,9 +2586,35 @@ void func_80115BD8(StgRec *arg0) {
     *(s16 *)&arg0->f20 = (8 - arg0->f0B) << 9;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115C4C);
+/* A waiting step of an st00 actor: once the scene flag 0x61F is set, loads the countdown byte +0x0B with 0x40, advances the step byte +0x08, sets the scene flag 0x60A and starts the
+ * sound or effect 0x119 at the position +0x38 (func_8001A050). What the actor is is not identified, so the name stays. */
+void func_80115C4C(StgRec *arg0) {
+    if (func_8001DA58(0x61FU) != 0) {
+        arg0->f0B = 0x40;
+        arg0->f08++;
+        func_8001DA8C(0x60A);
+        func_8001A050(0x119, &arg0->f38);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115CA4);
+/* The countdown step that follows func_80115C4C (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls func_8001B2F0(0xF) and func_80031A4C on the record (the call the dying
+ * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (func_80115B64 stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. What the actor is is not identified, so the name stays. */
+void func_80115CA4(StgRec *obj) {
+    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    s32 *record_words;
+    /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
+    obj->f0B--;
+    if (obj->f0B == 0) {
+        func_8001B2F0(0xF);
+        func_80031A4C((u8 *)obj);
+    } else {
+        if (obj->f0B == 0x10) {
+            record_words = (s32 *)obj;
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+        }
+        *(s16 *)&obj->f20 = obj->f0B << 6;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115D38.c). The target compares each difference with a limit held in a
@@ -2626,7 +2651,9 @@ void func_80115E34(u8 *arg0) {
     arg0[8]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115E48);
+/* An empty step of an st00 actor (a state whose handler does nothing; the state table still calls it with the record). */
+void func_80115E48(StgRec *arg0) {
+}
 
 void func_80115E50(u8 *arg0) {
     func_80031A4C(arg0);
