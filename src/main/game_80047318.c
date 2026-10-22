@@ -87,7 +87,38 @@ void func_80048268(u8 *rec) {
     func_80031988(rec);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800482A8);
+extern u8 D_800B51B9[];
+extern u16 D_800B52CC[], D_800B52D8[], D_800B52DA[]; /* unsized: addressed with lui, outside the gp window */
+
+/* Handler step that returns 1: with D_800B51B9 equal to 3 it tests the mask D_800B52CC against D_800B52DA and D_800B52D8 (the order depends on
+ * rec byte 3) and returns 0 while both overlap it, 1 if the second does not; otherwise (and when the first does not overlap it) it sets rec byte 8 to 2 and returns 1. */
+s32 func_800482A8(u8 *rec) {
+    u32 m;
+
+    if (D_800B51B9[0] == 3) {
+        if (rec[3] != 0) {
+            m = D_800B52CC[0];
+            if ((D_800B52DA[0] & m) != 0) {
+                if ((D_800B52D8[0] & m) != 0) {
+                    return 1;
+                }
+                goto zero; /* a shared `return 0` after the set-up path; adjacent `return 1` / `return 0` fold into an sltu */
+            }
+        } else {
+            m = D_800B52CC[0];
+            if ((D_800B52D8[0] & m) != 0) {
+                if ((D_800B52DA[0] & m) != 0) {
+                    return 1;
+                }
+                goto zero;
+            }
+        }
+    }
+    rec[8] = 2;
+    return 1;
+zero:
+    return 0;
+}
 
 extern u32 D_8008A76C[]; /* per record byte, PS1 code address of its handler */
 
