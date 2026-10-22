@@ -559,7 +559,31 @@ void func_801175E8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117608);
+/* A three-state timer: state 0 sets the anim byte fAC to 0x11 and goes to state 1; state 1 waits for the animation's end flag fA7 to go negative,
+ * then clears fAC, sets a countdown f36C of 0x10..0x2F from the random seed f36A and goes to state 2; state 2 counts f36C down and at -1 sets
+ * fAC back to 0x11 and returns to state 1. */
+void func_80117608(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 0x11;
+        break;
+    case 1:
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->state++; /* stored before the countdown, as the original orders it */
+            arg0->f36C = (arg0->f36A & 0x1F) + 0x10;
+        }
+        break;
+    case 2:
+        arg0->f36C--;
+        if ((s16)arg0->f36C < 0) {
+            arg0->fAC = 0x11;
+            arg0->state--;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801176C0);
 
