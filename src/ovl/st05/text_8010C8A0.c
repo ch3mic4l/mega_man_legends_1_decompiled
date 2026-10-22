@@ -1309,7 +1309,7 @@ void func_8010F330(StgRec *arg0) {
 void func_8010F36C(StgRec *arg0) {
     StgSub *sub;
     u8 r;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 k;
 
     arg0->sub.f4 = arg0->f56;
@@ -1318,12 +1318,12 @@ void func_8010F36C(StgRec *arg0) {
     sub = &arg0->sub;
     if (r) {
         arg0->fAC = func_8010FCC8(arg0->f02);
-        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3)
-                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3);
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
         sub->cnt++;
         k = (u8)arg0->f0C;
     } else {
-        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0;
+        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20) > 0;
 
         sub->f6 = g;
         arg0->fAC = g ? 3 : 4;

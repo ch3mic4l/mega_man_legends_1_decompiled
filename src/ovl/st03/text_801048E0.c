@@ -1656,7 +1656,7 @@ extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
  * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read. */
 /* matching form: dx is built in two steps and the compare of the z term goes through a u16 copy (found by the permuter); both change only the order cc1 schedules the loads in */
 void func_80108EC0(StgRec *obj) {
-    StgSubTail *t = (StgSubTail *)&obj->sub;
+    StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 *pick;
     u8 *calm;
     u8 *wait;
@@ -1695,7 +1695,7 @@ void func_80108EC0(StgRec *obj) {
         w = t->f14;
         dx = dx + (w >> 1);
         h = t->f16;
-        dz = (u16)obj->pos.z - *(u16 *)((u8 *)t + 0x10) + (h >> 1);
+        dz = (u16)obj->pos.z - *(u16 *)((u8 *)t + 0x10) + (h >> 1); /* PS1-layout */
         dz16 = dz;
         if ((u16)dx < w && dz16 < h) { /* the compare is of the low halfword of dx: without the cast cc1 compares the full word and the code shrinks by 4 bytes */
             obj->f44 = func_8010A49C(obj, 1);
