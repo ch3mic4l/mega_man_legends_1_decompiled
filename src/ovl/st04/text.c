@@ -1766,7 +1766,7 @@ u8 func_80104AC4(StgRec *obj, s32 ahead, s32 margin) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
-    u16 dx; /* matching: u16 (a wider local gives a longer function) */
+    u16 dx; /* Required for matching: s32 changes 4 lines, u32 changes 5; either shrinks 168 to 164 bytes. */
     s32 dz;
     s32 offset_x;
     s32 offset_z;
