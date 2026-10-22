@@ -311,10 +311,11 @@ def has_counters(a):
 def unchanged(a, ref):
     """The whole gate of a send, on one record `a` against the reference record `ref` it was judged ready from: the agent
     is there, ready for input, both records have a known activity counter, and nothing happened since (same session, equal
-    `state_change_seq` and `completion_seq`). Anything else, or anything that cannot be told, is False."""
+    `state_change_seq` and `completion_seq`, the same dim suggestion or none). Anything else, or anything that cannot be told, is False."""
     if a is None or not is_ready(a) or not has_counters(ref) or not has_counters(a):
         return False
-    return a["session"] == ref["session"] and a["state_seq"] == ref["state_seq"] and a["completion_seq"] == ref["completion_seq"]
+    return (a["session"] == ref["session"] and a["state_seq"] == ref["state_seq"] and a["completion_seq"] == ref["completion_seq"]
+            and a.get("suggestion") == ref.get("suggestion"))  # a dim suggestion must be the very text the settle saw
 
 
 SGR = re.compile(r"\x1b\[([0-9;:]*)m")
@@ -401,51 +402,106 @@ def _typed_after_prompt(line):
     return None if not text or PLACEHOLDER.fullmatch(text) else text[0]
 
 
+def _suggestion(line):
+    """The text after the `❯` when ALL of it is drawn dim and it is one line that is not a placeholder or a `[Pasted text …]` chip:
+    Claude Code's prompt suggestion (seen on a real screen, 2026-10-21 19:57: `❯ Cut the -G32 block for func_8001DDC0` in SGR 2; it
+    stalled two cycles). Voice dictation's interim draft is dim too, so this alone proves nothing: the cycle accepts it only when the
+    very same text stays through the whole settle and at the last read before the send (`Cycle.wait_ready`, `unchanged`). None otherwise."""
+    dim, seen, text = False, False, ""
+    for tok in re.split(r"(\x1b\[[0-9;:]*m)", line):
+        m = SGR.fullmatch(tok)
+        if m:
+            codes = m.group(1).split(";") if m.group(1) else ["0"]
+            i = 0
+            while i < len(codes):
+                c = codes[i].split(":")[0] or "0"
+                if c in ("38", "48", "58"):
+                    mode = codes[i + 1] if i + 1 < len(codes) else ""
+                    i += 1 + (2 if mode == "5" else 4 if mode == "2" else 0)
+                    continue
+                if c == "2":
+                    dim = True
+                elif c in ("0", "22"):
+                    dim = False
+                i += 1
+            continue
+        for ch in tok:
+            if not seen:
+                seen = ch == "❯"
+            elif not ch.isspace():
+                if not dim:
+                    return None
+                text += ch
+            elif text:
+                text += " "
+    text = " ".join(text.split())
+    if not text or text.startswith("[") or PLACEHOLDER.fullmatch(text):
+        return None
+    return text
+
+
 def screen_prompt(ansi):
-    """(True, "") when `ansi` (the visible screen with its SGR styling) shows Claude Code's input box with nothing typed in it and
+    """`screen_state` without the suggestion: a dim prompt suggestion is refused like typed text."""
+    ok, why, suggestion = screen_state(ansi)
+    if ok and suggestion is not None:
+        return False, f"the input line holds typed text (starting {suggestion[0]!r})"
+    return ok, why
+
+
+def screen_state(ansi):
+    """(True, "", None) when `ansi` (the visible screen with its SGR styling) shows Claude Code's input box with nothing typed in it and
     nothing running or asking, else (False, why). Only positively recognised forms pass, everything else is "not ready": the screen
     must END in the box (a rule line, exactly one line starting with `❯`, a rule line; a rule may carry the session name,
     `──── MML Orchestrator ─`) followed by at most 6 footer lines, each made only of the known passive footer items (`FOOTER_LINE`:
     the mode line, `N shells · ↓ to manage`, `/rc`, `Ctrl+Y to paste deleted text`; another `❯` line or box, `search prompts:`, a
     menu or approval text, `esc to interrupt` all refuse); after the `❯` nothing, or exactly one built-in placeholder drawn dim
     (`PLACEHOLDER`: any other text, dim or not, is pending input); only SGR escapes. A menu or a question (herdr can call those
-    `idle` or `blocked`) has no such box at the bottom."""
+    `idle` or `blocked`) has no such box at the bottom. (True, "", text) when the only thing in the box is a dim prompt suggestion
+    (`_suggestion`): the caller must see that very text stay before it sends. Refused: (False, why, None)."""
+    ok, why, suggestion = _screen_state(ansi)
+    return ok, why, suggestion if ok else None
+
+
+def _screen_state(ansi):
     if not isinstance(ansi, str) or not ansi.strip():
-        return False, "the screen is empty"
+        return False, "the screen is empty", None
     if "\x1b" in SGR.sub("", ansi):
-        return False, "the screen has an escape sequence that is not styling"
+        return False, "the screen has an escape sequence that is not styling", None
     raw = [ln.rstrip("\r") for ln in ansi.split("\n")]  # CRLF reads end every line in \r
     if any("\r" in ln for ln in raw):
-        return False, "a carriage return inside a line"
+        return False, "a carriage return inside a line", None
     plain = [SGR.sub("", ln).replace("\xa0", " ").rstrip() for ln in raw]
     end = len(plain)
     while end and not plain[end - 1].strip():
         end -= 1
     rules = [i for i in range(end) if is_rule(plain[i])]
     if not rules:
-        return False, "no input box on the screen"
+        return False, "no input box on the screen", None
     bottom = rules[-1]
     footer = [ln for ln in plain[bottom + 1:end] if ln.strip()]
     panel = next((i for i, ln in enumerate(footer) if PANEL_MAIN.fullmatch(ln.strip())), None)
     if panel is not None and all(PANEL_AGENT.fullmatch(ln.strip()) for ln in footer[panel + 1:]):
         footer = footer[:panel]
     if len(footer) > 6:
-        return False, "more than 6 lines below the input box (a menu or a question?)"
+        return False, "more than 6 lines below the input box (a menu or a question?)", None
     for ln in footer:
         if NOT_AN_INPUT_SCREEN.search(ln):
-            return False, f"the footer says a turn is running or a question is open ({ln.strip()[:60]!r})"
+            return False, f"the footer says a turn is running or a question is open ({ln.strip()[:60]!r})", None
     for ln in footer:
         if not FOOTER_LINE.fullmatch(ln.strip()):
-            return False, f"the footer holds something that is not a known passive footer line ({ln.strip()[:60]!r})"
+            return False, f"the footer holds something that is not a known passive footer line ({ln.strip()[:60]!r})", None
     if bottom < 2 or not is_rule(plain[bottom - 2]) or not plain[bottom - 1].startswith("❯"):
-        return False, "the last rule line does not close an input box of one `❯` line"
+        return False, "the last rule line does not close an input box of one `❯` line", None
+    suggestion = None
     typed = _typed_after_prompt(raw[bottom - 1])
     if typed is not None:
-        return False, f"the input line holds typed text (starting {typed!r})"
+        suggestion = _suggestion(raw[bottom - 1])
+        if suggestion is None:
+            return False, f"the input line holds typed text (starting {typed!r})", None
     above = next((plain[i].strip() for i in range(bottom - 3, -1, -1) if plain[i].strip()), "")
     if NOT_AN_INPUT_SCREEN.search(above) or RUNNING_LINE.match(above):
-        return False, f"a turn looks to be running ({above[:60]!r})"
-    return True, ""
+        return False, f"a turn looks to be running ({above[:60]!r})", None
+    return True, "", suggestion
 
 
 def handoff_age(checkout, limit):
@@ -553,12 +609,13 @@ class Cycle:
         of the pinned pane that `screen_prompt` accepts (Claude Code's empty input box and nothing else); a failed read, a question,
         a menu, typed text or a running turn leave it None (not ready), with the reason in `ready_why` for the log."""
         try:
-            ok, why = screen_prompt(self.h.prompt_screen(self.pane))
+            ok, why, suggestion = screen_state(self.h.prompt_screen(self.pane))
         except OSError as e:
             a["ready_why"] = f"interactive_ready is not reported and the screen cannot be read ({e})"
             return
         if ok:
             a["ready"] = True
+            a["suggestion"] = suggestion
         else:
             a["ready_why"] = f"interactive_ready is not reported and there is no empty input prompt on the screen ({why})"
 
@@ -578,11 +635,12 @@ class Cycle:
             return "state_change_seq moved; the settle restarts"
         return f"ready; settling ({self.clock.now() - since:.0f} of {settle:g} s)" if since is not None else "ready; settling"
 
-    def wait_ready(self, what, settle, need_session_change_from=None, give_up=None):
+    def wait_ready(self, what, settle, need_session_change_from=None, give_up=None, suggestion_ok=False):
         """Waits until the agent is ready for input and stays so for `settle` seconds (any other state, a lost
         agent or a state change restarts it); returns the agent record. With `need_session_change_from`, the
-        session id must also differ from it."""
-        since, last_seq, last_state, last_why_at = None, None, None, None
+        session id must also differ from it. A dim prompt suggestion in the input box counts as ready only with `suggestion_ok` (the
+        turn end before the /clear: a fresh session draws none, so there it is refused like typed text)."""
+        since, last_seq, last_state, last_why_at, last_sugg = None, None, None, None, None
         limit = self.clock.now() + give_up if give_up else None
         while True:
             self.check_time(what)
@@ -596,18 +654,24 @@ class Cycle:
             ok = a is not None and is_ready(a) and has_counters(a)
             if ok and need_session_change_from is not None and a["session"] in (None, need_session_change_from):
                 ok = False
+            if ok and not suggestion_ok and a.get("suggestion") is not None:
+                ok = False
             seq = a["state_seq"] if a else None
             if ok:
-                if since is None or seq != last_seq:
+                if since is None or seq != last_seq or a.get("suggestion") != last_sugg:  # changing dim text is dictation, not a suggestion
                     since = self.clock.now()
                 if self.clock.now() - since >= settle:
                     return a
             else:
                 since = None
             if last_why_at is None or self.clock.now() - last_why_at >= WHY_EVERY:  # say why it waits, at most every 30 s
-                self.log(f"{what}: {self.why_not_waiting(a, need_session_change_from, since, last_seq, settle)}")
+                why = (f"not ready: the input line holds a dim suggestion (starting {a['suggestion'][0]!r})"
+                       if a is not None and is_ready(a) and not suggestion_ok and a.get("suggestion") is not None
+                       else self.why_not_waiting(a, need_session_change_from, since, last_seq, settle))
+                self.log(f"{what}: {why}")
                 last_why_at = self.clock.now()
             last_seq = seq
+            last_sugg = a.get("suggestion") if a else None
             self.sleep(self.o.poll)
 
     # -- the steps -----------------------------------------------------------------------------------------------
@@ -627,7 +691,7 @@ class Cycle:
         # (a) never interrupt a turn; every send is preceded by a fresh gate (identity, readiness, the state-change
         # counter, HANDOFF.md, the deadline), and anything that happened in between restarts the settle time
         while True:
-            a = self.wait_ready("waiting for the turn to end", o.settle)
+            a = self.wait_ready("waiting for the turn to end", o.settle, suggestion_ok=True)
             handoff_age(self.checkout, o.max_handoff_age)
             old = a["session"]
             before = None
