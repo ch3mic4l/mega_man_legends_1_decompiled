@@ -1055,9 +1055,28 @@ extern u8 D_8011BD48[8];
 extern u8 D_8011BD50[16];
 u8 *func_80031618(void);
 
+/* PS1-layout: StgCursor followed by the four effect pointers func_8010B7A4 reads at 0x24..0x30. */
+typedef struct {
+    u8 pad0[0x2];
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    u8 pad6[0x14];
+    StgPos pos;     /* 0x1A */
+    s16 f22;        /* 0x22 */
+    u32 fx[4];      /* 0x24 */
+} StgCursorFx;
+PS1_LAYOUT(StgCursorFx, 0x34);
+
+/* PS1-layout: the position-index tables select vectors through index 14. */
+typedef struct {
+    u8 pad0[0x180];
+    SVECTOR points[15];
+} StgEffectPoints;
+PS1_LAYOUT(StgEffectPoints, 0x1F8);
+
 void func_8010B7A4(u8 *a0) {
     StgRec *arg0 = (StgRec *)a0;
-    StgCursor *c = (StgCursor *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgCursorFx *c = (StgCursorFx *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     StgPos pos;
     u8 *slot;
     u32 i;
@@ -1074,19 +1093,18 @@ void func_8010B7A4(u8 *a0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = *(StgPos *)&arg0->f180[idx];
+                fx->f38 = *(StgPos *)&((StgEffectPoints *)arg0)->points[idx];
                 fx->f0D = 2;
             }
         }
-        i = 0;
     } else {
         c->f04 = c->f04 - 1;
-        i = 0;
     }
+    i = 0;
     slot = (u8 *)c;
     j = 0;
     do {
-        pos = *(StgPos *)&arg0->f180[D_8011BCC8[j]];
+        pos = *(StgPos *)&((StgEffectPoints *)arg0)->points[D_8011BCC8[j]];
         pos.y = pos.y - D_8011BCC9[j];
         i++;
         PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1C = pos.x; /* PS1-layout */
