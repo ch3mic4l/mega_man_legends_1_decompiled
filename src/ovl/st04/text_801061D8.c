@@ -567,7 +567,7 @@ void func_80106B28(StgRec *arg0) {
     }
     if (arg0->sub.flags & 1) {
         arg0->f09 = 0;
-        *(s16 *)&arg0->state = 0;
+        *(s16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
         arg0->sub.flags = arg0->sub.flags & 0xFFFE;
     }
 }
@@ -834,7 +834,7 @@ s32 func_80107850(StgRec *rec) {
 
     if (D_800B5334 == PS1_A(rec)) {
         rec->f09 = 1;
-        *(u16 *)&rec->state = 0; /* one halfword store clears state and f0B */
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: one halfword store clears state and f0B */
         pl->fBD |= 0x80;
         rec->sub.flags = rec->sub.flags & 0xFFEF;
     }
