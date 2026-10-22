@@ -53,6 +53,7 @@ void func_800D8D60(StgRec *arg0) {
     temp_a0 = ((u16 *)((u8 *)arg0 + 0x1C))[3];
     temp_a1 = ((u16 *)((u8 *)arg0 + 0x1C))[5];
     arg0->f8C = 0x2C808080;
+    /* two byte stores to the halves of w (a cached pointer to it changes 11 lines and grows the function from 196 to 208 bytes) */
     ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
     ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */
     *(u16 *)&arg0->f98 = 0x20; /* PS1-layout */
@@ -72,7 +73,31 @@ void func_800D8D60(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8DF4);
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8FEC);
+void func_80030150(s32 *, s16 *);
+
+/* Sets the record up for its next placement: the two display words at 0x88/0x8C, the fixed-point position refreshed from the halfword one
+ * (func_80030150), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
+ * at 0x98 and bit 1 of the flags. */
+void func_800D8FEC(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0; /* PS1-layout */
+    StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    /* fix and pos are read again below after the call (the callee rewrites both: caching them in locals changes 22 lines and grows the
+     * function from 196 to 228 bytes) */
+    func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    p90->x = arg0->pos.x;
+    p90->y = arg0->pos.y - 0x10;
+    p90->z = arg0->pos.z;
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    /* two byte stores to the halves of w (a cached pointer to it changes 11 lines and grows the function from 196 to 208 bytes) */
+    ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
+    ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */
+    *(u16 *)&arg0->f98 = 0x20; /* PS1-layout */
+    arg0->f00 |= 2;
+}
 
 extern s8 Game_stage[];
 void func_800D94C0(StgRec *arg0);
