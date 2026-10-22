@@ -550,7 +550,56 @@ animate:
     *(u32 *)sub = 0; /* PS1-layout: the word over flags, f2 and cnt of the StgSub tail */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110D38", func_80111178);
+s32 func_80111478(StgRec *);
+
+/* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for func_80111478, phase 2 turns the object
+ * (f56) toward the player and, once it faces them and no text is open, starts message 0x2A of slot 0 and animation 8, phase 3 waits
+ * for bit 27 of D_80098A58 to clear and calls func_80039E18, and phase 4 waits for the text to close, then clears bit 6 of the
+ * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
+ * arg1 (the handler table D_80131364's second argument) is unused. */
+void func_80111178(StgRec *arg0, s32 *arg1) {
+    PL_WORK *pl;
+    s32 turn;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->f08) {
+    case 0:
+        func_80110C64(arg0);
+        arg0->f08++;
+        break;
+    case 1:
+        if (func_80111478(arg0) != 0) {
+            arg0->f08++;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        if ((s16)turn == 0) {
+            if (func_8003A13C() == 0) {
+                func_80053A08(0, 0x2A);
+                func_800322A8((u8 *)arg0, 8, 0);
+                arg0->f09 = 0;
+                arg0->f08++;
+            }
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80039E18();
+            arg0->f08++;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+        }
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
 
 void func_801112E0(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
