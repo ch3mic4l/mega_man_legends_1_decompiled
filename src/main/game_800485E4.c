@@ -8150,20 +8150,32 @@ void func_8005D7C0(void) {
     }
 }
 
-/* The sixth 0x24-byte row of the D_800BBD78 table of func_8005D620 (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place. Separate unsized
- * symbols: a sized one lands in $gp and the original has a lui per store. */
-extern s8 D_800BBE2C[], D_800BBE38[], D_800BBE39[];
-extern s16 D_800BBE44[], D_800BBE46[];
+/* The sixth 0x24-byte row of the D_800BBD78 table of func_8005D620 (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
+ * func_8005D87C, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
+ * where func_8005D844 stores them. */
+extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[], D_800BBE40[], D_800BBE44[], D_800BBE48[];
+extern s8 D_800BBE39[];
+extern s16 D_800BBE46[];
 
 void func_8005D844(s16 x, s16 y, s8 arg2) {
-    D_800BBE2C[0] = 3;
-    D_800BBE44[0] = x;
+    *(s8 *)D_800BBE2C = 3;
+    *(s16 *)D_800BBE44 = x;
     D_800BBE46[0] = y;
-    D_800BBE38[0] = arg2;
+    *(s8 *)D_800BBE38 = arg2;
     D_800BBE39[0] = 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D87C);
+/* Clears the words of the row func_8005D844 sets up (the eight words from D_800BBE2C to D_800BBE48). */
+void func_8005D87C(void) {
+    D_800BBE2C[0] = 0;
+    D_800BBE30[0] = 0;
+    D_800BBE34[0] = 0;
+    D_800BBE38[0] = 0;
+    D_800BBE3C[0] = 0;
+    D_800BBE40[0] = 0;
+    D_800BBE44[0] = 0;
+    D_800BBE48[0] = 0;
+}
 
 extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
