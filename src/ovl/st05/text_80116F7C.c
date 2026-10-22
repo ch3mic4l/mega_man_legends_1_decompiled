@@ -628,7 +628,35 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117CFC);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117DFC);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117FC4);
+void func_8001D854(u8 arg0);
+extern u8 D_80098788;
+extern s16 D_800AD146;
+
+/* A cutscene step on the record's f0B: phase 0 waits for func_80042238 on the player, then puts the player in kind 3 (f09 and f448 cleared), requests music 0x10
+ * and sets D_800AD146 = 0x64; phase 1 waits for the music request to clear, plays sound 0xB and steps f09 of the record (f0B back to 0). */
+void func_80117FC4(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (r->f0B) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0;
+            func_8001D854(0x10);
+            D_800AD146 = 0x64;
+            r->f0B++;
+        }
+        break;
+    case 1:
+        if (D_80098788 == 0) {
+            func_8001A008(0xB, 0, 0);
+            r->f0B = 0;
+            r->f09++;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
 
