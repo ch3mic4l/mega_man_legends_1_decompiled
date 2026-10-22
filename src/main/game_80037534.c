@@ -826,7 +826,16 @@ PS1_LAYOUT(Vec16, 16);
 extern u8 D_800A395E[];
 extern s8 D_800A3961[];
 extern s32 D_800A3968[], D_800A397C[], D_800A3980[], D_800A3984[], D_800A3994[], D_800A3998[], D_800A399C[];
-extern s32 D_800A39A4[], D_800A39A8[], D_800A39C0[], D_800A39E0[], D_800A39E4[];
+extern s32 D_800A39A4[], D_800A39A8[];
+/* The camera's two position triples: the camera position at D_800A39C0 and the target at D_800A39E0 (0x20 further), in one block. The asm reaches them by lui/lw per access, so
+ * the object is outside small data at -G32; its real extent is not known, and 0x48 bytes (past the 64 of the -G64 probe) keeps it out there too: not a finding for -G (docs/compiler.md). */
+typedef struct {
+    s32 x, y, z;
+    u8 pad0C[0x14];
+    s32 tx, ty, tz;
+    u8 pad2C[0x1C];
+} CamPos;
+extern CamPos D_800A39C0;
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800394AC.c (pc_functest); not matched (docs/hard-ptrorder.md): 66 differing lines of 79 (the 16-byte copies come ahead of the
@@ -842,13 +851,13 @@ void func_800394AC(void) {
         D_800A3962[0] = 0x40 - a;
         D_800A397C[0] = b;
         D_800A3984[0] = c;
-        *(Vec16 *)D_800A39C0 = *(Vec16 *)D_800A39A0;
+        *(Vec16 *)&D_800A39C0 = *(Vec16 *)D_800A39A0;
         D_800A3994[0] = 0x200;
         D_800A399C[0] = 0x30;
-        *(Vec16 *)D_800A39E0 = *(Vec16 *)D_800A39A0;
+        *(Vec16 *)&D_800A39C0.tx = *(Vec16 *)D_800A39A0;
         D_800A39B4[0] = 0x96;
         D_800A3960[0] = 0;
-        D_800A39E0[1] = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in func_80039630): the copy above must stay ahead of it */
+        D_800A39C0.ty = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in func_80039630): the copy above must stay ahead of it */
         D_800A3961[0] = -8;
         D_800A3998[0] = D_800A3968[0];
         D_800A3980[0] = D_800A3968[0];
@@ -890,12 +899,12 @@ void func_80039630(s32 arg0, s32 arg1) {
             D_80097D2C = 0x200;
             D_800A397C[0] = D_800A3964[0];
             D_800A3984[0] = D_800A396C[0];
-            *(Vec16 *)D_800A39C0 = *(Vec16 *)D_800A39A0;
+            *(Vec16 *)&D_800A39C0 = *(Vec16 *)D_800A39A0;
             D_800A3994[0] = 0x190;
             D_800A399C[0] = arg0;
-            *(Vec16 *)D_800A39E0 = *(Vec16 *)D_800A39A0;
+            *(Vec16 *)&D_800A39C0.tx = *(Vec16 *)D_800A39A0;
             D_800A39B4[0] = 0xD2;
-            D_800A39E0[1] = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
+            D_800A39C0.ty = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
             D_800A3960[0] = 3;
             D_800A3961[0] = -8;
             D_800A3998[0] = D_800A3968[0];
@@ -933,7 +942,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800397E8);
 #endif
 
 extern s8 D_800A3959[];
-extern s32 D_800A39C4[], D_800A39C8[], D_800A39E8[];
 extern s16 D_800B5206[];
 
 #ifdef NON_MATCHING
@@ -947,14 +955,14 @@ void func_80039820(void) {
     D_800A3959[0] = 0;
     D_800B55FD[0] = 0;
     D_800A39B4[0] = 0x96;
-    D_800A39E0[0] = D_800B51C4[0];
-    D_800A39C0[0] = D_800B51C4[0];
+    D_800A39C0.tx = D_800B51C4[0];
+    D_800A39C0.x = D_800B51C4[0];
     D_800A39A0[0] = D_800B51C4[0];
-    D_800A39E4[0] = D_800B51C6[0];
-    D_800A39C4[0] = D_800B51C6[0];
+    D_800A39C0.ty = D_800B51C6[0];
+    D_800A39C0.y = D_800B51C6[0];
     D_800A39A4[0] = D_800B51C6[0];
-    D_800A39E8[0] = D_800B51C8[0];
-    D_800A39C8[0] = D_800B51C8[0];
+    D_800A39C0.tz = D_800B51C8[0];
+    D_800A39C0.z = D_800B51C8[0];
     D_800A39A8[0] = D_800B51C8[0];
     D_800A3968[0] = D_800B5206[0] + 0x800;
 }
@@ -1103,13 +1111,12 @@ void func_80039C08(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     D_800A3990[0] = arg3;
 }
 
-extern s32 D_800A39C0[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 void func_80039C54(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    memcpy(D_800A39C0, arg0, 16);
+    memcpy(&D_800A39C0, arg0, 16);
     D_800A397C[0] = arg1;
     D_800A3980[0] = arg2;
     D_800A3984[0] = arg3;
@@ -1127,19 +1134,26 @@ void func_80039CA0(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     D_800A3978[0] = arg3;
 }
 
-extern s32 D_800A39E0[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3994[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3998[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 void func_80039CEC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    memcpy(D_800A39E0, arg0, 16);
+    memcpy(&D_800A39C0.tx, arg0, 16);
     D_800A3994[0] = arg1;
     D_800A3998[0] = arg2;
     D_800A399C[0] = arg3;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039D38);
+/* Adds the displacement at arg0 (three halfwords) to both camera triples: the position D_800A39C0 and the target D_800A39E0 (CamPos). */
+void func_80039D38(s16 *arg0) {
+    D_800A39C0.x += arg0[0];
+    D_800A39C0.y += arg0[1];
+    D_800A39C0.z += arg0[2];
+    D_800A39C0.tx += arg0[0];
+    D_800A39C0.ty += arg0[1];
+    D_800A39C0.tz += arg0[2];
+}
 
 extern s8 D_800C4C49[];
 extern s32 D_80098670, D_80098674;
