@@ -508,7 +508,38 @@ void func_80105974(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105D10);
+extern u8 D_8011BF5C[]; /* four thresholds, added up */
+
+/* Picks a reaction of an actor slot from the low nibble of the group halfword +0x34A (PS1-layout): the first of the four running sums of the table D_8011BF5C that reaches it
+ * gives the case. Sets +0x9 = 1 and then, by case: 0: +0x9 = 3; 1: +0x66 = 0x10 (via 0); 2: +0x66 = 0x10; 3: +0x66 = -0x10. Always returns 1. */
+s32 func_80105D10(StgRec *arg0) {
+    s16 sum = 0; /* halfword like the original's running sum: an s32 gives 9 differing lines (220 -> 208 B) */
+    s16 i; /* halfword like the original's index (re-extended each pass): an s32 gives 19 differing lines (220 -> 192 B) */
+    s32 r = *(u16 *)((u8 *)arg0 + 0x34A) & 0xF; /* PS1-layout: the halfword over the group's f2 and cnt */
+
+    for (i = 0; i < 4; i++) {
+        sum += D_8011BF5C[i];
+        if (r < sum) {
+            break;
+        }
+    }
+    arg0->f09 = 1;
+    switch (i) {
+    case 0:
+        arg0->f09 = 3;
+        break;
+    case 1:
+        arg0->f66 = 0;
+        /* fall through */
+    case 2:
+        arg0->f66 = 0x10;
+        break;
+    case 3:
+        arg0->f66 = -0x10;
+        break;
+    }
+    return 1;
+}
 
 /* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by func_80104BE4 when group flag bit 1 is set; always returns 1): the word +0x35C gives the
  * damage (low 24 bits) and the hit modes (0x38000000; none: sound 0xA3). The damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the group flag 2 is cleared and
