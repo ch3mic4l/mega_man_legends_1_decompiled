@@ -481,7 +481,70 @@ void func_8010E8FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E950);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010EAB4);
+extern u8 D_801171B8[];
+extern u8 D_801171C4[];
+extern u16 D_801171D0[];
+
+/* Initialiser of a drifting stage object (the st13 func_80110870 / st1b func_80107820 family): clears its steps, sets the brightness and colour (the
+ * colour halfword from D_801171D0 by the index byte f0E, stored over 0x158..0x15E), drops the object to the ground height func_80048E6C returns and
+ * keeps that position at 0x36C, installs its handler tables (f78, f10), clears its counters and sub-record, then picks the animation and state by
+ * the kind byte f03 (0: anim 1, state 1; 1: anim 3, state 3; 2: anim 2, state 7 and flag bit 1 cleared). */
+void func_8010EAB4(StgRec *arg0) {
+    u32 col;
+    s32 y;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    col = D_801171D0[(s8)arg0->f0E];
+    arg0->f15E = 0x4210;
+    arg0->f78 = (s32)PS1_A(D_801171C4);
+    arg0->f15C = col;
+    *(u16 *)((u8 *)arg0 + 0x15A) = col; /* PS1-layout */
+    *(u16 *)&arg0->f158 = col;
+    y = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 16;
+    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
+    arg0->f10 = (s32)PS1_A(D_801171B8);
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f74 = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f08 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->sub.flags = 0;
+    *(u32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout: a word over f350 and f352 */
+    /* Word stores clear the two halves of f354 (the original stores two words; four halfword assignments change the listing). */
+    *(u32 *)&arg0->f354 = 0;
+    *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
+    switch (arg0->f03) {
+    case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
+    default:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f08 = 7;
+        arg0->f00 &= 0xFD;
+        return;
+    }
+}
 
 void func_8010EC34(u8 *arg0) {
     func_80031824(arg0);
