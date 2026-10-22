@@ -627,7 +627,27 @@ void func_801186FC(StgRec *arg0) {
     PS1_FN(StgFn, D_801318D8[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118748);
+extern s32 D_80131890;
+
+/* Sub-state 0 of the object: places it at the fixed position (0x790, 0x105F), refreshes the halfword position from the fixed one, sets
+ * a heading of 0x800, flags it and starts animation D_80131890; afterwards it just plays the animation. */
+void func_80118748(StgRec *arg0) {
+    u8 next;
+
+    if (arg0->f09 == 0) {
+        arg0->f24 = 0x105F0000;
+        arg0->f1C = 0x07900000;
+        func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+        next = arg0->f09 + 1; /* read before the f56 store, as the original orders it */
+        arg0->f56 = 0x800;
+        arg0->f0F = 0;
+        arg0->f00 |= 2;
+        arg0->f09 = next;
+        func_800322A8((u8 *)arg0, D_80131890, 0);
+        return;
+    }
+    func_80032488(arg0);
+}
 
 void func_801187DC(StgRec *arg0) {
     s32 temp_v0;
