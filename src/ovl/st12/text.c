@@ -437,7 +437,7 @@ void func_80100D88(StgHdlRec *arg0) {
             pl->savedFix.y = 0xFF9F0000;
             pl->savedFix.z = 0xBF0000;
             pl->f00 |= 3;
-            func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout: complete saved vectors */
             pl->savedRot.x = 0;
             pl->savedRot.y = 0x804;
             pl->savedRot.z = 0;
