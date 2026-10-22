@@ -503,7 +503,71 @@ void func_8010CE38(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010CFC4);
+/* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
+ * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two
+ * ticks, then reloads it with 12 and goes to animation 0x22; state 2 moves it with a step that grows as the countdown runs (f46 = (4 - f4) * 8), zeroes f44 on
+ * a wall hit (bits 0xF00) and, on a floor hit (bit 0x1000) once the countdown is spent, reloads it with 0x12, goes to animation 0x23 and plays sound 0xD8;
+ * state 3 counts sub.f4 down and then goes to group 6 with flag bits 0 and 3 set. */
+void func_8010CFC4(StgRec *h) {
+    StgSub *sub = &h->sub; /* states 1 and 2 reach the tail through this pointer (s1), states 0 and 3 through the record (s0) */
+    s32 reload = 0xC;      /* the state-1 reload, held in a register from the entry: a1 is loaded at the top, a literal is loaded at the store */
+    s32 step;
+    s32 hit;
+    s32 cnt;
+
+    switch (h->state) {
+    case 0:
+        h->state = h->state + 1;
+        h->fAC = 0x21;
+        h->f44 = 0x12;
+        h->f46 = -0x40;
+        h->f110 = 7;
+        h->sub.f4 = 4;
+        h->f350 = 0;
+        h->sub.flags = h->sub.flags & 0xFFF7;
+        /* fallthrough */
+    case 1:
+        if (--sub->f4 >= 0) {
+            if (sub->f4 < 2) {
+                func_8002FEA4((u8 *)h, h->f44, h->f46, 0);
+                func_8004B414((u8 *)h);
+                return;
+            }
+        } else {
+            sub->f4 = reload;
+            h->fAC = 0x22;
+            h->state = h->state + 1;
+        case 2:
+            cnt = (u16)sub->f4 - 1;
+            step = 4 - cnt;
+            sub->f4 = cnt;
+            h->f46 = step * 8;
+            func_8002FEA4((u8 *)h, h->f44 * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
+            hit = func_8004B414((u8 *)h);
+            if (hit != 0) {
+                if (hit & 0xF00) {
+                    h->f44 = 0;
+                }
+                if ((hit & 0x1000) && (sub->f4 <= 0)) {
+                    sub->f4 = 0x12;
+                    h->fAC = 0x23;
+                    h->state = h->state + 1;
+                    func_8001A008(0xD8, 0, 0);
+                    return;
+                }
+            } else {
+                return;
+            }
+        }
+        break;
+    case 3:
+        if (--h->sub.f4 < 0) {
+            h->f110 = 6;
+            h->sub.flags = h->sub.flags | 9;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010D1A8);
 
