@@ -5109,7 +5109,22 @@ s32 Moji_cmd_8F_cd_load(MojiSlot *slot) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005497C);
+extern u32 D_8008CACC[];
+
+/* A MojiCmdFn: call of a script chosen by the byte after the command, [cmd, n]: pushes the parse position + 2 on the slot's second stack (index hC0) and jumps the parse position to the n-th script of the
+ * slot's text (the halfword offset table at +0x44, when set) or of the table D_8008CACC. Returns 1. */
+s32 func_8005497C(MojiSlot *slot) {
+    u32 target;
+
+    slot->stack2[slot->hC0++] = slot->w6C + 2;
+    if (slot->w44 != 0) {
+        target = slot->w44 + *PS1_P(u16, slot->w44 + PS1_P(u8, slot->w6C)[1] * 2);
+    } else {
+        target = D_8008CACC[PS1_P(u8, slot->w6C)[1]];
+    }
+    slot->w6C = target;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054A04);
 
@@ -5242,7 +5257,6 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
 }
 
 extern u8 D_800BE2F8[];
-extern u32 D_8008CACC[];
 extern u8 D_8009899C; /* a byte next to D_800988F4 */
 
 #ifdef NON_MATCHING
