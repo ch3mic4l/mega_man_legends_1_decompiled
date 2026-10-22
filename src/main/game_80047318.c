@@ -97,7 +97,7 @@ s32 func_800482A8(u8 *rec) {
     u32 mask;
 
     if (D_800B51B9[0] == 3) {
-        if (rec[3] != 0) {
+        if (rec[3] != 0) { /* PS1-layout: record bytes +3 and +8 */
             mask = D_800B52CC[0];
             if ((D_800B52DA[0] & mask) != 0) {
                 if ((D_800B52D8[0] & mask) != 0) {
@@ -115,7 +115,7 @@ s32 func_800482A8(u8 *rec) {
             }
         }
     }
-    rec[8] = 2;
+    rec[8] = 2; /* PS1-layout */
     return 1;
 zero:
     return 0;
