@@ -1130,3 +1130,6 @@ the six ground-class halfword setters `func_8001FB54`, `func_8001FB8C`, `func_80
 |---|---|---|---|
 | `main 0x8001FB54..0x8001FDE4` (six setters) | same | func | kept: they store numbers whose table is not read |
 | `main 0x80033500`, `0x80012424`, `0x8001319C`, `0x800424D4`, `0x80042528`, `0x800482A8` | same | func | kept: behaviour clear, purpose not |
+
+`main:func_8001DDC0` (`game_8001DD88.c`, converted by m7-swfix9 after the eleventh D1 amendment) got its comment and the parameter name `arg0` stays (the caller is not read): it stores a byte pair in the gp-window halfword `D_80098198` (low byte) and the byte `D_80098199`
+and returns the halfword. **Not renamed**: what the pair is (and the stream `func_8001DD88` reads it from through `D_80098B60`) is not known; the globals keep `D_`.
