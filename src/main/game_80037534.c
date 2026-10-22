@@ -1146,13 +1146,13 @@ void func_80039CEC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
 }
 
 /* Adds the displacement at arg0 (three halfwords) to both camera triples: the position D_800A39C0 and the target D_800A39E0 (CamPos). */
-void func_80039D38(s16 *arg0) {
-    D_800A39C0.x += arg0[0];
-    D_800A39C0.y += arg0[1];
-    D_800A39C0.z += arg0[2];
-    D_800A39C0.tx += arg0[0];
-    D_800A39C0.ty += arg0[1];
-    D_800A39C0.tz += arg0[2];
+void func_80039D38(s16 *disp) {
+    D_800A39C0.x += disp[0];
+    D_800A39C0.y += disp[1];
+    D_800A39C0.z += disp[2];
+    D_800A39C0.tx += disp[0];
+    D_800A39C0.ty += disp[1];
+    D_800A39C0.tz += disp[2];
 }
 
 extern s8 D_800C4C49[];
