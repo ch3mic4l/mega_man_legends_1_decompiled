@@ -257,6 +257,9 @@ void func_801053B8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 d;
     s32 height;
+    /* the height read back from pos.y in phases 1 and 4: one local each (a shared one costs 8 differing lines) */
+    s32 y1;
+    s32 y4;
 
     switch (arg0->state) {
     case 0:
@@ -280,8 +283,9 @@ void func_801053B8(StgRec *arg0) {
                 height = func_80048E6C((u8 *)arg0);
                 arg0->pos.y = height;
                 ((StgMove *)arg0)->fix.y = (u32)height << 16;
-                d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
-                if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                y1 = arg0->pos.y;
+                d = y1 - ((StgMove *)arg0)->pos2.y;
+                if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - y1 >= 0x21) {
                     ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
                     ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
                 }
@@ -330,8 +334,9 @@ void func_801053B8(StgRec *arg0) {
         height = func_80048E6C((u8 *)arg0);
         arg0->pos.y = height;
         ((StgMove *)arg0)->fix.y = (u32)height << 16;
-        d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
-        if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+        y4 = arg0->pos.y;
+        d = y4 - ((StgMove *)arg0)->pos2.y;
+        if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - y4 >= 0x21) {
             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
         }
