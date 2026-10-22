@@ -167,7 +167,59 @@ void func_80104B40(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80104B80);
+void Cd_enqueue_2(s32, s32, s32);
+s32 func_8001DE84(void);
+void func_8003697C(void);
+void func_80039820(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_80053AA4(s32 slot);
+extern u8 D_800A395C;
+extern s8 D_800C1B91;
+
+void func_80104B80(StgHdlRec *arg0) {
+    /* the state byte f04, the flag byte f00 and the link f24 are StgRec fields of the same record: cast at each use (a second pointer local takes a second saved register) */
+    switch (((StgRec *)arg0)->f04) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_80104AD4(arg0);
+            ((StgRec *)arg0)->f04++;
+        }
+        break;
+    case 1:
+        if (PS1_P(u8, arg0->fA4)[0] == 0xFF) {
+            ((StgRec *)arg0)->f04++;
+        }
+        if (func_8001DE84() != 0) {
+            ((StgRec *)arg0)->f04 = 0xA;
+        }
+        /* fallthrough */
+    case 2:
+        func_80104B40(arg0);
+        func_80104A74((StgRec *)D_800B51B0);
+        func_8001EC0C();
+        func_8001F070();
+        if (((StgRec *)arg0)->f04 == 2) {
+            ((StgRec *)arg0)->f04 = 0xB;
+        }
+        break;
+    case 10:
+        func_80053AA4(0);
+        Cd_enqueue_2(0, 1, 0);
+        func_8003697C();
+        D_800A395C = 1;
+        func_80039820();
+        PS1_P(StgRec, ((StgRec *)arg0)->f24)->f06 &= 0xFE;
+        ((StgRec *)arg0)->f04++;
+        break;
+    case 11:
+        func_80042314(D_800B51B0);
+        D_800C1B91 = 1;
+        ((StgRec *)arg0)->f00 = 0;
+        func_8001DA8C(0x45);
+        break;
+    }
+}
 
 void func_80104CFC(StgHdlRec *arg0) {}
 
