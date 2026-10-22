@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgrect.h"
 #include "objhdr.h"
 #include "stgspawn.h"
 #include "ovl/titlectl.h"
@@ -28,10 +29,6 @@ extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], D_80100F08[],
 extern u32 D_80100DA8[], D_80100E20[]; /* 40-byte and 8-byte records, passed on by address */
 extern u32 D_80100F1C[], D_80100F30[], D_80100F7C[];
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
-/* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
- * word; the original addresses each field as a symbol of its own. */
-extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
-extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 extern TitleCtl D_800989F8;
 extern s16 D_80098A72;
 extern u8 D_80098A8C, D_80098AA8, D_80098AA9, D_800A395C;
@@ -73,38 +70,37 @@ void func_80100030(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80100D58);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * title-rung RAM compare (M7) is pending. */
-/* Set up the title's draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, the word of
- * its table entry at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run the follow-ups. */
+/* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
+ * scratchpad 0x40..0x47 (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to
+ * 0x4C, a word of the entry's table to 0x50. Then the spawn list (func_8002EA50) and the block and record the entry's tables name
+ * (func_800371A0) are started and func_8005DC10(0) runs. */
 void func_80100098(void) {
-    s32 i = D_800C1B61[0];
-    s32 o;
+    s32 off;
     s32 x, y, w, h;
-    func_80022FD4(PS1_P(void, D_80100D5C[i]));
-    o = D_800C1B61[0] * 8;
-    w = D_80164006[o];
+    s32 entry;
+    u32 *extra;
+    func_80022FD4(PS1_P(void, D_80100D5C[D_800C1B61[0]]));
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = D_80164007[o];
+    h = STAGE_RECT_H(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = D_80164004[o];
+    x = STAGE_RECT_X(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = D_80164005[o];
+    y = STAGE_RECT_Y(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST; /* the start of the work area memmap.h names for the stage clear */
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = *(u32 *)&D_80164008[o];
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80100DA4[D_800C1B61[0]];
+    off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches, as in st02's func_801000B0) */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &D_80100DA4[D_800C1B61[0]]; /* the 0x50 word through a pointer made before the 0x48 store: read in place it is hoisted above the stores */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D[0]);
-    i = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80100E20[D_80100EF8[i] * 2], (u8 *)&D_80100DA8[i * 10]);
+    entry = D_800C1B61[0];
+    func_800371A0((u8 *)&D_80100E20[D_80100EF8[entry] * 2], (u8 *)&D_80100DA8[entry * 10]);
     func_8005DC10(0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100098);
-#endif
 
 /* Run the handler the current entry D_800C1B61 selects on the title controller. */
 void func_801001EC(void) {
