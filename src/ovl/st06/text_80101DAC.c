@@ -128,7 +128,9 @@ void func_80102288(s8 which) {
         cls = func_8002FE74(rec->f01);
         switch (cls) {
         case 0x20:
-            kind = rec->f02; /* read before the state store, as the original does */
+            /* read before the state store, as the original does, and again in case 0x60: one read before the switch, kept in the s32
+             * `kind`, gives 13 differing lines, 256 -> 252 B; kept in a u8 local (formlint's variant), 15 lines, 256 -> 264 B */
+            kind = rec->f02;
             rec->f08 = 2;
             tab = PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[kind]);
             PS1_FN(ObjCall, tab[rec->f04])((ObjHdr *)rec);
