@@ -2232,10 +2232,11 @@ s16 func_8010A49C(StgRec *arg0, s32 arg1) {
 }
 
 
-/* Whether the record lies within arg2 of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved by the
- * vector func_80030058 makes from (arg1 << 4, 0) and the record's angle, each distance plus arg2 as an unsigned halfword below twice arg2's low halfword.
+/* Whether the record lies within `range` of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved
+ * by the vector func_80030058 makes from (dist << 4, 0) and the record's angle, each distance plus `range` as an unsigned halfword below twice range's
+ * low halfword. Returns 1 or 0. The callers in this file pass (0x40, 0x64) mostly, also (0, the record's f368) and (0xFA, 0xC8).
  * The two tests are nested ifs returning 1, then 0: the `&&` gives the result in a2 and a move into v0 (21 differing lines, docs/hard-m7-swfix13.md). */
-u8 func_8010A4EC(StgRec *arg0, s32 arg1, s32 arg2) {
+u8 func_8010A4EC(StgRec *rec, s32 dist, s32 range) {
     s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
     s32 ox;
     s32 oz;
@@ -2243,12 +2244,12 @@ u8 func_8010A4EC(StgRec *arg0, s32 arg1, s32 arg2) {
     s32 dz;
     s32 lim;
 
-    func_80030058(off, arg0->f56, (s16)(arg1 * 0x10), 0, 0);
+    func_80030058(off, rec->f56, (s16)(dist * 0x10), 0, 0);
     ox = ((s16 *)off)[1];
     oz = ((s16 *)off)[5];
-    dx = arg2 + ((u16)arg0->pos.x + ox - (u16)D_800B51C4[0]);
-    dz = arg2 + ((u16)arg0->pos.z + oz - (u16)D_800B51C8[0]);
-    lim = (arg2 & 0xFFFF) * 2;
+    dx = range + ((u16)rec->pos.x + ox - (u16)D_800B51C4[0]);
+    dz = range + ((u16)rec->pos.z + oz - (u16)D_800B51C8[0]);
+    lim = (range & 0xFFFF) * 2;
     if ((dx & 0xFFFF) < lim) {
         if ((dz & 0xFFFF) < lim) {
             return 1;
