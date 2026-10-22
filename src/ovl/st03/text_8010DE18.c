@@ -278,4 +278,23 @@ void func_8010E014(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010DE18", func_8010E0A8);
+extern u32 D_80117168[];
+
+/* The per-frame update of this stage's object record: keeps the position, fix and rotation blocks in their previous-frame copies, runs the
+ * handler of the state byte +8 (D_80117168), then, when bit 1 of the flags is set, func_8002C8CC; steps the animation (func_80032488) once
+ * the animation state byte +0xA is non-zero, else sets it to 1. Called through D_80114340 as an ObjHdr handler; the record is cast at
+ * each use: a `StgRec *r` local is copied into a second register (s1) before the func_8002C8CC call and the function grows by 12 bytes. */
+void func_8010E0A8(ObjHdr *hdr) {
+    ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
+    ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
+    ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;
+    PS1_FN(StgFn, D_80117168[((StgRec *)hdr)->f08])((StgRec *)hdr);
+    if (((StgRec *)hdr)->f00 & 2) {
+        func_8002C8CC((u8 *)hdr, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)hdr)->state != 0) {
+        func_80032488(hdr);
+    } else {
+        ((StgRec *)hdr)->state = ((StgRec *)hdr)->state + 1;
+    }
+}
