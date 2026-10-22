@@ -7444,7 +7444,14 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C0E4);
+/* Writes the two glyph bytes of a number below 100 to out[0] (tens) and out[1] (units) through the digit table D_8008D028; a tens glyph that is the glyph of 0 becomes 0x4F (which glyph that is was not read; it replaces a leading zero). */
+void func_8005C0E4(u32 value, u8 *out) {
+    out[0] = D_8008D028[value / 10]; /* PS1-layout: the two-byte output */
+    out[1] = D_8008D028[value % 10]; /* PS1-layout */
+    if (out[0] == D_8008D028[0]) { /* PS1-layout */
+        out[0] = 0x4F; /* PS1-layout */
+    }
+}
 
 extern u16 D_8008AF40[];
 /* Starts a message of the stage text starter func_8005382C in a message slot (arguments: the table row kind, the mode, a value, the slot): the halfword D_8008AF40[kind]
