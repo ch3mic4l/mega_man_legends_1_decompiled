@@ -268,7 +268,7 @@ void func_8010FB18(u8 *arg0);
 extern u32 D_801171D8[];
 void func_8010FB38(StgRec *arg0);
 void func_8010FCBC(ObjHdr *h);
-void func_80110128(u8 *arg0);
+void func_80110128(StgRec *arg0);
 void func_8011027C(void);
 extern u32 D_80117260[];
 void func_801106B8(StgRec *arg0);
@@ -572,7 +572,7 @@ extern u32 D_80117414[];
 /* Sets up a stage object as it is spawned: copies its position (+0x14) to +0x2C, the 16 bytes at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword
  * into +0xBE, runs the object's first handler (D_80117414 indexed by the step byte f08), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with bit 0 of the
  * flag byte set, starts animation 1 (func_80051B68). */
-void func_80111F98(StgRec *arg0) {
+void func_80111F98(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
     s32 scale[3];
 
@@ -580,13 +580,13 @@ void func_80111F98(StgRec *arg0) {
     *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
     *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
     *(s16 *)(r + 0xBE) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_80117414[arg0->f08])(arg0);
+    PS1_FN(StgFn, D_80117414[((StgRec *)arg0)->f08])((StgRec *)arg0);
     RotMatrixYXZ((SVECTOR *)(r + 0x54) /* PS1-layout */, (MATRIX *)(r + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)(r + 0x8C), (VECTOR *)scale); /* PS1-layout */
-    if (arg0->f00 & 1) {
+    if (((StgRec *)arg0)->f00 & 1) {
         ((void (*)())func_80051B68)(r, 1, -1); /* the original sets no fourth argument (a3 is stale; kind 1 does not read it) */
     }
 }
@@ -640,8 +640,8 @@ void func_80112190(StgRec *arg0) {
     }
 }
 
-void func_80112220(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80112220(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 /* The three-state handler of an object that binds the player (the twin of func_80111EBC, which starts the same way): state 0 clears the halfword at +0xC0 and the words +0x44 and

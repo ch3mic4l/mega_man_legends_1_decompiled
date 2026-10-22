@@ -658,21 +658,21 @@ extern u32 D_801171E4[];
 /* Sets up a stage object as it is spawned (the twin of func_80111F98): copies its position (+0x14) to +0x2C, the 16 bytes at +0x1C to +0x34 and the angles at +0x54 to +0x5C,
  * sets the colour 0x808080 and a random halfword at +0xBE, runs the object's first handler (D_801171E4 indexed by the step byte f08), builds the matrix at +0x8C from the
  * angles with a scale of 0x200, calls func_8002C8CC(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
-void func_8010FE24(StgRec *arg0) {
+void func_8010FE24(ObjHdr *arg0) {
     s32 scale[3];
 
     *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     *(Quad4 *)((u8 *)arg0 + 0x34) = *(Quad4 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
-    arg0->fB4 = 0x808080;
+    ((StgRec *)arg0)->fB4 = 0x808080;
     *(s16 *)((u8 *)arg0 + 0xBE) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_801171E4[arg0->f08])(arg0);
+    PS1_FN(StgFn, D_801171E4[((StgRec *)arg0)->f08])((StgRec *)arg0);
     RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)scale); /* PS1-layout */
-    if (arg0->f00 & 2) {
+    if (((StgRec *)arg0)->f00 & 2) {
         func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
     }
     func_80051B68((u8 *)arg0, 1, -1, 0x1000008U);
@@ -726,8 +726,8 @@ void func_8010FF4C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011006C);
 
-void func_80110128(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80110128(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110148);
