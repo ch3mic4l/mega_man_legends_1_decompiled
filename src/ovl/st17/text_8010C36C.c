@@ -969,7 +969,40 @@ void func_8010EA58(StgRec *arg0, s32 *arg1) {
     arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010EBC0);
+void func_8010EBC0(StgRec *arg0, u8 *arg1, s32 arg2, s32 arg3) {
+    s16 kind = arg2; /* narrow: the asm sign-extends the parameter once (widening it changes 6 lines and shrinks the function from 276 to 268 bytes) */
+    s16 i; /* narrow: the asm re-extends the loop counter each pass (widening it changes 51 lines and shrinks the function from 276 to 216 bytes) */
+    s32 b;
+
+    if (kind == 0xC) {
+        for (i = 0; i < 0xC; i++) {
+            if ((arg0->f6E > 0) && (i < 4)) {
+                if (i > 0) {
+                    /* the original forms this address as (arg1 + 0x9E) - (-(i * 2)): the plain sum puts the operands of the addu the other way round */
+                    if (*(s16 *)((arg1 + 0x9E) - (-(i * 2))) <= 0) { /* PS1-layout */
+                        b = arg1[0x1F]; /* PS1-layout */
+                        if (b < 0x10U) {
+                            arg0->f180[i].pad = b + 0x4210;
+                        } else {
+                            arg0->f180[i].pad = 0x422F - b;
+                        }
+                        continue;
+                    }
+                    /* the same store sits in both arms: one shared store compiles differently (index kept in a register) */
+                    arg0->f180[i].pad = arg3;
+                    continue;
+                }
+            }
+            arg0->f180[i].pad = arg3;
+        }
+    } else if (kind == 9) {
+        for (i = 0; i < 0xC; i++) {
+            arg0->f180[i].pad = arg3;
+        }
+    } else {
+        arg0->f180[kind + 1].pad = arg3;
+    }
+}
 
 /* The part of the second record the function reads (PS1-layout): a flag halfword at 0x14, a halfword with a 3-bit field at 0x16 and three
  * byte counters at 0x13C..0x13E. */
