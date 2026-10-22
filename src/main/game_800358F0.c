@@ -402,10 +402,18 @@ void func_80036A78(s16 arg0) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = arg0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036A88);
-
 extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
 extern u16 D_8009A374[];
+
+/* Sets the far colour (r, g, b) and the fog start `near` (projection distance 0x180) and keeps the four values in D_8009A370..74 (func_80036B00 copies them out). */
+void func_80036A88(s32 r, s32 g, s32 b, s32 near) {
+    SetFarColor(r, g, b);
+    SetFogNear(near, 0x180);
+    D_8009A370[0] = r;
+    D_8009A371[0] = g;
+    D_8009A372[0] = b;
+    D_8009A374[0] = near;
+}
 
 /* Four halfwords copied from the bytes D_8009A370..72 and the halfword D_8009A374 (PS1-layout prefix of the record). */
 typedef struct {

@@ -210,7 +210,7 @@ void func_80017994(void) {
     func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
 }
 
-extern s16 D_800C1B70;       /* the fade level */
+extern u16 D_800C1B70[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
 extern u16 D_8008F168[];     /* 16-bit (5-5-5, bit 15 the mask) colours, 256 per row; the darkened copy is 0x2000 colours further */
 extern u8 D_80097A38[];      /* with D_80097A3A, two 4-byte entries (halfwords): x and y of a 128-colour run in D_8008F168 */
 extern u8 D_80097A3A[];
@@ -223,7 +223,7 @@ extern u8 D_80097A3A[];
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
  * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
 void func_800179FC(void) {
-    s32 lvl = D_800C1B70;
+    s32 lvl = (s16)D_800C1B70[0];
     u32 j;
     u32 i;
     u16 *base = D_8008F168;
@@ -1051,11 +1051,49 @@ void func_80019A34(void) {
     } while (n >= 0);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019A70);
+extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019AA4);
+/* Stage hook (the argument is unused; the D_800823A0 table is called through StageHook). Sets the halfword D_800822D6 to 0x25, or to 0x30 while scene flag 0x1E1 is clear (the flag test is kept in the variable first, as in func_80019AA4). */
+void func_80019A70(s32 unused) {
+    s32 val = func_8001DA58(0x1E1) == 0;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019AE0);
+    if (val) {
+        val = 0x30;
+    } else {
+        val = 0x25;
+    }
+    D_800822D6[0] = val;
+}
+
+extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays preserve absolute addressing */
+
+/* Sets the halfwords D_800822F2 and D_800822F4 to 0x2D, or to 0xFFFF while scene flag 0x35 is clear. The flag test is kept in the variable first (`val` = "flag is clear", then the
+ * value): a ternary or an if/else on the call gives the value another register. */
+void func_80019AA4(s32 unused) {
+    s32 val = func_8001DA58(0x35) == 0;
+
+    if (val) {
+        val = 0xFFFF;
+    } else {
+        val = 0x2D;
+    }
+    D_800822F2[0] = val;
+    D_800822F4[0] = val;
+}
+
+extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* The twin of func_80019A70 for the halfword D_80082218. */
+void func_80019AE0(s32 unused) {
+    s32 val = func_8001DA58(0x1E1) == 0;
+
+    if (val) {
+        val = 0x30;
+    } else {
+        val = 0x25;
+    }
+    D_80082218[0] = val;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019B14);
 

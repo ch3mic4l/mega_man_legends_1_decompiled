@@ -93,15 +93,55 @@ void func_8001DEE4(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001DF10);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001DFEC);
+extern u32 D_800C4C6C[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute addressing */
+
+/* Spawns spawn record `idx` of the list `list` (the address of its 0x14-byte records is the word +4) with func_8001EAE8, flags its table slot in the mask D_800988E8 (bit 31 - slot) and
+ * copies the slot's actor address from D_800C4C6C to D_800ACD40. */
+void func_8001DFEC(u32 *list, s32 idx) {
+    u8 *recs = PS1_P(u8, list[1]);
+    s32 slot = (recs + idx * 0x14)[0]; /* PS1-layout: 0x14-byte records */
+    u32 word;
+
+    func_8001EAE8(recs + idx * 0x14);
+    word = D_800C4C6C[slot];
+    D_800988E8 |= (1U << 31) >> slot;
+    D_800ACD40[slot] = word;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E068);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E20C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E390);
+/* Sets scene flag `which` and clears the other flags 0x2E0..0x2EB. */
+void func_8001E390(u32 which) {
+    u32 n;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E3F0);
+    for (n = 0x2E0; n < 0x2EC; n++) {
+        if (which == n) {
+            func_8001DA8C(n);
+        } else {
+            func_8001DCD0(n);
+        }
+    }
+}
+
+extern u16 D_800891B4[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u16 D_800C1B70[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
+void func_800179FC(void);
+
+/* Adds the table step D_800891B4[which] to the fade level halfword D_800C1B70 (clamped to 0..0xFF) and redraws the darkened palette. */
+void func_8001E3F0(s32 which) {
+    s32 lvl = D_800C1B70[0] + D_800891B4[(s16)which];
+
+    D_800C1B70[0] = lvl;
+    if ((s16)lvl < 0) {
+        D_800C1B70[0] = 0;
+    } else if ((s16)lvl >= 0x100) {
+        D_800C1B70[0] = 0xFF;
+    }
+    func_800179FC();
+}
 
 /* Sets (`set` nonzero) or clears scene flag slot + 0x7E0, and sets (`set` and `set_both` both nonzero) or clears scene flag slot + 0x7C0. */
 void func_8001E460(s32 slot, s32 set, s32 set_both) {
@@ -377,7 +417,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001EB98);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u32 D_800BC7F0; /* the address of a word that is -1 while the script is stopped */
+extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 void func_8003697C(void);
 void func_800369C0(void);
 void func_80036A1C(void);
@@ -403,7 +443,7 @@ void func_8001EC0C(void) {
     u8 *obj = D_800BC730;
     s32 done;
 
-    if (PS1_P(s32, D_800BC7F0)[0] != -1) {
+    if (PS1_P(s32, D_800BC7F0[0])[0] != -1) {
         done = 0;
         do {
             u32 *sc = PS1_P(u32, *(u32 *)(obj + 0xC0));
@@ -566,14 +606,14 @@ void func_8001F1DC(void) {
     D_800C4C51 = 0;
 }
 
-extern u32 D_800BC7F0; /* the address of a word that is -1 while the script is stopped */
+extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 
 /* Starts a scene script: D_800BC7F0 is the address `stop_word` (the word that is -1 while the script is stopped), D_800C4CEC the address of the current
  * 8-byte record `records` (the script's first record, which func_8001F070 / func_8001F158 then step through), and the bytes at +0x00/+0x01 of that first
  * record are taken over into D_800C4C50/D_800C4C51 (the byte pair the stage triggers compare with, scene.h). Called by the overlays that run a camera or
  * scene script (st15, st1b, st1e). */
 void func_8001F20C(u8 *records, u8 *stop_word) {
-    D_800BC7F0 = PS1_A(stop_word);
+    D_800BC7F0[0] = PS1_A(stop_word);
     D_800C4CEC = PS1_A(records);
     /* PS1-layout: the bytes +0x00 and +0x01 of the first record */
     D_800C4C50 = records[0];
