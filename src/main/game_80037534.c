@@ -1169,15 +1169,59 @@ void func_80039DE8(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E18);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E50);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039FAC);
-
 extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
 #ifndef CAMW
 #define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
 #define CAMB(off) (*((u8 *)D_800A3958 + (off)))
 #endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039E50.c (pc_functest); not matched (docs/hard-m7-card-t9zy.md): 8 differing lines of 87 (the load of D_800A3964 comes ahead of the
+ * 0x200 stores, which moves their register). */
+/* Starts the camera on the player (PS1-layout offsets of the camera block): the position vector (+0x48) is copied to +0x68, +1 = 2, +0xA = 0x40, D_80097D2C and +0x3C = 0x200, +0x44 = 0x30,
+ * +9 = -4, D_800B55FD = 0, +0x24 = +0xC, +0x28 = +0x10 masked to 0xFFF, +0x2C = +0x14; the target (+0x88) is the player's position with the height lowered by 0x96 (+0x8C), and
+ * the goal yaw (+0x40) is the player's turn plus half a turn (masked), moved by a full turn when it is more than half a turn from +0x28 (the short way round, as in func_80039FFC). */
+void func_80039E50(void) {
+    s32 cur, yaw;
+
+    CAMB(1) = 2;
+    CAMB(0xA) = 0x40;
+    *(Vec16 *)&CAMW(0x68) = *(Vec16 *)&CAMW(0x48);
+    D_80097D2C = 0x200;
+    CAMW(0x3C) = 0x200;
+    CAMW(0x24) = CAMW(0xC);
+    CAMW(0x5C) = 0x96;
+    CAMW(0x44) = 0x30;
+    *(s8 *)&CAMB(9) = -4;
+    cur = CAMW(0x10) & 0xFFF;
+    CAMW(0x88) = D_800B51C4[0];
+    D_800B55FD[0] = 0;
+    CAMW(0x28) = cur;
+    CAMW(0x2C) = CAMW(0x14);
+    CAMW(0x8C) = D_800B51C6[0] - 0x96;
+    CAMW(0x90) = D_800B51C8[0];
+    yaw = (D_800B5206[0] + 0x800) & 0xFFF;
+    CAMW(0x40) = yaw;
+    if (yaw < cur) {
+        s32 d = cur - yaw;
+        s32 lo = cur - 0x1000;
+        if (yaw - lo < d) {
+            CAMW(0x40) = yaw + 0x1000;
+        }
+    } else {
+        s32 d = yaw - cur;
+        s32 hi = yaw - 0x1000;
+        if (cur - hi < d) {
+            CAMW(0x28) = cur + 0x1000;
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E50);
+#endif
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039FAC);
+
 
 /* Starts a camera move to a new aim (PS1-layout offsets of the camera block): target is the 16-byte target vector (+0x88), dist the distance (+0x3C), yaw the goal yaw
  * (masked to 0xFFF, +0x40) and pitch the pitch word (+0x44); the current position vector (+0x48) is copied to +0x68, the old defaults are loaded (+1 = 1, +0xA = 0x40,
