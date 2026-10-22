@@ -424,7 +424,27 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FBC4);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FC50);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FCA4);
+extern s16 D_8009825A;
+void func_8001FCA4(ObjHdr *h) {
+    s32 v;
+
+    switch (D_800C1B62[0]) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        v = 0x85;
+        break;
+    case 5:
+        v = 0x86;
+        break;
+    default:
+        v = 0x87;
+        break;
+    }
+    D_8009825A = v;
+}
 
 extern s16 D_80098276;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
