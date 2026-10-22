@@ -922,3 +922,7 @@ Hard.md is at its size limit: the section is in `docs/hard-m7-userpath61.md`.
 ## m7-swfix10 (swfix lane, r1)
 
 Written up in `docs/hard-m7-swfix10.md` (same cap).
+
+## m7-swfix11 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix11.md` (same cap).
