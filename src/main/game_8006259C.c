@@ -243,35 +243,63 @@ void func_800629F0(void) {
     D_8008DBD4[D_800C4C18[0]](D_800C4C10);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062A50);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062B04);
-
 typedef struct {
     s32 w0;
     s32 w4;
-    s32 w8;
+    union {
+        s32 word;
+        u8 byte;
+    } w8;
     s32 wC;
     struct {
-        u8 mode;
-        u8 pad[7];
+        union {
+            s32 word;
+            u8 mode;
+        } v;
+        s32 pad;
     } ch[5]; /* +0x10, stride 8 */
 } Func62C6C_Rec;
 
 extern s32 (*D_8008DBE0[5])(Func62C6C_Rec *); /* five init handlers run in order */
+
+extern s32 D_8008CACC[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
+
+/* Same record as func_80062C6C, cleared instead: the words at +0, +8, +0xC and the five channel words (+0x10, ... +0x30) to 0, the five handlers of D_8008DBE0 run, the byte at +8 set to 1, and the stage texts D_8008CACC and
+ * D_8008CAD0 started in message slots 0 and 1 (func_8005382C). Returns 0. */
+s32 func_80062A50(Func62C6C_Rec *rec) {
+    s32 i;
+
+    rec->w0 = 0;
+    rec->w8.word = 0;
+    rec->wC = 0;
+    rec->ch[0].v.word = 0;
+    rec->ch[1].v.word = 0;
+    rec->ch[2].v.word = 0;
+    rec->ch[3].v.word = 0;
+    rec->ch[4].v.word = 0;
+    for (i = 0; i < 5; i++) {
+        D_8008DBE0[i](rec);
+    }
+    rec->w8.byte = 1;
+    func_8005382C(0, D_8008CACC[0], -1);
+    func_8005382C(1, D_8008CAD0[0], -1);
+    return 0;
+}
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062B04);
 
 /* Clears the words at +0, +8 and +0xC of the record, sets the mode byte of its five 8-byte channels (+0x10, +0x18, ... +0x30) to 3, runs the five handlers of D_8008DBE0 on it and returns 1. */
 s32 func_80062C6C(Func62C6C_Rec *rec) {
     s32 i;
 
     rec->w0 = 0;
-    rec->w8 = 0;
+    rec->w8.word = 0;
     rec->wC = 0;
-    rec->ch[0].mode = 3;
-    rec->ch[1].mode = 3;
-    rec->ch[2].mode = 3;
-    rec->ch[3].mode = 3;
-    rec->ch[4].mode = 3;
+    rec->ch[0].v.mode = 3;
+    rec->ch[1].v.mode = 3;
+    rec->ch[2].v.mode = 3;
+    rec->ch[3].v.mode = 3;
+    rec->ch[4].v.mode = 3;
     for (i = 0; i < 5; i++) {
         D_8008DBE0[i](rec);
     }
