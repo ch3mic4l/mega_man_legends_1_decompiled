@@ -367,41 +367,40 @@ void func_80100920(StgRec *o) {
 INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100920);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * title-rung RAM compare (M7) is pending. */
 /* One textured, semi-transparent quad (POLY_FT4) two screen rows high, from x 0x20 to 0x11F, at screen row `row`, texture
- * page and v chosen by `depth` (0..0x3FF, anything else draws nothing), colour `color`; linked into entry 0x78 of the display buffer. */
+ * page and v chosen by `depth` (0..0x3FF, anything else draws nothing), colour `color`; linked into entry 0x78 of the display buffer.
+ * codegen: the two range tests are separate (one `||` folds into an unsigned compare: 4 differing lines, 248 -> 244 B); the scratchpad
+ * cursor and the pointer to the current-buffer word are set after them (the cursor in its declaration: 24 lines, 244 B); the buffer is
+ * read through that pointer (D_80098934[0] read directly, or the pointer set in its declaration: 12 lines, the load scheduled late); the
+ * tag is one word store (setlen: 2 lines); the paired corners are chained stores (one store each: 5 lines, 244 B). */
 void func_80100A70(StgRec *o, s32 row, s32 depth, u32 color) {
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *prim_ptr;
+    u32 *cur_db;
     POLY_FT4 *p;
-    if (depth < 0 || depth >= 0x400) {
+    TitleDB *db;
+
+    if (depth < 0) {
         return;
     }
+    if (depth >= 0x400) {
+        return;
+    }
+    prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    cur_db = D_80098934;
     p = PS1_P(POLY_FT4, *prim_ptr);
     *prim_ptr = PS1_A(p + 1);
-    setlen(p, 9);
+    *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
     *(u32 *)&p->r0 = color | 0x2C000000;
     p->clut = 0x7C00;
     p->tpage = (0x15 + (depth >> 8)) | 0x20;
-    p->v3 = depth;
-    p->v2 = depth;
-    p->v1 = depth;
-    p->v0 = depth;
-    p->u3 = 0xFF;
-    p->u1 = 0xFF;
-    p->u2 = 0;
-    p->u0 = 0;
-    p->x2 = 0x20;
-    p->x0 = 0x20;
-    p->x3 = 0x11F;
-    p->x1 = 0x11F;
-    p->y1 = row;
-    p->y0 = row;
-    p->y3 = row + 1;
-    p->y2 = row + 1;
-    addPrim(&PS1_P(TitleDB, D_80098934[0])->ot, p);
+    p->u1 = p->u3 = 0xFF;
+    p->u0 = p->u2 = 0;
+    p->v0 = p->v1 = depth;
+    p->v2 = p->v3 = depth;
+    p->x0 = p->x2 = 0x20;
+    p->x1 = p->x3 = 0x11F;
+    db = PS1_P(TitleDB, *cur_db);
+    p->y2 = p->y3 = row + 1;
+    p->y0 = p->y1 = row;
+    addPrim(&db->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100A70);
-#endif
