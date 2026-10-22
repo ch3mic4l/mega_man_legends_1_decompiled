@@ -373,7 +373,6 @@ void func_8010F97C(StgRec *arg0);
 void func_8010F9B8(StgRec *arg0);
 void func_8010FAA0(StgRec *arg0);
 void func_8010FB20(StgRec *arg0);
-extern u32 D_800B5334;
 void func_8010FBC0(StgRec *arg0);
 s32 func_8010FC28(s32 arg0);
 s32 func_8010FCC8(s32 arg0);
@@ -686,7 +685,7 @@ s32 func_80111478(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    if (D_800B5334 == PS1_A(arg0)) {
+    if (pl->f184 == PS1_A(arg0)) {
         SVECTOR *pos = (SVECTOR *)&arg0->pos;
         SVECTOR *plpos = (SVECTOR *)&pl->pos;
 
