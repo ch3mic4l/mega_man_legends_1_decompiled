@@ -989,25 +989,25 @@ void func_8010EBC0(StgRec *arg0, u8 *arg1, s32 arg2, s32 arg3) {
                     if (*(s16 *)((arg1 + 0x9E) - (-(i * 2))) <= 0) { /* PS1-layout */
                         b = arg1[0x1F]; /* PS1-layout */
                         if (b < 0x10U) {
-                            arg0->f180[i].pad = b + 0x4210;
+                            ((StgBrightness12 *)arg0)->vectors[i].pad = b + 0x4210;
                         } else {
-                            arg0->f180[i].pad = 0x422F - b;
+                            ((StgBrightness12 *)arg0)->vectors[i].pad = 0x422F - b;
                         }
                         continue;
                     }
                     /* the same store sits in both arms: one shared store compiles differently (index kept in a register) */
-                    arg0->f180[i].pad = arg3;
+                    ((StgBrightness12 *)arg0)->vectors[i].pad = arg3;
                     continue;
                 }
             }
-            arg0->f180[i].pad = arg3;
+            ((StgBrightness12 *)arg0)->vectors[i].pad = arg3;
         }
     } else if (kind == 9) {
         for (i = 0; i < 0xC; i++) {
-            arg0->f180[i].pad = arg3;
+            ((StgBrightness12 *)arg0)->vectors[i].pad = arg3;
         }
     } else {
-        arg0->f180[kind + 1].pad = arg3;
+        ((StgBrightness12 *)arg0)->vectors[kind + 1].pad = arg3;
     }
 }
 
