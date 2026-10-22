@@ -17,14 +17,54 @@ void func_800D8804(StgRec *arg0) {
     PS1_FN(StgFn, D_800D92B4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8840);
-
 s32 func_8001A050(s16 arg0, StgPos *arg1);
 s32 func_800D8A6C(StgRec *arg0);
 void func_800D8AB8(StgRec *arg0);
 void func_800D8D08(StgRec *arg0);
 s32 func_800D9010(StgRec *arg0);
 s32 func_800D91FC(StgRec *arg0);
+void func_8002F9C4(u8 *rec, u8 *arg1);
+extern u8 D_800D9258[8];
+extern u8 D_800D9260[8];
+extern s32 D_800D9268[8];
+extern s32 D_800D9288[8];
+extern u8 D_800D92A8[12];
+
+void func_800D8840(StgRec *arg0) {
+    u8 idx; /* narrow, as the original (lbu then andi 0xFF): a u32/s32 index changes 12 lines and shrinks the function from 328 to 324 bytes */
+    u8 i; /* narrow loop count, as the original (andi 0xFF, sltiu 0x10): a u32 changes 13 lines and shrinks the function from 328 to 316 bytes */
+
+    Nearobj_mask_clear(arg0->f0D);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0C = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f00 |= 6;
+    arg0->f06 |= 0x20;
+    /* Byte 2 of the player's slot-0xD row: the per-slot rows of Player_work, 32 of 8 bytes from +0x4F4 to the record's end (actorhelpers.h, Player_row_offset).
+     * The two-level view on the symbol itself is kept for the match: the original forms this byte's address in a register and derives the record's
+     * address for func_800375D4 from it (addiu -0x55E); a `(u8 *)pl + 0x55E` read or a call with `(u8 *)pl` folds both into direct symbol references (8 lines off). */
+    idx = (*(u8 (*)[32][8])&D_800B51B0[0x4F4])[0xD][2]; /* PS1-layout */
+    *((u8 *)arg0 + 0xBD) = 8; /* PS1-layout */
+    *((u8 *)arg0 + 0xBE) = D_800D9260[idx]; /* PS1-layout */
+    *((u8 *)arg0 + 0xBF) = D_800D9258[idx]; /* PS1-layout */
+    arg0->fC0 = D_800D9268[idx];
+    arg0->fC4 = func_800375D4(D_800B51B0, 0xD);
+    *(s32 *)((u8 *)arg0 + 0xC8) = D_800D9288[idx]; /* PS1-layout */
+    func_800D8AB8(arg0);
+    arg0->fB4 = 0x02808080;
+    func_8002F9C4((u8 *)arg0, 0);
+    for (i = 0; i < 16; i++) {
+        *(s32 *)((u8 *)arg0 + 0xCC + i * 4) = 0; /* PS1-layout */
+    }
+    arg0->f78 = PS1_A(D_800D92A8);
+    func_800D8D08(arg0);
+    func_8001A050(0x136, &arg0->pos);
+}
 
 void func_800D8988(StgRec *arg0) {
     u8 *sub;
