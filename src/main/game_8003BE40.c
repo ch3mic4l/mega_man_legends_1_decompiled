@@ -3504,9 +3504,74 @@ s32 func_80042458(u8 *arg0) {
     return 0x40;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800424D4);
+/* PS1-layout views: the source record (byte +0xA, a pair index, then the table of 8-byte entries at +0x3A8) and the destination (a command
+ * header of four bytes and the entry copied to +0x38). */
+typedef struct {
+    u8 pad0[0xA];
+    u8 pair;
+    u8 padB[0x3A8 - 0xB];
+    Bytes8 tab[1];
+} PairSrc;
+typedef struct {
+    u8 kind;
+    u8 pad1;
+    u8 flag;
+    u8 count;
+    u8 pad4[0x34];
+    Bytes8 entry;
+} PairDst;
+PS1_LAYOUT(PairDst, 0x40);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042528);
+void func_800424D4(PairSrc *src, PairDst *dst) {
+    dst->kind = 7;
+    dst->flag = 0x80;
+    dst->count = 2;
+    dst->entry = src->tab[src->pair >> 1];
+}
+
+typedef struct { u16 x, y, z; } PosU16;
+/* PS1-layout views: the source record (three positions: the actor's at +0x14, two more at +0x400 and +0x418) and the destination (a command
+ * header of four bytes and a position at +0x1C). */
+typedef struct {
+    u8 pad0[0x14];
+    PosU16 pos;
+    u8 pad1A[0x400 - 0x1A];
+    PosU16 pos400;
+    u8 pad406[0x418 - 0x406];
+    PosU16 pos418;
+} PosSrc;
+typedef struct {
+    u8 kind;
+    u8 pad1;
+    u8 flag;
+    u8 count;
+    u8 pad4[0x18];
+    PosU16 pos;
+} PosDst;
+PS1_LAYOUT(PosDst, 0x22);
+
+void func_80042528(PosSrc *src, PosDst *dst, s16 mode) {
+    dst->kind = 3;
+    dst->flag = 0x83;
+    dst->count = 0;
+    switch (mode) {
+    case 0:
+        dst->pos.x = src->pos.x;
+        dst->pos.y = src->pos.y + 0x10;
+        dst->pos.z = src->pos.z;
+        break;
+    case 1:
+        dst->pos.x = src->pos418.x;
+        dst->pos.y = src->pos418.y + 0x10;
+        dst->pos.z = src->pos418.z;
+        break;
+    case 2:
+        dst->pos.x = src->pos400.x;
+        dst->pos.y = src->pos400.y + 0x10;
+        dst->pos.z = src->pos400.z;
+        break;
+    }
+}
 
 
 extern u16 D_8008A04C[]; /* rows of 16 halfwords; extent unknown */
