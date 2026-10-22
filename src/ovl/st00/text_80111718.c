@@ -2504,11 +2504,11 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
 /* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
  * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
  * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard-m7-swfix13.md). */
-s32 func_801159F8(StgRec *arg0, u8 *arg1) {
-    StgBoxEnt *e = (StgBoxEnt *)arg1;
+s32 func_801159F8(StgRec *rec, u8 *entry) {
+    StgBoxEnt *box = (StgBoxEnt *)entry;
 
-    if ((u16)(arg0->f38.x - e->ox) < e->w) {
-        if ((u16)(arg0->f38.y - e->oy) < e->h) {
+    if ((u16)(rec->f38.x - box->ox) < box->w) {
+        if ((u16)(rec->f38.y - box->oy) < box->h) {
             return 1;
         }
     }
@@ -2621,23 +2621,23 @@ void func_80115CA4(StgRec *obj) {
  * codegen: the limits are locals and the height difference is computed before its limit is set: the original holds 0x78 in a register for the
  * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (2 lines, 4 bytes short); `lim` reused
  * for it, 4 lines; the second local set at the top, 12 lines; assigned in a third `||` operand, 3 lines (docs/hard-m7-swfix13.md). */
-void func_80115D38(StgRec *arg0) {
+void func_80115D38(StgRec *rec) {
     u32 lim = 0x78;
     u32 dy;
     u32 limy;
 
-    if ((u32)(D_800B51C4[0] - arg0->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - arg0->f38.z + 0x3C) > lim) {
+    if ((u32)(D_800B51C4[0] - rec->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - rec->f38.z + 0x3C) > lim) {
         return;
     }
-    dy = D_800B51C6[0] - arg0->f38.y + 0xA;
+    dy = D_800B51C6[0] - rec->f38.y + 0xA;
     limy = 0xAA;
     if (dy > limy) {
         return;
     }
     func_8001DA8C(0x607);
-    func_8001A050(0x11E, &arg0->f38);
-    arg0->f0B = 0x10;
-    arg0->f08++;
+    func_8001A050(0x11E, &rec->f38);
+    rec->f0B = 0x10;
+    rec->f08++;
 }
 
 /* The state after func_80115D38 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
