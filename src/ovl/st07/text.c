@@ -59,25 +59,25 @@ void func_8010020C(void);
  * differing lines; that with a symbol per table field instead, the earlier FUNCTIONAL form: 22). */
 void func_801000B0(void) {
     s32 i;
-    s32 o;
+    s32 off;
     s32 x, y, w, h;
     u32 *extra;
     func_80022FD4(PS1_P(void, D_80105658[D_800C1B61[0]]));
-    o = D_800C1B61[0] * 8;
-    w = STAGE_RECT_W(o);
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(o);
+    h = STAGE_RECT_H(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = STAGE_RECT_X(o);
+    x = STAGE_RECT_X(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(o);
+    y = STAGE_RECT_Y(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    o = STAGE_RECT_WORD(o);
+    off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     extra = &D_80105760[D_800C1B61[0]];
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = o;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
@@ -1201,23 +1201,23 @@ void func_8002F9C4(u8 *, u8 *);
 
 /* State 0 sets the record up and starts animation 0; afterwards each frame it copies position data around in the record (PS1-layout:
  * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls func_80032488.
- * codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies arg0 into a0 early for the call and uses
+ * codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
  * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
-void func_80102B28(StgRec *arg0) {
-    if (arg0->f08 == 0) {
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, NULL);
-        arg0->f158 = 0x02000200;
-        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
-        arg0->f15E = 0x4210;
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->f08++;
+void func_80102B28(StgRec *obj) {
+    if (obj->f08 == 0) {
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, NULL);
+        obj->f158 = 0x02000200;
+        *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        obj->f15E = 0x4210;
+        func_800322A8((u8 *)obj, 0, 0);
+        obj->f08++;
         return;
     }
-    *(StgPos *)((u8 *)arg0 + 0x2C) = *(StgPos *)((u8 *)arg0 + 0x14);
-    *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C);
-    *(StgPos *)((u8 *)arg0 + 0x5C) = *(StgPos *)((u8 *)arg0 + 0x54);
-    func_80032488(arg0);
+    *(StgPos *)((u8 *)obj + 0x2C) = *(StgPos *)((u8 *)obj + 0x14);
+    *(StgPos32 *)((u8 *)obj + 0x34) = *(StgPos32 *)((u8 *)obj + 0x1C);
+    *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54);
+    func_80032488(obj);
 }
 
 void func_80102CCC(StgRec *arg0);

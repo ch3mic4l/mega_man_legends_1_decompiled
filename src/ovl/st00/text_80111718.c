@@ -2554,15 +2554,15 @@ void func_80115A88(StgRec *arg0) {
 /* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
  * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
  * with +0x2C). */
-void func_80115B64(StgRec *arg0) {
+void func_80115B64(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
-    s32 *w;
+    s32 *words;
     if (func_8001DA58(0x607U) != 0) {
-        arg0->f0B = 8;
-        arg0->f08++;
-        func_8001A050(0x119, &arg0->f38);
-        w = (s32 *)arg0;
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+        obj->f0B = 8;
+        obj->f08++;
+        func_8001A050(0x119, &obj->f38);
+        words = (s32 *)obj;
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[words[17]].node = words[12];
     }
 }
 

@@ -363,7 +363,7 @@ void func_80100920(StgRec *o) {
  * cursor and the pointer to the current-buffer word are set after them (the cursor in its declaration: 24 lines, 244 B); the buffer is
  * read through that pointer (D_80098934[0] read directly, or the pointer set in its declaration: 12 lines, the load scheduled late); the
  * tag is one word store (setlen: 2 lines); the paired corners are chained stores (one store each: 5 lines, 244 B). */
-void func_80100A70(StgRec *o, s32 row, s32 depth, u32 color) {
+void func_80100A70(StgRec *obj, s32 row, s32 depth, u32 color) {
     u32 *prim_ptr;
     u32 *cur_db;
     POLY_FT4 *p;
