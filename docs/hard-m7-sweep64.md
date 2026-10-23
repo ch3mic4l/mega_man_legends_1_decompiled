@@ -23,7 +23,7 @@ Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached
 | 6 | abort `VectorNormal` | same (sum of squares zero) |
 | 7 | none (abort `SquareRoot0` when the walk leaves) | none |
 | 8 | `main:func_8001FB54` | `st08:Stg_entry_setup` (500 B) |
-| 9 | `st09:func_80100398` (604 B) | same |
+| 9 | `st09:Stg_entry_setup` (604 B) | same |
 | 10 | `main:func_8001997C` (40 B) | before: same; **after: none in 20,000 frames** |
 | 11 | `st0b:Stg_entry_setup` (396 B) | same |
 | 12 | `main:func_800199A4` | `st0c:Stg_entry_setup` (464 B) |
@@ -46,4 +46,4 @@ Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached
 | 29 | `main:func_80019B14` | `st1d:Stg_entry_setup` (360 B) |
 | 30 | none (80,000 frames) | none in 20,000 |
 
-None of the new stops is on the swarm list (`wave27/funcs-on-swarm.txt`); `st10` (stage 16) was in wave 26. **No main function is left as a stop in stages 1..30**: every first stop is an overlay function now. Next, smallest first: `st16:Stg_anim_start` (156 B), `st1c:func_80102E3C` (276 B), `st18:Stg_entry_setup` and `st17:Stg_entry_setup` (356, 360 B: the st15 recipe), `st1d:Stg_entry_setup` (360 B), `st0d:Stg_entry_setup` (364 B), `st13:Stg_entry_setup` (392 B), `st0b:Stg_entry_setup` (396 B), `st0e:Stg_entry_setup` (408 B), `st19:Stg_entry_setup` (436 B), `st0c:Stg_entry_setup`, `st04:Stg_entry_setup`, `st08:Stg_entry_setup`, `st1b:func_80100818`, `st1a:Stg_entry_setup`, `st09:func_80100398`, `st14:func_801044F8`, `st02:func_80101CC0`, `st10:func_80100354`.
+None of the new stops is on the swarm list (`wave27/funcs-on-swarm.txt`); `st10` (stage 16) was in wave 26. **No main function is left as a stop in stages 1..30**: every first stop is an overlay function now. Next, smallest first: `st16:Stg_anim_start` (156 B), `st1c:func_80102E3C` (276 B), `st18:Stg_entry_setup` and `st17:Stg_entry_setup` (356, 360 B: the st15 recipe), `st1d:Stg_entry_setup` (360 B), `st0d:Stg_entry_setup` (364 B), `st13:Stg_entry_setup` (392 B), `st0b:Stg_entry_setup` (396 B), `st0e:Stg_entry_setup` (408 B), `st19:Stg_entry_setup` (436 B), `st0c:Stg_entry_setup`, `st04:Stg_entry_setup`, `st08:Stg_entry_setup`, `st1b:func_80100818`, `st1a:Stg_entry_setup`, `st09:Stg_entry_setup`, `st14:func_801044F8`, `st02:func_80101CC0`, `st10:func_80100354`.

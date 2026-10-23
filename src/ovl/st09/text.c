@@ -74,7 +74,7 @@ void func_801005F4(void);
  * Entry-specific: entries 0 and 1 set a byte (D_8011D4B2, D_8011D542) to 0x1B when the scene D_800C1B62 is 7 or later, else 3; entry 2 sets
  * D_8011D67B to 1 when scene flag 6 is set and flag 0x2C is not (func_8001DA58), else 0; the player's f44E becomes 1. This copy does not
  * call func_80022FD4 first, unlike most of the family. */
-void func_80100398(void) {
+void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
     s32 entry, rec;
