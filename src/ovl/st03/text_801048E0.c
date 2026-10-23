@@ -223,7 +223,61 @@ void func_80104B80(StgHdlRec *arg0) {
 
 void func_80104CFC(StgHdlRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80104D04);
+void func_8001F158(void);
+extern u32 D_800C4C6C[];
+extern u32 D_800C4C70;
+extern u32 D_80098A58;
+
+void func_80104D04(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)arg0;
+    u8 *scene = D_800C4C48;
+
+    switch ((s8)pl->f0D) {
+    case 0:
+        pl->savedPos.x = 0x16F7;
+        pl->savedPos.y = -1;
+        pl->savedPos.z = 0x4E9A;
+        pl->savedRot.y = 0xC1C;
+        pl->f448 = 0x30;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f184 = 0;
+        pl->savedFix.x = (u32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)pl->savedPos.z << 16;
+        pl->f0D++;
+        break;
+    case 1:
+        pl->savedRot.y = (pl->savedRot.y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C70)->pos, pl->rot.y, 0x800)) & 0xFFF;
+        pl->f0D++;
+        /* fallthrough */
+    case 2:
+        if (scene[9] == 1) {
+            func_80053A08(0, 0xB3);
+            pl->f0D++;
+        }
+        break;
+    case 4:
+        if (scene[9] == 5) {
+            pl->savedRot.y = (pl->savedRot.y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C6C[0])->pos, pl->rot.y, 0x800)) & 0xFFF;
+            pl->f0D++;
+        }
+        break;
+    case 5:
+        if (scene[9] == 6) {
+            func_80053A08(0, 0xB8);
+            pl->f0D++;
+        }
+        break;
+    case 3:
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f0D++;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 extern u32 D_80116860[];
 
@@ -2038,7 +2092,6 @@ void func_80109448(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80109534(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
