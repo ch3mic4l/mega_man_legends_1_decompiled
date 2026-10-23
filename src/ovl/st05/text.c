@@ -1849,16 +1849,18 @@ void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: a state handler of the title controller's table (D_8012F458); the switch on f06 has a jump table that lives in the overlay's
- * data (jtbl_801000CC), which cc1 cannot reuse, so the body cannot byte-match. Equivalence test: src/pc/functest/st05_func_80103B10.c. The
- * Continue path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
+/* A state handler of the title controller's table (D_8012F458). Matching: the player record's address is a local (`pl`, held in s1 for
+ * the whole function; with D_800B51B0 written at each use, the FUNCTIONAL form: 62 differing lines, 888 vs 856 B); the switch's table
+ * jtbl_801000CC is this object's .rodata since m7-ovljtbl. Equivalence test (kept): src/pc/functest/st05_func_80103B10.c. The Continue
+ * path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
  * 5 (the player's start vectors) and 6 (the last set-up), 7 (back to the stage); after the switch the callback record's per-frame code runs
  * in states 1..4 and, in states 2..4, a finished CD read (func_8001DE84) ends in state 5. */
 void func_80103B10(TitleCtl *c) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
     switch (c->f06) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (func_80042238((u8 *)pl) != 0) {
             func_8001F1DC();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_801302AC);
@@ -1914,15 +1916,14 @@ void func_80103B10(TitleCtl *c) {
             func_80105F2C(4);
             func_80105F2C(5);
             func_80105D08();
-            /* PS1-layout: the player record's 0x428 (a 16.16 vector) and 0x438 (three halfwords), cleared further down */
-            *(u32 *)(D_800B51B0 + 0x428) = 0x03F80000;
-            *(u32 *)(D_800B51B0 + 0x42C) = 0xFFFF0000;
-            *(u32 *)(D_800B51B0 + 0x430) = 0x1DA30000;
-            func_80030150((s32 *)(D_800B51B0 + 0x428), (s16 *)(D_800B51B0 + 0x438));
-            *(s16 *)(D_800B51B0 + 0x440) = 0;
-            *(s16 *)(D_800B51B0 + 0x442) = 0x800;
-            *(s16 *)(D_800B51B0 + 0x444) = 0;
-            *(u8 *)(D_800B51B0 + 0x448) = 0;
+            pl->savedFix.x = 0x03F80000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0x1DA30000;
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.z = 0;
+            pl->f448 = 0;
             func_80106098();
         }
         break;
@@ -1933,7 +1934,7 @@ void func_80103B10(TitleCtl *c) {
     case 7:
         func_80053A08(0, 4);
         c->f00 = 0;
-        func_80042314(D_800B51B0);
+        func_80042314((u8 *)pl);
         func_8001DA8C(9);
         break;
     }
@@ -1954,9 +1955,6 @@ void func_80103B10(TitleCtl *c) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103B10);
-#endif
 
 /* A step record with a state byte at 0x02 and a countdown halfword at 0x08 (PS1-layout: overlaps the other record types' fields, so it is its own type). */
 typedef struct {
