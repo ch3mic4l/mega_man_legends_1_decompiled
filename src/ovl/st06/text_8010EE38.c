@@ -67,7 +67,53 @@ s32 func_8010F024(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F154);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F35C);
+extern u8 D_80125240[];
+
+void func_8010F35C(StgRec *arg0) {
+    u16 type_size; /* halfword copy of f6E: s32/u32 here changes 1 line (formlint) */
+    u8 flags; /* byte copy of f0C: s32/u32 here changes 1 line (formlint) */
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) /* PS1-layout: a word store over two halfwords */ = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) /* PS1-layout: a word store over two halfwords */ = 0x200;
+    arg0->f32C = 0x5E;
+    *(u32 *)((u8 *)arg0 + 0x330) /* PS1-layout: a word store over two halfwords */ = 0;
+    *(u32 *)((u8 *)arg0 + 0x334) /* PS1-layout: a word store over two halfwords */ = 0;
+    arg0->f340 = 0;
+    arg0->f344 = 0;
+    *(u32 *)&arg0->f354 = 0;
+    arg0->f362 = 0;
+    arg0->f360 = 0;
+    /* f02 is read in both arms: caching it in a local changes 9 lines and shrinks the function from 308 to 304 bytes (formlint) */
+    if (arg0->f03 == 0) {
+        arg0->f6E = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
+    } else {
+        arg0->f6E = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 3;
+    }
+    type_size = arg0->f6E;
+    flags = arg0->f0C;
+    arg0->f78 = PS1_A(D_80125240);
+    arg0->fB0 = type_size;
+    arg0->fB2 = type_size;
+    /* f09 = 0 is stored in each arm: one store after the if leaves the sb after the call arguments (4 lines differ) */
+    if (flags & 2) {
+        arg0->f08 = 4;
+        arg0->f09 = 0;
+    } else if (flags & 0x10) {
+        arg0->f08 = 3;
+        arg0->f09 = 0;
+    } else {
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+    }
+    ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f15E = 0x4210;
+}
 
 void func_8010F490(StgRec *arg0) {
     u16 flags;
