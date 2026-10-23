@@ -556,4 +556,58 @@ void func_80111250(StgRec *arg0) {
     arg0->f32C |= 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80111264);
+s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+
+void func_80111264(StgRec *arg0) {
+    StgGrp328 *grp;
+    s32 sp10[4];
+    s16 sp20[3];
+    s32 hit;
+    s16 yaw; /* narrow, and the -0x10 / +0x10 is applied in its own step: widening it changes 2 lines; one expression folds the constant after the f0D term */
+
+    grp = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    switch (arg0->f0B) {
+    case 0:
+        if ((u8)arg0->fAC != 5) { /* lbu: the asm reads the byte unsigned */
+            arg0->fAC = 5;
+            func_8001A050(0xE9, &arg0->pos);
+            return;
+        }
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 0xA;
+            arg0->f0B = 1;
+        }
+        return;
+    case 1:
+        *(StgPos *)((u8 *)arg0 + 0xC4) = *(StgPos *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+        sp20[0] = 2;
+        sp20[1] = 9;
+        sp20[2] = 4;
+        hit = func_80030418((u8 *)arg0, D_800B51B0, sp20, sp10);
+        if (hit & 1) {
+            yaw = arg0->f56 - 0x10;
+            yaw = yaw - ((s32)((u32)(u8)arg0->f0D << 24) >> 22); /* f0D read here and in the other arm: caching it in a local changes 19 lines and shrinks the function from 520 to 512 bytes */
+            arg0->f56 = yaw;
+        } else if (!(hit & 2)) {
+            yaw = arg0->f56 + 0x10;
+            yaw = yaw + ((s32)((u32)(u8)arg0->f0D << 24) >> 22); /* f0D read again, as in the other arm (see there) */
+            arg0->f56 = yaw;
+        }
+        arg0->f44 = 0x200;
+        arg0->f56 = arg0->f56 & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x200, 0, 0);
+        if (grp->f08 != 0) {
+            grp->f08 = grp->f08 - 1;
+        } else {
+            grp->f08 = (grp->f06 & 0xF) + 0x18;
+            if (*(u32 *)((u8 *)grp + 0x38) /* PS1-layout: a word over f38 and f3A of the group */ < 0x400 && arg0->state == 0 && *D_800C4C48 == 0) {
+                func_80111C4C(arg0);
+            }
+        }
+        if (grp->f04 & 0x100) {
+            grp->f04 = grp->f04 | 1;
+        }
+        break;
+    }
+}
