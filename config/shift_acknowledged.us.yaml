@@ -34,7 +34,7 @@ units:
     src/main/game_80017618.c.o: {abs-sym.bss: 382, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
     src/main/game_8001DD88.c.o: {abs-sym.bss: 2}
     src/main/game_8001DDE4.c.o: {abs-sym.bss: 30}
-    src/main/game_8001F23C.c.o: {abs-sym.bss: 81}
+    src/main/game_8001F23C.c.o: {abs-sym.bss: 79}
     src/main/game_800203A8.c.o: {abs-sym.bss: 40}
     src/main/game_8002C794.c.o: {abs-sym.bss: 20}
     src/main/game_8002D004.c.o: {abs-sym.bss: 16, lui.bss: 3}
