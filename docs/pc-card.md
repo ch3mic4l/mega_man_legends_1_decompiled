@@ -1963,7 +1963,15 @@ Walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reached 120,
 
 **Checks [M].** `make check` green (251 files byte-identical) and `make pc-check` clean (221 files, 22 acknowledged) after each code commit; full `make pc-test` PASS (265 functions, 36,488,063 functest checks, pc-cardtest 12,110 checks); `make pc-san-test` once on the final tree (result in the report).
 
-The naming rows are in `docs/naming.md` ("T9zz"; no rename was done). **Not done:** `func_80103AB0` / `func_80103BA0` as overlay doubles and the `st03_func_80100BF8` functest rewrite (the time went to the walks and the full checks).
+The naming rows are in `docs/naming.md` ("T9zz"; the three renames were applied in the review round, see T9zz2). The overlay doubles for `func_80103AB0` / `func_80103BA0` were done in T9zz2.
+
+### T9zz2: wider walks, the overlay doubles, the review round (m7-card-t9zz2; no new stop, no function converted)
+
+Evidence tags as in T9p. Walks as in T9zz (`build/t9zw/walk.sh`, card `t9a_s3`, 200 legs, 120,000 frames), with two profiles added in a private copy of `gen.py` (`build/t9zw/gen2.py`, gitignored): `menu` (buttons TRIANGLE, START, SELECT, L1, R1, L2, R2, CROSS, CIRCLE: the menus and the pause screen) and `shoot` (SQUARE six times in nine, R1, L1, CROSS).
+
+**Walks [M]: 152 walks, every one reached 120,000 frames with 0 missing and no stop.** `menu` 483..514, `shoot` 483..514, `mix` 483..538, `jump` 483..514 (seeds 483..498 of each profile and `mix` 483..514 on the tree of the st0d commit `bdb3f6f6`, the rest on the final tree `4e296e31`). With the t9zz walks (mix 351..482, jump 364 and 381..482) the stage-3 card route has no stop left in 400+ seeds of four profiles; further walks need a new input idea (other starts: the stage 1/2 cards) rather than more seeds of these profiles.
+
+**Done:** `st0d` `func_8010757C`'s look buffer is four words with `PS1_RESIDUE` (`bdb3f6f6`); `func_80103AB0` / `func_80103BA0` are `FUNCTEST_OVL_DOUBLES` entries (`tools/pc/configure_pc.py`; `FTG_ST03_AB0` / `FTG_ST03_BA0` in `src/pc/functest/wraps.c`) and `st03_func_80100BF8`'s functest logs their calls instead of running them (`4700c505`; 23,532 checks, 25 flawed models rejected, 44 of 44 hand mutants of the C killed: `.team/m7-card-t9zz2-mutants/results80100BF8.txt`; the two functions' own bodies are MATCHING C and lose this test's coverage of their effects). The t9zz review round: the `Camera_move_start` functest gains the st0d caller (`5ed2807d`: passes plain and under ASan with four words, fails with `s32 v[3]`: the `camw(0x94) == 0` check, and ASan `stack-buffer-overflow, READ of size 16`), and the three renames are applied (`Stg_player_in_front_box` in st0c, `Camera_move_start_scene_hold`, `Camera_move_end_scene_restore`) with their callers' formlint findings resolved (`2b72b7a9`, `6715f643`, `565888a9`, `4e296e31`; the proposed name `Stg_face_near_obj_step` for `st03:func_8010D400`, `5f70e5be`).
 
 ### What this settles of "Kernel and events"
 
