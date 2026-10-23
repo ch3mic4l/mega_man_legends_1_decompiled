@@ -181,7 +181,22 @@ void func_80110498(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110514);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_801106A4);
+void func_801106A4(StgRec *arg0) {
+    s16 f46; /* narrow: the original sign-extends the sum (sll/sra 16) for the call; an s32 local changes 5 lines and shrinks the function from 144 to 136 B */
+
+    arg0->fAC = 0xC;
+    f46 = arg0->f46 + 0x30;
+    arg0->f46 = f46;
+    func_8002FEA4((u8 *)arg0, arg0->f44, f46, 0);
+    if (func_80048E6C((u8 *)arg0) < arg0->pos.y) {
+        arg0->f46 = 0;
+        arg0->f44 = 0;
+        arg0->f08 = 2;
+        arg0->f09 = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B cleared by one halfword store */
+        func_800398F8(0x10, 0x400, 0x2000, (s16 *)&arg0->pos);
+    }
+}
 
 void func_80110734(StgPos *arg0) {
     StgFx *fx;
