@@ -1,0 +1,15 @@
+# Remote check runners for tools/ci_remote.sh (set up with tools/runner_setup.sh HOST).
+# No secrets: ssh uses this machine's own key (ssh-agent / ~/.ssh), nothing is stored here.
+#   address   host or IP the runner answers on (the user's LAN)
+#   user      ssh account on the runner (needs passwordless sudo only for runner_setup.sh, never for ci_remote.sh)
+#   jobs      make/ninja parallelism handed to ci_local.sh there (JOBS=; the PC steps cap themselves at 16)
+#   data      what may be copied there: `full-mirror` = the repo, the pinned tools, the disc image as a read-only copy;
+#             a host without `full-mirror` is refused by runner_setup.sh and ci_remote.sh (the checks need the disc image)
+#   default   the host used when --host is not given (exactly one)
+hosts:
+  chris-compiler:
+    address: 192.168.0.108
+    user: chris
+    jobs: 20
+    data: full-mirror
+    default: true
