@@ -922,12 +922,13 @@ void func_80039630(s32 arg0, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039630);
 #endif
 
-extern s32 D_800A396C[], D_800A3964[]; /* single words of the camera block; [] for the NON_MATCHING link (outside the gp window) */
+extern s32 D_800A396C[], D_800A3964[]; /* single words of the camera block; [] keeps lui addressing (outside the gp window) */
 extern s8 D_800A3962[], D_800B55FD[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* Puts the camera's distances back to their defaults: D_800A396C 0x30, the follow distance D_80097D2C and D_800A3964 0x200, the byte
+ * D_800A3962 -1, and clears the player's byte D_800B55FD (the one func_80038894 tests for 1 while it follows the player).
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
+ * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void func_800397E8(void) {
     D_800A396C[0] = 0x30;
     D_80097D2C = 0x200;
@@ -935,9 +936,6 @@ void func_800397E8(void) {
     D_800A3962[0] = -1;
     D_800B55FD[0] = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800397E8);
-#endif
 
 extern s8 D_800A3959[];
 extern s16 D_800B5206[];
