@@ -53,12 +53,13 @@ __asm__("D_800988FC");`) when the shared header declares the global as an array?
 (the host compiler may assume the two names never alias). The function stays FUNCTIONAL; a later decision (for example `stgmodel.h`
 declaring the count as a scalar for all its users) would reopen it.
 
-### st00 `func_8010C6B8` (360 B; checked-in FUNCTIONAL 69 differing lines, 392 B): best variant 20 lines, 356 B
+### st00 `func_8010C6B8` (360 B; checked-in FUNCTIONAL 74 differing lines, 392 B): best variant 20 lines, 356 B
 
 The sprite-id sequence step. Baseline (r3, `9b30b730`): the checked-in FUNCTIONAL C (with the null-cursor `seq_at` helper) measured with
-`tools/diff.py func_8010C6B8 --unit st00/text_8010A9C8 --nonmatching` and only this function's `NON_MATCHING` block on gives 69 differing
-lines, 392 vs 360 B (score 5047); with every block in the file on (the plain command) 74 lines (score 5087), the other block (`func_8010C35C`,
-earlier in the file) adding relocation noise. The 39 lines of the source comment are the first FUNCTIONAL form (`116c2e31`), before
+the plain command `tools/diff.py func_8010C6B8 --unit st00/text_8010A9C8 --nonmatching` on the current built tree gives 74 differing
+lines, 392 vs 360 B (score 5087). Without a current linked ELF (any source edit, even a no-op comment, makes `current_linked_elf` reject
+the stale ELF, and the diff then compares symbols by name) the same C gives 69 lines (score 5047); the other `NON_MATCHING` block in the
+file (`func_8010C35C`) changes neither figure. The 39 lines of the source comment are the first FUNCTIONAL form (`116c2e31`), before
 `seq_at` (`85884ac8`). The best variant (not checked in) replaces the `seq_at` helper (the null-cursor fallback) with `PS1_P_LOW` /
 `PS1_A_LOW` reads, keeps the counter's address in a pointer local (`cnt = &D_80122464`, as the original holds it in a register), writes the cursor's `+=`
 through a `volatile u32 *cur` and computes `off = d * 4` before the test. What is left: the original moves the parameter to `s0` before it
