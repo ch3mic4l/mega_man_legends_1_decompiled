@@ -88,5 +88,5 @@ form was in the session scratchpad, lost with the machine's shutdown. Stays FUNC
 
 ### Not tried
 
-- st00 `func_80111718`: its jump table is in the overlay's head data (not this task's: no splat change).
+- st00 `func_80111718`: its jump table is in the overlay's head data (not this task's: no splat change). MATCHING since m7-swfix16 (the table is the object's .rodata since m7-ovljtbl; docs/hard-m7-swfix16.md).
 - st03 `func_8010D400`: stays the question `docs/hard-m7-swfix13.md` records (a split needs a splat/linker decision).

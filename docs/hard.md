@@ -746,7 +746,7 @@ FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `
 ### `main:func_80048A40` (m7-card-t9zo)
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/func_80048A40.c`, 92 B): phase 2 of the door transition (mml-coder2's stop of m7-userpath53, which left the match as a patch because `game_800485E4.c` is lane 3's). The patch matched with `extern u8 D_800A395C[]` (an array so the byte store stays `lui`-addressed at `-G32`) and `extern u32 D_800B51B8[]` (a word store at the player record's +8); the userpath53 review rejected both declarations. **The type-correct forms do not match: `tools/diff.py func_80048A40 --nonmatching` is 9 differing lines, 112 B against 92 B**, from two causes. (1) `D_800A395C` as the main scalar `extern u8` (as in `game_80017618.c`, a `-G0` file) is `$gp`-relative at `-G32` (`sb v0,%gp_rel(D_800A395C)($gp)`), the original has `lui at; sb v0,%lo(...)(at)`; no scalar form changes that, only a `-G0` block (a decision gate) or an incomplete array (rejected here). (2) The original clears the four bytes +8..+0xB of the player record with one `sw zero` (an old word-typed access); `PL_WORK` has `kind`, `f09` and `pad0A[2]` there, and four byte stores are what the compiler emits (`lui at; sb zero,...` four times, +20 B). A union view of the four bytes in `plwork.h` would give the word store (not tried: it would still leave the `$gp` byte). The C written is the type-correct one; the test pins the asm's order of effects (the callees' view of the three written places at each call) and that rec[0] is cleared last (also when `rec` points at a written place).
 
-### `st05:func_8011DA0C` (m7-card-t9zo)
+### `st05:func_8011DA0C` (m7-card-t9zo); MATCHING since m7-swfix16 (each store indexes a real member array with its own `i * 3 + n`; docs/hard-m7-swfix16.md)
 FUNCTIONAL-first (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/st05_func_8011DA0C.c`, 1,004 B; a stop of the T9zk poke pair's run, over the 1,000 B line, so no matching box was spent): the damage step of the stage object that `func_8011AFA0` steps (called while bit 1 of the flag halfword `f440` is set). `tools/diff.py func_8011DA0C --nonmatching`: **170 differing lines, 744 B against 1,004** (score 11,028). The size gap is structural: the original compiles the eight rows as **two separate loops** (rows 0..3 and 4..7, each with its own copy of the sound call and of the three halfword stores) and the ninth row and the mode-3 loop as further copies; the C folds rows 0..7 into one loop over `i & 3` (the first-of-group test `(i & 3) == 0`). A matching attempt would write the two loops out and the `hp -= dmg` / `sum += dmg` order with them; not tried. The C is checked against the asm by the test (4,043 checks, 29 flawed models rejected, 24 hand mutations of the production C rejected).
 
 ### `st05:func_8011D1E0` (m7-card-t9zp)
@@ -765,7 +765,7 @@ FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `
 - **`st19:func_80108CAC`** (0x6C; two `StgPos` by value and two `s16` offsets): 13 lines off in the prologue's spill order; the permuter (6 min) best 225.
 - **`Ffae2abc5`** (st1a `func_80110090`, st1d `func_8010B988`): 58 lines off in the first hand conversion; the st1a table calls it `StgFnU8(u8 *)`, st1d `StgFn(StgRec *)` through `D_80114DC0`. **`F4ef1e175`** (st13 `func_8010E30C`, 0xEC; copies st09 `func_8010C8BC`, st0e `func_801040F4`, st14 `func_8010AA10`, st1d `func_8010A040` and `func_8010EC50`): the target loads `f66` (`c[2]`) twice up front with the registers in a different order; the permuter found only non-equivalent variants.
 
-### `main:Stage_idx_damage` (m7-card-t9zq)
+### `main:Stage_idx_damage` (m7-card-t9zq); MATCHING since m7-swfix16 (the IDX record through the literal address `STAGE_IDX`; docs/hard-m7-swfix16.md)
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/Stage_idx_damage.c`, 156 B; a stop of the T9zk poke pair's run, reached from `func_80037738`'s hit-mask step: the damage to an IDX record). `tools/diff.py Stage_idx_damage --nonmatching` shows **1 differing line (score 10)**: the `addu at,a3,at` that forms the address of the record's node word `D_8015C008 + 12 * n` comes out `addu at,at,a3` (the same operand-order class as `func_8003AC9C`, `func_800110EC` and st05 `func_801008F4`). Everything else is the original's: the base `0x8015C006` loaded by `lui/ori` before the `andi` (a `MEMMAP_PTR(STAGE_IDX + 6)` base, not the symbol `D_8015C006`, which gives `%hi/%lo` late), the `left <= 0` arm first with the store arm last. Tried: `u8 D_8015C008[]` indexed by `arg0 * 12`, `&D_8015C008[arg0 * 12]`, an `IdxRecord *` (the constant base folds into the offsets, 14 lines), a `u32 D_8015C008[]` with `[arg0 * 3]` (a type conflict with the later declaration), and the permuter (15 minutes, 100,874 iterations, nothing under the start of 10).
 
 ## m7-swfix3 (swfix lane, r1): the main prototype fixes and what they unlocked
@@ -945,6 +945,10 @@ Written up in `docs/hard-m7-swfix14.md` (same cap).
 ## m7-swfix15 (swfix lane, r1)
 
 Written up in `docs/hard-m7-swfix15.md` (same cap).
+
+## m7-swfix16 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix16.md` (same cap).
 
 ## m7-decomp62 (decomp lane, r1)
 
