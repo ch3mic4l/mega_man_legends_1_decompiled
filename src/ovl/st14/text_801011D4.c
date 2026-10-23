@@ -1204,7 +1204,8 @@ extern u32 D_801159C8[];
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
  * What the object is (a door?) is not known; this reads like a front/behind shading of it.
  */
-void func_801044F8(StgRec *obj) {
+void func_801044F8(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
     VECTOR edge_off, view_a, view_b, view_c;
     MATRIX rot;
