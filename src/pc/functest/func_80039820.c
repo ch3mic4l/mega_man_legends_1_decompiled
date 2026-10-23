@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80039820` (src/main/game_80037534.c): resets the camera block's words and copies the player's position
+/* Equivalence test of `func_80039820` (src/main/game_80037534.c, MATCHING since m7-swfix17): resets the camera block's words and copies the player's position
  * (the three halfwords D_800B51C4, D_800B51C6, D_800B51C8) into the camera's three position triples (words D_800A39E0/E4/E8, D_800A39C0/C4/C8,
  * D_800A39A0/A4/A8) and the player's yaw halfword D_800B5206 plus 0x800 into the camera yaw word D_800A3968.
  * The expectation comes from the original asm, read instruction by instruction (func_80039820.s of the matching build's split):

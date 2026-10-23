@@ -940,9 +940,12 @@ void func_800397E8(void) {
 extern s8 D_800A3959[];
 extern s16 D_800B5206[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80039820.c (pc_functest: every edge combination of the four input halfwords, sign extension, yaw + 0x800 as a word); the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* Puts the camera back behind the player: the defaults of func_800397E8 (D_800A396C 0x30, D_80097D2C and D_800A3964 0x200, D_800A3962 -1,
+ * the player's byte D_800B55FD 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (D_800B51C4/C6/C8) goes into
+ * the camera's position, its target and the vector D_800A39A0, and the camera yaw D_800A3968 is the player's yaw D_800B5206 plus 0x800 (behind).
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
+ * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. Its native
+ * test src/pc/functest/func_80039820.c is kept. */
 void func_80039820(void) {
     D_800A396C[0] = 0x30;
     D_80097D2C = 0x200;
@@ -962,9 +965,6 @@ void func_80039820(void) {
     D_800A39A8[0] = D_800B51C8[0];
     D_800A3968[0] = D_800B5206[0] + 0x800;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039820);
-#endif
 
 extern s8 D_800A395F[]; /* extent unknown; incomplete array preserves absolute addressing */
 
