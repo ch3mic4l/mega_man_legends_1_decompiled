@@ -72,7 +72,29 @@ void func_80111A30(StgRec *arg0) {
     arg0->f20 = (u32)arg0->pos.y << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80111AFC);
+void func_80111AFC(StgRec *arg0) {
+    s16 h; /* narrow: widening it to s32 changes 17 lines and shrinks the function from 228 to 220 bytes */
+    s16 y; /* narrow: widening it to s32 changes 24 lines and shrinks the function from 228 to 216 bytes */
+    s32 step;
+
+    h = func_80048E6C((u8 *)arg0);
+    step = 0;
+    y = arg0->pos.y;
+    if (y >= -0x62F) {
+        step = -0x10;
+    } else if (y < -0x650) {
+        step = 0x10;
+    }
+    if (h < y) {
+        ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        arg0->f44 = 0;
+        arg0->pos.y = arg0->pos.y - 0x10;
+    } else {
+        arg0->pos.y = arg0->pos.y + step;
+    }
+    arg0->f20 = (u32)arg0->pos.y << 0x10;
+}
 
 void func_80111BE0(StgPos *arg0) {
     StgFx *fx;
