@@ -1973,7 +1973,41 @@ void func_80104E08(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80104E28);
+/* A stage object that walks toward the point at +0x374/+0x378 of its sub-record (state 0 runs once: counts the state up, sets the animation number f44 to 0x1C0 and
+ * starts func_80063BC8 with the byte f0C; state 1 and the tail of state 0 turn the heading f56 toward that point by at most 0x20 (func_80031BEC), animate with func_8002FEA4
+ * and set flag 1 of the sub-record's first halfword when the object is within 0x800 (squared distance) of the point). Every state then plays sound 0x112 if the signed byte
+ * fA6 is 1 and, when the player's signed byte f71 is negative, sets flag 2 once and calls func_80053A08(0, 0). */
+void func_80104E28(StgRec *obj) {
+    u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record (flag halfword at +0, a position at +0xC/+0x10) */
+    s32 dx;
+    s32 dz;
+
+    switch (obj->state) {
+    case 0:
+        obj->state++;
+        obj->f44 = 0x1C0;
+        func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, obj->f0C);
+        /* fall through */
+    case 1:
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(sub + 0xC), obj->f56, 0x20)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        dx = obj->pos.x - *(s16 *)(sub + 0xC); /* PS1-layout */
+        dz = obj->pos.z - *(s16 *)(sub + 0x10); /* PS1-layout */
+        if (dx * dx + dz * dz < 0x800) {
+            *(u16 *)sub |= 1;
+        }
+        break;
+    }
+    if (obj->fA6 == 1) {
+        func_8001A008(0x112, 0, 0);
+    }
+    if (((PL_WORK *)D_800B51B0)->f71 < 0) {
+        if (!(*(u16 *)sub & 2)) {
+            *(u16 *)sub |= 2;
+            func_80053A08(0, 0);
+        }
+    }
+}
 
 extern u32 D_8010C984[];
 
