@@ -1447,7 +1447,7 @@ void func_80119E3C(u8 *rec, u16 *s) {
     ((StgRec *)rec)->f20 = (u32)(s32)((StgRec *)rec)->pos.y << 16;
 }
 
-void func_80036470(void *);
+void func_80036470(u8 *);
 
 /* A stage object's phase-1 handler (entry 1 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
  * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
