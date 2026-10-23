@@ -461,7 +461,55 @@ void func_80110E20(StgRec *arg0) {
     temp_s1->f18 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110F18);
+void func_80047148(void *, void *);
+void func_80111BE0(StgPos *);
+
+void func_80110F18(StgRec *arg0) {
+    StgPos sp10;
+    StgRec *d;
+    u16 n; /* narrow: widening it to u32 or s32 changes 1 line (the register of the decremented value) */
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->f330 = 3;
+        func_80111BE0((StgPos *)&arg0->f180[0]);
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 1:
+        n = arg0->f330 - 1;
+        arg0->f330 = n;
+        func_80111BE0((StgPos *)&arg0->f180[3 - (s16)n]);
+        func_80111BE0((StgPos *)&arg0->f180[6 - arg0->f330]);
+        if (arg0->f330 == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        return;
+    case 2:
+        d = (StgRec *)func_80031418();
+        if (d != NULL) {
+            d->f00 = 1;
+            d->f02 = 0;
+            d->f03 = 1;
+            d->f04 = 1;
+            *(u32 *)((u8 *)d + 0x8) = 0; /* PS1-layout: a word over f08, f09, state and f0B */
+            *(u32 *)((u8 *)d + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+            d->pos.x = arg0->f180[0].vx;
+            d->pos.y = arg0->f180[0].vy - 0xC0;
+            d->pos.z = arg0->f180[0].vz;
+            d->f1C = (u32)(s32)arg0->f180[0].vx << 16;
+            d->f20 = (u32)(s32)arg0->f180[0].vy << 16;
+            d->f24 = (u32)(s32)arg0->f180[0].vz << 16;
+            ((StgMove *)d)->rot = ((StgMove *)arg0)->rot;
+        }
+        sp10.x = arg0->f180[0].vx;
+        sp10.y = arg0->f180[0].vy - 0x80;
+        sp10.z = arg0->f180[0].vz;
+        PS1_RESIDUE(sp10.w); /* func_80047148 reads the whole 8-byte vector; the fourth halfword is stack residue on the PS1 */
+        func_80047148(arg0, &sp10);
+        arg0->f0C = arg0->f0C | 1;
+        break;
+    }
+}
 
 void func_801110D8(StgRec *arg0) {
     StgGrp328 *temp_s1;
