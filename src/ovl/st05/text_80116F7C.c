@@ -1492,4 +1492,26 @@ void func_80119EE8(u8 *rec, u16 *s) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011A094);
+/* A stage object's phase handler (PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword countdown, +6 a halfword, +0x28 a work block).
+ * The first call sets the countdown to (seed & 0x1F) + 0x40. With flag bit 3 the object ends the phase (flags: bits 5 and 6 cleared, bit 0 set) when it faces the player or the
+ * countdown is 0; without it, when the countdown is 0 it sets +6 = 0x20 and the flags bits 5 and 6 cleared, bits 0, 3 and 4 set. The countdown goes down once a call. */
+void func_8011A094(u8 *rec, u16 *s) {
+    if (rec[0xA] == 0) {
+        s[2] = (s[1] & 0x1F) + 0x40;
+        rec[0xA]++;
+    }
+    func_8002FEA4(rec, 0xC0, 0, 0);
+    if (s[0] & 8) {
+        func_8003648C((u8 *)s + 0x28, rec);
+        if (func_80119D90((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
+            s[0] = (s[0] & 0xFF9F) | 1;
+        }
+    } else {
+        func_80036470((u8 *)s + 0x28);
+        if (((s16 *)s)[2] == 0) {
+            s[3] = 0x20;
+            s[0] = (s[0] & 0xFF9F) | 0x19;
+        }
+    }
+    s[2]--;
+}
