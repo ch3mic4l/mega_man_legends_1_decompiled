@@ -124,6 +124,14 @@ def type_blocks(text: str) -> dict:
     return out
 
 
+MACRO = re.compile(r"(?P<doc>(?:/\*(?:(?!\*/).)*\*/\n)?)#define[ \t]+(?P<name>\w+)(?:[^\n]*\\\n)*[^\n]*\n", re.S)
+
+
+def macro_blocks(text: str) -> dict:
+    """{macro name: block text} of the `#define`s of `text` (continuation lines included, the comment right above too)."""
+    return {m.group("name"): m.group(0) for m in MACRO.finditer(text)}
+
+
 def rename_text(text: str, mapping: dict) -> str:
     if not mapping:
         return text
@@ -162,7 +170,8 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     mapping[src["name"]] = tgt["name"]
     full = dict(mapping)                                  # includes the symbols both spell the same: their declarations are checked too
     mapping = {a: b for a, b in mapping.items() if a != b}
-    for s in sorted(set(SYMBOL_LIKE.findall(body)) - set(src["syms"]) - {src["name"]}):
+    code = re.sub(r"/\*.*?\*/", "", body, flags=re.S)           # a symbol named only in a comment is not a reference
+    for s in sorted(set(SYMBOL_LIKE.findall(code)) - set(src["syms"]) - {src["name"]}):
         warns.append(f"UNMAPPED {s}: the source names it but its asm sequence does not")
     new = rename_text(body, mapping)
     tfile = read_unit_file(tgt["unit"], tgt["file"], root)
@@ -184,9 +193,13 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     tclean = tsrc
     add, incs = [], []
     # types the source's own file defines (not a header) and the body uses, unless the copy's unit has the name already
-    types = []
+    types, macros = [], []
+    for name, block in macro_blocks(stext).items():
+        if re.search(r"\b%s\b" % re.escape(name), body) and not re.search(r"\b%s\b" % re.escape(name), tsrc):
+            macros.append((name, block))
+    uses = body + "".join(b for _, b in macros)
     for name, block in type_blocks(stext).items():
-        if re.search(r"\b%s\b" % re.escape(name), body) and not re.search(r"\b%s\b" % re.escape(name), tsrc.replace(line.group(0), "")):
+        if re.search(r"\b%s\b" % re.escape(name), uses) and not re.search(r"\b%s\b" % re.escape(name), tsrc.replace(line.group(0), "")):
             types.append((name, block))
     for s, t in full.items():
         if s == src["name"] or not re.search(r"\b%s\b" % re.escape(t), new):
@@ -210,7 +223,7 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
             add.append(want)
     hdr = root / "include/ovl" / f"{tgt['unit']}_decls.h"
     in_header = hdr.is_file() and f"ovl/{tgt['unit']}_decls.h" in ttext
-    return {"body": new, "line": line, "ttext": ttext, "tfile": tfile, "add": add, "incs": incs, "types": types, "hdr": hdr if in_header else None, "warns": warns}
+    return {"body": new, "line": line, "ttext": ttext, "tfile": tfile, "add": add, "incs": incs, "types": types, "macros": macros, "hdr": hdr if in_header else None, "warns": warns}
 
 
 def write_copy(p: dict):
@@ -218,6 +231,8 @@ def write_copy(p: dict):
     new = p["body"].rstrip("\n") + "\n"
     if p["add"] and not p["hdr"]:
         new = "\n".join(p["add"]) + "\n" + new
+    if p["macros"]:
+        new = "".join(b.rstrip("\n") + "\n" for _, b in p["macros"]) + new
     if p["types"]:
         new = "".join(b.rstrip("\n") + "\n" for _, b in p["types"]) + new
     ttext = ttext[:p["line"].start()] + new + ttext[p["line"].end():]
@@ -279,6 +294,8 @@ def main(argv=None):
             print(f"    + {d}")
         for i in p["incs"]:
             print(f'    + #include "{i}"')
+        for mn, _ in p["macros"]:
+            print(f"    + macro {mn}")
         for ty, _ in p["types"]:
             print(f"    + type {ty}")
         bad |= bool(p["warns"])

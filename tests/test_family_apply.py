@@ -98,3 +98,9 @@ def test_plan_copy_copies_a_type_the_source_file_defines(tmp_path):
     s.write_text(s.read_text().replace("s32 func_80100010(s32 a) {", "s32 func_80100010(s32 a) {\n    Box *b;").replace("/* Adds one.", "typedef struct {\n    int a;\n} Box;\n/* Adds one."))
     p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
     assert [n for n, _ in p["types"]] == ["Box"]
+
+
+def test_macro_blocks_with_continuation_lines():
+    t = "#include \"x.h\"\n/* Reach. */\n#define FX(r) \\\n    ((Fx *)(r))\n#define ONE 1\nint y;\n"
+    b = fa.macro_blocks(t)
+    assert set(b) == {"FX", "ONE"} and b["FX"].startswith("/* Reach. */") and b["FX"].endswith("((Fx *)(r))\n")
