@@ -918,7 +918,59 @@ void func_80114FF4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801151E8);
+void func_801151E8(StgRec *arg0) {
+    St05Sub308 *sub;
+    St05Row14 *row;
+    s32 dx;
+    s32 dz;
+    s16 sel; /* stays s16: widening it changes the code (as in func_80114FF4) */
+    s8 dir; /* stays s8, as in func_80114FF4 */
+    s32 turn;
+
+    sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    switch (arg0->f0B) {
+    case 0:
+        arg0->f0B = 1;
+        arg0->f4C = (s16)D_801317A4[arg0->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
+        arg0->f310 = 0;
+        func_80036470((u8 *)arg0 + 0x32C); /* PS1-layout */
+        arg0->f308 &= 0xFEFF;
+        /* fallthrough */
+    case 1:
+        row = PS1_P(St05Row14, sub->f38);
+        dx = arg0->pos.x - (s16)row->f04;
+        dz = arg0->pos.z - (s16)row->f06;
+        if (dx * dx + dz * dz <= 0x1FFFFF) {
+            sel = func_80115E98(arg0);
+            sub->f49 = PS1_P(St05Row14, sub->f38)->f00;
+            sub->f3C = sub->f38;
+            sub->f38 = PS1_A(PS1_P(St05Row14, D_80131790[arg0->f03]) + PS1_P(St05Row14, sub->f38 + sel)->f0C); /* the row picked by the byte offset sel */
+            sub->f40.vx = PS1_P(St05Row14, sub->f38)->f04;
+            sub->f40.vy = 0;
+            sub->f40.vz = PS1_P(St05Row14, sub->f38)->f06;
+            dir = sel & 3;
+            if (sub->f4A != dir) {
+                arg0->f09 = 3;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+                *(u8 *)PS1_P(u8, sub->comp + 0xE) |= 4;
+            }
+            sub->f4A = dir;
+            sub->flags &= 0xFFEF;
+        } else {
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->f40, arg0->f56, 0x800)) & 0xFFF;
+        }
+        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) {
+            arg0->f44 = arg0->f44 + arg0->f4C;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (sub->f52 == 0) {
+            if ((sub->flags & 0x10) && (u32)arg0->f80 <= 0x120000) {
+                sub->flags |= 0x21;
+            }
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
 
