@@ -1169,8 +1169,9 @@ void func_80039DE8(void) {
 
 void func_80039E50(void);
 
-/* Restores the scene bytes D_800C4C49 and D_800C4C48 that func_80039FAC saved in D_80098674 and D_80098670, then starts the camera on the player (func_80039E50). */
-void func_80039E18(void) {
+/* Restores the scene bytes D_800C4C49 and D_800C4C48 that func_80039FAC saved in D_80098674 and D_80098670, then starts the camera on the player (func_80039E50).
+ * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever func_80039E50 left). */
+s32 func_80039E18(void) {
     D_800C4C49[0] = D_80098674;
     D_800C4C48[0] = D_80098670;
     func_80039E50();
