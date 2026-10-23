@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8003A154` (src/main/game_80037534.c): the camera's yaw limiter. It takes a target yaw `arg0`, the camera's
+/* Equivalence test of `func_8003A154` (src/main/game_80037534.c, MATCHING since m7-swfix17): the camera's yaw limiter. It takes a target yaw `arg0`, the camera's
  * own yaw word D_800A3968, a margin `arg1` and the largest step `arg2` and returns the angle to use. Stage rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_8003A154.s of the matching build's split):
  *
