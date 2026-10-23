@@ -820,7 +820,7 @@ void func_80117FC4(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
 
-extern s32 D_80131890;
+extern s32 D_80131890[];
 u32 func_80118D74(StgPos *arg0, StgPos *arg1);
 extern s32 D_80138098;
 extern s32 D_801380AC;
@@ -836,7 +836,7 @@ void func_8011822C(StgRec *r) {
         r->f09 = r->f09 + 1;
         D_800B55F8 = 0x82;
         r->f0F = 0;
-        func_800322A8((u8 *)r, D_80131890, 0);
+        func_800322A8((u8 *)r, D_80131890[0], 0);
         D_800B55F2 = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
         r->f56 = D_800B55F2 - 0x800;
         return;
@@ -877,7 +877,68 @@ void func_801183FC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118460);
+/* Timed state machine of a stage object: after the counter f0F passes 0xAA it counts f0E up and acts on the state f0C. State 0 integrates the
+ * vertical velocity f46/f4E into the height and, at count 0x13, switches to state 1 with animation 2; at count 3 it sets the launch velocity, at
+ * count 11 it lands the object on the height func_80048E6C finds. States 1 and 2 wait 12 counts, then enter states 2 and 3 (state 1 also sets the
+ * sound D_800B55F8); state 3 waits 6 counts, plays animation 0 as state 4 and steps the sub-state f09. */
+void func_80118460(StgRec *r) {
+    u32 f;
+    s32 e;
+
+    f = r->f0F;
+    r->f0F = f + 1;
+    if (f >= 0xAA) {
+        e = r->f0E + 1;
+        r->f0E = e;
+        switch (*(s8 *)&r->f0C) {
+        case 0:
+            /* f46 is stored and read back (not a cached local): a local for it changes 6 lines */
+            r->f46 = r->f46 + r->f4E;
+            r->pos.y = r->pos.y + r->f46;
+            if (*(s8 *)&r->f0E == 0x13) {
+                r->f0D = 2;
+                r->f0C = 1;
+                r->f0E = 0;
+                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            }
+            if (*(s8 *)&r->f0E == 3) {
+                r->f46 = -0x24;
+                r->f4E = 8;
+            } else if (*(s8 *)&r->f0E == 11) {
+                r->f46 = 0;
+                r->f4E = 0;
+                r->pos.y = func_80048E6C((u8 *)r);
+            }
+            break;
+        case 1:
+            if ((s8)e == 0xC) {
+                D_800B55F8 = 0x83;
+                r->f0D = 2;
+                r->f0C = 2;
+                r->f0E = 0;
+                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            }
+            break;
+        case 2:
+            if ((s8)e == 0xC) {
+                r->f0D = 3;
+                r->f0C = 3;
+                r->f0E = 0;
+                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            }
+            break;
+        case 3:
+            if ((s8)e == 6) {
+                r->f0D = 0;
+                r->f0C = 4;
+                r->f0E = 0;
+                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+                r->f09 = r->f09 + 1;
+            }
+            break;
+        }
+    }
+}
 
 void func_80118640(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
@@ -922,7 +983,7 @@ void func_80118748(StgRec *arg0) {
         arg0->f0F = 0;
         arg0->f00 |= 2;
         arg0->f09 = next;
-        func_800322A8((u8 *)arg0, D_80131890, 0);
+        func_800322A8((u8 *)arg0, D_80131890[0], 0);
         return;
     }
     func_80032488(arg0);
