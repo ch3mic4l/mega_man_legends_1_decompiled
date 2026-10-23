@@ -251,7 +251,35 @@ s32 func_801010C4(TitleCtl *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801010E4);
+void func_801010E4(u8 *arg0) {
+    s32 i;
+    u8 *src;
+    StgRec *d;
+    StgMove *m;
+    StgPos *p;
+
+    src = arg0;
+    for (i = 0; i < 2; i++) {
+        d = (StgRec *)func_80031418();
+        if (d != NULL) {
+            m = (StgMove *)d;
+            p = (StgPos *)(src + 0x0C); /* PS1-layout */
+            (&D_8012BEC8)[i] = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
+            d->f00 = 1;
+            d->f02 = src[1]; /* PS1-layout */
+            d->f04 = src[2]; /* PS1-layout */
+            d->f03 = 1;
+            *(u32 *)&d->pos.x = *(u32 *)(src + 0xC); /* PS1-layout */
+            *(u32 *)((u8 *)d + 0xC) = *(u32 *)(src + 0x8); /* PS1-layout */
+            d->pos.z = p->z;
+            m->rot.y = p->w;
+            m->fix.x = (s32)((u32)p->x << 16);
+            m->fix.y = (s32)((u32)p->y << 16);
+            m->fix.z = (s32)((u32)p->z << 16); /* p->z is read again here: caching it in a local changes 27 lines and shrinks the function from 244 to 232 bytes */
+        }
+        src += 0x14;
+    }
+}
 
 void func_801011D8(s32 *arg0) {
     StgRec *src;
