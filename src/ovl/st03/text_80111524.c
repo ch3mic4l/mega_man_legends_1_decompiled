@@ -1299,7 +1299,46 @@ void func_801138D8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113A30);
+void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+extern u8 D_8011C810[][8];
+extern u8 D_8011C910[];
+
+void func_80113A30(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    u8 *var_s1;
+
+    /* PS1-layout: var_s1 walks a script of byte pairs (frame time, tile index): its start, its step by 2 and the pair's index byte var_s1[1] */
+    var_s1 = PS1_P(u8, D_8011C8C0[arg0->f0C]) + arg0->f0D * 2;
+    if (*var_s1 != 0) {
+        func_8002DC84(sp18, arg0->f20, 0, D_8011C910[arg0->f03]);
+        arg0->f0E = arg0->f0E - 1;
+        if ((s8)arg0->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
+            var_s1 += 2;
+            arg0->f0D = (u8)arg0->f0D + 1;
+            if (*var_s1 == 0xFF) {
+                arg0->f0D = 0;
+                var_s1 = PS1_P(u8, D_8011C8C0[arg0->f0C]);
+            } else if (*var_s1 == 0) {
+                return;
+            }
+            arg0->f0E = *PS1_P(u8, D_8011C8C0[arg0->f0C]);
+        }
+        func_8002DD1C(sp10, sp18[2], 0);
+        /* PS1-layout: var_s1[1] is the pair's tile index byte, indexing the 8-byte rows of D_8011C810 */
+        sp10[0] = D_8011C810[(s8)var_s1[1]][0];
+        sp10[1] = D_8011C810[(s8)var_s1[1]][1];
+        sp10[2] = D_8011C810[(s8)var_s1[1]][2];
+        sp10[3] = D_8011C810[(s8)var_s1[1]][3];
+        sp10[4] = D_8011C810[(s8)var_s1[1]][4];
+        sp10[5] = D_8011C810[(s8)var_s1[1]][5];
+        sp10[6] = D_8011C810[(s8)var_s1[1]][6];
+        sp10[7] = D_8011C810[(s8)var_s1[1]][7];
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+    }
+}
 
 s32 func_80113CF8(void);
 void func_8001DA8C(u32 n);
