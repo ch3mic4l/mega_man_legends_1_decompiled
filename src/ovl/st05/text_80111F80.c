@@ -680,7 +680,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         *ang = (*ang + pitch) & 0xFFF;
         if (D_80138024 == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
             sub->f50 = PS1_A(func_80031518());
-            /* the shot's address is read from +0x50 again for every store, as the asm does (cached in a local: 51 differing lines, 1108 vs 1164 B) */
+            /* the shot's address is read from +0x50 again for every store, as the asm does (cached in a local: 50 differing lines, 1108 vs 1164 B; tools/diff.py on the built tree after that temporary edit) */
             if (sub->f50 != 0) {
                 PS1_P(StgRec, sub->f50)->f00 = 1;
                 PS1_P(StgRec, sub->f50)->f02 = 0x2E;
