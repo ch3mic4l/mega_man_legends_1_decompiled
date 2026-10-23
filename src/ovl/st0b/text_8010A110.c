@@ -1055,8 +1055,19 @@ void func_8010C060(StgRec *obj, s32 *sub) {
     }
 }
 
+/* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
+ * at 0x18 and a heading at 0x1A. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 f14;    /* 0x14 */
+    u8 pad16[2];
+    s16 f18;    /* 0x18 */
+    u16 f1A;    /* 0x1A */
+} StgChase;
+PS1_LAYOUT(StgChase, 0x1C);
+
 s32 func_8003648C(void *arg0, u8 *arg1);
-void func_8010C264(u8 *arg0, u8 *arg1);
+void func_8010C264(StgRec *obj, StgChase *sub);
 void func_8010C3B0(u8 *arg0, u8 *arg1);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88 a type-0 record (byte +3)
@@ -1070,18 +1081,21 @@ void func_8010C1EC(StgRec *obj, s32 *sub) {
         return;
     }
     func_8003648C((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
-    func_8010C264((u8 *)obj, (u8 *)sub);
+    func_8010C264(obj, (StgChase *)sub);
 }
 
-void func_8010C264(u8 *arg0, u8 *arg1) {
+/* Three states of a stage object (obj->state): 0 waits for its byte +0xA4 to read 9; 1 spawns two kind-1 effects at its position, turned -0x100 and +0x100
+ * from its heading (f56), plays sound 0x14A there, and moves on; 2 waits for byte +0xA7 to read -1, then sets flag 1 and clears flag 4 in the group `sub`
+ * (the flags at +0x14). What the object is is not known; the function keeps its address name. */
+void func_8010C264(StgRec *obj, StgChase *sub) {
     s32 i;
     s32 yaw;
     StgRec *spawned;
 
-    switch (((StgRec *)arg0)->state) {
+    switch (obj->state) {
     case 0:
-        if (((StgRec *)arg0)->fA4 == 9) {
-            ((StgRec *)arg0)->state++;
+        if (obj->fA4 == 9) {
+            obj->state++;
         }
         break;
     case 1:
@@ -1091,32 +1105,22 @@ void func_8010C264(u8 *arg0, u8 *arg1) {
             if (spawned != NULL) {
                 spawned->f00 = 1;
                 spawned->f02 = 0x20;
-                spawned->pos = ((StgRec *)arg0)->pos;
-                spawned->f56 = ((StgRec *)arg0)->f56 + yaw;
+                spawned->pos = obj->pos;
+                spawned->f56 = obj->f56 + yaw;
             }
         }
-        func_8001A050(0x14A, &((StgMove *)arg0)->pos);
-        ((StgRec *)arg0)->state++;
+        func_8001A050(0x14A, &obj->pos);
+        obj->state++;
         break;
     case 2:
-        if (((StgRec *)arg0)->fA7 == -1) {
-            *(u16 *)(arg1 + 0x14) = (*(u16 *)(arg1 + 0x14) & 0xFFFB) | 1; /* PS1-layout */
+        if (obj->fA7 == -1) {
+            sub->f14 = (sub->f14 & 0xFFFB) | 1;
         }
         break;
     }
 }
 
 
-/* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
- * at 0x18 and a heading at 0x1A. */
-typedef struct {
-    u8 pad00[0x14];
-    u16 f14;    /* 0x14 */
-    u8 pad16[2];
-    s16 f18;    /* 0x18 */
-    u16 f1A;    /* 0x1A */
-} StgChase;
-PS1_LAYOUT(StgChase, 0x1C);
 
 void func_8010C3B0(u8 *arg0, u8 *arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
