@@ -79,8 +79,8 @@ s32 func_80048C60(s16 *);
  * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and func_80106B28. Matching: the
  * rectangle table is addressed as the constant it is (include/ovl/stgrect.h, as st07's func_801000B0 and st1e's func_8010011C); with a
  * symbol per table field, the FUNCTIONAL form, the five `addu at,a0,at` come out as `at,at,a0` (5 differing lines). Equivalence tests
- * (kept): src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees) and st05_func_801008F4.c (the real callees). */
-void func_801008F4(void) {
+ * (kept): src/pc/functest/st05_Stg_entry_setup_dbl.c (recording doubles for the nine callees) and st05_Stg_entry_setup.c (the real callees). */
+void Stg_entry_setup(void) {
     s32 o;
     s32 x, y, w, h;
     u32 word;
