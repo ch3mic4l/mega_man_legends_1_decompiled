@@ -1199,28 +1199,22 @@ void func_80107C48(StgRec *arg0) {
 extern u32 D_80117828[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
-/* The step of an area record after func_801078D4 has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the
- * mode's handler D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the
- * byte offset of the mode in the handler table (f09 * 4). What the handlers do is not read. */
-void Stg_area_dispatch(StgRec *area) {
-    u32 mode;
-    u32 mode_off;
-    s32 unset;
-
-    /* Two identical calls under a test of an unset local: the compiler merges them into one call whose argument set-up is
-     * scheduled as the original's. The single call is 9 differing lines, 100 -> 96 B; a test of a parameter that is set, or of the pointer, did not match either
-     * (the sll for f0C * 10 lands after the load of the table entry and the delay slot holds a nop). The farm's HIT0 form.
-     * f09 and f0C are read in each arm (caching f09 in a local: 8 differing lines, 96 -> 100 B). */
-    if (unset) {
-        mode = area->f09;
-        mode_off = area->f09 * 4;
-        PS1_FN(StgEntryFn, D_80117828[mode])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, mode_off); /* f0C read in place, not cached: 15 differing lines, 96 -> 108 B */
-    } else {
-        mode = area->f09;
-        mode_off = area->f09 * 4;
-        PS1_FN(StgEntryFn, D_80117828[mode])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, mode_off);
-    }
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st13_func_80107D40.c). The matching form needs a test of a never-assigned
+ * local: two identical calls under `if (unset) {...} else {...}` that the compiler merges into one call whose argument set-up is scheduled as the original's (9 differing
+ * lines, 100 -> 96 B for the plain single call below; a test of a parameter that is set, of the pointer or of f09 < 0x100 did not match either: the sll for f0C * 10 lands
+ * after the load of the table entry and the delay slot holds a nop; in the two-call form, caching f09 in a local: 8 differing lines, 96 -> 100 B). Reading an unset
+ * local is undefined C and the PC build compiles at -O2, so that form stays out (docs/hard-m7-sweep68.md). Proposed name: Stg_area_dispatch.
+ *
+ * The step of an area record after func_801078D4 has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the mode's handler
+ * D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the byte offset of the mode in the handler
+ * table (f09 * 4). What the handlers do is not read. */
+#ifdef NON_MATCHING
+void func_80107D40(StgRec *area) {
+    PS1_FN(StgEntryFn, D_80117828[area->f09])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, area->f09 * 4);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107D40);
+#endif
 
 extern u32 D_80117838[];
 

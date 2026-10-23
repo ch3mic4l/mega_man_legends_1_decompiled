@@ -12,7 +12,7 @@ three needed something the house rules forbid. One became MATCHING (`st17 func_8
 The hit matches only through a dead `if (off)` on an **uninitialised** local whose two arms store the same values in a different order. That is a scheduler trick, not a reading of the code: the
 arms are indistinguishable at run time (the local is never set), so the C does not say what the original did. The plain forms tried (the same stores without the dead branch) stay at **6 differing lines (score 230), 100 B vs 96 B**. Left as `INCLUDE_ASM`.
 
-*Update (m7-sweep68, 2026-10-23): converted anyway on the orchestrator's instruction, with the dead test kept and commented at the site (`Stg_area_dispatch`, `docs/hard-m7-sweep68.md`). The reading above still stands: it is a scheduler form, not a reading of the original source.*
+*Update (m7-sweep68 r2, 2026-10-23): FUNCTIONAL now (`INCLUDE_ASM` for the PS1 build, the plain single call under `NON_MATCHING`, functest `src/pc/functest/st13_func_80107D40.c`; r1 had made it MATCHING through the dead test, which the orchestrator rejected: an unset local read is undefined C and the PC build is `-O2`). The reading above still stands: the matching form is a scheduler form, not a reading of the original source. See `docs/hard-m7-sweep68.md`.*
 
 ### st19 `func_80108D18` (`text_80107898.c`): the hit rewrote a prototype
 
