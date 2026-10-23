@@ -494,7 +494,62 @@ void func_8010F238(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F248);
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F474);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+extern s16 D_80098A72;
+
+void func_8010F474(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: f0C, f0D and two pad bytes cleared as one word */
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x30;
+        arg0->f09++;
+        /* fallthrough */
+    case 2:
+        if (D_80098A72 == 0) {
+            func_80063BC8(PS1_A(&arg0->pos), 2, 0, 5);
+            arg0->f44 = 0x200;
+            arg0->f56 = 0xA8C;
+            arg0->f00 |= 2;
+            sub->f4 = 0xB4;
+            ((StgMove *)arg0)->pos = pl->pos;
+            ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = pl->fix;
+            ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+            arg0->pos.y -= 0x32;
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        sub->f4--;
+        if (sub->f4 == 0) {
+            arg0->f09++;
+        }
+        /* fallthrough */
+    case 4:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_8010F7EC(arg0, func_8004B414((u8 *)arg0));
+        if (D_800987B0 == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            func_8001DA8C(0x239);
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 void func_8010F6B8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
