@@ -833,7 +833,46 @@ clear_flags:
     return i;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801160F8);
+s16 func_801160F8(StgRec *r) {
+    St05Hit4 hit4 = D_801004E0;
+    s16 n; /* n, i, sum and mod stay s16: widening any of them changes the code (9, 19, 6 and 17 listing lines) */
+    s16 i;
+    s16 sum;
+    s16 mod;
+    u32 k;
+    u32 k2; /* a second local for the +1 neighbour: sharing k gives it a0 instead of v1 (3 lines) */
+    s8 *d; /* the descriptor table, loaded before the f352 read for the last test; the plain expression loads f352 first (9 lines) */
+
+    k = (*(s8 *)&r->f352 - 1) & 3;
+    n = 0;
+    /* f340 and f352 are read afresh in each test: caching f340 in a local changes 19 lines and shrinks the function from 348 to 344 bytes */
+    if ((PS1_P(s8, r->f340) + k)[0xC] != -1) { /* PS1-layout: byte +0xC of the descriptor */
+        hit4.b[k] = 1;
+        n = 1;
+    }
+    k2 = (*(s8 *)&r->f352 + 1) & 3;
+    if ((PS1_P(s8, r->f340) + k2)[0xC] != -1) { /* PS1-layout */
+        hit4.b[k2] = 1;
+        n += 1;
+    }
+    d = PS1_P(s8, r->f340);
+    d += *(s8 *)&r->f352;
+    if (d[0xC] == -1) { /* PS1-layout: the low byte of f352 indexes the descriptor table */
+        return 4;
+    }
+    if (n == 0) { /* split from the test above: one return per arm, as in the asm */
+        return 4;
+    }
+    sum = 0;
+    mod = (r->f30A & 3) % n;
+    for (i = 0; i < 4; i++) {
+        sum = sum + hit4.b[i];
+        if (mod < sum) {
+            break;
+        }
+    }
+    return i;
+}
 
 /* The hit reaction of a stage object with the sub-record at +0x308 (called by func_801143D8 while bit 1 of the sub-record's flags is set). The word at +0x31C is the hit it took: the low
  * 24 bits are the damage, bits 27 to 29 say the hit was one that hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of the companion object (+0x33C);
