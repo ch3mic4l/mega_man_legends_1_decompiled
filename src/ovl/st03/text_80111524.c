@@ -793,7 +793,33 @@ void func_801128FC(StgRec *r) {
     func_8004B414((u8 *)r);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801129E8);
+s32 func_8001E83C(s32, s32, s32, s32);
+extern u32 D_80117448[];
+
+void func_801129E8(StgRec *arg0) {
+    u8 *sub;
+    u32 flags;
+
+    flags = arg0->fE8;
+    sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
+    if (flags != 0) {
+        if (flags & 0x20000000) {
+            arg0->f0C = 1;
+            arg0->f09 = 2;
+            arg0->f66 = func_8001E83C(0, 0, (s16)arg0->fF0, (s16)arg0->fF4);
+        }
+        if (arg0->fE8 & 0x02000000) {
+            arg0->f09 = 2;
+        }
+        flags = arg0->fE8;
+        if ((flags & 0x08000000) && (flags & 0x00FFFFFF)) { /* the low 24 bits: a step count, not an OT link */
+            arg0->f09 = 2;
+        }
+    }
+    PS1_FN(StgFn, D_80117448[arg0->f09])(arg0);
+    func_800341BC((u8 *)&arg0->pos, 0x20, 0, 0x8000, arg0->f01, sub + 0x1C, 0x04080000, 0x800000, 0); /* PS1-layout */
+    *(u32 *)(sub + 0x1C) = 0; /* PS1-layout */
+}
 
 void func_80112AF8(u8 *arg0) {
     func_800318D8(arg0);
