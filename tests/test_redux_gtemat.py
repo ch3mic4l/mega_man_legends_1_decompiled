@@ -18,7 +18,7 @@ import gtemat_check as gc  # noqa: E402
 import redux_gtemat as rg  # noqa: E402
 import smoke  # noqa: E402
 
-I32_MIN = -0x80000000
+I32_MIN, I32_MAX = -0x80000000, 0x7FFFFFFF
 
 TITLE_RUNG = ["SetBackColor", "SetFarColor", "SetColorMatrix", "SetLightMatrix", "SetFogNear", "RotMatrix", "RotMatrixYXZ", "RotMatrixY",
               "TransposeMatrix", "MulMatrix0", "ApplyMatrix", "ApplyMatrixLV", "ScaleMatrix", "SquareRoot0", "ratan2"]
@@ -105,14 +105,13 @@ def test_plan_covers_the_title_rung_deterministically():
     assert set(rg.BUILDERS) <= set(rg.FUNCTIONS)
 
 
-def test_stops_plan_adds_the_negative_square_roots_only_on_request():
-    base = rg.make_steps({"SquareRoot0"}, 50, 3)
-    stops = rg.make_steps({"SquareRoot0"}, 50, 3, stops=True)
-    assert stops[:len(base)] == base                        # the default cases come first and are unchanged
-    extra = stops[len(base):]
-    assert extra and all(s["args"][0] < 0 for s in extra)
-    assert len({s["tag"] for s in stops}) == len(stops)     # no tag is used twice
-    assert rg.make_steps({"ratan2"}, 5, 3, stops=True) == rg.make_steps({"ratan2"}, 5, 3)
+def test_square_root_plan_holds_the_negative_inputs():
+    steps = rg.make_steps({"SquareRoot0"}, 50, 3)
+    neg = [s for s in steps if s["args"][0] < 0]
+    assert len(neg) > 100 and len(steps) - len(neg) > 300
+    assert {s["args"][0] for s in neg} >= {-1, I32_MIN, I32_MIN + 1, -0x40000000, -256}
+    assert len({s["tag"] for s in steps}) == len(steps)     # no tag is used twice
+    assert steps == rg.make_steps({"SquareRoot0"}, 50, 3)
 
 
 def test_plan_avoids_the_inputs_that_hang_the_original():
@@ -122,7 +121,7 @@ def test_plan_avoids_the_inputs_that_hang_the_original():
         if s["fn"] == "SetFogNear":
             assert a[1] != 0
         elif s["fn"] == "SquareRoot0":
-            assert 0 <= a[0] < 1 << 31      # the negative inputs are planned only with stops=True
+            assert I32_MIN <= a[0] <= I32_MAX      # negative inputs are planned too: the original returns a value for each
         elif s["fn"] == "ratan2":
             y, x = (v if v < 1 << 31 else v - (1 << 32) for v in a[:2])
             ay, ax = abs(y) if y != I32_MIN else y, abs(x) if x != I32_MIN else x

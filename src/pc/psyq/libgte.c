@@ -586,9 +586,15 @@ MATRIX *MulMatrix0(MATRIX *m0, MATRIX *m1, MATRIX *m2) {
  * leading-sign-bit count the GTE reports in LZCR (LZCS = the input is left in the GTE: data registers 30 and 31 are the only ones the
  * call changes), e = n rounded down to even, y = x << e, i = y >> 24 and the result is isqrt(i << 18) shifted by 3 - e / 2 (left when
  * positive, else right). Measured for 0, every input below 300, the powers of 4 and their neighbours, every i at every e of a
- * non-negative input, and ~400 random ones. [A] a negative input: the library reads outside its table there (the result is not a
- * function of i that the formula gives: 0x80000000 gave 31952 where the formula says 46336), so the PC stops with a message (ps1_fatal)
- * and the replay does not plan it; the game passes sums of squares. */
+ * non-negative input, and ~400 random ones.
+ * A negative input takes the same i (0 .. 191 when n < 32) and the same shift, but the root is one halfword read from the library's
+ * quarter-wave table D_80092348, entry 750 + i, instead of isqrt(i << 18). x = 0 and x = -1 (n = 32) read nothing and return 0.
+ * Derived from 1,071 observations in Redux (tools/pc/redux_gtemat.py, 412 of them negative: -1 .. INT_MIN, the powers of two and
+ * their neighbours, random): a Read breakpoint over RAM during each call saw one halfword read per call, at 0x80092924 + 2 * i (the
+ * positive cases read at 0x80092B24 + 2 * i, the table the formula above replaces), and every result equals that halfword shifted
+ * as above. */
+#define SQRT_NEG_BASE 750u      /* entry of D_80092348 at 0x80092924: the first halfword a negative input reads */
+
 static u32 isqrt32(u32 v) {
     u32 r = 0, bit = 1u << 30;
 
@@ -611,15 +617,22 @@ s32 SquareRoot0(s32 x) {
     u32 n, e, y, idx, t;
     s32 sh;
 
-    if (x < 0) {
-        ps1_fatal("SquareRoot0(%d): the original library reads outside its table for a negative input", (int)x);
-    }
     gte_mtc2(DREG_LZCS, (u32)x);
     n = gte_mfc2(DREG_LZCR);
     e = n & ~1u;
     y = (u32)x << (e & 31u);
     idx = y >> 24;
-    t = isqrt32(idx << 18);
+    if (x < 0) {
+        if (n == 32u) {
+            return 0;
+        }
+        if (idx > 191u) {
+            ps1_fatal("SquareRoot0(%d): table index %u outside what the original reads", (int)x, (unsigned)idx);
+        }
+        t = (u32)(u16)D_80092348[SQRT_NEG_BASE + idx];
+    } else {
+        t = isqrt32(idx << 18);
+    }
     sh = 3 - (s32)(e / 2u);
     return (s32)(sh >= 0 ? t << sh : t >> -sh);
 }

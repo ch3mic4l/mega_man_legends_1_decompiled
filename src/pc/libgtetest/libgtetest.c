@@ -706,6 +706,21 @@ static void test_rotations_and_numbers(void) {
             EQ(SquareRoot0(sq[i][0]), sq[i][1]);
         }
     }
+    /* SquareRoot0 of a negative input: one halfword of D_80092348 at entry 750 + i, shifted as for a positive input; the values are what
+     * the original returned in Redux (the table here is the formula's, which equals the library's) */
+    {
+        static const s32 neg[][2] = {{-1, 0}, {-2, 0}, {-4, 0}, {-5, 1}, {-9, 1}, {-17, 3}, {-257, 15}, {-1000000, 470}, {-5241024, 2025},
+                                      {INT32_MIN, 31952}, {INT32_MIN + 1, 31952}, {-2130706432, 31960}, {-1073741824, 14956},
+                                      {-1073741823, 14956}, {-1073741825, 32504}, {-16777216, 1869}, {-16777217, 4063}};
+
+        fill_formula_table();
+        for (i = 0; i < (int)(sizeof(neg) / sizeof(neg[0])); i++) {
+            EQ(SquareRoot0(neg[i][0]), neg[i][1]);
+        }
+        D_80092348[878] = 1234;     /* the entry INT_MIN reads: the result follows the table, it is not computed */
+        EQ(SquareRoot0(INT32_MIN), 1234 << 3);
+        fill_formula_table();
+    }
     /* ratan2(y, x): the angle in 4096ths of a turn: the axes, the diagonal, the quadrants */
     EQ(ratan2(0, 1), 0);
     EQ(ratan2(1, 0), 0x400);
@@ -1043,15 +1058,13 @@ static void fatal_case(int which, const char *needle) {
         close(fds[0]);
         dup2(fds[1], 2);
         switch (which) {
-        case 0: SquareRoot0(-1); break;
-        case 1: SquareRoot0(INT32_MIN); break;
-        case 2: SetFogNear(5, 0); break;
-        case 3: ratan2(0, INT32_MIN); break;
-        case 4: ratan2(INT32_MIN, 0); break;
-        case 5: VectorNormal(&v, &o); break;
-        case 6: VectorNormalS(&v, &so); break;
-        case 7: v = (VECTOR){32767, 32767, 32767, 0}; VectorNormal(&v, &o); break;
-        case 8: v = (VECTOR){0x10000, 0x20000, 0, 0}; VectorNormalS(&v, &so); break;
+        case 0: SetFogNear(5, 0); break;
+        case 1: ratan2(0, INT32_MIN); break;
+        case 2: ratan2(INT32_MIN, 0); break;
+        case 3: VectorNormal(&v, &o); break;
+        case 4: VectorNormalS(&v, &so); break;
+        case 5: v = (VECTOR){32767, 32767, 32767, 0}; VectorNormal(&v, &o); break;
+        case 6: v = (VECTOR){0x10000, 0x20000, 0, 0}; VectorNormalS(&v, &so); break;
         default: break;
         }
         _exit(0);   /* not reached */
@@ -1068,15 +1081,13 @@ static void fatal_case(int which, const char *needle) {
 }
 
 static void test_fatal_paths(void) {
-    fatal_case(0, "SquareRoot0(-1)");
-    fatal_case(1, "SquareRoot0(-2147483648)");
-    fatal_case(2, "SetFogNear(5, 0)");
-    fatal_case(3, "ratan2(0, -2147483648)");
-    fatal_case(4, "ratan2(-2147483648, 0)");
-    fatal_case(5, "sum of squares is zero");
-    fatal_case(6, "sum of squares is zero");
-    fatal_case(7, "overflows 31 bits");
-    fatal_case(8, "sum of squares is zero");   /* the components wrap to 16 bits: 0 and 0 */
+    fatal_case(0, "SetFogNear(5, 0)");
+    fatal_case(1, "ratan2(0, -2147483648)");
+    fatal_case(2, "ratan2(-2147483648, 0)");
+    fatal_case(3, "sum of squares is zero");
+    fatal_case(4, "sum of squares is zero");
+    fatal_case(5, "overflows 31 bits");
+    fatal_case(6, "sum of squares is zero");   /* the components wrap to 16 bits: 0 and 0 */
 }
 
 /* ---- --replay: the matrix and light calls against the recording ------------------------------------------------------- */
