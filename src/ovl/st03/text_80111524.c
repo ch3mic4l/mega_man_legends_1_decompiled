@@ -966,7 +966,7 @@ void func_800319F4(u8 *);
 
 /* The first-state handler of the D_8011C7FC pool (the st00 func_801193D4 pattern): point the slot at its script from D_8011C6EC,
  * set up the first frame, step it once with func_801136E8, and func_800319F4 on a nonzero result; then state 1. */
-void func_801133F0(StgRec *arg0) {
+void Stg_anim_start(StgRec *arg0) {
     StgAnim *a = (StgAnim *)arg0;
     StgAnimCmd *c;
 
