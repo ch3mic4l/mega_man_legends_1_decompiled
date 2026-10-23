@@ -804,11 +804,9 @@ void func_80014394(void);
 void func_80013F8C(u8 *arg0);
 void func_80013F60(u8 *arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Jump
- * table in the object's rodata (docs/rodata.md): a switch cannot match until the table placement is solved. */
 /* The scene's fade-in/hold/fade-out object: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
- * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1. */
+ * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
+ * MATCHING (m7-farmperm3: the farm permuter's base score was 0, and the object's jump table is placed as the original's; make check proves the rodata). */
 void func_800136B8(u8 *arg0) {
     u16 timer;
 
@@ -847,9 +845,6 @@ void func_800136B8(u8 *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800136B8);
-#endif
 
 extern u8 D_800979DC[], D_800979EC[]; /* the two blocks func_80038370 takes (extents unknown) */
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
