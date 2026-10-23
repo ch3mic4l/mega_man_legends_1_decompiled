@@ -731,15 +731,17 @@ void func_80119580(StgAnim *a) {
 
 s32 func_8011974C(StgAnim *a) {
     StgAnimCmd *c;
+    s8 ctl;
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
-    if (c->ctl < 0) {
-        if (c->ctl == -1) {
+    ctl = c->ctl;
+    if (ctl < 0) {
+        if (ctl == -1) {
             if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->entry = a->script + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (ctl & 0x7F) * 4;
         }
     } else {
         a->entry = a->entry + 4;
@@ -809,17 +811,19 @@ void func_80119940(StgAnim *a) {
 /* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
 s32 func_80119B34(StgAnim *a) {
     StgAnimCmd *c;
+    s8 ctl;
     s32 pad; /* an unused local: the original frame is 8 bytes */
     u32 prev = a->cur_image;
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = prev;
-    if (c->ctl < 0) {
-        if (c->ctl == -1) {
+    ctl = c->ctl;
+    if (ctl < 0) {
+        if (ctl == -1) {
             if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->entry = a->script + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (ctl & 0x7F) * 4;
         }
     } else {
         a->entry = a->entry + 4;

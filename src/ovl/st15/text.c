@@ -1098,15 +1098,17 @@ void func_801021C0(StgRec *arg0) {
 
 s32 func_801023B4(StgAnim *a) {
     StgAnimCmd *c;
+    s8 ctl;
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
-    if (c->ctl < 0) {
-        if (c->ctl == -1) {
+    ctl = c->ctl;
+    if (ctl < 0) {
+        if (ctl == -1) {
             if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->entry = a->script + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (ctl & 0x7F) * 4;
         }
     } else {
         a->entry = a->entry + 4;
