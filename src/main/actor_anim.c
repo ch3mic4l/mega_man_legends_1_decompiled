@@ -360,15 +360,11 @@ void func_80032538(void *rec) {
 #define POSE_VEC(off) ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define POSE_SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
 
+extern u32 D_800DD600[]; /* the PS1 address of the table of 8-byte bone vectors */
 void func_800333A0(void);
 void func_800333B4(MATRIX *m);
 void func_8003340C(MATRIX *m);
 void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: no match found (best: 9 differing lines, two of them the symbol-versus-number form of the bone-table pointer, the rest the order of
- * the scratchpad address loads against the first call's argument setup); equivalence checked against the asm by hand, by make nonmatching-check and
- * by the native test src/pc/functest/func_800325D4.c. */
 
 /* Poses an actor record: the bones' rotations (the two frames func_800329D4 unpacked at scratchpad 0x120 and 0x1A0, picked by the mode at +0x106)
  * and the table of bone vectors go through func_800331A0, bone by bone, with the matrix stack (func_800333B4 pushes the matrix at scratchpad 0xC0,
@@ -389,12 +385,12 @@ void func_800325D4(void *rec) {
     POSE_MAT->t[1] = *(s16 *)(r + 0x16) << POSE_SHIFT;
     POSE_MAT->t[2] = *(s16 *)(r + 0x18) << POSE_SHIFT;
     rot.vx = 0;
-    rot.vz = 0;
     rot.vy = *(u16 *)(r + 0x56) - *(u16 *)(r + 0x116);
-    a = POSE_VEC(0x120);
+    rot.vz = 0;
     RotMatrix(&rot, POSE_MAT);
     *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
-    bones = *(u32 *)MEMMAP_PTR(POSE_BONES_PTR);
+    a = POSE_VEC(0x120);
+    bones = D_800DD600[0];
     func_800333B4(POSE_MAT);
     func_800331A0(r, 0, POSE_VEC(0x128), a);
     func_800331A0(r, 8, POSE_VEC(0x168), POSE_BONE(0x40));
@@ -454,9 +450,6 @@ void func_800325D4(void *rec) {
     func_800331A0(r, 7, (SVECTOR *)((u8 *)p4 + 0x40), POSE_BONE(0x38));
     func_8003340C(POSE_MAT);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800325D4);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the original asm by an R3000 interpreter on random records and frames (scratchpad 0x100-0x220, every

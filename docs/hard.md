@@ -618,7 +618,7 @@ handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x
   (12-bit fields in groups of three words) in place, so its stores overwrite words it still has to read: the halfword at 0x19C comes from the byte at 0x19C shifted left by 4,
   because the word at 0x198 had already been overwritten by the field stored at 0x19A (found with an R3000 interpreter run over the split's text on random records and frames; the C keeps the quirk and says so).
   A match would have to reproduce that order of loads and stores; the C unpacks field by field into the destination instead.
-- `func_800325D4` (1,024 bytes): best 9 differing lines (no permuter run; the task allowed it for this function). Two lines are the bone-table pointer's `lui %hi / lw %lo` against the numeric
+- `func_800325D4` (1,024 bytes): best 9 differing lines (no permuter run; the task allowed it for this function). Two lines are the bone-table pointer's `lui %hi / lw %lo` against the numeric *Update (m7-lane6big1): MATCHING: the pointer read through the `[]` extern `D_800DD600` and the address of the frame vector 0x120 taken after the root matrix copy; `docs/hard-m7-lane6.md`.*
   `lui 0x800e / lw -0x2a00` (the word at 0x800DD600 has no symbol; a data symbol for it, with the function's `D_` name, may close them), the rest the order of the three scratchpad address
   loads against the first call's argument setup (`jal RotMatrix` delay slot). What got it that close: a `switch` for the mode (`case 0:` before `default:`, then the cases 1, 2, 3 in that order), one
   macro per scratchpad object (`POSE_MAT`, `POSE_VEC`, `POSE_SHIFT`) and the frame pointer `a` assigned after the translation stores.
