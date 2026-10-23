@@ -412,19 +412,18 @@ void func_80012BC4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012BC4);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 s32 func_800123FC(void);
 typedef void ThreadFn(void);
 
-#define SLOT_NOW() PS1_P(ThreadSlot, *curp)
+#define CURRENT_SLOT_WORD (*(u32 *)MEMMAP_PTR(THREAD_CURRENT))
+#define SLOT_NOW() PS1_P(ThreadSlot, CURRENT_SLOT_WORD)
 
 /* One pass of the scheduler over the four slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
- * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158. */
+ * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
+ * MATCHING (m7-farmperm3, a farm permuter hit): the running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two; with the address held in
+ * a local (the earlier form) or through D_801F8300 everywhere it is 28 differing lines. */
 void func_80012C80(void) {
-    u32 *curp = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
-
     D_801F8300[0] = THREAD_SLOTS;
     do {
         {
@@ -467,13 +466,10 @@ void func_80012C80(void) {
             ExitCriticalSection();
         }
     next:
-        *curp += sizeof(ThreadSlot);
-    } while (*curp <= THREAD_SLOTS_LAST_BYTE);
+        CURRENT_SLOT_WORD += sizeof(ThreadSlot);
+    } while (CURRENT_SLOT_WORD <= THREAD_SLOTS_LAST_BYTE);
 }
 #undef SLOT_NOW
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
