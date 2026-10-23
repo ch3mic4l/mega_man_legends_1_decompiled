@@ -354,10 +354,11 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
  * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
-s32 func_80048E6C(u8 *arg0) {
-    u32 vec = *(u32 *)(arg0 + 0x78); /* PS1-layout */
+s32 func_80048E6C(u8 *rec) {
+    u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
 
-    return func_80048EA4(arg0 + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(arg0 + 0x16) - *(s16 *)(arg0 + 0x2E), arg0[1]);
+    /* PS1-layout: the record's position halfwords +0x14, the halfwords +0x16 and +0x2E, the byte +1 */
+    return func_80048EA4(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(rec + 0x16) - *(s16 *)(rec + 0x2E), rec[1]);
 }
 
 void func_8004A060(s16 *box, u16 arg1);
@@ -8531,12 +8532,12 @@ typedef struct {
     u16 h;
 } RectU16;
 
-void func_8005DCDC(void);
+void Map_clear_near_bits(void);
 void func_8005DE28(void);
 
-/* Runs func_8005DCDC and then func_8005DE28. */
+/* Runs Map_clear_near_bits and then func_8005DE28. */
 void func_8005DCB4(void) {
-    func_8005DCDC();
+    Map_clear_near_bits();
     func_8005DE28();
 }
 
@@ -8553,11 +8554,11 @@ typedef struct {
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the two offset lists are struct copies (Offs9), the row's width, height and origin halfwords are read
  * through the [] field externs indexed by the row (a MATCHING form, the m7-swfix17 ruling), each origin into a local before its subtraction.
  * The old C (byte loops, a row pointer) was 66 differing lines, 288 vs 332 B (m7-swfix17); the struct copies with the origins subtracted in
- * place 18 lines, same size (in place, a temporary edit, `tools/diff.py func_8005DCDC`). Native test src/pc/functest/func_8005DCDC.c. */
+ * place 18 lines, same size (in place, a temporary edit, `tools/diff.py Map_clear_near_bits`). Native test src/pc/functest/Map_clear_near_bits.c. */
 /* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap D_8009882C (row width and height from the stage table's row
  * D_80098794 at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
-void func_8005DCDC(void) {
+void Map_clear_near_bits(void) {
     Offs9 dx, dy;
     u32 w, h, x, y;
     s32 cx, cy, row, i, ox, oy;

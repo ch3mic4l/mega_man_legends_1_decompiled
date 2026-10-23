@@ -1,6 +1,6 @@
-/* Equivalence test of `func_8005DCDC` (src/main/game_800485E4.c, MATCHING since m7-swfix18): clears the visited bits of the map bitmap around the player. Title rung of
+/* Equivalence test of `Map_clear_near_bits` (src/main/game_800485E4.c, MATCHING since m7-swfix18): clears the visited bits of the map bitmap around the player. Title rung of
  * `build/pc/fncov/default.json` (a leaf: no call).
- * The expectation comes from the original asm, read instruction by instruction (func_8005DCDC.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Map_clear_near_bits.s of the matching build's split):
  *
  *   - the two lists of nine signed bytes (D_80098038 for the column offsets, D_80098044 for the row offsets) are always copied to the stack first; their only
  *     use is to be read again in the loop, so the copies are not observable;
@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8005DCDC(void);
+void Map_clear_near_bits(void);
 
 #define OFF_LISTX 0x00098038u /* D_80098038: nine signed bytes */
 #define OFF_LISTY 0x00098044u /* D_80098044: nine signed bytes */
@@ -216,7 +216,7 @@ static void run_case(const In *in, u32 tag) {
     ncases++;
     nskip_gate += (in->gate & 1u) == 0;
 
-    func_8005DCDC();
+    Map_clear_near_bits();
 
     ok = memcmp(ps1ram + BM - MARGIN, shadow + BM - MARGIN, sizeof(want)) == 0 && memcmp(ps1ram + TAB_LO, shadow + TAB_LO, TAB_LEN) == 0 &&
          memcmp(ps1ram + 0x98000, shadow + 0x98000, 0x1000) == 0 && memcmp(ps1ram + OFF_PX - 8, shadow + OFF_PX - 8, 0x18) == 0;
@@ -226,7 +226,7 @@ static void run_case(const In *in, u32 tag) {
                 bad = i;
                 break;
             }
-        fprintf(stderr, "func_8005DCDC: case %u gate 0x%X row %d w %u h %u o (%d,%d) p (%d,%d): bitmap +0x%X got 0x%02X want 0x%02X\n", tag, in->gate, in->row, in->w,
+        fprintf(stderr, "Map_clear_near_bits: case %u gate 0x%X row %d w %u h %u o (%d,%d) p (%d,%d): bitmap +0x%X got 0x%02X want 0x%02X\n", tag, in->gate, in->row, in->w,
                 in->h, in->ox, in->oy, in->px, in->pz, bad, ps1ram[BM - MARGIN + bad], shadow[BM - MARGIN + bad]);
     }
     FT_CHECK(ok);
@@ -264,7 +264,7 @@ static void ring_case(u32 w, u32 h, s32 cx, s32 cy, u32 gate, u32 tag) {
     run_case(&in, tag);
 }
 
-void functest_func_8005DCDC(void) {
+void functest_Map_clear_near_bits(void) {
     static const u32 GATES[] = {0u, 1u, 2u, 3u, 4u, 5u, SIGN_BIT, (SIGN_BIT | 1u), 0xFFFFFFFEu, 0xFFFFFFFFu, 0x100u, 0x101u};
     static const s16 EDGE16[] = {0, 1, -1, 511, 512, -511, -512, -513, 513, 32767, -32768, 1024, -1024, 0x1234, -0x1234};
     static const u8 EDGEWH[] = {0, 1, 2, 7, 8, 9, 15, 16, 17, 100, 254, 255};

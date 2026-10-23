@@ -355,7 +355,7 @@ void func_8003697C(void) {
  * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). */
 /* The second fog set-up (like func_8003697C, with the view's fog flag set and the limits 0x680): the fog starts at twice the stored distance, or at
  * the distance itself when the doubled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches 0x3333. */
-void func_800369C0(void) {
+void Fog_second_setup(void) {
     u32 dist = D_800BC81C[0];
     u32 start;
 
@@ -371,10 +371,10 @@ void func_800369C0(void) {
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared extern, a MATCHING form since the
  * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). */
-/* The third fog set-up (like func_800369C0, with the scratchpad byte 0x74 set to 2 and the limits 0x300): the fog starts at four times
+/* The third fog set-up (like Fog_second_setup, with the scratchpad byte 0x74 set to 2 and the limits 0x300): the fog starts at four times
  * the stored distance, or at the distance itself when the quadrupled value (a 32-bit result of the zero-extended halfword, not wrapped)
  * reaches 0x3333. */
-void func_80036A1C(void) {
+void Fog_third_setup(void) {
     u32 dist = D_800BC81C[0];
     u32 start;
 

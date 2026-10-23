@@ -181,7 +181,7 @@ void func_80015734(GameRec *rec) {
         rec->b52 = rec->b53;
         func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
     }
-    func_8001F23C();
+    Stage_main_step();
     rec->state = 2;
     rec->sub = 1;
     rec->b82 &= 0xFE;

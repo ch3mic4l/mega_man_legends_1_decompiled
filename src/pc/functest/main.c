@@ -69,7 +69,7 @@ static const struct {
     {"func_8004E490", functest_func_8004E490},
     {"func_8004E750", functest_func_8004E750},
     {"func_8002D320", functest_func_8002D320},
-    {"func_8005DCDC", functest_func_8005DCDC},
+    {"Map_clear_near_bits", functest_Map_clear_near_bits},
     {"func_80039A60", functest_func_80039A60},
     {"func_8001E6C0", functest_func_8001E6C0},
     {"func_8004B1E0", functest_func_8004B1E0},

@@ -25,12 +25,12 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-/* The parts of Game_work (PS1-layout, 0x210 bytes) this file's routines touch (func_8001F23C, func_8001F5E4). */
+/* The parts of Game_work (PS1-layout, 0x210 bytes) this file's routines touch (Stage_main_step, func_8001F5E4). */
 typedef struct {
     u8 pad0[0x50];
-    u8 b50;
+    u8 mode;    /* 0x50: Game_work's mode byte (Stage_main_step: modes 5, 6 and 0xF leave b64/b65 alone) */
     u8 pad51[0x11];
-    u16 s62;
+    u16 frames; /* 0x62: counted up once per Stage_main_step */
     u8 b64;
     u8 b65;
     u8 pad66[0x2];
@@ -56,20 +56,20 @@ void func_8001F740(void);
 void func_80019F94(u16 arg0);
 void func_800177CC(void *first, void *last);
 void func_8001D888(s32 arg0);
-void func_8003A3B4(void);
+void Stage_idx_hed_init(void);
 void func_8003AD14(void);
 void func_8001D928(s32 arg0);
 void func_80017944(void);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the sound-bank ids are Game_work fields (sound_bank, sound_entry), the last bank is read before the
  * stage's bank table, the table address is read again for the entry's id, the stage variable is the clear loop's counter and the mode byte is
- * copied into the id variable (the last two from a permuter run). Measured in place (temporary edits, `tools/diff.py func_8001F23C`): the old C
+ * copied into the id variable (the last two from a permuter run). Measured in place (temporary edits, `tools/diff.py Stage_main_step`): the old C
  * 23 differing lines, 388 vs 396 B; the fields and the table read twice 15 lines, 400 vs 396 B; the last bank read first 4 lines (the loop
  * counter's register); the loop on the stage variable alone 15 lines (s0/s1 swapped; no declaration order of the five locals changes it);
  * both: MATCH. */
 /* The stage main step: run the stage's set-up, load its sound bank when it changed, call the stage's step, then count
  * the frame and clear the eight-word table in Game_work. */
-s32 func_8001F23C(void) {
+s32 Stage_main_step(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
     s32 id, snd, last;
@@ -90,13 +90,13 @@ s32 func_8001F23C(void) {
             Cd_enqueue_6(snd);
         }
         func_8001D888(0);
-        func_8003A3B4();
+        Stage_idx_hed_init();
         func_8003AD14();
     }
     PS1_FN(StepFn, D_80089714[stage])();
     func_8001D928(D_800C1B92[0] & 1);
-    w->s62++;
-    mode = w->b50;
+    w->frames++;
+    mode = w->mode;
     id = mode;
     if ((u32)(id - 5) >= 2 && (s8)mode != 0xF) {
         w->b65 = 1;
@@ -122,7 +122,7 @@ void Nearobj_state_clear(void);
 void func_800629E0(void);
 void func_800179FC(void);
 
-/* The stage main step of the second kind (as func_8001F23C, without the frame counters): unless D_800C356C is -1 it queues the stage's
+/* The stage main step of the second kind (as Stage_main_step, without the frame counters): unless D_800C356C is -1 it queues the stage's
  * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and
  * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
  * by the mode byte at +0x44E, runs the per-frame calls and returns 0. */

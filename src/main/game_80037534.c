@@ -1388,11 +1388,11 @@ void Light_reset_defaults(void);
  * from STAGE_HED, include/stagedata.h). cc1 then forms the byte offsets i * 12 and j * 8 as induction variables (the asm's a3 and a1) and
  * each access as `lui at; addu at,offset,at` (the offset first), as the original does. The byte-offset loops over the []-declared symbols
  * (D_8015C008 + o) were 24 differing lines, 196 vs 204 B (the symbol puts the base first, and cc1 strength-reduces the first read to a pointer);
- * the same byte-offset loops over the literal addresses 26 lines, 176 B (in place, temporary edits, `tools/diff.py func_8003A3B4`). */
+ * the same byte-offset loops over the literal addresses 26 lines, 176 B (in place, temporary edits, `tools/diff.py Stage_idx_hed_init`). */
 /* For each of the 0x800 IDX records whose node word is set, looks that address (low 24 bits) up in the stage's HED records (up to 0x200, a
  * zero node word ends them); on a hit the IDX record's halfword d (+6) is set to the halfword at +2 of the node's first sublist (sub[0]).
  * Then runs Light_reset_defaults and func_8003A538. */
-void func_8003A3B4(void) {
+void Stage_idx_hed_init(void) {
     s32 i, j;
 
     for (i = 0; i < 0x800; i++) {
@@ -1689,7 +1689,7 @@ s32 func_8003AC24(s32 arg0);
 s32 func_8003B2D4(s32 arg0, s32 arg1);
 void func_8003B5B4(void);
 
-/* Picks, for each of the 0x800 records of D_8015C008 (see func_8003A3B4; it stops at the first record whose address word is 0), one of four
+/* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0 and 3: none; 1 and 2: sets the record's halfword to 0x64 / 0xC8 and its word
  * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
