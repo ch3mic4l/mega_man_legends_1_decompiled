@@ -640,7 +640,32 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801179D4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117AD8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117CFC);
+extern s32 D_80131894[];
+
+void func_80117CFC(StgRec *arg0) {
+    func_80032488(arg0);
+    arg0->f0E = arg0->f0E + 1;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    /* f46 is reread, not cached in a local: the local changes 7 lines (the f46 store comes earlier) */
+    arg0->pos.y = arg0->pos.y + arg0->f46;
+    if ((s8)arg0->f0E == 8) {
+        func_8001A050(0x171, &arg0->pos);
+    }
+    if ((s8)arg0->f0E == D_80131894[arg0->f0D * 2]) {
+        arg0->f0D = 0;
+        arg0->f0E = 0;
+        func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+        arg0->f08 = arg0->f08 - 1;
+    }
+    if ((s8)arg0->f0E == 3) {
+        arg0->f46 = -0x24;
+        arg0->f4E = 8;
+    } else if ((s8)arg0->f0E == 11) {
+        arg0->f46 = 0;
+        arg0->f4E = 0;
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117DFC);
 
@@ -704,7 +729,6 @@ void func_80118640(StgRec *arg0) {
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 D_800C4C49;
-extern s32 D_80131894[];
 
 void func_80118684(StgRec *arg0) {
     if (func_8003A13C() == 0) {
