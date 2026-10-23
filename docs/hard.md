@@ -545,6 +545,8 @@ FUNCTIONAL (committed `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`); **ma
 - `func_8002037C` (**MATCHING since the tenth D1 amendment, 2026-10-19: `game_8002037C.c` at `-G0`**, `docs/compiler.md`) and `func_80067E18` (`game_80064060.c`): scalar-only models (one-word objects, and in the first a code-less
   address word `D_8009893C = &D_800BEAD8`) at addresses that generated `D_` symbols name separately; that does not prove the original had separate
   objects. Neither claims a new `-G0` boundary. Matching needs independent object/aggregate evidence or the D1 decision.
+  **`func_80067E18` is MATCHING since m7-farmperm3 (2026-10-23)**: the farm permuter's base score was 0, and with the four words as unsized `[]` externs (the
+  2026-10-23 ruling, `docs/compiler.md` "Extern redeclaration") the plain build matches at the file's own `-G` with no boundary claim.
 - Equivalence for all five: `make nonmatching-check` (main built with `-DNON_MATCHING`, the Redux boot smoke reaches the first stage); final by the
   boot-rung RAM compare (M7).
 
