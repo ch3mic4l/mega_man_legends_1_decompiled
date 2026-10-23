@@ -620,7 +620,7 @@ void func_8003340C(MATRIX *m) {
     D_80098A80 += 0x20;
 }
 
-void func_80033598(u8 *rec, MATRIX *m);
+void Actor_joint_pose_build(u8 *rec, MATRIX *m);
 
 /* Builds the rotation matrix of the yaw word at +0x56 of the record and hands it on. */
 void func_8003346C(u8 *rec) {
@@ -631,7 +631,7 @@ void func_8003346C(u8 *rec) {
     yaw.vy = *(u16 *)(rec + 0x56); /* PS1-layout */
     yaw.vz = 0;
     RotMatrix(&yaw, &rot_matrix);
-    func_80033598(rec, &rot_matrix);
+    Actor_joint_pose_build(rec, &rot_matrix);
 }
 
 /* Like func_8003346C but from the record's three angle halfwords at +0x54 (rotated in Y, X, Z order). */
@@ -639,7 +639,7 @@ void func_800334C4(u8 *rec) {
     MATRIX rot_matrix;
 
     RotMatrixYXZ((SVECTOR *)(rec + 0x54), &rot_matrix);
-    func_80033598(rec, &rot_matrix);
+    Actor_joint_pose_build(rec, &rot_matrix);
 }
 
 typedef struct { u8 r, g, b, pad; } AnimRgb;
@@ -667,68 +667,72 @@ void func_80033500(ActAnimColor *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_8003354C);
 
-/* Builds the pose of a jointed record from the root matrix m (the record's byte +1 picks, through func_8002FE74, the joint matrices at +0x1E8, or
- * at +0x240 for class 0x40). The root is copied to +0x160 and its angles (halfwords +0x158..+0x15C, shifted by the scratchpad byte 0x74) turned into
- * the first joint matrix (m times that rotation). The byte +0xF9 is the joint count n; the joint entries are the four-byte records from +0xFC (byte +1 the
- * parent, -1 for none, byte +2 the angle index: 0 copies the first joint's rotation, else the rotation of the scratchpad angle SVECTOR 0x128 + 8 * index
- * is multiplied by the parent's matrix). Flag 0x40 of byte +6 scales every matrix by a per-joint byte triple (a table at +0x388, or +0x540 for class 0x40,
- * times the angle halfwords, scaled), else all by the angle halfwords. The joint positions (halfword triples from +0x180) are the root's
- * (scratchpad vector 0x120 times 8 rotated by the root matrix, plus the halfwords +0x14..+0x18) and, per joint, the parent's plus the offset
- * the parent's matrix gives the SVECTOR at index of the table whose address is the word at +0x9C (the root's when the index is 0). */
+/* Builds the pose of a jointed record from its root matrix m (func_8003346C turns the record by its yaw, func_800334C4 by its three angles; st1d's
+ * objects in text_8010A570.c pass a joint matrix of another record). The record's byte +1 picks, through func_8002FE74, where the joint matrices go
+ * (+0x240 for class 0x40, else +0x1E8, 0x20 bytes each); m is kept at +0x160 and joint 0's matrix is m times the rotation of the scratchpad vector
+ * 0x128. The signed byte +0xF9 is the joint count; joint i's entry is the four bytes at +0xF8 + 4 * i (byte 1 the parent, -1 for none, which leaves
+ * the joint untouched; byte 2 an index: 0 copies joint 0's matrix, else the matrix is the parent's times the rotation of the scratchpad vector 0x128 +
+ * 8 * index). The halfwords +0x158..+0x15C are a scale (shifted by the scratchpad byte 0x74): with flag 0x40 of byte +6 the root matrix and each
+ * joint's are scaled by it times a byte triple / 32 (the lead triple at +0x388, or +0x540 for class 0x40, then one per joint four bytes apart), else
+ * by the scale itself. The positions are halfword triples at +0x180 + 8 * joint: joint 0's is the scratchpad vector 0x120 (multiplied by 8 in place)
+ * turned by the root matrix plus the record's position (+0x14..+0x18, shifted); a joint with a parent and an index takes the parent's plus the vector
+ * `index` of the offset table (its address the word +0x9C) turned by the parent's matrix, one with index 0 joint 0's. What the joints are (which
+ * actors use this form) is not read here. */
 #define SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
-void func_80033598(u8 *rec, MATRIX *m) {
+void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
     s16 scale[3];
-    MATRIX tmp;
+    MATRIX rot;
     VECTOR vec;
-    u32 tab;
+    u32 offset_table;
     MATRIX *joint;
     MATRIX *dst;
-    u8 *scl;
-    s32 n;
+    u8 *scale_bytes;
+    s32 count;
     u32 i;
-    u8 *sp120;
-    u8 *pp, *ent;
-    s32 par, ix;
+    u8 *frame;
+    u8 *pos, *entry;
+    s32 parent, vec_index;
 
     joint = (MATRIX *)(rec + (func_8002FE74(rec[1]) == 0x40 ? 0x240 : 0x1E8));
-    sp120 = MEMMAP_PTR(SCRATCHPAD(0x120));
-    tab = *(u32 *)(rec + 0x9C);
+    frame = MEMMAP_PTR(SCRATCHPAD(0x120));
+    offset_table = *(u32 *)(rec + 0x9C); /* PS1-layout */
     *(MATRIX *)(rec + 0x160) = *m;
     scale[0] = *(s16 *)(rec + 0x158) << SHIFT; /* PS1-layout */
     scale[1] = *(s16 *)(rec + 0x15A) << SHIFT;
     scale[2] = *(s16 *)(rec + 0x15C) << SHIFT;
-    RotMatrix(MEMMAP_PTR(SCRATCHPAD(0x128)), &tmp);
-    MulMatrix0(m, &tmp, joint);
+    RotMatrix(MEMMAP_PTR(SCRATCHPAD(0x128)), &rot);
+    MulMatrix0(m, &rot, joint);
     /* the count and the parent are signed bytes, as the asm loads them (lb; without the casts lbu: 1 differing line each) */
-    n = (s8)rec[0xF9]; /* PS1-layout */
-    for (i = 1; i < (u32)n; i++) {
+    count = (s8)rec[0xF9]; /* PS1-layout */
+    for (i = 1; i < (u32)count; i++) {
+        /* PS1-layout: the joint entries from +0xFC (four bytes: +1 the parent, +2 the index) */
         dst = &joint[i];
-        ent = rec + 0xF8 + i * 4;
+        entry = rec + 0xF8 + i * 4;
         /* -1 is no parent (a signed byte: lb) */
-        par = (s8)ent[1]; /* PS1-layout */
-        ix = ent[2];
-        if (par < 0) {
+        parent = (s8)entry[1]; /* PS1-layout */
+        vec_index = entry[2];
+        if (parent < 0) {
             continue;
         }
-        if (ix != 0) {
-            RotMatrix((SVECTOR *)(sp120 + 8 + ix * 8), &tmp);
-            MulMatrix0(&joint[par], &tmp, dst);
+        if (vec_index != 0) {
+            RotMatrix((SVECTOR *)(frame + 8 + vec_index * 8), &rot); /* PS1-layout: the scratchpad vectors from 0x128 */
+            MulMatrix0(&joint[parent], &rot, dst);
         } else {
             *(B20 *)dst = *(B20 *)joint;
         }
     }
     if (rec[6] & 0x40) {
-        /* PS1-layout: the angle halfwords +0x158..+0x15C times the lead byte triple (+0x388 or +0x540) */
-        scl = rec + (func_8002FE74(rec[1]) == 0x40 ? 0x540 : 0x388);
-        vec.vx = (s32)((u32)(*(s16 *)(rec + 0x158) * scl[0]) << SHIFT) >> 5;
-        vec.vy = (s32)((u32)(*(s16 *)(rec + 0x15A) * scl[1]) << SHIFT) >> 5;
-        vec.vz = (s32)((u32)(*(s16 *)(rec + 0x15C) * scl[2]) << SHIFT) >> 5;
+        /* PS1-layout: the scale halfwords +0x158..+0x15C times the lead byte triple (+0x388 or +0x540) */
+        scale_bytes = rec + (func_8002FE74(rec[1]) == 0x40 ? 0x540 : 0x388);
+        vec.vx = (s32)((u32)(*(s16 *)(rec + 0x158) * scale_bytes[0]) << SHIFT) >> 5;
+        vec.vy = (s32)((u32)(*(s16 *)(rec + 0x15A) * scale_bytes[1]) << SHIFT) >> 5;
+        vec.vz = (s32)((u32)(*(s16 *)(rec + 0x15C) * scale_bytes[2]) << SHIFT) >> 5;
         ScaleMatrix((MATRIX *)(rec + 0x160), &vec);
-        for (i = 0; i < (u32)n; i++) {
-            /* PS1-layout: the angle halfwords +0x158..+0x15C, the joint's byte triple (four bytes a joint, after the lead entry) */
-            vec.vx = (s32)((u32)(*(s16 *)(rec + 0x158) * scl[i * 4 + 4]) << SHIFT) >> 5;
-            vec.vy = (s32)((u32)(*(s16 *)(rec + 0x15A) * scl[i * 4 + 5]) << SHIFT) >> 5;
-            vec.vz = (s32)((u32)(*(s16 *)(rec + 0x15C) * scl[i * 4 + 6]) << SHIFT) >> 5;
+        for (i = 0; i < (u32)count; i++) {
+            /* PS1-layout: the scale halfwords +0x158..+0x15C, the joint's byte triple (four bytes a joint, after the lead entry) */
+            vec.vx = (s32)((u32)(*(s16 *)(rec + 0x158) * scale_bytes[i * 4 + 4]) << SHIFT) >> 5;
+            vec.vy = (s32)((u32)(*(s16 *)(rec + 0x15A) * scale_bytes[i * 4 + 5]) << SHIFT) >> 5;
+            vec.vz = (s32)((u32)(*(s16 *)(rec + 0x15C) * scale_bytes[i * 4 + 6]) << SHIFT) >> 5;
             ScaleMatrix(&joint[i], &vec);
         }
     } else {
@@ -736,37 +740,38 @@ void func_80033598(u8 *rec, MATRIX *m) {
         vec.vy = scale[1];
         vec.vz = scale[2];
         ScaleMatrix((MATRIX *)(rec + 0x160), &vec);
-        for (i = 0; i < (u32)n; i++) {
+        for (i = 0; i < (u32)count; i++) {
             ScaleMatrix(&joint[i], &vec);
         }
     }
-    ((u16 *)sp120)[0] <<= 3;
-    ((u16 *)sp120)[1] <<= 3;
-    ((u16 *)sp120)[2] <<= 3;
-    ApplyMatrix((MATRIX *)(rec + 0x160), (SVECTOR *)sp120, &vec);
+    ((u16 *)frame)[0] <<= 3;
+    ((u16 *)frame)[1] <<= 3;
+    ((u16 *)frame)[2] <<= 3;
+    ApplyMatrix((MATRIX *)(rec + 0x160), (SVECTOR *)frame, &vec); /* PS1-layout */
     *(s16 *)(rec + 0x180) = vec.vx + (*(s16 *)(rec + 0x14) << SHIFT);
     *(s16 *)(rec + 0x182) = vec.vy + (*(s16 *)(rec + 0x16) << SHIFT);
     *(s16 *)(rec + 0x184) = vec.vz + (*(s16 *)(rec + 0x18) << SHIFT);
-    for (i = 1; i < (u32)n; i++) {
+    for (i = 1; i < (u32)count; i++) {
         /* PS1-layout: the joint entries from +0xFC (four bytes), the joint positions from +0x180 (eight bytes) */
-        ent = rec + 0xF8 + i * 4;
-        pp = rec + i * 8;
+        entry = rec + 0xF8 + i * 4;
+        pos = rec + i * 8;
         /* -1 is no parent (a signed byte: lb) */
-        par = (s8)ent[1]; /* PS1-layout */
-        ix = ent[2];
-        if (par < 0) {
+        parent = (s8)entry[1]; /* PS1-layout */
+        vec_index = entry[2];
+        if (parent < 0) {
             continue;
         }
-        if (ix != 0) {
+        if (vec_index != 0) {
             /* PS1-layout: the joint's position (+0x180 + 8 * joint) from its parent's */
-            ApplyMatrix(&joint[par], PS1_P(SVECTOR, tab) + ix, &vec);
-            *(u16 *)(pp + 0x180) = *(u16 *)(rec + ((u32)par << 3) + 0x180) + vec.vx;
-            *(u16 *)(pp + 0x182) = *(u16 *)(rec + ((u32)par << 3) + 0x182) + vec.vy;
-            *(u16 *)(pp + 0x184) = *(u16 *)(rec + ((u32)par << 3) + 0x184) + vec.vz;
+            ApplyMatrix(&joint[parent], PS1_P(SVECTOR, offset_table) + vec_index, &vec);
+            *(u16 *)(pos + 0x180) = *(u16 *)(rec + ((u32)parent << 3) + 0x180) + vec.vx;
+            *(u16 *)(pos + 0x182) = *(u16 *)(rec + ((u32)parent << 3) + 0x182) + vec.vy;
+            *(u16 *)(pos + 0x184) = *(u16 *)(rec + ((u32)parent << 3) + 0x184) + vec.vz;
         } else {
-            *(u16 *)(pp + 0x180) = *(u16 *)(rec + 0x180);
-            *(u16 *)(pp + 0x182) = *(u16 *)(rec + 0x182);
-            *(u16 *)(pp + 0x184) = *(u16 *)(rec + 0x184);
+            /* PS1-layout: joint 0's position halfwords */
+            *(u16 *)(pos + 0x180) = *(u16 *)(rec + 0x180);
+            *(u16 *)(pos + 0x182) = *(u16 *)(rec + 0x182);
+            *(u16 *)(pos + 0x184) = *(u16 *)(rec + 0x184);
         }
     }
 }
