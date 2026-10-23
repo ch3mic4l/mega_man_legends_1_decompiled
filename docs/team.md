@@ -579,7 +579,5 @@ It prints what `ci_local.sh` prints (one line per step and `ci_local: <sha>: PAS
 `build/ci_remote/<shortsha>/` and exits with the verdict: 0 pass, 1 a check failed, 2 usage or a busy host, **3 no verdict** (the
 connection was lost, the push failed: an error, not a pass). Rules: it tests the commit, not the working tree; one run per host at a
 time (a second one gets exit 2, or `--wait SECS` to queue); a failed run's worktree stays on the host for two days (the path is in
-the output); `--tool-rev` picks the `ci_local.sh` that runs the check (default your `HEAD`). The PC steps there use gcc 13 with
-`-Wno-error=maybe-uninitialized` (the one warning class that differs from this machine's compiler); a PASS there is the same set of tests,
-and a worker who sees a PC FAIL that is not that class should read the log, not assume the host. A new host: add it to
+the output); `--tool-rev` picks the `ci_local.sh` that runs the check (default your `HEAD`). The PC steps there use the host's gcc: since the 2026-10-23 upgrade of chris-compiler to Ubuntu 24.04 that is this machine's 13.3 (no wrapper, no PPA), so a PC FAIL there is a real one; read the log, don't assume the host. A new host: add it to
 `config/runners.yaml`, then `tools/runner_setup.sh NAME` (idempotent; `--check` only reports). Full reference: `docs/commands.md`.

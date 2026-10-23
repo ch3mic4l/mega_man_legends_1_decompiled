@@ -183,3 +183,4 @@ Light_reset_defaults = 0x8003A480; // type:func
 Nearobj_state_clear = 0x80033EBC; // type:func
 Title_menu_step = 0x8001389C; // type:func
 Camera_distances_reset = 0x800397E8; // type:func
+Stage_idx_set_node = 0x8003ACF4; // type:func
