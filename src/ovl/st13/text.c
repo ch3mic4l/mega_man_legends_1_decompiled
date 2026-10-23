@@ -65,11 +65,9 @@ void func_801002E8(void) {
 }
 
 void func_801004D8(void);
-void func_8001DCD0(u32 arg0);
 extern u32 D_80116AF0[], D_80116F78[], D_80117220[], D_80115C64[];
 extern u8 D_80116FB0[], D_801171E0[];
 extern s8 D_800B55FE[];
-extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
