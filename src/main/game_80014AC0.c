@@ -311,12 +311,12 @@ extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on */
 u8 *func_80031418(void);
 void func_8002EE90(s32 a, s32 b);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared scalar D_80098A72 (outside the gp window); kept FUNCTIONAL per the [] ruling. */
 /* The scene start object's sub-state machine (s16 at +0xA): step 0 (once D_80098A72 is 0) spawns 16 pool records and sets the
  * 0x12C-frame countdown (s16 at +6); step 1 counts it down, then plays a sound and advances the index at +8 (0..8); step 2 waits for
- * D_80098A72 and, for kinds 4, 5 and 6, goes back to step 0. */
+ * D_80098A72 and, for kinds 4, 5 and 6, goes back to step 0.
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared scalar D_80098A72 (outside the gp
+ * window), the form docs/compiler.md ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only
+ * for that declaration. */
 void func_80015428(u8 *arg0) {
     s32 i;
     u8 *p;
@@ -355,6 +355,7 @@ void func_80015428(u8 *arg0) {
     case 2:
         if (D_80098A72[0] == 0) {
             kind = arg0[0];
+            /* kind 6 tested as a signed byte: without the (s8) cast, 8 differing lines, size 380 -> 372 B (formlint) */
             if ((u32)(kind - 4) < 2 || (s8)kind == 6) {
                 *(s16 *)(arg0 + 0xA) = 0;
             }
@@ -362,6 +363,3 @@ void func_80015428(u8 *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80014AC0", func_80015428);
-#endif
