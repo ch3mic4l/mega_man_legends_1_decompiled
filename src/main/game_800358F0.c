@@ -495,7 +495,8 @@ extern u8 D_80097D18[];
  * the second time at the half step); a failure or an exhausted timer frees the slot; when the position is within 100 of the object on all axes
  * the slot is freed and bit 0 of the word at +4 of the stored address is set. Returns 1 only in that last case. */
 s32 func_80036D40(u8 *blk) {
-    u8 *obj, *pl;
+    u8 *obj;
+    PL_WORK *pl;
     s32 id;
     SVECTOR sp18, sp20, sp28;
     VECTOR sp30;
@@ -508,11 +509,11 @@ s32 func_80036D40(u8 *blk) {
     if (*(s8 *)obj == 0) {
         goto free_id;
     }
-    pl = D_800B51B0;
+    pl = (PL_WORK *)D_800B51B0;
     if (*(u32 *)(obj + 0x80) > 0x2EFFFFF) {
         goto free_all;
     }
-    switch (blk[7]) {
+    switch (blk[7]) { /* PS1-layout: the state byte */
     case 0:
     default:
         sp18.vz = 9;
@@ -528,9 +529,9 @@ s32 func_80036D40(u8 *blk) {
             return 0;
         }
         blk[7] = 1;
-        BX(0) = *(u16 *)(pl + 0x14);
-        BX(2) = *(u16 *)(pl + 0x16) - 0x64;
-        BX(4) = *(u16 *)(pl + 0x18);
+        BX(0) = pl->pos.x;
+        BX(2) = pl->pos.y - 0x64;
+        BX(4) = pl->pos.z;
         if (*(s8 *)(blk + 0xF) != 0) {
             BX(8) = OBJ_POS(0) - BX(0);
             BX(0xA) = OBJ_POS(2) - BX(2);
@@ -585,15 +586,15 @@ s32 func_80036D40(u8 *blk) {
     blk[0xE]--;
     if (blk[0xE] == 0) {
     free_all:
-        blk[7] = 0;
+        blk[7] = 0; /* PS1-layout */
     free_id:
-        blk[6] = 0;
+        blk[6] = 0; /* PS1-layout */
         D_80098560--;
         return 0;
     }
     if ((u16)(BX(0) - sp28.vx + 0x64) < 0xC8 && (u16)(BX(2) - sp28.vy + 0x64) < 0xC8) {
         if ((u16)(BX(4) - sp28.vz + 0x64) < 0xC8) {
-            u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* func_80036C50 stored the address masked with 0x7FFFFF */
+            u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* PS1-layout; func_80036C50 stored the address masked with 0x7FFFFF */
             s32 cnt;
             u32 flags;
 
