@@ -607,7 +607,7 @@ s32 __wrap_Game_zenny_add(s32 amount, s32 mode, s32 which) {
 FTG_V(FTG_43340, func_80043340, (s32 amount, s32 mode), (amount, mode), amount, mode, 0)
 FTG_V(FTG_37594, func_80037594, (void), (), 0, 0, 0)
 FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
-/* func_8003777C.c: the two routines it hands a record number to: func_80037818 and func_80037C50 (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
+/* Stage_idx_damage.c: the two routines it hands a record number to: func_80037818 and func_80037C50 (C in their own unit since m7-card-t9zr: FTG_D; the production function is __real_) */
 FTG_D(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, func_80037C50, (u16 rec), (rec), rec, 0, 0)
 /* func_80037818.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */

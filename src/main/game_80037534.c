@@ -71,10 +71,10 @@ s32 func_80037664(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F7) * 4 + 3];
 }
 
-void func_8003777C(u16 arg0, s32 arg1);
+void Stage_idx_damage(u16 arg0, s32 arg1);
 
 /* The result of the hit test of an actor record: 0x7FFF when the byte +0xC7 (the top byte of the word at +0xC4) is set; else func_80049C24's hit mask (0: no hit, returned
- * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to func_8003777C with arg1; then func_8004B414 bounces the record. Returns the mask. */
+ * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to Stage_idx_damage with arg1; then func_8004B414 bounces the record. Returns the mask. */
 s32 func_80037694(u8 *rec, s32 arg1) {
     s32 mask;
 
@@ -84,7 +84,7 @@ s32 func_80037694(u8 *rec, s32 arg1) {
     mask = func_80049C24(rec);
     if (mask != 0) {
         if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
-            func_8003777C(mask, arg1);
+            Stage_idx_damage(mask, arg1);
         }
         func_8004B414(rec);
     } else {
@@ -93,10 +93,10 @@ s32 func_80037694(u8 *rec, s32 arg1) {
     return mask;
 }
 
-/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to func_8003777C with arg1. */
+/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with arg1. */
 void func_80037738(s32 mask, s32 arg1) {
     if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
-        func_8003777C(mask, arg1);
+        Stage_idx_damage(mask, arg1);
     }
 }
 
@@ -109,8 +109,8 @@ void func_80037C50(u16 rec);
  * to func_80037C50; a record left with some keeps its shift bits and the new hit points.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 1 differing line after a 15-minute, 100,000-iteration permuter run): the node word is read through
  * IdxRecord at the literal address STAGE_IDX, which assembles to the asm's `addu at,a3,at`; the symbol form `D_8015C008 + rec_no * 12` gives
- * `addu at,at,a3` (the 1 line). The same fix as func_8003AC9C. `.venv/bin/python tools/diff.py func_8003777C`: MATCH. */
-void func_8003777C(u16 rec_no, s32 damage) {
+ * `addu at,at,a3` (the 1 line). The same fix as func_8003AC9C. `.venv/bin/python tools/diff.py Stage_idx_damage`: MATCH. */
+void Stage_idx_damage(u16 rec_no, s32 damage) {
     u16 *p;
     u32 hp_word;
     s32 left; /* hit points left */

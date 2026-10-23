@@ -23,7 +23,7 @@ void functest_func_800176A4(void);
 void functest_func_800177CC(void);
 void functest_func_8005D620(void);
 void functest_func_80048A40(void);
-void functest_func_8003777C(void);
+void functest_Stage_idx_damage(void);
 void functest_func_80037818(void);
 void functest_st05_func_8010301C(void);
 void functest_func_80037890(void);

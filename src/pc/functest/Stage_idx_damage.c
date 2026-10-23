@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record fields and values derived by hand from the asm. */
-/* Equivalence test of `func_8003777C` (src/main/game_80037534.c, MATCHING since m7-swfix16; m7-card-t9zq): the damage to IDX record `arg0`, `void func_8003777C(u16 arg0, s32 arg1)`. The expectation comes
- * from the original asm (func_8003777C.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of `Stage_idx_damage` (src/main/game_80037534.c, MATCHING since m7-swfix16; m7-card-t9zq): the damage to IDX record `arg0`, `void Stage_idx_damage(u16 arg0, s32 arg1)`. The expectation comes
+ * from the original asm (Stage_idx_damage.s of the matching build's split), read instruction by instruction:
  *
  *   - a0 is masked to 16 bits (andi), the record is 12 * a0 bytes after 0x8015C006 (sll 1, addu a0, sll 2: 32-bit), h = the halfword (lhu) at the record's +6 (0x8015C006 + 12 * a0);
  *   - left = (h & 0xFFF) - (a1 >> (h >> 12)), the shift **logical** (srlv, the amount 0..15), the subtraction in 32 bits;
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8003777C(u16 arg0, s32 arg1);
+void Stage_idx_damage(u16 arg0, s32 arg1);
 
 #define H6 0x0015C006u /* D_8015C006: the halfword at +6 of IDX record 0 */
 #define W8 0x0015C008u /* D_8015C008: the node word of record 0 */
@@ -193,7 +193,7 @@ static int one_case(const char *what, u32 slot, u32 h, s32 dmg, u32 node_form, u
     got.n = 0;
     cur_h6 = H6 + slot * 12u;
     ft_gen_hook = hook;
-    func_8003777C((u16)slot, dmg);
+    Stage_idx_damage((u16)slot, dmg);
     ft_gen_hook = NULL;
     memcpy(want, base, PS1_RAM_SIZE);
     model(want, slot, (u32)dmg, &want_log, F_NONE);
@@ -201,7 +201,7 @@ static int one_case(const char *what, u32 slot, u32 h, s32 dmg, u32 node_form, u
     if (!ok) {
         u32 k;
 
-        fprintf(stderr, "func_8003777C(%s): slot %u h 0x%X dmg 0x%X, calls %d (want %d)\n", what, slot, h, (u32)dmg, got.n, want_log.n);
+        fprintf(stderr, "Stage_idx_damage(%s): slot %u h 0x%X dmg 0x%X, calls %d (want %d)\n", what, slot, h, (u32)dmg, got.n, want_log.n);
         for (k = 0; k < PS1_RAM_SIZE; k++) {
             if (ps1ram[k] != want[k]) {
                 fprintf(stderr, "  RAM byte 0x%X: got 0x%02X want 0x%02X\n", (unsigned)k, ps1ram[k], want[k]);
@@ -225,7 +225,7 @@ static int one_case(const char *what, u32 slot, u32 h, s32 dmg, u32 node_form, u
     return ok;
 }
 
-void functest_func_8003777C(void) {
+void functest_Stage_idx_damage(void) {
     static u8 saved[PS1_RAM_SIZE];
     static const u32 SLOTS[] = {0, 1, 0x123, 0x7FF};
     static const u32 HPS[] = {0, 1, 2, 0x100, 0xFFF};
@@ -247,7 +247,7 @@ void functest_func_8003777C(void) {
     got.n = 0;
     cur_h6 = H6 + 2 * 12;
     ft_gen_hook = hook;
-    func_8003777C(2, 40);
+    Stage_idx_damage(2, 40);
     ft_gen_hook = NULL;
     FT_CHECK(got.n == 0);
     FT_CHECK(get16(ps1ram + H6 + 2 * 12) == 0x3003);
@@ -257,7 +257,7 @@ void functest_func_8003777C(void) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
     got.n = 0;
     ft_gen_hook = hook;
-    func_8003777C(2, 64); /* 64 >> 3 = 8 = the hit points: left 0, the word the node points to is negative: func_80037818(2) */
+    Stage_idx_damage(2, 64); /* 64 >> 3 = 8 = the hit points: left 0, the word the node points to is negative: func_80037818(2) */
     ft_gen_hook = NULL;
     FT_CHECK(got.n == 1 && got.c[0].kind == FTG_37818 && got.c[0].a == 2 && got.c[0].half == 0x3008);
     FT_CHECK(memcmp(ps1ram, base, PS1_RAM_SIZE) == 0);
@@ -265,7 +265,7 @@ void functest_func_8003777C(void) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
     got.n = 0;
     ft_gen_hook = hook;
-    func_8003777C(2, 1000); /* well over: the word is positive: func_80037C50(2) */
+    Stage_idx_damage(2, 1000); /* well over: the word is positive: func_80037C50(2) */
     ft_gen_hook = NULL;
     FT_CHECK(got.n == 1 && got.c[0].kind == FTG_37C50 && got.c[0].a == 2 && got.c[0].half == 0x3008);
     FT_CHECK(memcmp(ps1ram, base, PS1_RAM_SIZE) == 0);
@@ -273,7 +273,7 @@ void functest_func_8003777C(void) {
     fill_image(2);
     put16(base + H6 + 5 * 12, 0x0FFF);
     memcpy(ps1ram, base, PS1_RAM_SIZE);
-    func_8003777C(5, -1);
+    Stage_idx_damage(5, -1);
     FT_CHECK(get16(ps1ram + H6 + 5 * 12) == 0x1000); /* (0 | 0x1000) as the halfword: the carry reaches the shift bits */
     FT_CHECK(one_case("literal wrap", 5, 0x0FFF, -1, 1, 0x12345678u));
     FT_CHECK(one_case("literal 3008/40", 2, 0x3008, 40, 1, SIGN));
@@ -314,11 +314,11 @@ void functest_func_8003777C(void) {
     /* 4. every flawed model must be rejected at least once */
     for (a = F_NONE + 1; a < F_NFLAW; a++) {
         if (rejected[a] == 0) {
-            fprintf(stderr, "func_8003777C: the flawed model \"%s\" was never rejected\n", FLAW_NAME[a]);
+            fprintf(stderr, "Stage_idx_damage: the flawed model \"%s\" was never rejected\n", FLAW_NAME[a]);
         }
         FT_CHECK(rejected[a] > 0);
     }
     FT_CHECK(ncall[0] > 100 && ncall[1] > 100 && nstore > 100);
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    fprintf(stderr, "func_8003777C: %d cases (stored %d, func_80037C50 %d, func_80037818 %d)\n", ncases, nstore, ncall[0], ncall[1]);
+    fprintf(stderr, "Stage_idx_damage: %d cases (stored %d, func_80037C50 %d, func_80037818 %d)\n", ncases, nstore, ncall[0], ncall[1]);
 }

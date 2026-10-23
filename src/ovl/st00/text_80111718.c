@@ -398,15 +398,15 @@ void func_80111810(StgRec *);
  * 16 lines. Equivalence test (kept): src/pc/functest/st00_func_80111718.c. */
 void func_80111718(StgRec *obj) {
     /* PS1-layout: bytes 0x1C and 0x1D, the words at 0x14 and 0x18 of the record */
-    u8 *b = (u8 *)obj;
-    u32 *w = (u32 *)obj;
+    u8 *bytes = (u8 *)obj;
+    u32 *words = (u32 *)obj;
     s32 none = -1; /* one register for the three -1 stores (the constants written at each store: see above) */
 
     obj->f00 = 1;
-    b[0x1D] = none; /* PS1-layout */
-    b[0x1C] = none; /* PS1-layout */
-    w[5] = PS1_P(u32, D_8011C898[Game_stage[0]])[D_800C1B61[0]];
-    w[6] = 0;
+    bytes[0x1D] = none; /* PS1-layout */
+    bytes[0x1C] = none; /* PS1-layout */
+    words[5] = PS1_P(u32, D_8011C898[Game_stage[0]])[D_800C1B61[0]];
+    words[6] = 0;
     D_801224EC[0] = none;
     D_801224ED[0] = 0xFF;
     switch (Game_stage[0]) {
@@ -3039,37 +3039,37 @@ void func_80116E68(ObjHdr *h) {
  * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. MATCHING (m7-swfix16; was FUNCTIONAL): each axis adds
  * the random term with its offset (`+= rand() % 20 - 10`), so the position is read after the call and the offset taken off it, as the
  * original does, and f0E is tested as a signed byte (as func_80117094 does). Measured in place with tools/diff.py func_80116ED4: the
- * FUNCTIONAL form (`e->f1C = e->f1C - 10 + rand() % 20`, f0E unsigned), 35 differing lines, 444 vs 448 B; `+=` on the first axis
+ * FUNCTIONAL form (`fx->f1C = fx->f1C - 10 + rand() % 20`, f0E unsigned), 35 differing lines, 444 vs 448 B; `+=` on the first axis
  * only, 23 lines, 444 B; `+=` on all three with f0E unsigned, 1 line. */
-void func_80116ED4(StgFx *a) {
-    StgFx *e;
-    if ((a->f0B & 3) == 0) {
-        e = (StgFx *)func_80031618();
-        e->kind = 3;
-        e->f2 = 2;
-        e->f0C = 2;
-        e->f3 = 0;
-        e->f0D = 1;
-        e->f0E = a->f0E;
-        e->f1C = a->f1C;
-        e->f1E = a->f1E;
-        e->f20 = a->f20;
-        e->f1C += rand() % 20 - 10;
-        e->f1E += (rand() >> 8) % 38 - 0x13;
-        e->f20 += (rand() >> 4) % 20 - 10;
-        if ((s8)e->f0E == 7) {
-            e->f14 = 0x3D48000E;
+void func_80116ED4(StgFx *src) {
+    StgFx *fx;
+    if ((src->f0B & 3) == 0) {
+        fx = (StgFx *)func_80031618();
+        fx->kind = 3;
+        fx->f2 = 2;
+        fx->f0C = 2;
+        fx->f3 = 0;
+        fx->f0D = 1;
+        fx->f0E = src->f0E;
+        fx->f1C = src->f1C;
+        fx->f1E = src->f1E;
+        fx->f20 = src->f20;
+        fx->f1C += rand() % 20 - 10;
+        fx->f1E += (rand() >> 8) % 38 - 0x13;
+        fx->f20 += (rand() >> 4) % 20 - 10;
+        if ((s8)fx->f0E == 7) {
+            fx->f14 = 0x3D48000E;
 
         } else {
-            e->f14 = 0x3D48002E;
+            fx->f14 = 0x3D48002E;
         }
-        e->f18 = 0x2E000000;
-        e->f22 = 0xA0;
-        e->f23 = 0x60;
-        e->f24 = 3;
-        e->f0B = 0x18;
+        fx->f18 = 0x2E000000;
+        fx->f22 = 0xA0;
+        fx->f23 = 0x60;
+        fx->f24 = 3;
+        fx->f0B = 0x18;
     }
-    a->f0B++;
+    src->f0B++;
 }
 
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and

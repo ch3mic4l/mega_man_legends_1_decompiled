@@ -171,3 +171,5 @@ Moji_draw_AE_var_shade = 0x800560D0; // type:func
 Camera_translate = 0x80039D38; // type:func
 Camera_move_start = 0x80039FFC; // type:func
 Moji_cmd_A5_aim_camera = 0x80055868; // type:func
+Hit_queues_reset = 0x80051B40; // type:func
+Stage_idx_damage = 0x8003777C; // type:func

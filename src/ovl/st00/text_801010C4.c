@@ -167,53 +167,53 @@ void func_8010102C(TitleCtl *c);
  * scheduler puts the store after the halfwords). Measured in place with tools/diff.py func_801010C4 --unit st00/text_801010C4: the
  * FUNCTIONAL form, 43 differing lines, 668 vs 672 B; the player record per state, 17 lines, 680 B; the colour bytes unsigned, 7
  * lines (the 2 loaded late); a local for the 2, the same 7; D_800C3570 stored first, 12. */
-void func_801010C4(TitleCtl *c) {
-    switch (c->state) {
+void func_801010C4(TitleCtl *ctl) {
+    switch (ctl->state) {
     case 0:
         if (D_80098A72 == 0) {
-            c->state++;
+            ctl->state++;
         }
         return;
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
-            c->state++;
+            ctl->state++;
         }
         return;
     case 2:
         func_8001B33C();
         Cd_enqueue_4_id(0x20000003);
-        c->state++;
+        ctl->state++;
         return;
     case 3:
         if (func_8001D878() != 0) {
-            c->f0C = 0x37;
-            c->state++;
+            ctl->f0C = 0x37;
+            ctl->state++;
         }
         return;
     case 4:
-        if (--c->f0C == 0) {
-            c->state++;
+        if (--ctl->f0C == 0) {
+            ctl->state++;
             func_80017C30(2);
         }
         return;
     case 5:
-        func_80100EFC(c);
-        c->state++;
+        func_80100EFC(ctl);
+        ctl->state++;
         return;
     case 6:
-        func_8010102C(c);
+        func_8010102C(ctl);
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
-            if ((c->f09 == 0x13 && c->f10 == 0x2C) || func_8001DE84() != 0) {
+            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || func_8001DE84() != 0) {
                 func_80017C30(10);
-                c->state++;
+                ctl->state++;
             }
         }
         break;
     case 7:
-        func_8010102C(c);
+        func_8010102C(ctl);
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
@@ -230,7 +230,7 @@ void func_801010C4(TitleCtl *c) {
             func_8001DCD0(0x604);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
-            c->f00 = 0;
+            ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
         }
         break;

@@ -168,26 +168,26 @@ void func_80100324(void) {
  * symbols D_80164004..8), 26 differing lines; the macros, 20; the word read first, 16; the player pointer set late, 3. */
 void func_8010038C(void) {
     s32 i;
-    s32 o;
+    s32 rect;
     s32 entry;
     s32 x, y, w, h;
     PL_WORK *pl;
     func_80022FD4(PS1_P(void, D_8011A6F0[D_800C1B61[0]]));
     i = D_800C1B61[0];
-    o = i * 8;
-    w = STAGE_RECT_W(o);
+    rect = i * 8;
+    w = STAGE_RECT_W(rect);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(o);
+    h = STAGE_RECT_H(rect);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = STAGE_RECT_X(o);
+    x = STAGE_RECT_X(rect);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(o);
+    y = STAGE_RECT_Y(rect);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    o = STAGE_RECT_WORD(o);
+    rect = STAGE_RECT_WORD(rect);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = o;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect;
     pl = (PL_WORK *)D_800B51B0;
     switch (i) {
     case 0:

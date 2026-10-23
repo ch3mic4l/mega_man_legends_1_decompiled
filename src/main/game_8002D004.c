@@ -98,12 +98,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D0D0);
  * used, ahead of the masked one, gives the asm's order. On the PS1 the compiler drops that load; on the PC it is a translation of an address at
  * most 0x3FFFF bytes past the row (the unmasked shift), which the game's tables keep inside the RAM. `.venv/bin/python tools/diff.py
  * func_8002D22C`: MATCH; without the first read, 2 differing lines. */
-u8 *func_8002D22C(u32 arg0, u32 arg1) {
-    u32 block = *PS1_P(u32, arg0 + (arg1 >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
-    u32 entries = *PS1_P(u32, block + ((arg1 >> 8) & 0xFF) * 0x14 + (arg1 >> 14) + 0x18); /* PS1-layout; unused, see the codegen note */
+u8 *func_8002D22C(u32 model, u32 index) {
+    u32 block = *PS1_P(u32, model + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
+    u32 entries = *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + (index >> 14) + 0x18); /* PS1-layout; unused, see the codegen note */
 
-    entries = *PS1_P(u32, block + ((arg1 >> 8) & 0xFF) * 0x14 + ((arg1 >> 14) & 0x3FC) + 0x18); /* PS1-layout: row, then the word at +0x18 */
-    return PS1_P(u8, entries + (arg1 & 0xFF) * 0xC);
+    entries = *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + ((index >> 14) & 0x3FC) + 0x18); /* PS1-layout: row, then the word at +0x18 */
+    return PS1_P(u8, entries + (index & 0xFF) * 0xC);
 }
 
 /* Writes an 8-byte value into a 12-byte entry of a model's packed table: the entry is found as in func_8002D22C (`model` is the model's address
