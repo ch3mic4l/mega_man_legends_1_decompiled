@@ -444,7 +444,7 @@ void func_80101420(StgRec *arg0) {
         PS1_P(PL_WORK, D_80137DA0)->rot.y = 0x64;
         func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->savedFix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->savedPos);
         func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->fix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->pos);
-        p = (u8 *)((PL_WORK *)D_800B51B0) + 9; /* PS1-layout: the f09 byte, kept as an interior pointer of the record; p - 9 below is the record's base */
+        p = &((PL_WORK *)D_800B51B0)->f09; /* kept as an interior pointer of the record; p - 9 below is the record's base (PS1-layout) */
         *p += 1;
         PS1_P(PL_WORK, D_80137DA0)->f00 |= 2;
         v.vx = D_800B51C4[0];
