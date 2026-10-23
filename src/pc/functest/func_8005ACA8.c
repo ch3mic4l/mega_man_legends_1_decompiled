@@ -228,7 +228,7 @@ static void verts(SfImg *m, u32 r, int from, int to, int fl, u32 *dbp) {
 }
 
 /* SetDrawMode(s1, 0, 0, GetTPage(0, abr, 0x3C0, 0x100), NULL) as the PC build's HLE leaves it: abr 0 for the first DR_MODE, 2 for the `second` (flawed 24 keeps 0) */
-static void set_draw_mode(SfImg *m, u32 s1, int fl, int second) {
+static void dr_mode_fill(SfImg *m, u32 s1, int fl, int second) {
     u32 abr = (second && fl != 24) ? 2u : 0u;
 
     sf_st8(m, MP_OFF(s1) + 3u, 2u);
@@ -271,7 +271,7 @@ static void model(SfImg *m, u32 r, u32 *sp, int fl) {
     link_slot(m, r, 0x98u, dbp, fl, 0);
     s1 = *sp;
     *sp = s1 + (fl == 10 ? 0x10u : 0xCu);
-    set_draw_mode(m, s1, fl, 0);
+    dr_mode_fill(m, s1, fl, 0);
     link_dr(m, r, s1, &dbp, fl, 0, 0);
     verts(m, r, 40, 48, fl, &dbp);
     if (fl == 13) {
@@ -283,7 +283,7 @@ static void model(SfImg *m, u32 r, u32 *sp, int fl) {
     if (fl == 21) {
         dbp = sf_ld32(m, 0x00098934u); /* flawed: the reload before the second SetDrawMode instead of after it */
     }
-    set_draw_mode(m, s1, fl, 1);
+    dr_mode_fill(m, s1, fl, 1);
     link_dr(m, r, s1, &dbp, fl, fl == 9, 1);
 }
 
