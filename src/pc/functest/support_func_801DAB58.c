@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_801DAB58` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801DAB58): the "Enhance Weapon" step of Roll's
+/* Equivalence test of `func_801DAB58` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__func_801DAB58): the "Enhance Weapon" step of Roll's
  * "Special Weapons" menu, a state machine on the byte S = D_801DC20B (unsigned). The expectation comes from the original asm, read instruction by instruction (func_801DAB58.s of the matching build's
  * split, the jump table jtbl_801D8088 and the code after it):
  *

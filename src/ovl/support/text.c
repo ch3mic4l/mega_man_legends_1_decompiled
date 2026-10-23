@@ -1448,9 +1448,7 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);
 extern s32 D_801DC2A0;
 extern s16 D_801DC2A4;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801DAB58.c). Not matched: as func_801D8F68, the original shares the tail of steps 0 and 10 (the C writes it
- * twice). The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte D_801DC20B (thirteen steps; any
+/* The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte D_801DC20B (thirteen steps; any
  * other value does nothing). Steps 0, 1, 2, 3 are func_801D8F68's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after func_8005C24C(D_801DC268));
  * step 4 starts the text in slot 3 (entry 2), runs func_801D9794 and func_801DB1C0 and takes the halfword D_801DC298: 1 starts slot 1's entry 0x84, goes to step 5 and clears D_801DC298 and D_801DC29E and
  * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs func_801D99CC, clears D_801DC2A4, runs func_801DB1C0 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
@@ -1458,8 +1456,10 @@ extern s16 D_801DC2A4;
  * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[D_801DC268],
  * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
  * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of func_801D8F68); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
- * block's first word (back to the weapons menu). No arguments, no result. Proposed name Support_roll_enhance_weapon (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; FUNCTIONAL: the func_ name
- * stays; a run goes through steps 0..2 and stops at func_801D9388). */
+ * block's first word (back to the weapons menu). No arguments, no result. Proposed name Support_roll_enhance_weapon (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; the func_ name
+ * stays until the naming pass; a run goes through steps 0..2 and stops at func_801D9388). MATCHING (m7-swfix15): steps 0 and 10 have func_801D8F68's order (the copies before the
+ * D_801DC24C store, the post-increment last); step 3 adds to D_801DC270 through a pointer; step 4 reaches D_801DC298 through a pointer (the target holds its address in s0 across
+ * the text call) and both choices are switches with an empty case 0 (the target's compare trees test "< 2"); steps 7 and 8 come before 6 and 9 (the target's layout). */
 void func_801DAB58(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
 
@@ -1468,15 +1468,15 @@ void func_801DAB58(void) {
         Support_move_copy();
         D_801DC25C = 0xE0;
         D_801DC212[0] = 0x10;
-        D_801DC24C = D_801EE814 - 0x40;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
+        D_801DC24C = D_801EE814 - 0x40;
         D_801DC260 = D_801DC228;
         D_801DC264 = D_801DC22C;
-        D_801DC20B += 1;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
+        D_801DC20B++;
         break;
     case 1:
         D_801DC212[0] -= 1;
@@ -1503,7 +1503,10 @@ void func_801DAB58(void) {
         D_801DC20B += 1;
         break;
     case 3:
-        D_801DC270 += 0x100;
+        {
+            s32 *w = &D_801DC270;
+            *w += 0x100;
+        }
         D_801DC278 += 0x100;
         D_801DC26C += 0xD;
         if (D_801DC26C >= 0) {
@@ -1516,40 +1519,54 @@ void func_801DAB58(void) {
         }
         func_801D9504();
         break;
-    case 4:
+    case 4: {
+        s16 *sel = &D_801DC298;
+
         func_8005382C(3, SUPPORT_TEXT, 2);
         func_801D9794();
         func_801DB1C0();
-        if (D_801DC298 == 1) {
+        switch (*sel) {
+        case 0:
+            break;
+        case 1:
             func_8005382C(1, SUPPORT_TEXT, 0x84);
             D_801DC20B = 5;
-            D_801DC298 = 0;
+            *sel = 0;
             D_801DC29E = 0;
             D_801DC2A4 = 1;
-        } else if (D_801DC298 == 2) {
+            break;
+        case 2:
             D_801DC20B = 0xA;
-            D_801DC298 = 0;
+            *sel = 0;
+            break;
         }
         break;
+    }
     case 5:
         func_801D99CC();
         D_801DC2A4 = 0;
         func_801DB1C0();
-        if (D_801DC298 == 1) {
+        switch (D_801DC298) {
+        case 0:
+            break;
+        case 1:
             D_801DC298 = 0;
             D_801DC20B = 6;
             func_80053AA4(1);
-        } else if (D_801DC298 == 2) {
+            break;
+        case 2:
             func_8005C24C(D_801DC268);
             func_8005382C(0, SUPPORT_TEXT, 0x83);
             func_8005382C(1, SUPPORT_TEXT, 0x82);
             D_801DC29C = 8;
             D_801DC298 = 0;
             D_801DC20B = 4;
-        } else if (D_801DC298 == 3) {
+            break;
+        case 3:
             D_801DC298 = 0;
             D_801DC20B = 7;
             func_80053AA4(1);
+            break;
         }
         break;
     case 7:
@@ -1562,6 +1579,15 @@ void func_801DAB58(void) {
             break;
         }
         goto start_text;
+    case 8:
+        D_800B56A4[(D_801DC0C8[D_801DC268] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
+        Game_zenny_add(-D_801DC2A0, 0, 0);
+        func_801DB1C0();
+        func_80037594();
+        func_8005382C(0, SUPPORT_TEXT, 0x87);
+        func_8001A008(0x89, 0, 0);
+        D_801DC20B += 1;
+        break;
     case 6:
     case 9:
         func_801DB1C0();
@@ -1573,29 +1599,20 @@ void func_801DAB58(void) {
         D_801DC20B = 5;
         D_801DC2A4 = 1;
         break;
-    case 8:
-        D_800B56A4[(D_801DC0C8[D_801DC268] << 3) + D_801DC29E] += 1; /* PS1-layout: eight-byte rows */
-        Game_zenny_add(-D_801DC2A0, 0, 0);
-        func_801DB1C0();
-        func_80037594();
-        func_8005382C(0, SUPPORT_TEXT, 0x87);
-        func_8001A008(0x89, 0, 0);
-        D_801DC20B += 1;
-        break;
     case 10:
         func_80053AA4(3);
         Support_move_copy();
         D_801DC25C = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC24C = D_801EE814;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
+        D_801DC24C = D_801EE814;
         D_801DC260 = D_801DC228;
         D_801DC264 = D_801DC22C;
-        D_801DC20B += 1;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
+        D_801DC20B++;
         break;
     case 11:
         D_801DC212[0] -= 1;
@@ -1610,9 +1627,6 @@ void func_801DAB58(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DAB58);
-#endif
 
 void func_801DB1C0(void) {
     func_801D9C74();
