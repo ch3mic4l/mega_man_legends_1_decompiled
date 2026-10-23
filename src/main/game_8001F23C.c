@@ -25,10 +25,7 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 23 differing lines (register assignment of bank/stage and a shared address of D_800C1B78, docs/hard.md). */
-/* The part of Game_work (PS1-layout, 0x210 bytes) this routine touches. */
+/* The parts of Game_work (PS1-layout, 0x210 bytes) this file's routines touch (func_8001F23C, func_8001F5E4). */
 typedef struct {
     u8 pad0[0x50];
     u8 b50;
@@ -36,18 +33,23 @@ typedef struct {
     u16 s62;
     u8 b64;
     u8 b65;
-    u8 pad66[0x10E];
+    u8 pad66[0xA];
+    s16 sound_last[3]; /* 0x70: the sound id last queued for each of func_8001F5E4's three settings */
+    u8 pad76[0xFE];
     u32 tbl[16]; /* 0x174 */
     u8 pad1B4[0x5C];
 } StepWork;
 PS1_LAYOUT(StepWork, 0x210);
+extern StepWork D_800C1B10; /* Game_work */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* Matching stopped at 23 differing lines (register assignment of bank/stage and a shared address of D_800C1B78, docs/hard.md). */
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
 extern s16 D_800C1B78[]; /* the loaded sound-bank id */
 extern s16 D_800C1B7A[]; /* the second id */
-extern StepWork D_800C1B10; /* Game_work */
 extern u16 D_800896D4[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
@@ -175,38 +177,34 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F580);
 extern s8 D_800B531A[], D_800B5322[]; /* Player_work bytes (outside the gp window: []) */
 extern u8 D_800B531B[];
 extern s16 D_80089200[], D_80089204[], D_80089208[]; /* sound ids by a Player_work setting */
-extern s16 D_800C1B80[], D_800C1B82[], D_800C1B84[];  /* the id last requested for each of the three */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001F5E4.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * Not matched: an earlier variant stopped at 17 differing lines (212 vs 224 bytes), the C as written is 19 (212 vs 224 bytes) (m7-swfix17, `tools/diff.py` with the #ifdef dropped).
- * Every object is outside the -G32 gp window and declared [], a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the three ids last requested are Game_work fields (StepWork.sound_last, +0x70/+0x72/+0x74), not
+ * objects of their own: cc1 keeps the address of the first in a register (lui/addiu, its load and the store through it) and reaches the
+ * other two by lui each time only when all three are members of the one Game_work record. As three []-declared objects (D_800C1B80/82/84)
+ * the C was 19 differing lines, 212 vs 224 B (cc1 put all three addresses in a register). */
 /* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
  * from 2 on): when the id the setting selects differs from the one last requested, remembers it and queues it with Cd_enqueue_6. */
 void func_8001F5E4(void) {
     s32 id;
 
     id = D_80089200[D_800B531A[0]];
-    if (D_800C1B80[0] != id) {
-        D_800C1B80[0] = id;
+    if (D_800C1B10.sound_last[0] != id) {
+        D_800C1B10.sound_last[0] = id;
         Cd_enqueue_6(id);
     }
-    id = D_80089204[(s8)D_800B531B[0] >> 1];
-    if (D_800C1B82[0] != id) {
-        D_800C1B82[0] = id;
+    id = D_80089204[(s8)D_800B531B[0] >> 1]; /* the setting is a signed byte read as u8 (without the (s8): 11 differing lines, 224 -> 216 B) */
+    if (D_800C1B10.sound_last[1] != id) {
+        D_800C1B10.sound_last[1] = id;
         Cd_enqueue_6(id);
     }
     if (D_800B5322[0] >= 2) {
         id = D_80089208[D_800B5322[0]];
-        if (D_800C1B84[0] != id) {
-            D_800C1B84[0] = id;
+        if (D_800C1B10.sound_last[2] != id) {
+            D_800C1B10.sound_last[2] = id;
             Cd_enqueue_6(id);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F5E4);
-#endif
 
 extern s16 D_800C1B78[]; /* the loaded sound-bank id */
 extern s16 D_800C1B7A[]; /* the second id */
