@@ -684,6 +684,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
 void func_80013418(s8 *unused) {
 }
 
+extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
+void func_800155A4(void);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 extern u32 D_80080950[];     /* per state: PS1 code address of its handler */
@@ -691,8 +694,6 @@ extern s32 D_80098AB4;
 extern s16 D_80098A70, D_80098A72[];
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
-extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
-void func_800155A4(void);
 void func_8005C258(void);
 void func_8001D888(s32 arg0);
 void func_80019FB4(void);
@@ -738,9 +739,6 @@ void func_80013420(void) {
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
 #endif
-
-extern s8 Game_stage[], D_800C1B61[], D_800C1B92[]; /* beyond the gp window: [] keeps the lui addressing (docs/compiler.md, "Extern redeclaration") */
-void func_800155A4(void);
 
 /* Toggles the title/stage switch (the byte +3 of the task record), sets the stage number (1 when the byte is now set, 7 when clear), clears the stage's
  * sub-index (D_800C1B61) and puts -0x80 in D_800C1B92, then restarts the main task at func_800155A4.
@@ -885,9 +883,7 @@ void func_80013890(u8* rec) {
 
 extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
 extern u16 D_800C0C26[], D_800C0C2A[];
-extern s8 D_800C1B92[];
 void func_8001456C(s8 arg0);
-void func_800155A4(void);
 #define GW_U8(o) (gw[o])
 #define GW_U16(o) (*(u16 *)(gw + (o)))
 

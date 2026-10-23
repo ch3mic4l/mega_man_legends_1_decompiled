@@ -751,13 +751,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
 /* The turn-by-buttons step of an actor record: the row idx (8 bytes each from +0x148) holds a button mask and a select mask; when the held buttons (+0x11C) meet part of the mask
  * (some but not all of it) the halfword +0x48 becomes -0x140 (a select button held) or +0x140, and, unless the held buttons meet +0x128 | +0x12A, +0xB4 becomes 0x40 / -0x40; else
  * +0x48 = 0. Then func_80041E90(rec, +0x44, 0, +0x48). MATCHING (m7-farmperm3: a farm permuter hit): the mask and select words are s32 locals; as u16 locals the test
- * of the held buttons against them compiled differently. */
+ * of the held buttons against them compiled differently (`held` stays u16 too: s32 or u32 there is 10 differing lines). */
 /* PS1-layout */
 void func_8003D124(u8 *rec, s16 idx) {
     u8 *row = rec + idx * 8;
     u16 held = *(u16 *)(rec + 0x11C);
-    s32 mask = *(u16 *)(row + 0x148);
-    s32 sel = *(u16 *)(row + 0x14A);
+    s32 mask = *(u16 *)(row + 0x148); /* PS1-layout */
+    s32 sel = *(u16 *)(row + 0x14A); /* PS1-layout */
     s32 both = held & mask;
     s32 x, z;
 
