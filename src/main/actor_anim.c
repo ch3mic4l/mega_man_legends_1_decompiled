@@ -177,7 +177,7 @@ void func_80032304(u8 *rec, s32 anim_id, s32 entry_idx) {
  * The shape of the locals (`scratch = delay; scratch = scratch == 0`, `word_ptr`, `int entry`, the unused pad; named from the permuter's n, op, new_var) is the permuter's result (a second run found the zero-score form). */
 void func_8003234C(u8 *rec, u8 unused) {
     s32 entry = *(u32 *)(rec + 0x98);
-    s8 delay;
+    s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
     s32 control;
     s32 scratch;
     u32 next;
