@@ -1,0 +1,53 @@
+# The `mml` queue of Servbot (a standalone tool, ~/servbot; docs/team.md "Servbot (the work queue)"). Register it once from the main checkout:
+#   servbot queue add mml --config ~/MML1/config/servbot.yaml
+# Relative paths are relative to `root` (the main checkout, one level above this file). Nothing in this file is game data.
+root: ..
+docs: docs/team.md             # read from the main checkout, so a lane's older branch does not matter
+read_first: [CLAUDE.md, docs/legal.md]
+templates: config/servbot-templates
+brief_dir: .team/briefs
+report_dir: .team
+worker_env: [MML_ROLE]         # team.sh and session_cycle.py set it (even empty) in every worker pane: only the orchestrator adds tasks
+never_dispatch: orchestrator
+
+# The panes servbot dispatch may give tasks to (a pane not listed here is never touched; the orchestrator's is refused by name and title).
+# key = the herdr agent name. tier: haiku|sonnet|opus|codex. kind: claude (`/clear`) or codex (`/new`). lane: a task bound to a lane goes only to a
+# pane of that lane (reviewers have none). worktree: the cwd the pane must have (~ expands). sections: the docs/team.md sections the prompt names.
+# enabled: false leaves a pane out (`servbot dispatch --pane NAME` selects a subset too).
+panes:
+  mml-coder:
+    {tier: sonnet, kind: claude, lane: lane1, worktree: ~/MML1, sections: [Coder brief]}
+  mml-coder2:
+    {tier: sonnet, kind: claude, lane: decomp, worktree: ~/MML1-decomp, sections: [Coder brief, Coder 2 brief]}
+  mml-coder3:
+    {tier: sonnet, kind: claude, lane: lane3, worktree: ~/MML1-lane3, sections: [Coder brief, Coder 3 brief]}
+  mml-coder4:
+    {tier: sonnet, kind: claude, lane: lane4, worktree: ~/MML1-lane4, sections: [Coder brief, Coder 4 brief]}
+  mml-coder5:
+    {tier: opus, kind: claude, lane: swfix, worktree: ~/MML1-swfix, sections: [Coder brief, Coder 5 brief]}
+  mml-coder6:
+    {tier: opus, kind: claude, lane: lane6, worktree: ~/MML1-lane6, sections: [Coder brief, Coder 6 brief]}
+  mml-reviewer:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer2:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer3:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer4:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer5:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer6:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+
+farm: {host: chris@chris, cwd: /farm/home/chris/mml}   # `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory
+
+jobs:
+  runner:                      # servbot job launch --kind command --type runner --arg rev=SHA [--arg steps=base|all|LIST] [--arg wait=SECS] --task ID
+    launch: ["tools/ci_remote.sh", "--rev", "{rev}", "--steps", "{steps|base}", "--wait", "{wait|3600}"]
+    check: ["tools/servbot_ci_remote_check.sh", "{rev}", "{exit_file}", "{out_file}"]
+
+web:
+  status:
+    - {name: Swarm, command: [.venv/bin/python, tools/servbot_status.py, swarm]}
+    - {name: Runner, command: [.venv/bin/python, tools/servbot_status.py, runner]}
