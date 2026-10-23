@@ -469,20 +469,19 @@ void func_8010D3E4(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
 #endif
 
+/* Proposed name Stg_face_near_obj_step (docs/naming.md; the symbol stays func_8010D400 until it matches). A two-state approach handler (the same turn as func_8010D5EC):
+ * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
+ * +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C is the asm from 0x8010D404 on, in order (tools/diff.py --nonmatching: 22 differing lines, 168 B against 192 B). The original keeps the address of the record's
  * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
  * delay slot of func_8010D3E4's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
- * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, func_8010D3E4). Equivalence: src/pc/functest/st03_func_8010D400.c.
- * A two-state approach handler (the same turn as func_8010D5EC): state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object
- * +0x0C names (func_80036294) to +0x354 and turn +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
+ * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, func_8010D3E4). Equivalence: src/pc/functest/st03_func_8010D400.c. */
 void func_8010D400(StgRec *rec) {
     StgRec *target; /* the near-object rec->f0C names */
     s32 turn;
     u8 state;
 
-    /* Proposed name Stg_face_near_obj_step (docs/naming.md; the symbol stays func_8010D400 until it matches): a handler that, in its first two states, copies the position of the
-     * near-object the record follows and turns toward it. Anything but state 0 or 1 does nothing; state 0 first clears +0xAC, sets the turn limit +0x64 to 0x20 and steps to state 1. */
     state = rec->state;
     if (state != 0 && state != 1) {
         return;
