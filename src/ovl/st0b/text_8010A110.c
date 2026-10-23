@@ -3758,7 +3758,8 @@ typedef struct {
  * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher func_80114324 uses on the following frames (D_8011BCBC). Variant
  * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
  * What the effect is is not known; the function keeps its address name. */
-void func_80114360(StgFx *fx) {
+void func_80114360(StgRec *arg0) {
+    StgFx *fx = (StgFx *)arg0;      /* the dispatcher's table (D_8011BCBC) calls it with a StgRec *; the record is an effect */
     StgTri lut_a;
     StgTri lut_b;
 
