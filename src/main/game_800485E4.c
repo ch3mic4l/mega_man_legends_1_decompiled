@@ -347,9 +347,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
 typedef s32 BoxTestFn(s16 *box, s32 type);
 extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not a
- * match candidate: the stored address at +0x78 needs its null test and PS1_P. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
+ * plain cast, so `vec != 0 ? vec : 0` is the word itself and cc1 drops the test: the C is byte for byte the asm (`tools/diff.py
+ * func_80048E6C` with the #ifdef dropped: MATCH). */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
@@ -359,9 +359,6 @@ s32 func_80048E6C(u8 *arg0) {
 
     return func_80048EA4(arg0 + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(arg0 + 0x16) - *(s16 *)(arg0 + 0x2E), arg0[1]);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
-#endif
 
 void func_8004A060(s16 *box, u16 arg1);
 
