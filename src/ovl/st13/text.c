@@ -78,24 +78,24 @@ void func_8005DC10(s32);
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; then the spawn list (func_8002EA50),
  * the block and record (func_800371A0), func_8005DC10 on the entry's word and the controller's next step func_801004D8 follow. */
 void func_80100350(void) {
-    s32 off;
+    s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
     s32 entry;
 
-    off = D_800C1B61[0] * 8;
-    w = STAGE_RECT_W(off);
+    rect_off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(off);
+    h = STAGE_RECT_H(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = STAGE_RECT_X(off);
+    x = STAGE_RECT_X(rect_off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(off);
+    y = STAGE_RECT_Y(rect_off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    off = STAGE_RECT_WORD(off);
+    rect_off = STAGE_RECT_WORD(rect_off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     if (D_800C1B61[0] < 10) {
         D_800B55FE[0] = 1;
     } else {
