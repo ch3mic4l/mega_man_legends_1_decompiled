@@ -24,3 +24,18 @@ The four leaders with a hard note from earlier rounds (`func_8001DD88`, `func_80
 - **`func_8003B4BC`** (`game_80037534.c`, `s32 (s32 stage, s32 rec)`, raises the 2-bit choice by one, saturating at 3: returns 1 / 0 / -1): best **1 differing line, score 10**: `addu a2,v0,v1` (the word offset first) where mine has
   `addu a2,v1,v0`. The group index in a `grp` local (not the reused parameter) and `v++` before the store got it from 6 lines to 1. `word = &((u32 *)row)[rec >> 4]`, `(u32 *)(row + ((rec >> 4) << 2))`, the offset written first,
   and the whole address in one expression all keep or worsen it (a separate `idx` local: 13 lines). `func_8003B540` (its twin, FUNCTIONAL) has the same operand-order problem; the permuter was not run on this one (cap reached).
+
+## r2 (2026-10-23): `func_8002D464`, `func_8002D4B8` back to FUNCTIONAL (review P2, the dead test)
+
+The two effect-primitive allocators (`game_8002D004.c`; 84 B and 84 B, 11 lines when the dead `if (n >= 0)` is simply removed) matched only with a test that is always true (`(u32)n < 0x100` makes `n >= 0` certain)
+and two identical arms: a scheduling device. No branch-free form matches, so the PS1 build is `INCLUDE_ASM` again and the plain C is the `#ifdef NON_MATCHING` body, with the native test `src/pc/functest/func_8002D464.c`
+(100 checks: counts 0..0x101, 0x7FFFFFFF, 1<<31, 0xFFFFFFFF for both functions; the count/queue/cursor/return contracts; the list outside the written slot untouched; mutants killed: `>` for `>=`, a signed compare, cursor step 0x28 in the 0x20 twin).
+Forms tried (all `func_8002D464`, line counts against the 84 B target):
+- the early return `if ((u32)n >= 0x100) return 0;` then the body: **5 lines (score 225)**, the best. The block layout is right (the zero return out of line at the end); what is left is the count's address: gcc
+  keeps one `lui; addiu` base for the load and the store where the original has `lui; lw` and, later, a second `lui; sw`. The device matched because the extra join made cse treat the store's `lui` as new.
+- the result in a variable (`ret = 0; if (...) ret = prim;`): 17 lines, 80 B (the return merged); the then-arm with the else-return after it (the old plain form): 11 lines.
+- the count as `D_800BE6D8[D_800988FC[0]++]` (+ test on `D_800988FC[0]`), a re-read in the test and again for the index, `D_800988FC[0]++` with `n` kept, `++n`, the count store after the list store, the cursor store first, the cursor
+  pointer set before the count read: 5 to 18 lines, none under 5.
+- the permuter, 12 minutes (80,000 iterations) from the early-return form: the only results under 225 are a never-set local tested (`if (new_var)` with identical arms, score 115), an identity `inline` wrapped round the count read
+  (score 200) and `D_800988FC[new_var]` with a local set to 0x100 and later to 0 (score 5: not even the same address); all are devices or wrong.
+`docs/hard-ptrorder.md` listed `func_8002D464` as MATCHING (userpath44); that row now reads FUNCTIONAL (the START-TRIANGLE variant still reaches it, through the test's contract and the unchanged PC build).

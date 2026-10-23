@@ -197,6 +197,11 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: native test src/pc/functest/func_8002D464.c (covers both functions). The original has no branch-free matching form: the plain early return gives 5 differing lines (score 225:
+ * one `lui` for the count's load and store where the original has two); a never-false test `n >= 0` before the cursor read matched it (permuter 8 min) but is a
+ * scheduling device, so the PS1 build keeps the asm. */
+
 /* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
  * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
 u32 *func_8002D464(void) {
@@ -204,45 +209,38 @@ u32 *func_8002D464(void) {
     u32 *cursor;
     u32 prim;
 
-    if ((u32)n < 0x100) {
-        if (n >= 0) { /* codegen: always true here and both arms equal; the doubled read of the cursor is what makes the count's load and store use two lui (permuter 8 min) */
-            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
-            prim = *cursor;
-        } else {
-            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
-            prim = *cursor;
-        }
-        D_800988FC[0] = n + 1;
-        D_800BE6D8[n] = prim;
-        *cursor = prim + 0x28;
-        return PS1_P(u32, prim);
+    if ((u32)n >= 0x100) {
+        return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
     }
-    return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+    prim = *cursor;
+    D_800988FC[0] = n + 1;
+    D_800BE6D8[n] = prim;
+    *cursor = prim + 0x28;
+    return PS1_P(u32, prim);
 }
 
 /* func_8002D464 for the 0x20-byte primitives (the line buffer; shl_08's trail uses it): takes the next one from the cursor at scratchpad 0x70, queues its address in D_800BE6D8 and returns it;
- * 0 when the queue (count D_800988FC) already holds 0x100.
- * The doubled read of the cursor is func_8002D464's (the count's load and store then use two lui). */
+ * 0 when the queue (count D_800988FC) already holds 0x100. FUNCTIONAL for the same reason as func_8002D464 (the test `func_8002D464` covers both). */
 u32 *func_8002D4B8(void) {
     s32 n = D_800988FC[0];
     u32 *cursor;
     u32 prim;
 
-    if ((u32)n < 0x100) {
-        if (n >= 0) { /* codegen: always true here and both arms equal, as in func_8002D464 */
-            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
-            prim = *cursor;
-        } else {
-            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
-            prim = *cursor;
-        }
-        D_800988FC[0] = n + 1;
-        D_800BE6D8[n] = prim;
-        *cursor = prim + 0x20;
-        return PS1_P(u32, prim);
+    if ((u32)n >= 0x100) {
+        return PS1_P_LOW(u32, 0); /* the caller never tests it */
     }
-    return PS1_P_LOW(u32, 0); /* the caller never tests it */
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+    prim = *cursor;
+    D_800988FC[0] = n + 1;
+    D_800BE6D8[n] = prim;
+    *cursor = prim + 0x20;
+    return PS1_P(u32, prim);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D464);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D4B8);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
