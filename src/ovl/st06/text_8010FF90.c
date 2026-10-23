@@ -179,7 +179,55 @@ void func_80110498(StgRec *arg0) {
     arg0->f44 = f44;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110514);
+void func_80110514(StgRec *arg0) {
+    s16 h; /* narrow: widening it to s32 changes 10 lines and shrinks the function from 400 to 392 bytes */
+    u8 *pos;
+
+    switch (arg0->f0B) {
+    case 0:
+        arg0->fAC = 2;
+        arg0->f330 = 5;
+        arg0->f46 = 0;
+        arg0->f32C |= 8;
+        arg0->f0B++;
+        return;
+    case 1:
+        arg0->fAC = 2;
+        if (arg0->f330 != 0) {
+            arg0->f330 = arg0->f330 - 1;
+        } else {
+            arg0->f46 = arg0->f46 + 0x30;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+        h = func_80048E6C((u8 *)arg0);
+        if (h < arg0->pos.y) {
+            pos = (u8 *)&arg0->pos;
+            arg0->f20 = (u32)h << 16;
+            arg0->pos.y = h;
+            arg0->fAC = 3;
+            arg0->f46 = 0;
+            arg0->f44 = 0;
+            arg0->f0B = arg0->f0B + 1;
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)pos);
+            func_8001A050(0xEF, (StgPos *)pos);
+        }
+        return;
+    case 2:
+        arg0->fAC = 3;
+        if (arg0->fA7 == -1) {
+            if (arg0->f0C & 0x10) {
+                arg0->f08 = 3;
+                arg0->f09 = 0;
+            } else {
+                arg0->f08 = 1;
+                arg0->f09 = 0;
+                arg0->f330 = 0xF;
+            }
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        }
+        break;
+    }
+}
 
 void func_801106A4(StgRec *arg0) {
     s16 f46; /* narrow: the original sign-extends the sum (sll/sra 16) for the call; an s32 local changes 5 lines and shrinks the function from 144 to 136 B */
