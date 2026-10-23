@@ -17,6 +17,7 @@
 #include "actorhelpers.h"
 #include "psyq/libgpu.h"
 #include "ovl/st0c_decls.h"
+#include "ovl/stgrect.h"
 
 extern u32 D_8010BE80[];
 
@@ -39,7 +40,59 @@ void func_80100BB0(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8010C300);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100C18);
+extern u32 D_8010C3A4[], D_8010C468[], D_8010C4D8[], D_8010C788[];
+extern u8 D_8010C4E8[], D_8010C588[];
+extern s8 D_8010C47E;
+extern s8 D_800B55FE[];
+
+/* Draw set-up of the title entry D_800C1B61 selects (the same set-up as st12's func_8010023C and st03's func_80100524). The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h)
+ * goes to scratchpad 0x40..0x47 (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. With
+ * D_800C1B62 zero flag 0x1A decides D_800B55FE (set: 1, clear: 0); else D_8010C47E is 3 for a D_800C1B62 below 7, 0x1B above, and the player's byte 0x44E is 1. Then the spawn list
+ * (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started, func_8005DC10(0) runs and the controller's next step func_80100DE8 follows. */
+void func_80100C18(void) {
+    s32 off;
+    s32 x, y, w, h;
+    s32 entry, entry2;
+    PL_WORK *pl;
+
+    func_80022FD4(PS1_P(u32, D_8010C3A4[D_800C1B61[0]]));
+    entry = D_800C1B61[0];
+    off = entry * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    pl = (PL_WORK *)D_800B51B0;
+    if (D_800C1B62 == 0) {
+        if (func_8001DA58(0x1A) == 0) {
+            D_800B55FE[0] = 0;
+        } else {
+            D_800B55FE[0] = 1;
+        }
+    } else {
+        if (D_800C1B62 < 7) {
+            D_8010C47E = 3;
+        } else {
+            D_8010C47E = 0x1B;
+        }
+        pl->f44E = 1;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010C4D8[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, D_8010C468[D_800C1B61[0]]), D_800C356D);
+    entry2 = D_800C1B61[0];
+    func_800371A0((u8 *)&D_8010C588[D_8010C788[entry2] * 8], &D_8010C4E8[entry2 * 40]);
+    func_8005DC10(0);
+    func_80100DE8();
+}
 
 void func_80100DE8(void) {
     func_8001DEE4();
