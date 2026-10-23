@@ -1863,7 +1863,35 @@ void func_8003B278(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B2D4);
+/* func_8003B360 for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
+ * stage without a group. */
+s32 func_8003B2D4(s32 stage, s32 rec) {
+    s32 grp;
+    u8 *row;
+    u32 word;
+
+    if (rec < 0) {
+        return -1;
+    }
+    grp = D_80089F04[stage];
+    if (grp < 0) {
+        return -1;
+    }
+    row = (u8 *)D_800BD3B8 + ((u32)grp << 9); /* PS1-layout: a group is 0x200 bytes */
+    word = *((u32 *)row + (rec >> 4));
+    switch ((word >> ((rec & 0xF) * 2)) & 3) {
+    case 1:
+        return 1;
+    case 0:
+        return 0;
+    case 2:
+        return 2;
+    case 3:
+        return 3;
+    default:
+        return -1;
+    }
+}
 
 /* The choice recorded for the stage window record `rec` (a 2-bit field in the group's bitmap D_800BD3B8, set by func_8003B540): -1 for no record or no group in this stage, 0 when the record's
  * object halfword has no id (its low 12 bits), else the choice 0..3. */
