@@ -509,7 +509,52 @@ void func_80110BDC(ObjHdr *h) {
     *(u32 *)&arg0->f48 = 0; /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110C28);
+extern u8 D_801143A8[];
+
+/* The record func_80110C28 sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words (identity scale and a
+ * Y rotation), +0x30/+0x34 the translation words, +0x10 the address of a table. */
+typedef struct {
+    u8 f00;
+    u8 pad01[2];
+    u8 f03;
+    u8 pad04[4];
+    u8 f08;
+    u8 pad09[6];
+    s8 f0F;
+    u32 f10;
+    u8 pad14[4];
+    u32 m[6];
+    u32 f30;
+    u32 f34;
+    u8 pad38[8];
+    u32 f40;
+    u8 pad44[4];
+    u32 f48;
+    u32 f4C;
+} St08Rec;
+PS1_LAYOUT(St08Rec, 0x50);
+
+void func_80110C28(StgRec *arg0) {
+    St08Rec *o = (St08Rec *)arg0;
+    s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
+
+    o->f00 |= 6;
+    func_8002F9C4((u8 *)o, &o->f03);
+    o->m[0] = 0x1000;
+    o->m[1] = 0;
+    o->m[2] = 0x1000;
+    o->m[3] = 0;
+    o->m[4] = 0x1000;
+    o->m[5] = 0;
+    o->f30 = 0;
+    o->f34 = 0;
+    RotMatrixY((s32)((u32)(s32)o->f0F << 10), (MATRIX *)o->m); /* PS1-layout */
+    o->f40 = 0x808080;
+    o->f10 = PS1_A(D_801143A8);
+    o->f48 = 0;
+    o->f4C = 0;
+    o->f08 = o->f08 + 1;
+}
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
