@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
 # (Re)creates the Herdr agent team: mml-orchestrator (this pane), mml-coder, mml-coder2 (a second coder
 # in the ~/MML1-decomp worktree), mml-coder3 (a third, PC-port coder in the ~/MML1-lane3 worktree),
-# mml-coder4 (a fourth, in the ~/MML1-lane4 worktree), mml-reviewer, mml-reviewer2 and mml-reviewer3 (more
-# Codex reviewers), and lane 5 in a tab of its own (below). The hand-launched mml-automater is retired (tools/session_cycle.py replaced it): a pane
+# mml-reviewer, mml-reviewer2 and mml-reviewer3 (more Codex reviewers), and lane 5 with mml-coder4 (a fourth coder, in the
+# ~/MML1-lane4 worktree) in a tab of its own (below). The hand-launched mml-automater is retired (tools/session_cycle.py replaced it): a pane
 # still named so or titled "MML Automater" is only reported (WARN) and never closed, moved or renamed here, and
 # this script never runs from it. Every pane ends up the same size: one column per lane, the lane's coder with
 # its reviewer directly below, and every column has the same width; the orchestrator is alone in its column,
 # full height:
-#   orchestrator | coder    | coder2    | coder3    | (coder4, alone, when enabled)
-#                | reviewer | reviewer2 | reviewer3 |
+#   orchestrator | coder    | coder2    | coder3
+#                | reviewer | reviewer2 | reviewer3
 # (a missing member leaves its partner alone in the column, full height; a lane with neither member is dropped.)
-# Lane 5 lives in a second tab of the orchestrator's workspace, labelled "MML Lane 5": mml-coder5 (the ~/MML1-swfix
-# worktree) on the left at full height, mml-reviewer4 over mml-reviewer5 on the right, both splits 0.5. The tab is
+# Lane 5 lives in a second tab of the orchestrator's workspace, labelled "MML Lane 5" (user 2026-10-23: coder4 is not in
+# the main grid): the left column is mml-coder5 (the ~/MML1-swfix worktree) over mml-coder4 (the ~/MML1-lane4 worktree), the
+# right column mml-reviewer4 over mml-reviewer5, all splits 0.5. A missing member leaves its partner alone in the column
+# (no coder5: coder4 takes its place; neither coder nor no reviewer: the tab is made for whoever is left). The tab is
 # reused when it exists (its old lane-5 panes are closed and recreated like every worker; a pane of it that is not ours
-# is left alone), made when it does not. Every lane-5 failure is a WARN: the main team comes up without it.
+# is left alone), made when it does not. Every lane-5 failure (coder4's too) is a WARN: the main team comes up without it.
 # No-op unless HERDR_ENV=1, MML_ROLE is unset (i.e. we ARE the orchestrator) and MML_TEAM != 0.
 # MML_CODER2=0 leaves coder2 out; MML_CODER2_DIR is its worktree (default $HOME/MML1-decomp).
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
@@ -570,7 +572,7 @@ fi
 # worktree of this repository, or one on another branch is a WARN, and the team is built without that coder
 # (never a failure). MML_CODER2=0 / MML_CODER3=0 / MML_CODER4=0 / MML_CODER5=0 turn them off on purpose, MML_REVIEWER2=0 ..
 # MML_REVIEWER5=0 the second .. fifth reviewer (which have no worktree). coder5, reviewer4 and reviewer5 are lane 5, in a
-# tab of their own (Step 3b); a lane-5 worker that is left out is built without.
+# tab of their own (Step 3b), with coder4 (user 2026-10-23); a lane-5 worker that is left out is built without.
 coder2_enabled=0
 coder3_enabled=0
 coder4_enabled=0
@@ -637,29 +639,31 @@ else
   reviewer5_enabled=1
 fi
 lane5_wanted=0
-[[ "$coder5_enabled" == "1" || "$reviewer4_enabled" == "1" || "$reviewer5_enabled" == "1" ]] && lane5_wanted=1
+[[ "$coder4_enabled" == "1" || "$coder5_enabled" == "1" || "$reviewer4_enabled" == "1" || "$reviewer5_enabled" == "1" ]] && lane5_wanted=1
 
 # Step 2: close any live coder / coder2 / coder3 / coder4 / coder5 / reviewer .. reviewer5 panes so the team restarts fresh.
 # The optional workers only when they are part of this run: a disabled or workless one is the user's own pane to
-# leave alone. The main workers fail closed (a pane that cannot be proven or closed stops the run); lane 5's three do not: a
+# leave alone. The main workers fail closed (a pane that cannot be proven or closed stops the run); lane 5's four do not: a
 # lane-5 pane that cannot be cleared safely is a WARN, it and its record are kept, and lane 5 is not rebuilt this run
 # (lane5_block), so the main team still comes up.
 is_lane5_name() {
-  [[ "$1" == "$CODER5_NAME" || "$1" == "$REVIEWER4_NAME" || "$1" == "$REVIEWER5_NAME" ]]
+  [[ "$1" == "$CODER4_NAME" || "$1" == "$CODER5_NAME" || "$1" == "$REVIEWER4_NAME" || "$1" == "$REVIEWER5_NAME" ]]
 }
 # lane5_role_enabled ROLE: ROLE is a lane-5 worker that is part of this run.
 lane5_role_enabled() {
   case "$1" in
+    "$CODER4_NAME") [[ "$coder4_enabled" == "1" ]] ;;
     "$CODER5_NAME") [[ "$coder5_enabled" == "1" ]] ;;
     "$REVIEWER4_NAME") [[ "$reviewer4_enabled" == "1" ]] ;;
     "$REVIEWER5_NAME") [[ "$reviewer5_enabled" == "1" ]] ;;
     *) return 1 ;;
   esac
 }
-# lane5_block WHY: lane 5 is out of this run from here on: its three workers count as switched off, so the orphan pass keeps the
+# lane5_block WHY: lane 5 is out of this run from here on: its four workers count as switched off, so the orphan pass keeps the
 # records of their live panes and no later step builds, starts or briefs them.
 lane5_block() {
   log "WARN: lane 5: $1 (non-fatal); keeping the old lane-5 panes and their records, and building the team without lane 5 this run"
+  coder4_enabled=0
   coder5_enabled=0
   reviewer4_enabled=0
   reviewer5_enabled=0
@@ -943,7 +947,7 @@ equalise_layout() {
 }
 
 # Step 3: the worker columns, right of us, one per lane: coder over reviewer, coder2 over reviewer2, coder3 over
-# reviewer3 (the ones present), then coder4 alone when enabled (see the header). A lane with only one member
+# reviewer3 (the ones present; coder4 is in lane 5's tab, Step 3b). A lane with only one member
 # leaves it alone in its column, full height; a lane with neither is dropped. The orchestrator is alone in its
 # column, so the first split (it, to the right) is a full-height one. MML_ROLE is only a fast-path
 # hint for a worker that still has it (see should_run() above); pane name is what actually matters. The extra
@@ -969,7 +973,6 @@ add_lane() {
 add_lane coder 1 "$CODER_NAME" "$CWD" reviewer 1 "$REVIEWER_NAME"
 add_lane coder2 "$coder2_enabled" "$CODER2_NAME" "$CODER2_DIR" reviewer2 "$reviewer2_enabled" "$REVIEWER2_NAME"
 add_lane coder3 "$coder3_enabled" "$CODER3_NAME" "$CODER3_DIR" reviewer3 "$reviewer3_enabled" "$REVIEWER3_NAME"
-add_lane coder4 "$coder4_enabled" "$CODER4_NAME" "$CODER4_DIR" "" 0 ""
 n_workers=${#w_label[@]}
 n_cols=${#lane_top[@]}
 
@@ -1048,15 +1051,14 @@ for ((col = 0; col < n_cols; col++)); do tops+=("${w_pane[${lane_top[$col]}]}");
 tops_json="$(printf '%s\n' "${tops[@]}" | jq -R . | jq -sc .)"
 
 # role -> pane / terminal (empty for a worker that is not part of this run)
-coder_pane="" coder2_pane="" coder3_pane="" coder4_pane=""
-coder_terminal="" coder2_terminal="" coder3_terminal="" coder4_terminal=""
+coder_pane="" coder2_pane="" coder3_pane=""
+coder_terminal="" coder2_terminal="" coder3_terminal=""
 reviewer_pane="" reviewer_terminal="" reviewer2_pane="" reviewer2_terminal="" reviewer3_pane="" reviewer3_terminal=""
 for ((i = 0; i < n_workers; i++)); do
   case "${w_label[$i]}" in
     coder) coder_pane="${w_pane[$i]}"; coder_terminal="${w_term[$i]}" ;;
     coder2) coder2_pane="${w_pane[$i]}"; coder2_terminal="${w_term[$i]}" ;;
     coder3) coder3_pane="${w_pane[$i]}"; coder3_terminal="${w_term[$i]}" ;;
-    coder4) coder4_pane="${w_pane[$i]}"; coder4_terminal="${w_term[$i]}" ;;
     reviewer) reviewer_pane="${w_pane[$i]}"; reviewer_terminal="${w_term[$i]}" ;;
     reviewer2) reviewer2_pane="${w_pane[$i]}"; reviewer2_terminal="${w_term[$i]}" ;;
     reviewer3) reviewer3_pane="${w_pane[$i]}"; reviewer3_terminal="${w_term[$i]}" ;;
@@ -1065,16 +1067,17 @@ done
 
 equalise_layout "" "$HERDR_PANE_ID" "$HERDR_PANE_ID" "$tops_json" "$n_cols" "$HERDR_PANE_ID" "${w_pane[@]}"
 
-# Step 3b: lane 5, in a tab of its own in our workspace (labelled LANE5_TAB_LABEL): coder5 on the left at full height,
-# reviewer4 over reviewer5 on the right, both splits 0.5. The tab is found by its label (a tab that is not ours is never
+# Step 3b: lane 5, in a tab of its own in our workspace (labelled LANE5_TAB_LABEL): coder5 over coder4 on the left,
+# reviewer4 over reviewer5 on the right, all splits 0.5 (user 2026-10-23: coder4 is below coder5, not in the main grid). The tab is found by its label (a tab that is not ours is never
 # touched: it must be in our workspace and not be our own tab), reused when it is there and made when it is not; the lane-5
 # panes of an earlier run, with or without a state record, are already closed by agent name (Step 2) or by record (Step
 # 2b), so what is left of a reused tab is panes that are not ours: they stay, are logged, and the first one is split
 # when the tab has no pane of ours to start from. A tab made here has a shell pane at its root, which becomes the first
-# member's pane (no stray shell is left over). A missing member leaves the others in the tab (a lone pane is full size).
+# member's pane (no stray shell is left over). A missing member leaves its partner alone in the column (a lone pane is
+# full size); with no coder5, coder4 takes the left column's top; with only coder4 enabled the tab is made for it alone.
 # Nothing here is fatal: it runs in a subshell like reviewer2's bring-up (NONFATAL_WORKER turns a die into a WARN), and
 # the panes it made are closed again if it did not finish.
-coder5_pane="" coder5_terminal="" reviewer4_pane="" reviewer4_terminal="" reviewer5_pane="" reviewer5_terminal=""
+coder4_pane="" coder4_terminal="" coder5_pane="" coder5_terminal="" reviewer4_pane="" reviewer4_terminal="" reviewer5_pane="" reviewer5_terminal=""
 # lane5_locate: our workspace and tab from a fresh strict record of our own pane (dies when unusable).
 lane5_locate() {
   local rec
@@ -1100,6 +1103,7 @@ lane5_find_tab() {
 # lane5_spec ROLE: sets l5_dir / l5_env (the pane's directory and MML_ROLE) for a lane-5 worker.
 lane5_spec() {
   case "$1" in
+    "$CODER4_NAME") l5_dir="$CODER4_DIR"; l5_env=coder ;;
     "$CODER5_NAME") l5_dir="$CODER5_DIR"; l5_env=coder ;;
     *) l5_dir="$CWD"; l5_env=reviewer ;;
   esac
@@ -1177,7 +1181,7 @@ lane5_first() {
   L5_TAB_NOW="$(printf '%s' "$tab" | jq -r '.tab_id')"
 }
 build_lane5() {
-  local coder="" rtop="" rbot="" first foreign n lp origin i cand cand_term cand_rc
+  local coder="" coder_low="" rtop="" rbot="" first foreign n lp origin i cand cand_term cand_rc
   lane5_locate
   lane5_find_tab
   L5_ANCHOR="" L5_ANCHOR_TERM="" L5_TAB_NOW="$L5_TAB"   # L5_TAB_NOW: the tab lane 5's panes are in (a tab made now: set by lane5_first)
@@ -1208,7 +1212,11 @@ build_lane5() {
     done
     [[ -n "$L5_ANCHOR" ]] || die "no pane of tab $L5_TAB can be split to make room (each hosts an agent or could not be proven)"
   fi
-  [[ "$coder5_enabled" == "1" ]] && coder="$CODER5_NAME"
+  # the left column: coder5 over coder4; a lone one is the top
+  if [[ "$coder5_enabled" == "1" ]]; then coder="$CODER5_NAME"; fi
+  if [[ "$coder4_enabled" == "1" ]]; then
+    if [[ -n "$coder" ]]; then coder_low="$CODER4_NAME"; else coder="$CODER4_NAME"; fi
+  fi
   if [[ "$reviewer4_enabled" == "1" ]]; then rtop="$REVIEWER4_NAME"; fi
   if [[ "$reviewer5_enabled" == "1" ]]; then
     if [[ -n "$rtop" ]]; then rbot="$REVIEWER5_NAME"; else rtop="$REVIEWER5_NAME"; fi
@@ -1224,6 +1232,12 @@ build_lane5() {
     lane5_spec "$rbot"
     new_worker_pane "$rbot" "$rbot" "${l5_pane[$rtop]}" down 0.5 "$l5_dir" "$l5_env" "$L5_TAB_NOW" "$OWN_WS"
     l5_pane[$rbot]="$new_pane"; l5_term[$rbot]="$new_terminal"
+  fi
+  # the left column's second pane goes in after the right split, so that split is a full-height one
+  if [[ -n "$coder_low" ]]; then
+    lane5_spec "$coder_low"
+    new_worker_pane "$coder_low" "$coder_low" "${l5_pane[$coder]}" down 0.5 "$l5_dir" "$l5_env" "$L5_TAB_NOW" "$OWN_WS"
+    l5_pane[$coder_low]="$new_pane"; l5_term[$coder_low]="$new_terminal"
   fi
   origin="-"
   [[ -z "$coder" ]] || origin="${l5_pane[$coder]}"
@@ -1253,6 +1267,7 @@ if [[ "$lane5_wanted" == "1" ]]; then
     for entry in "${l5_made[@]}"; do
       read -r pane term name <<< "$entry"
       case "$name" in
+        "$CODER4_NAME") coder4_pane="$pane"; coder4_terminal="$term" ;;
         "$CODER5_NAME") coder5_pane="$pane"; coder5_terminal="$term" ;;
         "$REVIEWER4_NAME") reviewer4_pane="$pane"; reviewer4_terminal="$term" ;;
         "$REVIEWER5_NAME") reviewer5_pane="$pane"; reviewer5_terminal="$term" ;;
@@ -1315,7 +1330,14 @@ if [[ "$coder2_enabled" == "1" ]] && start_extra_coder "$CODER2_NAME" "$coder2_p
 coder3_ready=0
 if [[ "$coder3_enabled" == "1" ]] && start_extra_coder "$CODER3_NAME" "$coder3_pane" "$coder3_terminal" "MML Coder 3"; then coder3_ready=1; fi
 coder4_ready=0
-if [[ "$coder4_enabled" == "1" ]] && start_extra_coder "$CODER4_NAME" "$coder4_pane" "$coder4_terminal" "MML Coder 4"; then coder4_ready=1; fi
+if [[ -n "$coder4_pane" ]]; then
+  if start_extra_coder "$CODER4_NAME" "$coder4_pane" "$coder4_terminal" "MML Coder 4"; then
+    coder4_ready=1
+  else
+    lane5_discard "$CODER4_NAME" "$coder4_pane" "$coder4_terminal"
+    coder4_pane="" coder4_terminal=""
+  fi
+fi
 coder5_ready=0
 if [[ -n "$coder5_pane" ]]; then
   if start_extra_coder "$CODER5_NAME" "$coder5_pane" "$coder5_terminal" "MML Coder 5" "$CODER5_MODEL"; then
