@@ -90,22 +90,21 @@ void func_8002D0D0(u8 *block, u32 offset) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D0D0);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002D22C.c
- * (pc_functest: synthetic tables, every index byte, the result against the asm's arithmetic).
- * Matching stopped at 2 differing lines: the original places the `& 0x3FC` of the third index after the row multiply (andi a0 after the
- * sll/addu of the row), gcc puts it right after the shift; a few reorderings and 8 minutes of the permuter did not move it. */
 /* Finds a 12-byte entry of a model's packed table. arg0 is the model's address as a word (C1), arg1 packs four byte indices: the top byte picks
  * a word of the model at +0x70, which holds the address of a block of 0x14-byte rows; byte 1 picks the row and byte 2 a word in it (+0x18),
- * the address that word holds is the base of the entries, byte 0 picks the entry. Returns the entry's address. */
+ * the address that word holds is the base of the entries, byte 0 picks the entry. Returns the entry's address.
+ * codegen (MATCHING since m7-swfix16; was FUNCTIONAL at 2 differing lines, the `& 0x3FC` of the third index placed right after its shift where
+ * the original has it after the row multiply): the sibling func_8002D27C's form, a first, unmasked read of the row word whose value is not
+ * used, ahead of the masked one, gives the asm's order. On the PS1 the compiler drops that load; on the PC it is a translation of an address at
+ * most 0x3FFFF bytes past the row (the unmasked shift), which the game's tables keep inside the RAM. `.venv/bin/python tools/diff.py
+ * func_8002D22C`: MATCH; without the first read, 2 differing lines. */
 u8 *func_8002D22C(u32 arg0, u32 arg1) {
     u32 block = *PS1_P(u32, arg0 + (arg1 >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
-    u32 entries = *PS1_P(u32, block + ((arg1 >> 8) & 0xFF) * 0x14 + ((arg1 >> 14) & 0x3FC) + 0x18); /* PS1-layout: row, then the word at +0x18 */
+    u32 entries = *PS1_P(u32, block + ((arg1 >> 8) & 0xFF) * 0x14 + (arg1 >> 14) + 0x18); /* PS1-layout; unused, see the codegen note */
+
+    entries = *PS1_P(u32, block + ((arg1 >> 8) & 0xFF) * 0x14 + ((arg1 >> 14) & 0x3FC) + 0x18); /* PS1-layout: row, then the word at +0x18 */
     return PS1_P(u8, entries + (arg1 & 0xFF) * 0xC);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D22C);
-#endif
 
 /* Writes an 8-byte value into a 12-byte entry of a model's packed table: the entry is found as in func_8002D22C (`model` is the model's address
  * as a word, `index` packs four byte indices: the top byte picks a word of the model's table at +0x70, byte 1 a 0x14-byte row of that block, byte 2 a word of
