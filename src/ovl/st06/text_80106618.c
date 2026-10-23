@@ -109,7 +109,38 @@ void func_80106A44(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C3570 = 2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106AAC);
+extern u8 D_8009F108[];
+extern s8 D_800C1B88;
+
+void func_80106AAC(StgRec *arg0) {
+    s32 i;
+    u8 *slot;
+
+    if (func_80042238(D_800B51B0) != 0) {
+        i = 0;
+        slot = D_8009F108;
+        for (; i < 16; i++) {
+            if (*(s8 *)slot != 0 && slot[2] == 5) {
+                break;
+            }
+            slot += 0x3C0;
+        }
+        /* Raw store instead of arg0->f24 = ...: the field store is scheduled after the load of D_800B526D (4 differing lines); the raw one stays first. */
+        *(u32 *)((u8 *)arg0 + 0x24) = PS1_A(slot); /* PS1-layout */
+        D_800C1B88 = 1;
+        D_800C1B89[0] = 6;
+        D_800C1B8A[0] = 0;
+        D_800B526D = (D_800B526D | 0x20) & 0xBF;
+        func_8001DA8C(0x318);
+        func_8001DA8C(0x319);
+        func_8001DA8C(0x31A);
+        D_8012BA00 = 0;
+        arg0->f05 = 0;
+        arg0->f06 = 0;
+        arg0->f07 = 0;
+        arg0->f04 += 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106B98);
 
