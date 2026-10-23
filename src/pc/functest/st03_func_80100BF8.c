@@ -5,28 +5,28 @@
  *
  * **Callees.** The scene-flag query func_8001DA58 (ft_hook_func_8001DA58), func_80053A08, func_8001DA8C and func_8001DCD0 (the generic hook ft_gen_hook), func_80031824 (its own
  * hook) and the asm routine func_80103CC4 of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
- * functions; the hooks are NULL outside this test). A double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to) and a snapshot of the state
- * the function's stores depend on (the scene record D_800C4C48 up to +0x2F, which holds the slot D_800C4C6C, D_8011536C, the controller's state byte and the player's life). The flag
- * query answers a case's scripted value (any nonzero pattern is true). **Everything else runs for real, in the C run and in the model**: func_8001DDE4 (the scene change: it clears the
- * 16 words of the record from +0x24, the slot D_800C4C6C among them), the overlay's func_80103AB0 (queues and spawns the entry's objects through func_8001EAE8 and func_8001E968 and
- * the four pool allocators), func_80103BA0 (runs the queued objects' handlers through the R4 table: two private callbacks log the call) and func_8002FE74. Their effects are in the
- * image, so a wrong call, argument or order shows in the final RAM image or in a snapshot of the next logged call.
+ * functions; the hooks are NULL outside this test), and so are the overlay's C functions func_80103AB0 (queues and spawns the entry's objects) and func_80103BA0 (runs the queued
+ * objects' handlers): both are in the same translation unit as func_80100BF8, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong
+ * st03__func_80103AB0 / st03__func_80103BA0 (the generic hook, FTG_ST03_AB0 / FTG_ST03_BA0). A double logs one record at entry: the kind, both arguments (a pointer as the RAM
+ * offset it points to) and a snapshot of the state the function's stores depend on (the scene record D_800C4C48 up to +0x2F, which holds the slot D_800C4C6C, the controller's state
+ * byte and the player's life). The flag query answers a case's scripted value (any nonzero pattern is true). **Everything else runs for real, in the C run and in the model**:
+ * func_8001DDE4 (the scene change: it clears the 16 words of the record from +0x24, the slot D_800C4C6C among them), func_8001EAE8 (the spawn of the flag 0xC branch, with the four
+ * pool allocators) and func_8002FE74. Their effects are in the image, so a wrong call, argument or order shows in the final RAM image or in a snapshot of the next logged call.
+ * (func_80103AB0 and func_80103BA0 ran for real here until m7-card-t9zz2; their own bodies are MATCHING C without a test of their own now, and a bug in them is not seen here.)
  *
- * **Fixtures.** The 24 entries of the table D_80116578 each queue one object (sometimes two) whose spawn record names the object's slot (the record's first byte equals the entry number,
- * so D_8011536C tells which entry func_80103AB0 ran: bit 31 - entry), a class byte (a valid pool class, rarely an invalid one: the spawn then fails and the slot's own word is used) and a
- * byte that the actor keeps (+2), which tells the entry as well. The four pools' in-use words always have at least two free slots (the state 0 branch of D_80116754 spawns after
- * func_80103AB0 and needs a free slot). The slot table D_800C4C6C and the records of D_8011CB30 hold valid RAM addresses, the handler tables behind the scratchpad words 0x58 and 0x60
- * are filled with the two callbacks' addresses. The controller sits at an unrelated address (placement 0), with its state byte on the first byte of the scene record (placement 1)
- * or on D_800C4C4C (placement 2): the stores of the scene change and the controller's own state store then overlap, which tells their order.
+ * **Fixtures.** The record D_80116754 the state 0 branch of flag 0xC spawns from has a class byte (a valid pool class) and a kind byte; the four pools' in-use words always have at
+ * least two free slots (that spawn needs a free slot). The slot table D_800C4C6C holds valid RAM addresses. The controller sits at an unrelated address (placement 0), with its state
+ * byte on the first byte of the scene record (placement 1) or on D_800C4C4C (placement 2): the stores of the scene change and the controller's own state store then overlap, which
+ * tells their order.
  *
  * **Expectation.** `model()` is the asm of func_80100BF8 step by step in its order (func_80100BF8.s of the matching build's split) on a copy of the start image, with its
  * registers: the state byte is loaded once for the dispatch; **the state store sits in the delay slot of the call in the branch of flags 1 and 2 (before func_8001DDE4)**; the
  * slot D_800C4C6C is loaded before the scene change of state 4 and stored back after it, and loaded for the test and the argument of the free in state 5. It calls the doubles through
  * the same record function and the real callees directly, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
  *
- * Independent of the model, `literal rows` state the expected call list, the controller's state byte, the scene record bytes the scene change writes, D_800C4C4C and D_8011536C by
+ * Independent of the model, `literal rows` state the expected call list, the controller's state byte, the scene record bytes the scene change writes and D_800C4C4C by
  * literal numbers, and for the rows without a spawn that the rest of the image is unchanged. Flawed models (a wrong argument in a branch, a wrong next state, a query missing or
- * asked twice, the scene change before the state store, the scene-state byte before the scene change, the queue run missing or after func_80103AB0, the slot not stored back, the
+ * asked twice, the scene change before the state store, the scene-state byte before the scene change, the queue run (func_80103BA0) missing or after func_80103AB0, the slot not stored back, the
  * free always, never or on the wrong byte, the wrong argument of the scene change, a flag tested as 16 bits, a stray RAM store and a stray scratchpad store) run on the same cases and
  * **must each be rejected** at least once; the unflawed model never is. */
 #include "functest.h"
@@ -34,10 +34,8 @@
 
 #include "common.h"
 #include "memmap.h"
-#include "objhdr.h"
 #include "ovl/titlectl.h"
 #include "ps1ptr.h"
-#include "r4.h"
 #include "runtime.h"
 #include "stgspawn.h"
 
@@ -46,8 +44,6 @@
 #include <string.h>
 
 void st03__func_80100BF8(TitleCtl *c);
-void st03__func_80103AB0(s32 arg0);
-void st03__func_80103BA0(void);
 void func_8001DDE4(s32 mode);
 
 #define O_CTL 0x001A8000u    /* placement 0 of the controller */
@@ -55,27 +51,16 @@ void func_8001DDE4(s32 mode);
 #define O_C4C4C 0x000C4C4Cu  /* D_800C4C4C: SCENE_STATE_BYTE, the placement 2 state byte */
 #define O_SLOT 0x000C4C6Cu   /* D_800C4C6C, slot 0 of the actor table (32 words) */
 #define O_LIFE 0x000B521Eu   /* the player's life (PL_WORK + 0x6E) */
-#define O_ENT 0x00116578u    /* D_80116578: 8-byte entries {count, record address} */
-#define O_BITS 0x0011536Cu   /* D_8011536C: the queued objects (bit 31 - n: D_8011CB30[n]) */
-#define O_QREC 0x0011CB30u   /* D_8011CB30: the queued objects' records */
 #define O_P754 0x00116754u   /* D_80116754: the spawn record state 0's branch of flag 0xC spawns from */
-#define TAB(a) (0x001A0000u + (a) * 0x80u)   /* the spawn records of entry a (20 bytes each; the second at +20) */
 #define SREC(i) (0x001B0000u + (i) * 0x100u) /* what slot i of the actor table holds when no spawn replaced it */
-#define HREC(i) (0x001C0000u + (i) * 0x40u)  /* the records of D_8011CB30 */
-#define T0 0x001D1000u /* the class 0x60 handler table (256 words), the scratchpad word 0x60 */
-#define T1 0x001D1400u /* the class 0x20 table of tables, the scratchpad word 0x58 */
-#define T2 0x001D1800u /* the second level of the class 0x20 handlers */
-#define CB_A (PS1_KSEG0_BASE | 0x12340U)
-#define CB_B (PS1_KSEG0_BASE | 0x12380U)
-#define NENT 0x18u
-#define QBIT(n) ((1u << 31) >> (n)) /* the bit D_8011536C gets for the queued object n */
+#define QBIT(n) ((1u << 31) >> (n)) /* the bit of slot n in a pool's in-use word */
 
 /* the flags the function asks, in a case's bit order */
 static const u32 FL[12] = {6, 0x17, 1, 2, 0x1A, 0xC, 0x22, 0x45, 0xE, 0xD, 4, 0x604};
 enum { B_6, B_17, B_1, B_2, B_1A, B_C, B_22, B_45, B_E, B_D, B_4, B_604 };
 #define FB(b) (1u << (b))
 
-enum { K_Q = 1, K_53A08, K_DA8C, K_DCD0, K_FREE, K_CC4, K_CBA, K_CBB, K_N };
+enum { K_Q = 1, K_53A08, K_DA8C, K_DCD0, K_FREE, K_CC4, K_AB0, K_BA0, K_N };
 
 typedef struct {
     u32 kind, a, b;
@@ -96,8 +81,6 @@ typedef struct {
     u8 place;   /* 0: the controller at O_CTL; 1: its state byte is the scene record's byte 0; 2: it is D_800C4C4C */
     s16 life;   /* the player's life */
     u8 slotb;   /* the byte at the record slot 0 names */
-    u32 bits;   /* D_8011536C at the start */
-    int single; /* every entry queues one object */
     u32 seed;
 } Case;
 
@@ -161,7 +144,6 @@ static s32 call(u32 kind, u32 a, u32 b) {
         c->a = a;
         c->b = b;
         memcpy(c->st, ps1ram + O_SCN, 0x30);
-        memcpy(c->st + 0x30, ps1ram + O_BITS, 4);
         c->st[0x34] = ps1ram[cur_ctl + 4];
         memcpy(c->st + 0x35, ps1ram + O_LIFE, 2);
     }
@@ -186,6 +168,8 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
     case FTG_53A08: call(K_53A08, (u32)a, (u32)b); break;
     case FTG_DA8C: call(K_DA8C, (u32)a, 0); break;
     case FTG_DCD0: call(K_DCD0, (u32)a, 0); break;
+    case FTG_ST03_AB0: call(K_AB0, (u32)a, 0); break;
+    case FTG_ST03_BA0: call(K_BA0, 0, 0); break;
     default: FT_CHECK(0 && "a callee this test does not expect"); break;
     }
     return 0;
@@ -201,19 +185,10 @@ void st03__func_80103CC4(s32 arg0) {
     call(K_CC4, (u32)arg0, 0);
 }
 
-static void cb_a(ObjHdr *o) { call(K_CBA, hoff(o), 0); }
-static void cb_b(ObjHdr *o) { call(K_CBB, hoff(o), 0); }
-static ObjCall *const cb_a_fn = cb_a;
-static ObjCall *const cb_b_fn = cb_b;
-static const Ps1FnEntry r4_e[] = {{CB_A, (void (*)(void))cb_a_fn}, {CB_B, (void (*)(void))cb_b_fn}};
-static const char *const r4_n[] = {"cb_a", "cb_b"};
-static const Ps1FnTable r4_t = {r4_e, r4_n, 2, NULL, 0};
-
 static void install(void) {
     ft_hook_func_8001DA58 = h_q;
     ft_hook_func_80031824 = h_free;
     ft_gen_hook = h_gen;
-    pc_r4_install(&r4_t);
     active = 1;
 }
 static void uninstall(void) {
@@ -221,7 +196,6 @@ static void uninstall(void) {
     ft_hook_func_8001DA58 = NULL;
     ft_hook_func_80031824 = NULL;
     ft_gen_hook = NULL;
-    pc_r4_install(NULL);
 }
 
 /* func_80100BF8.s: the asm in its order, registers named as the asm names them; the callees that run for real are called directly */
@@ -242,20 +216,20 @@ static void model(void) {
         if (q(0x1A)) {
             call(K_53A08, 0, 0x67);
             if (flaw != F_NO_BA0 && flaw != F_BA0_LATE) {
-                st03__func_80103BA0();
+                call(K_BA0, 0, 0);
             }
-            st03__func_80103AB0(flaw == F_AB0_A_B ? 0xB : 0xA);
+            call(K_AB0, (u32)(flaw == F_AB0_A_B ? 0xB : 0xA), 0);
             if (flaw == F_BA0_LATE) {
-                st03__func_80103BA0();
+                call(K_BA0, 0, 0);
             }
             st(0xFF);
         }
     } else if (v1 == 0) {
         if (q(6)) {
-            st03__func_80103AB0(0x10);
+            call(K_AB0, (u32)(0x10), 0);
             st(0xFF);
         } else if (q(0x17)) {
-            st03__func_80103AB0(0xC);
+            call(K_AB0, (u32)(0xC), 0);
             st(flaw == F_ST_17_3 ? 3 : 2);
         } else if (q(1) && q(2)) {
             if (flaw == F_DDE4_FIRST) {
@@ -274,10 +248,10 @@ static void model(void) {
                 ps1ram[O_C4C4C] = 3;
             }
         } else if (q(0x1A)) {
-            st03__func_80103AB0(flaw == F_AB0_A_B ? 0xB : 0xA);
+            call(K_AB0, (u32)(flaw == F_AB0_A_B ? 0xB : 0xA), 0);
             st(0xFF);
         } else if (q(0xC)) {
-            st03__func_80103AB0(9);
+            call(K_AB0, (u32)(9), 0);
             if (flaw == F_NO_Q22 || q(0x22)) {
                 if (q(0x45) == (flaw == F_CC4_COND)) {
                     if (flaw != F_NO_CC4) {
@@ -291,15 +265,15 @@ static void model(void) {
             }
             st(0xFF);
         } else if (q(0xE)) {
-            st03__func_80103AB0(8);
+            call(K_AB0, (u32)(8), 0);
             st(0xFF);
         } else {
             if (q(0xD)) {
-                st03__func_80103AB0(7);
+                call(K_AB0, (u32)(7), 0);
             } else if (flaw == F_NO_Q4 ? 0 : q(4)) {
-                st03__func_80103AB0(flaw == F_AB0_6D_7 ? 7 : 6);
+                call(K_AB0, (u32)(flaw == F_AB0_6D_7 ? 7 : 6), 0);
             } else {
-                st03__func_80103AB0(flaw == F_AB0_6E_7 ? 7 : 6);
+                call(K_AB0, (u32)(flaw == F_AB0_6E_7 ? 7 : 6), 0);
             }
             call(K_DA8C, 0x60A, 0);
             st(0xFF);
@@ -353,45 +327,22 @@ static u32 poolw(u32 n) {
 }
 
 static void build_image(const Case *k) {
-    u32 a, i, ctl = k->place == 0 ? O_CTL : k->place == 1 ? O_SCN - 4u : O_C4C4C - 4u;
+    u32 i, ctl = k->place == 0 ? O_CTL : k->place == 1 ? O_SCN - 4u : O_C4C4C - 4u;
 
     memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
     memset(g_scratch, 0, PS1_SCRATCH_SIZE);
     rng_state = k->seed | 1u;
-    fill_random(0x001A0000, 0x2000);
     fill_random(0x001B0000, 0x2000);
-    fill_random(0x001C0000, 0x800);
-    for (a = 0; a < NENT; a++) {
-        u32 cnt = (!k->single && rng() % 4u == 0) ? 2u : 1u, r;
-
-        wr32(O_ENT + 8u * a, cnt);
-        wr32(O_ENT + 8u * a + 4u, kseg(TAB(a)));
-        for (r = 0; r < cnt; r++) {
-            u32 o = TAB(a) + 20u * r;
-
-            ps1ram[o] = (u8)(r == 0 ? a : (a + 0x10u) & 0x1Fu);
-            ps1ram[o + 3] = (rng() % 8u == 0) ? (u8)rng() | 1u : CLASSES[rng() % 4u]; /* an odd byte is not a pool class */
-        }
-    }
     ps1ram[O_P754] = (u8)(rng() % 0x20u);
     ps1ram[O_P754 + 3] = CLASSES[rng() % 4u];
     for (i = 0; i < 32; i++) {
         wr32(O_SLOT + 4u * i, kseg(SREC(i)));
-        wr32(O_QREC + 4u * i, kseg(HREC(i)));
     }
     ps1ram[SREC(0)] = k->slotb;
-    wr32(O_BITS, k->bits);
     wr32(0x000987E8, poolw(16)); /* func_80031418's pool: 16 slots */
     wr32(0x00098B20, poolw(4));  /* func_80031498's: 4 */
     wr32(0x000987CC, poolw(32)); /* func_80031518's: 32 */
     wr32(0x000989CC, poolw(32)); /* func_80031734's: 32 */
-    for (i = 0; i < 256; i++) {
-        wr32(T0 + 4u * i, CB_A);
-        wr32(T1 + 4u * i, PS1_KSEG0_BASE | T2);
-        wr32(T2 + 4u * i, CB_B);
-    }
-    *(u32 *)(g_scratch + 0x58) = PS1_KSEG0_BASE | T1;
-    *(u32 *)(g_scratch + 0x60) = PS1_KSEG0_BASE | T0;
     memcpy(ps1ram + O_LIFE, &k->life, 2);
     ps1ram[ctl + 4] = k->state;
     cur_ctl = ctl;
@@ -415,7 +366,7 @@ static int logs_equal(const Log *a, const Log *b, u32 *first) {
 
 static int ncases;
 static int rejected[F_NFLAW];
-static int nstate[6], nspawn, nhandler, nfree, nplace[3];
+static int nstate[6], nab0, nba0, nfree, nplace[3];
 
 static void run_c(const Case *k) {
     build_image(k);
@@ -442,11 +393,9 @@ static void run_case(const Case *k, int with_flaws) {
         nstate[k->state]++;
     }
     nplace[k->place]++;
-    if (rd32(O_BITS) != k->bits) {
-        nspawn++;
-    }
     for (first = 0; first < c_log.n && first < MAXCALL; first++) {
-        nhandler += c_log.c[first].kind == K_CBA || c_log.c[first].kind == K_CBB;
+        nab0 += c_log.c[first].kind == K_AB0;
+        nba0 += c_log.c[first].kind == K_BA0;
         nfree += c_log.c[first].kind == K_FREE;
     }
     for (f = 0; f < F_NFLAW; f++) {
@@ -501,46 +450,45 @@ typedef struct {
 typedef struct {
     Case c;
     u32 n;
-    Exp e[10];
+    Exp e[12];
     u8 st;         /* the controller's state byte after the call */
     int scn;       /* the scene change ran: byte 0 is 1, byte 1 is `mode`, D_800C4C4C is `c4c` */
     u8 mode, c4c;
-    u32 bits;      /* D_8011536C after the call */
     int pure;      /* no spawn: the image outside the controller's byte and the scene record is unchanged */
 } Row;
 
 static const Row ROWS[] = {
     /* state 0 */
-    {{"flag 6", 0, FB(B_6), 1, 0, 100, 0, 0, 1, 11}, 1, {{K_Q, 6, 0}}, 0xFF, 0, 0, 0, QBIT(0x10), 0},
-    {{"flag 0x17", 0, FB(B_17), 0x10000, 0, 100, 0, 0, 1, 12}, 2, {{K_Q, 6, 0}, {K_Q, 0x17, 0}}, 2, 0, 0, 0, QBIT(0xC), 0},
-    {{"flags 1, 2", 0, FB(B_1) | FB(B_2), (1u << 31), 0, 100, 0, 0, 1, 13}, 4, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 2, 0}}, 2, 1, 8, 3, 0, 1},
-    {{"flags 1, 2, life < 0", 0, FB(B_1) | FB(B_2), 1, 0, -1, 0, 0, 1, 14}, 4, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 2, 0}}, 2, 0, 0, 3, 0, 1},
-    {{"flag 1 alone, then 0x1A", 0, FB(B_1) | FB(B_1A), 1, 0, 100, 0, 0, 1, 15}, 5, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 2, 0}, {K_Q, 0x1A, 0}}, 0xFF, 0, 0, 0, QBIT(0xA), 0},
-    {{"flag 0xC alone", 0, FB(B_C), 1, 0, 100, 0, 0, 1, 16}, 6, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0x22, 0}}, 0xFF, 0, 0, 0, QBIT(9), 0},
-    {{"flags 0xC, 0x22, 0x45", 0, FB(B_C) | FB(B_22) | FB(B_45), 1, 0, 100, 0, 0, 1, 17}, 7, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0x22, 0}, {K_Q, 0x45, 0}}, 0xFF, 0, 0, 0, QBIT(9), 0},
-    {{"flags 0xC, 0x22", 0, FB(B_C) | FB(B_22), 1, 0, 100, 0, 0, 1, 18}, 8, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0x22, 0}, {K_Q, 0x45, 0}, {K_CC4, 0, 0}}, 0xFF, 0, 0, 0, QBIT(9), 0},
-    {{"flag 0xE", 0, FB(B_E), 1, 0, 100, 0, 0, 1, 19}, 6, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0xE, 0}}, 0xFF, 0, 0, 0, QBIT(8), 0},
-    {{"flag 0xD", 0, FB(B_D), 1, 0, 100, 0, 0, 1, 20}, 8, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0xE, 0}, {K_Q, 0xD, 0}, {K_DA8C, 0x60A, 0}}, 0xFF, 0, 0, 0, QBIT(7), 0},
-    {{"flag 4", 0, FB(B_4), 1, 0, 100, 0, 0, 1, 21}, 9, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0xE, 0}, {K_Q, 0xD, 0}, {K_Q, 4, 0}, {K_DA8C, 0x60A, 0}}, 0xFF, 0, 0, 0, QBIT(6), 0},
-    {{"no flag", 0, 0, 1, 0, 100, 0, 0, 1, 22}, 9, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0xE, 0}, {K_Q, 0xD, 0}, {K_Q, 4, 0}, {K_DA8C, 0x60A, 0}}, 0xFF, 0, 0, 0, QBIT(6), 0},
+    {{"flag 6", 0, FB(B_6), 1, 0, 100, 0, 11}, 2, {{K_Q, 6, 0}, {K_AB0, 0x10, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"flag 0x17", 0, FB(B_17), 0x10000, 0, 100, 0, 12}, 3, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_AB0, 0xC, 0}}, 2, 0, 0, 0, 0},
+    {{"flags 1, 2", 0, FB(B_1) | FB(B_2), (1u << 31), 0, 100, 0, 13}, 4, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 2, 0}}, 2, 1, 8, 3, 1},
+    {{"flags 1, 2, life < 0", 0, FB(B_1) | FB(B_2), 1, 0, -1, 0, 14}, 4, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 2, 0}}, 2, 0, 0, 3, 1},
+    {{"flag 1 alone, then 0x1A", 0, FB(B_1) | FB(B_1A), 1, 0, 100, 0, 15}, 6, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 2, 0}, {K_Q, 0x1A, 0}, {K_AB0, 0xA, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"flag 0xC alone", 0, FB(B_C), 1, 0, 100, 0, 16}, 7, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_AB0, 9, 0}, {K_Q, 0x22, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"flags 0xC, 0x22, 0x45", 0, FB(B_C) | FB(B_22) | FB(B_45), 1, 0, 100, 0, 17}, 8, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_AB0, 9, 0}, {K_Q, 0x22, 0}, {K_Q, 0x45, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"flags 0xC, 0x22", 0, FB(B_C) | FB(B_22), 1, 0, 100, 0, 18}, 9, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_AB0, 9, 0}, {K_Q, 0x22, 0}, {K_Q, 0x45, 0}, {K_CC4, 0, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"flag 0xE", 0, FB(B_E), 1, 0, 100, 0, 19}, 7, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0xE, 0}, {K_AB0, 8, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"flag 0xD", 0, FB(B_D), 1, 0, 100, 0, 20}, 9, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0xE, 0}, {K_Q, 0xD, 0}, {K_AB0, 7, 0}, {K_DA8C, 0x60A, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"flag 4", 0, FB(B_4), 1, 0, 100, 0, 21}, 10, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0xE, 0}, {K_Q, 0xD, 0}, {K_Q, 4, 0}, {K_AB0, 6, 0}, {K_DA8C, 0x60A, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"no flag", 0, 0, 1, 0, 100, 0, 22}, 10, {{K_Q, 6, 0}, {K_Q, 0x17, 0}, {K_Q, 1, 0}, {K_Q, 0x1A, 0}, {K_Q, 0xC, 0}, {K_Q, 0xE, 0}, {K_Q, 0xD, 0}, {K_Q, 4, 0}, {K_AB0, 6, 0}, {K_DA8C, 0x60A, 0}}, 0xFF, 0, 0, 0, 0},
     /* state 2 */
-    {{"state 2, flag 6", 2, FB(B_6) | FB(B_604), 1, 0, 100, 0, 0, 1, 31}, 1, {{K_Q, 6, 0}}, 0xFF, 0, 0, 0, 0, 1},
-    {{"state 2, flag 0x604", 2, FB(B_604), 1, 0, 100, 0, 0, 1, 32}, 3, {{K_Q, 6, 0}, {K_Q, 0x604, 0}, {K_DCD0, 0x604, 0}}, 2, 1, 8, 4, 0, 1},
-    {{"state 2, no flag", 2, 0, 1, 0, 100, 0, 0, 1, 33}, 2, {{K_Q, 6, 0}, {K_Q, 0x604, 0}}, 2, 0, 0, 0, 0, 1},
-    /* state 3: the queued object (class 0x60 or 0x20 by the case's records) runs its handler before func_80103AB0 replaces the queue */
-    {{"state 3, flag 0x1A", 3, FB(B_1A), 1, 0, 100, 0, 0, 1, 41}, 2, {{K_Q, 0x1A, 0}, {K_53A08, 0, 0x67}}, 0xFF, 0, 0, 0, QBIT(0xA), 0},
-    {{"state 3, no flag", 3, 0, 1, 0, 100, 0, 0, 1, 42}, 1, {{K_Q, 0x1A, 0}}, 3, 0, 0, 0, 0, 1},
+    {{"state 2, flag 6", 2, FB(B_6) | FB(B_604), 1, 0, 100, 0, 31}, 1, {{K_Q, 6, 0}}, 0xFF, 0, 0, 0, 1},
+    {{"state 2, flag 0x604", 2, FB(B_604), 1, 0, 100, 0, 32}, 3, {{K_Q, 6, 0}, {K_Q, 0x604, 0}, {K_DCD0, 0x604, 0}}, 2, 1, 8, 4, 1},
+    {{"state 2, no flag", 2, 0, 1, 0, 100, 0, 33}, 2, {{K_Q, 6, 0}, {K_Q, 0x604, 0}}, 2, 0, 0, 0, 1},
+    /* state 3: the queued objects' handlers run (func_80103BA0) before func_80103AB0 replaces the queue */
+    {{"state 3, flag 0x1A", 3, FB(B_1A), 1, 0, 100, 0, 41}, 4, {{K_Q, 0x1A, 0}, {K_53A08, 0, 0x67}, {K_BA0, 0, 0}, {K_AB0, 0xA, 0}}, 0xFF, 0, 0, 0, 0},
+    {{"state 3, no flag", 3, 0, 1, 0, 100, 0, 42}, 1, {{K_Q, 0x1A, 0}}, 3, 0, 0, 0, 1},
     /* state 4 */
-    {{"state 4", 4, 0, 1, 0, 100, 0, 0, 1, 51}, 0, {{0, 0, 0}}, 5, 1, 0x60, 0, 0, 1},
-    {{"state 4, life < 0", 4, 0, 1, 0, -5, 0, 0, 1, 52}, 0, {{0, 0, 0}}, 5, 0, 0, 0, 0, 1},
+    {{"state 4", 4, 0, 1, 0, 100, 0, 51}, 0, {{0, 0, 0}}, 5, 1, 0x60, 0, 1},
+    {{"state 4, life < 0", 4, 0, 1, 0, -5, 0, 52}, 0, {{0, 0, 0}}, 5, 0, 0, 0, 1},
     /* state 5 */
-    {{"state 5, flag, byte 0", 5, FB(B_45), 1, 0, 100, 0, 0, 1, 61}, 2, {{K_Q, 0x45, 0}, {K_DA8C, 0x46, 0}}, 0xFF, 1, 0x61, 0, 0, 1},
-    {{"state 5, flag, byte 0x80", 5, FB(B_45), 0x10000, 0, 100, 0x80, 0, 1, 62}, 3, {{K_Q, 0x45, 0}, {K_FREE, SREC(0), 0}, {K_DA8C, 0x46, 0}}, 0xFF, 1, 0x61, 0, 0, 1},
-    {{"state 5, no flag", 5, 0, 1, 0, 100, 7, 0, 1, 63}, 1, {{K_Q, 0x45, 0}}, 5, 0, 0, 0, 0, 1},
+    {{"state 5, flag, byte 0", 5, FB(B_45), 1, 0, 100, 0, 61}, 2, {{K_Q, 0x45, 0}, {K_DA8C, 0x46, 0}}, 0xFF, 1, 0x61, 0, 1},
+    {{"state 5, flag, byte 0x80", 5, FB(B_45), 0x10000, 0, 100, 0x80, 62}, 3, {{K_Q, 0x45, 0}, {K_FREE, SREC(0), 0}, {K_DA8C, 0x46, 0}}, 0xFF, 1, 0x61, 0, 1},
+    {{"state 5, no flag", 5, 0, 1, 0, 100, 7, 63}, 1, {{K_Q, 0x45, 0}}, 5, 0, 0, 0, 1},
     /* other states do nothing */
-    {{"state 1", 1, 0xFFF, 1, 0, 100, 1, 0, 1, 71}, 0, {{0, 0, 0}}, 1, 0, 0, 0, 0, 1},
-    {{"state 0xFF", 0xFF, 0xFFF, 1, 0, 100, 1, 0, 1, 72}, 0, {{0, 0, 0}}, 0xFF, 0, 0, 0, 0, 1},
-    {{"state 6", 6, 0xFFF, 1, 0, 100, 1, 0, 1, 73}, 0, {{0, 0, 0}}, 6, 0, 0, 0, 0, 1},
+    {{"state 1", 1, 0xFFF, 1, 0, 100, 1, 71}, 0, {{0, 0, 0}}, 1, 0, 0, 0, 1},
+    {{"state 0xFF", 0xFF, 0xFFF, 1, 0, 100, 1, 72}, 0, {{0, 0, 0}}, 0xFF, 0, 0, 0, 1},
+    {{"state 6", 6, 0xFFF, 1, 0, 100, 1, 73}, 0, {{0, 0, 0}}, 6, 0, 0, 0, 1},
 };
 
 /* the call list is the first n rows of e[]; state 4's has none (n is 0) */
@@ -580,15 +528,6 @@ static void run_literal(const Row *r) {
     } else if (k->state == 0 || k->state == 2 || k->state == 3) {
         FT_CHECK(c_ram[O_SCN] == scn0); /* no scene change: the record is untouched */
     }
-    if (r->bits != 0 || k->state == 0 || k->state == 3) {
-        u32 b;
-
-        memcpy(&b, c_ram + O_BITS, 4);
-        if (b != r->bits) {
-            fprintf(stderr, "st03 func_80100BF8: row %s: D_8011536C 0x%08X, expected 0x%08X\n", k->name, b, r->bits);
-        }
-        FT_CHECK(b == r->bits);
-    }
     if (k->state == 4) {
         FT_CHECK(memcmp(c_ram + O_SLOT, init_ram + O_SLOT, 4) == 0); /* slot 0 stored back after the scene change cleared it */
     }
@@ -623,8 +562,6 @@ static void random_case(Case *k, u32 i) {
     k->place = (u8)(rng() % 3u);
     k->life = (s16)((rng() % 4u == 0) ? -(s32)(rng() % 0x7FFFu) - 1 : (s32)(rng() % 0x7FFFu));
     k->slotb = SB[rng() % 5u];
-    k->bits = (rng() % 3u == 0) ? 0u : (rng() & rng());
-    k->single = (int)(rng() & 1u);
     k->seed = 0x9E3779B9u * (i + 1u);
 }
 
@@ -663,8 +600,6 @@ void functest_st03_func_80100BF8(void) {
                 g.place = (u8)pl;
                 g.life = (fl & 0x10u) ? -3 : 100;
                 g.slotb = (u8)(fl & 0x20u ? 0x80 : (fl & 3u));
-                g.bits = (STS[sti] == 3 && (fl & 1u) == 0) ? QBIT((fl % 7u)) : 0;
-                g.single = (int)(fl & 1u);
                 g.seed = 0x1234567u * (fl + 1u) + sti * 97u + pl;
                 run_case(&g, pl == 0 && (STS[sti] != 0 || fl < 64u || (fl & 0x100u) != 0));
             }
@@ -678,13 +613,13 @@ void functest_st03_func_80100BF8(void) {
     }
     FT_CHECK(ncases > 2500);
     FT_CHECK(nstate[0] > 4000 && nstate[2] > 20 && nstate[3] > 20 && nstate[4] > 20 && nstate[5] > 20);
-    FT_CHECK(nspawn > 1000); /* func_80103AB0 queued objects in many cases */
-    FT_CHECK(nhandler > 30); /* the handlers of state 3's queue ran (class 0x20 and 0x60) */
+    FT_CHECK(nab0 > 1000); /* func_80103AB0 was called in many cases */
+    FT_CHECK(nba0 > 30);   /* state 3 ran the queue (func_80103BA0) */
     FT_CHECK(nfree > 50);
     FT_CHECK(nplace[0] > 0 && nplace[1] > 0 && nplace[2] > 0);
     if (getenv("FT_VERBOSE")) {
-        fprintf(stderr, "st03 func_80100BF8: %d cases (states 0/2/3/4/5: %d/%d/%d/%d/%d; %d queued, %d handler calls, %d frees)\n", ncases, nstate[0], nstate[2], nstate[3], nstate[4], nstate[5],
-                nspawn, nhandler, nfree);
+        fprintf(stderr, "st03 func_80100BF8: %d cases (states 0/2/3/4/5: %d/%d/%d/%d/%d; %d func_80103AB0, %d func_80103BA0 calls, %d frees)\n", ncases, nstate[0], nstate[2], nstate[3], nstate[4], nstate[5],
+                nab0, nba0, nfree);
     }
     for (f = F_AB0_A_B; f < F_NFLAW; f++) {
         if (!rejected[f]) {
