@@ -1455,13 +1455,12 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 r;
 
-    /* PS1-layout: rec +0xA the call count, s +0x28 the work block */
-    if (rec[0xA] == 0) {
+    if (rec[0xA] == 0) { /* PS1-layout */
         s[2] = (s16)s[1] % 40 + 0x5A;
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
     }
     if (s[0] & 8) {
-        r = func_8003648C((u8 *)s + 0x28, rec);
+        r = func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
         func_8002FEA4(rec, 0x200, 0, 0);
         if (!(s[0] & 0x10)) {
             if (r == 0) {
@@ -1482,7 +1481,7 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
             s[2]--;
         }
     } else {
-        func_80036470((u8 *)s + 0x28);
+        func_80036470((u8 *)s + 0x28); /* PS1-layout */
         func_8002FEA4(rec, 0xC0, 0, 0);
         s[0] &= 0xFF7F;
         if (s[1] & 1) {
@@ -1497,19 +1496,18 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
  * The first call sets the countdown to (seed & 0x1F) + 0x40. With flag bit 3 the object ends the phase (flags: bits 5 and 6 cleared, bit 0 set) when it faces the player or the
  * countdown is 0; without it, when the countdown is 0 it sets +6 = 0x20 and the flags bits 5 and 6 cleared, bits 0, 3 and 4 set. The countdown goes down once a call. */
 void Stg_obj_phase2_step(u8 *rec, u16 *s) {
-    /* PS1-layout: rec +0xA the call count, s +0x28 the work block */
-    if (rec[0xA] == 0) {
+    if (rec[0xA] == 0) { /* PS1-layout */
         s[2] = (s[1] & 0x1F) + 0x40;
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
     }
     func_8002FEA4(rec, 0xC0, 0, 0);
     if (s[0] & 8) {
-        func_8003648C((u8 *)s + 0x28, rec);
+        func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
         if (func_80119D90((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
             s[0] = (s[0] & 0xFF9F) | 1;
         }
     } else {
-        func_80036470((u8 *)s + 0x28);
+        func_80036470((u8 *)s + 0x28); /* PS1-layout */
         if (((s16 *)s)[2] == 0) {
             s[3] = 0x20;
             s[0] = (s[0] & 0xFF9F) | 0x19;
