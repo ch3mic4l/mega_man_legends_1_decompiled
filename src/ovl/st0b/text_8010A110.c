@@ -1073,7 +1073,38 @@ void func_8010C1EC(StgRec *obj, s32 *sub) {
     func_8010C264((u8 *)obj, (u8 *)sub);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C264);
+void func_8010C264(u8 *arg0, u8 *arg1) {
+    s32 i;
+    s32 yaw;
+    StgRec *spawned;
+
+    switch (((StgRec *)arg0)->state) {
+    case 0:
+        if (((StgRec *)arg0)->fA4 == 9) {
+            ((StgRec *)arg0)->state++;
+        }
+        break;
+    case 1:
+        for (i = 0; i < 2; i++) {
+            yaw = i * 0x200 - 0x100; /* a local: written into the f56 sum it is 332 B against 320 B */
+            spawned = (StgRec *)func_80031518();
+            if (spawned != NULL) {
+                spawned->f00 = 1;
+                spawned->f02 = 0x20;
+                spawned->pos = ((StgRec *)arg0)->pos;
+                spawned->f56 = ((StgRec *)arg0)->f56 + yaw;
+            }
+        }
+        func_8001A050(0x14A, &((StgMove *)arg0)->pos);
+        ((StgRec *)arg0)->state++;
+        break;
+    case 2:
+        if (((StgRec *)arg0)->fA7 == -1) {
+            *(u16 *)(arg1 + 0x14) = (*(u16 *)(arg1 + 0x14) & 0xFFFB) | 1; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 
 /* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
