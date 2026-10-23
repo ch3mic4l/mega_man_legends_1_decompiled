@@ -534,7 +534,31 @@ void func_8010B888(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010B9D0);
+extern u8 D_801140A8[];
+extern u8 D_801140B4[];
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
+void func_8010B9D0(StgRec *arg0) {
+    /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f78 = (s32)PS1_A(D_801140A8);
+    arg0->f10 = (s32)PS1_A(D_801140B4);
+    if (arg0->f0D != 0) {
+        arg0->f08 = 3;
+    } else {
+        arg0->f08 = 1;
+    }
+    arg0->state = 0;
+    arg0->fB4 = 0x808080;
+}
 
 extern s8 D_800C1B91;
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
