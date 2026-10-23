@@ -312,23 +312,23 @@ PS1_LAYOUT(Support_quad, 0x10);
  * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword D_801DC29C = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
  * next step; steps 4, 5, 6 call Support_roll_menu_talk, Support_roll_weapons_menu, Support_roll_item_menu; step 7 skips two steps when the stage word is 0xB13, else calls Support_roll_car_menu; step 11 puts the word 1 into the
  * state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw) runs when the halfword D_801DC210 is not negative. No arguments, no result.
- * The C is not byte-identical to the original (4 bytes shorter: the compiler schedules the stores of step 0 differently, permuter 30 minutes without a match). */
-#ifdef NON_MATCHING
+ * MATCHING (m7-swfix15): in steps 0 and 9 the step byte is counted up last with a post-increment (step 0 also writes the three copies before the D_801DC24C store, as
+ * func_801D8F68 does); step 7 and the default count the byte up through a pointer to it (the target builds its address in a register there). */
 void func_801D8824(void) {
     switch (D_801DC209) {
     case 0:
         Support_move_copy();
         D_801DC25C = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC24C = D_801EE814;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
+        D_801DC24C = D_801EE814;
         D_801DC260 = D_801DC228;
         D_801DC264 = D_801DC22C;
-        D_801DC209 += 1;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
+        D_801DC209++;
         break;
     case 2:
         func_8005382C(0, SUPPORT_TEXT, 5);
@@ -351,13 +351,17 @@ void func_801D8824(void) {
         break;
     case 7:
         if (Game_stage == 0xB13) {
-            D_801DC209 += 2;
+            u8 *step = &D_801DC209;
+            *step += 2;
         } else {
             Support_roll_car_menu();
         }
         break;
     default:
-        D_801DC209 += 1;
+        {
+            u8 *step = &D_801DC209;
+            *step += 1;
+        }
         break;
     case 9:
         Support_move_copy();
@@ -371,7 +375,7 @@ void func_801D8824(void) {
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
-        D_801DC209 += 1;
+        D_801DC209++;
         break;
     case 1:
     case 10:
@@ -389,9 +393,6 @@ void func_801D8824(void) {
         func_801D8490();
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8824);
-#endif
 
 void func_801D8B68(void) {
     s32 temp_a0;
