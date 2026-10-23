@@ -176,7 +176,6 @@ extern s16 D_800C3562;
 extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
-extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 

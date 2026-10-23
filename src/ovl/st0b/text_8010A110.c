@@ -4315,7 +4315,6 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
-s32 func_80116638(StgAnim *a);
 void Stg_anim_palette_step(StgRec *);
 void func_801163DC(StgRec *arg0) {
     arg0->f0D++;
