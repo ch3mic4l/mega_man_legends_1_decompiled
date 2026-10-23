@@ -81,7 +81,7 @@ s32 func_80048C60(s16 *);
  * call order and count, the reloads of the entry byte, the two asm branches) and, as integration coverage with the real callees, st05_func_801008F4.c; compiled by make pc-check
  * (overlays are not in make nonmatching-check). The match attempt (and 12 min of the permuter) stopped at 5 differing lines, the operand
  * order of the five `addu at,a0,at` that form the table addresses (cc1 gives `at,at,a0` however the index is written); the same shape
- * as st01's func_80100098 and st07's func_801000B0. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in
+ * as st01's Stg_entry_setup and st07's Stg_entry_setup. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in
  * scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, the stage-specific flags for
  * entries 0 and 1, then the draw and func_80106B28. */
 void func_801008F4(void) {

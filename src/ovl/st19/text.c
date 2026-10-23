@@ -77,11 +77,11 @@ extern u8 D_80116A98[], D_80116B38[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
-/* Draw set-up of the title entry D_800C1B61 selects (st19's copy of the family in the st0f..st1e overlays; the form is the one in st1e:func_8010011C): the entry's rectangle (include/ovl/stgrect.h)
+/* Draw set-up of the title entry D_800C1B61 selects (st19's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list. Entry 0 sets D_800B55FE to 1;
  * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0)
  * and the controller's next step func_80100780 follow. */
-void func_801005CC(void) {
+void Stg_entry_setup(void) {
     s32 w;
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, h;

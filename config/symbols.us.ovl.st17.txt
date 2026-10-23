@@ -4,3 +4,4 @@ Stg_near_obj_register = 0x80112E44; // type:func
 Stg_row_prims_emit = 0x8011142C; // type:func
 Stg_anim_start = 0x801143B0; // type:func
 Stg_anim_palette_step = 0x801144B4; // type:func
+Stg_entry_setup = 0x8010059C; // type:func

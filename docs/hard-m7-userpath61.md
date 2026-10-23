@@ -12,17 +12,17 @@ Three functions MATCHING (no FUNCTIONAL, no test): `st00:func_80115CA4` and, fro
 | stage | stop | | stage | stop |
 |---|---|---|---|---|
 | 1 | none (calls=3000, position 0) | | 17 | `main:func_8001FD90` (84 B) |
-| 2 | `st02:func_801000B0` (340 B) | | 18 | `st12:func_8010023C` (380 B) |
+| 2 | `st02:Stg_entry_setup` (340 B) | | 18 | `st12:Stg_entry_setup` (380 B) |
 | 3 | `st03:func_80102224` (1,048 B, after 21,726 calls of a walk) | | 19 | `main:func_80019A70` (52 B) |
-| 4 | `main:func_800198C0` (88 B) | | 20 | `st14:func_80100250` (352 B) |
-| 5, 7 | none in 20,000 frames (see below) | | 21..25 | `st15:func_8010009C`, `st16:func_8010010C`, `st17:func_8010059C`, `st18:func_80100074`, `st19:func_801005CC` |
+| 4 | `main:func_800198C0` (88 B) | | 20 | `st14:Stg_entry_setup` (352 B) |
+| 5, 7 | none in 20,000 frames (see below) | | 21..25 | `st15:Stg_entry_setup`, `st16:Stg_entry_setup`, `st17:Stg_entry_setup`, `st18:Stg_entry_setup`, `st19:Stg_entry_setup` |
 | 6 | abort: `VectorNormal`, sum of squares zero | | 26 | `main:func_80019AA4` (60 B) |
 | 8 | `main:func_8001FB54` (56 B) | | 27 | `main:func_80019AE0` (52 B) |
-| 9 | `st09:func_80100398` (604 B) | | 28 | `st1c:func_8010008C` (324 B) |
+| 9 | `st09:func_80100398` (604 B) | | 28 | `st1c:Stg_entry_setup` (324 B) |
 | 10 | `main:func_8001997C` (40 B) | | 29 | `main:func_80019B14` (268 B) |
-| 11 | `st0b:func_801003E4` (396 B) | | 30 | `st1e:func_8010011C` (368 B) |
-| 12 | `main:func_800199A4` (84 B) | | 14 | `st0e:func_80100174` (408 B) |
-| 13 | `main:func_8001FCA4` (64 B) | | 15 | `st0f:func_801000CC` (324 B) |
+| 11 | `st0b:Stg_entry_setup` (396 B) | | 30 | `st1e:Stg_entry_setup` (368 B) |
+| 12 | `main:func_800199A4` (84 B) | | 14 | `st0e:Stg_entry_setup` (408 B) |
+| 13 | `main:func_8001FCA4` (64 B) | | 15 | `st0f:Stg_entry_setup` (324 B) |
 | 16 | `main:func_8001FD3C` (84 B) | | | |
 
   Main stops: `func_8001FB54`, `func_8001FCA4`, `func_8001FD3C`, `func_8001FD90` are C on master already (a merge clears them). `func_8001FA94` and `func_8001FBC4` are this round's. **Open, not this lane's: `func_800198C0` (88 B), `func_8001997C` (40 B), `func_800199A4` (84 B), `func_80019A70` (52 B), `func_80019AA4` (60 B), `func_80019AE0` (52 B), `func_80019B14` (268 B), all in `src/main/game_80017618.c`** (still `INCLUDE_ASM` on master and `swfix`): the same family of per-stage table setters, each a few lines; whoever owns that file next can take them from this list. The overlay stops are recorded, not converted.

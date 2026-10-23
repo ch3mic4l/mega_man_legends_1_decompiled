@@ -77,7 +77,7 @@ void func_8005DC10(s32);
  * request func_8001DCD0(0x642) for the entries from 10 on, which clear D_800B55FE where the lower ones set it): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; then the spawn list (func_8002EA50),
  * the block and record (func_800371A0), func_8005DC10 on the entry's word and the controller's next step func_801004D8 follow. */
-void func_80100350(void) {
+void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
     s32 entry;

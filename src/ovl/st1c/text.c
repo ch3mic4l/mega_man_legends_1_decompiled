@@ -48,7 +48,7 @@ extern s8 D_800C356D[], D_800B55FE[];
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
  * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (func_800371A0) are started and func_8005DC10(0) runs and the controller's next step func_801001D0 follows. */
-void func_8010008C(void) {
+void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry;

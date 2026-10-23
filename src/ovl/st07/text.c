@@ -52,12 +52,12 @@ extern s8 D_800C1B61[], D_800C356D[];
 void func_8005DC10(s32);
 void func_8010020C(void);
 
-/* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's func_80100098): a rectangle in scratchpad
+/* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's Stg_entry_setup): a rectangle in scratchpad
  * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run func_8010020C.
- * codegen: as st1e's func_8010011C: the rectangle table is addressed as the constant it is (include/ovl/stgrect.h), the offset local
+ * codegen: as st1e's Stg_entry_setup: the rectangle table is addressed as the constant it is (include/ovl/stgrect.h), the offset local
  * then holds the entry's word and the 0x50 word is read through a pointer made after the 0x4C store (both words stored directly: 26
  * differing lines; that with a symbol per table field instead, the earlier FUNCTIONAL form: 22). */
-void func_801000B0(void) {
+void Stg_entry_setup(void) {
     s32 i;
     s32 off;
     s32 x, y, w, h;
