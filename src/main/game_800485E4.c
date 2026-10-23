@@ -18,6 +18,7 @@
 #include "startscr.h"
 #include "gauge.h"
 #include "rec16.h"
+#include "bearing.h"
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
@@ -5575,7 +5576,55 @@ s32 func_800557B8(MojiSlot *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055868);
+extern u32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
+extern u8 D_800987B0[], D_800C4C48[];
+extern s32 D_800A396C[];
+void func_80039FAC(s32 *, s32, s32, s32);
+void func_80039FFC(s32 *, s32, s32, s32);
+u32 func_8003A13C(void);
+
+/* Moji script command: aim the camera at the script's target. On the first call it reads the target's position, the script's height,
+ * distance, turn and tilt arguments (halfwords at w6C+1..9) and starts the camera with func_80039FAC (func_80039FFC when the scene
+ * flag D_800C4C48 is set); then it waits for func_8003A13C to finish and steps the script by 0xB bytes.
+ * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `a = (b = ...)` and the pointer
+ * local q (set first, so it lands in a saved register) steer the register choice to the original's. */
+s32 func_80055868(MojiSlot *slot) {
+    s32 look[3];
+    SVECTOR from;
+    s32 a, b;
+    u8 *q = D_800987B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags |= 0x1000000;
+        from = *PS1_P(SVECTOR, D_800987B8[0]);
+        look[0] = PS1_P(s16, D_800987B8[0])[0];
+        /* the (s16) cast and the masks below are kept: dropping one changes the code */
+        look[1] = PS1_P(s16, D_800987B8[0])[1] + (s16)Moji_read_u16(PS1_P(u8, slot->w6C + 9));
+        look[2] = PS1_P(s16, D_800987B8[0])[2];
+        if (D_800C4C48[0] == 0) {
+            /* masked halfword reads (zero-extended) */
+            a = (b = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF);
+            b = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            func_80039FAC(look, a, b, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+        } else {
+            /* masked halfword reads (zero-extended) */
+            a = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
+            b = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            /* same masks as above */
+            func_80039FFC(look, a, b, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+        }
+        slot->flags |= 0x10000;
+        q[1] = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
+    }
+    slot->flags |= 0x10000000;
+    if (func_8003A13C() != 0) {
+        return 0;
+    }
+    slot->flags &= 0xEEFFFFFF;
+    slot->w6C += 0xB;
+    return 1;
+}
 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
