@@ -3124,7 +3124,7 @@ void func_801171CC(StgFx *a) {
     s32 step;
 
     switch (a->f3) {
-    case 0:
+    case 0: /* codegen: f0E is read at each use (cached: 25 differing lines, 272 -> 256 B) */
         if (a->f0B >= 9) {
             a->f18 += D_8011CD74[(s8)a->f0E] * 8;
         } else {
