@@ -398,7 +398,26 @@ s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DC84);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD1C);
+/* Copies entry `index` of the table `tbl` of two-word entries to `dst` and returns `dst`: the entry is read as two aligned words into an 8-byte stack temporary, and the
+ * temporary is copied out as an 8-byte unit of alignment 1 (the original's lw pair, then the lwl/lwr/swl/swr pair). The stage code calls it on the pair that func_8002DC84 reads. */
+typedef struct {
+    u8 b[8];
+} Bytes8;
+typedef struct {
+    u32 w[2];
+} Word2;
+
+Bytes8 *func_8002DD1C(Bytes8 *dst, Word2 *tbl, s32 index) {
+    Word2 tmp;
+    u32 w0, w1; /* the two words read into locals first: the struct assignment `tmp = tbl[index]` is 2 differing lines (the stack adjust lands before the loads) */
+
+    w0 = tbl[index].w[0];
+    w1 = tbl[index].w[1];
+    tmp.w[0] = w0;
+    tmp.w[1] = w1;
+    *dst = *(Bytes8 *)&tmp;
+    return dst;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD68);
 
