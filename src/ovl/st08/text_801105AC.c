@@ -623,10 +623,34 @@ void func_80111608(StgRec *arg0) {
     PS1_FN(StgFn, D_8011833C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111644);
-
+extern u8 D_800AD168[]; /* main's image-word table */
+extern u32 D_8011822C[];
 s32 func_8011193C(StgAnim *a);
 void func_800319F4(u8 *);
+
+/* Starts the animation script of the object (the script table D_8011822C, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
+ * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (func_8011193C then runs the first step; a non-zero result
+ * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
+ * duration store: the matching form keeps the duration in a local.) */
+void Stg_anim_start(StgRec *obj) {
+    StgAnimCmd *first;
+    u32 script;
+    u32 ticks;
+
+    script = D_8011822C[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->entry = script;
+    ((StgAnim *)obj)->script = script;
+    ticks = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry)->dur;
+    ((StgAnim *)obj)->ticks_shown = 0;
+    ((StgAnim *)obj)->entry_ticks = ticks;
+    first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
+    ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
+    if (func_8011193C((StgAnim *)obj)) {
+        func_800319F4((u8 *)obj);
+    }
+    ((StgAnim *)obj)->f08 = 1;
+}
+
 void func_80111748(StgRec *);
 void func_801116E0(StgRec *arg0) {
     arg0->f0D++;
@@ -640,7 +664,6 @@ void func_801116E0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111748);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8011193C(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->entry);
