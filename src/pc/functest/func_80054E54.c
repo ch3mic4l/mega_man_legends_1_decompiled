@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets, flag bits and synthetic values only; the tables are formulas). */
-/* Equivalence test of the FUNCTIONAL `func_80054E54` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_80054E54.s of the matching
+/* Equivalence test of `func_80054E54` (MATCHING since m7-lane6big1, written for its FUNCTIONAL C; src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_80054E54.s of the matching
  * build's split, 1,200 bytes): the choice command of a menu window (a MojiCmdFn: the title's Continue and the card screens), on a text slot of D_800BB6B8 (m7-card-t8h).
  * The expectation is the asm read instruction by instruction, written as `model()` below with its registers and labels over a shadow image of the windows, in the
  * asm's load/store order (flags word +0, delay counter s16 +4, the script position +0x6C and the byte target +0x74 (both PS1 addresses), cursor s8 +0x71, count u8 +0x72,

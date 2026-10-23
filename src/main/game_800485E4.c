@@ -5290,8 +5290,6 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
 
 extern u8 D_800BE2F8[];
 extern u8 D_8009899C; /* a byte next to D_800988F4 */
-
-#ifdef NON_MATCHING
 extern u8 D_800988F4;
 
 /* A MojiCmdFn: the choice command of a menu window (the title's Continue and the card screens), the script bytes being [0xE8..0xEA, flags, one
@@ -5303,14 +5301,16 @@ extern u8 D_800988F4;
  * returns 0, as does the window flag 0x4000 with the cursor off the last entry and no triangle. A choice stores the cursor (or, for 0xE8, its byte in
  * D_800BE2F8) in D_80098A58 with bit 30, and for 0xEA calls func_80060F84/80061064/80061144/80061224 for the cursors 1..4 (returns 0); else it
  * remembers the cursor, sets the parse position to the entry's target script (through +0x44 or D_8008CACC, or past the list when the byte is
- * 0xFF) and returns 1. Not matched, FUNCTIONAL: docs/hard-ptrorder.md; equivalence test: src/pc/functest/func_80054E54.c. */
+ * 0xFF) and returns 1. Equivalence test (kept from the FUNCTIONAL stage): src/pc/functest/func_80054E54.c. */
 s32 func_80054E54(MojiSlot *arg0) {
     u32 flags;
-    u8 t;
-    s32 sel;
-    s32 next;
-    s32 snd;
+    s32 t;
+    s8 sel;   /* a signed byte (as s32: 29 differing lines, 1,196 B against 1,200) */
+    u8 next;  /* a byte (as s32 or u32: 4 differing lines) */
     u8 *p;
+    s32 step;
+    u32 text;
+    u32 target;
 
     flags = arg0->flags;
     if (!(flags & 0x1000000)) {
@@ -5344,6 +5344,7 @@ s32 func_80054E54(MojiSlot *arg0) {
     if (arg0->cnt > 0) {
         goto dec;
     }
+    /* the pad halfword +0xBA is read at each test (cached in a local: 40 differing lines, 1,168 B against 1,200) */
     if ((arg0->flags & 0x4000) && arg0->b71 != (s8)arg0->b72 - 1 && !(arg0->hBA & 0x1000)) {
         goto done;
     }
@@ -5357,10 +5358,7 @@ s32 func_80054E54(MojiSlot *arg0) {
             }
         }
     }
-    if ((arg0->hBA & 0x1000) && (arg0->flags & 0x8000)) {
-        arg0->b71 = arg0->b72 - 1;
-        func_8001A008(0x83, 1, 0);
-    } else if ((arg0->hBA & 8) && D_800C1B10[0] == 4) {
+    if (((arg0->hBA & 0x1000) && (arg0->flags & 0x8000)) || ((arg0->hBA & 8) && D_800C1B10[0] == 4)) {
         arg0->b71 = arg0->b72 - 1;
         func_8001A008(0x83, 1, 0);
     } else {
@@ -5386,17 +5384,16 @@ s32 func_80054E54(MojiSlot *arg0) {
         goto done;
     }
     if (PS1_P(u8, arg0->w6C)[0] == 0xE8) {
-        D_80098A58 = D_80098A58 | 0x40000000 | D_800BE2F8[arg0->b71];
+        D_80098A58 |= D_800BE2F8[arg0->b71] | 0x40000000;
     } else {
-        D_80098A58 = D_80098A58 | 0x40000000 | (u8)arg0->b71;
+        D_80098A58 |= (u8)arg0->b71 | 0x40000000;
     }
     *PS1_P(u8, arg0->w74) = 0xED;
     arg0->cnt = 5;
     arg0->flags = (arg0->flags | 0x400000) & 0xEEFF97FF;
     sel = arg0->b71;
-    p = PS1_P(u8, arg0->w6C);
-    next = p[sel + 2];
-    if (p[1] & 0x40) {
+    next = PS1_P(u8, arg0->w6C)[sel + 2];
+    if (PS1_P(u8, arg0->w6C)[1] & 0x40) {
         arg0->b79 = sel;
         D_800988F4 = D_8009899C;
     }
@@ -5407,16 +5404,18 @@ s32 func_80054E54(MojiSlot *arg0) {
         arg0->b7B = arg0->b71;
     }
     if (next == 0xFF) {
-        arg0->w6C += (s8)arg0->b72 + 2;
+        step = (s8)arg0->b72 + 2;
+        arg0->w6C += step;
     } else {
         arg0->sC2 = next;
-        if (arg0->w44 != 0) {
-            sel = arg0->w44 + *PS1_P(u16, arg0->w44 + next * 2);
+        text = arg0->w44;
+        if (text != 0) {
+            target = text + *PS1_P(u16, text + next * 2);
         } else {
-            sel = D_8008CACC[next];
+            target = D_8008CACC[next];
         }
-        arg0->w48 = sel;
-        arg0->w6C = sel;
+        arg0->w48 = target;
+        arg0->w6C = target;
         arg0->color = 0;
         arg0->colorSet = 0;
         arg0->b72 = 0;
@@ -5429,9 +5428,6 @@ done:
     arg0->shade = 0x80;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80054E54);
-#endif
 
 /* A text-script command: steps the draw position by the signed byte at +0x72 plus 2. */
 void Moji_draw_97_skip_choice(MojiSlot *slot) {
