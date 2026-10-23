@@ -257,7 +257,16 @@ s32 func_80037BB4(s32 hit) {
     return -1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037C14);
+/* The hit points (the low 12 bits of the halfword at +6) of IDX record `rec`, or -1 when `rec` is past the 0x8000 records the table has room for.
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with. */
+s32 func_80037C14(s32 rec) {
+    u32 idx = rec & 0xFFFF; /* codegen: the mask is needed (without it 56 B against 60, 1 line differs: the parameter is not narrowed) */
+
+    if (idx <= 0x7FFF) {
+        return ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].d & 0xFFF;
+    }
+    return -1;
+}
 
 extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
 extern u16 D_8009A378[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[D_80097D24]); [] outside the gp window */
