@@ -404,7 +404,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E3D0);
  * are cleared too. */
 extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
 extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C;
-extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;
+extern u32 D_800989F0[], D_800987E8[], D_80098B20[], D_800987CC[], D_8009883C, D_800987EC[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
 extern s32 D_800988C8[], D_80098838[];
 
 /* PS1-layout: the pools are records of `stride` bytes (the callers' sizes), byte +1 of each is the kind/index byte; the
@@ -422,16 +422,16 @@ void func_8002E7A8(s32 arg0) {
     if (arg0 != 0) {
         Pool_reset(D_800B51B0, 0xBE8, 2, 0x5F4, 0x00);
     }
-    D_800989F0 = 0;
+    D_800989F0[0] = 0;
     D_80098A60 = 0;
     Pool_reset(D_800BFB20, 0x10C0, 0x10, 0x10C, 0x10);
-    D_800987E8 = 0;
+    D_800987E8[0] = 0;
     D_8009880C = 0;
     Pool_reset(D_8009F108, 0x3C00, 0x10, 0x3C0, 0x20);
-    D_80098B20 = 0;
+    D_80098B20[0] = 0;
     D_80098B64 = 0;
     Pool_reset(D_800C3580, 0x1690, 4, 0x5A4, 0x40);
-    D_800987CC = 0;
+    D_800987CC[0] = 0;
     D_80098808 = 0;
     Pool_reset(D_8009CF88, 0x2180, 0x20, 0x10C, 0x60);
     D_80098838[0] = 0;
@@ -439,10 +439,10 @@ void func_8002E7A8(s32 arg0) {
     D_800988C8[0] = 0;
     D_800988CC = 0;
     Pool_reset(D_800A3B40, 0x1200, 0x40, 0x48, 0x80);
-    D_800987EC = 0;
+    D_800987EC[0] = 0;
     D_80098818 = 0;
     Pool_reset(D_800A2D08, 0x240, 0x10, 0x24, 0xC0);
-    D_800989CC = 0;
+    D_800989CC[0] = 0;
     D_80098A4C = 0;
     Pool_reset(D_800BF118, 0xA00, 0x20, 0x50, 0xE0);
     func_800177CC(D_800BBA90, D_800BBA90 + 0x264);
@@ -621,26 +621,26 @@ void func_8002EE90(s32 arg0, s32 arg1) {
         });
     }
     if (arg0 & 2) {
-        POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8, {
+        POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8[0], {
             func_80052528(PS1_A(rec));
             func_80031824(rec);
         });
     }
     if (arg0 & 4) {
-        POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20, {
+        POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20[0], {
             func_80052528(PS1_A(rec));
             func_8003187C(rec);
         });
     }
     if (arg0 & 8) {
-        POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0, {
+        POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0[0], {
             func_80052528(PS1_A(rec));
             func_80031930(rec);
         });
     }
     if (arg0 & 0x10) {
         u8 *rec = D_8009CF88;
-        u32 b = D_800987CC;
+        u32 b = D_800987CC[0];
         s32 i;
 
         for (i = 0; i < 0x20; i++, rec += 0x10C) {
@@ -691,10 +691,10 @@ void func_8002EE90(s32 arg0, s32 arg1) {
         }
     }
     if (arg0 & 0x80) {
-        POOL_STEP(D_800A2D08, 0x10, 0x24, D_800987EC, { func_800319F4(rec); });
+        POOL_STEP(D_800A2D08, 0x10, 0x24, D_800987EC[0], { func_800319F4(rec); });
     }
     if (arg0 & 0x100) {
-        POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC, {
+        POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC[0], {
             func_80052528(PS1_A(rec));
             func_80031A4C(rec);
         });
@@ -749,14 +749,18 @@ void func_8002F3A8(u8 *rec, s32 arg1) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
- * Not matched: the file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw), and the asm's loops over the 64
- * records keep the address of byte +6 in a register of their own (the built code is 24 bytes smaller). */
+ * Not matched: 71 differing lines at the asm's size (1,124 B; score 813, `tools/diff.py --nonmatching`), all register choice. The in-use words are
+ * `[]` externs (lui/lw as in the asm; as scalars they were gp-relative: 94 lines, 1,100 B). The asm keeps `v` in s4 and gives the loops over the
+ * 64 records an outer counter in the single loops' counter register (s0), the inner one in s1 and the record pointer in s2; the shared `rec`, `i`,
+ * `j` of this C take s1, s0, s4 there, with `v` in s3. Measured: outer `i` / inner `j` 112 lines; the bank word as `D_80098838[j]` 89 (score 563);
+ * a record pointer of their own, either counter order, 98 to 141; the permuter (40 min) reached 505 only with changes of meaning (the bank
+ * word's load moved into the loop). */
 void func_8002F884(u8 *rec, s16 *v);
 void func_8002F928(u8 *rec, s16 *v);
 void func_8002F998(u8 *rec, s16 *v);
 void func_800319F4(u8 *rec);
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[]; /* the pools, as bytes */
-extern u32 D_800987E8, D_80098B20, D_800989F0, D_800987CC, D_800987EC, D_800989CC; /* each pool's in-use bits (bit 31 - n: slot n) */
+extern u32 D_800987E8[], D_80098B20[], D_800989F0[], D_800987CC[], D_800987EC[], D_800989CC[]; /* each pool's in-use bits (bit 31 - n: slot n) */
 extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 
 /* Releases or services the in-use slots of the pools `id` selects: 0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 the
@@ -772,7 +776,7 @@ void func_8002F420(s32 id, s16 *v) {
 
     if (id & 2) {
         rec = D_8009F108;
-        bits = D_800987E8;
+        bits = D_800987E8[0];
         for (i = 0; i < 0x10; i++, rec += 0x3C0) { /* PS1-layout */
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -787,7 +791,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 4) {
         rec = D_800C3580;
-        bits = D_80098B20;
+        bits = D_80098B20[0];
         for (i = 0; i < 4; i++, rec += 0x5A4) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -802,7 +806,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 8) {
         rec = D_800BFB20;
-        bits = D_800989F0;
+        bits = D_800989F0[0];
         for (i = 0; i < 0x10; i++, rec += 0x10C) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -817,7 +821,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 0x10) {
         rec = D_8009CF88;
-        bits = D_800987CC;
+        bits = D_800987CC[0];
         for (i = 0; i < 0x20; i++, rec += 0x10C) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -868,7 +872,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 0x80) {
         rec = D_800A2D08;
-        bits = D_800987EC;
+        bits = D_800987EC[0];
         for (i = 0; i < 0x10; i++, rec += 0x24) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -883,7 +887,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 0x100) {
         rec = D_800BF118;
-        bits = D_800989CC;
+        bits = D_800989CC[0];
         for (i = 0; i < 0x20; i++, rec += 0x50) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -999,9 +1003,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8002FBF4.c (pc_functest). Not matched (docs/hard.md): the
- * file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw): 30 differing lines, 620 bytes against 640, score 675 with --nonmatching (a full build, linked ELF). With the
- * words as arrays (an experiment, not committed; measured in T9zm r1 without the ELF's relocations, not re-run) the code is the original's except that in the bank loop the record
- * pointer and the slot counter swap their registers (9 differing lines, score 60). */
+ * in-use words are `[]` externs since m7-lane6big1 (as scalars: gp-relative loads where the asm uses lui/lw, 30 differing lines, 620 bytes against 640, score 675 with
+ * --nonmatching); the code is now the original's except that in the bank loop the record pointer and the slot counter swap their registers (9 differing lines,
+ * score 60, a full build with the linked ELF). */
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
 void func_80031930(u8 *rec);
@@ -1017,7 +1021,7 @@ void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the p
     s32 j;
 
     rec = D_8009F108;
-    bits = D_800987E8;
+    bits = D_800987E8[0];
     for (i = 0; i < 0x10; i++, rec += 0x3C0) {
         j = ENTRY_AREA_BELOW;
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= j) { /* PS1-layout */
@@ -1026,7 +1030,7 @@ void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the p
         }
     }
     rec = D_800C3580;
-    bits = D_80098B20;
+    bits = D_80098B20[0];
     for (i = 0; i < 4; i++, rec += 0x5A4) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
@@ -1034,7 +1038,7 @@ void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the p
         }
     }
     rec = D_800BFB20;
-    bits = D_800989F0;
+    bits = D_800989F0[0];
     for (i = 0; i < 0x10; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
@@ -1042,7 +1046,7 @@ void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the p
         }
     }
     rec = D_8009CF88;
-    bits = D_800987CC;
+    bits = D_800987CC[0];
     for (i = 0; i < 0x20; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
@@ -1059,7 +1063,7 @@ void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the p
         }
     }
     rec = D_800BF118;
-    bits = D_800989CC;
+    bits = D_800989CC[0];
     for (i = 0; i < 0x20; i++, rec += 0x50) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
