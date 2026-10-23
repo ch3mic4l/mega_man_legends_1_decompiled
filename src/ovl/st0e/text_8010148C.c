@@ -2453,7 +2453,34 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106F9C);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010714C);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107450);
+/* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
+ * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
+ * The same function as st03's func_801128FC (identical asm: tools/families.py). */
+void func_80107450(StgRec *r) {
+    StgFx *fx;
+    s32 timer;
+
+    if (r->f0C == 1) {
+        r->f56 = r->f56 + 0x190;
+        r->f54 = r->f54 + 0x190;
+        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+    }
+    timer = r->fE4 + 0x330000;
+    r->fE4 = timer;
+    if (timer > 0x2FFFFFF) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x42;
+            fx->f38 = r->pos;
+        }
+        r->f08 = 2;
+        func_80047148(r, &r->pos);
+    }
+    func_8004B414((u8 *)r);
+}
 
 void func_8010753C(StgRec *arg0, s32 arg1) {
     u32 flags = arg0->fE8;
