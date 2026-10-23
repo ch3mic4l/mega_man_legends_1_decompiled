@@ -1019,7 +1019,7 @@ void func_8012B4FC(StgRec *arg0) {
     PS1_FN(StgFn, D_801396BC[arg0->f08])(arg0);
 }
 
-void func_8012B538(StgRec *arg0) {
+void Stg_anim_start(StgRec *arg0) {
     u32 temp_v0;
     u8 temp_v1;
     u8 temp_a0;

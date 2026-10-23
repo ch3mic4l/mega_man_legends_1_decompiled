@@ -1028,7 +1028,7 @@ extern u8 D_800AD168[];
 s32 func_801023B4(StgAnim *a);
 void func_800319F4(u8 *);
 
-void func_801020BC(StgRec *arg0) {
+void Stg_anim_start(StgRec *arg0) {
     u32 temp_v0;
     u8 temp_v1;
     u8 temp_a0;

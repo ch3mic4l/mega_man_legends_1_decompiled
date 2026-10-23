@@ -2591,7 +2591,7 @@ extern u32 D_8011C478[]; /* the animation script addresses */
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_801146A8(StgAnim *a);
 
-void func_801143B0(StgRec *h) {
+void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->f1C = ((StgAnim *)h)->f20 = D_8011C478[((StgAnim *)h)->f03];
     ((StgAnim *)h)->fC = PS1_P(StgAnimCmd, ((StgAnim *)h)->f20)->dur;
     ((StgAnim *)h)->fD = 0;

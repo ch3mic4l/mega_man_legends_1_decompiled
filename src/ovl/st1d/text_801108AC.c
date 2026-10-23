@@ -395,7 +395,7 @@ extern u32 D_8011546C[];
 /* Starts the animation script of the object (the script table D_8011546C, indexed by the script number f03): the script address goes to both the first entry f1C and the current entry f20,
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of func_80112A64, which then runs once; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
-void func_8011276C(StgRec *obj) {
+void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration fC, read the script's first entry, then clear fD; clearing fD before the duration store gives 4 differing lines and 160 B instead of 156. */
     StgAnimCmd *cur, *first; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice */
     ((StgAnim *)obj)->f1C = ((StgAnim *)obj)->f20 = D_8011546C[((StgAnim *)obj)->f03];

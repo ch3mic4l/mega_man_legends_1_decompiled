@@ -1059,7 +1059,7 @@ void func_800319F4(u8 *);
 /* State 0 of the animation slot (entry 0 of D_80137D98, which func_8012D4DC dispatches on f08): starts the script D_80137C88[f03] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with func_8012D810 (the slot is released when the script is already over) and switches to state 1 (func_8012D5B4).
  * MATCHING; the order below is the one cc1 reloads f1C in (a read of f1C placed before the f18 store was folded into the register). */
-void func_8012D518(StgRec *arg0) {
+void Stg_anim_start(StgRec *arg0) {
     StgAnim *a = (StgAnim *)arg0;
     StgAnimCmd *first;
     u32 script;

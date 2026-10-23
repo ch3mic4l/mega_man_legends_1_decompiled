@@ -1990,7 +1990,7 @@ extern u32 D_80116098[]; /* the animation scripts' addresses, indexed by the scr
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8011275C(StgAnim *a);
 
-void func_80112464(StgRec *arg0) {
+void Stg_anim_start(StgRec *arg0) {
     StgAnimCmd *c;
     u32 script = D_80116098[((StgAnim *)arg0)->f03];
 

@@ -1000,7 +1000,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80106054(StgAnim *a);
 void func_800319F4(u8 *);
 
-void func_80105D5C(StgRec *h) {
+void Stg_anim_start(StgRec *h) {
     StgAnimCmd *c;
 
     ((StgAnim *)h)->f20 = D_80107D0C[((StgAnim *)h)->f03];

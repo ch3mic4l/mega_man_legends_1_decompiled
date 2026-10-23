@@ -36,7 +36,7 @@ Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached
 | 19 | `main:func_80019A70` | `st13:func_80100350` (392 B) |
 | 20 | `st14:func_801044F8` (756 B) | same |
 | 21 | `st15:func_8010009C` (356 B) | before: same; **after: none** |
-| 22 | `st16:func_8010010C` (356 B) | before: same; **after `st16:func_80102DBC` (156 B)** |
+| 22 | `st16:func_8010010C` (356 B) | before: same; **after `st16:Stg_anim_start` (156 B)** |
 | 23 | `st17:func_8010059C` (360 B) | same (the st15 form, see above) |
 | 24 | `st18:func_80100074` (356 B) | same (the st15 form, see above) |
 | 25 | `st19:func_801005CC` (436 B) | same |
@@ -46,4 +46,4 @@ Six functions MATCHING (no FUNCTIONAL, no test needed; the cap of six is reached
 | 29 | `main:func_80019B14` | `st1d:func_801002F8` (360 B) |
 | 30 | none (80,000 frames) | none in 20,000 |
 
-None of the new stops is on the swarm list (`wave27/funcs-on-swarm.txt`); `st10` (stage 16) was in wave 26. **No main function is left as a stop in stages 1..30**: every first stop is an overlay function now. Next, smallest first: `st16:func_80102DBC` (156 B), `st1c:func_80102E3C` (276 B), `st18:func_80100074` and `st17:func_8010059C` (356, 360 B: the st15 recipe), `st1d:func_801002F8` (360 B), `st0d:func_801001EC` (364 B), `st13:func_80100350` (392 B), `st0b:func_801003E4` (396 B), `st0e:func_80100174` (408 B), `st19:func_801005CC` (436 B), `st0c:func_80100C18`, `st04:func_80100268`, `st08:func_80100384`, `st1b:func_80100818`, `st1a:func_80100768`, `st09:func_80100398`, `st14:func_801044F8`, `st02:func_80101CC0`, `st10:func_80100354`.
+None of the new stops is on the swarm list (`wave27/funcs-on-swarm.txt`); `st10` (stage 16) was in wave 26. **No main function is left as a stop in stages 1..30**: every first stop is an overlay function now. Next, smallest first: `st16:Stg_anim_start` (156 B), `st1c:func_80102E3C` (276 B), `st18:func_80100074` and `st17:func_8010059C` (356, 360 B: the st15 recipe), `st1d:func_801002F8` (360 B), `st0d:func_801001EC` (364 B), `st13:func_80100350` (392 B), `st0b:func_801003E4` (396 B), `st0e:func_80100174` (408 B), `st19:func_801005CC` (436 B), `st0c:func_80100C18`, `st04:func_80100268`, `st08:func_80100384`, `st1b:func_80100818`, `st1a:func_80100768`, `st09:func_80100398`, `st14:func_801044F8`, `st02:func_80101CC0`, `st10:func_80100354`.

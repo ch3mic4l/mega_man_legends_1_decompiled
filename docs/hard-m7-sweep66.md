@@ -1,8 +1,8 @@
 # m7-sweep66 (decomp lane, r1/r2): the forged-stage sweep's next overlay stops
 
-Five functions MATCHING (no FUNCTIONAL, no new functest): `st1d:func_8011276C` (156 B, stage 29), and the title draw set-up functions `st13:func_80100350` (392 B, stage 19), `st0b:func_801003E4` (396 B, stage 11), `st0e:func_80100174` (408 B, stage 14) and `st19:func_801005CC` (436 B, stage 25). The sixth, `st0c:func_80100C18` (464 B, stage 12), is not converted (below).
+Five functions MATCHING (no FUNCTIONAL, no new functest): `st1d:Stg_anim_start` (156 B, stage 29), and the title draw set-up functions `st13:func_80100350` (392 B, stage 19), `st0b:func_801003E4` (396 B, stage 11), `st0e:func_80100174` (408 B, stage 14) and `st19:func_801005CC` (436 B, stage 25). The sixth, `st0c:func_80100C18` (464 B, stage 12), is not converted (below).
 
-- **`st1d:func_8011276C`** starts an animation script, the form of `st16:func_80102DBC` (sweep65): it takes `StgRec *` (the `StgFn` dispatch type, review of sweep65) with the `StgAnim` view inside, and carries the same store-order comment (the plain order `fD = 0` before `fC = c->dur` is 4 lines and 160 B instead of 156 B).
+- **`st1d:Stg_anim_start`** starts an animation script, the form of `st16:Stg_anim_start` (sweep65): it takes `StgRec *` (the `StgFn` dispatch type, review of sweep65) with the `StgAnim` view inside, and carries the same store-order comment (the plain order `fD = 0` before `fC = c->dur` is 4 lines and 160 B instead of 156 B).
 - **`st13:func_80100350`** is the sweep65 patch (kept from sweep65's scratchpad, re-checked): no `func_80022FD4` list, the entry kept out of a local until the second half (`if (D_800C1B61[0] < 10)`), `D_800B55FE` set for the entries below 10, cleared with `func_8001DCD0(0x642)` from 10 on.
 - **`st0b:func_801003E4`** the entry is cached in a local for the first half, a second local holds the record index.
 - **`st0e:func_80100174`** gated on `D_800C1B88` and `func_8001DA58(0x1E)` (sets `D_800C1B89`/`D_800C1B8A`), no `func_80022FD4`.
@@ -27,6 +27,6 @@ See the report (`m7-sweep66-r2-report.md`).
 | 14 | `st0e:func_80100174` (408 B) | `st0e:func_8010148C` (1,080 B, `text_8010148C.c`; over 1,000 B, FUNCTIONAL-first) |
 | 19 | `st13:func_80100350` (392 B) | `st13:func_80105F14` (820 B, `text_80104F90.c`: mml-coder's file, recorded) |
 | 25 | `st19:func_801005CC` (436 B) | none in 20,000 frames |
-| 29 | `st1d:func_8011276C` (156 B) | `st1d:func_80111300` (164 B, `text_801108AC.c`) |
+| 29 | `st1d:Stg_anim_start` (156 B) | `st1d:func_80111300` (164 B, `text_801108AC.c`) |
 
 None of the new stops is on the swarm list. Next, smallest first: `st1d:func_80111300` (164), `st0c:func_80100C18` (464, the three lines above), `st04:func_80100268` (484), `st17:func_801144B4` (500), `st08:func_80100384` (500), `st1b:func_80100818` (520), `st1a:func_80100768` (532), `st09:func_80100398` (604), `st14:func_801044F8`, `st10:func_80100354`, `st02:func_80101CC0` (mml-coder5's file), `st0e:func_8010148C` (1,080 B).

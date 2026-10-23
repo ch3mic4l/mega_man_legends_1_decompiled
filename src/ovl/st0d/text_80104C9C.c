@@ -2189,7 +2189,7 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80109F20(StgAnim *a);
 void func_800319F4(u8 *);
 
-void func_80109C28(StgRec *arg0) {
+void Stg_anim_start(StgRec *arg0) {
     StgAnimCmd *c;
 
     ((StgAnim *)arg0)->f20 = D_8010E694[((StgAnim *)arg0)->f03];
