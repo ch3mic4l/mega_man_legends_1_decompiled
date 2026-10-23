@@ -351,10 +351,8 @@ void func_8003697C(void) {
     SetFogNear(D_800BC81C[0], 0x180);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
- * shape as func_8003697C, whose []-declared extern is a MATCHING form (the m7-swfix17 ruling); this C matches too (m7-swfix17, `tools/diff.py` with the #ifdef dropped): left
- * FUNCTIONAL only by m7-swfix17's function cap. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared extern, a MATCHING form since the
+ * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). */
 /* The second fog set-up (like func_8003697C, with the view's fog flag set and the limits 0x680): the fog starts at twice the stored distance, or at
  * the distance itself when the doubled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches 0x3333. */
 void func_800369C0(void) {
@@ -370,9 +368,6 @@ void func_800369C0(void) {
     }
     SetFogNear(start, 0x180);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800369C0);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
