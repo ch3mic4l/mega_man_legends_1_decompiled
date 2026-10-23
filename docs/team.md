@@ -8,7 +8,7 @@ flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by 
 worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out),
 **mml-coder3** (same again, works in the git worktree `~/MML1-lane3` on branch `lane3` on the PC port; the same
 rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-reviewer** (Codex
-`gpt-6.1-sol`, high effort — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
+`gpt-6.1-sol`, medium effort since 2026-10-23 (user: saving usage) — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
 started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team) and **mml-reviewer3**
 (a third, `/rename MML Reviewer 3`, the same way; `MML_REVIEWER3=0`; its failure is not fatal either). The three reviewers share the
 reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`, branch `lane4`; same model and flags as
@@ -127,7 +127,7 @@ Up to eleven Herdr panes share this repo and this CLAUDE.md:
 - **mml-coder4** — the same model and flags again, working in a fourth git worktree (`~/MML1-lane4`, branch
   `lane4`): lane 4 converts main's functions to byte-matching C, easiest first (the rules are in the task
   briefs), managed by the orchestrator.
-- **mml-reviewer** — Codex (`gpt-6.1-sol`, high effort). Reviews diffs for all the coders; never edits or
+- **mml-reviewer** — Codex (`gpt-6.1-sol`, medium effort since 2026-10-23). Reviews diffs for all the coders; never edits or
   commits.
 - **mml-reviewer2** — a second Codex reviewer, started with the same flags and renamed `MML Reviewer 2`; it
   works in the orchestrator's checkout like the reviewer, follows the same "Reviewer brief", and takes the
