@@ -904,13 +904,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F420);
  * 16.16 form) to the words at +0x1C/+0x24 and +0x34/+0x3C. */
 void func_8002F884(u8 *rec, s16 *v) {
     *(u16 *)(rec + 0x14) += v[0]; /* PS1-layout */
-    *(u16 *)(rec + 0x18) += v[2];
-    *(s32 *)(rec + 0x1C) += v[0] << 16;
-    *(s32 *)(rec + 0x24) += v[2] << 16;
-    *(u16 *)(rec + 0x2C) += v[0];
-    *(u16 *)(rec + 0x30) += v[2];
-    *(s32 *)(rec + 0x34) += v[0] << 16;
-    *(s32 *)(rec + 0x3C) += v[2] << 16;
+    *(u16 *)(rec + 0x18) += v[2]; /* PS1-layout */
+    *(s32 *)(rec + 0x1C) += (u32)(s32)v[0] << 16; /* PS1-layout */
+    *(s32 *)(rec + 0x24) += (u32)(s32)v[2] << 16; /* PS1-layout */
+    *(u16 *)(rec + 0x2C) += v[0]; /* PS1-layout */
+    *(u16 *)(rec + 0x30) += v[2]; /* PS1-layout */
+    *(s32 *)(rec + 0x34) += (u32)(s32)v[0] << 16; /* PS1-layout */
+    *(s32 *)(rec + 0x3C) += (u32)(s32)v[2] << 16; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F928);
