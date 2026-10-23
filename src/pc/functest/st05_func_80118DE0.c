@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80118DE0` of the st05 overlay (src/ovl/st05/text.c; the C symbol of the PC build is st05__func_80118DE0): the per-step driver of a stage object.
+/* Equivalence test of `func_80118DE0` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_80118DE0): the per-step driver of a stage object.
  * It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E (before the call of rand, in its delay slot) and the random
  * word +0x32A, calls the kind handler D_801318F4[+8] (an overlay data table of code addresses) on the record and its sub-block at +0x328, steps the animation, calls func_8004B414, stores
  * the collision flags and a hit flag, and starts the effect func_800341BC.
