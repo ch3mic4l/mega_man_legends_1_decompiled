@@ -227,6 +227,8 @@ void func_801010D8(void *, void *);
 void func_80101224(ObjHdr *h);
 void func_801012F0(StgRec *arg0);
 void func_80101D00(StgRec *);
+s32 func_80101D20(StgRec *obj);
+void func_80063BC8(s32, s32, s32, s32);
 s32 func_80101D6C(StgRec *arg0);
 void func_80101E04(StgRec *);
 void *func_80101E6C(void *, s32, s16, s16, s32);

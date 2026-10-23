@@ -16,7 +16,124 @@
 #include "mojislot.h"
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010148C);
+void func_8010148C(StgRec *arg0) {
+    u8 *grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 next; /* a byte (or s16): as an s32, 11 differing lines */
+
+    switch (arg0->f08) {
+    case 0:
+        func_801012F0(arg0);
+        arg0->f08 = arg0->f08 + 1;
+        /* fallthrough */
+    case 1:
+        if (func_80101D20(arg0) & 0xFF) {
+            func_800322A8((u8 *)arg0, 0, 0);
+        } else {
+            func_800322A8((u8 *)arg0, 2, 0x10);
+            *(u16 *)grp |= 2;
+        }
+        arg0->f08 = arg0->f08 + 1;
+        /* fallthrough */
+    case 2:
+        if (pl->f184 != PS1_A(arg0)) {
+            break;
+        }
+        if (func_80101D6C(arg0) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
+            arg0->f08 = arg0->f08 + 1;
+        } else {
+            pl->f184 = 0;
+        }
+        break;
+    case 3:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
+            func_8002EE90(0x3FE, 1);
+            next = arg0->f08 + 1;
+            arg0->f00 = arg0->f00 | 1;
+            arg0->f06 = arg0->f06 | 1;
+            arg0->f08 = next;
+        }
+        break;
+    case 4:
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 5:
+        if (!(*(u16 *)grp & 2)) {
+            func_800322A8((u8 *)arg0, 1, 0);
+            func_8001A050(0x103, &arg0->pos);
+        } else {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 7:
+        if (func_80101D20(arg0) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
+            s8 v = arg0->f0D; /* s8: as an s32, 36 differing lines, 1072 B (tools/formlint.py) */
+
+            if (v == 0) {
+                func_80063BC8(PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E);
+            } else if (v == 1) {
+                func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0);
+            } else if (v & 0x80) {
+                s32 n = ((v & 0x7F) << 8) | arg0->f0E;
+
+                n = n * 10;
+                func_8005C150(2, 1, n / 10, 0);
+                func_8001DA8C(arg0->f0C + 0x400);
+            } else if ((s8)arg0->f0E == -1) {
+                func_8005C150(2, 2, 0, 0);
+            } else {
+                s32 c = arg0->f0C;
+
+                if (c == 0x40 || c == 0x42) {
+                    func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0xC);
+                } else {
+                    func_8005C150(2, 0, arg0->f0E, 0);
+                }
+                func_8001DA8C(arg0->f0C + 0x400);
+                pl->f448 = 0x35;
+            }
+        } else {
+            func_8005C150(2, 2, 0, 0);
+        }
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 8:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if (!(*(u16 *)grp & 2)) {
+            func_800322A8((u8 *)arg0, 2, 0);
+            func_8001A050(0x104, &arg0->pos);
+        } else {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 6:
+    case 9:
+        if (arg0->fA7 < 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        func_80032488(arg0);
+        break;
+    case 10:
+        func_8002EE90(0x3FE, 2);
+        func_80042314((u8 *)pl);
+        pl->f184 = 0;
+        pl->f00 = pl->f00 | 2;
+        *(u16 *)grp &= 0xFFFD;
+        arg0->f08 = 1;
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, 0, 0);
+    func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+}
 
 void func_801018C4(StgRec *arg0, s32 arg1) {
     u8 *temp_s1;
