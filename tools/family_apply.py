@@ -86,10 +86,11 @@ def collect_pieces(path: Path, root: Path = ROOT, seen=None) -> list:
     return out
 
 
-def decl_forms(text: str) -> dict:
-    out = {}
-    for name, form in xdeclcheck.decls(text):
-        out.setdefault(name, []).append(form)
+def sym_forms(text: str, sym: str) -> list:
+    """The declaration forms (xdeclcheck's) of `sym` in `text`, one declarator at a time (xdeclcheck reads only the last name of a declarator list)."""
+    out = []
+    for ln in decl_lines(text, sym):
+        out += [f for n, f in xdeclcheck.decls(ln + "\n") if n == sym]
     return out
 
 
@@ -106,6 +107,20 @@ def decl_lines(text: str, sym: str) -> list:
         for d in (x.strip() for x in m.group(3).split(",")):
             if re.match(r"\*?%s\b" % re.escape(sym), d):
                 out.append(f"extern {m.group(2).strip()} {d};")
+    return out
+
+
+TYPE_BLOCK = re.compile(
+    r"(?P<doc>(?:/\*(?:(?!\*/).)*\*/\n)?)(?P<body>typedef\s+(?:struct|union)\s*\w*\s*\{.*?\n\}\s*(?P<name>\w+);\n(?:(?:PS1_LAYOUT|NATIVE_ONLY)\(\w+[^\n]*\n)*"
+    r"|typedef\s+[^;{}]*?\(?\*?\s*(?P<fname>\w+)\)?\s*(?:\([^;{}]*\))?;\n)", re.S)
+
+
+def type_blocks(text: str) -> dict:
+    """{type name: block text} of the file-scope typedefs of `text` (a struct/union typedef with the comment above it and its PS1_LAYOUT / NATIVE_ONLY lines,
+    or a one-line typedef)."""
+    out = {}
+    for m in TYPE_BLOCK.finditer(text):
+        out.setdefault(m.group("name") or m.group("fname"), m.group(0))
     return out
 
 
@@ -165,9 +180,13 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     spieces = collect_pieces(sfile, root)
     ssrc = "\n".join(t for _, t in spieces)
     tsrc = "\n".join(t for _, t in collect_pieces(tfile, root))
-    tforms = decl_forms(tsrc.replace(line.group(0), ""))
-    sforms = decl_forms(ssrc)
+    tclean = tsrc.replace(line.group(0), "")
     add, incs = [], []
+    # types the source's own file defines (not a header) and the body uses, unless the copy's unit has the name already
+    types = []
+    for name, block in type_blocks(stext).items():
+        if re.search(r"\b%s\b" % re.escape(name), body) and not re.search(r"\b%s\b" % re.escape(name), tsrc.replace(line.group(0), "")):
+            types.append((name, block))
     for s, t in full.items():
         if s == src["name"] or not re.search(r"\b%s\b" % re.escape(t), new):
             continue
@@ -176,10 +195,11 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
             warns.append(f"NODECL {s}: no declaration line found in the source's unit")
             continue
         want = rename_text(lines[0], {s: t})
-        if t in tforms:
-            mine = {f for f in sforms.get(s, [])}
-            if mine and not any(xdeclcheck.compatible(f, g) for f in mine for g in tforms[t]):
-                warns.append(f"TYPE {t}: the unit declares {xdeclcheck.show(t, tforms[t][0])}, the source {xdeclcheck.show(t, sorted(mine, key=str)[0])}")
+        theirs = sym_forms(tclean, t)
+        if theirs:
+            mine = sym_forms(ssrc, s)
+            if mine and not any(xdeclcheck.compatible(f, g) for f in mine for g in theirs):
+                warns.append(f"TYPE {t}: the unit declares {xdeclcheck.show(t, theirs[0])}, the source {xdeclcheck.show(t, mine[0])}")
             continue
         if s == t and origin.is_relative_to(root / "include") and not origin.name.endswith("_decls.h") and origin.parent == root / "include":
             inc = origin.name                           # a shared header declares it: include that, as the source does
@@ -189,7 +209,7 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
             add.append(want)
     hdr = root / "include/ovl" / f"{tgt['unit']}_decls.h"
     in_header = hdr.is_file() and f"ovl/{tgt['unit']}_decls.h" in ttext
-    return {"body": new, "line": line, "ttext": ttext, "tfile": tfile, "add": add, "incs": incs, "hdr": hdr if in_header else None, "warns": warns}
+    return {"body": new, "line": line, "ttext": ttext, "tfile": tfile, "add": add, "incs": incs, "types": types, "hdr": hdr if in_header else None, "warns": warns}
 
 
 def write_copy(p: dict):
@@ -197,6 +217,8 @@ def write_copy(p: dict):
     new = p["body"].rstrip("\n") + "\n"
     if p["add"] and not p["hdr"]:
         new = "\n".join(p["add"]) + "\n" + new
+    if p["types"]:
+        new = "".join(b.rstrip("\n") + "\n" for _, b in p["types"]) + new
     ttext = ttext[:p["line"].start()] + new + ttext[p["line"].end():]
     if p["incs"]:
         last = list(re.finditer(r'^#include\s+"[^"]+"\n', ttext, re.M))[-1]
@@ -256,6 +278,8 @@ def main(argv=None):
             print(f"    + {d}")
         for i in p["incs"]:
             print(f'    + #include "{i}"')
+        for ty, _ in p["types"]:
+            print(f"    + type {ty}")
         bad |= bool(p["warns"])
         done.append(t["unit"])
         if a.write:

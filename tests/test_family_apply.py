@@ -83,3 +83,18 @@ def test_plan_copy_reports_a_type_disagreement(tmp_path):
         '#include "common.h"\nextern u8 D_80200008;\n\nINCLUDE_ASM("asm/us/ovl/st91/nonmatchings/text", func_80200010);\n')
     p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
     assert any(w.startswith("TYPE D_80200008") for w in p["warns"])
+
+
+def test_type_blocks_struct_with_comment_and_layout_line_and_one_line_typedef():
+    t = ("typedef void SlotFn(int *);\n/* The tail. */\ntypedef struct {\n    int a;\n} Box;\nPS1_LAYOUT(Box, 4);\nint x;\n")
+    b = fa.type_blocks(t)
+    assert set(b) == {"SlotFn", "Box"}
+    assert b["Box"].startswith("/* The tail. */") and b["Box"].endswith("PS1_LAYOUT(Box, 4);\n")
+
+
+def test_plan_copy_copies_a_type_the_source_file_defines(tmp_path):
+    src, tgt = make_tree(tmp_path)
+    s = tmp_path / "src/ovl/st90/text.c"
+    s.write_text(s.read_text().replace("s32 func_80100010(s32 a) {", "s32 func_80100010(s32 a) {\n    Box *b;").replace("/* Adds one.", "typedef struct {\n    int a;\n} Box;\n/* Adds one."))
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert [n for n, _ in p["types"]] == ["Box"]
