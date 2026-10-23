@@ -427,7 +427,23 @@ Bytes4 *func_8002DD68(Bytes4 *dst, Row16 *tbl, s32 i) {
     return dst;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DDA0);
+typedef struct { u8 b[12]; } Bytes12; /* byte-aligned: three lwl/lwr/swl/swr pairs */
+typedef struct { u32 w[4]; } Row16x4;
+
+/* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row. */
+Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
+    u32 t1 = tbl[i].w[2];
+    u32 t0 = tbl[i].w[1];
+    struct { u32 a, b, c; } t;
+    u32 t2;
+
+    t.b = t1;
+    t2 = tbl[i].w[3];
+    t.a = t0;
+    t.c = t2;
+    *dst = *(Bytes12 *)&t;
+    return dst;
+}
 
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2) {
     arg0[arg1][0] = arg2[0];
@@ -968,7 +984,16 @@ void func_8002F884(u8 *rec, s16 *v) {
     *(s32 *)(rec + 0x3C) += (u32)(s32)v[2] << 16; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F928);
+/* Adds the 2D offset v (halfwords at +0 and +4) to one halfword pair of the pool record: +0x38/+0x3C when bit 2 of its first byte is set, +0x1C/+0x20 otherwise. */
+void func_8002F928(u8 *rec, s16 *v) {
+    if (rec[0] & 4) {
+        *(u16 *)(rec + 0x38) += v[0]; /* PS1-layout */
+        *(u16 *)(rec + 0x3C) += v[2]; /* PS1-layout */
+    } else {
+        *(u16 *)(rec + 0x1C) += v[0]; /* PS1-layout */
+        *(u16 *)(rec + 0x20) += v[2]; /* PS1-layout */
+    }
+}
 
 /* Adds the 2D offset v (halfwords at +0 and +4) to the halfword pair at +0x14/+0x18 of the pool record: func_8002F884's first two lines alone. */
 void func_8002F998(u8 *rec, s16 *v) {
@@ -1268,7 +1293,17 @@ s32 func_80030374(s16 *a, s16 *b) {
     return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_800303CC);
+/* The squared distance in the horizontal plane (x and z, halfwords) between the points a and b: func_80030374 without the square root. */
+s32 func_800303CC(s16 *a, s16 *b) {
+    VECTOR d;
+    s32 dx, dz;
+
+    d.vx = b[0] - a[0];
+    d.vz = b[2] - a[2];
+    dx = d.vx;
+    dz = d.vz;
+    return dx * dx + dz * dz;
+}
 
 void SetRotMatrix(MATRIX *m);
 void SetTransMatrix(MATRIX *m);
@@ -1342,7 +1377,10 @@ s32 func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
     return r;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030604);
+/* func_80030628 with the angle taken from the halfword at +0x56 of the actor record obj; the other four arguments pass through. */
+s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b) {
+    return func_80030628(obj, pl, a, b, *(s16 *)(obj + 0x56)); /* PS1-layout */
+}
 
 /* Where the player work pl lies seen from the actor record obj turned by arg4 (the angle is 0x800 - arg4): b := the offset rotated by that angle. The answer
  * has bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 when the magnitude of x, y, z scaled by 9 - a[axis] is below the next axis' (x: b.z, only
