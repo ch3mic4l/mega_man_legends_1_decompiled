@@ -1,0 +1,30 @@
+# The panes tools/q_dispatch.py may give tasks to (a pane not listed here is never touched; the orchestrator's pane is refused by name and title).
+# key = the herdr agent name. tier: the queue tier it takes (haiku|sonnet|opus|codex). kind: claude (`/clear`) or codex (`/new`). lane: the queue lane
+# (a task bound to a lane goes only to a pane of that lane; reviewers have none). worktree: the cwd the pane must have (~ expands). sections: the
+# docs/team.md sections the prompt tells it to read, in order. enabled: false leaves it out (the dispatcher's --pane NAME selects a subset too).
+docs: docs/team.md        # relative to the main checkout
+panes:
+  mml-coder:
+    {tier: sonnet, kind: claude, lane: lane1, worktree: ~/MML1, sections: [Coder brief]}
+  mml-coder2:
+    {tier: sonnet, kind: claude, lane: decomp, worktree: ~/MML1-decomp, sections: [Coder brief, Coder 2 brief]}
+  mml-coder3:
+    {tier: sonnet, kind: claude, lane: lane3, worktree: ~/MML1-lane3, sections: [Coder brief, Coder 3 brief]}
+  mml-coder4:
+    {tier: sonnet, kind: claude, lane: lane4, worktree: ~/MML1-lane4, sections: [Coder brief, Coder 4 brief]}
+  mml-coder5:
+    {tier: opus, kind: claude, lane: swfix, worktree: ~/MML1-swfix, sections: [Coder brief, Coder 5 brief]}
+  mml-coder6:
+    {tier: opus, kind: claude, lane: lane6, worktree: ~/MML1-lane6, sections: [Coder brief, Coder 6 brief]}
+  mml-reviewer:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer2:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer3:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer4:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer5:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer6:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
