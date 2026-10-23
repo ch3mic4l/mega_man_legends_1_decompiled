@@ -30,7 +30,7 @@ the records), the run folder is deleted and checked to be gone, the upload's tem
 it, only scripts and results): the next run removes `ft-*` folders over 12 hours old that no active job uses. Nothing else on the share is touched.
 
 Exit 0 PASS, 1 FAIL (a function failed), 2 setup or farm error (no binary, farm unreachable, rejected submit, a function without a result after the one retry, a
-deadline, cleanup that could not be confirmed; fall back to `make pc-test` or `tools/ci_remote.sh --steps pc-test,pc-san-test`), 130 cancelled.
+deadline, cleanup that could not be confirmed (also after an interrupt); fall back to `make pc-test` or `tools/ci_remote.sh --steps pc-test,pc-san-test`), 130 cancelled with the cleanup confirmed.
 """
 import argparse
 import hashlib
@@ -303,7 +303,8 @@ class Run:
         self.bin_path = f"{a.data_dir}/functest/pc_functest-{kind}-{sha}"
         self.tmp_upload = None
         self.groups = []                # (group id, key) of every map this run submitted
-        self.created = False
+        self.created = False            # the run folder may exist: set BEFORE the remote mkdir, so a lost reply still gets its removal
+        self.submitting = False         # jobs may exist: set BEFORE the first `farm map` (a lost or interrupted reply does not undo it)
 
     def say(self, msg):
         print(f"functest_farm: {msg}", file=sys.stderr, flush=True)
@@ -333,7 +334,7 @@ class Run:
         rc, out, err = rem.text(f"chmod 555 {q(self.tmp_upload)} && mv -n -- {q(self.tmp_upload)} {q(self.bin_path)} && test -f {q(self.bin_path)}")
         if rc != 0:
             raise FarmError(f"cannot move the upload into place (exit {rc}): {err.strip()[:200]}")
-        self.tmp_upload = None
+        # tmp_upload stays set: cleanup removes it anyway (a no-op after a successful mv, the fix after a lost reply or a `mv -n` that skipped)
 
     # ---- the run folder -----------------------------------------------------------------------------------------------------------------
     def stage(self, batches, first_index):
@@ -349,10 +350,10 @@ class Run:
         tmp.write_bytes(blob)
         try:
             if not self.created:
+                self.created = True
                 rc, out, err = self.rem.text(f"mkdir -p {q(self.cwd + '/in')} {q(self.cwd + '/res')} && cd -- {q(self.cwd)} && pwd -P")
                 if rc != 0 or out.strip() != self.cwd:
                     raise FarmError(f"cannot make the run folder {self.cwd} (exit {rc}, canonical {out.strip()!r}): {err.strip()[:200]}")
-                self.created = True
             rc, out, err = self.rem.text(f"cd {q(self.cwd)} && tar --no-same-owner -xf -", stdin_path=tmp)
             if rc != 0:
                 raise FarmError(f"cannot stage the batches (exit {rc}): {err.strip()[:200]}")
@@ -364,6 +365,7 @@ class Run:
         """`farm map -d --key` over the batch ids; returns (group id, {batch id: job id}). A doubtful reply is settled by sending the identical command again
         (same key: the farm answers with the existing group), then by the farm's records; never with a new key."""
         key = f"{self.prefix}a{attempt}"
+        self.submitting = True
         cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s{" --avx2" if self.a.avx2 else ""} -n mml-ft bash ftjob.sh ::: " + " ".join(ids)
         reply = None
         for k in range(4):
@@ -425,7 +427,7 @@ class Run:
         self.rem.cancellable = False
         try:
             try:
-                if self.created or self.groups:
+                if self.submitting:
                     left = []
                     for r in self.rem.records(self.cwd, self.prefix, active=True):
                         rc, out, err = self.rem.farm(self.cwd, f"cancel --wait --timeout 60 {q(r['id'])}", timeout=100)
@@ -438,7 +440,7 @@ class Run:
                         problems.append(f"jobs still active: {', '.join(still)}")
             except FarmError as e:
                 problems.append(f"cannot list or cancel this run's jobs: {e}")
-            if self.created:
+            if self.created:                # the path is removed even when its creation was never acknowledged (removing a missing path succeeds)
                 if problems:
                     problems.append(f"run folder kept: {self.cwd}")
                 else:
@@ -580,8 +582,9 @@ class Run:
         for d in old:
             if f"{a.runs_dir}/{d}" in busy:
                 continue
-            rc, _, _ = rem.text(f"rm -rf -- {q(a.runs_dir + '/' + d)}")
-            self.say(f"removed the stale run folder {d} (over {STALE_RUN_SECS // 3600} h old, no active job)" if rc == 0 else f"could not remove the stale run folder {d}")
+            path = q(a.runs_dir + '/' + d)
+            rc, _, _ = rem.text(f"rm -rf -- {path}; test ! -e {path}")
+            self.say(f"removed the stale run folder {d} (over {STALE_RUN_SECS // 3600} h old, no active job)" if rc == 0 else f"could not confirm the removal of the stale run folder {d} (the next run tries again)")
 
 
 def gc(a, rem):
@@ -716,7 +719,9 @@ def main(argv=None):
             problems = run.cleanup()
     for p in problems:
         print(f"functest_farm: cleanup: {p}", file=sys.stderr)
-    if problems and code != 130:
+    if problems:                        # an interrupt does not hide an unconfirmed cleanup: 130 only when the cleanup was confirmed
+        if code == 130:
+            print("functest_farm: interrupted, and NOT everything was cleaned up (see above); exit 2", file=sys.stderr)
         if line:
             print(f"functest_farm: the verdict was: {line}", file=sys.stderr)
         code, line = 2, None

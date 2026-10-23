@@ -39,6 +39,11 @@ if "farm map" in cmd and cfg.get("drop_map_reply", 0) > 0 and p.returncode == 0:
     cfg["drop_map_reply"] -= 1
     json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
     sys.exit(255)                       # the jobs were submitted, the reply was lost
+lose = cfg.get("lose_reply")
+if lose and lose in cmd and p.returncode == 0 and not cfg.get("lost_once"):
+    cfg["lost_once"] = True
+    json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+    sys.exit(255)                       # the command ran, the reply was lost
 sys.stdout.buffer.write(p.stdout)
 sys.stderr.buffer.write(p.stderr)
 sys.exit(p.returncode)
@@ -398,6 +403,76 @@ def test_cancel_that_cannot_be_confirmed_keeps_the_folder_and_says_so(env, capsy
     err = capsys.readouterr().err
     assert "jobs not confirmed cancelled" in err and "run folder kept" in err
     assert len(runs_left(env)) == 1
+
+
+def test_lost_reply_of_the_run_folder_creation_still_removes_the_folder(env, capsys):
+    env.cfg(lose_reply="pwd -P")                 # the mkdir ran on the farm, ssh lost the reply
+    assert env.run() == 2
+    assert runs_left(env) == []                  # the exact path was removed although its creation was never acknowledged
+    assert env.calls("map") == []
+    assert "cannot make the run folder" in capsys.readouterr().err
+
+
+def test_lost_reply_of_the_upload_move_leaves_no_temporary_file(env, capsys):
+    env.cfg(lose_reply="chmod 555")              # the mv ran, the reply was lost
+    assert env.run() == 2
+    assert not list((env.data / "functest").glob("*.up-*"))
+    assert runs_left(env) == []
+
+
+def test_upload_skipped_by_mv_leaves_no_temporary_file(env, capsys, monkeypatch):
+    real = ff.Run.ensure_binary
+
+    def racing(self):                            # another run put the same file in place while this one uploaded: `mv -n` skips and the temp file stays
+        orig = self.rem.text
+
+        def text(cmd, **kw):
+            if cmd.startswith("chmod 555"):
+                Path(self.bin_path).write_bytes(Path(self.binary).read_bytes())
+                Path(self.bin_path).chmod(0o555)
+            return orig(cmd, **kw)
+        self.rem.text = text
+        return real(self)
+    monkeypatch.setattr(ff.Run, "ensure_binary", racing)
+    assert env.run() in (0, 2)                   # coreutils >= 9.? makes a skipped `mv -n` fail (exit 2 here), older ones succeed: no file is left either way
+    assert not list((env.data / "functest").glob("*.up-*"))
+
+
+def test_interrupt_with_unconfirmed_cleanup_is_exit_2_and_names_what_is_left(env, capsys, monkeypatch):
+    env.cfg(hold=True, cancel_fail=True)
+
+    def interrupted(self, group, jobs, deadline_at):
+        raise ff.Cancelled()
+    monkeypatch.setattr(ff.Run, "wait", interrupted)
+    assert env.run() == 2                        # not 130: the jobs may still run and the folder is still there
+    err = capsys.readouterr().err
+    ids = [j["id"] for j in env.st()["jobs"]]
+    assert ids and all(j["active"] for j in env.st()["jobs"])
+    assert all(i in err for i in ids) and "run folder kept" in err and "NOT everything was cleaned up" in err
+    assert "cancelled" not in err.replace("not confirmed cancelled", "")
+    assert len(runs_left(env)) == 1
+
+
+def test_interrupt_with_confirmed_cleanup_stays_130(env, capsys, monkeypatch):
+    env.cfg(hold=True)
+
+    def interrupted(self, group, jobs, deadline_at):
+        raise ff.Cancelled()
+    monkeypatch.setattr(ff.Run, "wait", interrupted)
+    assert env.run() == 130
+    assert all(not j["active"] for j in env.st()["jobs"]) and runs_left(env) == []
+
+
+def test_stale_folder_removal_is_verified(env, capsys):
+    env.runs.mkdir(parents=True)
+    old = env.runs / ("ft-" + "a" * 16)
+    (old / "res").mkdir(parents=True)
+    t = time.time() - 13 * 3600
+    os.utime(old, (t, t))
+    env.cfg(lose_reply="rm -rf")                 # the removal ran, the reply was lost: the log says it was not confirmed, the next run tries again
+    assert env.run() == 0
+    assert not old.exists()
+    assert any("rm -rf" in l and "test ! -e" in l for l in (env.state / "ssh.log").read_text().splitlines())
 
 
 def test_sigint_cancels_and_cleans_up(env, tmp_path):
