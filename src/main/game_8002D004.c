@@ -122,7 +122,15 @@ void func_8002D27C(u32 model, u32 index, u8 *value) {
     slot[1] = ((u32 *)value)[1];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D2DC);
+/* Finds an 8-byte entry of a model's packed table, like func_8002D22C but for the other table: arg0 is the model's address as a word (C1), arg1 packs three byte indices: the top byte picks
+ * a word of the model at +0x70, which holds the address of a block of 0x14-byte rows; byte 1 picks the row, the word at +0x24 of the row is the base of the entries, byte 0 picks the entry
+ * (8 bytes each). Returns the entry's address. */
+u8 *func_8002D2DC(u32 model, u32 index) {
+    u32 block = *PS1_P(u32, model + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
+    u32 entries = *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + 0x24); /* PS1-layout: row, then the word at +0x24 */
+
+    return PS1_P(u8, entries + (index & 0xFF) * 8);
+}
 
 void func_8002D318(void) {
 }
@@ -390,7 +398,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DC84);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD1C);
+typedef struct { u8 b[8]; } Bytes8; /* byte-aligned: copied with two lwl/lwr pairs */
+typedef struct { u32 w[2]; } Row8;
+
+/* Copies row `i` of the 8-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for two words (that one takes the first word of 16-byte rows).
+ * The caller in st1b (st1b_decls.h) declares it with no result.
+ * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
+Bytes8 *func_8002DD1C(Bytes8 *dst, Row8 *tbl, s32 i) {
+    u32 t0 = tbl[i].w[0];
+    u32 t1 = tbl[i].w[1];
+    struct { u32 a, b; } t;
+
+    t.a = t0;
+    t.b = t1;
+    *dst = *(Bytes8 *)&t;
+    return dst;
+}
 
 typedef struct { u8 b[4]; } Bytes4; /* byte-aligned: copied with lwl/lwr/swl/swr */
 typedef struct { u32 w; u8 pad[12]; } Row16;
