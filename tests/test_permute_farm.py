@@ -1,0 +1,277 @@
+"""tools/permute_farm.py against a fake `ssh` and a fake `farm` (no network, no farm, no game data, no build): the package and compile.sh rewrite, the
+result files landing in the prepared folder (a hit, no output), a lost job (one resubmit), a job that failed (no resubmit, exit 2), a wait that times out (never a
+resubmit), a toolchain folder that differs from this tree's (refused before any submit), the deadline (job cancelled), a cancel that cannot be confirmed (the run
+folder kept, exit 2), the key and the folder of every run, the argument checks.
+
+The fake ssh runs the command with `bash -c` here; the fake `farm run` runs the real generated `pfjob.sh` at once (cwd = the run folder, FARM_CPUS, the `-e` variable)
+against a fake toolchain folder whose `permuter.py` writes `output-N-1/` files into the package as cfg.json says."""
+import importlib.util
+import json
+import os
+import stat
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, ROOT / rel)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+tf = load("test_functest_farm_helpers", "tests/test_functest_farm.py")
+pf = load("permute_farm", "tools/permute_farm.py")
+ff = pf.ff
+
+FAKE_FARM = r'''#!{python}
+import json, os, subprocess, sys, time
+state = os.environ["FAKE_FARM"]
+sp, cp = os.path.join(state, "state.json"), os.path.join(state, "cfg.json")
+st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
+cfg = json.load(open(cp))
+def save():
+    json.dump(st, open(sp, "w"))
+a = sys.argv[1:]
+st["calls"].append({{"argv": a, "cwd": os.getcwd()}})
+cmd = a[0]
+if cmd == "run":
+    i, opts = 1, {{}}
+    while a[i].startswith("-"):
+        if a[i] in ("-d", "--avx2"):
+            opts[a[i]] = True
+            i += 1
+        else:
+            opts[a[i]] = a[i + 1]
+            i += 2
+    argv = a[i:]
+    key = opts.get("--key")
+    existing = [x for x in st["jobs"] if key and x["key"] == key]
+    if existing:
+        print(existing[0]["id"]); save(); sys.exit(0)
+    st["next"] += 1
+    attempt = int(key.rsplit("-a", 1)[1])
+    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None}}
+    st["jobs"].append(job)
+    if cfg.get("lost") and attempt == 1:
+        job.update(state="lost", active=False, reason="lost: node went offline")
+    elif cfg.get("oom") and attempt == 1:
+        job.update(state="failed", active=False, reason="out of memory (limit %s)" % opts.get("-m"), exit=137)
+    elif cfg.get("broken"):
+        job.update(state="failed", active=False, reason="exit code 3", exit=3)
+    elif cfg.get("hold"):
+        job.update(state="running")
+    else:
+        env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS=opts["-c"])
+        for kv in [opts.get("-e")] if opts.get("-e") else []:
+            k, v = kv.split("=", 1)
+            env[k] = v
+        r = subprocess.run(argv, env=env, capture_output=True)
+        job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
+    print(job["id"])
+    save()
+elif cmd == "ls":
+    recs = st["jobs"]
+    if "--active" in a:
+        recs = [x for x in recs if x["active"]]
+    save()
+    print(json.dumps(recs))
+elif cmd == "wait":
+    st["waits"] += 1
+    targets = [x for x in a[1:] if not x.startswith("-") and not x.isdigit()]
+    jobs = [x for x in st["jobs"] if x["id"] in targets]
+    if cfg.get("wait_124", 0) >= st["waits"] or any(x["active"] for x in jobs):
+        save(); time.sleep(0.05); sys.exit(124)
+    save()
+    sys.exit(0 if all(x["state"] == "done" for x in jobs) else 1)
+elif cmd == "cancel":
+    target = a[-1]
+    st["cancels"].append(target)
+    if cfg.get("cancel_fail"):
+        save(); sys.exit(124)
+    for x in st["jobs"]:
+        if x["id"] == target:
+            x.update(state="cancelled", active=False)
+    save()
+else:
+    save(); sys.exit(2)
+'''
+
+FAKE_PERMUTER = r'''import json, os, sys
+cfg = json.load(open(os.environ["FAKE_FARM"] + "/cfg.json"))
+pkg = sys.argv[1]
+assert sorted(os.listdir(pkg)) == ["base.c", "compile.sh", "settings.toml", "target.o"], os.listdir(pkg)
+assert "-j" in sys.argv and sys.argv[sys.argv.index("-j") + 1] == str(cfg.get("expect_j", 8))
+print("base score = 60")
+print("iteration 5, 2 errors, base score: 60", end="\r")
+for score in cfg.get("scores", []):
+    d = os.path.join(pkg, "output-%d-1" % score)
+    os.makedirs(d, exist_ok=True)
+    open(d + "/source.c", "w").write("int f(void) { return %d; }\n" % score)
+    open(d + "/score.txt", "w").write(str(score))
+    open(d + "/diff.txt", "w").write("d")
+open(os.path.join(pkg, "stray.txt"), "w").write("x")
+'''
+
+
+class Env:
+    def __init__(self, tmp, monkeypatch):
+        self.tmp = tmp
+        self.state = tmp / "farm-state"
+        self.state.mkdir()
+        self.runs = tmp / "runs"
+        self.tool = tmp / "toolchain"
+        self.bin = tmp / "bin"
+        self.bin.mkdir()
+        py = sys.executable
+        for name, body in (("ssh", tf.FAKE_SSH), ("farm", FAKE_FARM)):
+            p = self.bin / name
+            p.write_text(body.replace("{python}", py).replace("{{", "{").replace("}}", "}"))
+            p.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{self.bin}{os.pathsep}{os.environ['PATH']}")
+        monkeypatch.setenv("FAKE_FARM", str(self.state))
+        monkeypatch.setenv("PERMUTE_FARM_FAST", "1")
+        # the fake toolchain folder and this "tree" share the signed files
+        self.tree = tmp / "tree"
+        for rel in pf.SIGNED:
+            for base in (self.tool, self.tree):
+                (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (self.tool / "tools/maspsx/maspsx.py").write_text("m\n")
+        (self.tree / "tools/maspsx/maspsx.py").write_text("m\n")
+        (self.tool / "tools/decomp-permuter/permuter.py").write_text(FAKE_PERMUTER)
+        (self.tree / "tools/decomp-permuter/permuter.py").write_text(FAKE_PERMUTER)
+        (self.tool / "bin").mkdir()
+        (self.tool / ".venv/bin").mkdir(parents=True)
+        (self.tool / ".venv/bin/python").symlink_to(sys.executable)
+        monkeypatch.setattr(pf, "ROOT", self.tree)
+        self.pkg = tmp / "build/us/permute/func_X/nonmatchings/func_X"
+        self.pkg.mkdir(parents=True)
+        (self.pkg / "base.c").write_text("int f(void) { return 1; }\n")
+        (self.pkg / "compile.sh").write_text('#!/usr/bin/env bash\nset -euo pipefail\nINPUT="$(realpath "$1")"\nOUTPUT="$(realpath "$3")"\ncd /home/someone/MML1\ncc1 "$INPUT" > "$OUTPUT"\n')
+        (self.pkg / "settings.toml").write_text('func_name = "func_X"\n')
+        (self.pkg / "target.o").write_bytes(b"\x7fELF-fake")
+        monkeypatch.setattr(pf.pm, "prepare", lambda root, func, unit, version: ({"name": "main/game"}, self.pkg))
+        self.cfg()
+
+    def cfg(self, **kw):
+        base = {"scores": [], "expect_j": 8}
+        base.update(kw)
+        (self.state / "cfg.json").write_text(json.dumps(base))
+
+    def st(self):
+        p = self.state / "state.json"
+        return json.loads(p.read_text()) if p.exists() else {"jobs": [], "calls": [], "waits": 0, "cancels": []}
+
+    def run(self, *extra):
+        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *extra]
+        return pf.main(argv, root=self.tmp)
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    return Env(tmp_path, monkeypatch)
+
+
+def test_hit_lands_in_the_prepared_folder(env, capsys):
+    env.cfg(scores=[30, 0])
+    assert env.run() == 0
+    out = capsys.readouterr().out
+    assert "permute: best result: build/us/permute/func_X/nonmatchings/func_X/output-0-1/source.c (permuter score 0)" in out
+    assert (env.pkg / "output-0-1/source.c").read_text() == "int f(void) { return 0; }\n"
+    assert (env.pkg / "output-30-1/score.txt").exists()
+    assert not (env.pkg / "stray.txt").exists()           # only the result names come back
+    assert (env.pkg / "job.txt").exists() and (env.pkg / "permuter.log").exists()
+    assert list(env.runs.iterdir()) == []                   # the run folder is gone
+    jobs = env.st()["jobs"]
+    assert len(jobs) == 1 and jobs[0]["key"].startswith("mml-pm-") and jobs[0]["key"].endswith("-a1")
+    assert jobs[0]["cwd"].startswith(str(env.runs) + "/pf-") and env.st()["cancels"] == []
+
+
+def test_no_output_and_out_dir(env, capsys):
+    out_dir = env.tmp / "answer"
+    assert env.run("--out", str(out_dir)) == 0
+    assert "permute: no output written" in capsys.readouterr().out
+    assert (out_dir / "job.txt").exists() and not (env.pkg / "job.txt").exists()
+    assert list(env.runs.iterdir()) == []
+
+
+def test_compile_sh_is_rewritten_and_cores_reach_the_permuter(env):
+    env.cfg(expect_j=3, scores=[10])
+    assert env.run("--cores", "3") == 0
+    job = env.st()["jobs"][0]
+    assert job["opts"]["-c"] == "3" and job["opts"]["-e"].startswith("PF_TOOL=")
+    new = pf.farm_compile_sh((env.pkg / "compile.sh").read_bytes(), "mml").decode()
+    assert 'cd "$HOME/mml"' in new and "/home/someone" not in new
+    with pytest.raises(ff.FarmError):
+        pf.farm_compile_sh(b"#!/bin/bash\n", "mml")
+
+
+def test_lost_job_is_resubmitted_once(env, capsys):
+    env.cfg(lost=True, scores=[0])
+    assert env.run() == 0
+    jobs = env.st()["jobs"]
+    assert [j["key"][-3:] for j in jobs] == ["-a1", "-a2"] and jobs[0]["state"] == "lost"
+    assert list(env.runs.iterdir()) == []
+
+
+def test_oom_job_is_resubmitted_with_more_memory(env):
+    env.cfg(oom=True, scores=[0])
+    assert env.run() == 0
+    jobs = env.st()["jobs"]
+    assert jobs[0]["opts"]["-m"] == "1G" and jobs[1]["opts"]["-m"] == "1536M"
+
+
+def test_failed_job_is_an_error_not_a_resubmit(env, capsys):
+    env.cfg(broken=True)
+    assert env.run() == 2
+    err = capsys.readouterr().err
+    assert "exit code 3" in err and "no result" in err
+    assert len(env.st()["jobs"]) == 1 and list(env.runs.iterdir()) == []
+
+
+def test_wait_timeouts_never_resubmit(env):
+    env.cfg(wait_124=3, scores=[5])
+    assert env.run() == 0
+    assert len(env.st()["jobs"]) == 1 and env.st()["waits"] >= 4
+
+
+def test_toolchain_mismatch_is_refused_before_any_submit(env, capsys):
+    (env.tool / "tools/maspsx/maspsx.py").write_text("other\n")
+    assert env.run() == 2
+    assert "differs from the toolchain folder" in capsys.readouterr().err
+    assert env.st()["jobs"] == [] and list(env.runs.iterdir()) == []
+
+
+def test_deadline_cancels_the_job_and_removes_the_folder(env, capsys):
+    env.cfg(hold=True)
+    assert env.run("--deadline", "1") == 2
+    err = capsys.readouterr().err
+    assert "deadline" in err
+    st = env.st()
+    assert len(st["cancels"]) == 1 and st["cancels"][0] == st["jobs"][0]["id"] and not st["jobs"][0]["active"]
+    assert list(env.runs.iterdir()) == []
+
+
+def test_unconfirmed_cancel_keeps_the_folder_and_exits_2(env, capsys):
+    env.cfg(hold=True, cancel_fail=True)
+    assert env.run("--deadline", "1") == 2
+    err = capsys.readouterr().err
+    assert "not confirmed cancelled" in err and "run folder kept" in err
+    assert len(list(env.runs.iterdir())) == 1
+
+
+@pytest.mark.parametrize("bad", [["--cores", "17"], ["--cores", "0"], ["--mem", "7G"], ["--time", "0s"], ["--remote", "-oProxyCommand=x"], ["--runs-dir", "/a/../b"]])
+def test_bad_arguments(bad):
+    with pytest.raises(SystemExit):
+        pf.parse(["func_X", *bad])
+
+
+def test_pfjob_script_is_syntax_clean():
+    import subprocess
+    r = subprocess.run(["bash", "-n"], input=pf.PFJOB.encode(), capture_output=True)
+    assert r.returncode == 0, r.stderr
