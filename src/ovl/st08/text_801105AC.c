@@ -539,7 +539,36 @@ void func_80110D44(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110DB0);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110EA8);
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
+void func_80031988(u8 *arg0);
+/* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
+ * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
+ * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
+ * The same function as st05's func_8012CD7C (identical asm: tools/families.py). */
+void func_80110EA8(StgRec *rec) {
+    s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
+
+    if (life > 0) {
+        if (life % 3 == 0 && FX(rec)->f22 < 0x80) {
+            FX(rec)->f22 += 0x20;
+        }
+        FX(rec)->f1C += rand() & 1;
+        FX(rec)->f20 += rand() & 1;
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f1E -= 2 + (rand() & 1);
+        } else {
+            FX(rec)->f1E -= 1 + (rand() & 1);
+        }
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f24 += 1;
+        }
+        FX(rec)->f18 += 0xFFFDFDFE;
+        FX(rec)->f0E--;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110FE4);
 
