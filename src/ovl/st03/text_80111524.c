@@ -922,7 +922,36 @@ void func_80112F88(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112FF4);
+extern u8 D_8011747C[16];
+
+void func_80112FF4(StgRec *arg0) {
+    s32 i;
+    u8 *p;
+    s32 pad[4]; /* unused frame words: the original frame is 0x30 bytes */
+
+    if (arg0->f0B != 0) {
+        arg0->f0B--;
+        /* identity first (the original's store order), then the f20 halfword, then RotMatrixY overwrites the matrix */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) = (s32)((u32)arg0->f0B << 12) / 24; /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        for (i = 0; i < 4; i++) {
+            s32 k;
+            p = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44)) + i * 12; /* PS1-layout */
+            k = i * 4; /* assigned after p: this order gives the original's register init order (a1 before a2) */
+            p[1] = p[1] + D_8011747C[k]; /* PS1-layout */
+            p[3] = p[3] + D_8011747C[k + 1]; /* PS1-layout */
+            p[5] = p[5] + D_8011747C[k + 2]; /* PS1-layout */
+            p[7] = p[7] + D_8011747C[k + 3]; /* PS1-layout */
+        }
+        return;
+    }
+    arg0->f08 = arg0->f08 + 1;
+}
 
 s32 func_80048C60(s16 *arg0);
 void func_8011311C(StgRec *arg0) {
