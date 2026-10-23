@@ -1645,21 +1645,17 @@ s32 func_8003AC24(s32 arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC24);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003AC9C.c). Not matched: 2 differing lines, the operand order of the two
- * `addu at,s0,at` that form the address of the record's word (aspsx gives `addu at,s0,at`, gas expands `sym($reg)` as `addu at,at,s0`; the same class as st05's
- * func_801008F4 and st00's func_80115B64, docs/hard-ptrorder.md). Replaces the address word of record `slot` of D_8015C008 (the IDX records, 12 bytes each) with the node
- * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced. */
+/* Replaces the address word of record `slot` of the IDX records (12 bytes each from STAGE_IDX, the node word at +8: D_8015C008) with the node
+ * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
+ * MATCHING (m7-swfix16; was FUNCTIONAL at 2 differing lines): the record is indexed from the literal address (IdxRecord at STAGE_IDX, the form
+ * st00's func_80115B64 matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
+ * give gas's `addu at,at,s0` (2 differing lines, docs/hard-ptrorder.md). `.venv/bin/python tools/diff.py func_8003AC9C`: MATCH. */
 s32 func_8003AC9C(s32 slot, s32 key) {
-    s32 o = slot * 12;
-    s32 old = *(s32 *)(D_8015C008 + o);
+    s32 old = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node;
 
-    *(s32 *)(D_8015C008 + o) = func_8003AC24(key);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node = func_8003AC24(key);
     return old;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC9C);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
 
