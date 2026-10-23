@@ -1030,9 +1030,9 @@ void func_800319F4(u8 *);
 
 void Stg_anim_start(StgRec *arg0) {
     u32 temp_v0;
-    u8 temp_v1;
-    u8 temp_a0;
-    u8 temp_v0_b;
+    s32 temp_v1;
+    s32 temp_a0;
+    s32 temp_v0_b;
 
     temp_v0 = D_8010307C[arg0->f03];
     arg0->f20 = temp_v0;
@@ -1098,7 +1098,7 @@ void func_801021C0(StgRec *arg0) {
 
 s32 func_801023B4(StgAnim *a) {
     StgAnimCmd *c;
-    s8 ctl;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
     ctl = c->ctl;

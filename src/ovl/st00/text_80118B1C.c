@@ -669,10 +669,13 @@ void func_80119398(ObjHdr *h) {
 }
 
 void func_801193D4(StgAnim *a) {
+    StgAnimCmd *c;
+
     a->script = a->entry = D_8011CF28[a->script_id];
     a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->script)->lo + (PS1_P(StgAnimCmd, a->script)->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->script);
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     if (func_8011974C(a) != 0) {
         func_80031988((u8 *)a);
     }
@@ -703,14 +706,14 @@ void func_80119518(StgAnim *a) {
 }
 
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
- * frame's, by fD of fC ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
+ * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
 void func_80119580(StgAnim *a) {
     s32 pad[2]; /* an unused local: the original frame is 8 bytes larger */
     s32 base = D_8011CF38[a->script_id * 2];
     s32 i;
     if (D_8011CF3A[a->script_id * 2] != 0) {
         for (i = 0; i < 16; i++) {
-            s32 t = a->ticks_shown;
+            s32 t = a->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 43 differing lines (460 -> 456 B) */
             s32 p = PS1_P(u16, a->prev_image)[i];
             s32 q = PS1_P(u16, a->cur_image)[i];
             s32 r = p & 0x1F;
@@ -731,7 +734,7 @@ void func_80119580(StgAnim *a) {
 
 s32 func_8011974C(StgAnim *a) {
     StgAnimCmd *c;
-    s8 ctl;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
     ctl = c->ctl;
@@ -759,10 +762,13 @@ void func_80119800(StgAnim *a) {
 
 /* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then func_80119B34, and func_800319F4 on a nonzero result. */
 void Stg_anim_start(StgAnim *a) {
+    StgAnimCmd *c;
+
     a->script = a->entry = D_8011D10C[a->script_id];
     a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
     a->ticks_shown = 0;
-    a->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->script)->lo + (PS1_P(StgAnimCmd, a->script)->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->script);
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     if (func_80119B34(a) != 0) {
         func_800319F4((u8 *)a);
     }
@@ -779,7 +785,7 @@ void func_801198D8(StgAnim *a) {
 }
 
 /* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
- * it fades that many colours from the previous frame's palette to the current one by fD of fC ticks, else it copies the previous
+ * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words). */
 void func_80119940(StgAnim *a) {
     s32 pad[4]; /* unused locals: the original frame is 0x10 bytes larger */
@@ -789,7 +795,7 @@ void func_80119940(StgAnim *a) {
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {
-            s32 t = a->ticks_shown;
+            s32 t = a->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 39 differing lines (500 -> 496 B) */
             s32 p = PS1_P(u16, a->prev_image)[i];
             s32 q = PS1_P(u16, a->cur_image)[i];
             s32 r = p & 0x1F;
@@ -811,7 +817,7 @@ void func_80119940(StgAnim *a) {
 /* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
 s32 func_80119B34(StgAnim *a) {
     StgAnimCmd *c;
-    s8 ctl;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     s32 pad; /* an unused local: the original frame is 8 bytes */
     u32 prev = a->cur_image;
     c = PS1_P(StgAnimCmd, a->entry);

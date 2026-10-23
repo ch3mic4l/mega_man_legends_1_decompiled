@@ -2617,7 +2617,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801144B4);
 
 s32 func_801146A8(StgAnim *a) {
     StgAnimCmd *c;
-    s8 ctl;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
     ctl = c->ctl;

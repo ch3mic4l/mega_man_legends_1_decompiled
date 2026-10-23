@@ -686,6 +686,7 @@ void func_80102EC0(StgRec *arg0) {
     s32 i;
     s32 c0, c1;
     s32 r, g, b;
+    s32 dur;
 
     if (D_80103EE8[k] != 0) {
         if (count != 0) {
@@ -693,9 +694,10 @@ void func_80102EC0(StgRec *arg0) {
             do {
                 c0 = PS1_P(u16, ((StgAnim *)arg0)->prev_image)[i];
                 c1 = PS1_P(u16, ((StgAnim *)arg0)->cur_image)[i];
-                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / arg0->f0C);
-                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / arg0->f0C);
-                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / arg0->f0C);
+                dur = arg0->f0C;
+                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / dur);
+                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / dur);
+                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / dur);
                 ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)b << 10); /* the (s32) keeps the -0x8000 constant signed (an unsigned or folds into ori) */
                 i++;
             } while (i < count);
@@ -709,7 +711,7 @@ void func_80102EC0(StgRec *arg0) {
 
 s32 func_801030B4(StgAnim *a) {
     StgAnimCmd *c;
-    s8 ctl;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
     ctl = c->ctl;

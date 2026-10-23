@@ -1112,7 +1112,7 @@ void Stg_anim_start(StgRec *arg0) {
     StgAnim *a = (StgAnim *)arg0;
     StgAnimCmd *first;
     u32 script;
-    u8 ticks;
+    s32 ticks;
 
     script = D_80137C88[arg0->f03];
     a->entry = script;
@@ -1186,7 +1186,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D61C);
 
 s32 func_8012D810(StgAnim *a) {
     StgAnimCmd *c;
-    s8 ctl;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
     ctl = c->ctl;
