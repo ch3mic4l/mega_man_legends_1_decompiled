@@ -1296,3 +1296,16 @@ Two more get a **proposed** name and keep `func_` for now, because a rename reac
 The eight overlay functions **keep their `func_` names**, because the code shows the steps but not which stage object or screen each belongs to: st00 `func_80111718` (a kind switch that marks an object's flag bytes), st00 `func_80116ED4` (an effect spawner, every fourth call), st00 `func_8010038C` (a stage's start: the rectangle of `STAGE_RECT_TABLE` into the scratchpad and the player's set-up), st00 `func_801010C4` (a title-controller step), st00 `func_80102FC0` and st00 `func_80106B10` (state handlers of stage objects), st05 `func_80122C54` (a state handler of an st05 object) and st05 `func_8011DA0C` (the damage step of the object `func_8011AFA0` steps).
 
 Locals and parameters (no type or order change; `make check` byte-identical): `func_80111718` `b` -> `bytes`, `w` -> `words` (the byte and word views of the record); `func_80116ED4` `a` -> `src` (the spawning object), `e` -> `fx` (the new effect); `func_8010038C` `o` -> `rect` (the rectangle's offset in the table, then its word); `func_801010C4` `c` -> `ctl` (the `TitleCtl`, as in st01's and st05's title-controller steps); `func_80102FC0` `arg0` -> `obj`, `s` -> `grp` (the group at +0x328), `h` -> `desc_val` (byte +0xC of the descriptor row, stored at group +0x34), in the function and its `MOVE_GROUND` macro; `func_8002D22C` `arg0` -> `model`, `arg1` -> `index`. The other functions already had role names (`obj`, `sub`, `pl`, `grp`, `next`, `sum`, `dmg`, `slot`, `key`, `rec_no`, `damage`, `hp_word`, `left`). `func_8011DA0C`'s file-local views are `StgDmgRows`, `StgHitRow` and `StgDmgSub` (with `HIT_DAMAGE_MASK`).
+
+
+### The m7-lane4a conversions (r1, 2026-10-23): one name, two proposed, five kept
+
+Eight main functions went from `INCLUDE_ASM` to MATCHING (`game_80037534.c`: three; `game_8002D004.c`: five), each with a header comment.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8003ACF4` | `Stage_idx_set_node` (was `func_8003ACF4`) | func | behaviour: stores `node` in the node word (+8) of IDX record `rec` (`IdxRecord` at `STAGE_IDX`), the setter beside `Stage_idx_swap_node` (`func_8003AC9C`, proposed); nothing but its own definition mentions it, so the rename reaches no other file |
+| `0x8003786C` | `Stage_idx_clear_count` | func (proposed) | behaviour: clears the halfword at +6 of IDX record `rec`; kept `func_` because the callers are in `src/ovl/st0c` and `st19` (`tools/rename.py --dry-run` lists them) |
+| `0x80037C14` | `Stage_idx_hit_points` | func (proposed) | behaviour: the low 12 bits of that halfword, or -1 past 0x8000 records; kept `func_` because the callers are in `src/ovl/st06` |
+
+Kept `func_`: `func_8002F998` (adds a 2D offset to a pool record: which pool is not known), `func_8002D4B8` (the 0x20-byte twin of `func_8002D464`, whose own name is not settled), `func_8002DD68` and `func_8002DD1C` (byte-aligned row copies: a name would only restate the copy), `func_8002D2DC` (the packed-table lookup beside `func_8002D22C`, which is mml-coder5's).

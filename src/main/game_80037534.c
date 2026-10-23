@@ -1697,7 +1697,7 @@ s32 func_8003AC9C(s32 slot, s32 key) {
 
 /* Sets the node word (+8) of IDX record `rec` to `node`.
  * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with: it assembles to the asm's `addu at,v0,at`. */
-void func_8003ACF4(s32 rec, u32 node) {
+void Stage_idx_set_node(s32 rec, u32 node) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].node = node;
 }
 
