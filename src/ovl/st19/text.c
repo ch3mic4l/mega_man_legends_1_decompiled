@@ -83,28 +83,28 @@ extern s8 D_800C356D[];
  * and the controller's next step func_80100780 follow. */
 void func_801005CC(void) {
     s32 w;
-    s32 off;
+    s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, h;
     s32 entry;
     u32 *extra;
     u8 *rect;
     PL_WORK *pl;
-    off = D_800C1B61[0] * 8;
-    rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + off;
+    rect_off = D_800C1B61[0] * 8;
+    rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + rect_off;
     func_80022FD4(PS1_P(u32, D_80116820[D_800C1B61[0]]));
-    w = STAGE_RECT_W(off);
+    w = STAGE_RECT_W(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(off);
+    h = STAGE_RECT_H(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
     x = *rect;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(off);
+    y = STAGE_RECT_Y(rect_off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    off = STAGE_RECT_WORD(off);
+    rect_off = STAGE_RECT_WORD(rect_off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     pl = (PL_WORK *)D_800B51B0;
     switch (D_800C1B61[0]) {
     case 0:
