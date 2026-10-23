@@ -766,10 +766,70 @@ void func_80101588(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801015B0);
-
+extern s32 D_800BBB74;
+extern s32 D_800BBB78;
+extern s16 D_800BBB90;
+extern u16 D_800BBB92[];
+extern s32 D_800BBBAC;
+extern s32 D_800BBBB0;
+extern s16 D_800BBBC8;
+extern u16 D_800BBBCA;
 extern s8 D_800BBB70;
 extern s8 D_800BBBA8;
+
+void func_801015B0(StgHdlRec *h) {
+    StgRec *obj;
+    u16 *q;
+
+    if (((StgRec *)h)->f10 == 0) {
+        s32 mask = ~2; /* matching form: the mask in a local; the literal ~2 in each &= changes 5 lines */
+
+        func_801002C8(0);
+        /* matching form: fixed store order (the 3 for D_800BBB70 and D_800BBBA8 stays in v1; other orders differ in 7 to 12 lines) */
+        D_800BBB70 = 3;
+        D_800BBB74 = 0x01400000;
+        D_800BBBAC = 0x01400000;
+        D_800BBB78 = 0;
+        D_800BBBA8 = 3;
+        D_800BBBB0 = 0;
+        D_800BBBC8 = -0xE8B;
+        D_800BBB90 = -0xE8B;
+        D_800BBBCA = 0;
+        D_800BBB92[0] = 0;
+        /* matching form: the raw read of f30 (not the field): the plain field read is 4 bytes shorter and differs in 12 lines */
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x30)); /* PS1-layout */
+        obj->f1C = 0;
+        obj->f20 = 0;
+        obj->f24 = 0;
+        obj->f09 = 4;
+        obj->state = 0;
+        obj->f00 |= 2;
+        obj = PS1_P(StgRec, ((StgRec *)h)->f24);
+        obj->f00 &= mask;
+        obj = PS1_P(StgRec, ((StgRec *)h)->f28);
+        obj->f00 &= mask;
+        obj = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        obj->f00 &= mask;
+        obj = PS1_P(StgRec, ((StgRec *)h)->f34);
+        obj->f00 &= mask;
+        D_8010A5E0 = 0;
+    }
+    if (((StgRec *)h)->f10 < 0x16) {
+        q = D_800BBB92; /* matching form: the address in a local; the plain `D_800BBB92[0] += 0xFE` changes 7 lines */
+        *q += 0xFE;
+        D_800BBBCA += 0xFE;
+    }
+    if (((StgRec *)h)->f10 == 0x16) {
+        D_800BBBC8 = 0xE8B;
+        D_800BBB90 = 0xE8B;
+    }
+    if (((StgRec *)h)->f10 == 0x2C) {
+        D_800BBBC8 = 0;
+        D_800BBB90 = 0;
+        D_800BBBCA = 0;
+        D_800BBB92[0] = 0;
+    }
+}
 
 void func_8010176C(StgHdlRec *h) {
     StgRec *temp_v1;
