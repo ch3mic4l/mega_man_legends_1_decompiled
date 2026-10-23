@@ -121,13 +121,13 @@ enum {
     FTG_24E94,
     /* support_func_801D8490.c: the SUPPORT draw's last routine (Support_draw_models, C) hands each command buffer to this one */
     FTG_28F90,
-    /* support_func_801D8824.c (the SUPPORT screen's third step): the text starter, the two C functions of its own overlay (FTG_D) and the four asm step routines (strong stand-ins in wraps.c) */
+    /* support_Support_roll_talk_step.c (the SUPPORT screen's third step): the text starter, the two C functions of its own overlay (FTG_D) and the four asm step routines (strong stand-ins in wraps.c) */
     FTG_5382C, FTG_SUP_8490, FTG_SUP_8B68, FTG_SUP_8DC0, FTG_SUP_8E84, FTG_SUP_B1E0, FTG_SUP_B5B8,
-    /* support_func_801DB8F8.c (the SUPPORT screen's "Talk to Data" step): the card-screen step, C in its own overlay (FTG_D) */
+    /* support_Support_data_talk_step.c (the SUPPORT screen's "Talk to Data" step): the card-screen step, C in its own overlay (FTG_D) */
     FTG_SUP_BBE0,
-    /* support_func_801D8F68.c ("Change Weapon"): the weapon list's set-up and rest routines (asm, wrapped), its per-frame routine (C, FTG_D) and the CD query */
+    /* support_Support_roll_change_weapon.c ("Change Weapon"): the weapon list's set-up and rest routines (asm, wrapped), its per-frame routine (C, FTG_D) and the CD query */
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
-    /* support_func_801DAB58.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper func_801DB1C0 (C, FTG_D) and four main routines (wrapped) */
+    /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper func_801DB1C0 (C, FTG_D) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
     /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
     FTG_ST05_FF58,
@@ -139,9 +139,9 @@ enum {
     FTG_ST05_6B70,
     /* func_80046A0C.c (the pick-up test of a stage effect record): the second pick-up routine (the first is FTG_43294) */
     FTG_43340,
-    /* support_func_801D99CC.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
+    /* support_Support_roll_enhance_choice.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
     FTG_5C224, FTG_4327C,
-    /* st05_func_801126CC.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine func_80036470 */
+    /* st05_Stg_turn_shoot_substate.c (the turn-and-shoot sub-state of a stage object): the pitch turn (its arguments are host pointers, the lim packed above the base) and the block routine func_80036470 */
     FTG_CA4, FTG_36470,
     /* st05_func_80111F80.c (the mode-table steps of a stage object that dispatch the sub-states): the block test func_800364B0 (main, FUNCTIONAL, called across objects from the overlay) */
     /* st05_func_8010A9EC.c (the throw's object step): main's effect starter (cross-object, --wrap) and the overlay's asm sub-record routine func_8010B5BC (a strong stand-in) */

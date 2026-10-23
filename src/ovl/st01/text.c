@@ -191,55 +191,55 @@ void func_8010045C(TitleCtl *c) {
  * once the vsync counter is zero, hands the game over to the main task loop. Matching: D_80098AA8 is counted as an array element (its
  * address in a register, as in st07's func_801006D8); as a scalar the last block is 14 lines off, 520 vs 516 B. The relocation of the
  * last call names D_80013420 in the original; the function's name is used so the PC build passes a native function (as in st07). */
-void func_8010049C(TitleCtl *c) {
-    switch (c->state) {
+void func_8010049C(TitleCtl *ctl) {
+    switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             func_8001E6C0(0, 0, 0);
-            c->state++;
+            ctl->state++;
         }
         return;
     case 1:
         func_8001B33C();
         Cd_enqueue_4_id(0x2000001E);
-        c->state++;
+        ctl->state++;
         return;
     case 2:
         if (func_8001D878() != 0) {
-            c->f0C = 5;
-            c->state++;
+            ctl->f0C = 5;
+            ctl->state++;
         }
         return;
     case 3:
-        if (--c->f0C == 0) {
-            c->state++;
+        if (--ctl->f0C == 0) {
+            ctl->state++;
         }
         return;
     case 4:
         func_80017C30(2);
-        func_80100400(c);
-        c->state++;
+        func_80100400(ctl);
+        ctl->state++;
         /* fall through */
     case 5:
         if (D_80098A72 == 0) {
-            if (PS1_P(u8, c->cb)[0] == 0xFF || func_8001DE84() != 0) {
+            if (PS1_P(u8, ctl->cb)[0] == 0xFF || func_8001DE84() != 0) {
                 func_80017C30(10);
-                c->state = 10;
+                ctl->state = 10;
             }
         }
         /* fall through */
     case 10:
-        func_8010045C(c);
+        func_8010045C(ctl);
         func_8001EC0C();
         func_8001F070();
-        if (c->state == 10 && D_80098A72 == 0) {
+        if (ctl->state == 10 && D_80098A72 == 0) {
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
             D_800A395C = 1;
             func_80039820();
             D_800C1B92[0] &= 0x7F;
-            c->f00 = 0;
+            ctl->f00 = 0;
             D_80098AA9 = 0;
             D_80098AA8[0]++;
             func_80012F78(func_80013420);

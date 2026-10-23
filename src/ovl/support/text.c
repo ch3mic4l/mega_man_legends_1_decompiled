@@ -305,7 +305,7 @@ typedef struct {
 PS1_LAYOUT(Support_quad, 0x10);
 #define Support_move_copy() (*(Support_quad *)(D_801DC208 + 0x28) = *(Support_quad *)(D_801DC208 + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
 
-/* The SUPPORT screen's third step (proposed name Support_roll_talk_step: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9r; step 2 starts Roll's talk): a state machine
+/* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte D_801DC209 (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..
  * to the live D_801DC214.. / D_801DC224.., func_801D8B68, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
@@ -313,8 +313,8 @@ PS1_LAYOUT(Support_quad, 0x10);
  * next step; steps 4, 5, 6 call Support_roll_menu_talk, Support_roll_weapons_menu, Support_roll_item_menu; step 7 skips two steps when the stage word is 0xB13, else calls Support_roll_car_menu; step 11 puts the word 1 into the
  * state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw) runs when the halfword D_801DC210 is not negative. No arguments, no result.
  * MATCHING (m7-swfix15): in steps 0 and 9 the step byte is counted up last with a post-increment (step 0 also writes the three copies before the D_801DC24C store, as
- * func_801D8F68 does); step 7 and the default count the byte up through a pointer to it (the target builds its address in a register there). */
-void func_801D8824(void) {
+ * Support_roll_change_weapon does); step 7 and the default count the byte up through a pointer to it (the target builds its address in a register there). */
+void Support_roll_talk_step(void) {
     switch (D_801DC209) {
     case 0:
         Support_move_copy();
@@ -412,7 +412,7 @@ extern u8 D_801DC20A;
 extern u8 D_801DC20B; /* the second sub-step byte of the Roll menu's choices (state block + 3): Change Weapon's and Item Development's */
 
 /* The "Talk" choice of Roll's menu in the support car screen (seen on screen in the PC build with pc_game --support-at: the first press on Roll's menu lands here and her talk text appears; docs/pc-card.md T9r, T9t).
- * func_801D8824 calls it as its step 4 (the menu result 0 selects step 4, 5, 6 ...), once per frame, with no arguments and no result. A small state machine on the sub-step byte D_801DC20A: sub-step 0 starts
+ * Support_roll_talk_step calls it as its step 4 (the menu result 0 selects step 4, 5, 6 ...), once per frame, with no arguments and no result. A small state machine on the sub-step byte D_801DC20A: sub-step 0 starts
  * Roll's talk (the text at SUPPORT_TEXT, entry 10, in message slot 0) and sets the halfword D_801DC29C to 8, then counts up; sub-step 1 waits until the text state D_80098A58 is not negative (the text is over)
  * and counts up; sub-step 2 counts up; sub-step 3 puts the word 0x203 into the state block's first word (index 2, step 3: back to Roll's menu). */
 void Support_roll_menu_talk(void) {
@@ -437,9 +437,9 @@ void Support_roll_menu_talk(void) {
     }
 }
 
-/* The "Special Weapons" choice of Roll's menu (step 5 of func_801D8824): a state machine on the sub-step byte D_801DC20A. Sub-step 0 starts two texts at SUPPORT_TEXT (slot 0, entry 0xF, her line, and slot 1,
+/* The "Special Weapons" choice of Roll's menu (step 5 of Support_roll_talk_step): a state machine on the sub-step byte D_801DC20A. Sub-step 0 starts two texts at SUPPORT_TEXT (slot 0, entry 0xF, her line, and slot 1,
  * entry 0x10, the menu "Change Weapon / Enhance Weapon / Never Mind" seen on screen in the PC build) and sets the halfword D_801DC29C to 8; sub-step 1 waits until the text state D_80098A58 is not
- * negative (the menu's result 0, 1 or 2) and takes 2 + it as the next sub-step: 2 runs func_801D8F68 ("Change Weapon"), 3 runs func_801DAB58 ("Enhance Weapon"), 4 puts the word 0x203 into the state block's
+ * negative (the menu's result 0, 1 or 2) and takes 2 + it as the next sub-step: 2 runs Support_roll_change_weapon ("Change Weapon"), 3 runs Support_roll_enhance_weapon ("Enhance Weapon"), 4 puts the word 0x203 into the state block's
  * first word (back to Roll's menu: "Never Mind"). No arguments, no result. Name source: behaviour (docs/naming.md, m7-card-t9u). */
 void Support_roll_weapons_menu(void) {
     switch (D_801DC20A) {
@@ -455,10 +455,10 @@ void Support_roll_weapons_menu(void) {
         }
         break;
     case 2:
-        func_801D8F68();
+        Support_roll_change_weapon();
         break;
     case 3:
-        func_801DAB58();
+        Support_roll_enhance_weapon();
         break;
     case 4:
         *(s32 *)D_801DC208 = 0x203; /* PS1-layout: the index and the step bytes as one word */
@@ -470,18 +470,18 @@ extern s16 D_801DC26C, D_801DC26E, D_801DC290, D_801DC292, D_801DC294, D_801DC29
 extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC288;
 
 /* The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
- * machine on the second sub-step byte D_801DC20B (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in func_801D8824 (func_801D8B68,
+ * machine on the second sub-step byte D_801DC20B (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in Support_roll_talk_step (func_801D8B68,
  * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words D_801DC214.. copied to D_801DC230.., the targets set:
  * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
  * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords D_801DC26C = -0xD0, D_801DC26E = 8, the words D_801DC270.. D_801DC288, three more halfwords cleared), calls func_801D9388
  * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
  * at SUPPORT_TEXT (slot 0, entry 0x64) with D_801DC29C = 8 and D_801DC298 = 0, and calls func_801D9504 every frame; step 4 calls func_801D9504 too and, while the CD is idle (Cd_is_busy), takes
  * D_801DC298: 1 makes the byte 6, 2 makes it 7, anything else runs func_801D952C; step 6 calls func_801D9504 and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
- * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Proposed name Support_roll_change_weapon (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; the func_
- * name stays until the naming pass; a run goes through steps 0..2 and stops at func_801D9388). MATCHING (m7-swfix15): in steps 0 and 7 the three copies come before the
+ * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Named Support_roll_change_weapon since m7-swfix16 (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
+ * a run goes through steps 0..2 and stops at func_801D9388). MATCHING (m7-swfix15): in steps 0 and 7 the three copies come before the
  * D_801DC24C store and the step byte is counted up last, as a post-increment (the original's two tails then schedule alike and share their code); step 3 adds to D_801DC270 through a
  * pointer (the target keeps its address in a register); step 4's choice is a switch whose case 0 joins the default (the target's compare tree tests "< 2"). */
-void func_801D8F68(void) {
+void Support_roll_change_weapon(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
 
     switch (D_801DC20B) {
@@ -525,8 +525,8 @@ void func_801D8F68(void) {
         break;
     case 3:
         {
-            s32 *w = &D_801DC270;
-            *w += 0x100;
+            s32 *scroll = &D_801DC270;
+            *scroll += 0x100;
         }
         D_801DC278 += 0x100;
         D_801DC26C += 0xD;
@@ -674,7 +674,7 @@ extern s8 D_800B55FE;
 extern u8 D_800B55FF;
 extern u8 D_800B5320;
 
-/* The cursor step of the weapon list of Roll's "Change Weapon" / "Enhance Weapon" screens (the Support_step_fn that func_801D8F68's step 4 runs when the CD is idle and D_801DC298 is neither 1 nor 2). Only while the
+/* The cursor step of the weapon list of Roll's "Change Weapon" / "Enhance Weapon" screens (the Support_step_fn that Support_roll_change_weapon's step 4 runs when the CD is idle and D_801DC298 is neither 1 nor 2). Only while the
  * scroll counter D_801DC212 is 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1, which moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position
  * (D_801DC0C8[position]) is not owned (scene flag 0x4C0 + it clear) the scroll counter is just set to 16 * direction; otherwise, on a move, the counter is set the same way, the direction is cleared, the sound
  * func_80053AA4(0) plays, the line's text starts (slot 0, entry D_801DC088[position] low byte) and the view angles D_801DC290..294 are cleared. Then the pad halfword D_800C0C2A: bit 0x1000 sets D_801DC298 = 2 (sound
@@ -744,7 +744,7 @@ void func_801D952C(void) {
 extern u16 D_8008D8EC[];
 extern u8 D_800B56A4[];
 
-/* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of func_801DAB58; the twin of func_801D952C, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
+/* The cursor step of the weapon list of Roll's "Enhance Weapon" screen (step 4's helper of Support_roll_enhance_weapon; the twin of func_801D952C, which serves "Change Weapon"). Only while the scroll counter D_801DC212 is
  * 0: the pad halfword D_800C0C26 (bit 0x10 up, 0x40 down) sets the direction D_801DC29A to -1 or +1 and moves the list position D_801DC268 (wrapping 0..12). If the weapon at the new position (scene flag
  * 0x4C0 + D_801DC0C8[position]) is not owned the scroll counter is just set to 16 * direction. Otherwise, on a move, the counter is set the same way, the direction cleared, sound 0 played, the position
  * given to func_8005C24C and the text entry 0x83 started in slot 0 (func_801D952C starts a per-weapon entry instead), and the view angles D_801DC290..294 cleared. Then the pad halfword D_800C0C2A: bit 0x1000
@@ -806,17 +806,17 @@ extern s16 D_801DC29E, D_801DC2A4;
 extern s32 D_801DC2A0;
 extern u8 D_801DC1E4[], D_801DC1F4[];
 
-/* The choice step of the "Enhance Weapon" screen (step 5 of func_801DAB58, run every frame): the column D_801DC29E (0..4, wrapping) of the chosen weapon D_801DC268 picks which part to enhance. While
+/* The choice step of the "Enhance Weapon" screen (step 5 of Support_roll_enhance_weapon, run every frame): the column D_801DC29E (0..4, wrapping) of the chosen weapon D_801DC268 picks which part to enhance. While
  * D_801DC2A4 is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
  * and the text is started when it moved. The price is ten times a halfword of the table D_8008D8EC (the row 5 * weapon + column, eight bytes a row, the byte of the table D_800B56A4 at weapon * 8 + column picks
  * the halfword in it). On a move the sound 0 plays, the price goes to func_8005C224 and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte D_801DC1E4[weapon] for 1, 0x9C for 2, 0x9D for 3,
  * the byte D_801DC1F4[weapon] for 4). Pad bit 0x1000: D_801DC298 = 2, the step byte D_801DC20B counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
  * func_8004327C(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and D_801DC298 = 1; enough (zero) starts the entry 0x86, keeps the price in D_801DC2A0 and
- * sets D_801DC298 = 3; in both cases D_801DC29C = 8. No arguments, no result. Proposed name Support_roll_enhance_choice (step 5 of Support_roll_enhance_weapon's func_801DAB58).
+ * sets D_801DC298 = 3; in both cases D_801DC29C = 8. No arguments, no result. Named Support_roll_enhance_choice since m7-swfix16 (the choice step of Support_roll_enhance_weapon).
  * Matching: the price's offset is the table byte times 2 in a local (`off`), added after the row (column + 5 * weapon) << 3, and the column is read through `col`.
  * Measured in place: `* 8` for `<< 3`, 11 differing lines; `off` first in the sum, 6; no local, 19; the FUNCTIONAL form (D_801DC29E read by name, `* 8`), 22.
- * Equivalence test (kept): src/pc/functest/support_func_801D99CC.c. */
-void func_801D99CC(void) {
+ * Equivalence test (kept): src/pc/functest/support_Support_roll_enhance_choice.c. */
+void Support_roll_enhance_choice(void) {
     s32 moved;
     u32 pad;
     s32 price;
@@ -1450,18 +1450,18 @@ extern s32 D_801DC2A0;
 extern s16 D_801DC2A4;
 
 /* The "Enhance Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 3, run every frame): a state machine on the second sub-step byte D_801DC20B (thirteen steps; any
- * other value does nothing). Steps 0, 1, 2, 3 are func_801D8F68's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after func_8005C24C(D_801DC268));
+ * other value does nothing). Steps 0, 1, 2, 3 are Support_roll_change_weapon's (camera move out, the scroll set-up and advance) with other texts (entries 0x83 and 0x82 in slots 0 and 1, after func_8005C24C(D_801DC268));
  * step 4 starts the text in slot 3 (entry 2), runs func_801D9794 and func_801DB1C0 and takes the halfword D_801DC298: 1 starts slot 1's entry 0x84, goes to step 5 and clears D_801DC298 and D_801DC29E and
- * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs func_801D99CC, clears D_801DC2A4, runs func_801DB1C0 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
+ * sets D_801DC2A4 to 1, 2 goes to step 10 and clears D_801DC298; step 5 runs Support_roll_enhance_choice, clears D_801DC2A4, runs func_801DB1C0 and takes D_801DC298: 1 goes to step 6 (func_80053AA4(1)), 2 starts both
  * texts again (as step 3) and goes to step 4, 3 goes to step 7 (func_80053AA4(1)); steps 6 and 9 run func_801DB1C0 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
  * to step 5 and set D_801DC2A4 = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[D_801DC268],
  * eight bytes a row, the column D_801DC29E), calls Game_zenny_add with the cost D_801DC2A0 taken off, runs func_801DB1C0 and func_80037594, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
- * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of func_801D8F68); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
- * block's first word (back to the weapons menu). No arguments, no result. Proposed name Support_roll_enhance_weapon (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; the func_ name
- * stays until the naming pass; a run goes through steps 0..2 and stops at func_801D9388). MATCHING (m7-swfix15): steps 0 and 10 have func_801D8F68's order (the copies before the
+ * step 10 calls func_80053AA4(3) and starts the move back (as step 7 of Support_roll_change_weapon); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
+ * block's first word (back to the weapons menu). No arguments, no result. Named Support_roll_enhance_weapon since m7-swfix16 (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
+ * a run goes through steps 0..2 and stops at func_801D9388). MATCHING (m7-swfix15): steps 0 and 10 have Support_roll_change_weapon's order (the copies before the
  * D_801DC24C store, the post-increment last); step 3 adds to D_801DC270 through a pointer; step 4 reaches D_801DC298 through a pointer (the target holds its address in s0 across
  * the text call) and both choices are switches with an empty case 0 (the target's compare trees test "< 2"); steps 7 and 8 come before 6 and 9 (the target's layout). */
-void func_801DAB58(void) {
+void Support_roll_enhance_weapon(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
 
     switch (D_801DC20B) {
@@ -1505,8 +1505,8 @@ void func_801DAB58(void) {
         break;
     case 3:
         {
-            s32 *w = &D_801DC270;
-            *w += 0x100;
+            s32 *scroll = &D_801DC270;
+            *scroll += 0x100;
         }
         D_801DC278 += 0x100;
         D_801DC26C += 0xD;
@@ -1544,7 +1544,7 @@ void func_801DAB58(void) {
         break;
     }
     case 5:
-        func_801D99CC();
+        Support_roll_enhance_choice();
         D_801DC2A4 = 0;
         func_801DB1C0();
         switch (D_801DC298) {
@@ -1633,7 +1633,7 @@ void func_801DB1C0(void) {
     func_801D9C74();
 }
 
-/* The "Item Development" choice of Roll's menu (step 6 of func_801D8824): a state machine on the sub-step byte D_801DC20A. Sub-step 0 starts the text at SUPPORT_TEXT (slot 0, entry 0x14: "OK, I'll take a
+/* The "Item Development" choice of Roll's menu (step 6 of Support_roll_talk_step): a state machine on the sub-step byte D_801DC20A. Sub-step 0 starts the text at SUPPORT_TEXT (slot 0, entry 0x14: "OK, I'll take a
  * look, all right?" with the menu "OK / Never Mind", seen on screen in the PC build) and sets the halfword D_801DC29C to 8; sub-step 1 waits until the text state D_80098A58 is not negative and takes 2 + it as
  * the next sub-step (2: "OK", which runs func_801DB2AC every frame; 3: "Never Mind", the word 0x203 goes into the state block's first word, back to Roll's menu). No arguments, no result.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
@@ -1767,7 +1767,7 @@ s32 func_801DB43C(void) {
 
 void func_8003B140(void);
 
-/* The "Support Car" choice of Roll's menu (step 7 of func_801D8824): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte D_801DC20A. Sub-step 0 sets the scene flags
+/* The "Support Car" choice of Roll's menu (step 7 of Support_roll_talk_step): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte D_801DC20A. Sub-step 0 sets the scene flags
  * 0x318..0x31A (func_8001DA8C), clears the one of the current stage (the signed byte of the table D_801DC138 at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
  * text at SUPPORT_TEXT (slot 0, entry 0x19: the list of destinations; its text command Moji_cmd_CA_flag_count_jump builds the list from the set flags 0x318..0x31F); sub-step 1 waits for the text state D_80098A58 (not negative),
  * sets the current stage's flag again, keeps the answer (its low byte) in D_801DC268 and goes to sub-step 3 when it is 8 ("Never Mind"), else runs func_8003B140 and goes on; sub-step 2 maps the answer 0..7 to a
@@ -1854,13 +1854,13 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
 extern s16 D_801EE014;
 extern s16 D_801EE018;
 
-/* The SUPPORT screen's "Talk to Data" step (proposed name Support_data_talk_step: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9s; the sibling of func_801D8824, which is Roll's): a state machine on the step byte D_801DC209 (twelve steps).
+/* The SUPPORT screen's "Talk to Data" step (named Support_data_talk_step since m7-swfix16: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9s; the sibling of Support_roll_talk_step, which is Roll's): a state machine on the step byte D_801DC209 (twelve steps).
  * Step 0 starts a 16-frame camera move (the old live words copied to D_801DC230.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
  * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; func_801D8B68); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
  * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
  * into the state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw). No arguments, no result.
- * MATCHING (m7-swfix15): steps 0 and 9 count the step byte up last with a post-increment, as func_801D8824 does (step 2's pointer to the step byte was already in the C). */
-void func_801DB8F8(void) {
+ * MATCHING (m7-swfix15): steps 0 and 9 count the step byte up last with a post-increment, as Support_roll_talk_step does (step 2's pointer to the step byte was already in the C). */
+void Support_data_talk_step(void) {
     switch (D_801DC209) {
     case 0:
         Support_move_copy();

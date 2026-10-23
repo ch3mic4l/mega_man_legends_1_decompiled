@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `func_801126CC` of the st05 overlay (src/ovl/st05/text_80111F80.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_801126CC): the turn-and-shoot sub-state
+/* Equivalence test of `Stg_turn_shoot_substate` of the st05 overlay (src/ovl/st05/text_80111F80.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_turn_shoot_substate): the turn-and-shoot sub-state
  * (entry 3 of the sub-state table D_80131398) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
- * (func_801126CC.s of the matching build's split and the jump table jtbl_8010045C):
+ * (Stg_turn_shoot_substate.s of the matching build's split and the jump table jtbl_8010045C):
  *
  *   - First, always: the word S+0x54 = 0x800B51B0 (the player's record). Then the step byte O+0xA (lbu) selects: 0..4 below, else nothing.
  *   - 0: O+0xA = 1; the halfword S+8 = 0; the halfword S+0 (lhu) | 4 stored (both BEFORE the call); func_80036470(S + 0x24); the halfword S+6 = 0x5A (after it); then, for each of the words
@@ -44,11 +44,11 @@
 
 typedef uint64_t u64;
 
-void st05__func_801126CC(StgRec *obj);
+void st05__Stg_turn_shoot_substate(StgRec *obj);
 
 /* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the sub-state table D_80131398 */
-_Static_assert(FT_SAME_TYPE(st05__func_801126CC, func_801126CC), "st05__func_801126CC vs func_801126CC");
-_Static_assert(FT_SAME_TYPE(st05__func_801126CC, StgFn), "st05__func_801126CC vs StgFn");
+_Static_assert(FT_SAME_TYPE(st05__Stg_turn_shoot_substate, Stg_turn_shoot_substate), "st05__Stg_turn_shoot_substate vs Stg_turn_shoot_substate");
+_Static_assert(FT_SAME_TYPE(st05__Stg_turn_shoot_substate, StgFn), "st05__Stg_turn_shoot_substate vs StgFn");
 
 /* the new generic doubles of this test: the pitch turn and the model-block (func_80036470) routine */
 #define O_OBJ 0x001F0000u
@@ -606,7 +606,7 @@ static int run_case(const Case *c, int controls) {
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_80031518 = h_alloc;
     ft_hook_func_8001A050 = h_snd;
-    st05__func_801126CC((StgRec *)(ps1ram + O_OBJ));
+    st05__Stg_turn_shoot_substate((StgRec *)(ps1ram + O_OBJ));
     ft_gen_hook = NULL;
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_80031518 = NULL;
@@ -617,7 +617,7 @@ static int run_case(const Case *c, int controls) {
     if (spd != 0) {
         ok = 0;
         if (!controls)
-            fprintf(stderr, "st05 func_801126CC: case %u: the scratchpad differs at 0x%X\n", c->tag, spd - 1);
+            fprintf(stderr, "st05 Stg_turn_shoot_substate: case %u: the scratchpad differs at 0x%X\n", c->tag, spd - 1);
     }
     if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0) {
         for (bad = 0; ps1ram[bad] == shadow[bad]; bad++)
@@ -630,7 +630,7 @@ static int run_case(const Case *c, int controls) {
         if (got[k].kind != mod[k].kind || got[k].a != mod[k].a || got[k].b != mod[k].b || got[k].c != mod[k].c || got[k].d != mod[k].d || memcmp(got[k].snap, mod[k].snap, SNAPSZ) != 0 || memcmp(got[k].vec, mod[k].vec, sizeof got[k].vec) != 0)
             ok = 0;
     if (!ok && !controls)
-        fprintf(stderr, "st05 func_801126CC: case %u (state %u mode 0x%X): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->state, c->mode, bad, ps1ram[bad], shadow[bad], ngot, nmod);
+        fprintf(stderr, "st05 Stg_turn_shoot_substate: case %u (state %u mode 0x%X): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->state, c->mode, bad, ps1ram[bad], shadow[bad], ngot, nmod);
     return ok;
 }
 
@@ -646,7 +646,7 @@ static void add(u32 state, u32 mode) {
     c->tag = ++ncase;
 }
 
-void functest_st05_func_801126CC(void) {
+void functest_st05_Stg_turn_shoot_substate(void) {
     unsigned i, w, s, bad = 0, skipped = 0, per[8] = {0};
     int r, k;
 
@@ -673,7 +673,7 @@ void functest_st05_func_801126CC(void) {
             copy_win(ps1ram, keep);
         }
         if (rejected == 0)
-            fprintf(stderr, "st05 func_801126CC: the wrong model %u is not rejected\n", w);
+            fprintf(stderr, "st05 Stg_turn_shoot_substate: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
     /* the vector controls: a coordinate the real callee consumes (a player's +0x14 / +0x3E8, the alternate player, the object's vectors) is changed only for the duration of one turn call and
@@ -696,7 +696,7 @@ void functest_st05_func_801126CC(void) {
                     caught++;
             }
             if (tried == 0 || caught != tried)
-                fprintf(stderr, "st05 func_801126CC: the vector control (call %d, vector %d) caught %u of %u\n", ctrl_call, ctrl_vec, caught, tried);
+                fprintf(stderr, "st05 Stg_turn_shoot_substate: the vector control (call %d, vector %d) caught %u of %u\n", ctrl_call, ctrl_vec, caught, tried);
             FT_CHECK(tried >= 100 && caught == tried);
         }
     }
@@ -720,7 +720,7 @@ void functest_st05_func_801126CC(void) {
                 caught++;
         }
         if (tried == 0 || caught != tried)
-            fprintf(stderr, "st05 func_801126CC: the scratchpad control 0x%X caught %u of %u\n", OFFS[k], caught, tried);
+            fprintf(stderr, "st05 Stg_turn_shoot_substate: the scratchpad control 0x%X caught %u of %u\n", OFFS[k], caught, tried);
         FT_CHECK(tried >= 100 && caught == tried);
     }
     sp_inject = -1;
@@ -737,7 +737,7 @@ void functest_st05_func_801126CC(void) {
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_80031518 = h_alloc;
     ft_hook_func_8001A050 = h_snd;
-    st05__func_801126CC((StgRec *)(ps1ram + O_OBJ));
+    st05__Stg_turn_shoot_substate((StgRec *)(ps1ram + O_OBJ));
     ft_gen_hook = NULL;
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_80031518 = NULL;
@@ -774,5 +774,5 @@ void functest_st05_func_801126CC(void) {
     for (i = 0; i < 6; i++)
         FT_CHECK(per[i] >= 200);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "st05 func_801126CC: %u cases, %u skipped\n", ncase, skipped);
+        fprintf(stderr, "st05 Stg_turn_shoot_substate: %u cases, %u skipped\n", ncase, skipped);
 }

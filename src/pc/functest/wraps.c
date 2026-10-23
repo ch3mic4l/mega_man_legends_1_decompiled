@@ -474,7 +474,7 @@ FTG_V(FTG_LIGHTM, SetLightMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_V(FTG_COLORM, SetColorMatrix, (MATRIX * m), (m), m, 0, 0)
 FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
 
-/* func_801D8824's callees (support_func_801D8824.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
+/* Support_roll_talk_step's callees (support_Support_roll_talk_step.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
 /* func_8005382C (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of func_800564C8, whose test records the call, and called from the overlays too */
 s32 __real_func_8005382C(s32 slot, u32 text, s32 entry);
@@ -483,7 +483,7 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
 }
 FTG_D(FTG_SUP_8490, support__func_801D8490, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__func_801D8B68, (void), (), 0, 0, 0)
-/* func_801DB8F8's fourth callee (support_func_801DB8F8.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
+/* Support_data_talk_step's fourth callee (support_Support_data_talk_step.c; C, the card screen's step, in the same overlay): FUNCTEST_OVL_DOUBLES again */
 FTG_D(FTG_SUP_BBE0, support__func_801DBBE0, (void), (), 0, 0, 0)
 /* Support_roll_menu_talk (step 4) is C since m7-card-t9t: a FUNCTEST_OVL_DOUBLES entry like func_801D8B68 */
 FTG_D(FTG_SUP_8DC0, support__Support_roll_menu_talk, (void), (), 0, 0, 0)
@@ -492,21 +492,21 @@ FTG_D(FTG_SUP_8E84, support__Support_roll_weapons_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1E0, support__Support_roll_item_menu, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B5B8, support__Support_roll_car_menu, (void), (), 0, 0, 0)
 
-/* func_801D8F68's callees (support_func_801D8F68.c): func_801D952C, func_801D9388 and func_801D9504 (C, in the same overlay: FTG_D,
+/* Support_roll_change_weapon's callees (support_Support_roll_change_weapon.c): func_801D952C, func_801D9388 and func_801D9504 (C, in the same overlay: FTG_D,
  * FUNCTEST_OVL_DOUBLES) and main's CD query (a cross-object call from the overlay: FTG_R, the hook's return value is the answer) */
 FTG_D(FTG_SUP_9388, support__func_801D9388, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_952C, support__func_801D952C, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_9504, support__func_801D9504, (void), (), 0, 0, 0)
 FTG_R(FTG_CDBUSY, Cd_is_busy, (void), (), 0, 0, 0)
 
-/* func_801DAB58's callees (support_func_801DAB58.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), func_801D99CC (C since m7-card-t9zd: FTG_D) and four routines of main (cross-object calls
+/* Support_roll_enhance_weapon's callees (support_Support_roll_enhance_weapon.c): func_801D9794 and func_801DB1C0 (C in the same overlay: FTG_D), Support_roll_enhance_choice (C since m7-card-t9zd: FTG_D) and four routines of main (cross-object calls
  * from the overlay: --wrap; the first and last are C there, the other two asm; the production functions run in every other test) */
 FTG_D(FTG_SUP_9794, support__func_801D9794, (void), (), 0, 0, 0)
-FTG_D(FTG_SUP_99CC, support__func_801D99CC, (void), (), 0, 0, 0)
+FTG_D(FTG_SUP_99CC, support__Support_roll_enhance_choice, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1C0, support__func_801DB1C0, (void), (), 0, 0, 0)
 FTG_V(FTG_C24C, func_8005C24C, (s32 value), (value), value, 0, 0)
 FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
-/* func_801D99CC's two main callees (support_func_801D99CC.c): the price setter and the Zenny test (its result is the hook's) */
+/* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
 FTG_V(FTG_5C224, func_8005C224, (s32 value), (value), value, 0, 0)
 FTG_R(FTG_4327C, func_8004327C, (s32 cost), (cost), cost, 0, 0)
 
@@ -533,7 +533,7 @@ s32 st05__func_8010B5BC(StgRec *a) {
 _Static_assert(FT_SAME_TYPE(st05__func_8010B5BC, func_8010B5BC), "st05__func_8010B5BC vs func_8010B5BC (include/ovl/st05obj.h)");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010B5BC, func_8010B5BC), "__real_st05__func_8010B5BC vs func_8010B5BC");
 
-/* func_801126CC's two callees that no test replaced before (st05_func_801126CC.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
+/* Stg_turn_shoot_substate's two callees that no test replaced before (st05_Stg_turn_shoot_substate.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
  * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
 s32 __real_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 s32 __wrap_func_80031CA4(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
@@ -958,7 +958,7 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs
 _Static_assert(FT_SAME_TYPE(__real_func_80062880, func_80062880), "__real_func_80062880 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
 
-/* the doubles, wrappers and real aliases of the weapon tests (support_func_801D8F68.c, support_func_801DAB58.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
+/* the doubles, wrappers and real aliases of the weapon tests (support_Support_roll_change_weapon.c, support_Support_roll_enhance_weapon.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
  * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */
 _Static_assert(FT_SAME_TYPE(support__func_801D9388, Support_step_fn), "support__func_801D9388 vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9388, Support_step_fn), "__real_support__func_801D9388 vs Support_step_fn");
@@ -970,8 +970,8 @@ _Static_assert(FT_SAME_TYPE(__real_support__func_801D952C, func_801D952C), "__re
 _Static_assert(FT_SAME_TYPE(support__func_801D952C, func_801D952C), "support__func_801D952C (the FTG_D double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801D9794, Support_step_fn), "support__func_801D9794 (the FTG_D double) vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801D9794, Support_step_fn), "__real_support__func_801D9794 vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D99CC, Support_step_fn), "support__func_801D99CC (the FTG_D double) vs Support_step_fn");
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D99CC, Support_step_fn), "__real_support__func_801D99CC vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_choice, Support_step_fn), "support__Support_roll_enhance_choice (the FTG_D double) vs Support_step_fn");
+_Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_choice, Support_step_fn), "__real_support__Support_roll_enhance_choice vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801DA7DC, func_801DA7DC), "support__func_801DA7DC (the FTG_D double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002A160, func_8002A160), "__real_func_8002A160 vs its declaration");

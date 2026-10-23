@@ -81,22 +81,22 @@ s32 func_80048C60(s16 *);
  * symbol per table field, the FUNCTIONAL form, the five `addu at,a0,at` come out as `at,at,a0` (5 differing lines). Equivalence tests
  * (kept): src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees) and st05_func_801008F4.c (the real callees). */
 void func_801008F4(void) {
-    s32 o;
+    s32 off;
     s32 x, y, w, h;
     u32 word;
     func_80022FD4(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
-    o = D_800C1B61[0] * 8;
-    w = STAGE_RECT_W(o);
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(o);
+    h = STAGE_RECT_H(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = STAGE_RECT_X(o);
+    x = STAGE_RECT_X(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(o);
+    y = STAGE_RECT_Y(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    word = STAGE_RECT_WORD(o);
+    word = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = word;
     switch (D_800C1B61[0]) {
@@ -1853,28 +1853,28 @@ void func_80106098(void);
  * path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
  * 5 (the player's start vectors) and 6 (the last set-up), 7 (back to the stage); after the switch the callback record's per-frame code runs
  * in states 1..4 and, in states 2..4, a finished CD read (func_8001DE84) ends in state 5. */
-void func_80103B10(TitleCtl *c) {
+void func_80103B10(TitleCtl *ctl) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (c->f06) {
+    switch (ctl->f06) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             func_8001F1DC();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_801302AC);
-            c->cb = PS1_A(D_80130224);
+            ctl->cb = PS1_A(D_80130224);
             func_80105C18(3);
             func_80106098();
             func_8010602C(0, 4);
             func_8010602C(1, 5);
             func_8010602C(2, 6);
             func_8010602C(3, 7);
-            c->f06++;
+            ctl->f06++;
         }
         break;
     case 1:
         if (D_800C1B11 == 2) {
-            c->f06++;
+            ctl->f06++;
             func_8001DA8C(0x60C);
         }
         break;
@@ -1889,26 +1889,26 @@ void func_80103B10(TitleCtl *c) {
             func_8001DCD0(0x60F);
             func_80105D08();
             func_80105C18(4);
-            c->f06++;
+            ctl->f06++;
             func_8001F158();
         }
         break;
     case 3:
-        if (PS1_P(u8, c->cb)[1] == 9) {
+        if (PS1_P(u8, ctl->cb)[1] == 9) {
             func_8001DA8C(0x607);
-            c->f06++;
+            ctl->f06++;
         }
         break;
     case 4:
         if (func_8001DA58(0x60F) != 0) {
             func_8001DCD0(0x60F);
-            c->f0C = 0x1E;
-            c->f06++;
+            ctl->f0C = 0x1E;
+            ctl->f06++;
         }
         break;
     case 5:
-        if (--c->f0C == 0) {
-            c->f06++;
+        if (--ctl->f0C == 0) {
+            ctl->f06++;
             D_800A395C = 1;
             func_80105F2C(3);
             func_80105F2C(4);
@@ -1927,29 +1927,29 @@ void func_80103B10(TitleCtl *c) {
         break;
     case 6:
         func_80105C18(5);
-        c->f06++;
+        ctl->f06++;
         break;
     case 7:
         func_80053A08(0, 4);
-        c->f00 = 0;
+        ctl->f00 = 0;
         func_80042314((u8 *)pl);
         func_8001DA8C(9);
         break;
     }
-    if (c->f06 != 0 && c->f06 < 5) {
-        if (PS1_P(u8, c->cb)[0] != 0xFF) {
-            PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+    if (ctl->f06 != 0 && ctl->f06 < 5) {
+        if (PS1_P(u8, ctl->cb)[0] != 0xFF) {
+            PS1_FN(TitleFn, PS1_P(u32, ctl->cb)[1])(ctl);
         }
     }
-    if ((u8)(c->f06 - 2) < 3) {
+    if ((u8)(ctl->f06 - 2) < 3) {
         if (func_8001DE84() != 0) {
             func_8001DCD0(0x60F);
             func_80053A30();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
-            c->f06 = 5;
-            c->f0C = 1;
+            ctl->f06 = 5;
+            ctl->f0C = 1;
         }
     }
 }

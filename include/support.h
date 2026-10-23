@@ -28,24 +28,24 @@ Support_draw_fn Support_draw_models;
 
 /* Step functions of the screen (handlers of the table D_801DC174 and the interpolation they call): nothing in, nothing out */
 typedef void Support_step_fn(void);
-Support_step_fn func_801D8824;
+Support_step_fn Support_roll_talk_step;
 Support_step_fn Support_leave;
-Support_step_fn func_801DB8F8;
+Support_step_fn Support_data_talk_step;
 Support_step_fn func_801D8B68;
-Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step func_801DB8F8) */
-/* The four step routines of the "Talk to Roll" step func_801D8824 (steps 4, 5, 6 and 7: her menu's choices), also nothing in, nothing out; func_801D8F68, func_801DAB58, func_801DB2AC and func_801DB800 are the asm steps under them */
+Support_step_fn func_801DBBE0; /* the card screens' step (called by the "Talk to Data" step Support_data_talk_step) */
+/* The four step routines of the "Talk to Roll" step Support_roll_talk_step (steps 4, 5, 6 and 7: her menu's choices), also nothing in, nothing out; Support_roll_change_weapon, Support_roll_enhance_weapon, func_801DB2AC and func_801DB800 are the asm steps under them */
 Support_step_fn Support_roll_menu_talk;
 Support_step_fn Support_roll_weapons_menu;
-Support_step_fn func_801D8F68; /* steps 2 and 3 of Support_roll_weapons_menu ("Special Weapons") */
-Support_step_fn func_801DAB58;
+Support_step_fn Support_roll_change_weapon; /* steps 2 and 3 of Support_roll_weapons_menu ("Special Weapons") */
+Support_step_fn Support_roll_enhance_weapon;
 Support_step_fn func_801D9C74; /* the weapon list's draw and update, called by func_801D9504 and func_801DB1C0 (FUNCTIONAL) */
-/* The three routines under func_801D8F68 ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw / pad routine (steps 3, 4, 6; C, it calls func_801D9C74) and the one step 4 runs when the CD is idle and no choice was made */
+/* The three routines under Support_roll_change_weapon ("Change Weapon"): the weapon list's set-up (step 2), the per-frame draw / pad routine (steps 3, 4, 6; C, it calls func_801D9C74) and the one step 4 runs when the CD is idle and no choice was made */
 Support_step_fn func_801D9388;
 Support_step_fn func_801D9504;
 Support_step_fn func_801D952C;
-/* The three more under func_801DAB58 ("Enhance Weapon"): the second list's set-up (step 4), its rest routine (step 5) and the thin wrapper func_801DB1C0 (C, calls func_801D9C74) every step but 0..3 runs */
+/* The three more under Support_roll_enhance_weapon ("Enhance Weapon"): the second list's set-up (step 4), its rest routine (step 5) and the thin wrapper func_801DB1C0 (C, calls func_801D9C74) every step but 0..3 runs */
 Support_step_fn func_801D9794;
-Support_step_fn func_801D99CC;
+Support_step_fn Support_roll_enhance_choice;
 Support_step_fn func_801DB1C0;
 /* The draw of one line of the weapon list (C on the PC build only): `len` is the gauge's length (0xFF: the full gauge with a box; the original compares the whole register), `y_off` the line's y step, `lit` 1 for the highlighted line (func_801D9C74 calls it five times with 0 and once with 1). */
 void func_801DA7DC(s32 len, s32 y_off, s32 lit);
