@@ -1072,7 +1072,131 @@ void func_80107F80(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107FF4);
+/* The block at 0xBC of the record (PS1-layout): flag halfword, a halfword masked by 3, the index of the waypoint in the box table. */
+typedef struct {
+    u16 f00;        /* 0x00 (StgRec fBC) */
+    u16 f02;        /* 0x02 (fBE) */
+    u8 pad04[0x4];
+    s16 f08;        /* 0x08 (fC4), the box number */
+} St04Blk;
+PS1_LAYOUT(St04Blk, 0xA);
+
+/* A box of the waypoint tables: centre x, z and the two extents. */
+typedef struct {
+    s16 x, z;
+    u16 w, h;
+} St04Box;
+PS1_LAYOUT(St04Box, 8);
+
+extern St04Box D_8010CACC[6];
+extern St04Box D_8010CAFC[5];
+
+/* One burst offset of the sparkle table: three halfword offsets (and a padding halfword), 4 per variant (blk->f02 & 3). */
+typedef struct {
+    s16 a, b, c, pad;
+} St04Spark;
+PS1_LAYOUT(St04Spark, 8);
+
+extern St04Spark D_8010CB24[4][4];
+extern StgPos32 D_80111D68[1];
+extern SVECTOR D_80111D78[1];
+extern StgPos D_80111D80[1];
+extern u8 D_80111D88;
+
+void func_80107FF4(StgRec *r) {
+    St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
+    St04Box *box;
+    s32 turn;
+    u16 var; /* narrow: widening it to s32/u32 changes 11 lines */
+    s16 i; /* narrow loop index (the table offset is (s16)i * 8): widening it to s32 changes 34 lines and shrinks the function from 1008 to 996 bytes */
+    u32 dx;
+    u32 dz;
+    s32 w;
+    s32 h;
+
+    switch (r->state) {
+    case 0:
+        r->state = 1;
+        *(s16 *)((u8 *)r + 0xC0) = 0x1E; /* PS1-layout */
+        r->f00 |= 2;
+        if (r->f0F & 0x40) {
+            r->f44 = 0;
+            D_80111D88 = 4;
+        } else {
+            r->f44 = 0x240;
+            D_80111D88 = 5;
+        }
+        r->f4C = 0x16;
+        r->f48 = 0;
+        blk->f08 = 1;
+        /* fallthrough */
+    case 1:
+        /* r->f0F is read in both tests, not cached: a local changes 34 lines and shrinks the function from 1008 to 1000 bytes */
+        if (r->f0F & 0x40) { /* the same table lookup in both arms, as the original */
+            box = D_8010CAFC + blk->f08;
+        } else {
+            box = D_8010CACC + blk->f08;
+        }
+        D_80111D78[0].vx = box->x;
+        D_80111D78[0].vy = 0;
+        D_80111D78[0].vz = box->z;
+        turn = func_80031BEC((SVECTOR *)&r->pos, D_80111D78, r->f56, 0x20);
+        r->f48 = turn * 4;
+        r->f58 = ((u32)turn << 0x13) >> 0x14;
+        r->f56 = (r->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)r, r->f44, 0, r->f48);
+        w = box->w;
+        h = box->h;
+        /* r->pos.x / r->pos.z are read here and again below, not cached in locals: that changes 35 and 48 lines */
+        dx = r->pos.x - (box->x - ((s16)w >> 1));
+        dz = r->pos.z - (box->z - ((s16)h >> 1));
+        if (dx < (u32)(s16)w && dz < (u32)(s16)h) {
+            if (blk->f08 == D_80111D88) {
+                blk->f00 |= 1;
+                r->f44 = 0;
+                r->f46 = 0;
+                r->f48 = 0;
+                r->f54 = 0;
+                r->f58 = 0;
+            }
+            blk->f08 = blk->f08 + 1;
+        }
+        /* the vector is re-read from the global in each term, not cached: a local changes 17 lines and grows the function from 1008 to 1012 bytes (vz: 16 lines) */
+        D_80111D78[0].vx = D_80111D78[0].vx - r->pos.x;
+        D_80111D78[0].vz = D_80111D78[0].vz - r->pos.z;
+        if (D_80111D78[0].vx * D_80111D78[0].vx + D_80111D78[0].vz * D_80111D78[0].vz >= 0x4001) {
+            /* r->f4C is read in each arm, not cached: a local changes 19 lines and shrinks the function from 1008 to 996 bytes */
+            if (r->f44 < 0x320) {
+                r->f44 = r->f44 + r->f4C;
+            }
+        } else {
+            if (r->f44 >= 0x161) {
+                r->f44 = r->f44 - r->f4C;
+            }
+        }
+        break;
+    }
+    i = 0;
+    if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
+        do {
+            u8 *p = func_80031618();
+            if (p == NULL) {
+                break;
+            }
+            p[0] = 1; /* PS1-layout: the pool record's type byte, parameter and flag */
+            p[2] = 0x83; /* PS1-layout */
+            p[3] = 1; /* PS1-layout */
+            D_80111D80[0] = r->pos;
+            D_80111D68[0] = ((StgMove *)r)->fix;
+            var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
+            func_8002FFC4(&D_80111D80[0].x, (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c);
+            *(u16 *)(p + 0x1C) = D_80111D80[0].x; /* PS1-layout: the position written back */
+            *(u16 *)(p + 0x1E) = D_80111D80[0].y; /* PS1-layout */
+            i++; /* between the second and third store, as in the original */
+            *(u16 *)(p + 0x20) = D_80111D80[0].z; /* PS1-layout */
+        } while (i < 4);
+    }
+}
 
 extern u32 D_8010CBB0[];
 
