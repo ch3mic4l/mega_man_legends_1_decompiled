@@ -1167,16 +1167,16 @@ void func_80104EA4(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
 }
 
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80104F2C(StgRec *arg0) {
     do {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     } while (0);
     if (D_800987B0 == 0) {
         arg0->sub.flags &= 0xFFFB;
         arg0->sub.cnt += 2;
         arg0->fAC = func_8010545C(arg0->f02);
-        func_80039E18();
+        Camera_move_end_scene_restore();
     } else if (D_800C1B10 == 6) {
         arg0->sub.cnt++;
     }
@@ -1735,7 +1735,7 @@ void func_80106D50(StgRec *arg0, u32 arg1) {
         break;
     case 2:
         temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+        arg0->f56 = ((u16)arg0->f56 + temp_v0) & 0xFFF;
         if (((u32)temp_v0 << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
@@ -1747,13 +1747,13 @@ void func_80106D50(StgRec *arg0, u32 arg1) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
-            pl->fBD = (u8)(pl->fBD & 0xBF);
+            pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
             arg0->f08 = 1;
         }

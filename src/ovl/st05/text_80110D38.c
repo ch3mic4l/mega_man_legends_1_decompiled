@@ -361,7 +361,7 @@ extern u32 D_80131300[];
 void func_8010F574(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_8010F710(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_8010F798(StgRec *arg0);
 void func_8010F850(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -552,7 +552,7 @@ s32 func_80111478(StgRec *);
 
 /* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for func_80111478, phase 2 turns the object
  * (f56) toward the player and, once it faces them and no text is open, starts message 0x2A of slot 0 and animation 8, phase 3 waits
- * for bit 27 of D_80098A58 to clear and calls func_80039E18, and phase 4 waits for the text to close, then clears bit 6 of the
+ * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for the text to close, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
  * arg1 (the handler table D_80131364's second argument) is unused. */
 void func_80111178(StgRec *arg0, s32 *arg1) {
@@ -584,7 +584,7 @@ void func_80111178(StgRec *arg0, s32 *arg1) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f08++;
         }
         break;

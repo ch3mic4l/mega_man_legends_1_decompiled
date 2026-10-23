@@ -424,7 +424,7 @@ void func_80037738(s32 a, s32 b);
 s32 func_80037C14(s32);
 void func_80039820(void);
 #include "distbyte.h"
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80039E50(void);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 u32 func_8003A13C(void);

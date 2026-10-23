@@ -501,9 +501,9 @@ void func_8011304C(StgRec *r) {
 
 void func_801130F4(StgRec *arg0) {
     if (D_800987B0 == 0) {
-        func_80039E18();
+        Camera_move_end_scene_restore();
         func_800322A8((u8 *)arg0, 1, 0);
-        arg0->f08 = (u8)(arg0->f08 + 1);
+        arg0->f08 = arg0->f08 + 1;
         return;
     }
     func_80032488(arg0);

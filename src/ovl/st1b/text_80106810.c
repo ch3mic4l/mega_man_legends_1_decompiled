@@ -65,7 +65,7 @@ void func_80106810(u8 *h) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->state++;
         }
         break;

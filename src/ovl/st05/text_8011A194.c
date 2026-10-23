@@ -366,7 +366,7 @@ extern u32 D_80131300[];
 void func_8010F574(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_8010F710(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_8010F798(StgRec *arg0);
 void func_8010F850(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -2504,7 +2504,7 @@ void func_8011E750(StgRec *arg0) {
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             arg0->state = arg0->state + 1;
-            func_80039E18();
+            Camera_move_end_scene_restore();
         }
         return;
     case 5:

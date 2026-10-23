@@ -183,7 +183,7 @@ extern u32 D_80117040[];
 void func_80109CF8(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80109E94(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80109F1C(StgRec *arg0);
 void func_80109FD4(StgRec *arg0);
 extern u8 D_800B51BA;
@@ -278,7 +278,7 @@ void func_8010E198(StgRec *arg0) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f09 = arg0->f09 + 1;
         }
         break;
@@ -289,7 +289,7 @@ void func_8010E198(StgRec *arg0) {
                 D_800989F8.state = 0;
                 func_8001DCD0(0x1FF);
             } else {
-                pl->fBD = (u8)(pl->fBD & 0xBF);
+                pl->fBD = pl->fBD & 0xBF;
                 arg0->f09 = 0;
             }
             pl->f00 |= 2;

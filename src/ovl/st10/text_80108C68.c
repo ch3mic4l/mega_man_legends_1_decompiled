@@ -135,7 +135,7 @@ extern u32 D_8011463C[];
 void func_801044AC(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80104648(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_801046D0(StgRec *arg0);
 void func_80104788(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -317,7 +317,7 @@ void func_80108FC4(StgRec *arg0) {
 
 void func_80109074(StgRec *arg0) {
     s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */
-    u8 st = arg0->f09; /* read before the Player_work address so cc1 schedules the load first */
+    u32 st = arg0->f09; /* read before the Player_work address so cc1 schedules the load first */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (st) {
@@ -361,7 +361,7 @@ void func_80109074(StgRec *arg0) {
         break;
     case 3:
     case 21:
-        func_80039E18();
+        Camera_move_end_scene_restore();
         arg0->f09++;
         break;
     case 22:

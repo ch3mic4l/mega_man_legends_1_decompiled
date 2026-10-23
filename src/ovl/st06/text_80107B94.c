@@ -1309,13 +1309,13 @@ void func_8010B658(StgRec *arg0) {
 
 void func_8010B6E0(StgRec *arg0) {
     do {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     } while (0);
     if (D_800987B0 == 0) {
         arg0->sub.flags &= 0xFFFB;
         arg0->sub.cnt += 2;
         arg0->fAC = func_8010BC10(arg0->f02);
-        func_80039E18();
+        Camera_move_end_scene_restore();
     } else if (D_800C1B10 == 6) {
         arg0->sub.cnt++;
     }
@@ -1561,9 +1561,9 @@ void func_8010C20C(StgRec *r) {
 
 void func_8010C2B4(StgRec *arg0) {
     if (D_800987B0 == 0) {
-        func_80039E18();
+        Camera_move_end_scene_restore();
         func_800322A8((u8 *)arg0, 1, 0);
-        arg0->f08 = (u8)(arg0->f08 + 1);
+        arg0->f08 = arg0->f08 + 1;
         return;
     }
     func_80032488(arg0);

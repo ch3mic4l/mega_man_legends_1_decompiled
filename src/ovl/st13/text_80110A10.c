@@ -183,7 +183,7 @@ extern u32 D_80118420[];
 void func_8010B088(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_8010B224(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_8010B2AC(StgRec *arg0);
 void func_8010B364(StgRec *arg0);
 extern u8 D_800B51B9;

@@ -5684,12 +5684,12 @@ s32 func_80055BB0(MojiSlot *slot) {
     return 0;
 }
 
-s32 func_80039E18(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
+s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 
-/* A MojiCmdFn: if flag 0x10000 is set, calls func_80039E18 and clears it; the parse position steps by 1. */
+/* A MojiCmdFn: if flag 0x10000 is set, calls Camera_move_end_scene_restore and clears it; the parse position steps by 1. */
 s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
     if (slot->flags & 0x10000) {
-        func_80039E18();
+        Camera_move_end_scene_restore();
         slot->flags &= 0xFFFEFFFF;
     }
     slot->w6C = slot->w6C + 1;

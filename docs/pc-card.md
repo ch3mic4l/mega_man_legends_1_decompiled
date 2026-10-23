@@ -1936,7 +1936,7 @@ The naming rows are in `docs/naming.md` ("T9zy"); the review-style lint fixes (`
 
 **Checks [M].** `make check` green (251 files byte-identical) and `make pc-check` clean (221 files, 22 acknowledged) after the last code commit; full `make pc-test` PASS (263 functions, 36,486,905 functest checks, pc-cardtest 12,110 checks); `make pc-san-test` once on the final tree: PASS (22 programs, 12 negative controls, 841 s); tablecheck, base `6377212e` against head, whole tree: 610 findings at both, 0 new, 0 gone; `formlint --range 6377212e` clean; `extentlint --range 6377212e HEAD` 0 hits; `git diff --check` clean.
 
-### T9zz: the card route walked again, st03 `func_8010D400` and the camera-start pair (m7-card-t9zz: `st03:func_8010D400`, `st0c:func_80100C18`, `st0c:Stg_player_in_front_box`, `main:Camera_move_start_scene_hold`, `func_80039E18`; five of the six allowed)
+### T9zz: the card route walked again, st03 `func_8010D400` and the camera-start pair (m7-card-t9zz: `st03:func_8010D400`, `st0c:func_80100C18`, `st0c:Stg_player_in_front_box`, `main:Camera_move_start_scene_hold`, `Camera_move_end_scene_restore`; five of the six allowed)
 
 Evidence tags as in T9p. Walks as in T9zx / T9zy (`build/t9zw/walk.sh`: the stage-3 card `t9a_s3`, `gen.py` walks of 200 legs, 120,000 frames; `par.sh` runs the `mix` profile, `parj.sh` the `jump` profile).
 
@@ -1949,9 +1949,9 @@ Evidence tags as in T9p. Walks as in T9zx / T9zy (`build/t9zw/walk.sh`: the stag
 | `func_8010D400` | mix 351, jump 364 | `st0c:func_80100C18` (464 B) | the draw set-up of the title entry the scene byte selects, the sibling of st12's `func_8010023C` and st03's `func_80100524`. MATCHING (the player pointer is taken after the 0x48 store; taken earlier it lands in `s0`) |
 | `func_80100C18` | mix 351, jump 364 | `st0c:Stg_player_in_front_box` (168 B) | the box test in front of an object, the twin of st05's `Stg_player_in_front_box`. MATCHING (the same C) |
 | `func_80105620` | mix 432 | `main:Camera_move_start_scene_hold` (80 B) | `Camera_move_start` with the scene bytes `D_800C4C49` / `D_800C4C48` saved in `D_80098674` / `D_80098670` first. MATCHING (permuter score 0: a zero index variable for the load of `D_800C4C48`, so that the load does not share the store's address) |
-| `Camera_move_start_scene_hold` | mix 432 | `main:func_80039E18` (56 B) | writes the two saved bytes back, then `func_80039E50`. MATCHING |
+| `Camera_move_start_scene_hold` | mix 432 | `main:Camera_move_end_scene_restore` (56 B) | writes the two saved bytes back, then `func_80039E50`. MATCHING |
 
-Walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reached 120,000 frames with 0 missing on the tree of their last walk (the stops above are the only ones met; the walks of seeds 351 and 364 ran to 120,000 frames after `func_80105620`, those of 432 and 459..482 after `func_80039E18`; the seeds 351..458 were last walked before `Camera_move_start_scene_hold` and `func_80039E18`, which only seed 432 reached). The t9zy review lesson applied to `Camera_move_start_scene_hold`: it hands its buffer to `Camera_move_start`, which copies four words, and 17 of its overlay callers declared `s32 v[3]`; they are `s32 v[4]` with `PS1_RESIDUE(v[3])` now (commit `a2d0921a`, `make check` byte-identical; the callers that already had four words, in `st05/text_8011A194.c`, `st04/text.c` and others, were left; `src/ovl/st0d/text_80104C9C.c` uses `StgAnim` and keeps its `v[3]`: **recorded, not converted** (`Camera_move_start_scene_hold` is called at line 1265 there with a three-word buffer)).
+Walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reached 120,000 frames with 0 missing on the tree of their last walk (the stops above are the only ones met; the walks of seeds 351 and 364 ran to 120,000 frames after `func_80105620`, those of 432 and 459..482 after `Camera_move_end_scene_restore`; the seeds 351..458 were last walked before `Camera_move_start_scene_hold` and `Camera_move_end_scene_restore`, which only seed 432 reached). The t9zy review lesson applied to `Camera_move_start_scene_hold`: it hands its buffer to `Camera_move_start`, which copies four words, and 17 of its overlay callers declared `s32 v[3]`; they are `s32 v[4]` with `PS1_RESIDUE(v[3])` now (commit `a2d0921a`, `make check` byte-identical; the callers that already had four words, in `st05/text_8011A194.c`, `st04/text.c` and others, were left; `src/ovl/st0d/text_80104C9C.c` uses `StgAnim` and keeps its `v[3]`: **recorded, not converted** (`Camera_move_start_scene_hold` is called at line 1265 there with a three-word buffer)).
 
 | # | Function | Size | Tier | Test | Commit |
 |---|---|---|---|---|---|
@@ -1959,7 +1959,7 @@ Walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reached 120,
 | 2 | `st0c:func_80100C18` | 464 B | MATCHING | none | `d433db6f` |
 | 3 | `st0c:Stg_player_in_front_box` | 168 B | MATCHING | none | `9e2f4fbb` |
 | 4 | `main:Camera_move_start_scene_hold` | 80 B | MATCHING (a zero index variable and an `int` local for 0xFF) | none | `b31782d8` (callers `a2d0921a`) |
-| 5 | `main:func_80039E18` | 56 B | MATCHING | none | `fe1c083d` |
+| 5 | `main:Camera_move_end_scene_restore` | 56 B | MATCHING | none | `fe1c083d` |
 
 **Checks [M].** `make check` green (251 files byte-identical) and `make pc-check` clean (221 files, 22 acknowledged) after each code commit; full `make pc-test` PASS (265 functions, 36,488,063 functest checks, pc-cardtest 12,110 checks); `make pc-san-test` once on the final tree (result in the report).
 

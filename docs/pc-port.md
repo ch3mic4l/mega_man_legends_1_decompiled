@@ -2534,9 +2534,9 @@ per-program timeout.
 
 m7-userpath15 (decomp lane, r1): the play path's stops from `Moji_cmd_99_text_request` on, six functions matched (`Moji_cmd_99_text_request`, `Moji_draw_89_color`, `Moji_cmd_A9_clear_bit16`,
 `Moji_cmd_84_wait_stop` of `game_800485E4.c`; `func_800402C4`, `func_80040630` of `game_8003BE40.c`), no FUNCTIONAL function and no new test (145 entries /
-23,651,681 checks as before). `Moji_cmd_A9_clear_bit16` needs its callee `func_80039E18` declared with a result to match (the permuter found it). The play path now
+23,651,681 checks as before). `Moji_cmd_A9_clear_bit16` needs its callee `Camera_move_end_scene_restore` declared with a result to match (the permuter found it). The play path now
 stops at `func_80041158` (132 B, `game_8003BE40.c`) with 8 of 21 presses down; the user, scripted and Continue paths still reach `frames 40000`.
-`func_80039E18` (asm) is called by the matched `Moji_cmd_A9_clear_bit16`; it becomes a stop when the path enters that command.
+`Camera_move_end_scene_restore` (asm) is called by the matched `Moji_cmd_A9_clear_bit16`; it becomes a stop when the path enters that command.
 
 m7-userpath16 (decomp lane, r1): six more of the play path's stops matched (`func_80041158`, `func_800405F4` of `game_8003BE40.c`; `func_8010673C`,
 `func_8010226C`, `func_80102410` of the st00 overlay's `text.c`; `func_80036C50` of `game_8003450C.c`), no FUNCTIONAL function and no new test (145 entries /
@@ -2697,7 +2697,7 @@ M7 task 20 T9zx (lane 3): st03 `func_80100BF8` (FUNCTIONAL, functest) and five s
 
 M7 task 20 T9zy (lane 3): st03 `func_8011006C`, `func_8010263C` and main `Camera_move_start`, `func_8002F884`, `Moji_cmd_A5_aim_camera` (MATCHING) and `func_80039E50` (FUNCTIONAL, functest) run in C. Stage-3 walks reach 120,000 frames; the stops left are on the unmerged swarm branch or in mml-coder5's files. `docs/pc-card.md` "T9zy".
 
-M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_ENTRY_ALIASES` in `tools/pc/closure.py` for its table entry one word inside the function), st0c `func_80100C18`, `Stg_player_in_front_box` and main `Camera_move_start_scene_hold`, `func_80039E18` (MATCHING) run in C; the 17 overlay callers of `Camera_move_start_scene_hold` hand it a four-word buffer. Card-route walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reach 120,000 frames. `docs/pc-card.md` "T9zz".
+M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_ENTRY_ALIASES` in `tools/pc/closure.py` for its table entry one word inside the function), st0c `func_80100C18`, `Stg_player_in_front_box` and main `Camera_move_start_scene_hold`, `Camera_move_end_scene_restore` (MATCHING) run in C; the 17 overlay callers of `Camera_move_start_scene_hold` hand it a four-word buffer. Card-route walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reach 120,000 frames. `docs/pc-card.md` "T9zz".
 
 **Not yet tested** (every FUNCTIONAL function but the 143 with a test: 118 of 261). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function

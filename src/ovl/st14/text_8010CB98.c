@@ -1873,7 +1873,7 @@ void func_80111E10(StgRec *h) {
     func_80051B68(arg0, 1, -1, 0);
 }
 
-void func_80039E18(void);
+void Camera_move_end_scene_restore(void);
 u32 func_8003A13C(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -1901,7 +1901,7 @@ void func_80111E7C(StgRec *arg0) {
         return;
     case 2:
         if (D_800987B0 == 0) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f09 = arg0->f09 + 1;
             return;
         }

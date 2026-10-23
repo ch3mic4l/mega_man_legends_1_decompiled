@@ -1171,7 +1171,7 @@ void func_80039E50(void);
 
 /* Restores the scene bytes D_800C4C49 and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (func_80039E50).
  * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever func_80039E50 left). */
-s32 func_80039E18(void) {
+s32 Camera_move_end_scene_restore(void) {
     D_800C4C49[0] = D_80098674;
     D_800C4C48[0] = D_80098670;
     func_80039E50();
