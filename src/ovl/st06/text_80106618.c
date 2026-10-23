@@ -14,7 +14,50 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106618);
+/* A scripted scene step on the player record (arg0 is the player, so its Player_work fields are reached through a cast of arg0 itself: a separate PL_WORK local
+ * gets its own register and 15 lines differ). Step +0xD: 0 sets mode 0x30; 1 waits for the scene byte +9 to be 1; 2 sets mode 0xC and clears the timer +0xE; 3 counts the timer
+ * to 0x3C while moving the saved position z on by 0x50000; 4 turns the saved heading to 0x700, mode 0x30 and nudges x by 0x64; 5 waits for the scene byte +9 to be 5 and sets heading 0x800. */
+void func_80106618(StgRec *arg0) {
+    u8 *scene = D_800C4C48;
+
+    switch ((s8)((PL_WORK *)arg0)->f0D) {
+    case 0:
+        ((PL_WORK *)arg0)->f448 = 0x30;
+        ((PL_WORK *)arg0)->f0D++;
+        break;
+    case 1:
+        if (scene[9] == 1) {
+            ((PL_WORK *)arg0)->f0D++;
+        }
+        break;
+    case 2:
+        ((PL_WORK *)arg0)->f448 = 0xC;
+        arg0->f0E = 0;
+        ((PL_WORK *)arg0)->f0D++;
+        break;
+    case 3:
+        arg0->f0E++;
+        ((PL_WORK *)arg0)->savedFix.z += 0x50000;
+        if ((s8)arg0->f0E == 0x3C) {
+            ((PL_WORK *)arg0)->f0D++;
+        }
+        break;
+    case 4:
+        ((PL_WORK *)arg0)->savedRot.y = 0x700;
+        ((PL_WORK *)arg0)->f448 = 0x30;
+        ((PL_WORK *)arg0)->savedFix.x += 0x64;
+        ((PL_WORK *)arg0)->f0D++;
+        break;
+    case 5:
+        if (scene[9] == 5) {
+            ((PL_WORK *)arg0)->savedRot.y = 0x800;
+            ((PL_WORK *)arg0)->f0D++;
+        }
+        break;
+    case 6:
+        break;
+    }
+}
 
 extern u32 D_801245AC[];
 
