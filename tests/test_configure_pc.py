@@ -17,9 +17,9 @@ import configure_pc  # noqa: E402
 import jobs  # noqa: E402
 
 
-def test_the_job_cap_is_12_and_the_makefile_agrees():
-    """One cap for the PC builds and the permuter (62 GiB of RAM since 2026-10-09); the Makefile's literal must equal jobs.py."""
-    assert jobs.PC_JOBS == 12
+def test_the_job_cap_is_16_and_the_makefile_agrees():
+    """One cap for the PC builds and the permuter (16 cores since 2026-10-22; 12 from 2026-10-09, 62 GiB of RAM); the Makefile's literal must equal jobs.py."""
+    assert jobs.PC_JOBS == 16
     assert configure_pc.JOBS == build_sdl3.MAX_JOBS == jobs.PC_JOBS
     text = (ROOT / "Makefile").read_text()
     assert re.search(r"^override PC_JOBS_MAX := (\d+)$", text, re.M).group(1) == str(jobs.PC_JOBS)
@@ -46,13 +46,13 @@ def _make(tmp_path, *args, env_jobs=None):
     return r.stdout.strip()
 
 
-CLAMPS = [(None, "12"), ("4", "4"), ("12", "12"), ("13", "12"), ("99", "12"), ("0", "1"), ("abc", "1"), ("", "1"), ("-3", "1"), ("1 2", "1"),
+CLAMPS = [(None, "16"), ("4", "4"), ("12", "12"), ("13", "13"), ("16", "16"), ("17", "16"), ("99", "16"), ("0", "1"), ("abc", "1"), ("", "1"), ("-3", "1"), ("1 2", "1"),
           ("007", "7"), ("%", "1")]
 
 
 @pytest.mark.parametrize("value,expected", CLAMPS)
 def test_make_pc_jobs_is_clamped_for_every_ninja_line_and_the_export(tmp_path, value, expected):
-    """`make PC_JOBS=N` never exceeds 12 and is never unlimited: the dry run of every PC ninja recipe carries the clamped -j, and the
+    """`make PC_JOBS=N` never exceeds 16 and is never unlimited: the dry run of every PC ninja recipe carries the clamped -j, and the
     exported value (what the SDL3 rule reads) is the same."""
     args = [] if value is None else [f"PC_JOBS={value}"]
     assert _make(tmp_path, *args) == expected
@@ -86,9 +86,9 @@ def test_the_cap_and_every_clamp_helper_are_defined_with_override():
 @pytest.mark.parametrize("bypass", ["PC_JOBS_MAX=99", "PC_JOBS_MAX=0", "PC_JOBS_MAX=", "PC_JOBS_MAX=abc",
                                     "_pc_jobs_valid=99", "_pc_jobs_valid=0 99", "_pc_jobs_valid=",
                                     "_pc_jobs_in=99", "_pc_jobs_in=0", "_pc_strip0=99", "_pc_strip0=", "_pc_nodigits=", "_pc_nodigits=x"])
-@pytest.mark.parametrize("jobs_value,expected", [("99", "12"), ("0", "1"), ("abc", "1"), ("5", "5"), (None, "12")])
+@pytest.mark.parametrize("jobs_value,expected", [("99", "16"), ("0", "1"), ("abc", "1"), ("5", "5"), (None, "16")])
 def test_the_cap_and_helpers_cannot_be_overridden_from_the_command_line(tmp_path, bypass, jobs_value, expected):
-    """`make PC_JOBS_MAX=99`, `make _pc_jobs_valid=99 PC_JOBS=99` and the like still give at most 12 (and at least 1) on every ninja
+    """`make PC_JOBS_MAX=99`, `make _pc_jobs_valid=99 PC_JOBS=99` and the like still give at most 16 (and at least 1) on every ninja
     line and in the exported value."""
     args = [bypass] + ([] if jobs_value is None else [f"PC_JOBS={jobs_value}"])
     assert _make(tmp_path, *args) == expected
@@ -100,7 +100,7 @@ def test_the_cap_and_helpers_cannot_be_overridden_from_the_command_line(tmp_path
 
 @pytest.mark.parametrize("name,value", [("PC_JOBS_MAX", "99"), ("PC_JOBS_MAX", "0"), ("_pc_jobs_valid", "99"), ("_pc_jobs_in", "99"),
                                         ("_pc_strip0", "99"), ("_pc_nodigits", "")])
-@pytest.mark.parametrize("pc_jobs,expected", [("99", "12"), ("0", "1"), (None, "12")])
+@pytest.mark.parametrize("pc_jobs,expected", [("99", "16"), ("0", "1"), (None, "16")])
 def test_the_cap_and_helpers_cannot_be_overridden_through_the_environment_even_with_make_e(tmp_path, name, value, pc_jobs, expected):
     """`PC_JOBS_MAX=99 make -e pc` (-e lets the environment beat makefile assignments): still clamped."""
     import os
@@ -117,7 +117,7 @@ def test_the_cap_and_helpers_cannot_be_overridden_through_the_environment_even_w
     assert r.stdout.strip() == expected, r.stderr
 
 
-@pytest.mark.parametrize("value,expected", [("99", "12"), ("0", "1"), ("5", "5")])
+@pytest.mark.parametrize("value,expected", [("99", "16"), ("0", "1"), ("5", "5")])
 def test_make_pc_jobs_from_the_environment_is_clamped_too(tmp_path, value, expected):
     assert _make(tmp_path, env_jobs=value) == expected
 
@@ -717,8 +717,8 @@ def test_sdl3_is_configured_static_release_without_tests():
     assert any(o.startswith("-DCMAKE_IGNORE_PREFIX_PATH=") for o in cmd)
 
 
-def test_sdl3_build_is_niced_and_capped_at_twelve_jobs():
-    for asked, got in ((1, "1"), (3, "3"), (12, "12"), (24, "12"), (0, "1")):
+def test_sdl3_build_is_niced_and_capped_at_sixteen_jobs():
+    for asked, got in ((1, "1"), (3, "3"), (12, "12"), (16, "16"), (24, "16"), (0, "1")):
         cmd = build_sdl3.build_command(Path("b"), asked)
         assert cmd[:4] == ["nice", "-n", "19", "cmake"] and cmd[-2:] == ["--parallel", got]
 

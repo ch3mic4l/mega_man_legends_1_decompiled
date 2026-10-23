@@ -22,7 +22,7 @@
 Everything the tool writes (OUT and every file in it, the scratch directory, --log) is under this repository's build/ and none of
 those paths is a symbolic link (checked for each one before the first write or subprocess; an outside or symlinked path is a setup
 error, as is any OSError of the setup or of the I/O: one `pc-gte: setup error:` line, exit 2, the scratch directory and the Redux
-process group cleaned up). The replay program is rebuilt first (`nice -n 19 ninja -j12 build/pc/pc_gtetest` through
+process group cleaned up). The replay program is rebuilt first (`nice -n 19 ninja -j16 build/pc/pc_gtetest` through
 build/pc/build.ninja; a `--replay FILE` of your own is used as it is).
 `--reuse-redux` skips the Redux run when OUT holds its results (`redux.out` + `redux.meta.json`) and the recorded identity of the
 reference equals the current one in everything: the Redux binary (path, SHA-256, commit), the guest (the SHA-256 of the built
@@ -178,7 +178,7 @@ def run_redux(redux, pack, work, timeout, log=None, grace=5.0, player=None):
 
 
 def build_replay(ninja_file=None, root=ROOT):
-    """Bring the replay program up to date: `nice -n 19 ninja -j12` on build/pc/build.ninja (written by tools/pc/configure_pc.py), so
+    """Bring the replay program up to date: `nice -n 19 ninja -j16` on build/pc/build.ninja (written by tools/pc/configure_pc.py), so
     a change of src/pc/gte/ is always judged, never the previous binary. SetupError when ninja or the ninja file is missing or the
     build fails."""
     ninja_file = Path(ninja_file or BUILD_NINJA)

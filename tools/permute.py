@@ -40,8 +40,8 @@ expected object of `make expected` (same size, same relocations by offset, type,
 bits except those a relocation fills in; the function's own jump-table labels are compared by their place in
 `.rodata`, so two tables stay two tables): a disagreement is an error, never a silent wrong target.
 
-Machine load: `-j12` (the cap of tools/pc/jobs.py) and `nice -n 10` by default; pass `-j N` for another number (the cap was 3 while
-this machine had 31 GiB of RAM, when big parallel builds froze it from OOM; it is 12 since the machine has 62 GiB, 2026-10-09). Never `-J`: that sends the source to permuter@home, a third party
+Machine load: `-j16` (the cap of tools/pc/jobs.py) and `nice -n 10` by default; pass `-j N` for another number (the cap was 3 while
+this machine had 31 GiB of RAM, when big parallel builds froze it from OOM; 12 from 62 GiB, 2026-10-09; it is 16 since the 16-core CPU, 2026-10-22). Never `-J`: that sends the source to permuter@home, a third party
 (docs/legal.md), and is refused in every spelling (`-JJ`, `-Jj3`, `--pah`, `--prio=2`): the options are read by the
 permuter's own argument parser, so cluster and abbreviation rules are its. `--time` stops the run after that long (`90s`, `30m`, `2h`); `--prepare` builds the
 directory and prints how to run the permuter, without running it. Ctrl-C ends a run; the best result so far stays on disk.
@@ -583,7 +583,7 @@ def _parse_permuter_options(extra, root):
 
 
 def permuter_args(extra, root=ROOT):
-    """The options handed to permuter.py: the user's, with `-j12` when none says how many. Network mode (-J,
+    """The options handed to permuter.py: the user's, with `-j16` when none says how many. Network mode (-J,
     --pah-debug, --priority, however written) is refused."""
     opts = parse_permuter_options(extra, root)
     if opts["network"]:

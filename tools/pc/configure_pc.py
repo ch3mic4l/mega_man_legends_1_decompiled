@@ -2,7 +2,7 @@
 """The PC build's ninja file: `build/pc/build.ninja` (docs/PLAN.md section 2.7; docs/pc-port.md).
 
     .venv/bin/python tools/pc/configure_pc.py [--build-dir build/pc] [--elf build/us/main.elf]
-    ninja -f build/pc/build.ninja -j12         # or `make pc`; `libs` builds the archives without SDL3
+    ninja -f build/pc/build.ninja -j16         # or `make pc`; `libs` builds the archives without SDL3
 
 An own generator, apart from configure.py: the PC build shares no object, flag or file list with the matching build.
 Host `gcc -m64` compiles

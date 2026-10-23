@@ -10,8 +10,8 @@ development packages; no apt, no sudo): SDL3's own configure step detects the vi
 last lines of this script's output name the ones that were enabled. Nothing from outside the system's prefixes is
 used: Homebrew's prefix is ignored, so a linuxbrew library cannot leak into the build.
 
-The build runs at `nice -n 19` with at most 12 jobs (`-j`, default 12; tools/pc/jobs.py): the cap was 3 while the machine had 31 GiB of RAM
-(a big parallel build froze it) and is 12 since it has 62 GiB (2026-10-09).
+The build runs at `nice -n 19` with at most 16 jobs (`-j`, default 16; tools/pc/jobs.py): the cap was 3 while the machine had 31 GiB of RAM
+(a big parallel build froze it), 12 from 62 GiB (2026-10-09) and is 16 since the 16-core CPU (2026-10-22).
 It is never part of `make`, `make check`, `make tools` or tools/ci_local.sh: `make pc` runs it through the ninja file
 tools/pc/configure_pc.py writes.
 

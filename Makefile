@@ -242,14 +242,14 @@ pc-check:
 	$(PYTHON) tools/pc/pc_check.py
 
 # the native build (docs/pc-port.md): never part of make, make check, make tools or tools/ci_local.sh. SDL3 is built by it,
-# niced and with at most 12 jobs (62 GiB of RAM since 2026-10-09; a big parallel build froze the old 31 GiB machine; the cap is
+# niced and with at most 16 jobs (16 since 2026-10-22, the new 16-core CPU, one job per physical core; 12 from 2026-10-09 when the RAM became 62 GiB; a big parallel build froze the old 31 GiB machine; the cap is
 # fixed on purpose, and tools/pc/jobs.py, which the Python tools read, must agree: tests/test_configure_pc.py checks it).
 # `make PC_JOBS=N` lowers it and is CLAMPED to 1..PC_JOBS_MAX: above the cap becomes the cap, 0, empty, several words or a
-# non-number become 1 (never unlimited, never above 12). The clamped value is the one definition every -j$(PC_JOBS) line uses
+# non-number become 1 (never unlimited, never above 16). The clamped value is the one definition every -j$(PC_JOBS) line uses
 # (`override` on the cap and on every helper too, so no command-line or `make -e` environment value can bypass it) and is exported, so the SDL3 build, which runs inside
 # ninja, gets the same N.
-override PC_JOBS_MAX := 12
-override _pc_jobs_valid := 1 2 3 4 5 6 7 8 9 10 11 12
+override PC_JOBS_MAX := 16
+override _pc_jobs_valid := 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
 override _pc_strip0 = $(if $(filter 0%,$(1)),$(call _pc_strip0,$(patsubst 0%,%,$(1))),$(1))
 override _pc_nodigits = $(subst 0,,$(subst 1,,$(subst 2,,$(subst 3,,$(subst 4,,$(subst 5,,$(subst 6,,$(subst 7,,$(subst 8,,$(subst 9,,$(1)))))))))))
 override _pc_jobs_in := $(call _pc_strip0,$(strip $(PC_JOBS)))
@@ -344,7 +344,7 @@ pc-vram:
 	$(PYTHON) tools/pc/redux_vram.py
 
 # the PC GTE against PCSX-Redux's, vector by vector (docs/pc-port.md, "GTE", "Measured against PCSX-Redux"): needs make redux; the runner
-# itself rebuilds pc_gtetest (no SDL3; nice, -j12) before judging; never part of make, make check, make pc-test or tools/ci_local.sh
+# itself rebuilds pc_gtetest (no SDL3; nice, -j16) before judging; never part of make, make check, make pc-test or tools/ci_local.sh
 pc-gte:
 	$(PYTHON) tools/pc/configure_pc.py
 	$(PYTHON) tools/pc/redux_gte.py

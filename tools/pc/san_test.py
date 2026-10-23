@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/san_test.py [--build-dir build/pc-san] [--gte-count N] [--no-disc] [--timeout S]
 
-`make pc-san` (tools/pc/configure_pc.py --sanitize, then `nice -n 19 ninja -j12`) builds the programs in build/pc-san/: every PC-built
+`make pc-san` (tools/pc/configure_pc.py --sanitize, then `nice -n 19 ninja -j16`) builds the programs in build/pc-san/: every PC-built
 object compiled with `-fsanitize=address,undefined -fno-sanitize-recover=undefined` (so a UBSan report stops the program, exit
 nonzero), every link with the same, SDL3 not instrumented (the normal tree's static install is linked). This runs them:
 
@@ -15,7 +15,7 @@ nonzero), every link with the same, SDL3 not instrumented (the normal tree's sta
   2. the programs `make pc-test` runs (pc_selftest, pc_gputest, pc_gpusoft, pc_gtetest, pc_cdtest, pc_xatest, pc_xaplay --dummy,
      pc_padtest, pc_padinput, pc_datatest, pc_threadtest, pc_libgtetest, pc_sndtest, pc_videotest, pc_functest, pc_cardtest), each must exit 0 with its own PASS line and no sanitizer report.
      `pc_functest` is one program in the count but runs one function per process through `functest_par.py` (the scheduler `make pc-test` uses; `run_functest`):
-     up to `--functest-jobs` (default the PC_JOBS cap, 12) children at once at nice 19, longest first (the sanitized timings are kept in
+     up to `--functest-jobs` (default the PC_JOBS cap, 16) children at once at nice 19, longest first (the sanitized timings are kept in
      build/pc-san/functest-times.json, apart from the normal build's), the sanitizer environment inherited, no RLIMIT_AS (ASan reserves ~14 TiB of address
      space; a child peaks at 40-65 MB resident), and a child fails on any sanitizer report in its output as well as on functest_par's own rules. A UBSan
      halt therefore stops one function, not the run: every failing function is named in the FAIL line and its whole output printed;
@@ -67,7 +67,7 @@ DEFAULT_DIR = "build/pc-san"
 TIMEOUT = 900
 FUNCTEST_FACTOR = 4  # the whole parallel pc_functest run may take this many times the per-program timeout (it took 1038 s as one serial process, 145 functions, 23.6 million checks)
 FUNCTEST_CHILD_FACTOR = 2   # one sanitized function's own timeout, in per-program timeouts (functest_par's default, 1800 s, at the default --timeout)
-FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (12); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
+FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (16); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
 CUE = "disks/us/MML.cue"
 DISC_XML = "extract/us/disc.xml"
 NORMAL_REPLAY = "build/pc/pc_gtetest"

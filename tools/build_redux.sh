@@ -9,8 +9,10 @@
 # current BUILD_ID *and* its real output still validates. Re-running this against an
 # already-stamped bin/ is fast. From scratch it takes 30-60 min.
 #
-# JOBS=N overrides the default build parallelism (12; the project-wide cap since the machine got 62 GiB of
-# RAM on 2026-10-09, it was 6 on 31 GiB). JOBS is clamped to 1..12 (clamp_jobs() below): above the cap becomes 12; 0, empty,
+# JOBS=N overrides the default build parallelism (12: the Redux build deliberately stays at 12 although the project-wide
+# cap (tools/pc/jobs.py) is 16 since the 16-core CPU of 2026-10-22, because 16 C++ jobs at ~2.5 GB each, 40 GB, would not
+# fit under the 36G cgroup cap and would crowd the other lanes out of the 62 GiB; it was 12 since 2026-10-09, 6 on 31 GiB).
+# JOBS is clamped to 1..12 (clamp_jobs() below): above the cap becomes 12; 0, empty,
 # negative or a non-number becomes 1 (never unlimited). Every heavy build step runs under a transient systemd --user cgroup
 # scope capping memory (MEM_MAX/MEM_HIGH, sized for 12 C++ jobs at ~2.5 GB each; see run_capped() below)
 # -- a -j24 build once OOM-froze the host with no cap in place at all. Neither JOBS nor the caps are part of

@@ -5,7 +5,7 @@
   .venv/bin/python tools/pc/functest_par.py [-j N] [--timeout S] [--list-timeout S] [--mem-gb G] [-v] [--times FILE] [--binary PATH]
                                             [--fail-on REGEX] [--quick [--since REF] [--slow-over S]]
 
-At most N processes at once (default and cap: `tools/pc/jobs.py`'s PC_JOBS, 12; the Makefile passes its clamped `$(PC_JOBS)`), each niced to 19,
+At most N processes at once (default and cap: `tools/pc/jobs.py`'s PC_JOBS, 16; the Makefile passes its clamped `$(PC_JOBS)`), each niced to 19,
 in its own process group, with an address-space cap (RLIMIT_AS, default 4 GiB) and a wall-clock timeout (default 1800 s). The longest
 functions start first (seconds of the last run, kept in `build/pc/functest-times.json`; a function with no recorded time goes first).
 A failing function's whole output is printed, the others' only with `-v`. The last line is the same summary the serial program prints:

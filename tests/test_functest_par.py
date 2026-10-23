@@ -225,13 +225,13 @@ def test_at_most_jobs_at_once(tmp_path, capsys):
     assert starts[1] - starts[0] < 0.4
 
 
-@pytest.mark.parametrize("given,expected", [(0, 1), (-5, 1), (1, 1), (7, 7), (12, 12), (13, 12), (1000, 12)])
+@pytest.mark.parametrize("given,expected", [(0, 1), (-5, 1), (1, 1), (7, 7), (12, 12), (16, 16), (17, 16), (1000, 16)])
 def test_jobs_are_clamped(given, expected):
     assert fp.clamp_jobs(given) == expected
 
 
 def test_job_cap_agrees_with_jobs_py():
-    assert fp.JOBS_MAX == 12
+    assert fp.JOBS_MAX == 16
 
 
 def test_memory_cap_applies(tmp_path, capsys):

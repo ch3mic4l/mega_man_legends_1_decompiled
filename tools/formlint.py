@@ -53,7 +53,7 @@ never current for the overlay its worker edits, so its `check` relinks privately
 a different definition text than at BASE. Without HEAD the working tree is meant (what a coder has not yet committed);
 with HEAD the working tree must be that commit for the files (a worktree at HEAD). The units come from objdiff.json.
 
-`-j N` parallel compiles under `nice` (default 4, at most 12: tools/pc/jobs.py). `--json` prints the findings as JSON.
+`-j N` parallel compiles under `nice` (default 4, at most 16: tools/pc/jobs.py). `--json` prints the findings as JSON.
 `make expected` and an up-to-date `objdiff.json` (`make`) must have run. Exit status: 0 nothing to do, 1 a PLAIN MATCHES
 variant or a NEEDED site without its comment, 2 an error (setup, a baseline that does not match).
 """

@@ -807,7 +807,7 @@ def test_build_replay_runs_a_niced_capped_ninja_on_the_pc_build_file(tmp_path, m
     rg.build_replay(nf)
     cmd, kw = seen[0]
     assert cmd[:3] == ["nice", "-n", "19"] and cmd[3:5] == ["/usr/bin/ninja", "-f"] and cmd[5] == str(nf)
-    assert cmd[cmd.index("-j") + 1] == str(jobs.PC_JOBS) and int(cmd[cmd.index("-j") + 1]) <= 12
+    assert cmd[cmd.index("-j") + 1] == str(jobs.PC_JOBS) and int(cmd[cmd.index("-j") + 1]) <= 16
     assert cmd[-1] == "build/pc/pc_gtetest" and kw["cwd"] == rg.ROOT
 
 
