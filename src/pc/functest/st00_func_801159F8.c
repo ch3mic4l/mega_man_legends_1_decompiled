@@ -1,8 +1,8 @@
-/* Equivalence test of the FUNCTIONAL `func_801159F8` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_801159F8): the
- * point-in-box test of a stage object's table entry. The expectation comes from the original asm, read instruction by instruction (func_801159F8.s of the
- * matching build's split): the record's halfword at +0x38 minus the entry's signed byte at +2, as a 16-bit number, below the entry's halfword at +4 (unsigned);
- * only if so, the record's halfword at +0x3A minus the entry's signed byte at +3, as a 16-bit number, below the entry's halfword at +6; the result is that last
- * comparison (1 or 0), or 0 when the first failed. Nothing is stored.
+/* Equivalence test of `func_801159F8` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
+ * st00__func_801159F8): the point-in-box test of a stage object's table entry. The expectation comes from the original asm, read instruction by
+ * instruction (func_801159F8.s of the matching build's split): the record's halfword at +0x38 minus the entry's signed byte at +2, as a 16-bit number,
+ * below the entry's halfword at +4 (unsigned); only if so, the record's halfword at +0x3A minus the entry's signed byte at +3, as a 16-bit number, below
+ * the entry's halfword at +6; the result is that last comparison (1 or 0), or 0 when the first failed. Nothing is stored.
  *
  * (1) Hand-derived rows (the edges of both ranges, the wrap of the 16-bit subtraction, a negative byte, the maximum extents, a zero extent). (2) `model()`, the
  * asm's steps, over 6,000 seeded cases with the paths counted; 9 model-only controls (a wrong offset, a wrong width, signedness, a swapped axis, a comparison

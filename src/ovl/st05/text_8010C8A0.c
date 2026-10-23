@@ -238,7 +238,6 @@ void func_80107CEC(void);
 void func_80106E38(TitleCtl *c);
 void func_80107010(StgRec *arg0);
 s32 func_80048E18();
-void func_80105E2C();
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
@@ -1732,23 +1731,27 @@ void func_8010FE10(StgRec *arg0) {
     PS1_FN(StgFn, D_80131320[arg0->f08])(arg0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/st05_func_8010FE4C.c; the build keeps the asm. Not matched in the time box: the original keeps the address
- * of the sub-record at +0x368 in a register across the call (frame 0x30) and passes a 16-byte copy of the position words +0x1C..+0x28 in the outgoing-argument area of func_800322A8, whose
- * declaration in main takes three arguments; the closest source differs in about 50 lines of the asm. The copy is not reproduced: func_800322A8 reads three arguments. */
 /* The first step (entry 0 of the table D_80131320, which func_8010FE10 dispatches on the record's byte +8) of a stage object: marks the record live (bit 1 of the first byte),
  * looks its entry up with func_8002F9C4 (the address of byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0),
- * starts animation 2 (func_800322A8) and runs one frame of it (func_8010FF58). Name: unknown (which object it drives was not seen). */
+ * starts animation 2 (func_800322A8) and runs one frame of it (func_8010FF58). Name: unknown (which object it drives was not seen).
+ * codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads (the 16 bytes at sp+0x10; a leftover,
+ * kept for the match: without it 29 differing lines, 268 -> 236 B); the lookup is an if/else of two calls, as in its twin func_80116A2C. */
 void func_8010FE4C(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record (flag halfword, word, a position and a size) */
+    StgPos32 pos;
 
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, obj->f03 != 0 ? &obj->f03 : 0);
+    if (obj->f03 != 0) {
+        func_8002F9C4((u8 *)obj, &obj->f03);
+    } else {
+        func_8002F9C4((u8 *)obj, 0);
+    }
     obj->f158 = 0x02000200;
     *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, formed from the record */
     obj->f15E = 0x4210;
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0;
+    pos = *(StgPos32 *)&obj->f1C; /* PS1-layout: never read */
     *(s16 *)(sub + 0xC) = -0xDFC;
     *(s16 *)(sub + 0x10) = 0x190;
     *(s16 *)(sub + 0xE) = 0;
@@ -1768,9 +1771,6 @@ void func_8010FE4C(StgRec *obj) {
     func_800322A8((u8 *)obj, 2, 0);
     func_8010FF58(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010FE4C);
-#endif
 
 extern u32 D_8013132C[];
 

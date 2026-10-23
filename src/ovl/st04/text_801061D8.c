@@ -475,19 +475,19 @@ void func_801067A8(StgRec *arg0) {
 }
 
 extern u32 D_8010CA4C[];
-void func_80107850(void);
+s32 func_80107850(StgRec *arg0);
 void func_80106918(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    s16 temp_v0;
-    u8 temp_v1;
+    s16 temp_v0; /* codegen: an s32 countdown gives 16 differing lines, 268 -> 264 B */
+    s32 temp_v1;
 
     if (sub->flags & 0x10) {
-        func_80107850();
+        func_80107850(arg0);
     }
     PS1_FN(StgFn, D_8010CA4C[arg0->f09])(arg0);
     temp_v0 = arg0->f352;
     if (temp_v0 != 0) {
-        arg0->f352 = (s16)(temp_v0 - 1);
+        arg0->f352 = temp_v0 - 1;
     }
     if (sub->flags & 1) {
         temp_v1 = arg0->f09;
@@ -510,7 +510,7 @@ void func_80106918(StgRec *arg0) {
             *(u16 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
             break;
         }
-        sub->flags = (u16)(sub->flags & 0xFFFE);
+        sub->flags = sub->flags & 0xFFFE;
     }
 }
 
@@ -518,16 +518,17 @@ s32 func_801076F0(StgRec *);
 
 void func_80106A24(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    s16 temp_v0;
-    u8 temp_v1;
+    s16 temp_v0; /* codegen: an s32 countdown gives 22 differing lines, 260 -> 256 B */
+    s32 temp_v1;
 
     if (sub->flags & 0x10) {
-        func_80107850();
+        func_80107850(arg0);
     }
+    /* codegen: f09 is read again for the switch below; one local for both reads gives 34 differing lines, 260 -> 264 B */
     PS1_FN(StgFn, D_8010CA4C[arg0->f09])(arg0);
     temp_v0 = arg0->f352;
     if (temp_v0 != 0) {
-        arg0->f352 = (s16)(temp_v0 - 1);
+        arg0->f352 = temp_v0 - 1;
     }
     if (sub->flags & 1) {
         temp_v1 = arg0->f09;
@@ -549,25 +550,25 @@ void func_80106A24(StgRec *arg0) {
             break;
         }
         *(u16 *)((u8 *)arg0 + 0xA) /* PS1-layout */ = 0;
-        sub->flags = (u16)(sub->flags & 0xFFFE);
+        sub->flags = sub->flags & 0xFFFE;
     }
 }
 
 void func_80106B28(StgRec *arg0) {
-    s16 temp_v0;
+    s16 temp_v0; /* codegen: an s32 countdown gives 9 differing lines, 164 -> 160 B */
 
     if (arg0->sub.flags & 0x10) {
-        func_80107850();
+        func_80107850(arg0);
     }
     PS1_FN(StgFn, D_8010CA4C[arg0->f09])(arg0);
     temp_v0 = *(s16 *)&arg0->f352;
     if (temp_v0 != 0) {
-        *(s16 *)&arg0->f352 = (s16)(temp_v0 - 1);
+        *(s16 *)&arg0->f352 = temp_v0 - 1;
     }
     if (arg0->sub.flags & 1) {
         arg0->f09 = 0;
-        *(s16 *)&arg0->state = 0;
-        arg0->sub.flags = (u16)(arg0->sub.flags & 0xFFFE);
+        *(s16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+        arg0->sub.flags = arg0->sub.flags & 0xFFFE;
     }
 }
 
@@ -827,7 +828,18 @@ s32 func_801077E8(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107850);
+/* Selected-object reaction: when this record is the selected one, start state 1 at f09, set bit 0x80 of Player_work fBD and clear bit 0x10 of the sub group's flags; always returns 1. */
+s32 func_80107850(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (D_800B5334 == PS1_A(rec)) {
+        rec->f09 = 1;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: one halfword store clears state and f0B */
+        pl->fBD |= 0x80;
+        rec->sub.flags = rec->sub.flags & 0xFFEF;
+    }
+    return 1;
+}
 
 extern u32 D_8010CAA8[];
 

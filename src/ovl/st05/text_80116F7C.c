@@ -239,7 +239,6 @@ void func_80107CEC(void);
 void func_80106E38(TitleCtl *c);
 void func_80107010(StgRec *arg0);
 s32 func_80048E18();
-void func_80105E2C();
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
@@ -431,7 +430,7 @@ void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void func_80116768(StgRec *arg0);
-void func_801168A0(u8 *arg0);
+void func_801168A0(StgRec *arg0);
 void func_8011699C(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(StgRec *arg0);
@@ -984,16 +983,15 @@ extern St05Start D_80131910[];
 /* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls func_80036478 on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
- * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
- * test: src/pc/functest/st05_func_80118FF8.c. */
-#ifdef NON_MATCHING
+ * Matching: the sub-block's four zero words are stored before its two 8s (after them: 6 differing lines, the registers of the call's first two arguments
+ * are scheduled differently). Equivalence test (kept): src/pc/functest/st05_func_80118FF8.c. */
 void func_80118FF8(u8 *rec, u8 *sub) {
     St05Obj *o = (St05Obj *)rec;
     St05Sub *s = (St05Sub *)sub;
     St05Start *e;
     u32 cur;
-    u16 z;
-    u8 ty;
+    s32 z;
+    s32 ty;
     s32 v;
 
     cur = PS1_A(D_80131910) + (u32)((s32)o->f0C * 8); /* the asm reads +0xC first; the displacement is signed and may lie before the table */
@@ -1003,13 +1001,13 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     s->f08 = 0;
     s->f0C = -1;
     ty = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[0xA]; /* the asm loads the type record's byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
-    s->f14 = 8;
-    s->f12 = 8;
-    e = PS1_P(St05Start, cur);
     s->f20 = 0;
     s->f24 = 0;
     s->f18 = 0;
     s->f1C = 0;
+    s->f14 = 8;
+    s->f12 = 8;
+    e = PS1_P(St05Start, cur);
     s->f10 = ty;
     func_80036478((u8 *)s + 0x28, 0xB, 0);
     o->f00 |= 2;
@@ -1023,13 +1021,13 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     o->pos.x = e->x;
     o->pos.y = e->y;
     z = e->z; /* the asm loads it before the 16.16 store: the start entry may lie anywhere in RAM */
-    o->x32 = o->pos.x << 16;
+    o->x32 = (u32)(s32)o->pos.x << 16;
     o->fAD = 0xFF;
     o->f64 = 0;
     o->fAC = 0;
     o->pos.z = z;
-    o->y32 = o->pos.y << 16;
-    o->z32 = o->pos.z << 16;
+    o->y32 = (u32)(s32)o->pos.y << 16;
+    o->z32 = (u32)(s32)o->pos.z << 16;
     v = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[8] << 4;
     o->f78 = PS1_A(D_80131920);
     o->f08 = 1;
@@ -1039,9 +1037,6 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     o->fB0 = v;
     o->fB2 = v;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118FF8);
-#endif
 
 extern u32 D_80131900[];
 /* The records func_801193C8 works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its

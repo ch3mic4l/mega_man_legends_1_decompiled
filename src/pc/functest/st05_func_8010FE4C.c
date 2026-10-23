@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010FE4C` of the st05 overlay (src/ovl/st05/text_8010C8A0.c; the C symbol of the PC build is st05__func_8010FE4C): the init of a stage
+/* Equivalence test of `func_8010FE4C` of the st05 overlay (src/ovl/st05/text_8010C8A0.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__func_8010FE4C): the init of a stage
  * object (the Leave choice of the SUPPORT screen's scene, handler of the table at D_80130638 that func_80104774 steps): sets bit 1 of the first byte, calls the bank wrapper
  * func_8002F9C4 on the record with its byte +3 (the address, when not 0), stores the words 0x158 and 0x15C and the halfword 0x15E, clears the sub-record at +0x368 (halfword +0, word +4,
  * halfwords +0xA, +0xE) and sets its +0xC and +0x10 (-0xDFC, 0x190), clears the halfwords 0x54, 0x58, 0x6E, 0xB0, 0xB2 and the words 0x44, 0x48, 0x78, 0x10, sets +8 = 1, +9 = 0, the

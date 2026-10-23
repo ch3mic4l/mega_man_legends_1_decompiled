@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, masks and halfword values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8011E92C` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8011E92C; m7-card-t9zl): the per-step handler of
+/* Equivalence test of `func_8011E92C` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__func_8011E92C; m7-card-t9zl): the per-step handler of
  * the object that func_8011EB14 sets up (entry 6 of the ObjCall table D_8012D9A4). It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the
  * colour +0x15E (0x4210, or while the byte +9 is 0 by the low bit of the scratchpad halfword 2: 0x3126 set, 0x3547 clear), keeps the previous flags (+0x502 = +0x500) and a random halfword (+0x514) in
  * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C, calls the state handler D_80131B10[+8] (an overlay data

@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_80115B64` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80115B64): a
- * stage-object state handler (an entry of the handler table at D_8011CCE8). The expectation comes from the original asm, read instruction by instruction
+/* Equivalence test of `func_80115B64` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix14; the C symbol of the PC build is
+ * st00__func_80115B64): a stage-object state handler (an entry of the handler table at D_8011CCE8). The expectation comes from the original asm, read instruction by instruction
  * (func_80115B64.s of the matching build's split):
  *
  *   - `func_8001DA58(0x607)` (the scene flag 0x607: byte 0xC0 of Sce_flag, mask 0x80 >> 7 = 1) is zero: nothing at all happens;

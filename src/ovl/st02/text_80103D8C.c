@@ -184,7 +184,7 @@ extern u32 D_801079BC[];
 void func_80103CDC(StgRec *arg0);
 void func_80032488(void *rec);
 void func_801035F4(StgRec *a);
-void func_80103704();
+void func_80103704(StgRec *h);
 void func_80103D8C(StgRec *);
 void func_80103D18(ObjHdr *h);
 extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */
@@ -843,7 +843,29 @@ void func_80105464(StgFx *arg0) {
     arg0->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010554C);
+/* Effect handler: set-up (draw words, size 0xA0/0x64, kind bit 2) on its first pass, freed in state 2, otherwise placed at the parent
+ * object's position (the high halves of the parent's fixed-point f1C/f20/f24) plus its offsets f2C/f30/f34. */
+void func_8010554C(StgFx *fx) {
+    StgRec *parent;
+
+    if (fx->f08 == 0) {
+        fx->f24 = 0x64;
+        fx->f14 = 0x3C80000F; /* codegen: stored second, which gives the original order of the two constants' lui (found by the farm permuter; stored after f18: 3 differing lines) */
+        fx->f23 = 0xA0;
+        fx->f22 = 0;
+        fx->f18 = 0x2E808080;
+        fx->kind |= 2;
+        fx->f08++;
+    }
+    if (fx->f08 == 2) {
+        func_80031988((u8 *)fx);
+        return;
+    }
+    parent = PS1_P(StgRec, fx->f28);
+    fx->f1C = (parent->f1C >> 16) + fx->f2C;
+    fx->f1E = ((s32)parent->f20 >> 16) + fx->f30;
+    fx->f20 = ((s32)parent->f24 >> 16) + fx->f34;
+}
 
 /* One spark of the burst table at D_80107B14 (4 entries of 12 bytes, PS1-layout), as func_8010592C takes it: the shape byte, then the offset and the size. */
 typedef struct {

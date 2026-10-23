@@ -357,17 +357,35 @@ s32 func_8010E3A8(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E4D8);
+extern u32 D_80117178[];
 
-void func_8010E5C8(StgRec *arg0, s32 arg1) {
-    s16 temp_v0;
+/* Per-frame wrapper of the stage object D_80114348 names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
+ * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488. */
+void func_8010E4D8(ObjHdr *h) {
+    /* codegen: the record is viewed through a cast at each use; a StgRec * local copy of h takes a second saved register (12 differing lines, 240 -> 252 B) */
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_80117178[((StgRec *)h)->f08])((StgRec *)h);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+    }
+    if (((StgRec *)h)->f0B != 0) {
+        func_80032488(h);
+    } else {
+        ((StgRec *)h)->f0B++;
+    }
+}
+
+void func_8010E5C8(StgRec *arg0) {
+    s32 temp_v0;
 
     arg0->f54 = 0;
     arg0->f56 = 0;
     arg0->f58 = 0;
     arg0->f64 = 0x80;
     arg0->f00 |= 2;
-    arg0->f66 = (s16) ((rand() & 0xF) - 8);
+    arg0->f66 = (rand() & 0xF) - 8;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x01800180;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x180; /* PS1-layout */
@@ -383,7 +401,7 @@ void func_8010E5C8(StgRec *arg0, s32 arg1) {
     arg0->f44 = 0x10;
     arg0->f46 = 0;
     arg0->f48 = 0;
-    *(s16 *)((u8 *)arg0 + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f08 = 1;
     arg0->f0B = 0;
@@ -400,10 +418,10 @@ void func_8010E6C8(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_8010E8FC(StgRec *arg0);
-void func_8010E720(StgRec *arg0, s32 arg1) {
+void func_8010E720(StgRec *arg0) {
     s32 temp_v0;
-    s8 temp_v1_2;
-    u8 temp_a0;
+    s32 temp_v1_2;
+    u8 temp_a0; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
     temp_v0 = func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x364 /* PS1-layout */) >> 7;
     *(s32 *)((u8 *)arg0 + 0x350) = temp_v0; /* PS1-layout */
@@ -417,7 +435,7 @@ void func_8010E720(StgRec *arg0, s32 arg1) {
         }
         goto reset_state;
     case 1:
-        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364), arg0->f56, arg0->f64)) & 0xFFF; /* PS1-layout */
         if ((u32)*(s32 *)((u8 *)arg0 + 0x350) >= 2U) { /* PS1-layout */
             break;
         }
@@ -430,8 +448,8 @@ reset_state:
     func_8010E820(arg0);
 }
 
-void func_8010E800(u8 *arg0) {
-    func_80031824(arg0);
+void func_8010E800(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 extern u16 D_80117188[];
@@ -478,7 +496,38 @@ void func_8010E8FC(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010E198", func_8010E950);
+extern u32 D_80117198[];
+
+/* Per-frame wrapper of the stage object D_8011434C names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
+ * D_80117198[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
+ * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame. */
+void func_8010E950(ObjHdr *h) {
+    StgTail348 *s;
+
+    /* codegen: the record is viewed through a cast at each use, as in func_8010E4D8 (a StgRec * local: 3 differing lines) */
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    PS1_FN(StgFn, D_80117198[((StgRec *)h)->f08])((StgRec *)h);
+    s = (StgTail348 *)((u8 *)h + 0x348); /* PS1-layout */
+    if (((StgRec *)h)->f0B != 0) {
+        func_80032488(h);
+    } else {
+        ((StgRec *)h)->f0B++;
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)h)->f08 != 7) {
+        func_80051B68((u8 *)h, 2, -1, 0U);
+    }
+    if (((StgRec *)h)->f08 == 1) {
+        *(StgPos *)((u8 *)s + 0x14) = ((StgRec *)h)->pos; /* PS1-layout: record +0x35C */
+        *(u16 *)((u8 *)s + 0x16) -= 0x1E; /* PS1-layout: its y */
+    }
+    *(u32 *)((u8 *)s + 0xC) = 0; /* PS1-layout: record +0x354 */
+}
 
 extern u8 D_801171B8[];
 extern u8 D_801171C4[];
@@ -545,6 +594,6 @@ void func_8010EAB4(StgRec *arg0) {
     }
 }
 
-void func_8010EC34(u8 *arg0) {
-    func_80031824(arg0);
+void func_8010EC34(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }

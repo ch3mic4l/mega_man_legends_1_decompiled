@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_80115D38` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80115D38): a
- * stage-object state handler that fires when the player stands in a box around the record's point. The expectation comes from the original asm, read
+/* Equivalence test of `func_80115D38` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
+ * st00__func_80115D38): a stage-object state handler that fires when the player stands in a box around the record's point. The expectation comes from the original asm, read
  * instruction by instruction (func_80115D38.s of the matching build's split):
  *
  *   - the player's x, z and y halfwords (D_800B51C4, D_800B51C8, D_800B51C6, signed) minus the record's halfwords at +0x38, +0x3C and +0x3A, plus 0x3C

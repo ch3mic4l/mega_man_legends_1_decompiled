@@ -238,7 +238,6 @@ void func_80107CEC(void);
 void func_80106E38(TitleCtl *c);
 void func_80107010(StgRec *arg0);
 s32 func_80048E18();
-void func_80105E2C();
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);

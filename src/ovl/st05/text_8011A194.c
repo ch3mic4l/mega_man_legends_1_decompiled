@@ -243,7 +243,6 @@ void func_80107CEC(void);
 void func_80106E38(TitleCtl *c);
 void func_80107010(StgRec *arg0);
 s32 func_80048E18();
-void func_80105E2C();
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
@@ -436,7 +435,7 @@ void func_80115DD8(StgRec *r);
 extern u32 D_801317DC[];
 typedef void StgFnW(StgRec *, u32);
 void func_80116768(StgRec *arg0);
-void func_801168A0(u8 *arg0);
+void func_801168A0(StgRec *arg0);
 void func_8011699C(StgRec *arg0);
 extern u32 D_801317FC[];
 void func_801169F0(StgRec *arg0);
@@ -2542,9 +2541,8 @@ extern u32 D_80131B10[];
 extern u32 D_80137F80;
 extern u32 D_80137F88;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011E92C.c (pc_functest). Not matched (docs/hard.md): 11 differing lines (score 55 with `--nonmatching`, a full build), the same
- * size (488 bytes); only a register differs (the colour 0x15E is kept in v1 instead of v0). */
+/* Matching: the colour is stored to f15E in each branch (one store of a local after the if: 7 differing lines, the colour in v1 instead of v0). Equivalence
+ * test (kept): src/pc/functest/st05_func_8011E92C.c. */
 /* The per-step handler of the object that func_8011EB14 sets up (entry 6 of the ObjCall table D_8012D9A4; the slot loop of func_80017094 calls it with the record as an ObjHdr): saves the animation index
  * fAC in fAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour f15E (0x4210, or by the low bit of the scratchpad halfword 2: 0x3126 / 0x3547 while f09 is 0), keeps
  * the previous flags and indices of the block at +0x500 and a random halfword in it, copies the two words D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C (before the call: EBAC's func_8011F5A0 compares them) and runs the state
@@ -2554,24 +2552,23 @@ extern u32 D_80137F88;
 void func_8011E92C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
-    u8 prev;
-    u8 cur;
-    s16 val;
-    u32 tint;
+    s32 prev;
+    s32 cur;
+    s16 val; /* codegen: s16 (s32: 4 differing lines) */
 
     obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     if (obj->f09 == 0) {
-        tint = 0x3126;
-        if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1)) {
-            tint = 0x3547;
+        if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
+            obj->f15E = 0x3126;
+        } else {
+            obj->f15E = 0x3547;
         }
     } else {
-        tint = 0x4210;
+        obj->f15E = 0x4210;
     }
-    obj->f15E = tint;
     q->f02 = q->f00;
     q->f14 = rand();
     q->f0E = q->f0C;
@@ -2597,9 +2594,6 @@ void func_8011E92C(ObjHdr *h) {
         func_8002D320(obj->f88, 0x120011, func_8002D404((u32)val, 0x33, 0x37, 5));
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011E92C);
-#endif
 
 void func_8011EBAC(StgRec *arg0);
 

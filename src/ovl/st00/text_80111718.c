@@ -2501,20 +2501,19 @@ void func_801156C8(StgRec *obj, u8 *entry) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_801159F8.c). The target copies arg0 to a2 and builds the result in v0;
- * this C (the early return, or the result variable, or a record pointer local) keeps arg0 in a0 and gives 7 or 20 differing lines, 4 bytes short (docs/hard-ptrorder.md). */
-s32 func_801159F8(StgRec *arg0, u8 *arg1) {
-    StgBoxEnt *e = (StgBoxEnt *)arg1;
+/* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
+ * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
+ * the `sltu` that is returned (the `&&`, `?:`, early-return and result-variable forms give 7 to 21 differing lines, docs/hard-m7-swfix13.md). */
+s32 func_801159F8(StgRec *rec, u8 *entry) {
+    StgBoxEnt *box = (StgBoxEnt *)entry;
 
-    if ((u16)(arg0->f38.x - ((StgBoxEnt *)arg1)->ox) < ((StgBoxEnt *)arg1)->w) {
-        return (u16)(arg0->f38.y - ((StgBoxEnt *)arg1)->oy) < ((StgBoxEnt *)arg1)->h;
+    if ((u16)(rec->f38.x - box->ox) < box->w) {
+        if ((u16)(rec->f38.y - box->oy) < box->h) {
+            return 1;
+        }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801159F8);
-#endif
 
 extern u32 D_8011CCE4[];
 
@@ -2552,24 +2551,20 @@ void func_80115A88(StgRec *arg0) {
     func_8001DCD0(0x607);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115B64.c). The target's last store is `lui at,%hi(D_8015C008)` /
- * `addu at,v0,at` / `sw`, the IDX node word of the record's entry with the symbol relocation; this C (the address as a constant, or the symbol with
- * `sym($reg)`) gives `addu at,at,v0` for the symbol (gas's expansion order) or no relocation for the constant: 1 or 2 differing lines (docs/hard-ptrorder.md). */
-void func_80115B64(StgRec *arg0) {
+/* A state step of an st00 stage object: once scene flag 0x607 is set, the countdown byte +0x0B = 8, the next state, the sound or effect 0x119 at the
+ * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (func_80115CA4 does the same
+ * with +0x2C). */
+void func_80115B64(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
-    s32 *w;
+    s32 *words;
     if (func_8001DA58(0x607U) != 0) {
-        arg0->f0B = 8;
-        arg0->f08++;
-        func_8001A050(0x119, &arg0->f38);
-        w = (s32 *)arg0;
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+        obj->f0B = 8;
+        obj->f08++;
+        func_8001A050(0x119, &obj->f38);
+        words = (s32 *)obj;
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[words[17]].node = words[12];
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115B64);
-#endif
 
 void func_800398E0(s32 arg0);
 
@@ -2616,24 +2611,31 @@ void func_80115CA4(StgRec *obj) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80115D38.c). The target compares each difference with a limit held in a
- * register (`sltu`, the 0xAA one loaded just before its test); the C with the limit in a local keeps the first two and gives `sltiu 0xAB` for the third: 2 differing
- * lines, 4 bytes short (docs/hard-ptrorder.md). */
-void func_80115D38(StgRec *arg0) {
+/* State step of a stage object: when the player (D_800B51C4/C6/C8) is within 0x3C of the record's point (+0x38) on x and z and within -0xA..0xA0
+ * of it in height (each difference offset and compared unsigned), scene flag 0x607 is set, sound/effect 0x11E is queued at the point
+ * (func_8001A050), f0B = 0x10 and the next state.
+ * codegen: the limits are locals and the height difference is computed before its limit is set: the original holds 0x78 in a register for the
+ * first two tests and loads 0xAA right before the third. 0xAA written in the test gives `sltiu 0xAB` (3 differing lines, 188 -> 184 B); `lim`
+ * reused for it, 4 lines (188 -> 184 B); the second local set at the top, 12 lines. The same order as one `||` chain (dy and the limit assigned
+ * in its third operand), as nested ifs, or with a block-scoped limit also matches (docs/hard-m7-swfix13.md). */
+void func_80115D38(StgRec *rec) {
     u32 lim = 0x78;
-    if ((u32)(D_800B51C4[0] - arg0->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - arg0->f38.z + 0x3C) > lim ||
-        (u32)(D_800B51C6[0] - arg0->f38.y + 0xA) > 0xAA) {
+    u32 dy;
+    u32 limy;
+
+    if ((u32)(D_800B51C4[0] - rec->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - rec->f38.z + 0x3C) > lim) {
+        return;
+    }
+    dy = D_800B51C6[0] - rec->f38.y + 0xA;
+    limy = 0xAA;
+    if (dy > limy) {
         return;
     }
     func_8001DA8C(0x607);
-    func_8001A050(0x11E, &arg0->f38);
-    arg0->f0B = 0x10;
-    arg0->f08++;
+    func_8001A050(0x11E, &rec->f38);
+    rec->f0B = 0x10;
+    rec->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115D38);
-#endif
 
 /* The state after func_80115D38 (which arms the countdown f0B at 0x10 when the player stands within the box near the record): f0B counts down once a pass and at 0 the record
  * goes on to the next state (f08 + 1); the halfword at +0x20 (m11 of the matrix at +0x18, the y scale of the model if that is what it is) follows f0B << 8, from 0x1000 down to 0. */
@@ -3112,39 +3114,40 @@ void func_80117094(StgFx *a) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801171C4);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * stage-rung RAM compare (M7) is pending. Matching stopped at 41 differing lines (the original keeps the record pointer in a2 and loads
- * f28 twice; permuter best 735). */
 /* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
  * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. The table index
- * f0E is a signed byte (lb), hence the casts. */
+ * f0E is a signed byte (lb), hence the casts; it is read at each use (kind 0 with `(s8)a->f0E` in an s32 local: 11 differing lines,
+ * 272 -> 248 B; with the table step in `step`: 46 lines, 240 B).
+ * codegen: kind 1 reads the table step first (read where it is used: 39 differing lines, 272 -> 276 B), adds f28 to f2C before
+ * decrementing f28 (f28 copied to a local first, `v = a->f28; a->f28 -= 8; a->f2C += v;`: 9 lines, 268 B; decremented first,
+ * `a->f28 -= 8; a->f2C += a->f28 + 8;`: 28 lines); the empty case 2 gives the original's compare tree (without it, or with
+ * `default: break;` in its place: 5 lines, same 272 B). */
 void func_801171CC(StgFx *a) {
+    s32 step;
+
     switch (a->f3) {
-    case 0:
+    case 0: /* codegen: f0E is read at each use (cached in a local: 11 differing lines, 272 -> 248 B) */
         if (a->f0B >= 9) {
             a->f18 += D_8011CD74[(s8)a->f0E] * 8;
         } else {
             a->f18 -= D_8011CD74[(s8)a->f0E] * 0x10;
         }
         break;
-    case 1: {
-        s32 t = a->f28;
+    case 1:
+        step = D_8011CD74[(s8)a->f0E];
+        a->f2C += a->f28;
         a->f28 -= 8;
-        a->f2C += t;
-        a->f18 -= D_8011CD74[(s8)a->f0E] * 4;
+        a->f18 -= step * 4;
         a->f24 = a->f2C >> 8;
         break;
-    }
+    case 2:
+        break;
     }
     a->f0B--;
     if (a->f0B == 0) {
         a->f08++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801171CC);
-#endif
 
 void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
     func_80031988((u8 *)a);
@@ -3159,15 +3162,12 @@ void func_801172FC(StgFx *a) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand (every store, load width and branch; the NULL result of func_80031618 skips the
- * ageing, as in the asm); compiled by make pc-check; the stage-rung RAM compare (M7) is pending. Matching stopped at 18 differing lines
- * (the scheduling of the f14/f18/f23 stores around the second rand(); the permuter's best score was 340 of 690 in 10 minutes). */
 /* Every fourth call (f09 counts them) spawns a kind-3 effect near the position (f1C/f1E/f20, x and z spread by a random -3..4, y
- * lowered by 0x30 or 0x18 by f0F), then, from the fifth call on, advances f08/f0D; f09 counts up. */
+ * lowered by 0x30 or 0x18 by f0F), then, from the fifth call on, advances f08/f0D; f09 counts up.
+ * codegen: f20 is set before the two word constants (set after them: 11 differing lines), f22 before f23 (the other way: 3 lines,
+ * 340 -> 344 B), and f24 by an if/else (a `?:`: 7 lines). */
 void func_80117368(StgFx *a) {
     StgFx *e;
-    s32 r;
     if ((a->f09 & 3) == 0) {
         e = (StgFx *)func_80031618();
         if (e == NULL) {
@@ -3180,18 +3180,21 @@ void func_80117368(StgFx *a) {
         e->f0D = 1;
         e->f0E = 0;
         e->f1C = a->f1C + (rand() & 7) - 3;
-        if (a->f0F == 0) {
+        if (a->f0F == 0) { /* f1E read in each arm (read once into a local: 11 differing lines, 340 -> 320 B) */
             e->f1E = a->f1E + 0x30;
         } else {
             e->f1E = a->f1E + 0x18;
         }
-        r = rand() & 7;
+        e->f20 = a->f20 + (rand() & 7) - 3;
         e->f14 = 0x3D080026;
         e->f18 = 0x2C804040;
-        e->f20 = a->f20 + r - 3;
-        e->f23 = 0;
         e->f22 = D_8011CDA8[0];
-        e->f24 = a->f0F == 0 ? 0x30 : 0x18;
+        e->f23 = 0;
+        if (a->f0F == 0) {
+            e->f24 = 0x30;
+        } else {
+            e->f24 = 0x18;
+        }
         e->f08 = 0;
         e->f0A = 1;
     }
@@ -3201,9 +3204,6 @@ void func_80117368(StgFx *a) {
     }
     a->f09++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117368);
-#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174BC);
 

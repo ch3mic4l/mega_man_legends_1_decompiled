@@ -4,6 +4,7 @@
 #include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
+#include "ovl/stgrect.h"
 
 #include "ps1ptr.h"
 #include "psyq/libc.h"
@@ -48,47 +49,42 @@ void func_80100048(void) {
 extern u32 D_80105658[], D_80105728[], D_80105760[], D_80105B00[];
 extern u32 D_80105780[], D_801058C0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s8 D_800C1B61[], D_800C356D[];
-/* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
- * word; the original addresses each field as a symbol of its own. */
-extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
-extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_8010020C(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * title-rung RAM compare (M7) is pending. The match attempt stopped at 22 differing lines (register allocation, and cc1 hoists the
- * D_80105760 load above the stores to the scratchpad rectangle). */
 /* Set up the draw parameters for the entry D_800C1B61 selects (the same as st01's func_80100098): a rectangle in scratchpad
- * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run func_8010020C. */
+ * 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw and run func_8010020C.
+ * codegen: as st1e's func_8010011C: the rectangle table is addressed as the constant it is (include/ovl/stgrect.h), the offset local
+ * then holds the entry's word and the 0x50 word is read through a pointer made after the 0x4C store (both words stored directly: 26
+ * differing lines; that with a symbol per table field instead, the earlier FUNCTIONAL form: 22). */
 void func_801000B0(void) {
     s32 i;
-    s32 o;
+    s32 off;
     s32 x, y, w, h;
+    u32 *extra;
     func_80022FD4(PS1_P(void, D_80105658[D_800C1B61[0]]));
-    o = D_800C1B61[0] * 8;
-    w = D_80164006[o];
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = D_80164007[o];
+    h = STAGE_RECT_H(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = D_80164004[o];
+    x = STAGE_RECT_X(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = D_80164005[o];
+    y = STAGE_RECT_Y(off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = *(u32 *)&D_80164008[o];
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80105760[D_800C1B61[0]];
+    extra = &D_80105760[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(void, D_80105728[D_800C1B61[0]]), D_800C356D[0]);
     i = D_800C1B61[0];
     func_800371A0((u8 *)&D_801058C0[D_80105B00[i] * 2], (u8 *)&D_80105780[i * 10]);
     func_8005DC10(0);
     func_8010020C();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801000B0);
-#endif
 
 extern s32 D_800989FC;
 
@@ -1203,34 +1199,27 @@ void func_80102AEC(ObjHdr *h) {
 
 void func_8002F9C4(u8 *, u8 *);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * title-rung RAM compare (M7) is pending. The match attempt stopped at 15 differing lines (cc1 copies arg0 into a0 early and then uses
- * a0 as the base of the later stores; 4 bytes larger). */
 /* State 0 sets the record up and starts animation 0; afterwards each frame it copies position data around in the record (PS1-layout:
- * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the words 0x1C, 0x20, 0x24, 0x28 -> 0x34, 0x38, 0x3C, 0x40) and calls func_80032488. */
-void func_80102B28(StgRec *arg0) {
-    if (arg0->f08 == 0) {
-        arg0->f00 |= 2;
-        func_8002F9C4((u8 *)arg0, NULL);
-        arg0->f158 = 0x02000200;
-        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
-        arg0->f15E = 0x4210;
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->f08++;
+ * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls func_80032488.
+ * codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
+ * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
+void func_80102B28(StgRec *obj) {
+    if (obj->f08 == 0) {
+        obj->f00 |= 2;
+        func_8002F9C4((u8 *)obj, NULL);
+        obj->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        obj->f15E = 0x4210;
+        func_800322A8((u8 *)obj, 0, 0);
+        obj->f08++;
         return;
     }
-    *(StgPos *)((u8 *)arg0 + 0x2C) = *(StgPos *)((u8 *)arg0 + 0x14);
-    *(u32 *)((u8 *)arg0 + 0x34) = *(u32 *)((u8 *)arg0 + 0x1C);
-    *(u32 *)((u8 *)arg0 + 0x38) = *(u32 *)((u8 *)arg0 + 0x20);
-    *(u32 *)((u8 *)arg0 + 0x3C) = *(u32 *)((u8 *)arg0 + 0x24);
-    *(u32 *)((u8 *)arg0 + 0x40) = *(u32 *)((u8 *)arg0 + 0x28);
-    *(StgPos *)((u8 *)arg0 + 0x5C) = *(StgPos *)((u8 *)arg0 + 0x54);
-    func_80032488(arg0);
+    /* PS1-layout: 0x14 -> 0x2C, 0x1C..0x2B -> 0x34..0x43, 0x54 -> 0x5C */
+    *(StgPos *)((u8 *)obj + 0x2C) = *(StgPos *)((u8 *)obj + 0x14);
+    *(StgPos32 *)((u8 *)obj + 0x34) = *(StgPos32 *)((u8 *)obj + 0x1C);
+    *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54);
+    func_80032488(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80102B28);
-#endif
 
 void func_80102CCC(StgRec *arg0);
 void func_80102C18(StgRec *arg0) {
