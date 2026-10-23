@@ -29,6 +29,7 @@ cd "$FAKE_HOME" || exit 255
 export HOME="$FAKE_HOME" PATH="$PATH:$(git --exec-path)"
 echo "$*" >>"$FAKE_HOME/ssh-commands.txt"
 if [[ -n "${FAKE_SSH_DROP:-}" && "$*" == *flock* ]]; then echo "ci_local: testing (partial output)"; exit 255; fi
+if [[ -n "${FAKE_SSH_END_RC:-}" && "$*" == *flock* ]]; then bash -c "$*"; exit "$FAKE_SSH_END_RC"; fi   # all output delivered, then ssh's own status
 exec bash -c "$*"
 """
 
@@ -92,6 +93,7 @@ def world(tmp_path):
     os.chmod(ssh, 0o755)
     env = dict(os.environ, CI_REMOTE_SSH=str(ssh), FAKE_HOME=str(home), PYTHON=sys.executable)
     env.pop("FAKE_SSH_DROP", None)
+    env.pop("FAKE_SSH_END_RC", None)
     env.pop("STUB_MODE", None)
     return proj, home, env
 
@@ -256,6 +258,26 @@ def test_lost_connection_is_an_error(world):
     r = ci_remote(world, FAKE_SSH_DROP="1")
     assert r.returncode == 3, r.stdout + r.stderr
     assert "no verdict" in r.stderr and "PASS" not in r.stdout
+
+
+@pytest.mark.parametrize("mode,ssh_rc", [
+    ("pass", 255),   # the connection fails after the marker: the review's repro, printed PASS and exited 0
+    ("pass", 1),     # ssh disagrees with the run's exit 0
+    ("fail", 0),     # a failed run reported as a success by ssh
+    ("fail", 255),   # a failed run whose connection then failed: still no verdict, not exit 1
+    ("fail", 2),
+])
+def test_ssh_status_must_agree_with_the_marker(world, mode, ssh_rc):
+    proj, home, env = world
+    r = ci_remote(world, STUB_MODE=mode, FAKE_SSH_END_RC=str(ssh_rc))
+    assert r.returncode == 3, r.stdout + r.stderr
+    assert f"ssh exit {ssh_rc} disagrees with the run's exit {0 if mode == 'pass' else 1}" in r.stderr
+    assert "ci_remote: " + head(proj)[:8] + " on fakehost: exit" not in r.stdout   # no final line of a verdict
+
+
+def test_ssh_status_agreeing_with_the_marker_is_accepted(world):
+    assert ci_remote(world, STUB_MODE="fail", FAKE_SSH_END_RC="1").returncode == 1
+    assert ci_remote(world, FAKE_SSH_END_RC="0").returncode == 0
 
 
 def test_push_failure_is_an_error(world):

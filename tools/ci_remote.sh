@@ -124,6 +124,12 @@ if [[ -z "$MARK" ]]; then
 fi
 RC="${MARK#*exit=}"; RC="${RC%% *}"
 RDIR="${MARK##* dir=}"
+# the marker is the remote half's own last line, and ssh hands its exit status on: both must say the same. A connection that fails
+# after the marker (ssh 255) or any other disagreement is no verdict, whatever the marker says
+if [[ "$SSH_RC" -ne "$RC" ]]; then
+  echo "ci_remote: $SHORT: ERROR (ssh exit $SSH_RC disagrees with the run's exit $RC on $NAME: the connection failed after the run; no verdict is accepted${RDIR:+, the logs stay in ~/mml-runner/ci/$RDIR.logs})" >&2
+  exit 3
+fi
 
 # the logs: tar over the same ssh, then removed on the host (a failed run's worktree is kept there, not its logs)
 if [[ -n "$RDIR" ]]; then
