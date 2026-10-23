@@ -543,8 +543,6 @@ void func_8011472C(StgRec *arg0) {
     PS1_FN(StgFn, D_80131430[idx])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_8011476C);
-
 /* The box (centre x, z and extent w, h) that the sub-record's box address points at. */
 typedef struct {
     u8 pad0[4];
@@ -569,6 +567,59 @@ typedef struct {
 PS1_LAYOUT(St05Chase308, 0x48);
 
 extern u16 D_8013179C[];
+
+void func_8011476C(StgRec *r) {
+    St05Chase308 *sub;
+    St05Box *box;
+    s32 w;
+    s32 h;
+    s32 dx;
+    s32 dz;
+    s32 turn;
+    s16 vy; /* vy stays s16: widening it changes the code (as in func_8011493C) */
+
+    sub = (St05Chase308 *)((u8 *)r + 0x308); /* PS1-layout */
+    switch (r->state) {
+    case 0:
+        r->state = 1;
+        sub->f08 = 0;
+        sub->flags &= 0xFEFF;
+        /* fallthrough */
+    case 1:
+        box = PS1_P(St05Box, sub->box);
+        w = box->w;
+        h = box->h;
+        /* dx and dz are both computed before the tests: written inside the && they are formed after the first test */
+        dx = r->pos.x - (box->x - ((s16)w >> 1));
+        dz = r->pos.z - (box->z - ((s16)h >> 1));
+        if ((u32)dx < (u32)(s16)w && (u32)dz < (u32)(s16)h) {
+            r->state = 2;
+            goto face; /* the box hit enters the facing case at once, in the same call */
+        }
+        vy = r->f44;
+        if (((s16)D_8013179C[0] >> 1) < vy) {
+            r->f44 = vy - r->f4C;
+        }
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        return;
+    case 2:
+face:
+        /* the bearing is narrowed to s16 as the asm does (sll/sra 16): without the cast 5 lines differ and the function shrinks from 464 to 460 bytes */
+        if ((((r->f56 - (s16)func_80031198((SVECTOR *)&r->pos, &sub->target)) + 0x200) & 0xFFF) < 0x400) {
+            r->state = 3;
+        }
+        /* fallthrough */
+    case 3:
+        turn = func_80031BEC((SVECTOR *)&r->pos, &sub->target, r->f56, r->f66);
+        r->f56 = (r->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        if ((s16)turn == 0) {
+            sub->flags |= 1;
+            PS1_P(u8, sub->comp)[0xE] &= 0xFB;
+        }
+        return;
+    }
+}
 
 void func_8011493C(StgRec *r) {
     St05Chase308 *sub;
