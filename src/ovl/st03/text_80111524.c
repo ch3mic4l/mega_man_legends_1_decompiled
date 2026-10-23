@@ -935,7 +935,41 @@ void func_8011311C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113188);
+extern u8 D_8011747C[16];
+
+void func_80113188(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original's frame is 0x10 larger */
+    s32 i;
+    s32 j;
+    s32 k;
+    u8 *entry;
+
+    if (arg0->f0B < 0x18) {
+        arg0->f0B++;
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) = (arg0->f0B << 0xC) / 24; /* the original stores the halfword */ /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        i = 0;
+        j = 0;
+        k = 0;
+        do {
+            entry = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44)) + k; /* PS1-layout */
+            entry[1] -= D_8011747C[j]; /* PS1-layout */
+            i++;
+            entry[3] -= D_8011747C[j + 1]; /* PS1-layout */
+            k += 0xC;
+            entry[5] -= D_8011747C[j + 2]; /* PS1-layout */
+            entry[7] -= D_8011747C[j + 3]; /* PS1-layout */
+            j += 4;
+        } while (i < 4);
+    } else {
+        arg0->f08 = 1;
+    }
+}
 
 void func_801132AC(void) {}
 
