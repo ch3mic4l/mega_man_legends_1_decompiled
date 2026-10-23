@@ -2005,7 +2005,32 @@ void func_80108DBC(StgRec *arg0, StgPos *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108EC4);
+/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
+void func_80108EC4(u8 *arg0, u8 *arg1) {
+    s32 r;
+
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - (((s16)r >> 2) & 0x3F);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 4) & 0x3F);
+        return;
+    }
+    ((StgSpark *)arg1)->step += 1;
+    ((StgSpark *)arg1)->life -= 1;
+    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    ((StgSpark *)arg1)->f8 += 3;
+    ((StgSpark *)arg1)->fA -= 0xC + (r & 7);
+    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108FEC);
 
