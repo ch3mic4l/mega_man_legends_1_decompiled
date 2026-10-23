@@ -4151,7 +4151,8 @@ extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool'
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80052528.c (pc_functest: all four pools, every in-use bit, the callee on records that match and records off by one bit); the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the in-use words declared [] (scalars outside the gp window); kept FUNCTIONAL per the [] ruling. */
+ * Matches byte for byte with the in-use words declared [] (scalars outside the gp window) (m7-swfix17, `tools/diff.py` with the #ifdef dropped): a MATCHING form since the
+ * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"); left FUNCTIONAL only by m7-swfix17's function cap. */
 /* Calls func_80052644(arg0, slot) for every slot in use of the four pools: Player_work (2 slots of 0x5F4), D_8009F108 (16 of 0x3C0),
  * D_800C3580 (4 of 0x5A4) and D_8009CF88 (32 of 0x10C). */
 void func_80052528(s32 arg0) {
@@ -8551,8 +8552,8 @@ extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005DCDC.c (pc_functest: the gate, the cell by floor division, every edge of the map size, the byte and the column bit); the title-rung RAM compare (M7) is pending. Not
- * attempted as MATCHING: D_80098038/44, D_8008D19E/F and D_800B51C4/C8 are lui-addressed (the [] ruling) and the 9-byte stack copies are
- * struct copies. */
+ * attempted as MATCHING: the C as written is 66 differing lines, 288 vs 332 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped); the 9-byte stack copies are struct copies.
+ * D_80098038/44, D_8008D19E/F and D_800B51C4/C8 are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
 /* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap D_8009882C (row width and height from the stage table's row
  * D_80098794 at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
@@ -8593,8 +8594,8 @@ void func_8005E9F8(RectU16 *arg0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 41 differing lines (store/load scheduling of the halfword fills; 272 vs 276 bytes); D_800B51C4/C8 are lui-addressed
- * ([]), so FUNCTIONAL per the [] ruling anyway. */
+ * Matching stopped at 41 differing lines (store/load scheduling of the halfword fills; 272 vs 276 bytes); the C as written is 40, same
+ * size (m7-swfix17, `tools/diff.py` with the #ifdef dropped). D_800B51C4/C8 are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
 /* Draws the stage marker on the map overlay while D_80098004 has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
  * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (func_8005E9F8). */
@@ -8700,7 +8701,8 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005E144.c (pc_functest: the early return, the cursor quad's corners, every cell test (the row and column bounds, the unsigned compares, the visited bit), all 20 tile cases and the default, the three draw areas and the OT links, the advanced primitive pointer; its KSEG1 form comes back as KSEG0; nine rows with a rect on a primitive or a primitive on D_80098034 / D_80098934 / D_800B51C4, whose words are the original asm's, check the order of the loads).
- * Not matched: see docs/hard-ptrorder.md (the 20-way jump table, and D_800B51C4/C8 and the stage table's halfwords are lui-addressed, the [] ruling). */
+ * Not matched: see docs/hard-ptrorder.md (the 20-way jump table); the C as written is 259 differing lines, 2240 vs 2228 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped).
+ * D_800B51C4/C8 and the stage table's halfwords are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
 /* Draws the map overlay: `a` is the cursor's screen position, `b` the size in cells of the window of the map (x wide, y high), `c` its first cell
  * (the stage's map is the row D_8008D19C[D_80098794] of the stage table: width at +2, height at +3), `d` the frame's draw area (x, y, w, h;
  * nothing is drawn when x + w is negative). It links these into the display buffer's ordering table (D_80098934's head at +0x78), in this

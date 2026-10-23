@@ -1385,8 +1385,8 @@ void func_8003A480(void);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 19 differing lines (196 vs 204 bytes); the objects are outside the -G32 gp window, so the [] ruling applies
- * anyway. */
+ * Not matched: an earlier variant stopped at 19 differing lines (196 vs 204 bytes), the C as written is 24 (196 vs 204 bytes) (m7-swfix17, `tools/diff.py` with the #ifdef dropped).
+ * The objects are outside the -G32 gp window and declared [], a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). */
 /* For each of the 0x800 records that holds an object address, looks that address (low 24 bits) up in the 0x200-entry table at D_8013A004;
  * on a hit the record's halfword at +2 is set to the halfword at +2 of the structure the object's pointer at +0x18 names. Then runs
  * func_8003A480 and func_8003A538. */
@@ -1686,7 +1686,8 @@ extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 re
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling. */
+ * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). Not
+ * matched: the C as written is 207 differing lines, 760 vs 1068 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped). */
 extern u32 D_80089F24[]; /* 16 words, each turned into a table entry by func_8003AC24 */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 arg0);
