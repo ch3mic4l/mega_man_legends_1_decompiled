@@ -1723,7 +1723,7 @@ void func_80104E2C(StgRec *arg0) {
 }
 
 void func_80104E68(StgRec *arg0) {
-    s32 v[4]; /* func_80039FAC passes it on to a copy of four words */
+    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSub *sub;
@@ -1738,7 +1738,7 @@ void func_80104E68(StgRec *arg0) {
     v[1] = arg0->pos.y - 0x30;
     v[2] = arg0->pos.z;
     PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     arg0->fAC = func_80105580(arg0->f02);
     sub = &arg0->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */

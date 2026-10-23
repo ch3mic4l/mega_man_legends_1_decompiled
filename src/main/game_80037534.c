@@ -1169,7 +1169,7 @@ void func_80039DE8(void) {
 
 void func_80039E50(void);
 
-/* Restores the scene bytes D_800C4C49 and D_800C4C48 that func_80039FAC saved in D_80098674 and D_80098670, then starts the camera on the player (func_80039E50).
+/* Restores the scene bytes D_800C4C49 and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (func_80039E50).
  * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever func_80039E50 left). */
 s32 func_80039E18(void) {
     D_800C4C49[0] = D_80098674;
@@ -1233,7 +1233,7 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 /* Starts the camera move of Camera_move_start with the scene flags saved: the bytes D_800C4C49 and D_800C4C48 are kept in D_80098674 and D_80098670 (zero-extended), then D_800C4C49 is set to 0xFF and
  * D_800C4C48 to 1. The four arguments go on unchanged (target: a four-word buffer). The load of D_800C4C48 goes through a zero index variable (matching: with the constant [0] the load shares the
  * address of the store, 8 differing lines). */
-void func_80039FAC(s32 *target, s32 dist, s32 yaw, s32 pitch) {
+void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     s32 zero; /* matching: a variable index for the load of D_800C4C48 */
     s32 mark; /* matching: the 0xFF through an int local (a constant gives 1 differing line) */
     u8 old49; /* matching: an unsigned byte (a wider type gives 1 differing line) */

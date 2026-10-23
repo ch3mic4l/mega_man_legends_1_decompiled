@@ -50,7 +50,7 @@ s32 func_8010F024(StgRec *arg0) {
         if ((s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) < 0) {
             turn = (u32)-(s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3;
         } else {
-            turn = (s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3;
+            turn = (s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
         }
         arg0->f64 = turn;
         pl->f184 = 0;
@@ -59,7 +59,7 @@ s32 func_8010F024(StgRec *arg0) {
         D_8012BA40[0] = arg0->f180[0].vx;
         D_8012BA40[1] = arg0->f180[0].vy - 0x20;
         D_8012BA40[2] = arg0->f180[0].vz;
-        func_80039FAC(D_8012BA40, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8012BA40, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

@@ -1216,5 +1216,5 @@ T9zy (m7-card-t9zy, r3 review P3): `main:func_80039E50` (FUNCTIONAL, with the fu
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80105620` (st0c) | `Stg_player_in_front_box` | func | as st05's (T9zv): behaviour, the player stands inside a box centred `ahead` position units in front of the object along its heading, half-width `margin`. MATCHING; renamed in the t9zz review P3 (its ten callers' formlint findings resolved in the same commit) |
-| `0x80039FAC` | `Camera_move_start_scene_hold` | func (proposed) | behaviour: saves the scene bytes `D_800C4C49` / `D_800C4C48` in `D_80098674` / `D_80098670`, sets them to 0xFF and 1, then calls `Camera_move_start`. MATCHING; ~50 overlay callers (a scene state or stage object that aims the camera) |
+| `0x80039FAC` | `Camera_move_start_scene_hold` | func | behaviour: saves the scene bytes `D_800C4C49` / `D_800C4C48` in `D_80098674` / `D_80098670`, sets them to 0xFF and 1, then calls `Camera_move_start`. MATCHING; ~50 overlay callers (a scene state or stage object that aims the camera); renamed in the t9zz review P3 |
 | `0x80039E18` | `Camera_move_end_scene_restore` | func (proposed) | behaviour: writes the two saved bytes back, then `func_80039E50` (`Camera_start_player`, proposed in T9zy). MATCHING |

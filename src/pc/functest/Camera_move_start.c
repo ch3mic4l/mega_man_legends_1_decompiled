@@ -11,7 +11,7 @@
  *   - the caller's own effects (the script's flags, the position step and the byte stored at D_800987B0 + 1 for Moji_cmd_A5_aim_camera; the player flags and the state step for func_8010263C).
  * The values are literal (hand-derived); the bearing func_80031198 is checked only through the straight-ahead cases (dx = 0: 0x800 for a player ahead in z), where it is exact.
  * The third caller is st0d's `func_8010757C` (the stage object's look at the player; t9zz2 review P1 of m7-card-t9zz): it kept a `s32 v[3]` until the same change (bdb3f6f6),
- * so the run through it is the one that reads past a three-word buffer; its own effects (the record's +0x348 group, the player's flags, the scene bytes saved by func_80039FAC) are checked too.
+ * so the run through it is the one that reads past a three-word buffer; its own effects (the record's +0x348 group, the player's flags, the scene bytes saved by Camera_move_start_scene_hold) are checked too.
  * Under `make pc-san-test` every function test runs with ASan: on the old code (a `s32 look[3]` in both callers) this test stops with the stack-buffer-overflow report, and in a plain
  * build it fails the CAMW(0x94) == 0 check whenever the stack word is not zero. */
 #include "functest.h"
@@ -185,7 +185,7 @@ static void run_title(u32 cur_yaw_word) {
 }
 
 /* st0d's func_8010757C: the object looks at the player. Target = the object's position with y - 0x30, distance 0x100, yaw = the bearing from the object to the player (0x800: the player is
- * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. func_80039FAC first saves the scene bytes (D_800C4C49 to D_80098674, D_800C4C48 to D_80098670), sets D_800C4C49 = 0xFF and D_800C4C48 = 1. */
+ * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. Camera_move_start_scene_hold first saves the scene bytes (D_800C4C49 to D_80098674, D_800C4C48 to D_80098670), sets D_800C4C49 = 0xFF and D_800C4C48 = 1. */
 static void run_stg_anim(u32 cur_yaw_word) {
     s32 cur = (s32)(cur_yaw_word & 0xFFF);
 

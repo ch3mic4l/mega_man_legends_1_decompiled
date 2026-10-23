@@ -16,7 +16,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "bearing.h"
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern u16 Game_stage;
 void func_8001EC0C(void);
@@ -498,7 +498,7 @@ s32 func_80109748(StgRec *arg0) {
         D_80114AA4[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_80114AA4[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_80114AA4[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        func_80039FAC(D_80114AA4, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80114AA4, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

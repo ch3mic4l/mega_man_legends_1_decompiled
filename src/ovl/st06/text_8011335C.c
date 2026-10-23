@@ -50,7 +50,7 @@ s32 func_80113548(StgRec *arg0) {
         if ((s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) < 0) {
             turn = (u32)-(s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3;
         } else {
-            turn = (s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3;
+            turn = (s16)func_80031BEC(pos, plpos, arg0->f56, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
         }
         arg0->f64 = turn;
         pl->f184 = 0;
@@ -59,7 +59,7 @@ s32 func_80113548(StgRec *arg0) {
         D_8012BA78[0] = arg0->f180[0].vx;
         D_8012BA78[1] = arg0->f180[0].vy - 0x20;
         D_8012BA78[2] = arg0->f180[0].vz;
-        func_80039FAC(D_8012BA78, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8012BA78, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -117,7 +117,7 @@ void func_801138A0(StgRec *arg0) {
     s32 v[4];
     SVECTOR *rec_pos;
 
-    PS1_RESIDUE(v[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
+    PS1_RESIDUE(v[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
     if (D_800B5334 == PS1_A(arg0)) {
         rec_pos = (SVECTOR *)&arg0->pos;
         D_800B5334 = 0;
@@ -127,7 +127,7 @@ void func_801138A0(StgRec *arg0) {
         v[0] = *(s16 *)&arg0->f180[0].vx;
         v[1] = *(s16 *)&arg0->f180[0].vy - 0x20;
         v[2] = *(s16 *)&arg0->f180[0].vz;
-        func_80039FAC(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)arg0, 1, 0);
         D_8012BA88 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
         arg0->f08 = 2;

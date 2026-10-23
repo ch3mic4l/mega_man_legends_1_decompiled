@@ -264,7 +264,7 @@ s32 func_801084A0(StgRec *arg0) {
         D_80113E84[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_80113E84[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_80113E84[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        func_80039FAC(D_80113E84, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80113E84, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

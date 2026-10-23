@@ -237,7 +237,7 @@ void func_8010DBF4(StgRec *arg0) {
     s32 v[4];
     SVECTOR *rec_pos;
 
-    PS1_RESIDUE(v[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
+    PS1_RESIDUE(v[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
     if (D_800B5334 == PS1_A(arg0)) {
         rec_pos = (SVECTOR *)&arg0->pos;
         D_800B5334 = 0;
@@ -247,7 +247,7 @@ void func_8010DBF4(StgRec *arg0) {
         v[0] = *(s16 *)&arg0->f180[0].vx;
         v[1] = *(s16 *)&arg0->f180[0].vy - 0x20;
         v[2] = *(s16 *)&arg0->f180[0].vz;
-        func_80039FAC(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)arg0, 1, 0);
         D_8012BA30 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
         arg0->f08 = 2;
@@ -362,7 +362,7 @@ void func_8010E11C(StgRec *arg0) {
     s32 v[4];
     SVECTOR *rec_pos;
 
-    PS1_RESIDUE(v[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
+    PS1_RESIDUE(v[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
     if (D_800B5334 == PS1_A(arg0)) {
         rec_pos = (SVECTOR *)&arg0->pos;
         D_800B5334 = 0;
@@ -372,7 +372,7 @@ void func_8010E11C(StgRec *arg0) {
         v[0] = *(s16 *)&arg0->f180[0].vx;
         v[1] = *(s16 *)&arg0->f180[0].vy - 0x20;
         v[2] = *(s16 *)&arg0->f180[0].vz;
-        func_80039FAC(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(v, 0x100, func_80031198((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)arg0, 1, 0);
         D_8012BA38 = func_80031198(rec_pos, (SVECTOR *)&pl->pos);
         arg0->f08 = 2;

@@ -489,13 +489,13 @@ void func_8010C224(u8 *arg0, u8 arg1) {
 }
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 D_8011CAA8[4];
 
 /* The selection step of func_8010BF4C (state 1): waits until D_800B5334 holds the record's own address, then sets the turn step +0x64 to an eighth of the (positive) angle
  * func_80031BEC measures from the record to the player at the limit 0x800, unbinds the player (+0x184 = 0, bit 2 of +0x00 cleared, bit 0x40 of +0xBD set), copies the record's
- * point +0x180 (y lowered by 0x20) to the camera target D_8011CAA8 and asks func_80039FAC for a 0x100-step camera move facing the record from the player (+0x800), and returns 1;
+ * point +0x180 (y lowered by 0x20) to the camera target D_8011CAA8 and asks Camera_move_start_scene_hold for a 0x100-step camera move facing the record from the player (+0x800), and returns 1;
  * 0 while waiting. */
 s32 func_8010C24C(u8 *arg0) {
     StgRec *obj = (StgRec *)arg0;
@@ -518,7 +518,7 @@ s32 func_8010C24C(u8 *arg0) {
         D_8011CAA8[0] = obj->f180[0].vx;
         D_8011CAA8[1] = obj->f180[0].vy - 0x20;
         D_8011CAA8[2] = obj->f180[0].vz;
-        func_80039FAC(D_8011CAA8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8011CAA8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

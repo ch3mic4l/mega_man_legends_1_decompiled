@@ -210,7 +210,7 @@ void func_8003346C(u8 *);
 void func_80037738(s32 a, s32 b);
 void func_8003786C(s32);
 s32 func_80039E18(void);
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 u32 func_8003A13C(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
