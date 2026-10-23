@@ -9,7 +9,7 @@ definitions of the same name in the *.c files of OTHERDIR (the other files of th
 everywhere: same type, array or not (an unsized `[]` matches any bound), and a function with the same prototype (`()` matches any).
 Prints one line per conflict and exits 1. Text level (column-0 lines): `extern T D_x[...];`, `T func_x(args);`, `T func_x(args) {`.
 Run it as `.venv/bin/python tools/xdeclcheck.py ...` (stdlib only)."""
-import re, subprocess, sys
+import functools, re, subprocess, sys
 from pathlib import Path
 
 QUAL = {"extern", "static", "register"}
@@ -40,6 +40,7 @@ def nparams(p):
     return tuple(out)
 
 
+@functools.lru_cache(maxsize=None)
 def decls(text):
     """{(name, form)} with form = ('v', type, dims) or ('f', ret, params)."""
     out = set()
@@ -67,13 +68,19 @@ def show(name, form):
     return f"{form[1]} {name}({'void' if form[2] == () else ', '.join(form[2]) if form[2] is not None else ''})"
 
 
-def conflicts(old, new, theirs_files):
-    """[(line)] for the declarations of `new` (text) that are not in `old` (text) and disagree with another file's: `theirs_files` is [(name, text)]."""
+def conflicts(old, new, theirs_files, funcs_only=False, names=None):
+    """[(line)] for the declarations of `new` (text) that are not in `old` (text) and disagree with another file's: `theirs_files` is [(name, text)].
+    `funcs_only`: only the functions of `new` are judged, against the functions of the others (main's and the headers' globals are viewed as
+    different types in different places on purpose, an address read as an array here and a scalar there; a function has one signature);
+    `names`, if given, limits the judged names."""
     fresh = decls(new) - decls(old)
+    if funcs_only:
+        fresh = {d for d in fresh if d[1][0] == "f" and (names is None or d[0] in names)}
     theirs = {}
     for fn, text in theirs_files:
         for name, form in decls(text):
-            theirs.setdefault(name, []).append((form, fn))
+            if not funcs_only or form[0] == "f":
+                theirs.setdefault(name, []).append((form, fn))
     out = []
     for name, form in sorted(fresh, key=lambda x: x[0]):
         for oform, fn in theirs.get(name, []):
@@ -87,6 +94,25 @@ def git(*args):
     if r.returncode:
         raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip() or 'exit ' + str(r.returncode)}")
     return r.stdout
+
+
+_GLOBAL = {}
+
+
+def global_sources(b, p):
+    """([(name, text)], {function names}) a changed file `p` is also compared with, in B (functions only, see `conflicts`): the definitions of
+    `src/main/*.c` and the declarations of `include/**/*.h` except `include/ovl/` (an overlay's own declarations: overlays share addresses). Only
+    the functions that main defines count: an overlay function at the address of another overlay's is a different function. Overlays redeclare
+    main's functions as a matter of course, so only a signature that disagrees is a conflict. Files outside `src/ovl/` are not compared."""
+    if not p.startswith("src/ovl/"):
+        return [], set()
+    if b not in _GLOBAL:
+        mains = [(s, git("show", f"{b}:{s}")) for s in git("ls-tree", "--name-only", b, "src/main/").split() if s.endswith(".c")]
+        heads = [(s, git("show", f"{b}:{s}")) for s in git("ls-tree", "-r", "--name-only", b, "include/").split()
+                 if s.endswith(".h") and not s.startswith("include/ovl/")]
+        names = {n for _, t in mains for n, form in decls(t) if form[0] == "f"}
+        _GLOBAL[b] = (mains + heads, names)
+    return _GLOBAL[b]
 
 
 def main_range(a, b):
@@ -103,7 +129,9 @@ def main_range(a, b):
                 old = ""                                  # a new file: every declaration counts
             sibs = [s for s in git("ls-tree", "--name-only", b, d + "/").split() if s.endswith(".c") and s != p]
             others = [(s.rsplit("/", 1)[1], git("show", f"{b}:{s}")) for s in sibs]
-            for line in conflicts(old, git("show", f"{b}:{p}"), others):
+            new = git("show", f"{b}:{p}")
+            gfiles, gnames = global_sources(b, p)
+            for line in conflicts(old, new, others) + conflicts(old, new, gfiles, funcs_only=True, names=gnames):
                 bad = 1
                 print(f"{p}: {line}")
     except RuntimeError as e:
