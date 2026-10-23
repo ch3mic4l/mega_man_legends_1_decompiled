@@ -1098,7 +1098,7 @@ void func_801078D4(StgRec *arg0) {
     }
 }
 
-void func_801079DC(StgRec *arg0) {
+void func_801079DC(StgRec *arg0, u32 arg1, s32 arg2) {
     if ((func_8001DA58(0x4CU) == 0) && (func_8001DA58(0x644U) == 0)) {
         func_8001DA8C(0x644U);
         func_80053A08(4, 7);
@@ -1108,7 +1108,7 @@ void func_801079DC(StgRec *arg0) {
 
 extern s8 D_800B5224[];
 
-void func_80107A38(StgRec *arg0) {
+void func_80107A38(StgRec *arg0, u32 arg1, s32 arg2) {
     switch (arg0->state) {
     case 0:
         if ((func_8001DA58(0x4C) != 0) || (func_8001DA58(0x645) != 0) || (D_800B5224[0] == 0)) {
@@ -1116,7 +1116,7 @@ void func_80107A38(StgRec *arg0) {
             arg0->f09 = 0;
             return;
         }
-        arg0->state = (u8) (arg0->state + 1);
+        arg0->state = arg0->state + 1;
         return;
     case 1:
         if (D_800B5224[0] == 0) {
@@ -1134,7 +1134,7 @@ void func_80107A38(StgRec *arg0) {
 
 extern u8 D_800C4C48[]; /* main's scene record */
 
-void func_80107B1C(StgRec *r) {
+void func_80107B1C(StgRec *r, u32 arg1, s32 arg2) {
     switch (r->state) {
     case 0:
         if (func_8001DA58(0x4C) != 0 || func_8001DA58(0x647) != 0) {
@@ -1169,7 +1169,7 @@ void func_80107B1C(StgRec *r) {
 
 extern u32 D_80098B20[];
 
-void func_80107C48(StgRec *arg0) {
+void func_80107C48(StgRec *arg0, u32 arg1, s32 arg2) {
     switch (arg0->state) {
     case 0:
         if ((func_8001DA58(0x53U) != 0) || (func_8001DA58(0x64AU) != 0)) {
@@ -1177,10 +1177,10 @@ void func_80107C48(StgRec *arg0) {
             arg0->f09 = 0;
             return;
         }
-        arg0->state = (u8) (arg0->state + 1);
+        arg0->state = arg0->state + 1;
     case 1:
         if (D_80098B20[0] != 0) {
-            arg0->state = (u8) (arg0->state + 1);
+            arg0->state = arg0->state + 1;
             return;
         }
         return;
@@ -3601,11 +3601,12 @@ void func_8010DB94(StgRec *arg0) {
 }
 
 void func_8010D928(u8 *);
-void func_8010DDCC(u8 *);
+void func_8010DDCC(StgRec *);
 void func_8010DEF4(u8 *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
 void func_8010DC5C(StgRec *arg0) {
+    /* f1DE is read again below, not cached in a local: the local form differs in 26 lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
@@ -3619,7 +3620,7 @@ void func_8010DC5C(StgRec *arg0) {
         arg0->f385 = 0x14;
         arg0->padCB[0] = 0;
         arg0->fCA |= 0x80;
-        func_8010DDCC((u8 *)arg0);
+        func_8010DDCC(arg0);
         return;
     }
     arg0->f1DE--;
@@ -3636,32 +3637,32 @@ void func_8010DC5C(StgRec *arg0) {
     func_8010D928((u8 *)arg0);
 }
 
-void func_8010DDCC(u8 *arg0) {
-    if (((StgRec *)arg0)->fC4 & 0xF00) {
-        ((StgRec *)arg0)->f44 = 0x50;
-        ((StgRec *)arg0)->state = 5;
-        ((StgRec *)arg0)->f09 = 0;
-        ((StgRec *)arg0)->f380 = (((StgRec *)arg0)->f56 + 0x800) & 0xFFF;
-        if (((StgRec *)arg0)->f380 < ((StgRec *)arg0)->f56) {
-            ((StgRec *)arg0)->fAC = 0xE;
+void func_8010DDCC(StgRec *arg0) {
+    if (arg0->fC4 & 0xF00) {
+        arg0->f44 = 0x50;
+        arg0->state = 5;
+        arg0->f09 = 0;
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF; /* f56 is read again below, not cached in a local: the local form is 244 -> 248 B, 11 differing lines */
+        if (arg0->f380 < arg0->f56) {
+            arg0->fAC = 0xE;
         } else {
-            ((StgRec *)arg0)->fAC = 0xD;
+            arg0->fAC = 0xD;
         }
-        func_800322A8(arg0, (u8)((StgRec *)arg0)->fAC, 0);
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8010D88C((void *)arg0); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
-    if (((StgRec *)arg0)->f385 != 0) {
-        func_8002FEA4(arg0, ((StgRec *)arg0)->f44, 0, 0);
-        ((StgRec *)arg0)->f385 = ((StgRec *)arg0)->f385 - 1;
+    if (arg0->f385 != 0) {
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        arg0->f385 = arg0->f385 - 1;
         return;
     }
-    if (((StgRec *)arg0)->fA6 != 1) {
-        func_8002FEA4(arg0, ((StgRec *)arg0)->f44, 0, 0);
+    if (arg0->fA6 != 1) {
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         return;
     }
-    ((StgRec *)arg0)->f09 = 0;
-    ((StgRec *)arg0)->f44 = 0x50;
+    arg0->f09 = 0;
+    arg0->f44 = 0x50;
 }
 
 void func_8010DEC0(StgRec *arg0) {
