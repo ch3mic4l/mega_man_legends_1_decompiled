@@ -331,7 +331,7 @@ void func_8010DE88(StgRec *r) {
         func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
-        r->f08 = (u8)(r->f08 + 1);
+        r->f08 = r->f08 + 1;
         return;
     }
     func_80032488(r);
@@ -451,4 +451,47 @@ void func_8010E234(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E34C);
+s32 func_8010EB68(void);
+
+void func_8010E34C(StgRec *r) {
+    s32 n;
+
+    n = func_80031D5C((s32)D_8012BA38, (s32)r->f56, (s32)r->f64);
+    r->f56 = ((u16)r->f56 + n) & 0xFFF;
+    if ((((u32)n << 0x10) == 0) && (func_8003A13C() == 0)) {
+        if (r->f03 & 0x80) {
+            /* the (s16) narrows the result like the original (sll 16); widening it changes 7 lines and shrinks the function from 376 to 372 bytes */
+            if ((s16)func_8010EB68() != 0) {
+                func_80053A08(0, 0x48);
+                r->f09 = 0xA;
+            } else {
+                func_80053A08(0, 0x7C);
+                r->f09 = 0xFF;
+            }
+        /* same (s16) narrowing as above */
+        } else if ((s16)func_8010EB68() != 0) {
+            /* one call per arm: a shared a1 local or ?: moves the a0 load out of the branch delay slots */
+            if (func_8001DA58(0x232) != 0 && func_8001DA58(0x233) == 0) {
+                func_80053A08(0, 0x66);
+            } else {
+                func_80053A08(0, 0x65);
+            }
+            r->f09 = 0;
+        } else {
+            /* one call per arm, as above */
+            if (func_8001DA58(0x232) != 0 && func_8001DA58(0x233) == 0) {
+                func_80053A08(0, 0x61);
+            } else {
+                func_80053A08(0, 0x60);
+            }
+            r->f09 = 8;
+        }
+        func_800322A8((u8 *)r, 8, 0);
+        r->f0E = 8;
+        r->f0D = 1;
+        r->f0B = 1;
+        r->f08 = r->f08 + 1;
+        return;
+    }
+    func_80032488(r);
+}
