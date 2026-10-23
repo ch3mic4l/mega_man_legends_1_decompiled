@@ -983,9 +983,8 @@ extern St05Start D_80131910[];
 /* Kind handler 0 of the stage object's step driver func_80118DE0 (D_801318F4[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls func_80036478 on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
  * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
- * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
- * test: src/pc/functest/st05_func_80118FF8.c. */
-#ifdef NON_MATCHING
+ * Matching: the sub-block's four zero words are stored before its two 8s (after them: 6 differing lines, the registers of the call's first two arguments
+ * are scheduled differently). Equivalence test (kept): src/pc/functest/st05_func_80118FF8.c. */
 void func_80118FF8(u8 *rec, u8 *sub) {
     St05Obj *o = (St05Obj *)rec;
     St05Sub *s = (St05Sub *)sub;
@@ -1002,13 +1001,13 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     s->f08 = 0;
     s->f0C = -1;
     ty = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[0xA]; /* the asm loads the type record's byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
-    s->f14 = 8;
-    s->f12 = 8;
-    e = PS1_P(St05Start, cur);
     s->f20 = 0;
     s->f24 = 0;
     s->f18 = 0;
     s->f1C = 0;
+    s->f14 = 8;
+    s->f12 = 8;
+    e = PS1_P(St05Start, cur);
     s->f10 = ty;
     func_80036478((u8 *)s + 0x28, 0xB, 0);
     o->f00 |= 2;
@@ -1038,9 +1037,6 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     o->fB0 = v;
     o->fB2 = v;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118FF8);
-#endif
 
 extern u32 D_80131900[];
 /* The records func_801193C8 works on (PS1-layout, offsets in the comments): the object (position +0x14, the hit points +0x6E, their previous value +0xB2, the colour +0x15E) and its
