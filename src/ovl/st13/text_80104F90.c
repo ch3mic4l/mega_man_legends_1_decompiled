@@ -490,25 +490,34 @@ void func_80105EF4(u8 *arg0) {
 
 extern u32 D_80098A58;
 
+/*
+ * Per-frame step of a stage object the player can open or enter (the body tests the stage number, 0xE, 0x13 or 0x14, and scene flags 0x49, 0x6B and 0x64B;
+ * whether it is a door is a guess). State +0x0A 0 waits: the player's heading rot.y has to lie between the object's heading
+ * (the halfword at +0x32) + 0x620 and + 0x9E0 and the player has to be bound to the object (f184 holds its address); then the state goes to 1, the player's
+ * binding is cleared, bit 6 of its byte +0xBD is set and a sound request goes out (0x13 in stages 0xE and 0x14, 0x17 when the byte +0x05 is 0, else 6 unless
+ * flag 0x49 is set). State 1 reads D_80098A58 (as 0 when flag 0x49 is set): with a non-negative value whose low byte is 0 and func_80042238(player) true it
+ * starts the use animation (sound 0x178, the byte +0x0E set to +-0xC or 4/0xC and the sub-state +0x09 to 1, 2 or 5, and for +0x05 & 0xF == 2 it
+ * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
+ */
 void func_80105F14(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *p2c = (u8 *)obj + 0x2C; /* PS1-layout: the halfword at +0x32 */
-    s32 flags;
-    s32 s16h; /* matching form: one local for the heading and for the sound number (separate locals change the temporaries of the player copy: 12 listing lines) */
-    StgPos *pos;
-    s32 v;
-    s32 t8;
-    s32 fx;
+    s32 msg_flags;
+    s32 heading_sfx; /* matching form: one local for the heading and for the sound number (separate locals change the temporaries of the player copy: 12 listing lines) */
+    StgPos *snd_pos;
+    s32 phase;
+    s32 dir;
+    s32 fix_x;
 
     if (Game_stage[0] != 0x13 || func_8001DA58(0x64B) == 0) {
         if (obj->state == 1 || func_8001DA58(0x49) == 0) {
-            flags = D_80098A58;
+            msg_flags = D_80098A58;
         } else {
-            flags = 0;
+            msg_flags = 0;
         }
         if (obj->state == 0) {
-            s16h = *(s16 *)(p2c + 6);
-            if (((s16h + 0x620) & 0xFFF) < pl->rot.y && pl->rot.y < ((s16h + 0x9E0) & 0xFFF) && pl->f184 == PS1_A(obj)) {
+            heading_sfx = *(s16 *)(p2c + 6);
+            if (((heading_sfx + 0x620) & 0xFFF) < pl->rot.y && pl->rot.y < ((heading_sfx + 0x9E0) & 0xFFF) && pl->f184 == PS1_A(obj)) {
                 obj->state = 1;
                 pl->f184 = 0;
                 pl->fBD |= 0x40;
@@ -524,21 +533,21 @@ void func_80105F14(StgRec *obj) {
                     func_80053A08(0, 6);
                 }
             }
-        } else if (flags >= 0) {
-            if ((flags & 0xFF) == 0) {
+        } else if (msg_flags >= 0) {
+            if ((msg_flags & 0xFF) == 0) {
                 if (func_80042238((u8 *)pl) == 0) {
                     return;
                 }
                 if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
                     obj->f09 = 1;
                     obj->f0D = -0x61;
-                    t8 = *(s8 *)&obj->f0E; /* matching form: the signed byte loaded into a local (a direct negate of the view loads it unsigned) */
-                    obj->f0E = -t8;
+                    dir = *(s8 *)&obj->f0E; /* matching form: the signed byte loaded into a local (a direct negate of the view loads it unsigned) */
+                    obj->f0E = -dir;
                     func_8001A050(0x178, &obj->f38);
                     return;
                 }
                 if (func_8001DA58(0x49) != 0) {
-                    s16h = 0x178;
+                    heading_sfx = 0x178;
                     if ((obj->f05 & 0xF) == 2) {
                         func_80042238((u8 *)pl);
                         pl->kind = 3;
@@ -551,12 +560,12 @@ void func_80105F14(StgRec *obj) {
                         pl->f448 = 0;
                         pl->savedPos.z = pl->pos.z;
                         /* matching form: the x word is computed before the heading is copied; computing it in place changes 6 listing lines (temporaries of the copies) */
-                        fx = (u32)(s32)pl->savedPos.x << 0x10;
+                        fix_x = (u32)(s32)pl->savedPos.x << 0x10;
                         pl->savedRot.y = pl->rot.y;
-                        pl->savedFix.x = fx;
+                        pl->savedFix.x = fix_x;
                         pl->savedFix.y = (s32)((u32)(s32)pl->savedPos.y << 0x10);
                         pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
-                        s16h = 0x176;
+                        heading_sfx = 0x176;
                         if ((obj->f05 & 0xF0) != 0) {
                             if (func_8001DA58(0x6B) != 0) {
                                 obj->f0E = 4;
@@ -572,16 +581,16 @@ void func_80105F14(StgRec *obj) {
                             pl->savedRot.y = 0x7FF;
                             return;
                         }
-                        pos = &obj->f38;
+                        snd_pos = &obj->f38;
                         obj->f0E = 0xC;
-                        v = 2;
+                        phase = 2;
                     } else {
-                        pos = &obj->f38;
+                        snd_pos = &obj->f38;
                         *(s8 *)&obj->f0E = -0xC;
-                        v = 1;
+                        phase = 1;
                     }
-                    obj->f09 = v;
-                    func_8001A050(s16h, pos);
+                    obj->f09 = phase;
+                    func_8001A050(heading_sfx, snd_pos);
                     return;
                 }
             }
