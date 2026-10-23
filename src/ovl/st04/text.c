@@ -860,7 +860,7 @@ STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_8010C730[];
 void func_800322A8(u8 *, s32, s32);
-void func_80102358(StgRec *);
+void Stg_near_actor_step(StgRec *);
 void func_80102198(StgRec *arg0) {
     StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     u32 w;
@@ -909,7 +909,7 @@ void func_80102198(StgRec *arg0) {
     arg0->f0B = 0;
     arg0->f09 = arg0->f0D & 7;
     func_800322A8((u8 *)arg0, 0, 0);
-    func_80102358(arg0);
+    Stg_near_actor_step(arg0);
 }
 
 extern u32 D_8010C1E0[][3];
@@ -928,7 +928,7 @@ s32 func_80048E6C(u8 *);
  * changed or else steps the current one (func_80032488), draws with the three words of the row D_8010C1E0[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B. */
-void func_80102358(StgRec *actor) {
+void Stg_near_actor_step(StgRec *actor) {
     u32 *shape;
     StgSub *sub = &actor->sub;
     u8 anim; /* u32 or s32: 2 differing lines */
