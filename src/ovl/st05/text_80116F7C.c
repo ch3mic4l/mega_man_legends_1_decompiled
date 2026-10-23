@@ -1021,13 +1021,13 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     o->pos.x = e->x;
     o->pos.y = e->y;
     z = e->z; /* the asm loads it before the 16.16 store: the start entry may lie anywhere in RAM */
-    o->x32 = o->pos.x << 16;
+    o->x32 = (u32)(s32)o->pos.x << 16;
     o->fAD = 0xFF;
     o->f64 = 0;
     o->fAC = 0;
     o->pos.z = z;
-    o->y32 = o->pos.y << 16;
-    o->z32 = o->pos.z << 16;
+    o->y32 = (u32)(s32)o->pos.y << 16;
+    o->z32 = (u32)(s32)o->pos.z << 16;
     v = PS1_P(u8, PS1_P(u32, D_80098844)[o->f02])[8] << 4;
     o->f78 = PS1_A(D_80131920);
     o->f08 = 1;
