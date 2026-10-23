@@ -125,7 +125,7 @@ static void model(const Case *c, unsigned flaw, int *n, u32 *a1, s32 *a2) {
         r_v0 = ps1ram[O_STG];
     r_a2 <<= 2;                                                            /* sll a2, a2, 2 */
     r_v0 = (s32)((u32)r_v0 << 2);                                          /* sll v0, v0, 2 */
-    r_a1 = (u32)(r_v1 << 2);                                               /* sll a1, v1, 2 */
+    r_a1 = (u32)r_v1 << 2;                                                 /* sll a1, v1, 2 */
     r_a1 += (u32)r_v1;                                                     /* addu a1, a1, v1 */
     r_a1 <<= 1;                                                            /* sll a1, a1, 1 */
     if (flaw == 6)
@@ -207,8 +207,16 @@ static void gen_case(Case *c, unsigned seed) {
     c->stage = (NEXT() % 3u) ? (s8)(NEXT() % 11u) : (s8)NEXT();     /* mostly the realistic 0..10, else any signed byte */
     c->f09 = (NEXT() % 4u) ? (u8)(NEXT() % 16u) : (u8)NEXT();
     c->f0C = (NEXT() % 3u) ? (s8)(NEXT() % 24u) : (s8)NEXT();
-    for (k = 0; k < 11; k++)
-        c->sw[k] = (NEXT() & 3u) ? stage_word(k) : (u32)(NEXT() * 0x10001u + NEXT());
+    for (k = 0; k < 11; k++) {
+        if (NEXT() & 3u) {
+            c->sw[k] = stage_word(k);
+        } else {
+            u32 hi = NEXT();
+            u32 lo = NEXT();
+
+            c->sw[k] = hi * 0x10001u + lo;
+        }
+    }
 #undef NEXT
 }
 
