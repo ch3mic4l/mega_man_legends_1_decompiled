@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8005DCDC` (src/main/game_800485E4.c): clears the visited bits of the map bitmap around the player. Title rung of
+/* Equivalence test of `func_8005DCDC` (src/main/game_800485E4.c, MATCHING since m7-swfix18): clears the visited bits of the map bitmap around the player. Title rung of
  * `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (func_8005DCDC.s of the matching build's split):
  *

@@ -8546,42 +8546,45 @@ void func_8005DCB4(void) {
 extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 and +6 (D_8008D1A0's row) */
 extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005DCDC.c (pc_functest: the gate, the cell by floor division, every edge of the map size, the byte and the column bit); the title-rung RAM compare (M7) is pending. Not
- * attempted as MATCHING: the C as written is 66 differing lines, 288 vs 332 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped); the 9-byte stack copies are struct copies.
- * D_80098038/44, D_8008D19E/F and D_800B51C4/C8 are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
+extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
+
+/* one of the two 9-entry offset lists, copied whole (a 9-byte struct copy: the asm's lwl/lwr pairs and the byte) */
+typedef struct {
+    s8 v[9];
+} Offs9;
+
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the two offset lists are struct copies (Offs9), the row's width, height and origin halfwords are read
+ * through the [] field externs indexed by the row (a MATCHING form, the m7-swfix17 ruling), each origin into a local before its subtraction.
+ * The old C (byte loops, a row pointer) was 66 differing lines, 288 vs 332 B (m7-swfix17); the struct copies with the origins subtracted in
+ * place 18 lines, same size (in place, a temporary edit, `tools/diff.py func_8005DCDC`). Native test src/pc/functest/func_8005DCDC.c. */
 /* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap D_8009882C (row width and height from the stage table's row
  * D_80098794 at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
 void func_8005DCDC(void) {
-    s8 dx[9], dy[9];
-    u8 *row = D_8008D19C + D_80098794 * 12;
-    u8 *bits;
-    u32 w, h, cx, cy, x, y;
-    s32 i;
+    Offs9 dx, dy;
+    u32 w, h, x, y;
+    s32 cx, cy, row, i, ox, oy;
 
-    for (i = 0; i < 9; i++) {
-        dx[i] = D_80098038[i];
-        dy[i] = D_80098044[i];
-    }
+    dx = *(Offs9 *)D_80098038;
+    dy = *(Offs9 *)D_80098044;
     if (D_80098004 & 1) {
-        w = row[2];
-        h = row[3];
-        cx = (D_800B51C4[0] - *(s16 *)(row + 8)) >> 9; /* PS1-layout: row +8, +10 are D_8008D1A4/6 */
-        cy = (D_800B51C8[0] - *(s16 *)(row + 10)) >> 9;
-        bits = PS1_P(u8, D_8009882C);
+        row = D_80098794;
+        /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
+        w = D_8008D19E[row * 12];
+        ox = D_8008D1A4[row * 6];
+        cx = (D_800B51C4[0] - ox) >> 9;
+        h = D_8008D19F[row * 12];
+        oy = D_8008D1A6[row * 6];
+        cy = (D_800B51C8[0] - oy) >> 9;
         for (i = 0; i < 9; i++) {
-            x = cx + dx[i];
-            y = cy + dy[i];
+            x = cx + dx.v[i];
+            y = cy + dy.v[i];
             if (x < w && y < h) {
-                bits[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
+                PS1_P(u8, D_8009882C)[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DCDC);
-#endif
 
 extern s32 D_80098014, D_80098018, D_80098034;
 extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
@@ -8628,7 +8631,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
 
 extern s16 Map_pan_x; /* the map view's pan, in pixels, kept within +-0x20 (Map_view_update: the D-pad moves it by 2 a frame) */
 extern s16 Map_pan_y;
-extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
 void Map_backdrop_draw(RectU16 *unused);
 
 /* Centres the map view: clears the pan offsets Map_pan_x and Map_pan_y (the SELECT screen's step 0 calls it, then Map_view_update runs every frame). */
