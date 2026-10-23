@@ -802,11 +802,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033A28);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033D80);
 
-extern s32 D_800988E0[], D_80098798[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the gp window) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* Clears the near-object state: the record count D_800988E0 (func_8003450C's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
+ * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list D_8009A300, its count D_80098560 and the two
+ * words after it.
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
+ * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void func_80033EBC(void) {
     D_800988E0[0] = 0;
     D_80098798[0] = 0xFF;
@@ -818,9 +820,6 @@ void func_80033EBC(void) {
     D_80098564 = 0;
     D_80098568 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033EBC);
-#endif
 
 #ifdef NON_MATCHING
 /* The original's scratch globals (main's bss): the matrix D_8009857C, the vectors D_800985FC and D_80098604 (halfwords), D_8009860C, D_8009861C, D_8009863C and
