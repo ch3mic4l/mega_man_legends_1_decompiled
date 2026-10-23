@@ -615,7 +615,45 @@ void func_801176C0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011777C);
+extern SVECTOR D_80131860[1];
+extern s16 D_80131864;
+
+void func_8011777C(StgRec *r) {
+    s32 dx;
+    s32 dz;
+
+    switch (r->state) {
+    case 0:
+        r->state++;
+        r->fAC = 0x12;
+        r->f36C = 0x10;
+        break;
+    case 1:
+        r->f36C = r->f36C - 1;
+        /* f36C is reread for the test, not cached in a local: the local changes 3 lines */
+        if ((s16)r->f36C < 0) {
+            r->fAC = 1;
+            r->f44 = 0x38;
+            r->f64 = 0x20;
+            r->state++;
+        }
+        break;
+    case 2:
+        if (r->fA6 != 0) {
+            func_8001A008(0x111, 0, 0);
+        }
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, D_80131860, r->f56, r->f64)) & 0xFFF;
+        func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
+        dx = r->pos.x - D_80131860[0].vx;
+        dz = r->pos.z - D_80131864;
+        if (dx * dx + dz * dz < 0x800) {
+            r->fAC = 0;
+            r->f44 = 0;
+            r->state++;
+        }
+        break;
+    }
+}
 
 extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f08 */
 
