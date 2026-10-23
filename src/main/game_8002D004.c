@@ -212,7 +212,29 @@ u32 *func_8002D464(void) {
     return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D4B8);
+/* func_8002D464 for the 0x20-byte primitives (the line buffer; shl_08's trail uses it): takes the next one from the cursor at scratchpad 0x70, queues its address in D_800BE6D8 and returns it;
+ * 0 when the queue (count D_800988FC) already holds 0x100.
+ * The doubled read of the cursor is func_8002D464's (the count's load and store then use two lui). */
+u32 *func_8002D4B8(void) {
+    s32 n = D_800988FC[0];
+    u32 *cursor;
+    u32 prim;
+
+    if ((u32)n < 0x100) {
+        if (n >= 0) { /* codegen: always true here and both arms equal, as in func_8002D464 */
+            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            prim = *cursor;
+        } else {
+            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+            prim = *cursor;
+        }
+        D_800988FC[0] = n + 1;
+        D_800BE6D8[n] = prim;
+        *cursor = prim + 0x20;
+        return PS1_P(u32, prim);
+    }
+    return PS1_P_LOW(u32, 0); /* the caller never tests it */
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -370,7 +392,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DC84);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD1C);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD68);
+typedef struct { u8 b[4]; } Bytes4; /* byte-aligned: copied with lwl/lwr/swl/swr */
+typedef struct { u32 w; u8 pad[12]; } Row16;
+
+/* Copies the first word of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`. Nothing calls it by name (no jal to it in main or the overlays).
+ * The word goes through a stack temporary (an aligned store, then the byte-aligned struct copy), as the asm does. */
+Bytes4 *func_8002DD68(Bytes4 *dst, Row16 *tbl, s32 i) {
+    u32 t = tbl[i].w;
+
+    *dst = *(Bytes4 *)&t;
+    return dst;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DDA0);
 
@@ -915,7 +947,11 @@ void func_8002F884(u8 *rec, s16 *v) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F928);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F998);
+/* Adds the 2D offset v (halfwords at +0 and +4) to the halfword pair at +0x14/+0x18 of the pool record: func_8002F884's first two lines alone. */
+void func_8002F998(u8 *rec, s16 *v) {
+    *(u16 *)(rec + 0x14) += v[0]; /* PS1-layout */
+    *(u16 *)(rec + 0x18) += v[2]; /* PS1-layout */
+}
 
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
 
