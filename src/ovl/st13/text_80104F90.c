@@ -3537,31 +3537,36 @@ void Stg_state_tint_step(StgRec *obj) {
     u8 n; /* u32 or s32: 17 differing lines */
 
     PS1_FN(StgFn, D_801184D0[obj->state])(obj);
-    ramp = (u8 *)obj + 0x64; /* PS1-layout */
+    /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
+    ramp = (u8 *)obj + 0x64;
     if (obj->f03 == 2) {
         hold = *(s8 *)&obj->f387;
         if (hold == 0) {
-            /* The three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
+            /* PS1-layout: the three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
              * as u32/s32: b0 12, b1 13, b2 4 differing lines; with the masks inline instead of locals: 13 to 16 lines. */
             u8 b0 = ramp[0] & 0x1F;
             u8 b1 = ramp[1] & 0x1F;
             u8 b2 = ramp[2] & 0x1F; /* u8: see above */
             obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+            /* PS1-layout: the +0x66 channel steps up */
             n = ramp[2] + 1;
             ramp[2] = n;
             tint = obj->f15E | (-0x8000);
             obj->f15E = tint;
+            /* PS1-layout: the ramp bytes again */
             if ((s8)ramp[2] >= 0x10) {
                 obj->f15E = tint & 0x7FFF;
-                ramp[2] = 0x10;
+                ramp[2] = 0x10; /* PS1-layout */
+                /* PS1-layout: channels +0x64, +0x65 */
                 if ((s8)ramp[0] != 0x10) {
-                    ramp[0] = ramp[0] + 4;
-                    ramp[1] = ramp[1] + 4;
+                    ramp[0] = ramp[0] + 4; /* PS1-layout */
+                    ramp[1] = ramp[1] + 4; /* PS1-layout */
                 }
             }
         } else {
             obj->f387 = hold - 1;
             *(s16 *)&obj->f15E = -0x8000;
+            /* PS1-layout: the three channels cleared */
             ramp[2] = 0;
             ramp[1] = 0;
             ramp[0] = 0;

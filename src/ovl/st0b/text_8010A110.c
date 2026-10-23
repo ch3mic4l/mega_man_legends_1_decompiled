@@ -4019,22 +4019,23 @@ void func_80114F54(u8 *b) {
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
  * (func_80114E5C). */
 void Stg_effect_fade_step(u8 *fx) {
-    /* PS1-layout: fx is the record, viewed as its mover block with offsets from 0x1C */
     u32 ticks;
     u32 level;
     u32 grey;
 
+    /* PS1-layout: fx is the record, viewed as its mover block with offsets from 0x1C */
     ticks = *(u16 *)(fx + 0x30) - 1;
     *(u16 *)(fx + 0x30) = ticks;
     if ((ticks << 16) == 0) {
-        fx[0x8]++;
+        fx[0x8]++; /* PS1-layout */
     }
-    level = *(s16 *)(fx + 0x30);
+    level = *(s16 *)(fx + 0x30); /* PS1-layout */
     grey = level * 8;
     /* The code byte is stored first and read back into the colour word: the permuter's form. The plain one-expression word
      * `(((level << 11) | 0x2E000000) | (level << 19)) | grey` (the other operand orders are worse) swaps the two shifts: 2 differing lines, the same size. */
-    *(u32 *)(fx + 0x18) = 0x2E000000;
-    *(u32 *)(fx + 0x18) = (level << 19) | ((level << 11) | *(u32 *)(fx + 0x18)) | grey;
+    *(u32 *)(fx + 0x18) = 0x2E000000; /* PS1-layout */
+    *(u32 *)(fx + 0x18) = (level << 19) | ((level << 11) | *(u32 *)(fx + 0x18)) | grey; /* PS1-layout */
+    /* PS1-layout: the position and velocity halfwords */
     *(u16 *)(fx + 0x1C) = *(u16 *)(fx + 0x1C) + *(u16 *)(fx + 0x28);
     *(u16 *)(fx + 0x2A) = *(u16 *)(fx + 0x2A) + *(u16 *)(fx + 0x2E);
     *(u16 *)(fx + 0x1E) = *(u16 *)(fx + 0x1E) + *(u16 *)(fx + 0x2A);

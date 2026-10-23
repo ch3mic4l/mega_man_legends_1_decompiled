@@ -12,6 +12,8 @@ three needed something the house rules forbid. One became MATCHING (`st17 func_8
 The hit matches only through a dead `if (off)` on an **uninitialised** local whose two arms store the same values in a different order. That is a scheduler trick, not a reading of the code: the
 arms are indistinguishable at run time (the local is never set), so the C does not say what the original did. The plain forms tried (the same stores without the dead branch) stay at **6 differing lines (score 230), 100 B vs 96 B**. Left as `INCLUDE_ASM`.
 
+*Update (m7-sweep68, 2026-10-23): converted anyway on the orchestrator's instruction, with the dead test kept and commented at the site (`Stg_area_dispatch`, `docs/hard-m7-sweep68.md`). The reading above still stands: it is a scheduler form, not a reading of the original source.*
+
 ### st19 `func_80108D18` (`text_80107898.c`): the hit rewrote a prototype
 
 The function walks a script of `u16` pairs (sound id, frames) at the address stored in the word `f374`/`f376`, calls `func_8001A050(id, &pos)` when the id is not 0 and steps the pointer (a
