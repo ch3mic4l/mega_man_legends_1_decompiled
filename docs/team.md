@@ -579,7 +579,9 @@ report (the review's brief names the commit range).
 **How a task flows.**
 1. The orchestrator adds it: `servbot add ID --queue mml --tier haiku|sonnet|opus|codex --brief PATH [--priority N] [--lane L] [--claim X ...] [--after ID ...]`,
    or from a template: `servbot add ID --queue mml --template sweep-batch --set k=v ...` (templates in `config/servbot-templates/`: sweep batch, family
-   batch, farm-hit conversion, review, fix round; the brief is written under `.team/briefs/`).
+   batch, farm-hit conversion, review, fix round; the brief is written under `.team/briefs/`). **A coder task must carry `--lane L`** (refused at `add`
+   otherwise): the lane's pane in `config/servbot.yaml` gives the brief its `{{worktree}}` and `{{branch}}`; `mml-coder`'s worktree is per task (`worktree: task`),
+   so its tasks also say `--worktree ~/MML1-farmhits --set branch=farmhits` (the dispatcher checks the pane's cwd against that binding).
 2. `servbot dispatch` picks, for each free pane of the matching tier (the `panes` of `config/servbot.yaml`), the next task (ready follow-ups first,
    then priority, then age; claim overlaps and unfinished deps block). A pane is free only when the queue says it holds no task *and* herdr shows
    it idle. The pane gets a fresh session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are
@@ -590,9 +592,10 @@ report (the review's brief names the commit range).
 4. `servbot watch` (zero-token: ssh `farm ls --json`, the runner's exit file via `tools/servbot_ci_remote_check.sh`, a local pid) marks the job done or
    failed when it finishes; the parked task becomes `ready` with a raised priority, and the dispatcher resumes **the same task** on the lane that ran
    it with a follow-up prompt (no new task). A lost connection is not a result: the job stays open and one `watch-error` line goes to the events log.
-5. At the end the worker writes its report (last line `STATUS: DONE` / `STATUS: BLOCKED`, or `VERDICT: ...` for a review) and runs
+5. At the end the worker writes its report (last line `STATUS: DONE` / `STATUS: BLOCKED`) and runs
    `servbot done ID --report PATH`, which refuses a report without the marker. Codex panes cannot call the queue: the dispatcher reaps their task when
-   the review file ends with a `VERDICT:` line and the pane is idle. The orchestrator then reads the report, merges (only the orchestrator merges and
+   the review file ends as every MML1 review does (the verdict, then `REVIEW: DONE` as the last line; `done_markers` in `config/servbot.yaml`, which keeps the
+   review format unchanged; a review with its verdict but not yet `REVIEW: DONE` is still being written) and the pane is idle. The orchestrator then reads the report, merges (only the orchestrator merges and
    pushes) and adds the next task.
 
 **Running it (orchestrator).**

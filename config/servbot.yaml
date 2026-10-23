@@ -10,23 +10,38 @@ report_dir: .team
 worker_env: [MML_ROLE]         # team.sh and session_cycle.py set it (even empty) in every worker pane: only the orchestrator adds tasks
 never_dispatch: orchestrator
 
+# When a report counts as finished. A coder report ends with `STATUS: DONE|BLOCKED`; every MML1 review ends with its verdict and then `REVIEW: DONE`
+# (the orchestrator's watchers rely on that format): the verdict is the non-empty line right above the closing line, and a review that has its verdict
+# but not yet `REVIEW: DONE` is still being written. `ending` is how the Codex prompt tells the reviewer to end the file.
+done_markers:
+  - {last: '^STATUS: (DONE|BLOCKED)$'}
+  - last: '^REVIEW: DONE$'
+    result: '^VERDICT: (APPROVE|CHANGES REQUESTED)$'
+    ending: "a line `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then a last line `REVIEW: DONE`"
+
+# Every coder task carries a lane (--lane): the lane names the worktree and branch the brief tells the coder to work in; refused at `add` otherwise.
+require_lane: {tiers: [haiku, sonnet, opus]}
+
 # The panes servbot dispatch may give tasks to (a pane not listed here is never touched; the orchestrator's is refused by name and title).
 # key = the herdr agent name. tier: haiku|sonnet|opus|codex. kind: claude (`/clear`) or codex (`/new`). lane: a task bound to a lane goes only to a
-# pane of that lane (reviewers have none). worktree: the cwd the pane must have (~ expands). sections: the docs/team.md sections the prompt names.
+# pane of that lane (reviewers have none). sections: the docs/team.md sections the prompt names.
+# worktree: the cwd the pane must have (~ expands): one path, a list of allowed paths, or `task` (the task's own --worktree; a task that names none is
+# not given to it). A task bound with --worktree goes only to a pane that lists that path (or takes the task's) and sits exactly there. branch: the
+# lane's branch, for the brief's {{branch}} (a `task` pane takes it from the task: --set branch=NAME).
 # enabled: false leaves a pane out (`servbot dispatch --pane NAME` selects a subset too).
 panes:
   mml-coder:
-    {tier: sonnet, kind: claude, lane: lane1, worktree: ~/MML1, sections: [Coder brief]}
+    {tier: sonnet, kind: claude, lane: lane1, worktree: task, sections: [Coder brief]}   # its worktree is per task (now ~/MML1-farmhits, branch farmhits)
   mml-coder2:
-    {tier: sonnet, kind: claude, lane: decomp, worktree: ~/MML1-decomp, sections: [Coder brief, Coder 2 brief]}
+    {tier: sonnet, kind: claude, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder brief, Coder 2 brief]}
   mml-coder3:
-    {tier: sonnet, kind: claude, lane: lane3, worktree: ~/MML1-lane3, sections: [Coder brief, Coder 3 brief]}
+    {tier: sonnet, kind: claude, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder brief, Coder 3 brief]}
   mml-coder4:
-    {tier: sonnet, kind: claude, lane: lane4, worktree: ~/MML1-lane4, sections: [Coder brief, Coder 4 brief]}
+    {tier: sonnet, kind: claude, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder brief, Coder 4 brief]}
   mml-coder5:
-    {tier: opus, kind: claude, lane: swfix, worktree: ~/MML1-swfix, sections: [Coder brief, Coder 5 brief]}
+    {tier: opus, kind: claude, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder brief, Coder 5 brief]}
   mml-coder6:
-    {tier: opus, kind: claude, lane: lane6, worktree: ~/MML1-lane6, sections: [Coder brief, Coder 6 brief]}
+    {tier: opus, kind: claude, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder brief, Coder 6 brief]}
   mml-reviewer:
     {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
   mml-reviewer2:

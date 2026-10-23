@@ -64,16 +64,38 @@ def run_check(tmp, rc=None, out="", rev="HEAD"):
 
 @pytest.mark.parametrize("rc,out,verdict,word", [
     (0, "x\nci_local: 0123abcd: PASS (base) in 5s\n", 0, "PASS"),
-    (0, "ci_remote: 0123abcd on h: exit 0\n", 1, "no 'ci_local"),
-    (0, "ci_local: 0123abcd: FAIL (make check)\n", 1, "no 'ci_local"),
+    (0, "ci_local: 0123abcd: FAIL (make check)\n", 1, "a check failed"),               # an established failure, whatever the exit says
     (1, "ci_local: 0123abcd: FAIL (make check)\n", 1, "a check failed"),
-    (2, "", 1, "busy"),
-    (3, "", 1, "no verdict"),
-    (9, "", 1, "a check failed"),
+    (9, "step 1\nci_local: 0123abcd: FAIL (make check)\n", 1, "a check failed"),
+    (1, "ci_local: 0123abcd: PASS (base)\nci_local: 0123abcd: FAIL (all)\n", 1, "a check failed"),  # the last verdict line counts, as in ci_remote.sh
+    (0, "ci_local: 0123abcd: FAIL (base)\nci_local: 0123abcd: PASS (all)\n", 0, "PASS"),
+    (0, "ci_remote: 0123abcd on h: exit 0\n", 2, "no 'ci_local"),                        # exit 0 without a verdict line: not accepted, not failed either
+    (1, "no verdict line here\n", 2, "no 'ci_local"),                                    # a non-zero exit without a FAIL verdict is not an established failure
+    (2, "", 2, "no 'ci_local"),                                                          # setup error / runner busy, nothing said
+    (3, "", 2, "no verdict yet"),                                                        # ci_remote.sh's exit 3: the run may still be going
+    (3, "ci_local: 0123abcd: FAIL (make check)\n", 2, "no verdict yet"),
+    (1, "ci_local: 0123abcd: PASS (base)\n", 2, "contradictory"),
 ])
-def test_runner_check_needs_the_pass_line(tmp_path, rc, out, verdict, word):
+def test_runner_check_closes_a_job_only_on_an_established_verdict(tmp_path, rc, out, verdict, word):
     code, line = run_check(tmp_path, rc, out)
     assert code == verdict and word in line and "build/ci_remote/" in line
+
+
+def test_runner_check_keeps_the_job_open_without_a_readable_output(tmp_path):
+    ef = tmp_path / "exit"
+    for rc in (0, 1, 2, 9):
+        ef.write_text(f"{rc}\n")
+        p = subprocess.run([str(CHECK), "HEAD", str(ef), str(tmp_path / "missing.log")], capture_output=True, text=True, cwd=ROOT)
+        assert p.returncode == 2 and "no readable output" in p.stdout
+    out = tmp_path / "unreadable.log"
+    out.write_text("ci_local: 0123abcd: PASS (base)\n")
+    out.chmod(0)
+    ef.write_text("0\n")
+    p = subprocess.run([str(CHECK), "HEAD", str(ef), str(out)], capture_output=True, text=True, cwd=ROOT)
+    out.chmod(0o600)
+    if os.access(out, os.R_OK) and not os.geteuid():  # root reads it anyway: nothing to prove
+        return
+    assert p.returncode == 2
 
 
 def test_runner_check_is_still_running_without_an_exit_file_or_with_a_garbled_one(tmp_path):
@@ -96,6 +118,19 @@ def test_swarm_summary(tmp_path):
     assert st.swarm_summary(log)["running"] is False
     log.write_text("23:00:00 OK old x\n23:30:00 OK old2 x\n00:10:00 daemon start\n00:20:00 OK new x\n")  # the clock wrapped: yesterday's lines are not today's
     assert st.swarm_summary(log)["ok_today"] == 1
+
+
+def test_swarm_summary_overnight_a_daemon_started_yesterday_is_still_running(tmp_path):
+    log = tmp_path / "daemon.log"
+    log.write_text("23:00:00 daemon start at abc\n23:59:00 OK aaa st01: f1\n00:10:00 OK bbb st01: f2\n00:11:00 REJECT ccc st01: f3\n")
+    s = st.swarm_summary(log)
+    assert s["running"] is True and s["ok_today"] == 1 and s["reject_today"] == 1   # only after midnight counts, the start line is found beyond it
+    # a stop yesterday evening, then lines after midnight without a new start: the latest marker found going back is the stop
+    log.write_text("22:00:00 daemon start\n23:00:00 daemon stop\n00:10:00 OK bbb st01: f2\n")
+    assert st.swarm_summary(log)["running"] is False and st.swarm_summary(log)["ok_today"] == 1
+    # the marker found beyond the boundary does not add yesterday's OKs
+    log.write_text("21:00:00 daemon start\n22:00:00 OK a x\n23:00:00 OK b x\n00:05:00 OK c x\n")
+    assert st.swarm_summary(log)["ok_today"] == 1 and st.swarm_summary(log)["running"] is True
     old = time.time() - 6 * 3600
     os.utime(log, (old, old))
     assert st.swarm_summary(log)["running"] is False  # no news for hours
@@ -103,3 +138,91 @@ def test_swarm_summary(tmp_path):
 
 def test_status_script_usage_error():
     assert st.main(["servbot_status.py"]) == 1 and st.main(["servbot_status.py", "ghost"]) == 1
+
+
+# ---------------------------------------------------------------------------- completion rules, required lanes, the lane's binding in the briefs
+
+def test_the_configured_rules_reap_a_rendered_review_and_not_a_half_written_one(sb, tmp_path):
+    core, dispatch = sb
+    cfg = core.load_config("mml", ROOT / "config" / "servbot.yaml")
+    tdir = ROOT / "config" / "servbot-templates"
+    keys = [k for k in core.template_keys(tdir, "review") if k not in ("id", "report")]
+    brief = core.render_template(tdir, "review", dict({k: f"<{k}>" for k in keys}, id="mml-r1", report=str(tmp_path / "r.md")))
+    assert "`VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then `REVIEW: DONE`" in brief
+    panes = dispatch.load_panes(cfg)
+    prompt = dispatch.build_prompt(cfg, panes["mml-reviewer"], {"id": "mml-r1", "report": str(tmp_path / "r.md"), "brief": "/b.md"}, [], False)
+    assert "ending with a line `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then a last line `REVIEW: DONE`." in prompt
+    rep = tmp_path / "r.md"
+    for text, want in [("Findings.\n", None),
+                       ("Findings.\n\nVERDICT: APPROVE\n", None),                              # half written: the closing line is missing
+                       ("Findings.\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n", "VERDICT: CHANGES REQUESTED"),
+                       ("Findings.\n\nVERDICT: APPROVE\nREVIEW: DONE\n", "VERDICT: APPROVE"),
+                       ("Report.\nSTATUS: DONE\n", "STATUS: DONE"),
+                       ("Report.\nSTATUS: BLOCKED\n", "STATUS: BLOCKED"),
+                       ("Report.\nSTATUS: DONE\nREVIEW: DONE\n", None)]:
+        rep.write_text(text)
+        assert core.read_marker(rep, cfg["done_markers"]) == want, text
+
+
+def run_servbot(core_cli, db, *argv):
+    import contextlib
+    import io
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            rc = core_cli.main(["--db", str(db)] + [str(a) for a in argv])
+        except SystemExit as x:
+            rc = x.code
+    return rc, out.getvalue().strip(), err.getvalue()
+
+
+def test_a_coder_task_needs_a_lane_and_its_brief_names_the_lanes_worktree_and_branch(sb, tmp_path, monkeypatch):
+    core, dispatch = sb
+    from servbot import cli
+    for v in ("MML_ROLE", "SERVBOT_ROLE", "HERDR_PANE_ID", "SERVBOT_QUEUE", "SERVBOT_DB"):
+        monkeypatch.delenv(v, raising=False)
+    db = tmp_path / "data" / "servbot.db"
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())   # the real config, with its briefs and reports written under tmp_path
+    raw.update(root=str(ROOT), brief_dir=str(tmp_path / "briefs"), report_dir=str(tmp_path / "reports"))
+    conf = tmp_path / "servbot.yaml"
+    conf.write_text(yaml.safe_dump(raw))
+    assert run_servbot(cli, db, "queue", "add", "mml", "--config", conf)[0] == 0
+    brief = tmp_path / "b.md"
+    brief.write_text("x\n")
+    for tier in ("haiku", "sonnet", "opus"):
+        rc, _, err = run_servbot(cli, db, "add", f"a-{tier}", "--tier", tier, "--brief", brief)
+        assert rc == 2 and "--lane" in err, tier
+    assert run_servbot(cli, db, "add", "r1", "--tier", "codex", "--brief", brief, "--report", tmp_path / "r.md")[0] == 0  # reviewers have no lane
+    assert run_servbot(cli, db, "add", "ok", "--tier", "sonnet", "--brief", brief, "--lane", "lane4")[0] == 0
+    tdir = ROOT / "config" / "servbot-templates"
+    sets = []
+    for k in core.template_keys(tdir, "farm-hit"):
+        if k not in ("id", "tier", "report", "report_dir", "queue", "lane", "worktree", "branch"):
+            sets += ["--set", f"{k}=<{k}>"]
+    rc, tid, err = run_servbot(cli, db, "add", "fh4", "--tier", "sonnet", "--template", "farm-hit", "--lane", "lane4", *sets)
+    assert rc == 0, err
+    body = (tmp_path / "briefs" / f"{tid}.md").read_text()
+    assert f"**`{Path.home()}/MML1-lane4`**" in body and "**`lane4`**" in body and "lane lane4" in body
+    # lane1 (mml-coder): its worktree is per task, so the task must say where and on which branch
+    rc, _, err = run_servbot(cli, db, "add", "fh1", "--tier", "sonnet", "--template", "farm-hit", "--lane", "lane1", *sets)
+    assert rc == 2 and "worktree" in err
+    rc, _, err = run_servbot(cli, db, "add", "fh1", "--tier", "sonnet", "--template", "farm-hit", "--lane", "lane1", "--worktree", "~/MML1-farmhits", *sets)
+    assert rc == 2 and "branch" in err
+    rc, tid1, err = run_servbot(cli, db, "add", "fh1", "--tier", "sonnet", "--template", "farm-hit", "--lane", "lane1", "--worktree", "~/MML1-farmhits",
+                                "--set", "branch=farmhits", *sets)
+    assert rc == 0, err
+    body = (tmp_path / "briefs" / f"{tid1}.md").read_text()
+    assert f"**`{Path.home()}/MML1-farmhits`**" in body and "**`farmhits`**" in body
+
+
+def test_the_panes_take_their_worktree_from_the_config_or_the_task(sb):
+    core, dispatch = sb
+    cfg = core.load_config("mml", ROOT / "config" / "servbot.yaml")
+    panes = dispatch.load_panes(cfg)
+    assert panes["mml-coder"]["worktrees"] is None                                   # per task (now ~/MML1-farmhits)
+    for name, lane in (("mml-coder4", "lane4"), ("mml-coder6", "lane6")):
+        assert panes[name]["worktrees"] == [str((Path.home() / f"MML1-{lane}").resolve())] and cfg["panes"][name]["branch"] == lane
+    for n, c in cfg["panes"].items():
+        if c["tier"] != "codex":
+            assert c["tier"] in cfg["require_lane"]["tiers"] and (c["worktree"] == "task" or c.get("branch")), n

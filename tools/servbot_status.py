@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def swarm_summary(log):
     """OKs and rejects since local midnight (the lines carry HH:MM:SS only: going backwards, the clock wrapping ends the day), whether the last
-    start/stop line says running, and the last line."""
+    start/stop line says running, and the last line. The counters stop at the date boundary; the search for the latest daemon start/stop line does
+    not (a daemon started yesterday and still running has its start line before midnight)."""
     log = Path(log)
     try:
         st = log.stat()
@@ -27,7 +28,7 @@ def swarm_summary(log):
     running = None
     last = None
     prev = None
-    today = datetime.fromtimestamp(st.st_mtime).date() == datetime.now().date()
+    counting = datetime.fromtimestamp(st.st_mtime).date() == datetime.now().date()
     for l in reversed(lines):
         m = re.match(r"^(\d\d):(\d\d):(\d\d) (\S+)", l)
         if not m:
@@ -38,13 +39,15 @@ def swarm_summary(log):
         if running is None and m.group(4) == "daemon":
             running = "daemon stop" not in l
         if prev is not None and t > prev:
-            break  # the previous day
+            counting = False  # the previous day: no more counting, but the daemon marker may still be further back
         prev = t
-        if today:
+        if counting:
             if m.group(4) == "OK":
                 ok += 1
             elif m.group(4) == "REJECT":
                 rej += 1
+        if not counting and running is not None:
+            break
     fresh = (time.time() - st.st_mtime) < 3 * 3600
     return {"running": bool(running) and fresh, "ok_today": ok, "reject_today": rej, "last": last}
 
