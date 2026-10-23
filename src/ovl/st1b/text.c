@@ -251,7 +251,7 @@ extern s8 D_800B55FF[];
  * (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), func_8005DC10 and the controller's next step (func_80100A20). Entry-specific: outside scene
  * D_800C1B62 == 0xB entries 0 and 2 set the player's f44E to 1, entry 1 also sets D_800C1B89 = 0x1B, D_800C1B8A = 1, D_800C1B8B = 0 first (the case falls into the next ones), any other
  * entry clears f44E; in scene 0xB it clears D_800C1B88, D_800C1B8B, D_800B55FE and D_800B55FF instead. */
-void func_80100818(void) {
+void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
     s32 entry, rec;
