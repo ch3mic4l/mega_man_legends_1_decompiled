@@ -516,7 +516,7 @@ void func_80105F14(StgRec *obj) {
             msg_flags = 0;
         }
         if (obj->state == 0) {
-            heading_sfx = *(s16 *)(p2c + 6);
+            heading_sfx = *(s16 *)(p2c + 6); /* PS1-layout */
             if (((heading_sfx + 0x620) & 0xFFF) < pl->rot.y && pl->rot.y < ((heading_sfx + 0x9E0) & 0xFFF) && pl->f184 == PS1_A(obj)) {
                 obj->state = 1;
                 pl->f184 = 0;

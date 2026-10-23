@@ -793,19 +793,20 @@ void Stg_tile_anim_step(StgRec *arg0) {
     u32 row;
 
     for (i = 0; i < 2; i++) {
-        slot = (u8 *)arg0 + i; /* PS1-layout: the two slots' bytes are interleaved in the record */
+        slot = (u8 *)arg0 + i;
+        /* PS1-layout: the two slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x16] the tick counter of slot i */
         if (--slot[0x16] == 0) {
-            next = slot[0x14] + 1;
-            slot[0x14] = next;
+            next = slot[0x14] + 1; /* PS1-layout */
+            slot[0x14] = next; /* PS1-layout */
             if (D_80118484[i][next].frame == 0xFF) {
-                slot[0x14] = 0;
+                slot[0x14] = 0; /* PS1-layout */
             }
-            slot[0x16] = D_80118484[i][slot[0x14]].ticks;
+            slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
             func_8002DC84(sp18, arg0->f1C, 0, 5);
             func_8002DD1C(sp10, sp18[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */
-            frame16 = D_80118484[i][slot[0x14]].frame << 16;
+            frame16 = D_80118484[i][slot[0x14]].frame << 16; /* PS1-layout */
             col = frame16 >> 10;
             row = (frame16 >> 18) * 3 << 4;
             sp10[0] = D_801184F8[i * 4] + col;
