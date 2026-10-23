@@ -545,9 +545,79 @@ void func_8011472C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_8011476C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_8011493C);
+/* The box (centre x, z and extent w, h) that the sub-record's box address points at. */
+typedef struct {
+    u8 pad0[4];
+    s16 x;
+    s16 z;
+    u16 w;
+    u16 h;
+} St05Box;
+PS1_LAYOUT(St05Box, 0xC);
+
+/* The sub-record at +0x308 of the record as func_8011493C uses it. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[6];
+    s16 f08;        /* 0x08 */
+    u8 pad0A[0x2A];
+    u32 comp;       /* 0x34, address of an object whose byte +0xE holds flags (PS1_P) */
+    u32 f38;        /* 0x38 */
+    u32 box;        /* 0x3C, address of a St05Box (PS1_P) */
+    SVECTOR target; /* 0x40, the point the record turns toward */
+} St05Chase308;
+PS1_LAYOUT(St05Chase308, 0x48);
 
 extern u16 D_8013179C[];
+
+void func_8011493C(StgRec *r) {
+    St05Chase308 *sub;
+    St05Box *box;
+    s32 w;
+    s32 h;
+    s32 dx;
+    s32 dz;
+    s32 ang;
+    s32 turn;
+    s16 vy; /* vy stays s16: widening it changes 16 listing lines and shrinks the function from 420 to 416 bytes */
+
+    sub = (St05Chase308 *)((u8 *)r + 0x308); /* PS1-layout */
+    switch (r->state) {
+    case 0:
+        r->state = 1;
+        sub->f08 = 0;
+        sub->flags |= 0x100;
+        /* fallthrough */
+    case 1:
+        box = PS1_P(St05Box, sub->box);
+        w = box->w;
+        h = box->h;
+        /* dx and dz are both computed before the tests: written inside the && they are formed after the first test */
+        dx = r->pos.x - (box->x - ((s16)w >> 1));
+        dz = r->pos.z - (box->z - ((s16)h >> 1));
+        if ((u32)dx < (u32)(s16)w && (u32)dz < (u32)(s16)h) {
+            r->state = 2;
+            goto chase; /* the box hit enters the chase case at once, in the same call */
+        }
+        vy = r->f44;
+        if (((s16)D_8013179C[0] >> 1) < vy) {
+            r->f44 = vy - r->f4C;
+        }
+        func_8002FEA4((u8 *)r, -r->f44, 0, 0);
+        return;
+    case 2:
+chase:
+        ang = r->f56;
+        turn = func_80031BEC((SVECTOR *)&r->pos, &sub->target, (ang + 0x800) & 0xFFF, r->f66);
+        r->f56 = (r->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)r, -r->f44, 0, 0);
+        if ((s16)turn == 0) {
+            sub->flags |= 1;
+            PS1_P(u8, sub->comp)[0xE] &= 0xFB;
+        }
+        return;
+    }
+}
 
 /* State step: on entry (state 0) it arms the timer and the half angle from the per-kind table; then counts the timer down
  * and, when it runs out, sets flag bit 0 and moves to mode 4. */
