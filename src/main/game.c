@@ -584,8 +584,6 @@ void func_8001319C(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* The task thread's body: clear the two-byte task record, then dispatch on its state byte and yield, forever. */
 typedef void StateFn(s8 *rec);
 extern s8 D_80098B1C[], D_80098B1D[];
@@ -595,13 +593,12 @@ void func_800131FC(void) {
     D_80098B1C[0] = 0;
     D_80098B1D[0] = 0;
     for (;;) {
-        PS1_FN(StateFn, D_80080894[D_80098B1C[0]])(D_80098B1C);
+        s32 zero = 0; /* the state byte is indexed through a zero local (farm permuter hit; D_80098B1C[0] directly is 21 differing lines) */
+
+        PS1_FN(StateFn, D_80080894[D_80098B1C[zero]])(D_80098B1C);
         func_80012E98(1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
-#endif
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. The
  * matching attempt stopped at 9 differing lines: the original steps its loop through a pointer biased by 0xE (docs/hard.md). */
