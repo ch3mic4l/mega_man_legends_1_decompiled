@@ -31,7 +31,7 @@ extern u32 D_80100F1C[], D_80100F30[], D_80100F7C[];
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
 extern TitleCtl D_800989F8;
 extern s16 D_80098A72;
-extern u8 D_80098A8C, D_80098AA8, D_80098AA9, D_800A395C;
+extern u8 D_80098A8C, D_80098AA8[], D_80098AA9, D_800A395C;
 extern u8 D_800BBA90[]; /* the 0x264-byte record; its byte 0 and the halfword at +0xC are addressed through a register (array form) */
 extern s16 D_800BBA9C[]; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
 extern u16 D_800BBB20, D_800BBAE8;
@@ -186,12 +186,11 @@ void func_8010045C(TitleCtl *c) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * title-rung RAM compare (M7) is pending. */
 /* The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
  * callbacks up, 5 waits for the callback to finish or the sound to end, and 10 (also reached from 5) runs the per-frame code and,
- * once the vsync counter is zero, hands the game over to the main task loop. */
+ * once the vsync counter is zero, hands the game over to the main task loop. Matching: D_80098AA8 is counted as an array element (its
+ * address in a register, as in st07's func_801006D8); as a scalar the last block is 14 lines off, 520 vs 516 B. The relocation of the
+ * last call names D_80013420 in the original; the function's name is used so the PC build passes a native function (as in st07). */
 void func_8010049C(TitleCtl *c) {
     switch (c->state) {
     case 0:
@@ -242,7 +241,7 @@ void func_8010049C(TitleCtl *c) {
             D_800C1B92[0] &= 0x7F;
             c->f00 = 0;
             D_80098AA9 = 0;
-            D_80098AA8++;
+            D_80098AA8[0]++;
             func_80012F78(func_80013420);
         }
         return;
@@ -250,9 +249,6 @@ void func_8010049C(TitleCtl *c) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_8010049C);
-#endif
 
 void func_801006A0(void) {}
 
