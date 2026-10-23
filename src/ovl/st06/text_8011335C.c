@@ -65,7 +65,21 @@ s32 func_80113548(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113678);
+extern u32 D_80125438[];
+
+void func_80113678(ObjHdr *h) {
+    ((StgRec *)h)->f15E = 0x4210;
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+    }
+    PS1_FN(StgFn, D_80125438[((StgRec *)h)->f03])(((StgRec *)h));
+    /* Matching form: the call is repeated in each arm (a shared kind local puts the li/move in the other order). */
+    if (((StgRec *)h)->f09 != 0) {
+        func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
+    } else {
+        func_80051B68((u8 *)((StgRec *)h), 1, -1, 0);
+    }
+}
 
 void func_8011370C(StgRec *arg0) {
     PS1_FN(StgFn, D_80125418[arg0->f08])(arg0);
