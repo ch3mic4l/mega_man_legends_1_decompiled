@@ -44,7 +44,7 @@ extern u32 D_8012CF28[];
  * the controller's next step (func_8010097C). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
  * and set again (func_800423A0, func_800423C8). */
-void func_80100768(void) {
+void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
     s32 entry, rec;

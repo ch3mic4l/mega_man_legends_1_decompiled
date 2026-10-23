@@ -3,3 +3,4 @@ Stg_turn_step = 0x8010A558; // type:func
 Stg_push_step = 0x8010F4FC; // type:func
 Stg_anim_start = 0x8012B538; // type:func
 Stg_anim_palette_step = 0x8012B63C; // type:func
+Stg_entry_setup = 0x80100768; // type:func

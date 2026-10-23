@@ -34,7 +34,7 @@ Six functions MATCHING (no FUNCTIONAL, no new functest), each on the first or se
 | 19 | `st13:func_80105F14` | `st13:func_80105F14` (820 B) |
 | 20 | `st14:func_801044F8` | `st14:func_801044F8` (756 B) |
 | 23 | `st17:func_801144B4` | `st17:func_801144B4` |
-| 26 | `st1a:func_80100768` | `st1a:func_80100768` (532 B) |
+| 26 | `st1a:Stg_entry_setup` | `st1a:Stg_entry_setup` (532 B) |
 | 27 | `st1b:func_80100818` | `st1b:func_80100818` (520 B) |
 | 29 | `st1d:func_80111300` | `st1d:func_80111300` |
 
@@ -49,4 +49,4 @@ Stages 1..30 not listed ran to 20,000 frames. After the six conversions (the fin
 | 23 | `st17:func_801144B4` | none in 20,000 frames |
 | 29 | `st1d:func_80111300` | `st1d:func_801113A4` (936 B) |
 
-None of the stops is on the swarm list (`.team/wave27/funcs-on-swarm.txt`, checked for every function named below). Next, smallest first: `st08:func_80111644` (156), `st04:func_80102358` (444), `st1b:func_80100818` (520), `st1a:func_80100768` (532), `st09:func_80100398` (604), `st14:func_801044F8` (756), `st13:func_80105F14` (820, mml-coder's file), `st10:func_80100354` (860), `st1d:func_801113A4` (936), `st0e:func_8010148C` (1,080), `st02:func_80101CC0` (792, mml-coder5's file).
+None of the stops is on the swarm list (`.team/wave27/funcs-on-swarm.txt`, checked for every function named below). Next, smallest first: `st08:func_80111644` (156), `st04:func_80102358` (444), `st1b:func_80100818` (520), `st1a:Stg_entry_setup` (532), `st09:func_80100398` (604), `st14:func_801044F8` (756), `st13:func_80105F14` (820, mml-coder's file), `st10:func_80100354` (860), `st1d:func_801113A4` (936), `st0e:func_8010148C` (1,080), `st02:func_80101CC0` (792, mml-coder5's file).
