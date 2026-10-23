@@ -10,6 +10,8 @@
  *   - the defaults the helper loads (byte +1 = 1, +0xA = 0x40, +9 = 0xFC, D_80097D2C = 0x200, +0x24 = +0xC, +0x2C = +0x14) and the copy of +0x48..+0x57 to +0x68..+0x77;
  *   - the caller's own effects (the script's flags, the position step and the byte stored at D_800987B0 + 1 for Moji_cmd_A5_aim_camera; the player flags and the state step for func_8010263C).
  * The values are literal (hand-derived); the bearing func_80031198 is checked only through the straight-ahead cases (dx = 0: 0x800 for a player ahead in z), where it is exact.
+ * The third caller is st0d's `func_8010757C` (the stage object's look at the player; t9zz2 review P1 of m7-card-t9zz): it kept a `s32 v[3]` until the same change (bdb3f6f6),
+ * so the run through it is the one that reads past a three-word buffer; its own effects (the record's +0x348 group, the player's flags, the scene bytes saved by func_80039FAC) are checked too.
  * Under `make pc-san-test` every function test runs with ASan: on the old code (a `s32 look[3]` in both callers) this test stops with the stack-buffer-overflow report, and in a plain
  * build it fails the CAMW(0x94) == 0 check whenever the stack word is not zero. */
 #include "functest.h"
@@ -25,6 +27,7 @@
 
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
 void st03__func_8010263C(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
+void st0d__func_8010757C(void *rec);  /* a StgRec * in the overlay */
 
 #define CAM 0x000A3958u    /* D_800A3958, the camera block; CAMW(off) = the word at CAM + off */
 #define G2C 0x00097D2Cu    /* D_80097D2C */
@@ -39,6 +42,7 @@ void st03__func_8010263C(void *ctl); /* a StgRec * in the overlay (a TitleCtl re
 #define TARGET 0x00130200u /* the script's target: three halfwords */
 #define ACTOR 0x00130300u  /* the title actor: halfwords at +0x14, +0x16, +0x18 */
 #define CTL 0x00130400u    /* the title controller record */
+#define REC 0x00130800u   /* the st0d stage object record (0x400 bytes: its +0x348 group is the last) */
 
 static u32 rd32(u32 off) {
     u32 v;
@@ -180,6 +184,42 @@ static void run_title(u32 cur_yaw_word) {
     FT_CHECK(ps1ram[CTL + 6] == 1);
 }
 
+/* st0d's func_8010757C: the object looks at the player. Target = the object's position with y - 0x30, distance 0x100, yaw = the bearing from the object to the player (0x800: the player is
+ * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. func_80039FAC first saves the scene bytes (D_800C4C49 to D_80098674, D_800C4C48 to D_80098670), sets D_800C4C49 = 0xFF and D_800C4C48 = 1. */
+static void run_stg_anim(u32 cur_yaw_word) {
+    s32 cur = (s32)(cur_yaw_word & 0xFFF);
+
+    memset(ps1ram + REC, 0, 0x400);
+    seed_camera(cur_yaw_word);
+    seed_player(100, 7, 400);
+    ps1ram[PL] = 0xFF;
+    wr16(REC + 0x14, 100); /* position x, y, z */
+    wr16(REC + 0x16, 0xFFC0); /* -64 */
+    wr16(REC + 0x18, 50);
+    wr16(REC + 0x56, 0x123);  /* f56: copied to the +0x348 group's +4 */
+    ps1ram[REC + 0xAC] = 0x5C;
+    ps1ram[REC + 0x02] = 0x11; /* func_80107C94(0x11) = 1 */
+    ps1ram[REC + 0x348 + 3] = 4; /* the counter */
+    ps1ram[SCENE] = 0x12;
+    ps1ram[SCENE + 1] = 0x34;
+    wr32(0x00098670u, 0xAAAAAAAAu);
+    wr32(0x00098674u, 0xBBBBBBBBu);
+
+    st0d__func_8010757C(ps1ram + REC);
+    check_camera("st0d func_8010757C", 100, -64 - 0x30, 50, 0x100, 0x800, 0x30 + 0x6C, cur);
+    FT_CHECK(ps1ram[PL] == 0xFD);
+    FT_CHECK(ps1ram[0x000B51B9u] == 0x10);
+    FT_CHECK(ps1ram[0x000B51BAu] == 0);
+    FT_CHECK(ps1ram[SCENE] == 1);
+    FT_CHECK(ps1ram[SCENE + 1] == 0xFF);
+    FT_CHECK(rd32(0x00098670u) == 0x12);
+    FT_CHECK(rd32(0x00098674u) == 0x34);
+    FT_CHECK(ps1ram[REC + 0x348 + 4] == 0x23 && ps1ram[REC + 0x348 + 5] == 0x01); /* f56 */
+    FT_CHECK(ps1ram[REC + 0x348 + 2] == 0x5C);    /* the old +0xAC */
+    FT_CHECK(ps1ram[REC + 0xAC] == 1);            /* func_80107C94(0x11) */
+    FT_CHECK(ps1ram[REC + 0x348 + 3] == 5);       /* the counter stepped */
+}
+
 void functest_Camera_move_start(void) {
     /* the current yaw 0 (goal ahead across the wrap: the current yaw moves a turn), 0x900 (no wrap), and the high bits of the word (masked off) */
     run_moji(0x1000);
@@ -188,4 +228,7 @@ void functest_Camera_move_start(void) {
     run_title(0x1000);
     run_title(0x900);
     run_title(0xABC000u | 0x7F0);
+    run_stg_anim(0x1000);
+    run_stg_anim(0x900);
+    run_stg_anim(0xABC000u | 0x7F0);
 }
