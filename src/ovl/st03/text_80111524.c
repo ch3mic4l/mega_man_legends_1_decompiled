@@ -855,11 +855,51 @@ void func_801129E8(StgRec *arg0) {
     *(u32 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
-void func_80112AF8(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80112AF8(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112B18);
+extern u32 D_80117454[];
+
+void func_80112B18(ObjHdr *obj) {
+    StgRec *arg0 = (StgRec *)obj;
+    /* PS1-layout: the words at 0x8C..0xA8 of the record hold a MATRIX (rotation words), the VECTOR scale at 0xF8 */
+    s32 *w = (s32 *)arg0;
+    s32 rw[8]; /* word stores for the rotation matrix, as the original does */
+    s32 scale;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_80117454[arg0->f08])(arg0);
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    scale = *(s16 *)((u8 *)arg0 + 0xE6); /* PS1-layout */
+    w[0x8C / 4] = 0x1000;
+    w[0x90 / 4] = 0;
+    w[0x94 / 4] = 0x1000;
+    w[0x98 / 4] = 0;
+    w[0x9C / 4] = 0x1000;
+    w[0xA0 / 4] = 0;
+    w[0xA4 / 4] = 0;
+    w[0xA8 / 4] = 0;
+    w[0x100 / 4] = scale;
+    w[0xFC / 4] = scale;
+    w[0xF8 / 4] = scale;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, (VECTOR *)((u8 *)arg0 + 0xF8) /* PS1-layout */);
+    rw[0] = 0x1000;
+    rw[1] = 0;
+    rw[2] = 0x1000;
+    rw[3] = 0;
+    rw[4] = 0x1000;
+    rw[5] = 0;
+    rw[6] = 0;
+    rw[7] = 0;
+    RotMatrix((SVECTOR *)&((StgMove *)arg0)->rot, (MATRIX *)rw);
+    MulMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (MATRIX *)rw); /* PS1-layout */
+    if (arg0->f00 & 2) {
+        func_8002CA10((u8 *)arg0 + 0xAC, 0x30, 0x200, arg0->f56); /* PS1-layout */
+    }
+}
 
 extern u32 D_80117460[];
 
