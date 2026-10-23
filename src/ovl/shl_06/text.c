@@ -160,7 +160,7 @@ void func_800D8C2C(StgRec *arg0) {
     }
 }
 
-void func_800D8CB8(void) {}
+void func_800D8CB8(StgRec *r, MATRIX *m) {}
 
 /* The copy of shl_03's func_800D8CF4 (identical code): spawns an effect record when the allocator has a free one. */
 void func_800D8CC0(ShlSrc *arg0) {
@@ -196,4 +196,76 @@ void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1) {
     arg1->f64 = arg0->f64;
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8E44);
+extern s32 D_800D9090[3]; /* the 12 bytes before D_800D909C */
+
+void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
+    SVECTOR vel;
+    SVECTOR rot;
+    VECTOR out;
+    MATRIX mat;
+    s32 speed;
+    s32 k;
+    StgMove *m = (StgMove *)r;
+    StgPos *p90 = (StgPos *)((u8 *)r + 0x90); /* PS1-layout */
+    s32 x;
+    s32 y;
+    s32 z;
+
+    r->f78 = PS1_A(D_800D9090);
+    r->fC4 = 0;
+    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    r->f00 |= 2;
+    r->f06 |= 0x20;
+    k = (rand() & 0xF) + 0x10; /* matching: a local for the offset (written inline, cc1 folds the 0x10 into the angle: 8 lines differ) */
+    rot.vx = ang - k;
+    rot.vy = spread & 0xFFF;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, &mat);
+    vel.vx = 0;
+    vel.vy = 0;
+    vel.vz = -0x1000;
+    ApplyMatrix(&mat, &vel, &out);
+    vel.vx = out.vx;
+    vel.vy = out.vy;
+    vel.vz = out.vz;
+    PS1_RESIDUE(vel.pad); /* the copy to +0xA4 below takes all 8 bytes */
+    speed = func_80037634((u8 *)D_800B51B0, 6);
+    speed += rand() & 0x1F;
+    r->f44 = (u32)(vel.vx * speed) >> 4;
+    r->f46 = (u32)(vel.vy * speed) >> 4;
+    r->f48 = (u32)(vel.vz * speed) >> 4;
+    *(StgPos *)((u8 *)r + 0xA4) = *(StgPos *)&vel; /* PS1-layout */
+    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    r->f4C = 0;
+    r->f4E = 0x200;
+    r->f50 = 0;
+    r->f88 = 0x3D48000E;
+    r->f8C = 0x2C808080;
+    r->pos.x = x;
+    p90->x = x;
+    r->pos.y = y;
+    p90->y = y;
+    r->pos.z = z;
+    p90->z = z;
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    /* matching: the two bytes of p90->w are stored one at a time through its address (a word cached in a local changes 27 listing lines and grows the function from 588 to 596 bytes); the +0x98 and f0B stores come after both, as the original schedules them */
+    ((u8 *)&p90->w)[0] = D_800D909C[0]; /* PS1-layout */
+    ((u8 *)&p90->w)[1] = D_800D90A0[0]; /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x98) = 0x18; /* PS1-layout */
+    r->f0B = 0;
+    func_800D8CB8(r, &mat);
+    r->f09 = 0;
+    r->f08++;
+    /* matching: the stores are written in both arms (one shared store of a local `w` hoists the 0x4208 load above the branch and bases the stores on a0) */
+    if (r->state != 0) {
+        r->pos.w = 0x6208;
+        m->pos2.w = 0x6208;
+    } else {
+        r->pos.w = 0x4208;
+        m->pos2.w = 0x4208;
+    }
+    func_800D8D28(r);
+}
