@@ -2645,7 +2645,7 @@ void func_80107C94(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x70) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
     arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
     mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), mtx); /* PS1-layout */
     sp10[0] = 0x1000;
