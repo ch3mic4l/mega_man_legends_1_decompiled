@@ -553,7 +553,46 @@ void func_80101478(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     D_800B526D |= 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101508);
+s32 func_80101508(u8 *arg0, u32 arg1) {
+    s32 i;
+    u8 *cur;
+    u8 *dst;
+    u16 *src;
+    u16 *out;
+    s32 j;
+    s32 lim; /* signed compare of the addresses (slt), as the original */
+
+    /* PS1-layout: three 0x10-byte records (u32 score, four u16), shifted down to insert arg1 */
+    i = 0;
+    cur = arg0;
+    do {
+        if (arg1 >= *(u32 *)cur) {
+            if (i < 2) {
+                dst = arg0 + 0x20; /* PS1-layout: record 2 of the table at arg0 */
+                lim = i * 0x10 + (s32)PS1_A(arg0);
+                do {
+                    j = 0;
+                    src = (u16 *)(dst - 0x10);
+                    out = (u16 *)dst;
+                    *(u32 *)out = *(u32 *)src;
+                    do {
+                        out[2] = src[2];
+                        src++;
+                        out++;
+                        j++;
+                    } while (j < 4);
+                    dst -= 0x10;
+                } while (lim < (s32)PS1_A(dst));
+            }
+            *(u32 *)cur = arg1;
+            /* the original returns a u8 index: dropping the mask changes 1 line (the andi) */
+            return i & 0xFF;
+        }
+        i++;
+        cur += 0x10;
+    } while (i < 3);
+    return 3;
+}
 
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C356C = 1;
