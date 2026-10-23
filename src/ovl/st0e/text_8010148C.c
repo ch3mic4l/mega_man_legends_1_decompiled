@@ -1881,7 +1881,70 @@ void func_80105B40(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105B60);
+/* A mode handler of D_80132190 (called by
+ * func_80122BA4 for the mode f09 = 0): state 0 sets the counter +0xC0 to 0x3C and bit 1 of the flags, state 1 counts it down while the object sinks by 2 a frame, and when it passes zero state 2 begins: the
+ * height +0x4E is taken, +0x46 = 0x10, and from then on the object bobs (the height is +0x4E plus +0x46 times the sine table D_800BBCF8 at the counter, >> 12, the counter runs 0..0x3F), turns (+0x54 steps down
+ * by 0x10, +0x56 up by 0x20, +0x58 up by 0x10 until it is 0x400, all modulo 0x1000). In every state the player is tested last: |dy| < 0x80 and dx * dx + dz * dz < 0x400 (the player's record at D_800B51B0) make the
+ * sound 5 (func_8001A008), the mode f09 = 4 and the state 0. What the object is on screen was not seen.
+ * MATCHING (m7-swfix16; was FUNCTIONAL): the touch test takes the three differences in a row (x, y, z) and the absolute value of dy as a
+ * ternary in the condition. Measured in place with tools/diff.py func_80105B60 --unit st05/text_8011A194: the FUNCTIONAL form (the z
+ * coordinates in locals of their own, `if (dy < 0) dy = -dy;` before dz), 22 differing lines, same size (the player's pointer in a2 for a3);
+ * the three differences in a row with that `if`, 14 lines, 520 vs 524 B; dy's `if` and dz after it, 21; dz inside the condition, 22;
+ * the ternary in the condition, MATCH. Equivalence test (kept): src/pc/functest/st05_func_80122C54.c.
+ * The same function as st05's func_80122C54 (identical asm: tools/families.py). */
+void func_80105B60(StgRec *obj) {
+    StgSub *sub = (StgSub *)((u8 *)obj + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 dx;
+    s32 dz;
+    s32 dy;
+    s16 next_state; /* s16: as an s32, 4 differing lines (tools/diff.py func_80105B60 --unit st05/text_8011A194) */
+
+    switch (obj->state) {
+    case 0:
+        *(s16 *)&obj->fC0 = 0x3C;
+        next_state = obj->state + 1;
+        obj->f00 |= 2;
+        obj->state = next_state;
+        /* fallthrough */
+    case 1:
+        *(u16 *)&sub->f4 = *(u16 *)&sub->f4 - 1;
+        if ((s16)*(u16 *)&sub->f4 < 0) {
+            obj->f46 = 0x10;
+            obj->state = obj->state + 1;
+            obj->f4E = obj->pos.y;
+            *(u16 *)&sub->f4 = 0;
+        } else {
+            obj->pos.y = obj->pos.y - 2;
+            obj->f20 = (s32)((u32)obj->f46 << 12);
+            goto done;
+        }
+        /* fallthrough */
+    case 2:
+        if ((s16)*(u16 *)&sub->f4 == 0x40) {
+            *(u16 *)&sub->f4 = 0;
+        }
+        if (obj->f54 != 0) {
+            obj->f54 = (obj->f54 - 0x10) & 0xFFF;
+        }
+        obj->f56 = (obj->f56 + 0x20) & 0xFFF;
+        if (obj->f58 != 0x400) {
+            obj->f58 = (obj->f58 + 0x10) & 0xFFF;
+        }
+        obj->pos.y = obj->f4E + ((obj->f46 * D_800BBCF8[(s16)*(u16 *)&sub->f4]) >> 12);
+        obj->f20 = (s32)((u32)obj->f46 << 12);
+        *(u16 *)&sub->f4 = (*(u16 *)&sub->f4 + 1) & 0x3F;
+    }
+done:
+    dx = obj->pos.x - pl->pos.x;
+    dy = obj->pos.y - pl->pos.y;
+    dz = obj->pos.z - pl->pos.z;
+    if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
+        func_8001A008(5, 0, 0);
+        obj->f09 = 4;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* state and f0B as one halfword, PS1-layout */
+    }
+}
 
 void func_80105D6C(StgRec *arg0) {
     arg0->f00 &= 0xFD;
