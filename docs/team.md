@@ -11,9 +11,10 @@ rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-reviewer** (Codex
 `gpt-6.1-sol`, high effort — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
 started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team) and **mml-reviewer3**
 (a third, `/rename MML Reviewer 3`, the same way; `MML_REVIEWER3=0`; its failure is not fatal either). The three reviewers share the
-reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`) is retired (user decision 2026-10-09:
-the Haiku swarm replaced the conversion lanes; the user's `.claude/settings.local.json` sets `MML_CODER4=0`, and the worktree
-is gone); `team.sh` still knows it, so never dispatch to a coder4 pane.
+reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`, branch `lane4`; same model and flags as
+coder2) was retired 2026-10-09 and **revived by the user on 2026-10-23** as an extra coding lane whose heavy runs (clean builds,
+full pc-test, pc-san-test, mutants) go to the remote runner (`tools/ci_remote.sh`); the user's `.claude/settings.local.json`
+sets `MML_CODER4=1`. `team.sh` gives it a column of its own after the lanes; the shared reviewers review it.
 **Lane 5 (user 2026-10-19) lives in a second tab** of the orchestrator's workspace, labelled `MML Lane 5`, and `team.sh` builds it:
 **mml-coder5** (same model and flags as the other coders, `-n "MML Coder 5"`; works in the git worktree `~/MML1-swfix` on branch
 `swfix` on the swarm's give-ups and hard overlay functions, `MML_CODER5=0` / `MML_CODER5_DIR`), **mml-reviewer4** and **mml-reviewer5**
@@ -44,7 +45,7 @@ orchestrator |----------|-----------|----------
              | reviewer | reviewer2 | reviewer3
 ```
 `tools/team.sh` builds exactly this (a lane with a missing member leaves the other alone in its column, full height; a
-retired coder4, if enabled, gets a column of its own after the lanes) and closes and recreates reviewer3 with the others.
+coder4, when enabled, gets a column of its own after the lanes) and closes and recreates reviewer3 with the others.
 Fallback, if a pane ends up out of place anyway (a
 run that failed partway, a pane made by hand): move a pane from another tab with `herdr pane move <pane> --tab <tab> --split down --target-pane <pane above>`
 (a move within the same tab is refused; park the pane in a new tab first), then `herdr pane swap --source-pane A --target-pane B` into place;
@@ -179,7 +180,7 @@ reviewer2 or reviewer3 is left out (below), the lanes present keep their order. 
 | + reviewer2 only (coder2 off) | 2 | `0.3333` | O \| (coder/reviewer \| reviewer2) |
 | + coder2, reviewer2 | 2 | `0.3333` | O \| (coder/reviewer \| coder2/reviewer2) |
 | + coder3, reviewer3 as well (the default team) | 3 | `0.25` | O \| (coder/reviewer \| (coder2/reviewer2 \| coder3/reviewer3)) |
-| + coder4 (retired) | 4 | `0.2` | O \| (... \| coder4), alone, full height |
+| + coder4 | 4 | `0.2` | O \| (... \| coder4), alone, full height |
 
 After the splits the script reads `herdr pane layout` and fixes any split whose stored ratio is off its expected
 one (beyond a small tolerance) with `herdr pane resize`; a failed fix is a logged WARN, never fatal. The expected
@@ -517,8 +518,9 @@ Coder brief says.
 
 Read after the Coder brief (the same rules apply; this section only changes where things are). You work
 **only** in your own git worktree, `~/MML1-lane4`, on branch `lane4`; never touch `master` and never push.
-Your lane converts main's functions to byte-matching C, easiest first (the rules are in the task briefs; the
-per-function loop is in `CLAUDE.md`). The orchestrator's tasks
+Your lane (revived 2026-10-23) takes the work the task briefs give it (the per-function loop is in `CLAUDE.md`).
+Heavy runs go to the remote runner, not this machine: `tools/ci_remote.sh --rev SHA --steps STEP --wait 3600`
+("Remote check runner" below; one run per host, so it may queue); `make check` and `make pc-check` stay local. The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane4` when (and only when) a task
 says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
