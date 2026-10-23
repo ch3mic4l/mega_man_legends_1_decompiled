@@ -30,6 +30,11 @@ its column, full height: with no coder5, coder4 takes coder5's place (left, full
 reviewer4/5) the tab is made for coder4 alone. Every lane-5 failure (the worktree, the tab, a split, a start, a brief), coder4's included, is a WARN, never fatal: the main team comes
 up without lane 5. Dispatch lane-5 work to `mml-coder5` (absolute report paths under this checkout's `.team/`) and its reviews to
 `mml-reviewer4` / `mml-reviewer5`; lane-4 work to `mml-coder4` (reviews by any reviewer); "Lane 5" under "Older overview" has the mechanism.
+**Lane 6 (user 2026-10-23) lives in a third tab**, `MML Lane 6`, built by `team.sh` after lane 5's in the same way:
+**mml-coder6** (Claude Opus 5.5, `-n "MML Coder 6"`; the git worktree `~/MML1-lane6` on branch `lane6`, on main's big FUNCTIONAL functions;
+`MML_CODER6=0` / `MML_CODER6_DIR` / `MML_CODER6_MODEL`) on the left and **mml-reviewer6** (Codex, `/rename MML Reviewer 6`, `MML_REVIEWER6=0`) on
+the right, one split of `0.5`; a missing member leaves its partner alone in the tab; every lane-6 failure is a WARN that drops lane 6 alone (lane 5 and the
+main team come up regardless). Work for it goes through the work queue below.
 A `SessionStart` hook runs
 `tools/team.sh --background` on startup and `/clear`, which (re)creates fresh coder/coder2/coder3/reviewer/reviewer2/reviewer3 panes
 and lane 5's tab (coder5/coder4/reviewer4/reviewer5) automatically; set `MML_TEAM=0` to skip it, or run `tools/team.sh` by hand to restart the team. It
@@ -541,6 +546,61 @@ name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chri
 write the report there, not under the worktree's own `.team/`. Commit on `swfix` when (and only when) a task
 says so, following CLAUDE.md's commit rules, with `make check` green before each commit. Reply in this pane as the
 Coder brief says.
+
+## Coder 6 brief
+
+Read after the Coder brief (the same rules apply; this section only changes where things are). You work
+**only** in your own git worktree, `~/MML1-lane6`, on branch `lane6`; never touch `master` and never push.
+Your lane (user 2026-10-23, Claude Opus 5.5) is the main EXE's hard tail: main's FUNCTIONAL functions (`#ifdef NON_MATCHING`) of 1,000 B and
+more, largest first, converted by hand to byte-matching C (MATCHING; the task names its boundaries, the per-function loop is in `CLAUDE.md`).
+Heavy runs go off this machine (`make pc-test-farm`, `make pc-san-test-farm`, `tools/ci_remote.sh`); `make check` and `make pc-check` stay local.
+The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`: write the report there, not under the worktree's own
+`.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green before each commit.
+Reply in this pane as the Coder brief says.
+
+## The work queue (`tools/q.py`, `tools/q_watch.py`, `tools/q_dispatch.py`, `tools/q_web.py`)
+
+The queue replaces typing every task into a pane by hand. It is one SQLite file, `.team/queue.db` of the main checkout (`MML_QUEUE_DB`
+overrides), driven only through `tools/q.py`; `.team/` is local and gitignored. Reference for every option: `docs/commands.md`.
+
+**Who may do what (user 2026-10-23).** The **orchestrator submits every task**: coder tasks, review tasks and fix rounds. Coders and reviewers
+**never create tasks**. A worker only records its own jobs (`q.py job add|launch ... --task ID`), parks its own task on them (`q.py park ID --job J`)
+and closes its own task (`q.py done ID --report PATH` / `q.py fail ID --reason ...`). `q.py` enforces it lightly: `add`, `next --take`, `start`,
+`cancel`, `release`, `retry`, `priority` and `job done|fail|cancel` refuse when `MML_ROLE` is set (every worker pane has it) and say why, and the worker
+verbs act only on the caller's own running task (the pane id recorded at `start` against `$HERDR_PANE_ID`). Reads (`ls`, `show`, `claims`, `next`)
+are open to everyone. Review tasks are added by the orchestrator after reading a coder's report (the review's brief names the commit range).
+
+**How a task flows.**
+1. The orchestrator adds it: `q.py add ID --tier haiku|sonnet|opus|codex --brief PATH [--priority N] [--lane L] [--claim X ...] [--after ID ...]`, or from a
+   template: `q.py add ID --template sweep-batch --set k=v ...` (templates in `tools/q_templates/`: sweep batch, family batch, farm-hit conversion,
+   review, fix round).
+2. `q_dispatch.py` picks, for each free pane of the matching tier (`config/q_panes.yaml`), the next task (ready follow-ups first, then priority, then
+   age; claim overlaps and unfinished deps block). A pane is free only when the queue says it holds no task *and* herdr shows it idle. The pane gets a
+   fresh session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are checked), one prompt
+   that names the brief, the report path and the exact `q.py` commands the worker may run, and the dispatcher reads the pane back to see the prompt
+   landed before it marks the task `running`.
+3. The worker works. For a long run it starts the job (a farm job, a `tools/ci_remote.sh` run or a local process), records it with `q.py job add ... --task ID`,
+   and **parks** its task: `q.py park ID --job J`. The pane is free again.
+4. `q_watch.py` (zero-token: ssh `farm ls --json`, the runner's exit file, a local pid) marks the job done or failed when it finishes; the parked task becomes
+   `ready` with a raised priority, and the dispatcher resumes **the same task** on the lane that ran it with a follow-up prompt (no new task). A lost connection
+   is not a result: the job stays open and one `watch-error` line goes to `.team/queue-events.log`.
+5. At the end the worker writes its report (last line `STATUS: DONE` / `STATUS: BLOCKED`, or `VERDICT: ...` for a review) and runs
+   `q.py done ID --report PATH`, which refuses a report without the marker. Codex panes cannot call the queue: the dispatcher reaps their task when the review
+   file ends with a `VERDICT:` line and the pane is idle. The orchestrator then reads the report, merges (only the orchestrator merges and pushes) and adds the
+   next task.
+
+**Running it (orchestrator).**
+- `q_dispatch.py` is a **dry run** unless `--live` is given: it prints what it would send and changes nothing. Start with
+  `.venv/bin/python tools/q_dispatch.py --dry-run --loop`, read what it plans, then `--live --loop` (in a pane of its own or `setsid nohup`).
+  `touch .team/STOP` stops it at the next pass; it also holds a lock, so a second one refuses to start. It never touches the orchestrator
+  pane or a pane that is not in `config/q_panes.yaml`.
+- `q_watch.py` (a loop every 60 s; `--once` for one pass) runs beside it. `q.py ls`, `q.py show ID`, `q.py claims` show the state; `.team/queue-events.log` is the event trail.
+- `q_web.py --print-url` prints the phone URL (tailnet address, token in `~/.config/mml-q/web-token`); `q_web.py` serves it read-only. Details in
+  `docs/commands.md`.
+- A dead holder (a pane that crashed with its task `running`): `q.py release ID --orchestrator` (back to the queue) or `q.py fail ID`.
+
+**What a coder runs at the end of its task:** the checks its brief lists, then its report, then `q.py done ID --report PATH` (or `park`), then one line in the pane
+with the report path. It never adds tasks; if it finds more work it says so in the report and the orchestrator adds the task.
 
 ## Reviewer brief
 
