@@ -147,7 +147,11 @@ void func_80037818(s32 rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003786C);
+/* Clears the count halfword (+6) of IDX record `rec`.
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with: it assembles to the asm's `addu at,v0,at`. */
+void func_8003786C(u16 rec) {
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d = 0;
+}
 
 #ifdef NON_MATCHING
 /* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
@@ -1682,7 +1686,11 @@ s32 func_8003AC9C(s32 slot, s32 key) {
     return old;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
+/* Sets the node word (+8) of IDX record `rec` to `node`.
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with: it assembles to the asm's `addu at,v0,at`. */
+void func_8003ACF4(s32 rec, u32 node) {
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].node = node;
+}
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
