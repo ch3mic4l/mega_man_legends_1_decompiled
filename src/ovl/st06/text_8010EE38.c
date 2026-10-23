@@ -86,7 +86,37 @@ void func_8010F490(StgRec *arg0) {
     arg0->f340 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F53C);
+void func_80047148(void *, void *);
+void func_80052528(s32 arg0);
+
+void func_8010F53C(StgRec *arg0) {
+    s32 st = arg0->state; /* signed: slti, not sltiu, in the original */
+
+    if (st != 1) {
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        arg0->f330 = 0xF;
+        if (arg0->f09 != 0) {
+            arg0->fAC = 0xB;
+        }
+        arg0->state++;
+        return;
+    }
+    arg0->f330--;
+    if (!(arg0->f330 & 3)) {
+        func_80110734((StgPos *)&arg0->f180[arg0->f330 >> 2]);
+    }
+    if (arg0->f330 == 0) {
+        func_80052528(PS1_A(arg0));
+        func_80047148(arg0, &arg0->f180);
+        arg0->f0C |= 1;
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F618);
 
