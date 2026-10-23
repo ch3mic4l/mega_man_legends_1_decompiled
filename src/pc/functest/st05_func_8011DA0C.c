@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_8011DA0C` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_8011DA0C; m7-card-t9zo): the damage step
+/* Equivalence test of `func_8011DA0C` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__func_8011DA0C; m7-card-t9zo): the damage step
  * of the stage object that func_8011AFA0 steps. The expectation comes from the original asm (func_8011DA0C.s of the matching build's split), read instruction by instruction:
  *
  *   fB2 (+0xB2) = f6E (+0x6E, the hit points, signed halfword). The nine rows are the words at +0x450 + 0x10 * i; a row hits when its low 24 bits (the damage) are not 0 and one of the bits

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event numbers, table slots and expected words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111718` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80111718): the reset of a
+/* Equivalence test of `func_80111718` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix16; the C symbol of the PC build is st00__func_80111718): the reset of a
  * stage-object record at the start of a stage. The expectation comes from the original asm, read instruction by instruction (func_80111718.s of the matching
  * build's split):
  *

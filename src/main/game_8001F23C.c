@@ -111,7 +111,7 @@ extern u32 D_80089790[]; /* per stage: PS1 code address of the stage's step */
 void func_8002EE90(s32 a, s32 b);
 void func_80031AA4(void);
 void func_8002CFA4(void);
-void func_80051B40(void);
+void Hit_queues_reset(void);
 void func_80033EBC(void);
 void func_800629E0(void);
 void func_800179FC(void);
@@ -158,7 +158,7 @@ s32 func_8001F3C8(void) {
         }
     }
     func_8002CFA4();
-    func_80051B40();
+    Hit_queues_reset();
     func_80033EBC();
     func_800629E0();
     func_800179FC();

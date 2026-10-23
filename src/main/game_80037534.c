@@ -71,10 +71,10 @@ s32 func_80037664(u8 *arg0, s32 arg1) {
     return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F7) * 4 + 3];
 }
 
-void func_8003777C(u16 arg0, s32 arg1);
+void Stage_idx_damage(u16 arg0, s32 arg1);
 
 /* The result of the hit test of an actor record: 0x7FFF when the byte +0xC7 (the top byte of the word at +0xC4) is set; else func_80049C24's hit mask (0: no hit, returned
- * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to func_8003777C with arg1; then func_8004B414 bounces the record. Returns the mask. */
+ * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to Stage_idx_damage with arg1; then func_8004B414 bounces the record. Returns the mask. */
 s32 func_80037694(u8 *rec, s32 arg1) {
     s32 mask;
 
@@ -84,7 +84,7 @@ s32 func_80037694(u8 *rec, s32 arg1) {
     mask = func_80049C24(rec);
     if (mask != 0) {
         if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
-            func_8003777C(mask, arg1);
+            Stage_idx_damage(mask, arg1);
         }
         func_8004B414(rec);
     } else {
@@ -93,10 +93,10 @@ s32 func_80037694(u8 *rec, s32 arg1) {
     return mask;
 }
 
-/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to func_8003777C with arg1. */
+/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with arg1. */
 void func_80037738(s32 mask, s32 arg1) {
     if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
-        func_8003777C(mask, arg1);
+        Stage_idx_damage(mask, arg1);
     }
 }
 
@@ -104,22 +104,22 @@ extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfwor
 void func_80037818(s32 rec);
 void func_80037C50(u16 rec);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003777C.c). Not matched: 1 differing line, the operand order of the `addu at,a3,at` that
- * forms the address of the record's node word (cc1 gives `addu at,at,a3`; the same class as func_8003AC9C and the rest of docs/hard.md; the permuter ran 100,000 iterations, 15 minutes,
- * and never went under the start). Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
+/* Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
  * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to func_80037818, else
- * to func_80037C50; a record left with some keeps its shift bits and the new hit points. */
-void func_8003777C(u16 rec_no, s32 damage) {
+ * to func_80037C50; a record left with some keeps its shift bits and the new hit points.
+ * MATCHING (m7-swfix16; was FUNCTIONAL at 1 differing line after a 15-minute, 100,000-iteration permuter run): the node word is read through
+ * IdxRecord at the literal address STAGE_IDX, which assembles to the asm's `addu at,a3,at`; the symbol form `D_8015C008 + rec_no * 12` gives
+ * `addu at,at,a3` (the 1 line). The same fix as func_8003AC9C. `.venv/bin/python tools/diff.py Stage_idx_damage`: MATCH. */
+void Stage_idx_damage(u16 rec_no, s32 damage) {
     u16 *p;
-    u16 hp_word;
+    u32 hp_word;
     s32 left; /* hit points left */
 
     p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec_no * 12); /* PS1-layout */
     hp_word = *p;
     left = (hp_word & 0xFFF) - ((u32)damage >> (hp_word >> 12));
     if (left <= 0) {
-        if (*PS1_P(s32, *(u32 *)(D_8015C008 + rec_no * 12)) < 0) { /* PS1-layout */
+        if (*PS1_P(s32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec_no].node) < 0) {
             func_80037818(rec_no);
         } else {
             func_80037C50(rec_no);
@@ -128,9 +128,6 @@ void func_8003777C(u16 rec_no, s32 damage) {
         *p = (hp_word & 0xF000) | left;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003777C);
-#endif
 
 void func_80037890(s32 arg0, s32 arg1, s32 rec);
 
@@ -1673,21 +1670,17 @@ s32 func_8003AC24(s32 arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC24);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003AC9C.c). Not matched: 2 differing lines, the operand order of the two
- * `addu at,s0,at` that form the address of the record's word (aspsx gives `addu at,s0,at`, gas expands `sym($reg)` as `addu at,at,s0`; the same class as st05's
- * func_801008F4 and st00's func_80115B64, docs/hard-ptrorder.md). Replaces the address word of record `slot` of D_8015C008 (the IDX records, 12 bytes each) with the node
- * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced. */
+/* Replaces the address word of record `slot` of the IDX records (12 bytes each from STAGE_IDX, the node word at +8: D_8015C008) with the node
+ * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
+ * MATCHING (m7-swfix16; was FUNCTIONAL at 2 differing lines): the record is indexed from the literal address (IdxRecord at STAGE_IDX, the form
+ * st00's func_80115B64 matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
+ * give gas's `addu at,at,s0` (2 differing lines, docs/hard-ptrorder.md). `.venv/bin/python tools/diff.py func_8003AC9C`: MATCH. */
 s32 func_8003AC9C(s32 slot, s32 key) {
-    s32 o = slot * 12;
-    s32 old = *(s32 *)(D_8015C008 + o);
+    s32 old = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node;
 
-    *(s32 *)(D_8015C008 + o) = func_8003AC24(key);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node = func_8003AC24(key);
     return old;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC9C);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
 

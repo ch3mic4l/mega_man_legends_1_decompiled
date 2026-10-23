@@ -75,7 +75,7 @@ extern u8 D_80122424;
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
-extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
+extern u8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
 extern u32 D_8011C338[], D_8011C3A4[];
 extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
 void func_8010C820(StgRec *);
@@ -159,77 +159,78 @@ void func_80100ECC(TitleCtl *c);
  * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
 void func_80100EFC(TitleCtl *c);
 void func_8010102C(TitleCtl *c);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * stage-rung RAM compare (M7) is pending. */
 /* The title controller's state machine, states 0..7 (the stage-0 title: the same shape as the title overlay's func_8010049C).
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, starts sound 0x604 and queues a CD request. In
- * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. */
-void func_801010C4(TitleCtl *c) {
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
-    switch (c->state) {
+ * states 6 and 7 the full-screen tile func_80100614 is drawn while D_80122428 is set. MATCHING (m7-swfix16; was FUNCTIONAL): the
+ * player record is named in each state that uses it (a function-wide pointer lives in a saved register through every state), the
+ * tile's colour bytes are unsigned, and state 7 stores D_800C356C first (the original loads its 2 before the other constants; the
+ * scheduler puts the store after the halfwords). Measured in place with tools/diff.py func_801010C4 --unit st00/text_801010C4: the
+ * FUNCTIONAL form, 43 differing lines, 668 vs 672 B; the player record per state, 17 lines, 680 B; the colour bytes unsigned, 7
+ * lines (the 2 loaded late); a local for the 2, the same 7; D_800C3570 stored first, 12. */
+void func_801010C4(TitleCtl *ctl) {
+    switch (ctl->state) {
     case 0:
         if (D_80098A72 == 0) {
-            c->state++;
+            ctl->state++;
         }
         return;
     case 1:
-        if (func_80042238(pl) != 0) {
-            pl[0] &= 0xFC;
-            c->state++;
+        if (func_80042238(D_800B51B0) != 0) {
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            ctl->state++;
         }
         return;
     case 2:
         func_8001B33C();
         Cd_enqueue_4_id(0x20000003);
-        c->state++;
+        ctl->state++;
         return;
     case 3:
         if (func_8001D878() != 0) {
-            c->f0C = 0x37;
-            c->state++;
+            ctl->f0C = 0x37;
+            ctl->state++;
         }
         return;
     case 4:
-        if (--c->f0C == 0) {
-            c->state++;
+        if (--ctl->f0C == 0) {
+            ctl->state++;
             func_80017C30(2);
         }
         return;
     case 5:
-        func_80100EFC(c);
-        c->state++;
+        func_80100EFC(ctl);
+        ctl->state++;
         return;
     case 6:
-        func_8010102C(c);
+        func_8010102C(ctl);
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
-            if ((c->f09 == 0x13 && c->f10 == 0x2C) || func_8001DE84() != 0) {
+            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || func_8001DE84() != 0) {
                 func_80017C30(10);
-                c->state++;
+                ctl->state++;
             }
         }
         break;
     case 7:
-        func_8010102C(c);
+        func_8010102C(ctl);
         func_8001EC0C();
         func_8001F070();
         if (D_80098A72 == 0) {
+            D_800C356C[0] = 2;
             D_800C356F[0] = 1;
             D_800C3560[0] = 0xB06;
             D_800C3562[0] = -1;
             D_800C3564[0] = -0x12E1;
-            D_800C356C[0] = 2;
             D_800C356E[0] = 0;
             D_800C356A[0] = 0;
             D_800C356D[0] = 0;
             D_800C3571[0] = 0xFF;
             D_800C3570[0] = 2;
             func_8001DCD0(0x604);
-            pl[0] |= 1;
-            func_80042314(pl);
-            c->f00 = 0;
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314(D_800B51B0);
+            ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
         }
         break;
@@ -240,9 +241,6 @@ void func_801010C4(TitleCtl *c) {
         func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801010C4);
-#endif
 
 void func_80101364(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);

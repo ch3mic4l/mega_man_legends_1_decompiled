@@ -173,3 +173,5 @@ Camera_move_start = 0x80039FFC; // type:func
 Moji_cmd_A5_aim_camera = 0x80055868; // type:func
 Camera_move_start_scene_hold = 0x80039FAC; // type:func
 Camera_move_end_scene_restore = 0x80039E18; // type:func
+Hit_queues_reset = 0x80051B40; // type:func
+Stage_idx_damage = 0x8003777C; // type:func

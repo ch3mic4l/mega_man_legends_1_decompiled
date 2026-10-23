@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record indices, key and node words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8003AC9C` (src/main/game_80037534.c): "swap the node address of IDX record `slot` for the one the HED table pairs with `key`".
+/* Equivalence test of `func_8003AC9C` (src/main/game_80037534.c, MATCHING since m7-swfix16): "swap the node address of IDX record `slot` for the one the HED table pairs with `key`".
  * The expectation comes from the original asm (func_8003AC9C.s of the matching build's split), in its order:
  *
  *   s0 = slot * 12 (sll 1, addu slot, sll 2: 32-bit); s1 = the word at D_8015C008 + s0 (the old node word, read BEFORE the call); v0 = func_8003AC24(key); the word at

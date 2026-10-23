@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event ids, the table slots and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80102FC0` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80102FC0): a state handler of an actor
+/* Equivalence test of `func_80102FC0` of the st00 overlay (src/ovl/st00/text_80102C9C.c, MATCHING since m7-swfix16; the C symbol of the PC build is st00__func_80102FC0): a state handler of an actor
  * slot whose group sits at record +0x328. The expectation comes from the original asm, read instruction by instruction (func_80102FC0.s of the matching build's split):
  *
  *   - the state byte (+0xA) is compared with 5 (sltiu: a value of 5 or more, so also 0x80..0xFF, leaves at once) and picks one of five blocks by the jump table jtbl_8010008C

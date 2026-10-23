@@ -2165,56 +2165,104 @@ s32 func_8011D830(StgRec *arg0) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011DA0C.c (pc_functest). Matching not tried (1,004 B: FUNCTIONAL-first, a stop of the poke pair's run). */
+/* PS1-layout views of the stage record for func_8011DA0C. StgDmgRows: the 8-byte vectors from 0x180 as one run of 14 (StgRec declares f180[11], and this
+ * function's rows reach the pad halfword of the 14th, +0x1EE; the view keeps a bounds-checked build in bounds). StgDmgSub: the damage block at +0x440. */
+#define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word (StgHitRow), not an OT link */
+typedef struct {
+    u8 head[0x180];
+    SVECTOR row[14]; /* 0x180; the pad halfword of each is a brightness */
+} StgDmgRows;
+PS1_LAYOUT(StgDmgRows, 0x1F0);
+typedef struct {
+    u32 w; /* the damage in the low 24 bits (HIT_DAMAGE_MASK); it counts with bit 0x08000000 or 0x10000000 */
+    u8 pad[12];
+} StgHitRow;
+PS1_LAYOUT(StgHitRow, 0x10);
+typedef struct {
+    u16 flags;        /* +0x00 (the record's f440) */
+    u8 pad2[8];
+    u16 sum;          /* +0x0A (record +0x44A), the damage added up while flag 4 is set */
+    u8 padC[4];
+    StgHitRow hit[9]; /* +0x10 (record +0x450) */
+    u8 padA0[0x4D];
+    u8 leave;         /* +0xED (record +0x52D), 1: the object leaves at 0 hit points */
+    u8 padEE[2];
+} StgDmgSub;
+PS1_LAYOUT(StgDmgSub, 0xF0);
+
 /* The damage step of the stage object that func_8011AFA0 steps (called while bit 1 of its flag halfword f440 is set): takes the hit words off the nine rows at +0x450 (stride 0x10; a row counts when
  * its low 24 bits, the damage, are not zero and bit 0x08000000 or 0x10000000 is set) from the hit points +0x6E (the old value is kept in fB2 first). In the modes other than 3 a hit of row 0..3 or
  * 4..7 sets the three halfwords +0x18E / +0x196 / +0x19E (+ 24 per row of the group) to 0x7FFF and plays sound 0xA0 (0xA2 for the first row of each group, whose damage is also summed), row 8 sets
  * +0x186 and +0x1EE and plays 0xA0; byte f74 = 1 drops the sum. In mode 3 a hit only plays sound 0xA3. When the hit points changed: at 0 or less, byte +0x52D = 1 makes the object leave (flags |= 4 and
  * &= 0xFF7D, state 0xB) else they stay 1; with flag 4 the sum is added to the halfword +0x44A and at the limit (byte 9 of the object's type record from D_8009884C, times 4) the state is 0xA; the flags
- * 0x200 and 0x400 are set while the hit points are at or below the type record's bytes 0xB / 0xC times 64. Always returns 1. */
+ * 0x200 and 0x400 are set while the hit points are at or below the type record's bytes 0xB / 0xC times 64. Always returns 1.
+ * MATCHING (m7-swfix16; was FUNCTIONAL, "matching not tried"): the two groups are loops of their own with an s16 counter, the hit words are a typed
+ * row array of the damage block (held in a pointer), each row store indexes the vectors with its own `i * 3 + n` (an ARRAY_REF: cc1 keeps the
+ * `+ n` before the multiply as the original does), and the hit word is read twice where the test needs it. Measured in place with
+ * tools/diff.py func_8011DA0C --unit st05/text_8011A194 (the FUNCTIONAL form with --nonmatching): the FUNCTIONAL form, 171 differing lines,
+ * 744 vs 1004 B; the two loops and the block pointer with byte-offset stores, 74 lines, 948 B; the row index in a variable of its own, 82 (same
+ * size); the stores as vector elements indexed by a shared `k = i * 3`, 52; the typed hit rows, 49; the hit word read twice, 34, 1000 B; mode
+ * 3 the same way, 31, 996 B; each store with its own `i * 3 + n`, MATCH. The row view held in a local pointer instead of the cast: 57, 1008 B. */
 s32 func_8011DA0C(StgRec *obj) {
-    u8 *o = (u8 *)obj; /* PS1-layout */
-    u8 *def;
-    s32 i, sum = 0, dmg;
+    StgDmgSub *sub = (StgDmgSub *)((u8 *)obj + 0x440); /* PS1-layout */
+    s32 sum = 0;
+    s16 i; /* s16: as an s32, 139 differing lines, 932 B (tools/formlint.py) */
     u32 w;
-    s32 first;
+    s32 dmg;
+    s32 snd;
+    s16 total; /* s16: as an s32, 2 differing lines (tools/formlint.py) */
+    u8 *def;
 
     obj->fB2 = obj->f6E;
     if (obj->f09 != 3) {
-        for (i = 0; i < 8; i++) {
-            w = *(u32 *)(o + 0x450 + i * 16); /* PS1-layout */
-            dmg = w & 0xFFFFFF;
-            if (dmg != 0 && (w & 0x18000000) != 0) {
-                u8 *grp = o + 0x186 + (i & 3) * 24; /* PS1-layout */
-
+        for (i = 0; i < 4; i++) {
+            dmg = sub->hit[i].w & HIT_DAMAGE_MASK;
+            if (dmg != 0 && (sub->hit[i].w & 0x18000000)) {
                 obj->f6E -= dmg;
-                *(u16 *)(grp + 8) = 0x7FFF; /* PS1-layout */
-                *(u16 *)(grp + 16) = 0x7FFF; /* PS1-layout */
-                *(u16 *)(grp + 24) = 0x7FFF; /* PS1-layout */
-                first = (i & 3) == 0;
-                if (first) {
+                ((StgDmgRows *)obj)->row[i * 3 + 1].pad = 0x7FFF;
+                ((StgDmgRows *)obj)->row[i * 3 + 2].pad = 0x7FFF;
+                ((StgDmgRows *)obj)->row[i * 3 + 3].pad = 0x7FFF;
+                if (i == 0) {
                     sum += dmg;
+                    snd = 0xA2;
+                } else {
+                    snd = 0xA0;
                 }
-                func_8001A050(first ? 0xA2 : 0xA0, (StgPos *)(o + 0x14)); /* PS1-layout */
+                func_8001A050(snd, &obj->pos);
             }
         }
-        w = *(u32 *)(o + 0x4D0); /* PS1-layout */
-        dmg = w & 0xFFFFFF;
-        if (dmg != 0 && (w & 0x18000000) != 0) {
-            *(u16 *)(o + 0x186) = 0x7FFF; /* PS1-layout */
-            *(u16 *)(o + 0x1EE) = 0x7FFF; /* PS1-layout */
-            obj->f6E -= dmg;
-            func_8001A050(0xA0, (StgPos *)(o + 0x14)); /* PS1-layout */
+        for (i = 4; i < 8; i++) {
+            dmg = sub->hit[i].w & HIT_DAMAGE_MASK;
+            if (dmg != 0 && (sub->hit[i].w & 0x18000000)) {
+                obj->f6E -= dmg;
+                ((StgDmgRows *)obj)->row[(i - 4) * 3 + 1].pad = 0x7FFF;
+                ((StgDmgRows *)obj)->row[(i - 4) * 3 + 2].pad = 0x7FFF;
+                ((StgDmgRows *)obj)->row[(i - 4) * 3 + 3].pad = 0x7FFF;
+                if (i == 4) {
+                    sum += dmg;
+                    snd = 0xA2;
+                } else {
+                    snd = 0xA0;
+                }
+                func_8001A050(snd, &obj->pos);
+            }
         }
-        if (obj->f74 == 1) {
+        w = sub->hit[8].w;
+        dmg = w & HIT_DAMAGE_MASK;
+        if (dmg != 0 && (w & 0x18000000)) {
+            ((StgDmgRows *)obj)->row[0].pad = 0x7FFF;
+            ((StgDmgRows *)obj)->row[13].pad = 0x7FFF;
+            obj->f6E -= dmg;
+            func_8001A050(0xA0, &obj->pos);
+        }
+        if ((s8)obj->f74 == 1) {
             sum = 0;
         }
     } else {
         for (i = 0; i < 9; i++) {
-            w = *(u32 *)(o + 0x450 + i * 16); /* PS1-layout */
-            if ((w & 0xFFFFFF) != 0 && (w & 0x18000000) != 0) {
-                func_8001A050(0xA3, (StgPos *)(o + 0x14)); /* PS1-layout */
+            dmg = sub->hit[i].w & HIT_DAMAGE_MASK;
+            if (dmg != 0 && (sub->hit[i].w & 0x18000000)) {
+                func_8001A050(0xA3, &obj->pos);
             }
         }
     }
@@ -2222,39 +2270,34 @@ s32 func_8011DA0C(StgRec *obj) {
         return 1;
     }
     if (obj->f6E <= 0) {
-        if (o[0x52D] == 1) { /* PS1-layout */
-            obj->f440 = (obj->f440 | 4) & 0xFF7D;
+        if (sub->leave == 1) {
+            sub->flags = (sub->flags | 4) & 0xFF7D; /* read twice: cached in a local, 18 differing lines, 988 B (tools/formlint.py) */
             obj->f09 = 0xB;
-            *(u16 *)(o + 0xA) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the state halfword over f0A and f0B */
             return 1;
         }
         obj->f6E = 1;
     }
-    if (obj->f440 & 4) {
-        s16 total;
-
-        *(u16 *)(o + 0x44A) += sum; /* PS1-layout */
-        total = *(u16 *)(o + 0x44A); /* PS1-layout */
-        def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
+    if (sub->flags & 4) {
+        total = sub->sum + sum;
+        sub->sum = total;
+        def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]); /* f02 and the table read again each time: cached, 24 lines, 984 B (tools/formlint.py) */
         if (!(total < def[9] * 4)) { /* PS1-layout */
             obj->f09 = 0xA;
-            *(u16 *)(o + 0xA) = 0; /* PS1-layout */
-            *(u16 *)(o + 0x44A) = 0; /* PS1-layout */
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the state halfword over f0A and f0B */
+            sub->sum = 0;
         }
     }
     def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
     if (!(def[0xB] * 64 < obj->f6E)) { /* PS1-layout */
-        obj->f440 |= 0x200;
+        sub->flags |= 0x200;
     }
     def = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
     if (!(def[0xC] * 64 < obj->f6E)) { /* PS1-layout */
-        obj->f440 |= 0x400;
+        sub->flags |= 0x400;
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DA0C);
-#endif
 
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u32 D_80131A5C[];
@@ -4040,23 +4083,23 @@ void func_80122C34(StgRec *obj) {
     func_800318D8((u8 *)obj);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_80122C54.c (pc_functest); the boot-rung RAM compare (M7) is pending. A mode handler of D_80132190 (called by
+/* A mode handler of D_80132190 (called by
  * func_80122BA4 for the mode f09 = 0): state 0 sets the counter +0xC0 to 0x3C and bit 1 of the flags, state 1 counts it down while the object sinks by 2 a frame, and when it passes zero state 2 begins: the
  * height +0x4E is taken, +0x46 = 0x10, and from then on the object bobs (the height is +0x4E plus +0x46 times the sine table D_800BBCF8 at the counter, >> 12, the counter runs 0..0x3F), turns (+0x54 steps down
  * by 0x10, +0x56 up by 0x20, +0x58 up by 0x10 until it is 0x400, all modulo 0x1000). In every state the player is tested last: |dy| < 0x80 and dx * dx + dz * dz < 0x400 (the player's record at D_800B51B0) make the
  * sound 5 (func_8001A008), the mode f09 = 4 and the state 0. What the object is on screen was not seen.
- * Nearest build 16 differing lines (score 325), 524 B, same size: the first loads of the touch test (the object's x, the player's x and y, the object's z) come in another order and the player's pointer is in
- * a2 against a3 (`docs/hard-ptrorder.md`). */
+ * MATCHING (m7-swfix16; was FUNCTIONAL): the touch test takes the three differences in a row (x, y, z) and the absolute value of dy as a
+ * ternary in the condition. Measured in place with tools/diff.py func_80122C54 --unit st05/text_8011A194: the FUNCTIONAL form (the z
+ * coordinates in locals of their own, `if (dy < 0) dy = -dy;` before dz), 22 differing lines, same size (the player's pointer in a2 for a3);
+ * the three differences in a row with that `if`, 14 lines, 520 vs 524 B; dy's `if` and dz after it, 21; dz inside the condition, 22;
+ * the ternary in the condition, MATCH. Equivalence test (kept): src/pc/functest/st05_func_80122C54.c. */
 void func_80122C54(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 dx;
     s32 dz;
     s32 dy;
-    s16 next_state;
-    s32 obj_z;
-    s32 player_z;
+    s16 next_state; /* s16: as an s32, 4 differing lines (tools/diff.py func_80122C54 --unit st05/text_8011A194) */
 
     switch (obj->state) {
     case 0:
@@ -4095,22 +4138,14 @@ void func_80122C54(StgRec *obj) {
     }
 done:
     dx = obj->pos.x - pl->pos.x;
-    obj_z = obj->pos.z;
-    player_z = pl->pos.z;
     dy = obj->pos.y - pl->pos.y;
-    if (dy < 0) {
-        dy = -dy;
-    }
-    dz = obj_z - player_z;
-    if (dy < 0x80 && dx * dx + dz * dz < 0x400) {
+    dz = obj->pos.z - pl->pos.z;
+    if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
         func_8001A008(5, 0, 0);
         obj->f09 = 4;
         *(u16 *)((u8 *)obj + 0xA) = 0; /* state and f0B as one halfword, PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122C54);
-#endif
 
 void func_80122E60(StgRec *arg0) {
     arg0->f00 &= 0xFD;

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, RAM offsets of the symbols and the constants of the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80122C54` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_80122C54; m7-card-t9zk): the per-frame step of
+/* Equivalence test of `func_80122C54` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__func_80122C54; m7-card-t9zk): the per-frame step of
  * a stage object that bobs, spins and descends, and is taken by the player's touch (a mode handler of D_80132190, reached through func_80122BA4). The expectation comes from the original asm
  * (func_80122C54.s of the matching build), read instruction by instruction:
  *
