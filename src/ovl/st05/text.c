@@ -1471,12 +1471,9 @@ finish:
 
 extern u16 D_800C0F96[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the intro-sequence step that follows func_80102BDC's hand-over (record phase f05 = 4's handler: the counter f10 and the state f0A pick the case). The match attempt
- * (about 40 min by hand, a 15 min permuter run and 700 statement-order variants of the three save-position blocks) stopped at 8 differing lines: the three blocks that
- * store a save position (savedPos, savedRot, savedFix and flag 0x10 of fBD) are identical in the tail, and cc1 cross-jumps them into one tail, which the original does not do;
- * every order that keeps them apart schedules the three fixed-point loads (+0x438, +0x43A, +0x43C) in another order. Equivalence test:
- * src/pc/functest/st05_func_8010301C.c. State 0 waits 0x3C frames, 1 waits for the player to face (heading below 0x400) and then saves the position (0x400, -1, 0x1900), 2 waits 0x82 frames,
+/* The intro-sequence step that follows func_80102BDC's hand-over (record phase f05 = 4's handler: the counter f10 and the state f0A pick the case). MATCHING (m7-swfix15): each
+ * case counts the state up itself (the `goto` into one shared increment of the FUNCTIONAL C made cc1 join the three save-position blocks' tails, which the original keeps apart),
+ * and state 1 stores the position x first, as states 3 and 4 do. Equivalence test (kept): src/pc/functest/st05_func_8010301C.c. State 0 waits 0x3C frames, 1 waits for the player to face (heading below 0x400) and then saves the position (0x400, -1, 0x1900), 2 waits 0x82 frames,
  * 3 waits for the player's x below -0x1C0, 4 for the heading above 0x800, 5 steps the player record's phase, 6 waits for that phase to reach 0 and the object's f0B to be 5, then
  * sets fBD (bit 5 cleared, bit 6 set), queues the CD command 0x20000006 and ends the record's step. The pad word D_800C0F96 gets the player's pad mask of the direction the state
  * wants (f128 in state 1, f124 in 3, f12A in 4) and 0 elsewhere (the player is walked by the game, not the pad). */
@@ -1486,15 +1483,17 @@ void func_8010301C(StgRec *scene) {
     D_800C0F96[0] = 0;
     switch (scene->state) {
     case 0:
+        /* the counter f10 is read in each state that tests it, as the asm does (one local for both reads: 17 differing lines, 640 vs 644 B) */
         if (scene->f10 == 0x3C) {
-            goto next;
+            scene->state += 1;
         }
         break;
     case 1:
+        /* the heading is read in each state that tests it, as the asm does (one local for both reads: 17 differing lines, 636 vs 644 B) */
         if ((pl->rot.y & 0xFFF) < 0x400) {
+            pl->savedPos.x = 0x400;
             pl->savedPos.y = -1;
             pl->savedPos.z = 0x1900;
-            pl->savedPos.x = 0x400;
             pl->savedRot.y = 0x400;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
@@ -1502,14 +1501,15 @@ void func_8010301C(StgRec *scene) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            goto next;
+            scene->state += 1;
+            break;
         }
         D_800C0F96[0] = pl->f128;
         break;
     case 2:
         D_800C0F96[0] = 0;
         if (scene->f10 == 0x82) {
-            goto next;
+            scene->state += 1;
         }
         break;
     case 3:
@@ -1524,7 +1524,8 @@ void func_8010301C(StgRec *scene) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            goto next;
+            scene->state += 1;
+            break;
         }
         D_800C0F96[0] = pl->f124;
         break;
@@ -1540,13 +1541,13 @@ void func_8010301C(StgRec *scene) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            goto next;
+            scene->state += 1;
+            break;
         }
         D_800C0F96[0] = pl->f12A;
         break;
     case 5:
         pl->f09 += 1;
-next:
         scene->state += 1;
         break;
     case 6:
@@ -1558,9 +1559,6 @@ next:
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010301C);
-#endif
 
 extern s16 D_800BBCF8[];
 extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
