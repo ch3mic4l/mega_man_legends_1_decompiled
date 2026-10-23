@@ -1208,12 +1208,13 @@ void func_80102B28(StgRec *obj) {
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, NULL);
         obj->f158 = 0x02000200;
-        *(u32 *)&obj->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
         obj->f15E = 0x4210;
         func_800322A8((u8 *)obj, 0, 0);
         obj->f08++;
         return;
     }
+    /* PS1-layout: 0x14 -> 0x2C, 0x1C..0x2B -> 0x34..0x43, 0x54 -> 0x5C */
     *(StgPos *)((u8 *)obj + 0x2C) = *(StgPos *)((u8 *)obj + 0x14);
     *(StgPos32 *)((u8 *)obj + 0x34) = *(StgPos32 *)((u8 *)obj + 0x1C);
     *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54);
