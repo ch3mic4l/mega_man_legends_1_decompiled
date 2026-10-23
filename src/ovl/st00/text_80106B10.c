@@ -581,9 +581,9 @@ s32 func_80049448(u8 *);
 void func_8010A844(StgRec *obj) {
     u8 *grp;
     s32 life;
-    s16 height;
+    s16 height; /* codegen: s16 (s32: 21 differing lines) */
     u32 tbl;
-    u8 kind;
+    u32 kind;
 
     *(u16 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x58) = 0; /* PS1-layout */
@@ -600,6 +600,7 @@ void func_8010A844(StgRec *obj) {
     tbl = D_8009884C;
     *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+    /* codegen: obj->f0D is read at each use (cached in a local: 69 differing lines, 388 -> 392 B) */
     func_80036478(grp + 0x24, PS1_P(u8, PS1_P(u32, tbl)[kind])[(s8)obj->f0D * 16 + 0xF], -0x60); /* PS1-layout */
     *(u32 *)(grp + 0x34) = 0; /* PS1-layout */
     *(u32 *)(grp + 0x38) = 0; /* PS1-layout */
