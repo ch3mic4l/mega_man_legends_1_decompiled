@@ -300,7 +300,7 @@ void func_80105178(StgRec *arg0) {
         func_800341BC((u8 *)tp, 0x28, 0, 0x8000, arg0->f01, (u8 *)sub + 0x14,
                       (u16)((StgSubTail *)sub)->f8 | 0x04000000, 0x800000, 0x80);
     }
-    *(u32 *)&((StgSubTail *)sub)->f14 = 0;
+    *(u32 *)((u8 *)sub + 0x14) = 0; /* PS1-layout: the word f14/f16 of the tail */
 }
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);

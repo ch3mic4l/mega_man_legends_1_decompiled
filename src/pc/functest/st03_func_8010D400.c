@@ -118,13 +118,14 @@ static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     return hk.ret;
 }
 
+/* PS1-layout: a halfword at a record offset, little-endian byte by byte */
 static u16 r16(const u8 *p) {
-    return (u16)(p[0] | (p[1] << 8));
+    return (u16)((u32)p[0] | ((u32)p[1] << 8)); /* PS1-layout */
 }
 
 static void w16(u8 *p, u16 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    p[0] = (u8)v;        /* PS1-layout */
+    p[1] = (u8)(v >> 8); /* PS1-layout */
 }
 
 static void fill_images(void) {
