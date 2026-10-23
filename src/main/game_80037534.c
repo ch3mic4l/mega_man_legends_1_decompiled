@@ -104,22 +104,22 @@ extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfwor
 void func_80037818(s32 rec);
 void func_80037C50(u16 rec);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003777C.c). Not matched: 1 differing line, the operand order of the `addu at,a3,at` that
- * forms the address of the record's node word (cc1 gives `addu at,at,a3`; the same class as func_8003AC9C and the rest of docs/hard.md; the permuter ran 100,000 iterations, 15 minutes,
- * and never went under the start). Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
+/* Damages the IDX record `rec_no` (the halfword at +6: the low 12 bits a count that reads as hit points, the top 4 bits a shift that scales the damage):
  * the damage `damage >> shift` is taken off, and a record left with none (0 or less) is passed on by the sign of the first word its node points to: negative to func_80037818, else
- * to func_80037C50; a record left with some keeps its shift bits and the new hit points. */
+ * to func_80037C50; a record left with some keeps its shift bits and the new hit points.
+ * MATCHING (m7-swfix16; was FUNCTIONAL at 1 differing line after a 15-minute, 100,000-iteration permuter run): the node word is read through
+ * IdxRecord at the literal address STAGE_IDX, which assembles to the asm's `addu at,a3,at`; the symbol form `D_8015C008 + rec_no * 12` gives
+ * `addu at,at,a3` (the 1 line). The same fix as func_8003AC9C. `.venv/bin/python tools/diff.py func_8003777C`: MATCH. */
 void func_8003777C(u16 rec_no, s32 damage) {
     u16 *p;
-    u16 hp_word;
+    u32 hp_word;
     s32 left; /* hit points left */
 
     p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec_no * 12); /* PS1-layout */
     hp_word = *p;
     left = (hp_word & 0xFFF) - ((u32)damage >> (hp_word >> 12));
     if (left <= 0) {
-        if (*PS1_P(s32, *(u32 *)(D_8015C008 + rec_no * 12)) < 0) { /* PS1-layout */
+        if (*PS1_P(s32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec_no].node) < 0) {
             func_80037818(rec_no);
         } else {
             func_80037C50(rec_no);
@@ -128,9 +128,6 @@ void func_8003777C(u16 rec_no, s32 damage) {
         *p = (hp_word & 0xF000) | left;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003777C);
-#endif
 
 void func_80037890(s32 arg0, s32 arg1, s32 rec);
 
