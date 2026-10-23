@@ -763,4 +763,60 @@ void func_80111D60(StgRec *h) {
     ((u8 *)h)[0x1A] = temp_v1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111E3C);
+void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+/* One table per slot, 29 (frame, ticks) pairs; a frame of 0xFF wraps the slot to its first pair. As a pair array the
+   second read of the frame is not hoisted into a register, as in the original (a plain u8 array: 14 to 21 differing lines). */
+typedef struct { u8 frame; u8 ticks; } StgFramePair;
+extern StgFramePair D_80118484[][29];
+extern u8 D_801184F8[];
+extern u8 D_801184FA[];
+extern u8 D_801184FB[];
+extern u8 D_80118500[];
+extern u8 D_80118501[];
+extern u8 D_80118502[];
+extern u8 D_80118503[];
+
+/* Per-frame step of the two animated tiles of this object: each slot counts its ticks down and, at zero, takes the next
+   (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame: frame & 3 selects the
+   column (64 across), frame >> 2 the row (48 down). The slot index i is the byte offset of the slot's frame index (+0x14)
+   and tick counter (+0x16) in the record. */
+void func_80111E3C(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B) */
+    u8 *slot;
+    u8 next;  /* u8: as u32 or s32, 22 differing lines (512 -> 508 B) */
+    u32 frame16;
+    u32 col;
+    u32 row;
+
+    for (i = 0; i < 2; i++) {
+        slot = (u8 *)arg0 + i; /* PS1-layout: the two slots' bytes are interleaved in the record */
+        if (--slot[0x16] == 0) {
+            next = slot[0x14] + 1;
+            slot[0x14] = next;
+            if (D_80118484[i][next].frame == 0xFF) {
+                slot[0x14] = 0;
+            }
+            slot[0x16] = D_80118484[i][slot[0x14]].ticks;
+            func_8002DC84(sp18, arg0->f1C, 0, 5);
+            func_8002DD1C(sp10, sp18[2], i);
+            /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
+               sll/srl pair is lost (16 differing lines) */
+            frame16 = D_80118484[i][slot[0x14]].frame << 16;
+            col = frame16 >> 10;
+            row = (frame16 >> 18) * 3 << 4;
+            sp10[0] = D_801184F8[i * 4] + col;
+            sp10[2] = D_801184F9[i * 4] + col;
+            sp10[4] = D_801184FA[i * 4] + col;
+            sp10[6] = D_801184FB[i * 4] + col;
+            sp10[1] = D_80118500[i * 4] + row;
+            sp10[3] = D_80118501[i * 4] + row;
+            sp10[5] = D_80118502[i * 4] + row;
+            sp10[7] = D_80118503[i * 4] + row;
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+        }
+    }
+}
