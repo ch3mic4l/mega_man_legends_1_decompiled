@@ -5576,8 +5576,9 @@ s32 func_800557B8(MojiSlot *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
 #endif
 
-extern u32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
-extern u8 D_800987B0[], D_800C4C48[];
+extern s32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
+extern s32 D_800987B0[]; /* the 12-byte request record (see game_8006259C.c); the script command reads its byte +1 */
+extern u8 D_800C4C48[];
 extern s32 D_800A396C[];
 void func_80039FAC(s32 *, s32, s32, s32);
 void func_80039FFC(s32 *, s32, s32, s32);
@@ -5592,7 +5593,7 @@ s32 func_80055868(MojiSlot *slot) {
     s32 look[3];
     SVECTOR from;
     s32 a, b;
-    u8 *q = D_800987B0;
+    u8 *q = (u8 *)D_800987B0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!(slot->flags & 0x1000000)) {
@@ -7632,7 +7633,7 @@ void func_8005C24C(s32 value) {
     D_800989D4 = value;
 }
 
-extern u8 D_800BBD78[], D_800BBD9C[], D_800C4C48[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+extern u8 D_800BBD78[], D_800BBD9C[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
 
 /* Resets a state block: clears the range D_800BBD78 .. +0xD4 (func_800177CC), sets the bytes D_800BBD78[0] and D_800BBD9C[0] to 3 and D_8009800C to 5, and
