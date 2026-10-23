@@ -7,7 +7,7 @@
  *   - y = ((s16) D_800B5206 + 0x800) & 0xFFF, D_800A3998 = y; then, with y < a: if (y - (a - 0x1000)) < (a - y) the word D_800A3998 = y + 0x1000; with y >= a: if (a - (y - 0x1000)) < (y - a) the word
  *     D_800A3980 = a + 0x1000.
  *
- * Expectations: (1) literal rows (hand-derived: the inputs and the stores that result); the complete image (whole RAM and scratchpad) equals the entry image plus exactly those stores, for the C and for
+ * Expectations: (1) literal rows (hand-derived: the inputs and the stores that result; near, far, equal, and exactly half a turn apart, 0x800, where the asm's strict slt leaves both words alone); the complete image (whole RAM and scratchpad) equals the entry image plus exactly those stores, for the C and for
  * `model()` (the asm in its order of access, written from the listing); (2) the model against the C on seeded random cases; (3) the far-store controls; (4) the flawed models (`F_*`), each rejected on
  * at least three runs. The cases cover the three outcomes (counted). Synthetic data in `ps1ram`; no callee. */
 #include "chain.h"
@@ -56,7 +56,7 @@ static s32 rds16(u32 off) {
     return (s32)(s16)(ps1ram[off] | (ps1ram[off + 1] << 8));
 }
 
-enum { F_NONE, F_NOHALF, F_NOMASK, F_NOWRAP98, F_NOWRAP80, F_SWAPW, F_SUB95, F_B59, F_B61, F_W9C, F_NOCOPY, F_SWAP7C, F_ZRAW, F_G2C, F_W94, F_YU16, F_NFLAW };
+enum { F_NONE, F_NOHALF, F_NOMASK, F_NOWRAP98, F_NOWRAP80, F_SWAPW, F_SUB95, F_B59, F_B61, F_W9C, F_NOCOPY, F_SWAP7C, F_ZRAW, F_G2C, F_W94, F_YU16, F_LEHALF, F_NFLAW };
 static int flaw;
 #define FL(n) (flaw == (n))
 
@@ -94,7 +94,7 @@ static void model(Stat *st) {
     wr32(W98, (u32)y);
     if (y < a) {
         d = a - y;
-        if ((y - (a - 0x1000)) < d) {
+        if (FL(F_LEHALF) ? (y - (a - 0x1000)) <= d : (y - (a - 0x1000)) < d) {
             if (!FL(F_NOWRAP98))
                 wr32(FL(F_SWAPW) ? W80 : W98, (u32)(y + 0x1000));
             st->wrap98++;
@@ -104,7 +104,7 @@ static void model(Stat *st) {
         return;
     }
     d = y - a;
-    if ((a - (y - 0x1000)) < d) {
+    if (FL(F_LEHALF) ? (a - (y - 0x1000)) <= d : (a - (y - 0x1000)) < d) {
         if (!FL(F_NOWRAP80))
             wr32(W80, (u32)(a + 0x1000));
         st->wrap80++;
@@ -188,6 +188,22 @@ static const Row rows[] = {
     {"y equals a",
      {W4(W64, 11), W4(W6C, 12), W4(W68, 0x400), H2(PX, 1), H2(PY, 2), H2(PZ, 3), H2(TURN, 0xFC00), W4(VA0, 0xE0), W4(VA0 + 4, 0xE1), W4(VA0 + 8, 0xE2), W4(VA0 + 12, 0xE3)},
      {COMMON(11, 12, 0x400, 0xE0), W4(W80, 0x400), W4(W98, 0x400), W4(VE0, 1), W4(VE0 + 4, (u32)(2 - 0x96)), W4(VE0 + 8, 3)}},
+    /* exactly half a turn apart (0x800): the asm's slt is strict, so neither word wraps (a `<=` would wrap one) */
+    /* a = 0, y = 0x800: a - (y - 0x1000) = 0x800 < y - a = 0x800 is false: plain, W80 stays 0, W98 = 0x800 */
+    {"half a turn, y above a",
+     {W4(W64, 0x31), W4(W6C, 0x32), W4(W68, 0xABC00000), H2(PX, 4), H2(PY, 5), H2(PZ, 6), H2(TURN, 0), W4(VA0, 0xF0), W4(VA0 + 4, 0xF1), W4(VA0 + 8, 0xF2), W4(VA0 + 12, 0xF3)},
+     {COMMON(0x31, 0x32, 0, 0xF0), W4(W80, 0), W4(W98, 0x800), W4(VE0, 4), W4(VE0 + 4, (u32)(5 - 0x96)), W4(VE0 + 8, 6)}},
+    /* a = 0x800, y = (0x800 + 0x800) & 0xFFF = 0: y - (a - 0x1000) = 0x800 < a - y = 0x800 is false: plain, W80 = 0x800, W98 = 0 */
+    {"half a turn, y below a",
+     {W4(W64, 0x33), W4(W6C, 0x34), W4(W68, 0x800), H2(PX, 7), H2(PY, 8), H2(PZ, 9), H2(TURN, 0x800), W4(VA0, 0xF4), W4(VA0 + 4, 0xF5), W4(VA0 + 8, 0xF6), W4(VA0 + 12, 0xF7)},
+     {COMMON(0x33, 0x34, 0x800, 0xF4), W4(W80, 0x800), W4(W98, 0), W4(VE0, 7), W4(VE0 + 4, (u32)(8 - 0x96)), W4(VE0 + 8, 9)}},
+    /* the same with a non-zero a: a = 0x123, y = 0x923 (turn 0x123); a = 0x923, y = 0x123 (turn -0x6DD) */
+    {"half a turn, y above a (0x123)",
+     {W4(W64, 0x35), W4(W6C, 0x36), W4(W68, 0x123), H2(PX, 10), H2(PY, 11), H2(PZ, 12), H2(TURN, 0x123), W4(VA0, 0xF8), W4(VA0 + 4, 0xF9), W4(VA0 + 8, 0xFA), W4(VA0 + 12, 0xFB)},
+     {COMMON(0x35, 0x36, 0x123, 0xF8), W4(W80, 0x123), W4(W98, 0x923), W4(VE0, 10), W4(VE0 + 4, (u32)(11 - 0x96)), W4(VE0 + 8, 12)}},
+    {"half a turn, y below a (0x923)",
+     {W4(W64, 0x37), W4(W6C, 0x38), W4(W68, 0x923), H2(PX, 13), H2(PY, 14), H2(PZ, 15), H2(TURN, 0xF923), W4(VA0, 0xFC), W4(VA0 + 4, 0xFD), W4(VA0 + 8, 0xFE), W4(VA0 + 12, 0xFF)},
+     {COMMON(0x37, 0x38, 0x923, 0xFC), W4(W80, 0x923), W4(W98, 0x123), W4(VE0, 13), W4(VE0 + 4, (u32)(14 - 0x96)), W4(VE0 + 8, 15)}},
 };
 
 static void apply_img(FmImg *im, const Pk *k) {
