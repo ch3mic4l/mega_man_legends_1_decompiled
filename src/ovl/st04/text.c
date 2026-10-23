@@ -2208,7 +2208,48 @@ void func_801054B0(StgRec *arg0) {
     func_801055F0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_801055F0);
+extern u32 D_8010C9B8[];
+s32 func_80105A8C(s32 arg0);
+
+void func_801055F0(StgRec *arg0) {
+    u8 anim; /* u8 -> u32 or s32 changes 2 lines */
+    s32 mode; /* signed: the original tests the byte against 2 and 0 in two separate branches (nested ifs; one && folds to a single sltiu) */
+    StgSub *sub;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)&arg0->sub.f2 = rand(); /* PS1-layout: the halfword over f2 and cnt */
+    sub = &arg0->sub;
+    if (sub->flags & 2) {
+        func_80105A8C((s32)PS1_A(arg0));
+    }
+    PS1_FN(StgFn, D_8010C9B8[arg0->f09])(arg0); /* f09 is read again below after the call: caching it in a local changes 20 lines and shrinks the function from 420 to 416 B */
+    if (sub->flags & 1) {
+        mode = arg0->f09;
+        if (mode < 2) {
+            if (mode >= 0) {
+                arg0->f09 = 0;
+            }
+        }
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and the byte after it */
+        sub->flags &= 0xFFFE;
+    }
+    anim = arg0->fAC;
+    if (arg0->fAD != anim) {
+        func_800322A8((u8 *)arg0, anim, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    if (arg0->f00 & 1) {
+        func_80051B68((u8 *)arg0, 1, -1, 0);
+    }
+}
 
 void func_80105794(u8 *arg0) {
     func_80031824(arg0);
