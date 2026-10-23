@@ -15,8 +15,9 @@
 #   binutils   2.42 built from the GNU tarball (sha256 pinned) for --target=mipsel-linux-gnu into /opt/mml-binutils-2.42, put first on PATH by
 #              env.sh: 22.04's 2.38 links the overlays wrongly (R_MIPS_26 "relocation truncated to fit") and the byte-identical rebuild is
 #              measured with 2.42
-#   gcc shim   only when the distro's gcc is older than 12 (22.04 has 11.4): ~/mml-runner/bin/{gcc,g++,cpp,gcov} -> gcc-12 (11.4 reports
-#              a false -Wmaybe-uninitialized in src/pc/functest/gtefix.h under the PC build's -Werror)
+#   gcc 13     only when the distro's gcc is older than 13 (22.04 has 11.4): gcc-13 g++-13 from the ubuntu-toolchain-r/test PPA, linked as
+#              ~/mml-runner/bin/{gcc,g++,cpp,gcov}, first on PATH by env.sh (the PC build is -Werror: 11.4 and 12.3 report false
+#              -Wmaybe-uninitialized in src/pc/functest/{gtefix.h,func_8002CA10.c}; the development machine builds with 13.3)
 #   pyenv      ~/.pyenv with CPython 3.14.3 (the project's venv Python; `make setup` builds the venv per worktree)
 #   mirror     ~/mml-runner/mirror.git (bare; tools/ci_remote.sh pushes refs/ci/* to it), ~/mml-runner/repo (a clone of it that runs
 #              tools/ci_local.sh), ~/mml-runner/ci (worktrees and logs), ~/mml-runner/lock, ~/mml-runner/env.sh
@@ -122,17 +123,22 @@ fi
 echo "gcc for the PC build"
 major="$(gcc -dumpversion | cut -d. -f1)"
 mkdir -p "$R/bin"
-if [ "$major" -ge 12 ]; then
+if [ "$major" -ge 13 ]; then
   find "$R/bin" -mindepth 1 -maxdepth 1 -type l -delete
   note "gcc $major, no shim"
 else
-  if ! command -v gcc-12 >/dev/null || ! command -v g++-12 >/dev/null; then
-    if [ "$MODE" = check ]; then miss "gcc-12 g++-12 (the distro's gcc is $major)"; else
-      need_sudo "apt-get install gcc-12 g++-12"; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc-12 g++-12 >/dev/null; fi
+  if ! command -v gcc-13 >/dev/null || ! command -v g++-13 >/dev/null; then
+    if [ "$MODE" = check ]; then miss "gcc-13 g++-13 (the distro's gcc is $major)"; else
+      need_sudo "the ubuntu-toolchain-r/test PPA and apt-get install gcc-13 g++-13"
+      sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq software-properties-common >/dev/null
+      sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test >/dev/null 2>&1
+      sudo apt-get update -qq
+      sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc-13 g++-13 >/dev/null
+    fi
   fi
-  if command -v gcc-12 >/dev/null && command -v g++-12 >/dev/null; then
-    for t in gcc g++ cpp gcov; do ln -sfn "$(command -v "$t-12")" "$R/bin/$t"; done
-    note "gcc $major is too old: $R/bin/gcc -> $(gcc-12 -dumpfullversion)"
+  if command -v gcc-13 >/dev/null && command -v g++-13 >/dev/null; then
+    for t in gcc g++ cpp gcov; do ln -sfn "$(command -v "$t-13")" "$R/bin/$t"; done
+    note "gcc $major is too old: $R/bin/gcc -> $(gcc-13 -dumpfullversion)"
   fi
 fi
 
