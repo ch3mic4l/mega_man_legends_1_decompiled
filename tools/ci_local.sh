@@ -2,18 +2,19 @@
 # Reproducibility check (docs/PLAN.md section 6, rule 7): a fresh worktree of a commit must set up, extract,
 # build and `make check` byte-identically with nothing borrowed from the developer's tree except the disc image.
 #
-# Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--pc] [--help]
+# Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--pc | --steps LIST] [--help]
 #   --rev REV   commit to test (default HEAD); uncommitted changes in this tree are NOT tested
 #   --dir DIR   worktree location (default ${XDG_CACHE_HOME:-~/.cache}/mml-ci/<shortsha>-<timestamp>); must be
 #               absent or empty and outside this repo
 #   --keep      keep the worktree after a pass (it is always kept after a failure or interrupt)
 #   --pc        also run the native PC port's checks (opt-in, after hygiene): make pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib
+#   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-test,pc-san-test,pc-cd,pc-xa,pc-data,pc-gtelib
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--pc] [--help]
+Usage: tools/ci_local.sh [--rev REV] [--dir DIR] [--keep] [--pc | --steps LIST] [--help]
 
 Checks that a clean checkout rebuilds byte-identically: `git worktree add --detach` of REV (default HEAD) outside
 the repo, then, in it and each under `nice -n 10`, stopping at the first failure:
@@ -36,6 +37,9 @@ Options:
               must not exist or be empty, and must be outside this repo
   --keep      keep the worktree after a pass (a failed or interrupted run always keeps it)
   --pc        also run the PC port's checks (see above); adds the PC build's time (SDL3 is the long part) and ~1 GB
+  --steps LIST  the PC checks to add: `base` (none, the default), `all` (the same as --pc) or a comma list of
+              pc-check,pc-test,pc-san-test,pc-cd,pc-xa,pc-data,pc-gtelib (run in that order, whatever the order given;
+              the base steps always run). tools/ci_remote.sh passes its --steps through
   --help      this text
 
 Output: one line per step and one summary line. Each step's full output is in <DIR>.logs/NN-<step>.log (next to
@@ -54,19 +58,42 @@ die() {
   exit 2
 }
 
+# set_steps LIST: PC_STEPS = the checks of PC_ALL named in LIST (`base` none, `all` every one), in PC_ALL's order
+set_steps() {
+  local want="," item s
+  PC_STEPS=()
+  IFS=, read -ra items <<<"$1"
+  [[ ${#items[@]} -gt 0 ]] || die "--steps needs a list: base, all or names from: ${PC_ALL[*]}"
+  for item in "${items[@]}"; do
+    case "$item" in
+      base) ;;
+      all) for s in "${PC_ALL[@]}"; do want="$want$s,"; done ;;
+      *)
+        [[ " ${PC_ALL[*]} " == *" $item "* ]] || die "unknown step '$item' (base, all or: ${PC_ALL[*]})"
+        want="$want$item," ;;
+    esac
+  done
+  for s in "${PC_ALL[@]}"; do
+    [[ "$want" == *",$s,"* ]] && PC_STEPS+=("$s")
+  done
+  return 0
+}
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
 
 REV=HEAD
 DIR=""
 KEEP=0
-PC=0
+PC_ALL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)
+PC_STEPS=()    # the PC checks to run, in PC_ALL's order
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --rev) [[ $# -ge 2 ]] || die "--rev needs an argument"; REV="$2"; shift 2 ;;
     --dir) [[ $# -ge 2 ]] || die "--dir needs an argument"; DIR="$2"; shift 2 ;;
     --keep) KEEP=1; shift ;;
-    --pc) PC=1; shift ;;
+    --pc) PC_STEPS=("${PC_ALL[@]}"); shift ;;
+    --steps) [[ $# -ge 2 ]] || die "--steps needs an argument"; set_steps "$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "unknown argument: $1" ;;
   esac
@@ -230,17 +257,13 @@ run_step build build make
 run_step check check make check
 run_step hygiene hygiene make hygiene
 PASSED="setup, tools, extract, build, check, hygiene"
-if [[ $PC -eq 1 ]]; then
+if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
   # nice 19 and at most 16 jobs come from the Makefile's PC_JOBS (the cap was 3 on 31 GiB of RAM, where big parallel builds froze
   # the machine; 12 since the machine had 62 GiB, 2026-10-09; 16 since 2026-10-22, the new 16-core CPU)
-  run_step pc-check "pc-check" make pc-check
-  run_step pc-test "pc-test" make pc-test
-  run_step pc-san-test "pc-san-test" make pc-san-test
-  run_step pc-cd "pc-cd" make pc-cd
-  run_step pc-xa "pc-xa" make pc-xa
-  run_step pc-data "pc-data" make pc-data
-  run_step pc-gtelib "pc-gtelib" make pc-gtelib
-  PASSED="$PASSED, pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib"
+  for s in "${PC_STEPS[@]}"; do
+    run_step "$s" "$s" make "$s"
+    PASSED="$PASSED, $s"
+  done
 fi
 # the exit status of git status must count: empty output from a failed git is not a clean tree
 # --untracked-files=all: a status.showUntrackedFiles=no config must not hide anything
