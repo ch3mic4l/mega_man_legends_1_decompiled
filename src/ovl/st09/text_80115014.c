@@ -475,7 +475,31 @@ void func_801160BC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80116104);
+s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+/* The same function as st0e's func_80106380 (identical asm: tools/families.py). */
+void func_80116104(StgRec *arg0, s32 arg1) {
+    s32 temp_v0;
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
+
+    if ((arg0->f09 != 6) && (arg0->fF8 & 0x38000000)) {
+        *(u16 *)((u8 *)arg0 + 0x108) = 0; /* PS1-layout */
+        temp_v0 = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x100 /* PS1-layout: the bearing record the callee reads */, arg0->f56, 0);
+        if (temp_v0 & 0xFFFF0000) {
+            arg0->f56 = (temp_v0 + 0x800) & 0xFFF;
+        } else {
+            arg0->f56 = (s16) temp_v0;
+        }
+        arg0->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
+        arg0->f46 = -0x300;
+        arg0->f4E = 0x80;
+        *(s16 *)(sub + 8) = 8; /* PS1-layout */
+        arg0->f74 = 1;
+        func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
+        arg0->f09 = 6;
+        arg0->state = 0;
+        arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
+    }
+}
 
 void func_801161E0(StgRec *r) {
     StgMove *m;
