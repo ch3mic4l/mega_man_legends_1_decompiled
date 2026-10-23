@@ -667,7 +667,42 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801157E4);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115B98);
+void func_80115B98(StgRec *r) {
+    s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
+
+    switch (r->state) {
+    case 0:
+        r->state = 1;
+        r->fAC = 6;
+        r->f44 = 0;
+        r->f30C = 0xA;
+        r->f310 = 0;
+        *(u8 *)PS1_P(u8, r->f33C + 0xE) |= 5;
+        r->f308 &= 0xFEFF;
+        /* fallthrough */
+    case 1:
+        sub[2]--;
+        if (sub[2] >= 0) {
+            return;
+        }
+        r->state = 2;
+        sub[2] = 0x78;
+        /* fallthrough */
+    case 2:
+        sub[2]--;
+        if (sub[2] >= 0) {
+            return;
+        }
+        r->state = 3;
+        /* fallthrough */
+    case 3:
+        if ((u32)r->f80 > 0x120000U) {
+            *(u16 *)sub |= 1;
+            *(u8 *)PS1_P(u8, *(u32 *)((u8 *)sub + 0x34) + 0xE) &= 0xFA; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115CA4);
 
