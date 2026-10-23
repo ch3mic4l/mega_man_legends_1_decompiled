@@ -45,25 +45,21 @@ extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE80
 void func_801DBC5C(s32 arg0);
 void func_8001B314(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801D81B0.c). Not matched: the original keeps the address of the step
- * byte in a1 and schedules the increment ahead of the constants (docs/hard-ptrorder.md). One step of the SUPPORT screen's state block, run by the per-frame step while the
+/* Matching: the step byte is reached through a pointer into the state block (`step`, &D_801DC208[1], held in a1), counted up with (*step)++, and the switch lists
+ * case 0 with the default ahead of case 1. Each alone is not enough (measured in place: `*step += 1`, 11 differing lines; step = &D_801DC209, 8 lines; the
+ * FUNCTIONAL form, a switch on D_801DC209 with case 1 first: 51 lines, 292 vs 300 B). Equivalence test (kept): src/pc/functest/support_func_801D81B0.c. One step of the SUPPORT screen's state block, run by the per-frame step while the
  * index byte D_801DC208 selects it (assumed: entry 0 of the table D_801DC174). The step byte D_801DC209 is 1 only while the step waits. In every other value (0 on
  * entry, and 2 and more too) it counts the step up, writes the command words 0x112003 and 0x52003 with 0x30000 after each into two buffers (0x801EE000, 0x801EE800),
  * sets six words D_801DC214..D_801DC22C (0x40, -0x96, 0 and 0x180, 0, 0x80: the screen's view vector, assumed), sets up the player's start values for the stage
  * (func_801DBC5C, given the signed byte of the table D_801DC138 at the stage byte) and calls func_8001B314. In step 1 it waits for the music request word
  * D_80098788 to clear, then resets the step byte, moves the index byte on by one and requests the sound 0x2B. */
 void func_801D81B0(void) {
-    switch (D_801DC209) {
-    case 1:
-        if (D_80098788 == 0) {
-            D_801DC209 = 0;
-            D_801DC208[0] += 1;
-            func_8001A008(0x2B, 1, 0);
-        }
-        break;
+    u8 *step = &D_801DC208[1];
+
+    switch (*step) {
+    case 0:
     default:
-        D_801DC209 += 1;
+        (*step)++;
         D_801EE000 = 0x112003;
         D_801DC224 = 0x180;
         D_801DC22C = 0x80;
@@ -79,11 +75,15 @@ void func_801D81B0(void) {
         func_801DBC5C(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout: the stage byte of Game_stage */
         func_8001B314();
         break;
+    case 1:
+        if (D_80098788 == 0) {
+            *step = 0;
+            D_801DC208[0] += 1;
+            func_8001A008(0x2B, 1, 0);
+        }
+        break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D81B0);
-#endif
 
 extern s32 D_80098A58;
 extern s32 D_801DC190[];
