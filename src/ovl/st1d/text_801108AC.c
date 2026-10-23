@@ -159,20 +159,20 @@ void func_80110E64(StgRec *arg0) {
 void func_801113A4(void);
 
 /* A stage object's per-frame step. Script number f03 = 0xFF: func_801113A4 runs and the object is handed to func_80031A4C (freed). Otherwise the first tick (f08 = 0) sets bit 1 of f00 and moves the
- * state f08 to 1, and every tick sets the colour word f40: 0x2404040 when the player's heading D_800B5206 lies outside 0x3AC..0xC53, else 0x808080 (the `(u16)` cast is needed for the match). */
-void func_80111300(StgRec *obj) {
-    if (obj->f03 == 0xFF) {
+ * state f08 to 1, and every tick sets the colour word f40: 0x2404040 when the player's heading D_800B5206 lies outside 0x3AC..0xC53, else 0x808080 (the `(u16)` cast is needed for the match). It takes the ObjHdr * the table D_80114394 calls it with and works on its StgRec view. */
+void func_80111300(ObjHdr *obj) {
+    if (((StgRec *)obj)->f03 == 0xFF) {
         func_801113A4();
         func_80031A4C((u8 *)obj);
     } else {
-        if (obj->f08 == 0) {
-            obj->f00 |= 2;
-            obj->f08++;
+        if (((StgRec *)obj)->f08 == 0) {
+            ((StgRec *)obj)->f00 |= 2;
+            ((StgRec *)obj)->f08++;
         }
         if ((u32)((u16)D_800B5206[0] - 0x3AC) >= 0x8A9) {
-            obj->f40 = 0x2404040;
+            ((StgRec *)obj)->f40 = 0x2404040;
         } else {
-            obj->f40 = 0x808080;
+            ((StgRec *)obj)->f40 = 0x808080;
         }
     }
 }
