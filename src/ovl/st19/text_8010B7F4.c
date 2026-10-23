@@ -1488,7 +1488,34 @@ void func_8010E260(ObjHdr *h) {
     *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010E320);
+extern u8 D_801182E0[];
+/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_801182E0 and advances f08.
+ * The same function as st04's func_80109BE8 (identical asm: tools/families.py). */
+void func_8010E320(StgRec *arg0) {
+    s32 saved;
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
+
+    arg0->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
+    saved = *(s16 *)((u8 *)arg0 + 0x3E); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x3E) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x44) = saved; /* PS1-layout */
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    RotMatrixY((u32)(s32)(s8)arg0->f0F << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+    arg0->f40 = 0x808080;
+    arg0->f10 = (s32)PS1_A(D_801182E0);
+    *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout */
+    arg0->f08++;
+}
 
 void func_8010E3C4(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
