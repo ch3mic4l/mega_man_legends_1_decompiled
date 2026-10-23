@@ -13,6 +13,8 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "ovl/stgrect.h"
+#include "cdqueue.h"
+#include "gamehelpers.h"
 
 void func_80105250(StgRec *);
 void func_80104F9C(StgRec *);
@@ -176,11 +178,11 @@ extern u32 D_8010A5D4;
 extern s8 D_800BBB00;
 extern s8 D_800BBAC8;
 extern s8 D_800BBA90;
-extern s8 D_8010A5E4;
-extern s8 D_8010A5E8;
-extern s8 D_8010A5EC;
-extern s8 D_8010A5F0;
-extern s8 D_8010A5F4;
+extern u8 D_8010A5E4;
+extern u8 D_8010A5E8;
+extern u8 D_8010A5EC;
+extern u8 D_8010A5F0;
+extern u8 D_8010A5F4;
 
 void func_80100450(StgHdlRec *h) {
     StgRec *temp_a1;
@@ -731,7 +733,7 @@ extern s16 D_800BBCAA;
 extern s8 D_800BBC50;
 extern s8 D_800BBC88;
 extern s8 D_800BBBE0;
-extern s8 D_8010A5E0;
+extern u8 D_8010A5E0;
 
 /* Camera/light setup step: on the first frame (f10 == 0) it writes three of the 0x38-byte records at D_800BBB70
  * (D_800BBBE0 is entry 2, D_800BBC50 entry 4, D_800BBC88 entry 5: byte +0 the kind, words +4 and +8 the position,
@@ -808,7 +810,7 @@ void func_80101800(StgHdlRec *h) {
     }
 }
 
-extern s8 D_8010A5E0;
+extern u8 D_8010A5E0;
 
 void func_8010189C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -956,7 +958,107 @@ void func_80101C80(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void Cd_enqueue_2(s32, s32);
+extern s16 D_80098A72;
+extern s32 D_800BC7D0;
+extern s32 D_800BC7D4;
+extern s16 D_801074B4[4];
+extern s16 D_801074BC[2];
+
+/* The step handler of the stage-2 start scene (the family of st0c func_801019A8 and st0b func_80118D40), on the step byte f04 of its record: 0 waits until func_80042238 lets the
+ * player be set and clears the player's two low flag bits, 1 queues the CD chunk 0x20000004, 2 waits for func_8001D878 and loads the word at +0xC with 0x14, 3 counts it down to 0
+ * and calls func_80017C30 (2), 4 runs the scene's set-up func_80101B2C, 4 and 5 wait until D_80098A72 is 0 and the byte at the address in fA4 is 0xFF or func_8001DE84 reports
+ * done, then call func_80017C30 (10). Steps 4 to 6 each frame run the table handler (func_80101C80), func_8001EC0C and, while D_8010A5E4 is set, the fade func_8010032C, set the
+ * word D_800BC7D4 or D_800BC7D0 by the mode D_8010A5E0 (0: clear D_800BC7D4, 1 and 2: a halfword of a 4- or 2-entry table, indexed by the scratchpad halfword at +2, shifted up 16) and call func_8001F070; in step
+ * 6 with D_80098A72 clear they set the camera mode 2 with request 3 / 1 and no position, clear the record's f00 (so it stops), queue Cd_enqueue_2 (0, 1), set bit 0 of the
+ * player's first byte and call func_80042314. */
+void func_80101CC0(StgHdlRec *hdl) {
+    switch (((StgRec *)hdl)->f04) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            D_800B51B0[0] &= 0xFC;
+            ((StgRec *)hdl)->f04 += 1;
+        }
+        return;
+    case 1:
+        Cd_enqueue_4_id(0x20000004);
+        ((StgRec *)hdl)->f04 += 1;
+        return;
+    case 2:
+        if (func_8001D878() != 0) {
+            *(s32 *)((u8 *)hdl + 0xC) = 0x14; /* PS1-layout */
+            ((StgRec *)hdl)->f04 += 1;
+        }
+        return;
+    case 3:
+        *(s32 *)((u8 *)hdl + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)hdl + 0xC) == 0) { /* PS1-layout */
+            func_80017C30(2);
+            ((StgRec *)hdl)->f04 += 1;
+        }
+        return;
+    case 4:
+        func_80101B2C(hdl);
+        ((StgRec *)hdl)->f04 += 1;
+        /* fallthrough */
+    case 5:
+        if (D_80098A72 == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(0xA);
+            ((StgRec *)hdl)->f04 += 1;
+        }
+        /* fallthrough */
+    case 6:
+        func_80101C80(hdl);
+        func_8001EC0C();
+        if (D_8010A5E4 != 0) {
+            func_8010032C(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
+        }
+        switch (D_8010A5E0) {
+        case 0:
+            D_800BC7D4 = 0;
+            break;
+        case 1:
+            D_800BC7D4 = D_801074B4[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
+            break;
+        case 2:
+            D_800BC7D0 = D_801074BC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] << 16;
+            break;
+        }
+        func_8001F070();
+        if (((StgRec *)hdl)->f04 == 6 && D_80098A72 == 0) {
+            s32 two = 2; /* matching: the constant in a local, and the identical arms below (the permuter's find) split the block so that the delay slot of the test above takes `li v1, 2` */
+            if (hdl) {
+                D_800C356E[0] = 3;
+            } else {
+                D_800C356E[0] = 3;
+            }
+            D_800C356F[0] = 1;
+            D_800C356C = two;
+            D_800C3560 = 0;
+            D_800C3562 = 0;
+            D_800C3564 = 0;
+            D_800C356A = 0;
+            D_800C356D = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = two;
+            func_8001DCD0(0x600);
+            func_8001DCD0(0);
+            ((StgRec *)hdl)->f00 = 0;
+            Cd_enqueue_2(0, 1);
+            D_800B51B0[0] |= 1;
+            func_80042314(D_800B51B0);
+        }
+        return;
+    default:
+        return;
+    }
+}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
