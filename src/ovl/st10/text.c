@@ -14,6 +14,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/stgrect.h"
+#include "ovl/titlectl.h"
 
 extern u16 Game_stage;
 typedef struct { u8 b[0x18]; } StgBlob24; /* alignment 1: the copy is a lwl/lwr/swl/swr pair per word */
@@ -139,7 +140,20 @@ void func_801006B0(void) {
     func_8001E4C4(D_80110094, D_8011009C + D_800C1B62[0] * 8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801006FC);
+extern TitleCtl D_800989F8;
+extern u32 D_8010FA04[];
+extern u32 D_8010FA44[];
+
+/* The title-style screen dispatch (the family of st03 func_8010089C): when the scene flag 0x1FF is clear, the handler D_8010FA44[stage] runs on the title controller;
+ * when it is set, the handler at index stage of the row D_8010FA04[sub-stage] does. */
+void func_801006FC(void) {
+    if (func_8001DA58(0x1FF) == 0) {
+        PS1_FN(TitleFn, D_8010FA44[D_800C1B61[0]])(&D_800989F8);
+    }
+    if (func_8001DA58(0x1FF) != 0) {
+        PS1_FN(TitleFn, PS1_P(u32, D_8010FA04[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+    }
+}
 
 u8 *func_8001EAE8(u8 *rec);
 extern u8 D_8011004C[];
