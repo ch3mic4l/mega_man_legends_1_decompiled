@@ -587,6 +587,7 @@ void func_801043D8(StgRec *arg0) {
 }
 
 #include "stgqueue.h"
+#include "playerpos.h"
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the object record of func_80031518 goes to the group's +0x3C, +0x364 of the record):
  * phase 0 sets +0xAC = 9, the group's +0x4 = 0xA and +0x6 = 0 and starts the object (byte +0 = 1, +2 = 6, +3 = 0x81, +8 = 4; group flag 0x20 when there is one) and falls
  * into phase 1, which counts +0x4 down (below 0: next phase), counts +0x6 up, moves the record (func_8002FEA4 0xC0) and gives the object the record's words +0x1C..+0x28
@@ -1695,7 +1696,32 @@ s16 func_80107330(StgRec *arg0, s32 arg1) {
     return D_80115E74[arg0->f02];
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80107380);
+/* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
+ * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
+ * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
+ * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
+u8 func_80107380(StgRec *obj, s32 ahead, s32 margin) {
+    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 lim;
+    u16 dx; /* matching: u16 (a wider local gives 164 B) */
+    s32 dz;
+    s32 offset_x;
+    s32 offset_z;
+
+    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    offset_x = ((s16 *)offset)[1];
+    offset_z = ((s16 *)offset)[5];
+    dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);
+    dz = margin + ((u16)obj->pos.z + offset_z - (u16)D_800B51C8[0]);
+    lim = (u16)margin << 1;
+    if (dx < lim) {
+        if ((u16)dz < lim) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_8002F9EC(u8 *, s32);
 void func_800322A8(u8 *, s32, s32);
