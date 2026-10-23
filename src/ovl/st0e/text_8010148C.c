@@ -2599,7 +2599,27 @@ void func_80107B94(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107BB4);
+extern u32 D_801104B0[];
+
+/* An actor slot's per-frame wrapper (PS1-layout: the second copy of the motion block at +0x2C..+0x43): saves the position (8 bytes, unaligned) and the words +0x1C..+0x28
+ * of the last frame to +0x2C..+0x40, runs the handler D_801104B0[byte +3] and clears the word +0xD4. Matching form (found with the permuter): the destination of the first
+ * word is a pointer of its own, the five copies sit in a `do {} while (0)` and the clear goes through a copy of the record pointer; together they keep the table index
+ * load after the stores. */
+void func_80107BB4(StgRec *obj) {
+    u32 *copy = (u32 *)((u8 *)obj + 0x34); /* PS1-layout */
+    StgRec *rec;
+
+    do {
+        *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout: the copy of the position at +0x2C */
+        *copy = obj->f1C;
+        *(u32 *)((u8 *)obj + 0x38) = obj->f20; /* PS1-layout: the words at +0x38 and +0x3C */
+        *(u32 *)((u8 *)obj + 0x3C) = obj->f24; /* PS1-layout */
+        obj->f40 = obj->f28;
+    } while (0);
+    rec = obj;
+    PS1_FN(StgFn, D_801104B0[obj->f03])(obj);
+    rec->fD4 = 0;
+}
 
 void func_80107C40(void) {}
 
