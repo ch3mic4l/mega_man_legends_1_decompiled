@@ -881,7 +881,46 @@ void func_8012B484(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B544);
+/* A six-byte entry of the list that D_801379E4 points to (ends at x == 0): position, object kind and the flag func_8012B484 takes as `flat`. */
+typedef struct {
+    s16 x;
+    s16 z;
+    u8 sub;
+    u8 flat;
+} Ent6;
+PS1_LAYOUT(Ent6, 6);
+
+extern u32 D_801379E4[];
+extern u32 D_801379E8[];
+
+void func_8012B544(StgRec *r) {
+    Ent6 *e;
+    s16 *rec;
+    s32 i;
+    u16 x; /* the entry's x as the original keeps it, a halfword loaded unsigned: a u32/s32 local changes 29 lines and shrinks the function from 316 to 308 bytes */
+
+    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F * 13]);
+    x = e->x;
+    i = 0;
+    if (e->x != 0) {
+        do {
+            /* the call is repeated in both arms: one call with a shared flat argument compiles differently (the original stores 0 or the flag at 0x10(sp) per arm, and the first arm passes the cached x) */
+            if (e->flat == 0) {
+                func_8012B484(r, (s16)x, e->z, e->sub, 0, i & 0xFF);
+            } else {
+                func_8012B484(r, e->x, e->z, e->sub, e->flat, i & 0xFF);
+            }
+            i++;
+            e++;
+            x = e->x;
+        } while (e->x != 0);
+    }
+    rec = PS1_P(s16, D_801379E8[*(s8 *)&r->f0F * 13]);
+    while (*rec != 0) {
+        func_8012B484(r, (s16)(u16)*rec, rec[1], 4, 0, 0);
+        rec += 2;
+    }
+}
 
 extern u8 D_800B51B9;
 extern s32 D_800B55D8;
