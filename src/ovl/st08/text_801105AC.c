@@ -12,6 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "actorhelpers.h"
 #include "stgqueue.h"
 #include "gamehelpers.h"
 #include "sndseq.h"
@@ -651,7 +652,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
-void func_80111748(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 void func_801116E0(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -659,10 +660,45 @@ void func_801116E0(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_80111748(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111748);
+extern u16 D_80118298[];
+extern u16 D_8011829A[];
+extern u16 D_8011829C[];
+
+/* Per-frame step of an animation slot (the same as st17 Stg_anim_palette_step): the script number (byte +3) selects a row of three halfwords in D_80118298: the index of the first
+ * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
+ * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
+ * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+void Stg_anim_palette_step(StgRec *rec) {
+    s32 pad[4]; /* the original keeps 16 unused bytes of frame */
+    s32 i;
+    s32 first_word;
+    s32 red;
+    s32 green;
+    s32 blue;
+    s32 word_count;
+    s32 prev_color;
+    s32 next_color;
+
+    first_word = D_80118298[((StgAnim *)rec)->script_id * 3];
+    word_count = D_8011829A[((StgAnim *)rec)->script_id * 3];
+    if (D_8011829C[((StgAnim *)rec)->script_id * 3] != 0) {
+        for (i = 0; i < word_count; i++) {
+            prev_color = PS1_P(u16, ((StgAnim *)rec)->prev_image)[i];
+            next_color = PS1_P(u16, ((StgAnim *)rec)->cur_image)[i];
+            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            /* matching form: the original makes one final halfword store; the colour is built by two stores to the same halfword (red and green with bit 15, then blue) */
+            ((u16 *)D_800AD168)[first_word + i] = red | ((s32)((u32)green << 5) | ~0x7FFF);
+            ((u16 *)D_800AD168)[first_word + i] = ((u16 *)D_800AD168)[first_word + i] | (s32)((u32)blue << 10);
+        }
+    } else if (((StgAnim *)rec)->ticks_shown == 0) {
+        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
+    }
+}
 
 s32 func_8011193C(StgAnim *a) {
     StgAnimCmd *c;
