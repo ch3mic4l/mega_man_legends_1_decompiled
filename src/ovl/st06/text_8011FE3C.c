@@ -312,7 +312,30 @@ void func_801208EC(StgRec *arg0) {
     MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120968);
+void func_80120968(StgRec *arg0) {
+    MATRIX sp10;
+    StgRec *parent;
+    StgSaved06 *saved;
+    u32 flags;
+
+    parent = PS1_P(StgRec, arg0->fB8);
+    flags = parent->f2C8.f14;
+    saved = &parent->f2C8; /* matching form: the original keeps parent + 0x2C8 in a register; indexing parent->f2C8.f10 directly changes 5 lines (lw 0x2d8 off the parent) */
+    if ((flags >> 1) == arg0->f03) {
+        if (flags & 1) {
+            arg0->f8C = 0x200;
+            arg0->f90 = 0;
+            arg0->f94 = 0x200;
+            arg0->f98 = 0;
+            arg0->f9C = 0x200;
+            RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
+            MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+        }
+    }
+    if (!(saved->f10 & (1 << arg0->f03))) {
+        func_800318D8((u8 *)arg0);
+    }
+}
 
 void func_80120A0C(u8 *arg0) {
     func_800318D8(arg0);
