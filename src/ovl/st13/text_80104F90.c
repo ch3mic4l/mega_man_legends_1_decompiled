@@ -1196,7 +1196,28 @@ void func_80107C48(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80107D40);
+extern u32 D_80117828[];
+typedef void StgEntryFn(StgRec *, u32, s32);
+
+void func_80107D40(StgRec *arg0) {
+    u32 idx;
+    u32 off;
+    s32 sel;
+
+    /* Two identical calls under a test of an unset local: the compiler merges them into one call whose argument set-up is
+     * scheduled as the original's. The single call is 9 differing lines, 100 -> 96 B; a test of a parameter that is set, or of the pointer, did not match either
+     * (the sll for f0C * 10 lands after the load of the table entry and the delay slot holds a nop). The farm's HIT0 form.
+     * f09 and f0C are read in each arm (caching f09 in a local: 8 differing lines, 96 -> 100 B). */
+    if (sel) {
+        idx = arg0->f09;
+        off = arg0->f09 * 4;
+        PS1_FN(StgEntryFn, D_80117828[idx])(arg0, D_801177FC[D_800C1B61[0]] + arg0->f0C * 10, off); /* f0C read in place, not cached: 15 differing lines, 96 -> 108 B */
+    } else {
+        idx = arg0->f09;
+        off = arg0->f09 * 4;
+        PS1_FN(StgEntryFn, D_80117828[idx])(arg0, D_801177FC[D_800C1B61[0]] + arg0->f0C * 10, off);
+    }
+}
 
 extern u32 D_80117838[];
 
