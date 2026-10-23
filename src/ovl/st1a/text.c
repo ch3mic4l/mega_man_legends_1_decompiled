@@ -16,6 +16,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/titlectl.h"
+#include "ovl/stgrect.h"
 #include "ovl/st1a_decls.h"
 
 void func_801006F8(void) {
@@ -28,7 +29,67 @@ void func_801006F8(void) {
     D_800B5320 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100768);
+extern u32 D_8012DAFC[];
+extern u32 D_8012E0E0[];
+extern u32 D_8012E4CC[];
+extern u8 D_8012E510[];
+extern u8 D_8012E7B8[];
+extern u32 D_8012E810[];
+extern u32 D_8012CF28[];
+
+/* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
+ * Stg_entry_setup copies of the other overlays): the list func_80022FD4 gets from the entry's table, the entry's row of the rectangle
+ * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
+ * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), func_8005DC10 with the entry's word and
+ * the controller's next step (func_8010097C). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
+ * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
+ * and set again (func_800423A0, func_800423C8). */
+void func_80100768(void) {
+    s32 rect_off;
+    s32 x, y, w, h;
+    s32 entry, rec;
+    PL_WORK *pl;
+
+    func_80022FD4(PS1_P(u32, D_8012DAFC[D_800C1B61[0]]));
+    entry = D_800C1B61[0];
+    rect_off = entry * 8;
+    w = STAGE_RECT_W(rect_off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(rect_off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(rect_off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(rect_off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    rect_off = STAGE_RECT_WORD(rect_off);
+    pl = (PL_WORK *)D_800B51B0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
+    switch (entry) {
+    case 2:
+    case 0xB:
+    case 0xF:
+        if (D_800C4C48[0] != 0 && D_800C4C48[1] != 0) {
+            *(s8 *)&pl->f44E = -1; /* as a u8 store the constant folds to 0xFF (li 0xff); the original loads -1 */
+            pl->f170 = 0;
+            pl->f171 = 1;
+            func_800423A0((u8 *)pl);
+            func_800423C8((u8 *)pl);
+            break;
+        }
+    default:
+        pl->f44E = 1;
+        break;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E4CC[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, D_8012E0E0[D_800C1B61[0]]), D_800C356D);
+    rec = D_800C1B61[0];
+    func_800371A0(&D_8012E7B8[D_8012E810[rec] * 8], &D_8012E510[rec * 40]);
+    func_8005DC10(D_8012CF28[D_800C1B61[0]]);
+    func_8010097C();
+}
 
 void func_8010097C(void) {
     D_800989FC = 0;
