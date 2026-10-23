@@ -3035,12 +3035,12 @@ void func_80116E68(ObjHdr *h) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * stage-rung RAM compare (M7) is pending. Matching stopped at 34 differing lines (444 vs 448 bytes: the original adds the position before
- * the remainder is formed; not run through the permuter). */
 /* Every fourth call (f0B counts them) spawns a kind-3 effect at the object's position (f1C/f1E/f20) spread by a random offset
- * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. */
+ * per axis (-10..9, -19..18, -10..9), colour word by f0E == 7, and ages itself. MATCHING (m7-swfix16; was FUNCTIONAL): each axis adds
+ * the random term with its offset (`+= rand() % 20 - 10`), so the position is read after the call and the offset taken off it, as the
+ * original does, and f0E is tested as a signed byte (as func_80117094 does). Measured in place with tools/diff.py func_80116ED4: the
+ * FUNCTIONAL form (`e->f1C = e->f1C - 10 + rand() % 20`, f0E unsigned), 35 differing lines, 444 vs 448 B; `+=` on the first axis
+ * only, 23 lines, 444 B; `+=` on all three with f0E unsigned, 1 line. */
 void func_80116ED4(StgFx *a) {
     StgFx *e;
     if ((a->f0B & 3) == 0) {
@@ -3054,11 +3054,12 @@ void func_80116ED4(StgFx *a) {
         e->f1C = a->f1C;
         e->f1E = a->f1E;
         e->f20 = a->f20;
-        e->f1C = e->f1C - 10 + rand() % 20;
-        e->f1E = e->f1E - 0x13 + (rand() >> 8) % 38;
-        e->f20 = e->f20 - 10 + (rand() >> 4) % 20;
-        if (e->f0E == 7) {
+        e->f1C += rand() % 20 - 10;
+        e->f1E += (rand() >> 8) % 38 - 0x13;
+        e->f20 += (rand() >> 4) % 20 - 10;
+        if ((s8)e->f0E == 7) {
             e->f14 = 0x3D48000E;
+
         } else {
             e->f14 = 0x3D48002E;
         }
@@ -3070,9 +3071,6 @@ void func_80116ED4(StgFx *a) {
     }
     a->f0B++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116ED4);
-#endif
 
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
  * the table step D_8011CD74[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
