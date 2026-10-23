@@ -328,7 +328,7 @@ s16 Map_tile_by_index(s32 cell) {
 /* The map value at the position pos (halfwords x at +0 and z at +4, in 512ths after a 0x8000 bias) in the entry n of the table at STAGE_RECT_TABLE (include/ovl/stgrect.h: x origin, z origin, width
  * and height in tiles, and a word, the PS1 address of the map's halfwords): 0 when the tile lies outside the entry's width or height, else the halfword of its row-major cell. */
 s32 func_80048D08(s32 n, s16 *pos) {
-    s32 o = n << 3;
+    s32 o = (u32)n << 3;
     s32 bias = 0x8000;
     u32 w = STAGE_RECT_W(o);
     u32 dx = ((pos[0] + bias) >> 9) - STAGE_RECT_X(o);
@@ -6075,7 +6075,7 @@ extern u8 D_800987F8, D_80098850, D_80098830;
 s32 func_80056778(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
 
-    script[5] = D_800987F8;
+    script[5] = D_800987F8; /* PS1-layout: the command's parameter bytes (+1..+5) */
     if (D_80098850 == 0) {
         D_80098830 = D_800BE2F8[D_8009899C + (s8)slot->b72]; /* codegen: slot->b72 is read again below; caching it in a local gives 15 differing lines, 168 -> 160 B */
     } else {
@@ -7049,8 +7049,8 @@ s32 func_8005A598(MojiSlot *slot) {
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (11 differing lines, 156 -> 152 B) */
     s32 text_base, text_pos;
 
-    if (lvl >= script[1] && script[2] >= lvl) {
-        entry = script[3];
+    if (lvl >= script[1] && script[2] >= lvl) { /* PS1-layout: the command's parameter bytes (+1..+4) */
+        entry = script[3]; /* PS1-layout */
     } else {
         entry = PS1_P(u8, slot->w6C)[4];
     }

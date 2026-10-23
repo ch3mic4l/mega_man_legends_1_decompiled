@@ -985,7 +985,7 @@ void func_8002F884(u8 *rec, s16 *v) {
 
 /* Adds the 2D offset v (halfwords at +0 and +4) to one halfword pair of the pool record: +0x38/+0x3C when bit 2 of its first byte is set, +0x1C/+0x20 otherwise. */
 void func_8002F928(u8 *rec, s16 *v) {
-    if (rec[0] & 4) {
+    if (rec[0] & 4) { /* PS1-layout: the pool record's flag byte (+0) and the halfword pairs at +0x1C and +0x38 */
         *(u16 *)(rec + 0x38) += v[0]; /* PS1-layout */
         *(u16 *)(rec + 0x3C) += v[2]; /* PS1-layout */
     } else {
@@ -1292,13 +1292,13 @@ s32 func_80030374(s16 *a, s16 *b) {
     return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
 }
 
-/* The squared distance in the horizontal plane (x and z, halfwords) between the points a and b: func_80030374 without the square root. */
-s32 func_800303CC(s16 *a, s16 *b) {
+/* The squared distance in the horizontal plane (x and z) between the positions a and b: func_80030374 without the square root. */
+s32 func_800303CC(StgPos *a, StgPos *b) {
     VECTOR d;
     s32 dx, dz;
 
-    d.vx = b[0] - a[0];
-    d.vz = b[2] - a[2];
+    d.vx = b->x - a->x;
+    d.vz = b->z - a->z;
     dx = d.vx;
     dz = d.vz;
     return dx * dx + dz * dz;
