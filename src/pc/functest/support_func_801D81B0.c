@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_801D81B0` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D81B0): one step of the
+/* Equivalence test of `func_801D81B0` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__func_801D81B0): one step of the
  * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (func_801D81B0.s of the matching build's split, and
  * func_801DBC5C.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
  *

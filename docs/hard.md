@@ -604,7 +604,7 @@ handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x
 
 ### Title rung, st01 FUNCTIONAL functions (decomp8-r1)
 `func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/text.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.
-- `func_8010049C` could not byte-match when its `switch` table lived in the overlay's head data (`jtbl_80100004`) while cc1 emitted its own `.rodata` table. Since m7-ovljtbl (docs/rodata.md, "Overlays") the table is the `.rodata` of the function's own object at the original address, so the blocker is gone: a MATCHING attempt is possible (it stays FUNCTIONAL until then).
+- `func_8010049C` could not byte-match when its `switch` table lived in the overlay's head data (`jtbl_80100004`) while cc1 emitted its own `.rodata` table. Since m7-ovljtbl (docs/rodata.md, "Overlays") the table is the `.rodata` of the function's own object at the original address, so the blocker is gone. MATCHING since m7-swfix15 (`D_80098AA8` counted as an array element; docs/hard-m7-swfix15.md).
 - `func_80100920` (the three-part row sweep): 5 differing lines at best (permuter score 70 after 8 minutes); the target builds the colour word in another operand order.
 
 ### Stage rung, the pose pair (m7-stage18 r1)
@@ -772,7 +772,7 @@ FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `
 
 - **`func_80031D5C`** (`src/main/game_80031618.c`, FUNCTIONAL): returns `s32` now (`return (s16)r;`, the asm sign-extends itself; commit `e4a6b7b6`). It still does not MATCH (score 110), so it stays FUNCTIONAL with its equivalence test; the 18 overlay callers were retyped byte-identically. The 7 wave-22 entries of `main_func_80031D5C_s32` are MATCHING (st1b `func_801054DC`, st08 `func_80106910`, st06 `func_8010C698`, st03 `func_8010BB0C`, st0a `func_801077D4`, st10 `func_8010558C`, st12 `func_801046B8`).
 - **`func_8001A050`** (`src/main/game_80017618.c`): the declared return type is `s32` in every declaration, but the definition **returns no value** (its body is wrapped in `if (queue_tail != D_800BE6D8) { ... }` and falls off the end): the original leaves `v0` as the last call left it, and a `return` of any value changes main's codegen. The precedent is `game_800426F8.c:243` (a warning, no `return`). The functest wraps follow the type.
-- **`func_80031BEC`'s fourth parameter** `lim` is `s32` (`stgturn.h`, the main definition, the overlay prototypes, `wraps.h` `FtTurn`, `wraps.c`, the functests `st00_func_80102C9C` and `st05_func_801126CC`); byte-identical.
+- **`func_80031BEC`'s fourth parameter** `lim` is `s32` (`stgturn.h`, the main definition, the overlay prototypes, `wraps.h` `FtTurn`, `wraps.c`, the functests `st00_func_80102C9C` and `st05_Stg_turn_shoot_substate`); byte-identical.
 - **`func_80030628`'s fifth parameter** is `s32` in the prototype (`actorhelpers.h`); the definition in `game_8002D004.c` stays an **old-style (K&R) definition with `s16 arg4`** (6 lines instead of 1): a prototype with `s16` for the fifth parameter would conflict with the `s32` the overlays call it with, and a prototyped `s32` definition changes the callee's code; with the old-style definition the parameter arrives as an `int` (default promotion) and is narrowed to `s16` inside, exactly as the original does, and the two main callers (`game_800358F0.c:304`, `:317`) stay untouched. The lint counts the 15 acknowledged sites as before.
 - **F915b2861** (st0c `func_80106FAC`, 804 B; copies st0a `func_8010A02C`, st10 `func_80106CD0`, st11 `func_801058E8`): NOT matched. About 45 min by hand plus a 25 min permuter run; best valid score 1371. The register allocation is the whole difference: the target keeps the record in s1, `rec + 0x2E8` in s0 (reused for `pl + 0xC4`), the object in s2, `&D_800B51B0` in s3 and the constants in s4 and s5; every form tried moves one of them (the permuter's 365, 640 and 840 outputs rewrote the semantics). Left as `INCLUDE_ASM`; the prototype `void func_80106FAC(StgRec *);` stays before `func_80107640`, which calls it.
 - **`st14:func_8010D984`**: unchanged (asm). It is one function with `func_8010D9F8` (0xA8 B together) and `st14:func_80102F6C` calls `func_8010D9F8` mid-function; the merge (`97b00859`) was reverted before and m2c fails on it. The `s32 func_8010D984(StgRec *, s8)` prototype is not needed until it is converted.
@@ -900,7 +900,7 @@ Six functions, all **MATCHING** (no FUNCTIONAL one, so no mutant table), plus th
 - **Not reached:** nothing of the original list is left: `func_801073F0`, `func_8005C150` and (already C) `func_80063BC8` have run.
 - **Stop recorded, not converted:** `st00:func_80105DEC` (576 B, `src/ovl/st00/text_801053B8.c:321`), user route + `u4.txt`.
 - **Next:** `func_80105DEC` (after the swarm's `text_801053B8.c` merge settles); more user-route walks (`u5..`) past it; the states of the two interactive records beyond 8 with a real selection (a route that stands next to one and presses CROSS facing it).
-- **st05 `func_8010301C`** (`src/ovl/st05/text.c`, 644 B, FUNCTIONAL, `src/pc/functest/st05_func_8010301C.c`; m7-card-t9zt): not matched (40 min, permuter, 700 order variants). Best: **8 lines, 644 B** (`extern u16 D_800C0F96[]`, as st17/st1a): only the order of the three fixed-point loads in two of the three save-position blocks. The three blocks (states 1, 3, 4) have an identical tail; at the natural order cc1 cross-jumps them (524 B), and every order that keeps them apart moves the loads. Untried: a shared inline helper.
+- **st05 `func_8010301C`** (MATCHING since m7-swfix15: each state counts the state up itself, no shared `goto`; docs/hard-m7-swfix15.md) (`src/ovl/st05/text.c`, 644 B, FUNCTIONAL, `src/pc/functest/st05_func_8010301C.c`; m7-card-t9zt): not matched (40 min, permuter, 700 order variants). Best: **8 lines, 644 B** (`extern u16 D_800C0F96[]`, as st17/st1a): only the order of the three fixed-point loads in two of the three save-position blocks. The three blocks (states 1, 3, 4) have an identical tail; at the natural order cc1 cross-jumps them (524 B), and every order that keeps them apart moves the loads. Untried: a shared inline helper.
 t9zu: docs/hard-m7-card-t9zu.md
 t9zv: docs/hard-m7-card-t9zv.md
 t9zw: docs/hard-m7-card-t9zw.md
@@ -941,6 +941,10 @@ Written up in `docs/hard-m7-swfix13.md` (same cap).
 ## m7-swfix14 (swfix lane, r1)
 
 Written up in `docs/hard-m7-swfix14.md` (same cap).
+
+## m7-swfix15 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix15.md` (same cap).
 
 ## m7-decomp62 (decomp lane, r1)
 

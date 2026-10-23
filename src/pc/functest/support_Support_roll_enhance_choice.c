@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_801D99CC` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D99CC, its test entry `__real_support__func_801D99CC`
- * because func_801DAB58's test replaces it by a double): the choice step of "Enhance Weapon". The expectation comes from the original asm, read instruction by instruction (func_801D99CC.s of the
+/* Equivalence test of `Support_roll_enhance_choice` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_enhance_choice, its test entry `__real_support__Support_roll_enhance_choice`
+ * because Support_roll_enhance_weapon's test replaces it by a double): the choice step of "Enhance Weapon". The expectation comes from the original asm, read instruction by instruction (Support_roll_enhance_choice.s of the
  * matching build's split and the jump table jtbl_801D8070):
  *
  *   - A = the halfword D_801DC2A4 (lh). A != 0: M = 1 and nothing else of the pad block runs. A == 0: M = 0; P = the pad halfword D_800C0C2A (lhu, read once); P & 0x10: M = 1 and the halfword D_801DC29E (lhu)
@@ -35,8 +35,8 @@
 
 typedef uint64_t u64;
 
-void __real_support__func_801D99CC(void);
-_Static_assert(FT_SAME_TYPE(__real_support__func_801D99CC, Support_step_fn), "the step: Support_step_fn");
+void __real_support__Support_roll_enhance_choice(void);
+_Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_choice, Support_step_fn), "the step: Support_step_fn");
 
 #define O_STEP 0x001DC20Bu /* D_801DC20B: u8 */
 #define O_SEL 0x001DC268u  /* D_801DC268: u32 */
@@ -464,7 +464,7 @@ static int run_case(const Case *c, int controls) {
     ngot = 0;
     sp_fill(c->tag);
     ft_gen_hook = hook;
-    __real_support__func_801D99CC();
+    __real_support__Support_roll_enhance_choice();
     ft_gen_hook = NULL;
     spd = sp_find();
     sp_restore();
@@ -472,7 +472,7 @@ static int run_case(const Case *c, int controls) {
     if (spd != 0) {
         ok = 0;
         if (!controls)
-            fprintf(stderr, "support func_801D99CC: case %u: the scratchpad differs at 0x%X\n", c->tag, spd - 1);
+            fprintf(stderr, "support Support_roll_enhance_choice: case %u: the scratchpad differs at 0x%X\n", c->tag, spd - 1);
     }
     if (memcmp(ps1ram, shadow, PS1_RAM_SIZE) != 0) {
         for (bad = 0; ps1ram[bad] == shadow[bad]; bad++)
@@ -485,7 +485,7 @@ static int run_case(const Case *c, int controls) {
         if (got[k].kind != mod[k].kind || got[k].a != mod[k].a || got[k].b != mod[k].b || got[k].c != mod[k].c || memcmp(got[k].snap, mod[k].snap, SNAPSZ) != 0)
             ok = 0;
     if (!ok && !controls)
-        fprintf(stderr, "support func_801D99CC: case %u (pad 0x%X a2a4 0x%X col %d a58 0x%X pos %u pay 0x%X): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->pad, c->a2a4, c->col,
+        fprintf(stderr, "support Support_roll_enhance_choice: case %u (pad 0x%X a2a4 0x%X col %d a58 0x%X pos %u pay 0x%X): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->pad, c->a2a4, c->col,
                 c->a58, c->pos, c->pay, bad, ps1ram[bad], shadow[bad], ngot, nmod);
     /* the real call changed the RAM: the windows return to the case's input for the next run */
     return ok;
@@ -515,7 +515,7 @@ static void add(u16 pad, u16 a2a4, s16 col, u32 a58, u32 pos, u32 pay) {
     c->tag = ++ncase;
 }
 
-void functest_support_func_801D99CC(void) {
+void functest_support_Support_roll_enhance_choice(void) {
     unsigned i, j, k, w, bad = 0, skipped = 0, per[4] = {0};
     static u8 keep[PS1_RAM_SIZE];
 
@@ -550,7 +550,7 @@ void functest_support_func_801D99CC(void) {
             copy_win(ps1ram, keep);
         }
         if (rejected == 0)
-            fprintf(stderr, "support func_801D99CC: the wrong model %u is not rejected\n", w);
+            fprintf(stderr, "support Support_roll_enhance_choice: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
     /* the scratchpad controls: a production-side write during the first call, near the first words the game code uses (0x0, 0x58, 0x60, 0x70) and far (0x1F00, 0x1FFF), must be seen; the cases
@@ -574,7 +574,7 @@ void functest_support_func_801D99CC(void) {
                 caught++;
         }
         if (tried == 0 || caught != tried)
-            fprintf(stderr, "support func_801D99CC: the scratchpad control 0x%X caught %u of %u\n", OFFS[k], caught, tried);
+            fprintf(stderr, "support Support_roll_enhance_choice: the scratchpad control 0x%X caught %u of %u\n", OFFS[k], caught, tried);
         FT_CHECK(tried >= 100 && caught == tried);
     }
     sp_inject = -1;
@@ -588,7 +588,7 @@ void functest_support_func_801D99CC(void) {
     ngot = 0;
     sp_fill(0x7777u);
     ft_gen_hook = hook;
-    __real_support__func_801D99CC();
+    __real_support__Support_roll_enhance_choice();
     ft_gen_hook = NULL;
     FT_CHECK(memcmp(ps1ram, shadow, PS1_RAM_SIZE) == 0);
     FT_CHECK(sp_find() == 0);
@@ -622,5 +622,5 @@ void functest_support_func_801D99CC(void) {
     for (i = 0; i < 4; i++)
         FT_CHECK(per[i] >= 35);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "support func_801D99CC: %u cases, %u skipped\n", ncase, skipped);
+        fprintf(stderr, "support Support_roll_enhance_choice: %u cases, %u skipped\n", ncase, skipped);
 }

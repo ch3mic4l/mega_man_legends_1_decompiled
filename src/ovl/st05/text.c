@@ -65,42 +65,38 @@ void func_8010088C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8012DC30);
 }
 
+#include "ovl/stgrect.h"
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
 extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
-extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
-extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
 s32 func_80048C60(s16 *);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest: src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees: arguments,
- * call order and count, the reloads of the entry byte, the two asm branches) and, as integration coverage with the real callees, st05_func_801008F4.c; compiled by make pc-check
- * (overlays are not in make nonmatching-check). The match attempt (and 12 min of the permuter) stopped at 5 differing lines, the operand
- * order of the five `addu at,a0,at` that form the table addresses (cc1 gives `at,at,a0` however the index is written); the same shape
- * as st01's func_80100098 and st07's func_801000B0. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in
- * scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, the stage-specific flags for
- * entries 0 and 1, then the draw and func_80106B28. */
+/* Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000
+ * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and func_80106B28. Matching: the
+ * rectangle table is addressed as the constant it is (include/ovl/stgrect.h, as st07's func_801000B0 and st1e's func_8010011C); with a
+ * symbol per table field, the FUNCTIONAL form, the five `addu at,a0,at` come out as `at,at,a0` (5 differing lines). Equivalence tests
+ * (kept): src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees) and st05_func_801008F4.c (the real callees). */
 void func_801008F4(void) {
     s32 o;
     s32 x, y, w, h;
     u32 word;
     func_80022FD4(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
     o = D_800C1B61[0] * 8;
-    w = *(o + D_80164006);
+    w = STAGE_RECT_W(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = *(o + D_80164007);
+    h = STAGE_RECT_H(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = *(o + D_80164004);
+    x = STAGE_RECT_X(o);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = *(o + D_80164005);
+    y = STAGE_RECT_Y(o);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    word = *(u32 *)(o + D_80164008);
+    word = STAGE_RECT_WORD(o);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = word;
     switch (D_800C1B61[0]) {
@@ -133,9 +129,6 @@ void func_801008F4(void) {
     func_8005DC10(0);
     func_80106B28();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801008F4);
-#endif
 
 void func_80100B5C(StgHdlRec *arg0) {
     if (((StgRec *)arg0)->f10 == 0) {
@@ -1478,12 +1471,9 @@ finish:
 
 extern u16 D_800C0F96[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the intro-sequence step that follows func_80102BDC's hand-over (record phase f05 = 4's handler: the counter f10 and the state f0A pick the case). The match attempt
- * (about 40 min by hand, a 15 min permuter run and 700 statement-order variants of the three save-position blocks) stopped at 8 differing lines: the three blocks that
- * store a save position (savedPos, savedRot, savedFix and flag 0x10 of fBD) are identical in the tail, and cc1 cross-jumps them into one tail, which the original does not do;
- * every order that keeps them apart schedules the three fixed-point loads (+0x438, +0x43A, +0x43C) in another order. Equivalence test:
- * src/pc/functest/st05_func_8010301C.c. State 0 waits 0x3C frames, 1 waits for the player to face (heading below 0x400) and then saves the position (0x400, -1, 0x1900), 2 waits 0x82 frames,
+/* The intro-sequence step that follows func_80102BDC's hand-over (record phase f05 = 4's handler: the counter f10 and the state f0A pick the case). MATCHING (m7-swfix15): each
+ * case counts the state up itself (the `goto` into one shared increment of the FUNCTIONAL C made cc1 join the three save-position blocks' tails, which the original keeps apart),
+ * and state 1 stores the position x first, as states 3 and 4 do. Equivalence test (kept): src/pc/functest/st05_func_8010301C.c. State 0 waits 0x3C frames, 1 waits for the player to face (heading below 0x400) and then saves the position (0x400, -1, 0x1900), 2 waits 0x82 frames,
  * 3 waits for the player's x below -0x1C0, 4 for the heading above 0x800, 5 steps the player record's phase, 6 waits for that phase to reach 0 and the object's f0B to be 5, then
  * sets fBD (bit 5 cleared, bit 6 set), queues the CD command 0x20000006 and ends the record's step. The pad word D_800C0F96 gets the player's pad mask of the direction the state
  * wants (f128 in state 1, f124 in 3, f12A in 4) and 0 elsewhere (the player is walked by the game, not the pad). */
@@ -1493,15 +1483,17 @@ void func_8010301C(StgRec *scene) {
     D_800C0F96[0] = 0;
     switch (scene->state) {
     case 0:
+        /* the counter f10 is read in each state that tests it, as the asm does (one local for both reads: 17 differing lines, 640 vs 644 B) */
         if (scene->f10 == 0x3C) {
-            goto next;
+            scene->state += 1;
         }
         break;
     case 1:
+        /* the heading is read in each state that tests it, as the asm does (one local for both reads: 17 differing lines, 636 vs 644 B) */
         if ((pl->rot.y & 0xFFF) < 0x400) {
+            pl->savedPos.x = 0x400;
             pl->savedPos.y = -1;
             pl->savedPos.z = 0x1900;
-            pl->savedPos.x = 0x400;
             pl->savedRot.y = 0x400;
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
@@ -1509,14 +1501,15 @@ void func_8010301C(StgRec *scene) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            goto next;
+            scene->state += 1;
+            break;
         }
         D_800C0F96[0] = pl->f128;
         break;
     case 2:
         D_800C0F96[0] = 0;
         if (scene->f10 == 0x82) {
-            goto next;
+            scene->state += 1;
         }
         break;
     case 3:
@@ -1531,7 +1524,8 @@ void func_8010301C(StgRec *scene) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            goto next;
+            scene->state += 1;
+            break;
         }
         D_800C0F96[0] = pl->f124;
         break;
@@ -1547,13 +1541,13 @@ void func_8010301C(StgRec *scene) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            goto next;
+            scene->state += 1;
+            break;
         }
         D_800C0F96[0] = pl->f12A;
         break;
     case 5:
         pl->f09 += 1;
-next:
         scene->state += 1;
         break;
     case 6:
@@ -1565,9 +1559,6 @@ next:
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_8010301C);
-#endif
 
 extern s16 D_800BBCF8[];
 extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
@@ -1856,32 +1847,34 @@ void func_8010602C(s32, s32);
 void func_80106074(s32);
 void func_80106098(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: a state handler of the title controller's table (D_8012F458); the switch on f06 has a jump table that lives in the overlay's
- * data (jtbl_801000CC), which cc1 cannot reuse, so the body cannot byte-match. Equivalence test: src/pc/functest/st05_func_80103B10.c. The
- * Continue path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
+/* A state handler of the title controller's table (D_8012F458). Matching: the player record's address is a local (`pl`, held in s1 for
+ * the whole function; with D_800B51B0 written at each use, the FUNCTIONAL form: 62 differing lines, 888 vs 856 B); the switch's table
+ * jtbl_801000CC is this object's .rodata since m7-ovljtbl. Equivalence test (kept): src/pc/functest/st05_func_80103B10.c. The Continue
+ * path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
  * 5 (the player's start vectors) and 6 (the last set-up), 7 (back to the stage); after the switch the callback record's per-frame code runs
  * in states 1..4 and, in states 2..4, a finished CD read (func_8001DE84) ends in state 5. */
-void func_80103B10(TitleCtl *c) {
-    switch (c->f06) {
+void func_80103B10(TitleCtl *ctl) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (ctl->f06) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (func_80042238((u8 *)pl) != 0) {
             func_8001F1DC();
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_801302AC);
-            c->cb = PS1_A(D_80130224);
+            ctl->cb = PS1_A(D_80130224);
             func_80105C18(3);
             func_80106098();
             func_8010602C(0, 4);
             func_8010602C(1, 5);
             func_8010602C(2, 6);
             func_8010602C(3, 7);
-            c->f06++;
+            ctl->f06++;
         }
         break;
     case 1:
         if (D_800C1B11 == 2) {
-            c->f06++;
+            ctl->f06++;
             func_8001DA8C(0x60C);
         }
         break;
@@ -1896,74 +1889,70 @@ void func_80103B10(TitleCtl *c) {
             func_8001DCD0(0x60F);
             func_80105D08();
             func_80105C18(4);
-            c->f06++;
+            ctl->f06++;
             func_8001F158();
         }
         break;
     case 3:
-        if (PS1_P(u8, c->cb)[1] == 9) {
+        if (PS1_P(u8, ctl->cb)[1] == 9) {
             func_8001DA8C(0x607);
-            c->f06++;
+            ctl->f06++;
         }
         break;
     case 4:
         if (func_8001DA58(0x60F) != 0) {
             func_8001DCD0(0x60F);
-            c->f0C = 0x1E;
-            c->f06++;
+            ctl->f0C = 0x1E;
+            ctl->f06++;
         }
         break;
     case 5:
-        if (--c->f0C == 0) {
-            c->f06++;
+        if (--ctl->f0C == 0) {
+            ctl->f06++;
             D_800A395C = 1;
             func_80105F2C(3);
             func_80105F2C(4);
             func_80105F2C(5);
             func_80105D08();
-            /* PS1-layout: the player record's 0x428 (a 16.16 vector) and 0x438 (three halfwords), cleared further down */
-            *(u32 *)(D_800B51B0 + 0x428) = 0x03F80000;
-            *(u32 *)(D_800B51B0 + 0x42C) = 0xFFFF0000;
-            *(u32 *)(D_800B51B0 + 0x430) = 0x1DA30000;
-            func_80030150((s32 *)(D_800B51B0 + 0x428), (s16 *)(D_800B51B0 + 0x438));
-            *(s16 *)(D_800B51B0 + 0x440) = 0;
-            *(s16 *)(D_800B51B0 + 0x442) = 0x800;
-            *(s16 *)(D_800B51B0 + 0x444) = 0;
-            *(u8 *)(D_800B51B0 + 0x448) = 0;
+            pl->savedFix.x = 0x03F80000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0x1DA30000;
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.z = 0;
+            pl->f448 = 0;
             func_80106098();
         }
         break;
     case 6:
         func_80105C18(5);
-        c->f06++;
+        ctl->f06++;
         break;
     case 7:
         func_80053A08(0, 4);
-        c->f00 = 0;
-        func_80042314(D_800B51B0);
+        ctl->f00 = 0;
+        func_80042314((u8 *)pl);
         func_8001DA8C(9);
         break;
     }
-    if (c->f06 != 0 && c->f06 < 5) {
-        if (PS1_P(u8, c->cb)[0] != 0xFF) {
-            PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+    if (ctl->f06 != 0 && ctl->f06 < 5) {
+        if (PS1_P(u8, ctl->cb)[0] != 0xFF) {
+            PS1_FN(TitleFn, PS1_P(u32, ctl->cb)[1])(ctl);
         }
     }
-    if ((u8)(c->f06 - 2) < 3) {
+    if ((u8)(ctl->f06 - 2) < 3) {
         if (func_8001DE84() != 0) {
             func_8001DCD0(0x60F);
             func_80053A30();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
-            c->f06 = 5;
-            c->f0C = 1;
+            ctl->f06 = 5;
+            ctl->f0C = 1;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80103B10);
-#endif
 
 /* A step record with a state byte at 0x02 and a countdown halfword at 0x08 (PS1-layout: overlaps the other record types' fields, so it is its own type). */
 typedef struct {

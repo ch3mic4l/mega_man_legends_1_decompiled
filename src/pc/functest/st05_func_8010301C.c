@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, bounds and the request word, written from the asm's description (no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_8010301C` of the st05 overlay (src/ovl/st05/text.c; the C symbol of the PC build is st05__func_8010301C; m7-card-t9zt): the step of the
+/* Equivalence test of `func_8010301C` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_8010301C; m7-card-t9zt): the step of the
  * intro sequence's record R after func_80102BDC's hand-over (`st` the byte +0xA, f05 the byte +5, f0B the byte +0xB, `cnt` the word +0x10) and P the player record (D_800B51B0).
  * The expectation comes from the original asm (func_8010301C.s of the matching build's split), read instruction by instruction:
  *

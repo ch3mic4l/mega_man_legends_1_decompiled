@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_801DAB58` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801DAB58): the "Enhance Weapon" step of Roll's
- * "Special Weapons" menu, a state machine on the byte S = D_801DC20B (unsigned). The expectation comes from the original asm, read instruction by instruction (func_801DAB58.s of the matching build's
+/* Equivalence test of `Support_roll_enhance_weapon` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_enhance_weapon): the "Enhance Weapon" step of Roll's
+ * "Special Weapons" menu, a state machine on the byte S = D_801DC20B (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_enhance_weapon.s of the matching build's
  * split, the jump table jtbl_801D8088 and the code after it):
  *
  *   - S >= 13: nothing. Otherwise the table: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 (the code of 6), 10, 11, 12 below.
@@ -14,7 +14,7 @@
  *     func_8005C24C(D_801DC268 as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), D_801DC29C (halfword) = 8, D_801DC298 (halfword) = 0; then, in both cases, func_801D9504().
  *   - 4: func_8005382C(3, 0x801E4000, 2), func_801D9794(), func_801DB1C0(); then the halfword D_801DC298 (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC298 = 0,
  *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: D_801DC20B = 0xA, D_801DC298 = 0; else nothing.
- *   - 5: func_801D99CC(); D_801DC2A4 = 0; func_801DB1C0(); then the halfword D_801DC298 (read AFTER): 1: D_801DC298 = 0, D_801DC20B = 6, func_80053AA4(1); 2: func_8005C24C(D_801DC268), the two texts of
+ *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; func_801DB1C0(); then the halfword D_801DC298 (read AFTER): 1: D_801DC298 = 0, D_801DC20B = 6, func_80053AA4(1); 2: func_8005C24C(D_801DC268), the two texts of
  *     step 3 (0x83, 0x82), D_801DC29C = 8, D_801DC298 = 0, D_801DC20B = 4; 3: D_801DC298 = 0, D_801DC20B = 7, func_80053AA4(1); else nothing.
  *   - 6 and 9: func_801DB1C0(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), D_801DC20B = 5, D_801DC2A4 = 1.
  *   - 7: func_801DB1C0(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else D_801DC20B = 8.
@@ -41,11 +41,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-void support__func_801DAB58(void);
-_Static_assert(FT_SAME_TYPE(support__func_801DAB58, func_801DAB58), "the step: Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801DAB58, Support_step_fn), "Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801DAB58, func_801D9794), "the callees are step functions too");
-_Static_assert(FT_SAME_TYPE(support__func_801DAB58, func_801DB1C0), "func_801DB1C0: Support_step_fn");
+void support__Support_roll_enhance_weapon(void);
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_roll_enhance_weapon), "the step: Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, Support_step_fn), "Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, func_801D9794), "the callees are step functions too");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_weapon, func_801DB1C0), "func_801DB1C0: Support_step_fn");
 
 #define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word */
 #define O_B 0x001DC20Bu    /* D_801DC20B: u8 */
@@ -617,21 +617,21 @@ static int run_case(const Case *c, int controls) {
 
         nk = construct(want, kinds);
         if (diff_win(shadow, want) != 0) {
-            fprintf(stderr, "support func_801DAB58: case %u (step %u): construct() and asm_model() differ at 0x%X\n", c->tag, c->step, diff_win(shadow, want));
+            fprintf(stderr, "support Support_roll_enhance_weapon: case %u (step %u): construct() and asm_model() differ at 0x%X\n", c->tag, c->step, diff_win(shadow, want));
             FT_CHECK(0);
         }
         if (nk != nmod)
             FT_CHECK(0);
         for (k = 0; k < nk && k < nmod; k++)
             if (mod[k].kind != kinds[k]) {
-                fprintf(stderr, "support func_801DAB58: case %u: construct() and asm_model() call different functions\n", c->tag);
+                fprintf(stderr, "support Support_roll_enhance_weapon: case %u: construct() and asm_model() call different functions\n", c->tag);
                 FT_CHECK(0);
             }
     }
 
     ngot = 0;
     ft_gen_hook = hook;
-    support__func_801DAB58();
+    support__Support_roll_enhance_weapon();
     ft_gen_hook = NULL;
 
     bad = diff_win(ps1ram, shadow);
@@ -641,7 +641,7 @@ static int run_case(const Case *c, int controls) {
         if (got[k].kind != mod[k].kind || got[k].a != mod[k].a || got[k].b != mod[k].b || got[k].c != mod[k].c || memcmp(got[k].snap, mod[k].snap, SNAPSZ) != 0)
             ok = 0;
     if (!ok && !controls)
-        fprintf(stderr, "support func_801DAB58: case %u (step %u cnt 0x%X h26c 0x%X w268 %u h29e %d): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->step, c->cnt, c->h26c, c->w268,
+        fprintf(stderr, "support Support_roll_enhance_weapon: case %u (step %u cnt 0x%X h26c 0x%X w268 %u h29e %d): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->step, c->cnt, c->h26c, c->w268,
                 (int)(s16)c->h29e, bad, ps1ram[bad], shadow[bad], ngot, nmod);
     return ok;
 }
@@ -668,7 +668,7 @@ static void add(u16 step, u16 cnt, u16 h26c) {
     c->tag = ++ncase;
 }
 
-void functest_support_func_801DAB58(void) {
+void functest_support_Support_roll_enhance_weapon(void) {
     unsigned i, s, k, w, bad = 0, per[14] = {0};
     static u8 keep[PS1_RAM_SIZE];
 
@@ -697,7 +697,7 @@ void functest_support_func_801DAB58(void) {
             g_wrong = 0;
         }
         if (rejected == 0)
-            fprintf(stderr, "support func_801DAB58: the wrong model %u is not rejected\n", w);
+            fprintf(stderr, "support Support_roll_enhance_weapon: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
 
@@ -709,7 +709,7 @@ void functest_support_func_801DAB58(void) {
     asm_model(shadow);
     ngot = 0;
     ft_gen_hook = hook;
-    support__func_801DAB58();
+    support__Support_roll_enhance_weapon();
     ft_gen_hook = NULL;
     FT_CHECK(diff_win(ps1ram, shadow) == 0);
     ps1ram[0x1DC260] ^= 0x10;
@@ -730,5 +730,5 @@ void functest_support_func_801DAB58(void) {
         FT_CHECK(per[i] >= 35);
     copy_win(ps1ram, keep);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "support func_801DAB58: %u cases\n", ncase);
+        fprintf(stderr, "support Support_roll_enhance_weapon: %u cases\n", ncase);
 }

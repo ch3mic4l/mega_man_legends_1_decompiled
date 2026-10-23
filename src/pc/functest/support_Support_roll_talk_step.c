@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_801D8824` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D8824): the screen's third step, a
- * state machine on the step byte S = D_801DC209 (unsigned). The expectation comes from the original asm, read instruction by instruction (func_801D8824.s of the matching build's split,
+/* Equivalence test of `Support_roll_talk_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_roll_talk_step): the screen's third step, a
+ * state machine on the step byte S = D_801DC209 (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_roll_talk_step.s of the matching build's split,
  * the jump table jtbl_801D8000 and the code after it):
  *
  *   - S >= 12: the default, S + 1 is stored in D_801DC209. Otherwise the table: 8 = the default, 0, 1 = 10, 2, 3, 4, 5, 6, 7, 9, 11 below.
@@ -34,9 +34,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void support__func_801D8824(void);
-_Static_assert(FT_SAME_TYPE(support__func_801D8824, func_801D8824), "the step: Support_step_fn");
-_Static_assert(FT_SAME_TYPE(support__func_801D8824, Support_step_fn), "Support_step_fn");
+void support__Support_roll_talk_step(void);
+_Static_assert(FT_SAME_TYPE(support__Support_roll_talk_step, Support_roll_talk_step), "the step: Support_step_fn");
+_Static_assert(FT_SAME_TYPE(support__Support_roll_talk_step, Support_step_fn), "Support_step_fn");
 
 #define O_IDX 0x001DC208u  /* D_801DC208: the state block's first word (index byte, step byte) */
 #define O_STEP 0x001DC209u /* D_801DC209: u8 */
@@ -419,19 +419,19 @@ static int run_case(const Case *c, int controls) {
         if ((s16)rd16(want, O_GATE) >= 0)
             effect(want, FTG_SUP_8490, nk);
         if (diff_win(shadow, want) != 0) {
-            fprintf(stderr, "support func_801D8824: case %u: construct() and asm_model() differ at 0x%X\n", c->tag, diff_win(shadow, want));
+            fprintf(stderr, "support Support_roll_talk_step: case %u: construct() and asm_model() differ at 0x%X\n", c->tag, diff_win(shadow, want));
             FT_CHECK(0);
         }
         for (k = 0; k < nk; k++)
             if (mod[k].kind != kinds[k]) {
-                fprintf(stderr, "support func_801D8824: case %u: construct() and asm_model() call different functions\n", c->tag);
+                fprintf(stderr, "support Support_roll_talk_step: case %u: construct() and asm_model() call different functions\n", c->tag);
                 FT_CHECK(0);
             }
     }
 
     ngot = 0;
     ft_gen_hook = hook;
-    support__func_801D8824();
+    support__Support_roll_talk_step();
     ft_gen_hook = NULL;
 
     bad = diff_win(ps1ram, shadow);
@@ -441,7 +441,7 @@ static int run_case(const Case *c, int controls) {
         if (got[k].kind != mod[k].kind || got[k].a != mod[k].a || got[k].b != mod[k].b || got[k].c != mod[k].c || memcmp(got[k].snap, mod[k].snap, SNAPSZ) != 0)
             ok = 0;
     if (!ok && !controls)
-        fprintf(stderr, "support func_801D8824: case %u (step %u cnt 0x%X gate 0x%X stage 0x%X a58 0x%X): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->step, c->cnt, c->gate, c->stage,
+        fprintf(stderr, "support Support_roll_talk_step: case %u (step %u cnt 0x%X gate 0x%X stage 0x%X a58 0x%X): 0x%X: got 0x%02X want 0x%02X, calls %d want %d\n", c->tag, c->step, c->cnt, c->gate, c->stage,
                 c->a58, bad, ps1ram[bad], shadow[bad], ngot, nmod);
     return ok;
 }
@@ -467,7 +467,7 @@ static void add(u16 step, u16 cnt, u16 gate, u32 a58, u16 stage) {
     c->tag = ++ncase;
 }
 
-void functest_support_func_801D8824(void) {
+void functest_support_Support_roll_talk_step(void) {
     unsigned i, s, k, w, bad = 0, per[13] = {0};
     static u8 keep[PS1_RAM_SIZE];
 
@@ -495,7 +495,7 @@ void functest_support_func_801D8824(void) {
             g_wrong = 0;
         }
         if (rejected == 0)
-            fprintf(stderr, "support func_801D8824: the wrong model %u is not rejected\n", w);
+            fprintf(stderr, "support Support_roll_talk_step: the wrong model %u is not rejected\n", w);
         FT_CHECK(rejected > 0);
     }
 
@@ -507,7 +507,7 @@ void functest_support_func_801D8824(void) {
     asm_model(shadow);
     ngot = 0;
     ft_gen_hook = hook;
-    support__func_801D8824();
+    support__Support_roll_talk_step();
     ft_gen_hook = NULL;
     FT_CHECK(diff_win(ps1ram, shadow) == 0);
     ps1ram[0x1DC260] ^= 0x10;
@@ -525,5 +525,5 @@ void functest_support_func_801D8824(void) {
         FT_CHECK(per[i] >= 35);
     copy_win(ps1ram, keep);
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "support func_801D8824: %u cases\n", ncase);
+        fprintf(stderr, "support Support_roll_talk_step: %u cases\n", ncase);
 }

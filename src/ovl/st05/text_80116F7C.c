@@ -851,18 +851,17 @@ typedef void St05ObjFn(u8 *, u8 *);
  * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (func_80032304 or func_80032538), puts the
  * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs func_8003346C. It stores the collision flags
  * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
- * starts the effect func_800341BC on +0x180. FUNCTIONAL: 14 lines differ from the target (the argument set-up of the last call is scheduled
- * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:
+ * starts the effect func_800341BC on +0x180. Matching: the restart branch reads +0xAD and +0xAC again (it is also reached through the 0x200 test,
+ * where +0xAC was not read; +0xAC kept in a local there: 2 differing lines), and of the last call's arguments only the ninth is computed into a
+ * local first (the ninth written in the call too: 14 lines; the seventh in a local too: 14 lines). Equivalence test (kept):
  * src/pc/functest/st05_func_80118DE0.c. */
-#ifdef NON_MATCHING
-void func_80118DE0(ObjHdr *h) {
-    u8 *rec = (u8 *)h;
-    u8 *s = rec + 0x328;
-    s32 r;
-    s32 a1;
-    s16 t;
-    s32 u;
-    u16 *sp;
+void func_80118DE0(ObjHdr *obj) {
+    u8 *rec = (u8 *)obj;
+    u8 *sub = rec + 0x328; /* PS1-layout */
+    s32 hit;
+    s32 anim;
+    s16 val; /* s16: the height compare sign-extends the call's result through it (s32: 14 differing lines, 532 vs 536 B) */
+    u16 *scratch;
 
     rec[0xAD] = rec[0xAC];
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -870,47 +869,43 @@ void func_80118DE0(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     *(u16 *)(rec + 0x15E) = 0x4210;
     *(u16 *)(rec + 0x32A) = rand();
-    PS1_FN(St05ObjFn, D_801318F4[rec[8]])(rec, s);
-    if ((*(u16 *)s & 0x200) || rec[0xAC] == 1) {
-        a1 = rec[0xAC];
-        if (rec[0xAD] != a1) {
-            func_800322A8(rec, a1, 0);
+    PS1_FN(St05ObjFn, D_801318F4[rec[8]])(rec, sub); /* PS1-layout */
+    if ((*(u16 *)sub & 0x200) || rec[0xAC] == 1) { /* PS1-layout */
+        if (rec[0xAD] != rec[0xAC]) {           /* PS1-layout */
+            func_800322A8(rec, rec[0xAC], 0);   /* PS1-layout */
         } else {
             func_80032488(rec);
         }
     } else {
-        sp = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-        a1 = rec[0xAC];
-        if (rec[0xAD] != a1) {
-            func_80032304(rec, a1, 0);
+        scratch = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        anim = rec[0xAC]; /* PS1-layout */
+        if (rec[0xAD] != anim) { /* PS1-layout */
+            func_80032304(rec, anim, 0);
         } else {
             func_80032538(rec);
         }
-        sp[0] = *(u16 *)(rec + 0x54);
-        t = 0;
+        scratch[0] = *(u16 *)(rec + 0x54); /* PS1-layout */
+        val = 0;
         if (*(s16 *)(rec + 0x54) == 0) {
-            t = *(u16 *)(rec + 0x58);
+            val = *(u16 *)(rec + 0x58); /* PS1-layout */
         }
-        sp[2] = t;
+        scratch[2] = val;
         func_8003346C(rec);
     }
-    *(s32 *)(s + 0x1C) = 0;
-    r = func_8004B414(rec);
-    *(s32 *)(s + 0x18) = r;
-    if (!(r & 0x1000)) {
-        t = (s16)func_80048E6C(rec); /* the call first, then the read of +0x16, as the asm */
-        if (*(s16 *)(rec + 0x16) == t) {
-            *(s32 *)(s + 0x1C) = 1;
+    *(s32 *)(sub + 0x1C) = 0; /* PS1-layout */
+    hit = func_8004B414(rec);
+    *(s32 *)(sub + 0x18) = hit; /* PS1-layout */
+    if (!(hit & 0x1000)) {
+        val = func_80048E6C(rec); /* the call first, then the read of +0x16, as the asm */
+        if (*(s16 *)(rec + 0x16) == val) { /* PS1-layout */
+            *(s32 *)(sub + 0x1C) = 1; /* PS1-layout */
         }
     }
-    t = (*(u16 *)s >> 2) & 0x80;
-    u = *(u16 *)(s + 0x10) | 0x05880000;
-    func_800341BC(rec + 0x180, 0xC0, 0, 0x8000, rec[1], s + 0x20, u, 0x800000, t);
-    *(s32 *)(s + 0x20) = 0;
+    val = (*(u16 *)sub >> 2) & 0x80;
+    /* PS1-layout: the record's +0x180 and +1, the sub-block's +0x20 and +0x10 */
+    func_800341BC(rec + 0x180, 0xC0, 0, 0x8000, rec[1], sub + 0x20, *(u16 *)(sub + 0x10) | 0x05880000, 0x800000, val);
+    *(s32 *)(sub + 0x20) = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118DE0);
-#endif
 
 extern u8 D_80131920[];
 void func_80036478(u8 *, u8, u32);
