@@ -3657,7 +3657,41 @@ void func_80113A60(ObjHdr *h) {
     PS1_FN(StgFn, fn)(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113ACC);
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
+/* Step of a short-lived spark effect record (called by the pool dispatcher func_800172F4 once a frame): every 4th count of its age (f09 below 7) it takes a free record
+ * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
+ * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
+ * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
+void func_80113ACC(StgRec *rec) {
+    StgFx *child;
+    u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
+
+    if (age < 7) {
+        if ((age & 3) == 0) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = FX(rec)->f2;
+                child->f3 = FX(rec)->f3;
+                child->f0C = FX(rec)->f0C;
+                child->f0D = 1;
+                child->f0E = 8;
+                child->f20 = FX(rec)->f20;
+                child->f1C = FX(rec)->f1C;
+                child->f1E = FX(rec)->f1E;
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 1) + 1;
+            }
+        }
+        FX(rec)->f09 += rand() & 1;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
 /* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
