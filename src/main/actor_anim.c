@@ -385,7 +385,7 @@ void func_800325D4(void *rec) {
     POSE_MAT->t[1] = *(s16 *)(r + 0x16) << POSE_SHIFT;
     POSE_MAT->t[2] = *(s16 *)(r + 0x18) << POSE_SHIFT;
     rot.vx = 0;
-    rot.vy = *(u16 *)(r + 0x56) - *(u16 *)(r + 0x116);
+    rot.vy = *(u16 *)(r + 0x56) - *(u16 *)(r + 0x116); /* PS1-layout */
     rot.vz = 0;
     RotMatrix(&rot, POSE_MAT);
     *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
