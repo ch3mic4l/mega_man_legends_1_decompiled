@@ -667,9 +667,6 @@ void func_80033500(ActAnimColor *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_8003354C);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-
 /* Builds the pose of a jointed record from the root matrix m (the record's byte +1 picks, through func_8002FE74, the joint matrices at +0x1E8, or
  * at +0x240 for class 0x40). The root is copied to +0x160 and its angles (halfwords +0x158..+0x15C, shifted by the scratchpad byte 0x74) turned into
  * the first joint matrix (m times that rotation). The byte +0xF9 is the joint count n; the joint entries are the four-byte records from +0xFC (byte +1 the
@@ -689,11 +686,12 @@ void func_80033598(u8 *rec, MATRIX *m) {
     u8 *scl;
     s32 n;
     u32 i;
-    u8 *sp120 = MEMMAP_PTR(SCRATCHPAD(0x120));
+    u8 *sp120;
     u8 *pp, *ent;
     s32 par, ix;
 
     joint = (MATRIX *)(rec + (func_8002FE74(rec[1]) == 0x40 ? 0x240 : 0x1E8));
+    sp120 = MEMMAP_PTR(SCRATCHPAD(0x120));
     tab = *(u32 *)(rec + 0x9C);
     *(MATRIX *)(rec + 0x160) = *m;
     scale[0] = *(s16 *)(rec + 0x158) << SHIFT; /* PS1-layout */
@@ -701,11 +699,13 @@ void func_80033598(u8 *rec, MATRIX *m) {
     scale[2] = *(s16 *)(rec + 0x15C) << SHIFT;
     RotMatrix(MEMMAP_PTR(SCRATCHPAD(0x128)), &tmp);
     MulMatrix0(m, &tmp, joint);
-    n = (s8)rec[0xF9];
+    /* the count and the parent are signed bytes, as the asm loads them (lb; without the casts lbu: 1 differing line each) */
+    n = (s8)rec[0xF9]; /* PS1-layout */
     for (i = 1; i < (u32)n; i++) {
-        dst = joint + i;
+        dst = &joint[i];
         ent = rec + 0xF8 + i * 4;
-        par = (s8)ent[1];
+        /* -1 is no parent (a signed byte: lb) */
+        par = (s8)ent[1]; /* PS1-layout */
         ix = ent[2];
         if (par < 0) {
             continue;
@@ -718,46 +718,51 @@ void func_80033598(u8 *rec, MATRIX *m) {
         }
     }
     if (rec[6] & 0x40) {
+        /* PS1-layout: the angle halfwords +0x158..+0x15C times the lead byte triple (+0x388 or +0x540) */
         scl = rec + (func_8002FE74(rec[1]) == 0x40 ? 0x540 : 0x388);
-        vec.vx = (s32)(*(s16 *)(rec + 0x158) * scl[0] << SHIFT) >> 5;
-        vec.vy = (s32)(*(s16 *)(rec + 0x15A) * scl[1] << SHIFT) >> 5;
-        vec.vz = (s32)(*(s16 *)(rec + 0x15C) * scl[2] << SHIFT) >> 5;
+        vec.vx = (s32)((u32)(*(s16 *)(rec + 0x158) * scl[0]) << SHIFT) >> 5;
+        vec.vy = (s32)((u32)(*(s16 *)(rec + 0x15A) * scl[1]) << SHIFT) >> 5;
+        vec.vz = (s32)((u32)(*(s16 *)(rec + 0x15C) * scl[2]) << SHIFT) >> 5;
         ScaleMatrix((MATRIX *)(rec + 0x160), &vec);
-        for (i = 0, dst = joint; i < (u32)n; i++, dst++, scl += 4) {
-            vec.vx = (s32)(*(s16 *)(rec + 0x158) * scl[4] << SHIFT) >> 5;
-            vec.vy = (s32)(*(s16 *)(rec + 0x15A) * scl[5] << SHIFT) >> 5;
-            vec.vz = (s32)(*(s16 *)(rec + 0x15C) * scl[6] << SHIFT) >> 5;
-            ScaleMatrix(dst, &vec);
+        for (i = 0; i < (u32)n; i++) {
+            /* PS1-layout: the angle halfwords +0x158..+0x15C, the joint's byte triple (four bytes a joint, after the lead entry) */
+            vec.vx = (s32)((u32)(*(s16 *)(rec + 0x158) * scl[i * 4 + 4]) << SHIFT) >> 5;
+            vec.vy = (s32)((u32)(*(s16 *)(rec + 0x15A) * scl[i * 4 + 5]) << SHIFT) >> 5;
+            vec.vz = (s32)((u32)(*(s16 *)(rec + 0x15C) * scl[i * 4 + 6]) << SHIFT) >> 5;
+            ScaleMatrix(&joint[i], &vec);
         }
     } else {
         vec.vx = scale[0];
         vec.vy = scale[1];
         vec.vz = scale[2];
         ScaleMatrix((MATRIX *)(rec + 0x160), &vec);
-        for (i = 0, dst = joint; i < (u32)n; i++, dst++) {
-            ScaleMatrix(dst, &vec);
+        for (i = 0; i < (u32)n; i++) {
+            ScaleMatrix(&joint[i], &vec);
         }
     }
     ((u16 *)sp120)[0] <<= 3;
-    ((u16 *)sp120)[2] <<= 3;
     ((u16 *)sp120)[1] <<= 3;
+    ((u16 *)sp120)[2] <<= 3;
     ApplyMatrix((MATRIX *)(rec + 0x160), (SVECTOR *)sp120, &vec);
     *(s16 *)(rec + 0x180) = vec.vx + (*(s16 *)(rec + 0x14) << SHIFT);
     *(s16 *)(rec + 0x182) = vec.vy + (*(s16 *)(rec + 0x16) << SHIFT);
     *(s16 *)(rec + 0x184) = vec.vz + (*(s16 *)(rec + 0x18) << SHIFT);
     for (i = 1; i < (u32)n; i++) {
-        pp = rec + i * 8;
+        /* PS1-layout: the joint entries from +0xFC (four bytes), the joint positions from +0x180 (eight bytes) */
         ent = rec + 0xF8 + i * 4;
-        par = (s8)ent[1];
+        pp = rec + i * 8;
+        /* -1 is no parent (a signed byte: lb) */
+        par = (s8)ent[1]; /* PS1-layout */
         ix = ent[2];
         if (par < 0) {
             continue;
         }
         if (ix != 0) {
+            /* PS1-layout: the joint's position (+0x180 + 8 * joint) from its parent's */
             ApplyMatrix(&joint[par], PS1_P(SVECTOR, tab) + ix, &vec);
-            *(u16 *)(pp + 0x180) = *(u16 *)(rec + par * 8 + 0x180) + vec.vx;
-            *(u16 *)(pp + 0x182) = *(u16 *)(rec + par * 8 + 0x182) + vec.vy;
-            *(u16 *)(pp + 0x184) = *(u16 *)(rec + par * 8 + 0x184) + vec.vz;
+            *(u16 *)(pp + 0x180) = *(u16 *)(rec + ((u32)par << 3) + 0x180) + vec.vx;
+            *(u16 *)(pp + 0x182) = *(u16 *)(rec + ((u32)par << 3) + 0x182) + vec.vy;
+            *(u16 *)(pp + 0x184) = *(u16 *)(rec + ((u32)par << 3) + 0x184) + vec.vz;
         } else {
             *(u16 *)(pp + 0x180) = *(u16 *)(rec + 0x180);
             *(u16 *)(pp + 0x182) = *(u16 *)(rec + 0x182);
@@ -766,9 +771,6 @@ void func_80033598(u8 *rec, MATRIX *m) {
     }
 }
 #undef SHIFT
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033598);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80033A28.c (pc_functest); the title-rung RAM compare (M7) is pending. */
