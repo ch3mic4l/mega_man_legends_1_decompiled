@@ -110,6 +110,7 @@ static void bone(Shadow *s, unsigned n, const u8 *rot, const u8 *pos) {
     MATRIX *copy;
     unsigned i;
 
+    /* PS1-layout: the bone vector's halfwords +0, +2, +4 */
     p.vx = (s16)(get16s(pos + 0) << sh);
     p.vy = (s16)(get16s(pos + 2) << sh);
     p.vz = (s16)(get16s(pos + 4) << sh);
@@ -153,6 +154,7 @@ static void bone1(Shadow *s, const u8 *p0, const u8 *tab) {
     SVECTOR v;
     VECTOR o;
 
+    /* PS1-layout: the frame's vector +0x10 (bone 1), the record's turn +0xB4 */
     memcpy(rot, p0 + 0x10, 8);
     pose_put16(rot + 2, get16u(rot + 2) + (u32)(get16s(s->rec + 0xB4) * 5));
     bone(s, 1, rot, tab + 8);
@@ -171,6 +173,7 @@ static void model_a(Shadow *s) {
     unsigned mode = get16u(s->rec + 0x106);
     unsigned p0, p3, p4;
 
+    /* PS1-layout: scratchpad offsets of the frame's 8-byte vectors (0x120..0x198) and of the bone-vector table */
     start(s);
     push(s);
     bone(s, 0, sc + 0x128, sc + 0x120);
@@ -195,6 +198,7 @@ static void model_a(Shadow *s) {
     } else {
         p0 = p3 = p4 = 0x120;
     }
+    /* PS1-layout: scratchpad offsets of the frames' 8-byte vectors and of the bone-vector table */
     bone(s, 0, sc + p0 + 8, sc + 0x120);
     push(s);
     bone1(s, sc + p0, tab);
@@ -276,6 +280,7 @@ static void pose_run_case(unsigned mode, unsigned shift, s32 scale) {
         pose_put16(g_scratch + i, rng() >> 8); /* any angle */
     for (i = 0; i < STK; i++)
         stk[i] = (u8)rng();
+    /* PS1-layout: the record's position halfwords +0x14..+0x18, the turn +0xB4 and the mode +0x106 */
     pose_put16(rec + 0x14, (u32)(rng() % 0x400) - 0x200);
     pose_put16(rec + 0x16, (u32)(rng() % 0x400) - 0x200);
     pose_put16(rec + 0x18, (u32)(rng() % 0x400) - 0x200);

@@ -431,6 +431,7 @@ void Actor_pose_build(void *rec) {
         frame_b5 = POSE_VEC(0x1A0);
         break;
     }
+    /* PS1-layout: the frames' 8-byte vectors (bones 0..1 at +8 and +0x10, 2..4 at +0x18..+0x28, 5..7 at +0x30..+0x40), the record's turn +0xB4 and point +0x420..+0x424 */
     func_800331A0(r, 0, (SVECTOR *)((u8 *)frame_b0 + 8), root_pos);
     func_800333B4(POSE_MAT);
     rot = frame_b0[2];
