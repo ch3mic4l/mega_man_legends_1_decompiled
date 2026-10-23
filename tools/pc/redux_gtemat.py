@@ -432,6 +432,7 @@ AREA = 0x40         # the bytes a case clears around each buffer (the largest st
 
 
 def make_steps(only=None, count=300, seed=1):
+    """The plan."""
     steps = []
     for fn, builder in BUILDERS.items():
         if only and fn not in only:
@@ -625,7 +626,18 @@ def build_sqrt(fn, count, rng):
     xs = list(range(0, 300)) + [4 ** k + d for k in range(0, 16) for d in (-1, 0, 1) if 4 ** k + d >= 0] + [I32_MAX, I32_MAX - 1, 0x40000000, 0x3FFFFFFF]
     xs += [1000000, 999999, 1000001, 0x7FFFFF, 0x800000, 0xFFFFFF, 0x1000000]
     xs += [rng.randrange(0, 1 << rng.randrange(1, 32)) for _ in range(count)]
-    return [call(fn, f"q{i}", fn, x) for i, x in enumerate(xs)]
+    steps = [call(fn, f"q{i}", fn, x) for i, x in enumerate(xs)]
+    return steps + build_sqrt_negative(fn, count, rng)
+
+
+def build_sqrt_negative(fn, count, rng):
+    """Negative inputs (the game's walks reach them through a wrapped position: sums of squares past 2^31): the fixed edges, a
+    neighbourhood of every power of two, and `count` random ones."""
+    xs = [-1, -2, -3, -4, -5, -255, -256, -257, -(1 << 15), -(1 << 24), -(1 << 24) - 1, -(1 << 24) + 1, -1000000, -999999, -5241024, -4585670,
+          I32_MIN, I32_MIN + 1, I32_MIN + 0x1000000, -0x40000000, -0x3FFFFFFF, -0x7FFFFFFF]
+    xs += [-(1 << k) + d for k in range(1, 31) for d in (-1, 0, 1)]
+    xs += [-rng.randrange(1, 1 << rng.randrange(1, 32)) for _ in range(count)]
+    return [call(fn, f"n{i}", fn, x) for i, x in enumerate(xs)]
 
 
 @builder("ratan2")
