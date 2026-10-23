@@ -1859,9 +1859,7 @@ extern s16 D_801EE018;
  * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; func_801D8B68); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
  * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
  * into the state block's first word (the next screen handler). Then, whatever the step, func_801D8490 (the draw). No arguments, no result.
- * The C is not byte-identical to the original (the same size, but the compiler hoists the loads of steps 0 and 9 into other registers and orders the stores differently; 30 minutes of
- * permuter, best score 1330, no match). */
-#ifdef NON_MATCHING
+ * MATCHING (m7-swfix15): steps 0 and 9 count the step byte up last with a post-increment, as func_801D8824 does (step 2's pointer to the step byte was already in the C). */
 void func_801DB8F8(void) {
     switch (D_801DC209) {
     case 0:
@@ -1875,8 +1873,8 @@ void func_801DB8F8(void) {
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
         D_801DC24C = D_801EE014;
-        D_801DC209 += 1;
         D_801DC254 = D_801EE018;
+        D_801DC209++;
         break;
     case 2:
         func_8005382C(0, SUPPORT_TEXT, 0x8F);
@@ -1915,7 +1913,7 @@ void func_801DB8F8(void) {
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
-        D_801DC209 += 1;
+        D_801DC209++;
         break;
     case 1:
     case 10:
@@ -1931,9 +1929,6 @@ void func_801DB8F8(void) {
     }
     func_801D8490();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB8F8);
-#endif
 
 void func_80053A30(void);
 s32 func_800665FC(s32 mode);

@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_801DB8F8` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801DB8F8): the "Talk to Data" step of the support
+/* Equivalence test of `func_801DB8F8` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__func_801DB8F8): the "Talk to Data" step of the support
  * car menu, a state machine on the step byte S = D_801DC209 (unsigned). The expectation comes from the original asm, read instruction by instruction (func_801DB8F8.s of the matching build's
  * split, the jump table jtbl_801D8100 and the code after it):
  *
