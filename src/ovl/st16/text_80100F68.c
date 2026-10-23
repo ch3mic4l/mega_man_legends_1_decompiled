@@ -434,7 +434,49 @@ void func_8010225C(ObjHdr *h) {
     func_800334C4((u8 *)r);
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801022C0);
+void func_80031988(u8 *arg0);
+/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
+void func_801022C0(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    StgFx *fx = (StgFx *)arg0;
+    s32 mtx[8]; /* the MATRIX, built by word stores like func_80104FF8's */
+    SVECTOR in;
+    SVECTOR out;
+    s32 fall;
+    s32 prod;
+    s32 rot;
+    s32 spd;
+
+    fall = m->fix2.y - 0x147A;
+    arg0->f34 += 0x8000;
+    m->fix2.y = fall;
+    m->pos2.y += fall >> 16;
+    spd = m->fix2.x >> 16;
+    m->pos2.x = (m->pos2.x + spd) & 0xFFF;
+    if (m->pos2.y < 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    in.vx = (rcos(m->pos2.x) * m->pos2.y) >> 12;
+    prod = rsin(m->pos2.x) * m->pos2.y;
+    in.vz = 0;
+    mtx[1] = 0;
+    mtx[3] = 0;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    mtx[2] = 0x1000;
+    mtx[4] = 0x1000;
+    in.vy = prod >> 12;
+    rot = m->pos2.z;
+    mtx[0] = 0x1000;
+    RotMatrixY(rot, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    /* the parent address is read again for each halfword: caching it in a local changes 4 listing lines */
+    fx->f1C = PS1_P(StgFx, arg0->f28)->f1C + out.vx;
+    fx->f1E = PS1_P(StgFx, arg0->f28)->f1E + out.vy;
+    fx->f20 = PS1_P(StgFx, arg0->f28)->f20 + out.vz;
+}
 
 void func_80102404(StgRec *arg0) {
     if (arg0->f08 == 0) {
