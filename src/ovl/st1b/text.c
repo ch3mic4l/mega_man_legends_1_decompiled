@@ -17,6 +17,7 @@
 #include "actorhelpers.h"
 #include "gamehelpers.h"
 #include "ovl/st1b_decls.h"
+#include "ovl/stgrect.h"
 
 void func_8010021C(void) {
 
@@ -236,7 +237,70 @@ void func_801007A8(void) {
     D_800B5320 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text", func_80100818);
+extern u32 D_8010C8C4[];
+extern u32 D_8010CB18[];
+extern u32 D_8010CD7C[];
+extern u8 D_8010CDA0[];
+extern u8 D_8010CF08[];
+extern u32 D_8010D108[];
+extern s8 D_800B55FE[];
+extern s8 D_800B55FF[];
+
+/* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step): the list func_80022FD4 gets from the overlay's table, the entry's row of the
+ * rectangle table (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then the spawn list
+ * (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0), func_8005DC10 and the controller's next step (func_80100A20). Entry-specific: outside scene
+ * D_800C1B62 == 0xB entries 0 and 2 set the player's f44E to 1, entry 1 also sets D_800C1B89 = 0x1B, D_800C1B8A = 1, D_800C1B8B = 0 first (the case falls into the next ones), any other
+ * entry clears f44E; in scene 0xB it clears D_800C1B88, D_800C1B8B, D_800B55FE and D_800B55FF instead. */
+void Stg_entry_setup(void) {
+    s32 rect_off;
+    s32 x, y, w, h;
+    s32 entry, rec;
+    PL_WORK *pl;
+
+    func_80022FD4(PS1_P(u32, D_8010C8C4[D_800C1B61[0]]));
+    entry = D_800C1B61[0];
+    rect_off = entry * 8;
+    w = STAGE_RECT_W(rect_off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(rect_off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(rect_off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(rect_off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    rect_off = STAGE_RECT_WORD(rect_off);
+    pl = (PL_WORK *)D_800B51B0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
+    if (D_800C1B62 != 0xB) {
+        switch (D_800C1B61[0]) {
+        case 1:
+            D_800C1B89[0] = 0x1B;
+            D_800C1B8A[0] = 1;
+            D_800C1B8B[0] = 0;
+        case 0:
+        case 2:
+            pl->f44E = 1;
+            break;
+        default:
+            pl->f44E = 0;
+            break;
+        }
+    } else {
+        D_800C1B88 = 0;
+        D_800C1B8B[0] = 0;
+        D_800B55FE[0] = 0;
+        D_800B55FF[0] = 0;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010CD7C[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, D_8010CB18[D_800C1B61[0]]), D_800C356D);
+    rec = D_800C1B61[0];
+    func_800371A0(&D_8010CF08[D_8010D108[rec] * 8], &D_8010CDA0[rec * 40]);
+    func_8005DC10(0);
+    func_80100A20();
+}
 
 void func_80100A20(void) {
     func_8001DEE4();
