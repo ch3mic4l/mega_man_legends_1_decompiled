@@ -245,23 +245,23 @@ PS1_LAYOUT(ActAnimStep, 0x108);
 /* Steps the animation's hold count (cur.b.hold) down by one and, at zero, moves to the next entry (control byte >= 0), reloads the hold
  * count (-1), or jumps to entry (control & 0x7F) of the animation (other negative values); the new entry's first word becomes the
  * record's +0x100. arg1 is stored in +0x106. Same logic as func_80032488, for the record's second set of animation fields (+0xF8..+0x106).
- * MATCHING (m7-farmperm3: a farm permuter hit, reduced to the two locals). Two things matter, both measured: the entry pointer (first) is formed
- * from the u32 before the hold test, and the u32 (ent) is then reused for the test's result; with a local of its own for the result the registers of
- * the entry pointer, the control byte and its copy come out rotated (7 differing lines). */
+ * MATCHING (m7-farmperm3: a farm permuter hit, reduced to two locals). Two things matter, both measured: a copy of the entry word (first) is taken before the hold
+ * test, and the original u32 (ent) is then reused for the test's result; with a local of its own for the result the registers of the entry pointer, the control byte
+ * and its copy come out rotated (7 differing lines). The copy is followed (PS1_P) only inside the test: the entry word of a finished animation need not be an address. */
 void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     ActAnimStep *r = rec;
     AnimEntry *e;
-    AnimEntry *first;
+    u32 first;
     u32 ent;
     u8 pad[8];
 
     ent = r->entry;
     r->h106 = arg1;
     r->cur.b.hold--;
-    first = PS1_P(AnimEntry, ent);
+    first = ent;
     ent = r->cur.b.hold == 0;
     if (ent) {
-        e = first;
+        e = PS1_P(AnimEntry, first); /* only here: the address is followed only when the hold count reaches 0 (a stale entry word must not be translated before) */
         arg2 = e->b.b3;
         arg1 = arg2;
         if (arg2 < 0) {
