@@ -2,7 +2,7 @@
 
 ## main:func_80039E50 (348 B, the camera's start on the player): FUNCTIONAL, 8 differing lines
 
-Same shape as `func_80039FFC` (matched with the camera block as `CAMW`/`CAMB` offsets and the two wrap tests written with `d`, `lo`, `hi` locals), and the same source form gets all but 8 lines:
+Same shape as `Camera_move_start` (matched with the camera block as `CAMW`/`CAMB` offsets and the two wrap tests written with `d`, `lo`, `hi` locals), and the same source form gets all but 8 lines:
 the scheduler hoists the load of `D_800A3964` (`CAMW(0xC)`, for `D_800A397C`) above the two `0x200` stores, which swaps `v0`/`v1` for the 0x200 constant; the original loads it after them.
 
 Tried (45 min + a 12 min permuter run, best permuter score 200 against 140 for the plain form): the copy `CAMW(0x24) = CAMW(0xC)` at five places in the body, through a local, with the sources and the stores as

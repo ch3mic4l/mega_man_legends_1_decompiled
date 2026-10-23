@@ -1908,7 +1908,7 @@ Evidence tags as in T9p. Scripts and logs are in `build/t9zw/` (not committed; `
 
 **Checks.** tablecheck, base `acbe3a41` against head, whole tree: 610 findings at both, 0 new, 0 gone (the first versions of two spawn setups added four; fixed, `docs/hard-m7-card-t9zx.md`).
 
-### T9zy: stage 3 past `func_8011006C` (m7-card-t9zy: `st03:func_8011006C`, `func_8010263C`, `main:func_80039FFC`, `func_80039E50`, `func_8002F884`, `func_80055868`; six of the six allowed)
+### T9zy: stage 3 past `func_8011006C` (m7-card-t9zy: `st03:func_8011006C`, `func_8010263C`, `main:Camera_move_start`, `func_80039E50`, `func_8002F884`, `Moji_cmd_A5_aim_camera`; six of the six allowed)
 
 Evidence tags as in T9p. Walks as in T9zx (`build/t9zw/walk.sh`: the stage-3 card `t9a_s3`, `gen.py` walks of 200 legs, 120,000 frames, `mix` / `jump` profiles).
 
@@ -1918,8 +1918,8 @@ Evidence tags as in T9p. Walks as in T9zx (`build/t9zw/walk.sh`: the stage-3 car
 |---|---|---|---|
 | T9zx's six | 361, 362, 365, 356 | `st03:func_8011006C` (188 B) | the stage object's per-frame step through the table `D_801171F0`. MATCHING (wave 27's Fable worker had given it up) |
 | | mix 363 | `st03:func_8010263C` (1,920 B) | the title controller's second scene handler, a 13-case switch (`jtbl_80100054`). Planned FUNCTIONAL-first; it matched within the box (one pointer local `actor` for all records) |
-| `func_8010263C` | 363 | `main:func_80039FFC` (320 B) | starts a camera move (the camera block `D_800A3958` as `CAMW` / `CAMB` offsets). MATCHING |
-| | later walks | `main:func_80039E50` (348 B), `main:func_8002F884` (164 B), `main:func_80055868` (528 B) | the camera's start on the player (FUNCTIONAL, 8 differing lines, `docs/hard-m7-card-t9zy.md`); a pool handler's 2D offset (MATCHING); the Moji script command that aims the camera (MATCHING, permuter score 0) |
+| `func_8010263C` | 363 | `main:Camera_move_start` (320 B) | starts a camera move (the camera block `D_800A3958` as `CAMW` / `CAMB` offsets). MATCHING |
+| | later walks | `main:func_80039E50` (348 B), `main:func_8002F884` (164 B), `main:Moji_cmd_A5_aim_camera` (528 B) | the camera's start on the player (FUNCTIONAL, 8 differing lines, `docs/hard-m7-card-t9zy.md`); a pool handler's 2D offset (MATCHING); the Moji script command that aims the camera (MATCHING, permuter score 0) |
 
 Walks of seeds 351, 352, 356, 361, 362, 364, 365, 366, 368, 369, 371..386, 391..396, 398, 399, 401, 402 reached 120,000 frames with 0 missing (the clean tree plus scratch splices of the swarm's st03 functions). The stops they met that are **not** this task's: `st03:func_80110148`, `func_801132F8`, `func_8010D9A4` (on the unmerged swarm branch; the last also in mml-coder5's `text_8010BB0C.c`) and `func_8010C6A8` (mml-coder5's `text_8010BB0C.c`): recorded, they land with those merges. On the final tree, `mix` walks of 200 legs, 120,000 frames, seeds 361, 362, 363, 365, 356: 356 reaches 120,000 frames with 0 missing; 361, 362 and 365 stop at `st03:func_80110148` and 363 at `st03:func_8010D9A4` (both on the swarm branch). None of the six converted functions stops any more.
 
@@ -1927,10 +1927,10 @@ Walks of seeds 351, 352, 356, 361, 362, 364, 365, 366, 368, 369, 371..386, 391..
 |---|---|---|---|---|---|
 | 1 | `st03:func_8011006C` | 188 B | MATCHING (`func_8011027C`, an empty table entry, is typed `void (StgRec *)`) | none | `60277783` |
 | 2 | `st03:func_8010263C` | 1,920 B | MATCHING (formlint: one NEEDED site with a comment, the `c->cb` reread) | none | `c5327571` |
-| 3 | `main:func_80039FFC` | 320 B | MATCHING | none | `fd03168c` |
+| 3 | `main:Camera_move_start` | 320 B | MATCHING | none | `fd03168c` |
 | 4 | `main:func_80039E50` | 348 B | FUNCTIONAL (the load of `D_800A3964` comes ahead of the 0x200 stores) | `src/pc/functest/func_80039E50.c` | `ddfe1a99` |
 | 5 | `main:func_8002F884` | 164 B | MATCHING | none | `3ed19663` |
-| 6 | `main:func_80055868` | 528 B | MATCHING (`a = (b = ...)` steers the registers) | none | `cad434bb` |
+| 6 | `main:Moji_cmd_A5_aim_camera` | 528 B | MATCHING (`a = (b = ...)` steers the registers) | none | `cad434bb` |
 
 The naming rows are in `docs/naming.md` ("T9zy"); the review-style lint fixes (`PS1-layout` tags, one declaration per global) are `48faa61c`, `b3a52620` and `e139f2ba`, all with the same code. **Not done:** no mutant batch for the `func_80039E50` functest (the box ended first); `func_80103AB0` / `func_80103BA0` as overlay doubles (scoped for a later task in the report).
 

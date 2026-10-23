@@ -1178,9 +1178,9 @@ extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets b
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039E50.c (pc_functest); not matched (docs/hard-m7-card-t9zy.md): 8 differing lines of 87 (the load of D_800A3964 comes ahead of the
  * 0x200 stores, which moves their register). */
-/* Starts the camera on the player (PS1-layout offsets of the camera block): the position vector (+0x48) is copied to +0x68, +1 = 2, +0xA = 0x40, D_80097D2C and +0x3C = 0x200, +0x44 = 0x30,
+/* Proposed name: Camera_start_player (FUNCTIONAL, renamed when it matches). Starts the camera on the player (PS1-layout offsets of the camera block): the position vector (+0x48) is copied to +0x68, +1 = 2, +0xA = 0x40, D_80097D2C and +0x3C = 0x200, +0x44 = 0x30,
  * +9 = -4, D_800B55FD = 0, +0x24 = +0xC, +0x28 = +0x10 masked to 0xFFF, +0x2C = +0x14; the target (+0x88) is the player's position with the height lowered by 0x96 (+0x8C), and
- * the goal yaw (+0x40) is the player's turn plus half a turn (masked), moved by a full turn when it is more than half a turn from +0x28 (the short way round, as in func_80039FFC). */
+ * the goal yaw (+0x40) is the player's turn plus half a turn (masked), moved by a full turn when it is more than half a turn from +0x28 (the short way round, as in Camera_move_start). */
 void func_80039E50(void) {
     s32 cur, yaw;
 
@@ -1226,8 +1226,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039FAC);
 /* Starts a camera move to a new aim (PS1-layout offsets of the camera block): target is the 16-byte target vector (+0x88), dist the distance (+0x3C), yaw the goal yaw
  * (masked to 0xFFF, +0x40) and pitch the pitch word (+0x44); the current position vector (+0x48) is copied to +0x68, the old defaults are loaded (+1 = 1, +0xA = 0x40,
  * D_80097D2C = 0x200, D_800B55FD = 0, +0x24 = +0xC, +0x28 = +0x10 masked, +0x2C = +0x14, +9 = -4), and the yaw takes the short way round: the goal (+0x40) or the
- * current yaw (+0x28) is moved by a full turn (0x1000) when they are more than half a turn apart. */
-void func_80039FFC(s32 *target, s32 dist, s32 yaw, s32 pitch) {
+ * current yaw (+0x28) is moved by a full turn (0x1000) when they are more than half a turn apart. The target is copied as a whole 16-byte vector (three coordinates and a pad word):
+ * a caller passes a four-word buffer. Callers: Moji_cmd_A5_aim_camera, the title controller's func_8010263C (st03) and st08's func_80102498. */
+void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     s32 cur;
 
     yaw &= 0xFFF;

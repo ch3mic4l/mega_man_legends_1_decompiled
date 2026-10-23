@@ -121,7 +121,7 @@ s32 func_80042238(u8 *);
 void func_801023A4(StgRec *arg0);
 void func_8001E6C0(s32, s32, s32);
 void func_80039E50(void);
-void func_80039FFC(s32 *, s32, s32, s32);
+void Camera_move_start(s32 *, s32, s32, s32);
 void func_80053AA4(s32);
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 extern u32 D_80098A58;
@@ -132,7 +132,7 @@ void func_80102498(StgRec *arg0) {
     u8 *obj = D_800BC730; /* PS1-layout */
     StgRec *rec = PS1_P(StgRec, arg0->f24);
     StgRec *aux = PS1_P(StgRec, arg0->f28);
-    s32 sp10[4]; /* declared before sp20: the stack slots follow the declaration order; func_80039FFC reads four words */
+    s32 sp10[4]; /* declared before sp20: the stack slots follow the declaration order; Camera_move_start reads four words */
     StgPos sp20;
 
     switch (arg0->f05) {
@@ -142,7 +142,7 @@ void func_80102498(StgRec *arg0) {
         sp10[1] = rec->pos.y - 0x92;
         sp10[2] = rec->pos.z;
         PS1_RESIDUE(sp10[3]);
-        func_80039FFC(sp10, 0xD4, func_80031198((SVECTOR *)&sp20, (SVECTOR *)&pl->pos), 0);
+        Camera_move_start(sp10, 0xD4, func_80031198((SVECTOR *)&sp20, (SVECTOR *)&pl->pos), 0);
         pl->f00 &= 0xFD;
         arg0->f05++;
         break;

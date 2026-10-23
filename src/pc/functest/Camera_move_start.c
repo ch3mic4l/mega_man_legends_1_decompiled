@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, script bytes and values derived by hand from the asm and the C. */
-/* Coverage of the camera helper `func_80039FFC` (src/main/game_80037534.c) as its two callers in C use it (m7-card-t9zy review P1): `func_80055868` (main, the Moji script command that aims
+/* Coverage of the camera helper `Camera_move_start` (src/main/game_80037534.c) as its two callers in C use it (m7-card-t9zy review P1): `Moji_cmd_A5_aim_camera` (main, the Moji script command that aims
  * the camera) and `st03__func_8010263C` (the title controller's state 0). Both build a target vector of three words on their stack and pass it; the helper copies FOUR words (a Vec16, the
  * struct assignment at CAMW(0x88)), so a three-word buffer is a stack over-read (AddressSanitizer: stack-buffer-overflow, READ of size 16) and the fourth camera word comes from unrelated host
  * stack storage. The callers now declare four words and set the fourth through PS1_RESIDUE (zero on the host; the PS1 keeps its residue). This test runs the real callers into the real helper
@@ -8,7 +8,7 @@
  *   - CAMW(0x88..0x90) = the target's three words, CAMW(0x94) = 0 (the residue word, zero on the host: on the old code it is whatever the host stack held, normally not zero);
  *   - CAMW(0x3C) = the distance, CAMW(0x40) / CAMW(0x28) = the goal yaw and the current yaw after the short-way-round rule, CAMW(0x44) = the pitch;
  *   - the defaults the helper loads (byte +1 = 1, +0xA = 0x40, +9 = 0xFC, D_80097D2C = 0x200, +0x24 = +0xC, +0x2C = +0x14) and the copy of +0x48..+0x57 to +0x68..+0x77;
- *   - the caller's own effects (the script's flags, the position step and the byte stored at D_800987B0 + 1 for func_80055868; the player flags and the state step for func_8010263C).
+ *   - the caller's own effects (the script's flags, the position step and the byte stored at D_800987B0 + 1 for Moji_cmd_A5_aim_camera; the player flags and the state step for func_8010263C).
  * The values are literal (hand-derived); the bearing func_80031198 is checked only through the straight-ahead cases (dx = 0: 0x800 for a player ahead in z), where it is exact.
  * Under `make pc-san-test` every function test runs with ASan: on the old code (a `s32 look[3]` in both callers) this test stops with the stack-buffer-overflow report, and in a plain
  * build it fails the CAMW(0x94) == 0 check whenever the stack word is not zero. */
@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80055868(MojiSlot *slot);
+s32 Moji_cmd_A5_aim_camera(MojiSlot *slot);
 void st03__func_8010263C(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
 
 #define CAM 0x000A3958u    /* D_800A3958, the camera block; CAMW(off) = the word at CAM + off */
@@ -118,7 +118,7 @@ static void check_camera(const char *who, s32 tx, s32 ty, s32 tz, s32 dist, s32 
     FT_CHECK(ok);
 }
 
-/* func_80055868 with the scene flag set (the func_80039FFC arm): the player is ahead of the target in z (dx = 0), so the bearing is 0x800 */
+/* Moji_cmd_A5_aim_camera with the scene flag set (the Camera_move_start arm): the player is ahead of the target in z (dx = 0), so the bearing is 0x800 */
 static void run_moji(u32 cur_yaw_word) {
     MojiSlot *slot = (MojiSlot *)(ps1ram + SLOT);
     s32 cur = (s32)(cur_yaw_word & 0xFFF);
@@ -142,16 +142,16 @@ static void run_moji(u32 cur_yaw_word) {
     ps1ram[Q + 1] = 0;
     wr32(SLOT + 0x6C, PS1_KSEG0_BASE | SCRIPT);
 
-    ret = func_80055868(slot);
+    ret = Moji_cmd_A5_aim_camera(slot);
     FT_CHECK(ret == 0); /* func_8003A13C: the helper sets the byte +0xA to 0x40 (bit 7 clear), so the move is not finished */
-    check_camera("func_80055868", 100, -64 - 0x50, 50, 0x200, 0x830, 0x30 + 0x10, cur);
+    check_camera("Moji_cmd_A5_aim_camera", 100, -64 - 0x50, 50, 0x200, 0x830, 0x30 + 0x10, cur);
     FT_CHECK(ps1ram[Q + 1] == 0xA5);
     FT_CHECK(rd32(SLOT) == 0x11010000u);
     FT_CHECK(rd32(SLOT + 0x6C) == (PS1_KSEG0_BASE | SCRIPT));
 
     /* finished (byte +0xA negative): the flags drop 0x11000000 and the script steps 0xB */
     ps1ram[CAM + 0xA] = 0xFF;
-    ret = func_80055868(slot);
+    ret = Moji_cmd_A5_aim_camera(slot);
     FT_CHECK(ret == 1);
     FT_CHECK(rd32(SLOT) == 0x00010000u);
     FT_CHECK(rd32(SLOT + 0x6C) == (PS1_KSEG0_BASE | (SCRIPT + 0xB)));
@@ -180,7 +180,7 @@ static void run_title(u32 cur_yaw_word) {
     FT_CHECK(ps1ram[CTL + 6] == 1);
 }
 
-void functest_func_80039FFC(void) {
+void functest_Camera_move_start(void) {
     /* the current yaw 0 (goal ahead across the wrap: the current yaw moves a turn), 0x900 (no wrap), and the high bits of the word (masked off) */
     run_moji(0x1000);
     run_moji(0x900);

@@ -5581,19 +5581,21 @@ extern s32 D_800987B0[]; /* the 12-byte request record (see game_8006259C.c); th
 extern u8 D_800C4C48[];
 extern s32 D_800A396C[];
 void func_80039FAC(s32 *, s32, s32, s32);
-void func_80039FFC(s32 *, s32, s32, s32);
+void Camera_move_start(s32 *, s32, s32, s32);
 u32 func_8003A13C(void);
 
-/* Moji script command: aim the camera at the script's target. On the first call it reads the target's position, the script's height,
- * distance, turn and tilt arguments (halfwords at w6C+1..9) and starts the camera with func_80039FAC (func_80039FFC when the scene
- * flag D_800C4C48 is set); then it waits for func_8003A13C to finish and steps the script by 0xB bytes.
- * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `a = (b = ...)` and the pointer
- * local q (set first, so it lands in a saved register) steer the register choice to the original's. */
-s32 func_80055868(MojiSlot *slot) {
-    s32 look[4]; /* func_80039FFC copies four words (func_80039FAC's helper too) */
+/* A MojiCmdFn, opcode 0xA5 of the command table (entry 33 from 0x8008AB2C, between the timed wait and the stage jump): aim the camera at the script's target.
+ * Script bytes after the opcode, as halfwords: +1 the request byte (stored at D_800987B0 + 1), +3 the distance, +5 a turn added to the bearing from the target to the player,
+ * +7 a tilt added to the pitch base D_800A396C, +9 a height added to the target's y. The target is the position D_800987B8 points to (three halfwords).
+ * On the first call (flag 0x1000000 clear) it reads those and starts the camera with func_80039FAC, or with Camera_move_start when the scene flag D_800C4C48 is set; then, every call,
+ * it waits for func_8003A13C (the move is under way until the camera's byte +0xA turns negative): returns 0 while waiting, else clears the flags 0x11000000 and steps the script by 0xB.
+ * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `distance = (yaw = ...)` and the pointer
+ * local `request` (set first, so it lands in a saved register) steer the register choice to the original's. */
+s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
+    s32 look[4]; /* Camera_move_start copies four words (func_80039FAC's helper too) */
     SVECTOR from;
-    s32 a, b;
-    u8 *q = (u8 *)D_800987B0;
+    s32 distance, yaw;
+    u8 *request = (u8 *)D_800987B0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!(slot->flags & 0x1000000)) {
@@ -5606,18 +5608,18 @@ s32 func_80055868(MojiSlot *slot) {
         PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; the camera helpers copy it, so it is zero on the host */
         if (D_800C4C48[0] == 0) {
             /* masked halfword reads (zero-extended) */
-            a = (b = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF);
-            b = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
-            func_80039FAC(look, a, b, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+            distance = (yaw = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF);
+            yaw = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            func_80039FAC(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         } else {
             /* masked halfword reads (zero-extended) */
-            a = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
-            b = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
+            yaw = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
             /* same masks as above */
-            func_80039FFC(look, a, b, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+            Camera_move_start(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
         }
         slot->flags |= 0x10000;
-        q[1] = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
+        request[1] = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
     }
     slot->flags |= 0x10000000;
     if (func_8003A13C() != 0) {

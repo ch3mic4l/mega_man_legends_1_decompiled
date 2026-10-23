@@ -1045,12 +1045,12 @@ extern u32 D_8011CB34[], D_8011CB40[], D_8011CB44[]; /* arrays for the same reas
 extern u8 D_801161D0[], D_801161F8[];
 u32 func_8003A13C(void);
 void func_80039E50(void);
-void func_80039FFC(s32 *, s32, s32, s32);
+void Camera_move_start(s32 *, s32, s32, s32);
 void func_80039820(void);
 extern s32 D_800A396C;
 
 /* A title controller's second scene handler (the same record as func_80102224; f06 is the state 0..12, f0C a counter, cb the callback record): state 0 aims the
- * camera helper func_80039FFC at the first actor D_8011CB34, 1 waits for func_8003A13C, 2 sets the player and the draw vector up and starts the three actors
+ * camera helper Camera_move_start at the first actor D_8011CB34, 1 waits for func_8003A13C, 2 sets the player and the draw vector up and starts the three actors
  * D_8011CB3C, D_8011CB40 and D_8011CB34 (byte 4 = 1, byte 8 = 0), 3 to 7 step each actor's mode (bytes 9, 0xA, 0xC, 0xD) as the sound cues 0x2F..0x33 and the
  * script flag 0x606 allow, 8 counts f0C down from 200 and starts the second and the third actor at 0x8C and 0x50, 9 and 10 place the player and the fifth actor
  * D_8011CB44 and count 0xB4 frames, 11 and 12 end the controller. In states 3 to 10 the callback runs; a finished CD read (func_8001DE84) before state 11 jumps to
@@ -1058,7 +1058,7 @@ extern s32 D_800A396C;
 void func_8010263C(StgRec *ctl) {
     TitleCtl *c = (TitleCtl *)ctl;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 look[4]; /* func_80039FFC copies four words */
+    s32 look[4]; /* Camera_move_start copies four words */
     SVECTOR from;
     u8 *actor;
 
@@ -1069,8 +1069,8 @@ void func_8010263C(StgRec *ctl) {
         look[0] = *(s16 *)(actor + 0x14); /* PS1-layout */
         look[1] = *(s16 *)(actor + 0x16) - 0x50; /* PS1-layout */
         look[2] = *(s16 *)(actor + 0x18); /* PS1-layout */
-        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; func_80039FFC copies it, so it is zero on the host */
-        func_80039FFC(look, 0x12C, func_80031198(&from, (SVECTOR *)&pl->pos) + 0x20, D_800A396C + 0x61);
+        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; Camera_move_start copies it, so it is zero on the host */
+        Camera_move_start(look, 0x12C, func_80031198(&from, (SVECTOR *)&pl->pos) + 0x20, D_800A396C + 0x61);
         pl->fBD |= 0x40;
         pl->f00 &= 0xFD;
         c->f06++;
