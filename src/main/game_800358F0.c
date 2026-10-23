@@ -338,20 +338,18 @@ clear:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800364B0);
 #endif
 
-extern u16 D_800BC81C[]; /* the fog start distance; [] for the NON_MATCHING link (outside the gp window) */
+extern u16 D_800BC81C[]; /* the fog start distance; [] keeps lui addressing (outside the gp window) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
+/* The first fog set-up: the shift byte at scratchpad 0x74 (the pose code's) 0, the two depth limits at scratchpad 0x06 and 0x76 0xE00, and
+ * the fog starting at the stored distance D_800BC81C (SetFogNear with the screen distance 0x180).
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared extern, the form docs/compiler.md
+ * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void func_8003697C(void) {
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0xE00;
     SetFogNear(D_800BC81C[0], 0x180);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_8003697C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
