@@ -843,7 +843,50 @@ void func_8012AA30(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(StgRec *arg0);
 void func_8012B298(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B314);
+void func_8012B314(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+            arg0->state = 0;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x34;
+        arg0->state = 0;
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 2:
+        if (arg0->state >= 0x11U) {
+            u8 next = arg0->f09 + 1; /* read first, stored last: the plain `f09 = f09 + 1` in any statement order swaps v0/v1 or the andi/addiu order */
+
+            arg0->state = 0;
+            arg0->f00 &= 0xFD;
+            arg0->f09 = next;
+        } else {
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 3:
+        if (pl->fA7 < 0) {
+            func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x38), 2, 0, 0x45); /* PS1-layout */
+            func_8001DA8C(0x546);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80042314((u8 *)pl);
+            func_80031A4C((u8 *)arg0);
+        }
+        break;
+    }
+}
 
 void func_8012B44C(StgRec *arg0) {
     VECTOR sc;
