@@ -42,7 +42,29 @@ void func_8010EA84(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010EB68);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010ECE8);
+extern u32 D_801251F0[];
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+
+typedef void StgFnU8(u8 *);
+
+void func_8010ECE8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFnU8, D_801251F0[arg0->f03])((u8 *)arg0);
+    if (arg0->fAD != *(u8 *)&arg0->fAC) { /* fAC is s8 in the record; the original reads it unsigned */
+        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    arg0->fAD = *(u8 *)&arg0->fAC;
+}
 
 void func_8010EDEC(u8 *arg0) {
     if (((StgRec *)arg0)->f08 == 0) {
