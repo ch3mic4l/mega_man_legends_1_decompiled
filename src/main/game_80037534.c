@@ -1425,15 +1425,16 @@ void func_8003A3B4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A3B4);
 #endif
 
-extern s8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
+extern u8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
 extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D_8009887C[], D_80098880[], D_80098882[], D_80098884[];
 extern s32 D_80098900, D_80098904[], D_80098908[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Objects outside the -G32 gp window are declared [] here, so FUNCTIONAL per the [] ruling (matches but for one differing line). */
-/* Sets up the scene's three 3-component vectors: bound words 0x93C (and -0x93C), the 0xA0 and 0x60 byte triples, zero angles and the
- * 0xA0 word triple. The [] externs are objects outside the -G32 gp window that the original reaches through lui. */
+/* Loads the default scene lighting that func_8003A538 hands to the GTE: the light matrix (nine halfwords from D_80098870: light 0 along
+ * (0x93C, 0x93C, 0x93C), light 1 along (0x93C, 0x93C, -0x93C), light 2 zero), the colour matrix bytes from D_80098858 (light 0 grey 0xA0,
+ * light 1 grey 0x60, light 2 black; func_8003A538 scales them by 16) and the back colour words from D_80098900 (0xA0 each). The [] externs
+ * are objects outside the -G32 gp window that the original reaches through lui.
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the one differing line was the bytes' type (s8 loads 0xA0 as -0x60); the colour bytes are u8,
+ * as func_8003A538 reads them, and the [] externs are the form docs/compiler.md ("Extern redeclaration") prescribes. */
 void func_8003A480(void) {
     D_80098870 = 0x93C;
     D_80098872[0] = 0x93C;
@@ -1457,9 +1458,6 @@ void func_8003A480(void) {
     D_80098904[0] = 0xA0;
     D_80098908[0] = 0xA0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A480);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
