@@ -782,7 +782,7 @@ extern u8 D_80118503[];
    (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame: frame & 3 selects the
    column (64 across), frame >> 2 the row (48 down). The slot index i is the byte offset of the slot's frame index (+0x14)
    and tick counter (+0x16) in the record. */
-void func_80111E3C(StgRec *arg0) {
+void Stg_tile_anim_step(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
     s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B) */

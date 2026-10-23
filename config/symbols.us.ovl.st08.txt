@@ -4,3 +4,4 @@ Stg_facing_check = 0x8010BA88; // type:func
 Stg_selected_react = 0x8010DED4; // type:func
 Stg_entry_setup = 0x80100384; // type:func
 Stg_anim_start = 0x80111644; // type:func
+Stg_tile_anim_step = 0x80111E3C; // type:func
