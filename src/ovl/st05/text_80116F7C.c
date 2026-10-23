@@ -820,7 +820,48 @@ void func_80117FC4(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011822C);
+extern s32 D_80131890;
+u32 func_80118D74(StgPos *arg0, StgPos *arg1);
+extern s32 D_80138098;
+extern s32 D_801380AC;
+
+/* Stage object that tracks the player: while the player is more than 0x80 away it flags the object, starts animation D_80131890 and faces
+ * away (heading + 0x800). Later, with the func_8003A13C condition, it keeps turning toward the player's bearing, or adds the step fB4 to the
+ * heading when the bearing is more than 0x82 off; once within 0x80 it pushes the player's saved position by (D_80138098, D_801380AC) << 8. */
+void func_8011822C(StgRec *r) {
+    PL_WORK *pl;
+
+    pl = (PL_WORK *)D_800B51B0;
+    if (func_8003A13C() == 0 && func_80118D74(&pl->pos, &r->pos) >= 0x80) {
+        r->f09 = r->f09 + 1;
+        D_800B55F8 = 0x82;
+        r->f0F = 0;
+        func_800322A8((u8 *)r, D_80131890, 0);
+        D_800B55F2 = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
+        r->f56 = D_800B55F2 - 0x800;
+        return;
+    }
+    if (func_8003A13C() != 0) {
+        if (r->f56 - func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos) < 0) {
+            if (((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos) - r->f56) & 0xFFF) < 0x83) {
+                goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
+            }
+        } else if (((r->f56 - func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos)) & 0xFFF) < 0x83) {
+            goto track;
+        }
+        r->f56 = *(u16 *)&r->f56 + *(u16 *)&r->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
+    } else {
+track:
+        r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos);
+    }
+    if (func_80118D74(&pl->pos, &r->pos) < 0x80) {
+        pl->savedFix.x += D_80138098 << 8;
+        pl->savedFix.z += D_801380AC << 8;
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+        pl->f448 = 0xD;
+        pl->savedRot.y = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
+    }
+}
 
 void func_801183FC(StgRec *arg0) {
     u8 temp_v0;
@@ -866,8 +907,6 @@ void func_801186FC(StgRec *arg0) {
     func_80032488(arg0);
     PS1_FN(StgFn, D_801318D8[arg0->f09])(arg0);
 }
-
-extern s32 D_80131890;
 
 /* Sub-state 0 of the object: places it at the fixed position (0x790, 0x105F), refreshes the halfword position from the fixed one, sets
  * a heading of 0x800, flags it and starts animation D_80131890; afterwards it just plays the animation. */
