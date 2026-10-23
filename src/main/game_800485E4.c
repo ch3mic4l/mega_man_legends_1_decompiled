@@ -4149,10 +4149,9 @@ void func_80052644(s32 arg0, s8 *arg1);
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at D_8009CF88 below), as bytes */
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80052528.c (pc_functest: all four pools, every in-use bit, the callee on records that match and records off by one bit); the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the in-use words declared [] (scalars outside the gp window) (m7-swfix17, `tools/diff.py` with the #ifdef dropped): a MATCHING form since the
- * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"); left FUNCTIONAL only by m7-swfix17's function cap. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the in-use words declared [] (scalars outside the gp
+ * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80052528.c
+ * (all four pools, every in-use bit, the callee on records that match and records off by one bit). */
 /* Calls func_80052644(arg0, slot) for every slot in use of the four pools: Player_work (2 slots of 0x5F4), D_8009F108 (16 of 0x3C0),
  * D_800C3580 (4 of 0x5A4) and D_8009CF88 (32 of 0x10C). */
 void func_80052528(s32 arg0) {
@@ -4189,9 +4188,6 @@ void func_80052528(s32 arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052528);
-#endif
 
 /* If the record rec has its flag byte (+0x76) set and the word at +0xC0 equals key, clears both. */
 void func_80052644(s32 key, s8 *rec) {
