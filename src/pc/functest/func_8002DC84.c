@@ -54,7 +54,7 @@ static const Row lits[] = {
 
 /* the image of a case: node at O_NODE with the sublist word [sub] -> O_SUB; at O_SUB the head word, then (head & 0xFF) header words (patterned), then the pairs (patterned, the case's
  * pair at its place) */
-static void setup(u32 head, u32 w0, u32 w1, unsigned sub, unsigned pair, u32 salt) {
+static void dc_setup(u32 head, u32 w0, u32 w1, unsigned sub, unsigned pair, u32 salt) {
     u32 k, hdr = (head & 0xFFu) * 4u, at;
 
     for (k = 0; k < SPAN; k += 4)
@@ -77,7 +77,7 @@ typedef struct {
 } Out4;
 
 /* the asm on a register copy */
-static Out4 model(u32 a1, u32 a2, u32 a3) {
+static Out4 dc_model(u32 a1, u32 a2, u32 a3) {
     u32 t0, v1, sp0, sp2, sp1, sp3, a2h;
     Out4 o;
 
@@ -119,23 +119,23 @@ static Out4 control(int kind, u32 a1, u32 a2, u32 a3) {
     return o;
 }
 
-static int same(Out4 a, Out4 b) { return memcmp(&a, &b, sizeof a) == 0; }
+static int dc_same(Out4 a, Out4 b) { return memcmp(&a, &b, sizeof a) == 0; }
 
 static u8 keep_ram[SPAN + 0x10000], keep_scr[PS1_SCRATCH_SIZE];
 
-static int run_one(const char *what, u32 head, u32 w0, u32 w1, unsigned sub, unsigned pair, u32 salt, const u32 *lit, int ctl[7]) {
+static int dc_run_one(const char *what, u32 head, u32 w0, u32 w1, unsigned sub, unsigned pair, u32 salt, const u32 *lit, int ctl[7]) {
     Out4 got, want;
     int ok = 1, k;
 
-    setup(head, w0, w1, sub, pair, salt);
+    dc_setup(head, w0, w1, sub, pair, salt);
     memset(ps1ram + O_OUT, 0xCD, 0x40);
     memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
     memcpy(keep_ram, ps1ram + O_NODE, SPAN);
     memcpy(keep_ram + SPAN, ps1ram + O_OUT, 0x40);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
-    want = model(PS1_KSEG0_BASE + O_NODE, sub, pair);
+    want = dc_model(PS1_KSEG0_BASE + O_NODE, sub, pair);
     if (lit && memcmp(lit, &want, sizeof want) != 0) {
-        fprintf(stderr, "func_8002DC84(%s): the literal row differs from the asm model\n", what);
+        fprintf(stderr, "func_8002DC84(%s): the literal row differs from the asm dc_model\n", what);
         ok = 0;
     }
     if (func_8002DC84((s32 *)(ps1ram + O_OUT), (s32)(PS1_KSEG0_BASE + O_NODE), (s32)sub, (s32)pair) != (s32 *)(ps1ram + O_OUT)) {
@@ -143,7 +143,7 @@ static int run_one(const char *what, u32 head, u32 w0, u32 w1, unsigned sub, uns
         ok = 0;
     }
     memcpy(&got, ps1ram + O_OUT, sizeof got);
-    if (!same(got, want)) {
+    if (!dc_same(got, want)) {
         fprintf(stderr, "func_8002DC84(%s): got %08X %08X %08X %08X want %08X %08X %08X %08X\n", what, got.w[0], got.w[1], got.w[2], got.w[3], want.w[0], want.w[1], want.w[2], want.w[3]);
         ok = 0;
     }
@@ -158,7 +158,7 @@ static int run_one(const char *what, u32 head, u32 w0, u32 w1, unsigned sub, uns
             break;
         }
     for (k = 0; k < 7; k++)
-        if (same(control(k, PS1_KSEG0_BASE + O_NODE, sub, pair), want))
+        if (dc_same(control(k, PS1_KSEG0_BASE + O_NODE, sub, pair), want))
             ctl[k]++;
     return ok;
 }
@@ -172,7 +172,7 @@ void functest_func_8002DC84(void) {
 
     for (i = 0; i < sizeof lits / sizeof lits[0]; i++) {
         snprintf(name, sizeof name, "row %u", i);
-        FT_CHECK(run_one(name, lits[i].head, lits[i].w0, lits[i].w1, lits[i].sub, lits[i].pair, 0, lits[i].want, ctl));
+        FT_CHECK(dc_run_one(name, lits[i].head, lits[i].w0, lits[i].w1, lits[i].sub, lits[i].pair, 0, lits[i].want, ctl));
         cases++;
     }
     for (i = 0; i < 400; i++) {
@@ -187,7 +187,7 @@ void functest_func_8002DC84(void) {
         rs = rs * 1664525u + 1013904223u;
         w1 = rs;
         snprintf(name, sizeof name, "random %u", i);
-        FT_CHECK(run_one(name, head, w0, w1, (rs >> 4) % 6u, (rs >> 12) % 5u, i * 3u, NULL, ctl));
+        FT_CHECK(dc_run_one(name, head, w0, w1, (rs >> 4) % 6u, (rs >> 12) % 5u, i * 3u, NULL, ctl));
         cases++;
     }
     for (k = 0; k < 7; k++) {
