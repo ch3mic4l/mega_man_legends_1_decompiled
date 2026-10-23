@@ -3834,19 +3834,17 @@ start:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051A78);
 #endif
 
-extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] for the NON_MATCHING link */
+extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] keeps lui addressing (outside the gp window) */
 extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared pointer variables; kept FUNCTIONAL (unsized externs for scalars). */
+/* Points the two queue cursors at the start of their buffers: D_80098894 (the hit-test queue, see the next function) at D_800BC058 and
+ * D_80098898 (the queue of targets) at D_800BC360.
+ * MATCHING (m7-swfix16; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared pointer variables, the form the
+ * matched func_800629F0 uses for its unsized externs; it was kept FUNCTIONAL only for that declaration. */
 void func_80051B40(void) {
     D_80098894[0] = PS1_A(D_800BC058);
     D_80098898[0] = PS1_A(D_800BC360);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051B40);
-#endif
 
 /* A queued test of one object against the targets: the object's address, the kind 0..7, an argument and a value. */
 typedef struct {
