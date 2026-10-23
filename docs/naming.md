@@ -1042,8 +1042,8 @@ Six functions converted by m7-userpath52 got their comments and readable locals 
 | `st00 0x801161D4` | same | func | kept: the per-pass handler of a breakable object (local `hit`, `sel` the pointer to the selection word, `PL_WORK.f184` of the player record (was an `extern u32 D_800B5334[]`, dropped in the userpath52 review)); `StgCell` and `Eight` are PS1-layout views |
 | `st00 0x80116750` | same | func | kept: the per-pass handler of the key 0xA0 slot of `func_80115EAC` (pulses the model's colour tables; locals `phase`, `shade`, `sub`, `entries`, `palette`); `or_word` is the inline OR helper the permuter found |
 | `main 0x8002DC84` | `func_8002DC84`, proposed `Stg_node_pair_read` | func | proposed, behaviour: reads pair `a3` of the sublist `a2` of a stage node `a1` (sublist address = word at node + 0x18 + 4 * a2; head word whose low byte counts the header words that follow, then 8-byte pairs of packed pointers) and writes four words to `a0`: the head word, the tag byte of the pair's second word, then the two addresses as KSEG0 pointers. What the node is for is not read, so the name is a proposal. FUNCTIONAL (`src/pc/functest/func_8002DC84.c`): 18 differing lines on register choices (m7-sweep71), renamed when it matches |
-| `main 0x8002DD1C` | same | func | kept: copies entry `index` of a table of two-word (8-byte) entries to `dst` and returns `dst` (an aligned read of the two words into a temporary, an alignment-1 copy out: the `Bytes8` unit). The stage code calls it with the table address `func_8002DC84` produced; what the entries are is not read, so no name (m7-sweep71) |
-| `main 0x80048D08` | `func_80048D08`, proposed `Mdt_cell_at` | func | proposed, behaviour: the map cell under a position: entry `idx` of the table at `STAGE_RECT_TABLE` (the MDT entries, `MdtEntry`: bytes x, y, w, h, then the address of the cells) gives the rectangle of cells; the halfwords 0 and 2 of the position vector (0x200 units to a cell, origin 0x8000) go to cell coordinates relative to it and `cells[y * w + x]` is returned, 0 outside. The callers (st0e, st13, ...) feed the result to `func_8003AC9C` as an effect argument, so the use is not named. A goto form matches (m7-sweep71); the name waits for a caller-side rename |
+| `main 0x8002DD1C` | same | func | done by lane 4 (master): the converted function and its naming row are master's (m7-lane4a/4b); my m7-sweep71 conversion was dropped in the merge |
+| `main 0x80048D08` | same | func | done by lane 4 (master): the converted function and its naming row (below, `0x80048D08`) are master's; my m7-sweep71 conversion was dropped in the merge |
 | `main 0x8002D27C` | `Model_table_entry_set` | func | renamed in m7-swfix17 (was kept): writes the first two words of an 8-byte buffer into an entry of a model's packed table, the entry `Model_table_entry` returns for the same `model` and `index` (the same address arithmetic, then two word stores); parameters `model`, `index`, `value`, local `slot`; `entries` is the permuter's unused first read (a byte read since m7-swfix17) |
 | `main 0x800302E4` | same | func | kept: the 3D distance between two halfword points (`SVECTOR d` local; 26 callers declare it `s32 f(u8 *, u8 *)`), no honest Capcom-style name beyond that (m7-card-t9zp) |
 | `st05 0x8011D1E0` | same | func | kept: the stage object's next move by its state f09 (states 1..10: turn towards an entry of `D_80131A14`, wait counters, arrival tests); locals `ang`, `h`, `gap`, `around`, `wanted`, `cur`, `e`, `pl` (m7-card-t9zp) |
@@ -1368,3 +1368,31 @@ Locals and parameters (no type or order change; `make check` byte-identical): `C
 |---|---|---|---|---|
 | `st05 0x80119EE8` | `func_80119EE8` | `Stg_obj_phase1_step` | func | code: entry 1 of `D_80131900` |
 | `st05 0x8011A094` | `func_8011A094` | `Stg_obj_phase2_step` | func | code: entry 2 of `D_80131900` |
+
+
+### The m7-lane4a conversions (r1, 2026-10-23): one name, two proposed, five kept
+
+Eight main functions went from `INCLUDE_ASM` to MATCHING (`game_80037534.c`: three; `game_8002D004.c`: five), each with a header comment.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8003ACF4` | `Stage_idx_set_node` (was `func_8003ACF4`) | func | behaviour: stores `node` in the node word (+8) of IDX record `rec` (`IdxRecord` at `STAGE_IDX`), the setter beside `Stage_idx_swap_node` (`func_8003AC9C`, proposed); nothing but its own definition mentions it, so the rename reaches no other file |
+| `0x8003786C` | `Stage_idx_clear_count` | func (proposed) | behaviour: clears the halfword at +6 of IDX record `rec`; kept `func_` because the callers are in `src/ovl/st0c` and `st19` (`tools/rename.py --dry-run` lists them) |
+| `0x80037C14` | `Stage_idx_hit_points` | func (proposed) | behaviour: the low 12 bits of that halfword, or -1 past 0x8000 records; kept `func_` because the callers are in `src/ovl/st06` |
+
+Kept `func_`: `func_8002F998` (adds a 2D offset to a pool record: which pool is not known), `func_8002D4B8` (the 0x20-byte twin of `func_8002D464`, whose own name is not settled), `func_8002DD68` and `func_8002DD1C` (byte-aligned row copies: a name would only restate the copy), `func_8002D2DC` (the packed-table lookup beside `func_8002D22C`, which is mml-coder5's).
+
+### The m7-lane4b conversions (r1, 2026-10-23): names kept
+
+Eight functions converted to C by m7-lane4b got their comments and readable parameters and locals ("The naming pass" above). **None is renamed**: each is either a helper whose subsystem the code does not settle
+or has overlay callers that `tools/rename.py` would have to move together with their declarations, and the one-line behaviour is in each comment.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x800303CC` | same | func | kept: the squared horizontal distance of two halfword points (`func_80030374` without the square root, itself unnamed); the callers are in `src/ovl/st0b` |
+| `0x8002DDA0` | same | func | kept: copies words 1..3 of a 16-byte table row to a byte-aligned destination (`func_8002DD68`'s twin); which table is not read |
+| `0x8002F928` | same | func | kept: adds a 2D offset to one of two halfword pairs of a pool record; which pool is not known (as `func_8002F998`) |
+| `0x80030604` | same | func | kept: `func_80030628` with the angle from the halfword at +0x56 of the actor record; that function keeps its name for the same reason |
+| `0x8003B2D4` | same | func | kept: the 2-bit stage choice read by stage and record (`func_8003B360` / `func_8003B420` read the same bitmap `D_800BD3B8`); the choice's meaning is not read |
+| `0x80048D08` | same | func | kept: the value of a walk-map cell at a position; the table at `STAGE_RECT_TABLE` serves the overlays' draw set-up as well, its purpose is not settled; callers in `src/ovl/st0e` |
+| `0x8005A598`, `0x80056778` | same | func | kept: `MojiSlot` command handlers; the command bytes they answer to are not identified |

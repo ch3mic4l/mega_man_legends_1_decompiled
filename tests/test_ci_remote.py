@@ -510,3 +510,76 @@ def test_gcc_block_run_then_check_agree(setup_world):
     r = run_gcc_block(setup_world, 13, "check")
     assert r.returncode == 1 and "stale files" in r.stdout and snapshot(home) == before
     assert run_gcc_block(setup_world, 13, "run").returncode == 0 and list(b.iterdir()) == []
+
+
+# --- the apt list follows the release; a gcc 13+ distro carries no PPA ----------------------------------------------------
+
+def fuse_block():
+    """fuse_pkg() and the APT list, taken from the script itself."""
+    text = (ROOT / "tools/runner_setup.sh").read_text()
+    a = text.index("fuse_pkg() {")
+    return text[a:text.index('echo "apt packages"')]
+
+
+def apt_list(release):
+    script = ('RELEASE=%s\n%s\nprintf "%%s\\n" $APT\n' % (release, fuse_block().replace('RELEASE="$(. /etc/os-release && echo "$VERSION_ID")"', "")))
+    r = run(["bash", "-c", script])
+    assert r.returncode == 0, r.stderr
+    return r.stdout.split()
+
+
+@pytest.mark.parametrize("release,pkg,other", [("22.04", "libfuse2", "libfuse2t64"), ("24.04", "libfuse2t64", "libfuse2"),
+                                               ("26.04", "libfuse2t64", "libfuse2"), ("20.04", "libfuse2", "libfuse2t64")])
+def test_apt_list_follows_the_release(release, pkg, other):
+    pkgs = apt_list(release)
+    assert pkg in pkgs and other not in pkgs and "ninja-build" in pkgs
+
+
+def test_setup_check_reports_libfuse_by_release(setup_world):
+    """This box is 24.04 or newer: the fake host is asked for libfuse2t64, never libfuse2."""
+    rel = dict(l.split("=", 1) for l in Path("/etc/os-release").read_text().splitlines() if "=" in l)["VERSION_ID"].strip('"')
+    if tuple(int(x) for x in rel.split(".")) < (24, 4):
+        pytest.skip("needs a 24.04+ box")
+    r = setup_check(setup_world, 13)
+    assert "libfuse2 " not in r.stdout.replace("libfuse2t64", "") + " "
+
+
+def ppa_dir(tmp_path, names):
+    d = tmp_path / "sources.list.d"
+    d.mkdir()
+    for n in names:
+        (d / n).write_text("deb http://ppa.launchpadcontent.net/ubuntu-toolchain-r/test/ubuntu noble main\n")
+    return d
+
+
+@pytest.mark.parametrize("name", ["ubuntu-toolchain-r-ubuntu-test-noble.sources", "ubuntu-toolchain-r-ubuntu-test-jammy.list"])
+def test_gcc_block_ppa_on_a_gcc13_distro(setup_world, tmp_path, name):
+    """gcc 13+: check names a leftover PPA and changes nothing; run removes it (sudo stubbed to a logger)."""
+    proj, home, stubs, _name, env = setup_world
+    d = ppa_dir(tmp_path, [name, "other.list"])
+    sudo = stubs / "sudo"
+    sudo.write_text('#!/bin/sh\necho "sudo $*" >>"$HOME/sudo-log.txt"\n[ "$1" = -n ] && exit 0\n[ "$1" = rm ] && shift && exec rm "$@"\nexit 0\n')
+    os.chmod(sudo, 0o755)
+    env = dict(env, APT_SOURCES_DIR=str(d))
+    script = lambda mode: ('set -euo pipefail\nMODE=%s R="$HOME/mml-runner" missing=0\n'
+                           'note() { echo "  $*"; }\nmiss() { echo "  MISSING: $*"; missing=1; }\n'
+                           'need_sudo() { :; }\n%s\nexit "$missing"\n' % (mode, gcc_block()))
+    r = run(["bash", "-c", script("check")], env=dict(env, HOME=str(home), STUB_GCC_MAJOR="13"))
+    assert r.returncode == 1 and "MISSING: the ubuntu-toolchain-r PPA" in r.stdout and name in r.stdout, r.stdout + r.stderr
+    assert (d / name).exists()
+    r = run(["bash", "-c", script("run")], env=dict(env, HOME=str(home), STUB_GCC_MAJOR="13"))
+    assert r.returncode == 0 and "removed the ubuntu-toolchain-r PPA" in r.stdout, r.stdout + r.stderr
+    assert sorted(p.name for p in d.iterdir()) == ["other.list"]
+    r = run(["bash", "-c", script("check")], env=dict(env, HOME=str(home), STUB_GCC_MAJOR="13"))
+    assert r.returncode == 0 and "MISSING" not in r.stdout
+
+
+def test_gcc_block_ppa_is_kept_when_gcc_is_old(setup_world, tmp_path):
+    """gcc < 13 needs the PPA: nothing is said about it, nothing removed."""
+    proj, home, stubs, _name, env = setup_world
+    d = ppa_dir(tmp_path, ["ubuntu-toolchain-r-ubuntu-test-jammy.list"])
+    script = ('set -euo pipefail\nMODE=run R="$HOME/mml-runner" missing=0\nnote() { echo "  $*"; }\nmiss() { echo "  MISSING: $*"; missing=1; }\n'
+              'need_sudo() { echo "unexpected sudo: $*" >&2; exit 3; }\n%s\nexit "$missing"\n' % gcc_block())
+    r = run(["bash", "-c", script], env=dict(env, HOME=str(home), STUB_GCC_MAJOR="11", APT_SOURCES_DIR=str(d)))
+    assert r.returncode == 0 and "PPA" not in r.stdout, r.stdout + r.stderr
+    assert (d / "ubuntu-toolchain-r-ubuntu-test-jammy.list").exists()
