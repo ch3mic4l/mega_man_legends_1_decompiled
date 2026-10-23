@@ -476,7 +476,9 @@ void func_80036C50(u32 id, u32 addr) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by src/pc/functest/func_80036D40.c. No match: 13 differing lines
+ * (1,116 B against 1,120; m7-lane6big1, was 70), all from the address of D_80097D18: the asm builds it with lui/addiu for each of the two func_80049C54 calls, cc1 keeps it
+ * in s2 across the first call (the CSE gap of func_8005ACA8, docs/hard-m7-lane6.md). */
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern u8 D_80097D18[];
 
@@ -510,7 +512,9 @@ s32 func_80036D40(u8 *blk) {
     if (*(u32 *)(obj + 0x80) > 0x2EFFFFF) {
         goto free_all;
     }
-    if (blk[7] != 1) {
+    switch (blk[7]) {
+    case 0:
+    default:
         sp18.vz = 9;
         sp18.vy = 9;
         sp18.vx = 9;
@@ -530,8 +534,8 @@ s32 func_80036D40(u8 *blk) {
         if (*(s8 *)(blk + 0xF) != 0) {
             BX(8) = OBJ_POS(0) - BX(0);
             BX(0xA) = OBJ_POS(2) - BX(2);
-            blk[0xE] = 0x32;
             BX(0xC) = OBJ_POS(4) - BX(4);
+            blk[0xE] = 0x32;
         } else {
             BX(0xA) = -0x1000;
             BX(8) = 0;
@@ -539,6 +543,8 @@ s32 func_80036D40(u8 *blk) {
             blk[0xE] = 0xF;
         }
         return 0;
+    case 1:
+        break;
     }
     sp28 = *(SVECTOR *)(obj + 0x14); /* PS1-layout */
     sp30.vx = sp28.vx - BX(0);
@@ -578,11 +584,16 @@ s32 func_80036D40(u8 *blk) {
     }
     blk[0xE]--;
     if (blk[0xE] == 0) {
-        goto free_all;
+    free_all:
+        blk[7] = 0;
+    free_id:
+        blk[6] = 0;
+        D_80098560--;
+        return 0;
     }
     if ((u16)(BX(0) - sp28.vx + 0x64) < 0xC8 && (u16)(BX(2) - sp28.vy + 0x64) < 0xC8) {
         if ((u16)(BX(4) - sp28.vz + 0x64) < 0xC8) {
-            u32 *w = PS1_P(u32, PS1_KSEG0_BASE + *(u32 *)(blk + 0x10)); /* func_80036C50 stored the address masked with 0x7FFFFF */
+            u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* func_80036C50 stored the address masked with 0x7FFFFF */
             s32 cnt;
             u32 flags;
 
@@ -597,12 +608,6 @@ s32 func_80036D40(u8 *blk) {
             return 1;
         }
     }
-    return 0;
-free_all:
-    blk[7] = 0;
-free_id:
-    blk[6] = 0;
-    D_80098560--;
     return 0;
 }
 
