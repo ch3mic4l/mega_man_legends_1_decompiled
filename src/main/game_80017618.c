@@ -1573,23 +1573,20 @@ s32 func_8001A63C(s32 arg0) {
     return scale >> 16;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001A6DC.c
- * (pc_functest: the rounding of /128 toward zero, the sign crossing at n = -1, tables of offsets and random tables).
- * Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. */
-/* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128. */
+/* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128 (the division rounds toward zero).
+ * MATCHING (m7-farmperm3, a farm permuter hit): the second lookup and the difference sit in a `do { } while (0)` block, which the compiler schedules as the original
+ * does (it keeps the first value in its own saved register); without the block it is 9 differing lines, 104 vs 96 bytes. */
 s32 func_8001A6DC(s32 arg0, s32 arg1) {
     s32 a, b, d;
 
     a = func_8001A63C(arg0);
-    b = func_8001A63C(arg0 + 1);
-    d = b - a;
+    do {
+        b = func_8001A63C(arg0 + 1);
+        d = b - a;
+    } while (0);
     d *= arg1;
     return a + d / 128;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A6DC);
-#endif
 
 /* The libspu voice attribute block (SpuVoiceAttr's public layout, 0x40 bytes), only the fields this file sets. */
 typedef struct {
