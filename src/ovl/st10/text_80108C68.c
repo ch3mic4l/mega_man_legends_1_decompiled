@@ -18,6 +18,7 @@
 #include "actorhelpers.h"
 #include "bearing.h"
 #include "movecheck.h"
+#include "mojislot.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern u16 Game_stage;
@@ -1456,4 +1457,42 @@ void func_8010C05C(StgRec *arg0) {
     PS1_FN(StgFn, D_80114920[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010C098);
+extern s32 D_8008CACC[];
+/* The same function as st05's func_80127F58 (identical asm: tools/families.py). */
+void func_8010C098(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->state) {
+    case 0:
+        pl->f09 = 0x10;
+        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        arg0->state = arg0->state + 1;
+        break;
+    case 1:
+        func_8005382C(0, D_8008CACC[arg0->f0B], -1);
+        arg0->state = arg0->state + 1;
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            pl->f184 = 0;
+            pl->f09 = 0;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->state = 0;
+        }
+        break;
+    }
+    if ((u32)(pl->f09 - 0xB) < 2U) {
+        func_80053A30();
+        pl->f184 = 0;
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0;
+    }
+}
