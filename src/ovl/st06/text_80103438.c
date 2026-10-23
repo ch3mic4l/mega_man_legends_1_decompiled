@@ -20,7 +20,61 @@ void func_80103710(StgRec *arg0) {
     PS1_FN(StgFn, D_801239E8[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_8010374C);
+void Cd_enqueue_6(s32);
+s32 Cd_is_busy(void);
+extern u8 D_801239F4[];
+extern u8 D_80123A30[];
+extern u8 D_80123A80[];
+extern u8 D_80123E70[];
+extern u8 D_80123E80[];
+extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
+
+void func_8010374C(StgRec *arg0) {
+    StgHdlRec *h = (StgHdlRec *)arg0;
+    u8 next; /* u8 as in the original: a u32/s32 local differs in 5 lines */
+
+    switch (arg0->f05) {
+    case 0:
+        func_8001E6C0(0, 0, 0);
+        arg0->state = 0x80;
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        D_800BC7F0 = PS1_A(D_80123A30);
+        h->fA4 = PS1_A(D_80123E70);
+        func_8001EAE8(D_801239F4);
+        D_800BBA90[0] = D_80123EF0[0];
+        *(u16 *)D_800BBAB0 = *(u16 *)(D_80123EF0 + 2);
+        *(u16 *)D_800BBAB2 = *(u16 *)(D_80123EF0 + 4);
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 1:
+        func_80017C30(3);
+        Cd_enqueue_6(0x62);
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 2:
+        if (D_80098A72 == 0 && Cd_is_busy() == 0) {
+            Cd_enqueue_4_id(0x20000007);
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 3:
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_80123A80);
+            next = arg0->f04 + 1; /* read before the fA4 store, as the original does; the plain increment after the stores loads f04 later (3 lines differ) */
+            h->fA4 = PS1_A(D_80123E80);
+            arg0->f05 = 0;
+            arg0->state = arg0->state & 1;
+            arg0->f04 = next;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->state = arg0->state | 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 void func_80103904(StgRec *r) {
     u32 var_a0;
