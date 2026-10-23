@@ -1455,7 +1455,20 @@ s16 func_8010BC60(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BCB0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BD58);
+extern u32 D_80125150[];
+
+void func_8010BD58(ObjHdr *h) {
+    ((StgRec *)h)->f15E = 0x4210;
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+    }
+    PS1_FN(StgFn, D_80125150[((StgRec *)h)->f03])(((StgRec *)h));
+    if (((StgRec *)h)->f09 != 0) {
+        func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
+    } else {
+        func_80051B68((u8 *)((StgRec *)h), 1, -1, 0);
+    }
+}
 
 void func_8010BDEC(StgRec *arg0) {
     PS1_FN(StgFn, D_80125130[arg0->f08])(arg0);
