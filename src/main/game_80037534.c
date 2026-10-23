@@ -1355,11 +1355,11 @@ done:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A154);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8003A218.c
- * (pc_functest: all 4096 x 4096 masked pairs). Reads
- * the camera yaw word D_800A3968 through the []-declared extern (a scalar word: not a MATCHING form). */
-/* The shorter angular distance (on a circle of 0x1000) between the yaw arg0 and the camera's own yaw D_800A3968. */
+/* The shorter angular distance (on a circle of 0x1000) between the yaw arg0 and the camera's own yaw D_800A3968.
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the camera yaw word is read through the []-declared extern, which the old comment called not a
+ * MATCHING form; it is the form docs/compiler.md ("Extern redeclaration") prescribes for an object reached by absolute address. The far way
+ * round is two statements (as one expression, `a - (c - 0x1000)`, gcc folds it to `(a + 0x1000) - c`) and the smaller distance is returned
+ * from either branch. Its native test src/pc/functest/func_8003A218.c (all 4096 x 4096 masked pairs) is kept. */
 s32 func_8003A218(s32 arg0) {
     s32 a = arg0 & 0xFFF;
     s32 c = D_800A3968[0] & 0xFFF;
@@ -1367,19 +1367,18 @@ s32 func_8003A218(s32 arg0) {
 
     near = c - a;
     if (a < c) {
-        far = a - (c - 0x1000);
+        far = c - 0x1000;
+        far = a - far;
     } else {
         near = a - c;
-        far = c - (a - 0x1000);
+        far = a - 0x1000;
+        far = c - far;
     }
-    if (far >= near) {
-        far = near;
+    if (far < near) {
+        return far;
     }
-    return far;
+    return near;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A218);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
 
