@@ -754,7 +754,39 @@ void func_80109978(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801099DC);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109F0C);
+void func_801099DC(u8 *);
+void func_80109978(StgRec *arg0);
+/* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
+void func_80109F0C(StgRec *arg0) {
+    SVECTOR *pos;
+    s32 turn;
+    u16 ang; /* matching: ang stays u16 (widening it turns the heading load at 0x56 from lhu into lh) */
+    s32 cur;
+
+    if (*(s16 *)&arg0->f32E != 0) { /* lh: the timer is tested signed */
+        if ((*((u8 *)arg0 + 0x333) /* PS1-layout */ & 0x18) == 0x18) {
+            func_8001A050(0xDB, &arg0->pos);
+        }
+        pos = (SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */;
+        turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0xC);
+        ang = (arg0->f56 + turn) & 0xFFF;
+        arg0->f56 = ang;
+        cur = *(s16 *)&arg0->f32C; /* signed read (lh) kept in its own local: the masked sum would otherwise narrow it to lhu */
+        turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
+        arg0->f44 = 0xA0;
+        arg0->f32C = (arg0->f32C + turn) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0xA0, 0, 0);
+        arg0->f32E = arg0->f32E - 1;
+        if (*((u8 *)arg0 + 0x332) /* PS1-layout */ & 0x10) {
+            arg0->f09 = 1;
+            func_801099DC((u8 *)arg0);
+        }
+    } else {
+        arg0->f09 = 0;
+        *((u8 *)arg0 + 0x330) /* PS1-layout */ = 0;
+        func_80109978(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A02C);
 
