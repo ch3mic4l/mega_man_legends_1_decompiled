@@ -767,12 +767,12 @@ void func_8002CFA4(void);
 void func_800371A0(u8 *a, u8 *b);
 void func_80015428(u8 *arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 /* The scene start object: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
- * step 1 starts the scene (kind 2). The step is the byte at +1. */
+ * step 1 starts the scene (kind 2). The step is the byte at +1.
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
+ * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void func_800135DC(u8 *arg0) {
+    /* the step is read as a signed byte: without the (s8) cast, 1 differing line (formlint) */
     switch ((s8)arg0[1]) {
     case 0:
         if (D_80098A72[0] == 0) {
@@ -796,9 +796,6 @@ void func_800135DC(u8 *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800135DC);
-#endif
 
 void func_80013FB8(void);
 void func_80014394(void);
