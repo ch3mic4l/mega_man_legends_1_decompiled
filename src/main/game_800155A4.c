@@ -225,13 +225,13 @@ void func_80063F28(s32 arg0);
 void func_8002EE90(s32 a, s32 b);
 void func_80016D38(u8 *arg0);
 
-/* The in-game state object (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at +0x50..+0x53, the request byte +0x81, the
- * pause lock +0x83), kind 2's neighbour: runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
- * snapshots the camera block D_800A39F0 into D_800A3A00; 1 and 4 wait for the fade; 2 is the play state: while a spawn is pending (D_800C3558
+/* Main state 3 (D_80082114[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
+ * +0x50..+0x53, the request byte +0x81, the pause lock +0x83): runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
+ * snapshots the camera block D_800A39F0 into D_800A3A00; 1 and 4 wait for the fade; 2 is play itself: while a spawn is pending (D_800C3558
  * byte +0x14) it moves the camera by the spawn's offset from the player (-1) or steps on, otherwise it reads the pad (D_800C0C2A) for the menu
  * (state 4, or 7 / 8 with the pause lock clear), then maps the request byte +0x81 to state 5 or 6; 3 starts the spawn's second sound; 5 steps the
  * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
-void func_800158F0(GameRec *rec) {
+void Game_play_state(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 vec[3];
@@ -511,7 +511,7 @@ void func_80015FE8(GameRec *rec) {
     }
 }
 
-/* Main state 5, the SUPPORT screen (the request byte +0x81 = 1 sends func_800158F0 here; nine stage-overlay functions write the 1; that they are the support car's terminal is a hypothesis, untraced). Step 0 sets
+/* Main state 5, the SUPPORT screen (the request byte +0x81 = 1 sends Game_play_state here; nine stage-overlay functions write the 1; that they are the support car's terminal is a hypothesis, untraced). Step 0 sets
  * bit 0x40 of the player's flag byte +0xBD, and once the CD is quiet loads file 0xCF (the stage words 0x603, 0xB13 and 0x61B) or 0xCE, plays 0x17 / 0x10 and runs the
  * frame; 1 runs the frame until D_80098810 is set; 2 waits for D_80098788, closes the windows and queues the same file again (Cd_enqueue_6); 3 waits for the CD and starts the
  * overlay (Support_init, func_8003A744); 4 waits for D_80098A72 and plays 1; 4 and 5 run the overlay's frame (func_801D816C): a positive answer is the destination
@@ -685,7 +685,7 @@ void func_80016528(GameRec *rec) {
     }
 }
 
-/* Main-loop state 8 (D_80082114[8]): a full-screen menu entered with SELECT in play when the map flag D_80098004 is 0 (func_800158F0; state 7 shows the map
+/* Main-loop state 8 (D_80082114[8]): a full-screen menu entered with SELECT in play when the map flag D_80098004 is 0 (Game_play_state; state 7 shows the map
  * otherwise). Steps by rec->sub: 0 freezes the player (PL_WORK fBD bit 0x40), clears the effects and queues the screen's CD file (0x21, or 0x23 when the
  * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (func_8006259C); 2 runs the menu until it is left (func_800625DC returns nonzero),
  * then unfreezes the player; 3 queues CD file 0x15; 4 waits for it and goes back to state 3, step 1 (play). What the menu offers is for the two asm

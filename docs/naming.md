@@ -1363,3 +1363,9 @@ Locals and parameters (no type or order change; `make check` byte-identical): `C
 |---|---|---|---|---|
 | `st05 0x80119EE8` | `func_80119EE8` | `Stg_obj_phase1_step` | func | code: entry 1 of `D_80131900` |
 | `st05 0x8011A094` | `func_8011A094` | `Stg_obj_phase2_step` | func | code: entry 2 of `D_80131900` |
+
+### Main's big FUNCTIONAL functions (m7-lane6big1, 2026-10-23)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800158F0` | `Game_play_state` (was `func_800158F0`) | func | behaviour: main state 3 (`D_80082114[3]`, the main loop's state table; the sibling of `Support_screen_state`, state 5): the play state's step machine on the `Game_work` state record (the fade waits, the spawn's camera move, the pad's menu states 4 / 7 / 8, the request byte +0x81 to states 5 and 6); renamed with `tools/rename.py`. Its locals already had role names; `D_800A39F0` / `D_800A3A00` (the camera block and its snapshot) keep `D_` (what the block's four words are is not read here) |
