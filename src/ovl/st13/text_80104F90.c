@@ -1199,23 +1199,26 @@ void func_80107C48(StgRec *arg0) {
 extern u32 D_80117828[];
 typedef void StgEntryFn(StgRec *, u32, s32);
 
-void func_80107D40(StgRec *arg0) {
-    u32 idx;
-    u32 off;
-    s32 sel;
+/* The step of an area record after func_801078D4 has found the entry the player stands in (f0C = the entry's index, f09 = its mode byte): calls the
+ * mode's handler D_80117828[f09] with the record, the address of that entry in the stage's table (D_801177FC[D_800C1B61[0]] + f0C * 10) and the
+ * byte offset of the mode in the handler table (f09 * 4). What the handlers do is not read. */
+void Stg_area_dispatch(StgRec *area) {
+    u32 mode;
+    u32 mode_off;
+    s32 unset;
 
     /* Two identical calls under a test of an unset local: the compiler merges them into one call whose argument set-up is
      * scheduled as the original's. The single call is 9 differing lines, 100 -> 96 B; a test of a parameter that is set, or of the pointer, did not match either
      * (the sll for f0C * 10 lands after the load of the table entry and the delay slot holds a nop). The farm's HIT0 form.
      * f09 and f0C are read in each arm (caching f09 in a local: 8 differing lines, 96 -> 100 B). */
-    if (sel) {
-        idx = arg0->f09;
-        off = arg0->f09 * 4;
-        PS1_FN(StgEntryFn, D_80117828[idx])(arg0, D_801177FC[D_800C1B61[0]] + arg0->f0C * 10, off); /* f0C read in place, not cached: 15 differing lines, 96 -> 108 B */
+    if (unset) {
+        mode = area->f09;
+        mode_off = area->f09 * 4;
+        PS1_FN(StgEntryFn, D_80117828[mode])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, mode_off); /* f0C read in place, not cached: 15 differing lines, 96 -> 108 B */
     } else {
-        idx = arg0->f09;
-        off = arg0->f09 * 4;
-        PS1_FN(StgEntryFn, D_80117828[idx])(arg0, D_801177FC[D_800C1B61[0]] + arg0->f0C * 10, off);
+        mode = area->f09;
+        mode_off = area->f09 * 4;
+        PS1_FN(StgEntryFn, D_80117828[mode])(area, D_801177FC[D_800C1B61[0]] + area->f0C * 10, mode_off);
     }
 }
 
@@ -3523,41 +3526,45 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
 
 extern u32 D_801184D0[];
 
-void func_8010DA34(StgRec *arg0) {
-    u8 *c;
-    s8 cnt; /* s32: 10 differing lines, 272 -> 268 B */
-    s32 col;
+/* An object-loop step: runs the record's per-state handler D_801184D0[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+ * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
+ * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
+ * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read. */
+void Stg_state_tint_step(StgRec *obj) {
+    u8 *ramp;
+    s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
+    s32 tint;
     u8 n; /* u32 or s32: 17 differing lines */
 
-    PS1_FN(StgFn, D_801184D0[arg0->state])(arg0);
-    c = (u8 *)arg0 + 0x64; /* PS1-layout */
-    if (arg0->f03 == 2) {
-        cnt = *(s8 *)&arg0->f387;
-        if (cnt == 0) {
+    PS1_FN(StgFn, D_801184D0[obj->state])(obj);
+    ramp = (u8 *)obj + 0x64; /* PS1-layout */
+    if (obj->f03 == 2) {
+        hold = *(s8 *)&obj->f387;
+        if (hold == 0) {
             /* The three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
              * as u32/s32: b0 12, b1 13, b2 4 differing lines; with the masks inline instead of locals: 13 to 16 lines. */
-            u8 b0 = c[0] & 0x1F;
-            u8 b1 = c[1] & 0x1F;
-            u8 b2 = c[2] & 0x1F; /* u8: see above */
-            arg0->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
-            n = c[2] + 1;
-            c[2] = n;
-            col = arg0->f15E | (-0x8000);
-            arg0->f15E = col;
-            if ((s8)c[2] >= 0x10) {
-                arg0->f15E = col & 0x7FFF;
-                c[2] = 0x10;
-                if ((s8)c[0] != 0x10) {
-                    c[0] = c[0] + 4;
-                    c[1] = c[1] + 4;
+            u8 b0 = ramp[0] & 0x1F;
+            u8 b1 = ramp[1] & 0x1F;
+            u8 b2 = ramp[2] & 0x1F; /* u8: see above */
+            obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+            n = ramp[2] + 1;
+            ramp[2] = n;
+            tint = obj->f15E | (-0x8000);
+            obj->f15E = tint;
+            if ((s8)ramp[2] >= 0x10) {
+                obj->f15E = tint & 0x7FFF;
+                ramp[2] = 0x10;
+                if ((s8)ramp[0] != 0x10) {
+                    ramp[0] = ramp[0] + 4;
+                    ramp[1] = ramp[1] + 4;
                 }
             }
         } else {
-            arg0->f387 = cnt - 1;
-            *(s16 *)&arg0->f15E = -0x8000;
-            c[2] = 0;
-            c[1] = 0;
-            c[0] = 0;
+            obj->f387 = hold - 1;
+            *(s16 *)&obj->f15E = -0x8000;
+            ramp[2] = 0;
+            ramp[1] = 0;
+            ramp[0] = 0;
         }
     }
 }
