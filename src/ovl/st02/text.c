@@ -978,43 +978,43 @@ extern s16 D_801074BC[2];
  * word D_800BC7D4 or D_800BC7D0 by the mode D_8010A5E0 (0: clear D_800BC7D4, 1 and 2: a halfword of a 4- or 2-entry table, indexed by the scratchpad halfword at +2, shifted up 16) and call func_8001F070; in step
  * 6 with D_80098A72 clear they set the camera mode 2 with request 3 / 1 and no position, clear the record's f00 (so it stops), queue Cd_enqueue_2 (0, 1), set bit 0 of the
  * player's first byte and call func_80042314. */
-void func_80101CC0(StgHdlRec *hdl) {
-    switch (((StgRec *)hdl)->f04) {
+void func_80101CC0(StgHdlRec *scn) {
+    switch (((StgRec *)scn)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             D_800B51B0[0] &= 0xFC;
-            ((StgRec *)hdl)->f04 += 1;
+            ((StgRec *)scn)->f04 += 1;
         }
         return;
     case 1:
         Cd_enqueue_4_id(0x20000004);
-        ((StgRec *)hdl)->f04 += 1;
+        ((StgRec *)scn)->f04 += 1;
         return;
     case 2:
         if (func_8001D878() != 0) {
-            *(s32 *)((u8 *)hdl + 0xC) = 0x14; /* PS1-layout */
-            ((StgRec *)hdl)->f04 += 1;
+            *(s32 *)((u8 *)scn + 0xC) = 0x14; /* PS1-layout */
+            ((StgRec *)scn)->f04 += 1;
         }
         return;
     case 3:
-        *(s32 *)((u8 *)hdl + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)hdl + 0xC) == 0) { /* PS1-layout */
+        *(s32 *)((u8 *)scn + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)scn + 0xC) == 0) { /* PS1-layout */
             func_80017C30(2);
-            ((StgRec *)hdl)->f04 += 1;
+            ((StgRec *)scn)->f04 += 1;
         }
         return;
     case 4:
-        func_80101B2C(hdl);
-        ((StgRec *)hdl)->f04 += 1;
+        func_80101B2C(scn);
+        ((StgRec *)scn)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72 == 0 && (*PS1_P(u8, scn->fA4) == 0xFF || func_8001DE84() != 0)) {
             func_80017C30(0xA);
-            ((StgRec *)hdl)->f04 += 1;
+            ((StgRec *)scn)->f04 += 1;
         }
         /* fallthrough */
     case 6:
-        func_80101C80(hdl);
+        func_80101C80(scn);
         func_8001EC0C();
         if (D_8010A5E4 != 0) {
             func_8010032C(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
@@ -1031,9 +1031,9 @@ void func_80101CC0(StgHdlRec *hdl) {
             break;
         }
         func_8001F070();
-        if (((StgRec *)hdl)->f04 == 6 && D_80098A72 == 0) {
+        if (((StgRec *)scn)->f04 == 6 && D_80098A72 == 0) {
             s32 two = 2; /* matching: the constant in a local, and the identical arms below (the permuter's find) split the block so that the delay slot of the test above takes `li v1, 2` */
-            if (hdl) {
+            if (scn) {
                 D_800C356E[0] = 3;
             } else {
                 D_800C356E[0] = 3;
@@ -1049,7 +1049,7 @@ void func_80101CC0(StgHdlRec *hdl) {
             D_800C3570 = two;
             func_8001DCD0(0x600);
             func_8001DCD0(0);
-            ((StgRec *)hdl)->f00 = 0;
+            ((StgRec *)scn)->f00 = 0;
             Cd_enqueue_2(0, 1);
             D_800B51B0[0] |= 1;
             func_80042314(D_800B51B0);
