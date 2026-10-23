@@ -511,5 +511,10 @@ s32 func_8010BDFC(void);
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);
 s32 rsin(s32);
+extern u8 D_8010E658[];
+extern u8 D_8010E678[];
+extern u8 D_8010E648[];
+extern u8 D_8010E668[];
+extern u8 D_8010E688[];
 
 #endif

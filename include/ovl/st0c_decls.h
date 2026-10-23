@@ -404,5 +404,10 @@ void Stg_near_obj_register(StgRec *obj);
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);
+extern u8 D_8010D5B8[];
+extern u8 D_8010D5D8[];
+extern u8 D_8010D5A8[];
+extern u8 D_8010D5C8[];
+extern u8 D_8010D5E8[];
 
 #endif

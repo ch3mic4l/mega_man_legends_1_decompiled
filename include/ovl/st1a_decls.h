@@ -982,5 +982,10 @@ void func_8012B8E4(StgRec *arg0);
 void func_8012B920(StgFx *arg0);
 void func_8012B95C(u8 *arg0);
 s32 func_8012C228(StgRec *arg0);
+extern u8 D_80131D34[];
+extern u8 D_80131D54[];
+extern u8 D_80131D24[];
+extern u8 D_80131D44[];
+extern u8 D_80131D64[];
 
 #endif
