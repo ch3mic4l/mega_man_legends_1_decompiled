@@ -1049,10 +1049,10 @@ void func_8012B5D4(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_8012B63C(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
-void func_8012B63C(StgRec *arg0) {
+void Stg_anim_palette_step(StgRec *arg0) {
     s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
     s32 i;
     s32 idx;

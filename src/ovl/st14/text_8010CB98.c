@@ -2007,7 +2007,7 @@ void Stg_anim_start(StgRec *arg0) {
     ((StgAnim *)arg0)->f08 = 1;
 }
 
-void func_80112568(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 void func_80112500(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -2015,7 +2015,7 @@ void func_80112500(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_80112568(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
 extern u16 D_80116104[]; /* the table of 3 halfwords per entry (start, count, mode): the data is still split in three symbols here, one per column */
@@ -2023,7 +2023,7 @@ extern u16 D_80116106[];
 extern u16 D_80116108[];
 void func_800176DC(void *src, void *dst, s32 blocks);
 
-void func_80112568(StgRec *arg0) {
+void Stg_anim_palette_step(StgRec *arg0) {
     s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
     s32 i;
     s32 idx;

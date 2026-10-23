@@ -74,8 +74,8 @@ void func_801007B4(void);
  * asm in its order, the whole RAM and scratchpad image and the call log compared, 14 hand-derived rows, 16 flawed models that must each be rejected); compiled by make
  * pc-check (overlays are not in make nonmatching-check). The match attempt reached 5 differing lines (the case bodies in the asm's order, entries 0/2 before 1 when D_800C1B62 is zero and 1 falling
  * into 0/2 when it is not, gave the exact layout): the operand order of the five `addu at,a0,at` that form the table addresses (cc1 gives `at,at,a0` however the
- * index is written; the permuter, 12 min, found nothing under 50): the same prelude as st00's func_8010038C, st01's func_80100098, st05's func_801008F4
- * and st07's func_801000B0, all FUNCTIONAL for it. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at
+ * index is written; the permuter, 12 min, found nothing under 50): the same prelude as st00's func_8010038C, st01's Stg_entry_setup, st05's func_801008F4
+ * and st07's Stg_entry_setup, all FUNCTIONAL for it. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at
  * 0x48, 0x8015C000 at 0x4C and a table word at 0x50. Then, with D_800C1B62 zero: entry 1 asks flag 0x1A (set: Game_work 0x89..0x8B = 3, 1, 0 and D_800B55FE = 1; clear and
  * flag 3 clear: D_800B55FE = 0 and the player's byte 0 |= 3), entries 0 and 2 store whether flag 0x1A is set in the player's byte 0x44E (which is D_800B55FE, the same
  * byte), the others 0; with D_800C1B62 nonzero no flag is asked: entry 1 sets the three Game_work bytes and byte 0x44E = 1, entries 0 and 2 byte 0x44E = 1, the others 0.

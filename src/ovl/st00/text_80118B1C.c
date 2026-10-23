@@ -57,7 +57,7 @@ u8 *func_8002D22C(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 func_80119B34(StgAnim *);
-void func_80119940(StgAnim *);
+void Stg_anim_palette_step(StgAnim *);
 extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void func_80119580(StgAnim *);
@@ -775,19 +775,19 @@ void Stg_anim_start(StgAnim *a) {
     a->f08 = 1;
 }
 
-/* The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then func_80119940. */
+/* The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then Stg_anim_palette_step. */
 void func_801198D8(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && func_80119B34(a) != 0) {
         func_800319F4((u8 *)a);
     }
-    func_80119940(a);
+    Stg_anim_palette_step(a);
 }
 
 /* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words). */
-void func_80119940(StgAnim *a) {
+void Stg_anim_palette_step(StgAnim *a) {
     s32 pad[4]; /* unused locals: the original frame is 0x10 bytes larger */
     s32 base = D_8011D178[a->script_id * 3];
     s32 fade = D_8011D17C[a->script_id * 3];

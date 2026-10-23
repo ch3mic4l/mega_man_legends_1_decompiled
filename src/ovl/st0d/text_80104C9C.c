@@ -2204,7 +2204,7 @@ void Stg_anim_start(StgRec *arg0) {
     ((StgAnim *)arg0)->f08 = 1;
 }
 
-void func_80109D2C(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 void func_80109CC4(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -2212,14 +2212,14 @@ void func_80109CC4(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_80109D2C(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
 extern u16 D_8010E700[];
 extern u16 D_8010E702[];
 extern u16 D_8010E704[];
 
-void func_80109D2C(StgRec *arg0) {
+void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_8010E700[k];
     s32 count = D_8010E702[k];

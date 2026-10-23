@@ -62,10 +62,10 @@ void func_8002EA50(u8 *, s32);
 void func_800371A0(u8 *, u8 *);
 void func_8005DC10(s32);
 
-/* Draw set-up of the title entry D_800C1B61 selects (st15's copy of the family in the st0f..st1e overlays; the form is the one in st1e:func_8010011C without the x byte pointer): the entry's
+/* Draw set-up of the title entry D_800C1B61 selects (st15's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list;
  * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100200 follow. */
-void func_8010009C(void) {
+void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry;
@@ -1049,7 +1049,7 @@ void Stg_anim_start(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-void func_801021C0(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 void func_80102158(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -1057,14 +1057,14 @@ void func_80102158(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_801021C0(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
 extern u16 D_801030E8[];
 extern u16 D_801030EA[];
 extern u16 D_801030EC[];
 
-void func_801021C0(StgRec *arg0) {
+void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_801030E8[k];
     s32 count = D_801030EA[k];

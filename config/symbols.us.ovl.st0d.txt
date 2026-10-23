@@ -2,3 +2,5 @@
 Stg_rowtab_create = 0x80108468; // type:func
 Stg_turn_step = 0x801063E4; // type:func
 Stg_anim_start = 0x80109C28; // type:func
+Stg_anim_palette_step = 0x80109D2C; // type:func
+Stg_entry_setup = 0x801001EC; // type:func

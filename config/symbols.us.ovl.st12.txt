@@ -1,3 +1,4 @@
 // Game symbols for overlay st12. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_turn_step = 0x80102B20; // type:func
 Stg_facing_check = 0x80107910; // type:func
+Stg_entry_setup = 0x8010023C; // type:func

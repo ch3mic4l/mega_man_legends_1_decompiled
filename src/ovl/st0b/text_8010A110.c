@@ -4288,10 +4288,34 @@ void func_80116304(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C164[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116340);
-
+extern u8 D_800AD168[]; /* main's image-word table */
+extern u32 D_8011C054[];
 s32 func_80116638(StgAnim *a);
-void func_80116444(StgRec *);
+
+/* Starts the animation script of the object (the script table D_8011C054, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
+ * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (func_80116638 then runs the first step; a non-zero result
+ * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
+ * duration store, as in the st15 copy: the matching form keeps the duration in a local.) */
+void Stg_anim_start(StgRec *obj) {
+    StgAnimCmd *first;
+    u32 script;
+    u32 ticks;
+
+    script = D_8011C054[((StgAnim *)obj)->script_id];
+    ((StgAnim *)obj)->entry = script;
+    ((StgAnim *)obj)->script = script;
+    ticks = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry)->dur;
+    ((StgAnim *)obj)->ticks_shown = 0;
+    ((StgAnim *)obj)->entry_ticks = ticks;
+    first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
+    ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
+    if (func_80116638((StgAnim *)obj)) {
+        func_800319F4((u8 *)obj);
+    }
+    ((StgAnim *)obj)->f08 = 1;
+}
+
+void Stg_anim_palette_step(StgRec *);
 void func_801163DC(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -4299,19 +4323,18 @@ void func_801163DC(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_80116444(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
 extern u16 D_8011C0C0[];
 extern u16 D_8011C0C2[];
 extern u16 D_8011C0C4[];
-extern u8 D_800AD168[]; /* main's image-word table */
 
 /* Per-frame step of an animation slot (called by func_801163DC): the script number (byte +3) selects a row of three halfwords in D_8011C0C0: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by fD of fC ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick fD is 0. */
-void func_80116444(StgRec *rec) {
+void Stg_anim_palette_step(StgRec *rec) {
     s32 pad[4]; /* the original keeps 16 unused bytes of frame */
     s32 i;
     s32 first_word;

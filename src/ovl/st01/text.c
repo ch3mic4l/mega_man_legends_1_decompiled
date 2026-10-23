@@ -74,7 +74,7 @@ void func_80100030(void) {
  * scratchpad 0x40..0x47 (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to
  * 0x4C, a word of the entry's table to 0x50. Then the spawn list (func_8002EA50) and the block and record the entry's tables name
  * (func_800371A0) are started and func_8005DC10(0) runs. */
-void func_80100098(void) {
+void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry;
@@ -91,7 +91,7 @@ void func_80100098(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches, as in st02's func_801000B0) */
+    off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches, as in st02's Stg_entry_setup) */
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     extra = &D_80100DA4[D_800C1B61[0]]; /* the 0x50 word through a pointer made before the 0x48 store: read in place it is hoisted above the stores */
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
