@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801126CC` of the st05 overlay (src/ovl/st05/text_80111F80.c; the C symbol of the PC build is st05__func_801126CC): the turn-and-shoot sub-state
+/* Equivalence test of `func_801126CC` of the st05 overlay (src/ovl/st05/text_80111F80.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_801126CC): the turn-and-shoot sub-state
  * (entry 3 of the sub-state table D_80131398) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
  * (func_801126CC.s of the matching build's split and the jump table jtbl_8010045C):
  *

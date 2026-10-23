@@ -621,7 +621,6 @@ extern u32 D_801380A8;
 extern s32 D_80138024;
 extern u8 D_801313D4[];
 extern u8 D_800B51B0[];
-#ifdef NON_MATCHING
 /* Sub-state 3 of the sub-record at +0x328 (D_80131398[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
  * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
  * of the three objects D_801380A0 / D_801380A4 / D_801380A8 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
@@ -631,12 +630,12 @@ extern u8 D_800B51B0[];
  * by the side, the heading and the pitch angle plus 0x400 as +0x64 / +0x66, the vector copied as its position and as its 16.16 position, sound 0xE3) is made and +0x38 set to 5; then the countdown
  * +4 runs out, and either state 4 comes (+4 = 0x1E) or, when D_80138024 is another number, the flags bit 0 is set and the byte +0xF bit 0 cleared. State 4 counts +4 down and, below 0, sets the flags bit 0, steps
  * D_80138024 modulo 3 and clears the byte +0xF bit 0. Proposed name Stg_turn_shoot_substate (from the behaviour: it turns a vector of the object toward the player and drops a shot; which stage object this is
- * is not known; FUNCTIONAL: the func_ name stays until it matches). */
+ * is not known). Matching: the shot's byte +3 is stored in each branch of an if/else on the side (each branch reads the shot's address +0x50 again);
+ * from a local after the if, the FUNCTIONAL form: 18 differing lines, 1156 vs 1164 B. Equivalence test (kept): src/pc/functest/st05_func_801126CC.c. */
 void func_801126CC(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
-    u16 pitch;
-    s8 kind;
+    u16 pitch; /* u16: the turn's result is truncated where the asm keeps it (s32 or u32: 21 differing lines, 1160 vs 1164 B) */
     u16 *ang;
 
     sub->f54 = PS1_A(D_800B51B0);
@@ -681,14 +680,15 @@ void func_801126CC(StgRec *obj) {
         *ang = (*ang + pitch) & 0xFFF;
         if (D_80138024 == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
             sub->f50 = PS1_A(func_80031518());
+            /* the shot's address is read from +0x50 again for every store, as the asm does (cached in a local: 51 differing lines, 1108 vs 1164 B) */
             if (sub->f50 != 0) {
                 PS1_P(StgRec, sub->f50)->f00 = 1;
                 PS1_P(StgRec, sub->f50)->f02 = 0x2E;
-                kind = 0x41;
-                if (3 == sub->f3A) {
-                    kind = 0x40;
+                if (sub->f3A == 3) {
+                    PS1_P(StgRec, sub->f50)->f03 = 0x40;
+                } else {
+                    PS1_P(StgRec, sub->f50)->f03 = 0x41;
                 }
-                PS1_P(StgRec, sub->f50)->f03 = kind;
                 PS1_P(StgRec, sub->f50)->f64 = obj->f56;
                 PS1_P(StgRec, sub->f50)->f66 = (*PS1_P(u16, sub->f3C) + 0x400) & 0xFFF;
                 *(St05P8 *)&PS1_P(StgRec, sub->f50)->pos = *(St05P8 *)F180_AT(obj, sub->f3A);
@@ -721,9 +721,6 @@ void func_801126CC(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801126CC);
-#endif
 
 extern u32 D_801313C8[];
 extern u8 D_801313D8[];
