@@ -1058,7 +1058,7 @@ extern s32 D_800A396C;
 void func_8010263C(StgRec *ctl) {
     TitleCtl *c = (TitleCtl *)ctl;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 look[3];
+    s32 look[4]; /* func_80039FFC copies four words */
     SVECTOR from;
     u8 *actor;
 
@@ -1069,6 +1069,7 @@ void func_8010263C(StgRec *ctl) {
         look[0] = *(s16 *)(actor + 0x14); /* PS1-layout */
         look[1] = *(s16 *)(actor + 0x16) - 0x50; /* PS1-layout */
         look[2] = *(s16 *)(actor + 0x18); /* PS1-layout */
+        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; func_80039FFC copies it, so it is zero on the host */
         func_80039FFC(look, 0x12C, func_80031198(&from, (SVECTOR *)&pl->pos) + 0x20, D_800A396C + 0x61);
         pl->fBD |= 0x40;
         pl->f00 &= 0xFD;

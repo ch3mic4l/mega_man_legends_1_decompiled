@@ -5590,7 +5590,7 @@ u32 func_8003A13C(void);
  * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `a = (b = ...)` and the pointer
  * local q (set first, so it lands in a saved register) steer the register choice to the original's. */
 s32 func_80055868(MojiSlot *slot) {
-    s32 look[3];
+    s32 look[4]; /* func_80039FFC copies four words (func_80039FAC's helper too) */
     SVECTOR from;
     s32 a, b;
     u8 *q = (u8 *)D_800987B0;
@@ -5603,6 +5603,7 @@ s32 func_80055868(MojiSlot *slot) {
         /* the (s16) cast and the masks below are kept: dropping one changes the code */
         look[1] = PS1_P(s16, D_800987B8[0])[1] + (s16)Moji_read_u16(PS1_P(u8, slot->w6C + 9));
         look[2] = PS1_P(s16, D_800987B8[0])[2];
+        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; the camera helpers copy it, so it is zero on the host */
         if (D_800C4C48[0] == 0) {
             /* masked halfword reads (zero-extended) */
             a = (b = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF);

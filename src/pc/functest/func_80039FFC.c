@@ -1,0 +1,191 @@
+/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, script bytes and values derived by hand from the asm and the C. */
+/* Coverage of the camera helper `func_80039FFC` (src/main/game_80037534.c) as its two callers in C use it (m7-card-t9zy review P1): `func_80055868` (main, the Moji script command that aims
+ * the camera) and `st03__func_8010263C` (the title controller's state 0). Both build a target vector of three words on their stack and pass it; the helper copies FOUR words (a Vec16, the
+ * struct assignment at CAMW(0x88)), so a three-word buffer is a stack over-read (AddressSanitizer: stack-buffer-overflow, READ of size 16) and the fourth camera word comes from unrelated host
+ * stack storage. The callers now declare four words and set the fourth through PS1_RESIDUE (zero on the host; the PS1 keeps its residue). This test runs the real callers into the real helper
+ * on synthetic data (the real func_80031198, func_8003A13C and Moji_read_u16 too; no double) and checks the camera block they leave:
+ *
+ *   - CAMW(0x88..0x90) = the target's three words, CAMW(0x94) = 0 (the residue word, zero on the host: on the old code it is whatever the host stack held, normally not zero);
+ *   - CAMW(0x3C) = the distance, CAMW(0x40) / CAMW(0x28) = the goal yaw and the current yaw after the short-way-round rule, CAMW(0x44) = the pitch;
+ *   - the defaults the helper loads (byte +1 = 1, +0xA = 0x40, +9 = 0xFC, D_80097D2C = 0x200, +0x24 = +0xC, +0x2C = +0x14) and the copy of +0x48..+0x57 to +0x68..+0x77;
+ *   - the caller's own effects (the script's flags, the position step and the byte stored at D_800987B0 + 1 for func_80055868; the player flags and the state step for func_8010263C).
+ * The values are literal (hand-derived); the bearing func_80031198 is checked only through the straight-ahead cases (dx = 0: 0x800 for a player ahead in z), where it is exact.
+ * Under `make pc-san-test` every function test runs with ASan: on the old code (a `s32 look[3]` in both callers) this test stops with the stack-buffer-overflow report, and in a plain
+ * build it fails the CAMW(0x94) == 0 check whenever the stack word is not zero. */
+#include "functest.h"
+
+#include "common.h"
+#include "memmap.h"
+#include "mojislot.h"
+#include "ps1ptr.h"
+#include "runtime.h"
+
+#include <stdio.h>
+#include <string.h>
+
+s32 func_80055868(MojiSlot *slot);
+void st03__func_8010263C(void *ctl); /* a StgRec * in the overlay (a TitleCtl record) */
+
+#define CAM 0x000A3958u    /* D_800A3958, the camera block; CAMW(off) = the word at CAM + off */
+#define G2C 0x00097D2Cu    /* D_80097D2C */
+#define Q 0x000987B0u      /* D_800987B0, the request record */
+#define PTR_B8 0x000987B8u /* D_800987B8, the pointer to the script's target */
+#define SCENE 0x000C4C48u  /* D_800C4C48 (scene flag byte) */
+#define PL 0x000B51B0u     /* the player record; pos at +0x14, f00 at +0, fBD at +0xBD */
+#define CB34 0x0011CB34u   /* st03 D_8011CB34 (the first actor's address) */
+
+#define SLOT 0x00130000u   /* the Moji slot */
+#define SCRIPT 0x00130100u /* its script */
+#define TARGET 0x00130200u /* the script's target: three halfwords */
+#define ACTOR 0x00130300u  /* the title actor: halfwords at +0x14, +0x16, +0x18 */
+#define CTL 0x00130400u    /* the title controller record */
+
+static u32 rd32(u32 off) {
+    u32 v;
+
+    memcpy(&v, ps1ram + off, 4);
+    return v;
+}
+static void wr32(u32 off, u32 v) {
+    memcpy(ps1ram + off, &v, 4);
+}
+static void wr16(u32 off, u32 v) {
+    ps1ram[off] = (u8)v;
+    ps1ram[off + 1] = (u8)(v >> 8);
+}
+static u32 camw(u32 off) {
+    return rd32(CAM + off);
+}
+
+/* the camera block and the neighbours the helper reads or writes: every byte a sentinel, then the inputs the helper loads */
+static void seed_camera(u32 cur_yaw_word) {
+    u32 i;
+
+    for (i = 0; i < 0x100; i++)
+        ps1ram[CAM - 0x20u + i] = (u8)(0x5A ^ i);
+    wr32(G2C, 0x1F1F1F1Fu);
+    ps1ram[0x000B55FDu] = 0x77;
+    wr32(CAM + 0xC, 0x0C0C0C0Cu);
+    wr32(CAM + 0x10, cur_yaw_word);
+    wr32(CAM + 0x14, 0x30); /* D_800A396C: the pitch base the callers add to */
+    for (i = 0; i < 16; i++)
+        ps1ram[CAM + 0x48 + i] = (u8)(0xC0 + i); /* the current position vector, copied to +0x68 */
+    for (i = 0; i < 16; i++)
+        ps1ram[CAM + 0x68 + i] = 0xEE;
+    for (i = 0; i < 16; i++)
+        ps1ram[CAM + 0x88 + i] = 0xDD; /* the target vector the helper overwrites (all four words) */
+}
+
+static void seed_player(s32 x, s32 y, s32 z) {
+    memset(ps1ram + PL, 0, 0x100);
+    wr16(PL + 0x14, (u32)x);
+    wr16(PL + 0x16, (u32)y);
+    wr16(PL + 0x18, (u32)z);
+}
+
+/* what the helper must leave, for the target (tx, ty, tz), distance, goal yaw (already masked: 0..0xFFF), pitch; cur is the yaw word's low 12 bits before the call */
+static void check_camera(const char *who, s32 tx, s32 ty, s32 tz, s32 dist, s32 yaw, s32 pitch, s32 cur) {
+    s32 want_goal = yaw, want_cur = cur;
+    int i, ok = 1;
+
+    /* the short way round: more than half a turn apart moves one of the two by a full turn */
+    if (yaw < cur) {
+        if (yaw - (cur - 0x1000) < cur - yaw)
+            want_goal = yaw + 0x1000;
+    } else {
+        if (cur - (yaw - 0x1000) < yaw - cur)
+            want_cur = cur + 0x1000;
+    }
+    FT_CHECK((s32)camw(0x88) == tx);
+    FT_CHECK((s32)camw(0x8C) == ty);
+    FT_CHECK((s32)camw(0x90) == tz);
+    FT_CHECK(camw(0x94) == 0); /* the residue word: zero on the host */
+    FT_CHECK((s32)camw(0x3C) == dist);
+    FT_CHECK((s32)camw(0x40) == want_goal);
+    FT_CHECK((s32)camw(0x28) == want_cur);
+    FT_CHECK((s32)camw(0x44) == pitch);
+    FT_CHECK(ps1ram[CAM + 1] == 1);
+    FT_CHECK(ps1ram[CAM + 0xA] == 0x40);
+    FT_CHECK(ps1ram[CAM + 9] == 0xFC);
+    FT_CHECK(rd32(G2C) == 0x200);
+    FT_CHECK(ps1ram[0x000B55FDu] == 0);
+    FT_CHECK(camw(0x24) == 0x0C0C0C0Cu);
+    FT_CHECK(camw(0x2C) == 0x30);
+    for (i = 0; i < 16; i++)
+        ok &= ps1ram[CAM + 0x68 + i] == (u8)(0xC0 + i);
+    if (!ok)
+        fprintf(stderr, "%s: the +0x48 vector was not copied to +0x68\n", who);
+    FT_CHECK(ok);
+}
+
+/* func_80055868 with the scene flag set (the func_80039FFC arm): the player is ahead of the target in z (dx = 0), so the bearing is 0x800 */
+static void run_moji(u32 cur_yaw_word) {
+    MojiSlot *slot = (MojiSlot *)(ps1ram + SLOT);
+    s32 cur = (s32)(cur_yaw_word & 0xFFF);
+    s32 ret;
+
+    memset(ps1ram + SLOT, 0, 0xC4);
+    seed_camera(cur_yaw_word);
+    seed_player(100, 7, 400);
+    wr16(TARGET, 100); /* target x, y, z */
+    wr16(TARGET + 2, 0xFFC0); /* -64 */
+    wr16(TARGET + 4, 50);
+    wr16(TARGET + 6, 0x4242);
+    wr32(PTR_B8, PS1_KSEG0_BASE | TARGET);
+    ps1ram[SCENE] = 1;
+    memset(ps1ram + SCRIPT, 0, 0x20);
+    wr16(SCRIPT + 1, 0x00A5);  /* stored as a byte at D_800987B0 + 1 */
+    wr16(SCRIPT + 3, 0x0200);  /* distance */
+    wr16(SCRIPT + 5, 0x0030);  /* added to the bearing */
+    wr16(SCRIPT + 7, 0x0010);  /* added to the pitch base */
+    wr16(SCRIPT + 9, 0xFFB0);  /* height: -0x50 */
+    ps1ram[Q + 1] = 0;
+    wr32(SLOT + 0x6C, PS1_KSEG0_BASE | SCRIPT);
+
+    ret = func_80055868(slot);
+    FT_CHECK(ret == 0); /* func_8003A13C: the helper sets the byte +0xA to 0x40 (bit 7 clear), so the move is not finished */
+    check_camera("func_80055868", 100, -64 - 0x50, 50, 0x200, 0x830, 0x30 + 0x10, cur);
+    FT_CHECK(ps1ram[Q + 1] == 0xA5);
+    FT_CHECK(rd32(SLOT) == 0x11010000u);
+    FT_CHECK(rd32(SLOT + 0x6C) == (PS1_KSEG0_BASE | SCRIPT));
+
+    /* finished (byte +0xA negative): the flags drop 0x11000000 and the script steps 0xB */
+    ps1ram[CAM + 0xA] = 0xFF;
+    ret = func_80055868(slot);
+    FT_CHECK(ret == 1);
+    FT_CHECK(rd32(SLOT) == 0x00010000u);
+    FT_CHECK(rd32(SLOT + 0x6C) == (PS1_KSEG0_BASE | (SCRIPT + 0xB)));
+}
+
+/* st03's title controller, state 0: the camera aims at the first actor (target = its x, y - 0x50, z), distance 0x12C, yaw = the bearing + 0x20, pitch = D_800A396C + 0x61 */
+static void run_title(u32 cur_yaw_word) {
+    s32 cur = (s32)(cur_yaw_word & 0xFFF);
+
+    memset(ps1ram + CTL, 0, 0xA8);
+    seed_camera(cur_yaw_word);
+    seed_player(100, 7, 400);
+    memset(ps1ram + ACTOR, 0, 0x40);
+    wr16(ACTOR + 0x14, 100);
+    wr16(ACTOR + 0x16, 0xFFC0); /* -64 */
+    wr16(ACTOR + 0x18, 50);
+    wr16(ACTOR + 0x1A, 0x4242);
+    wr32(CB34, PS1_KSEG0_BASE | ACTOR);
+    ps1ram[PL + 0xBD] = 0x01;
+    ps1ram[PL] = 0xFF;
+
+    st03__func_8010263C(ps1ram + CTL);
+    check_camera("func_8010263C", 100, -64 - 0x50, 50, 0x12C, 0x820, 0x30 + 0x61, cur);
+    FT_CHECK(ps1ram[PL + 0xBD] == 0x41);
+    FT_CHECK(ps1ram[PL] == 0xFD);
+    FT_CHECK(ps1ram[CTL + 6] == 1);
+}
+
+void functest_func_80039FFC(void) {
+    /* the current yaw 0 (goal ahead across the wrap: the current yaw moves a turn), 0x900 (no wrap), and the high bits of the word (masked off) */
+    run_moji(0x1000);
+    run_moji(0x900);
+    run_moji(0xABC000u | 0x7F0);
+    run_title(0x1000);
+    run_title(0x900);
+    run_title(0xABC000u | 0x7F0);
+}
