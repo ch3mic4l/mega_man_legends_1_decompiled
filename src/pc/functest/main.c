@@ -93,7 +93,7 @@ static const struct {
     {"func_8002FA38", functest_func_8002FA38},
     {"func_80014394", functest_func_80014394},
     {"func_800329D4", functest_func_800329D4},
-    {"func_800325D4", functest_func_800325D4},
+    {"Actor_pose_build", functest_Actor_pose_build},
     {"func_800514FC", functest_func_800514FC},
     {"func_80050C2C", functest_func_80050C2C},
     {"func_80051A78", functest_func_80051A78},

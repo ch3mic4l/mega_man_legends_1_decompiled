@@ -307,7 +307,7 @@ void func_8005331C(u8 *rec, s32 arg1);
 void func_8002C794(u8 *rec, s32 a, s32 b, s32 c);
 void func_8002D004(s32 arg0, u32 arg1, u32 arg2);
 void func_800329D4(void *rec);
-void func_800325D4(void *rec);
+void Actor_pose_build(void *rec);
 
 /* The per-frame update of a player record: the state byte +0x74 (1 = standing on something, 0 = free) and its two neighbours (+0x75, +0x76),
  * the action bytes +8, +9, +0xA. In order: a jump pressed (+0x7C bit 0x2000) in action 7 or 8 below phase 4 starts sound 0x15 and phase 4;
@@ -316,7 +316,7 @@ void func_800325D4(void *rec);
  * at +0xA of the block +0x78: more than 0x20 above it starts the fall (action 7, phase 4, +0x74 = 1, with sounds 0x8E and 0x8F when leaving
  * action 3 before phase 5 and func_800394AC when leaving action 0xE), below it the height snaps up to the floor (+0x20 gets the 16.16 value);
  * func_8004B414 negative resets the position from the saved one (+0x2C..+0x3C) and clears the state; then the pose (func_8002D004,
- * func_800329D4, func_800325D4) and, with the flag bit 2, func_8002C794. The record is accessed at raw byte offsets. */
+ * func_800329D4, Actor_pose_build) and, with the flag bit 2, func_8002C794. The record is accessed at raw byte offsets. */
 /* PS1-layout */
 void func_8003C4EC(u8 *rec) {
     s32 y;
@@ -380,7 +380,7 @@ void func_8003C4EC(u8 *rec) {
     }
     func_8002D004((s32)PS1_A(rec), *(s8 *)(rec + 0x168), *(s8 *)(rec + 0x169));
     func_800329D4(rec);
-    func_800325D4(rec);
+    Actor_pose_build(rec);
     if (rec[0] & 2) {
         func_8002C794(rec, 0x32, 0x2AB, 0);
     }

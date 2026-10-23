@@ -82,7 +82,7 @@ void functest_func_80033A28(void);
 void functest_func_8002FA38(void);
 void functest_func_80014394(void);
 void functest_func_800329D4(void);
-void functest_func_800325D4(void);
+void functest_Actor_pose_build(void);
 void functest_func_800514FC(void);
 void functest_func_80050C2C(void);
 void functest_func_80051A78(void);

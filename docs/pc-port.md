@@ -2232,7 +2232,7 @@ The stage rung's third, `func_800323FC` (m7-stage17; the actor record's second a
 count reaches 0, so the C must not translate it earlier (m7-stage17 r1 review); 19,696 checks).
 The stage rung's fourth and fifth (m7-stage18): `func_800329D4` (the pose frame decoder: every animation number 0..255 for the first frame, the four
 flag combinations at +0x170/+0x171, three scratchpad fills, same-slot cases; a 64-bit window on the bit stream and the asm's word masks as two models;
-13,312 checks) and `func_800325D4` (the pose chain with its real callees: the record, scratchpad 0xC0..0x200 and the stack area compared; modes, shift
+13,312 checks) and `Actor_pose_build` (the pose chain with its real callees: the record, scratchpad 0xC0..0x200 and the stack area compared; modes, shift
 bytes and scales at their edges plus 200 random cases; the sine table `D_80092348` filled from a formula through its symbol; the four libgte matrix calls
 run on the HLE in both models, so the HLE itself is `make pc-gtemat`'s to check, not this test's; 3,605 checks).
 

@@ -29,13 +29,13 @@ typedef struct {
 } ActAnimSel1;
 PS1_LAYOUT(ActAnimSel1, 0x174);
 
-void func_800325D4(void *);
+void Actor_pose_build(void *);
 void func_800329D4(void *);
 
 /* ORDER: Actor_anim_start must stay before Actor_anim_select in this file (their switch jump tables' .rodata order follows the function order);
  * any reorder needs a passing linked `make check`. */
 /* Starts animation `anim_id` (entry `entry_idx`) of an actor record: the table is chosen as in Actor_anim_select; the entry table, the entry, the number
- * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and drawn (func_800325D4). Like Actor_anim_select
+ * and the entry's first word are stored in the record, then the pose is rebuilt (func_800329D4) and its bone matrices built (Actor_pose_build). Like Actor_anim_select
  * (ANIM_TABLE_*): tools/diff.py shows only relocation lines (symbols vs numbers), make check the identical bytes. */
 void Actor_anim_start(void *rec, u32 anim_id, s32 entry_idx) {
     ActAnimSel1 *r = rec;
@@ -76,7 +76,7 @@ void Actor_anim_start(void *rec, u32 anim_id, s32 entry_idx) {
     r->id = anim_id;
     r->first = *PS1_P(u32, entry);
     func_800329D4(r);
-    func_800325D4(r);
+    Actor_pose_build(r);
 }
 
 /* The part of an actor record (PS1-layout) that Actor_anim_select writes (the animation tables' addresses are u32: C1) and reads. */
@@ -173,7 +173,7 @@ void func_80032304(u8 *rec, s32 anim_id, s32 entry_idx) {
 
 /* Animation tick of an actor record (PS1-layout; the twin of func_80032488): counts the delay byte +0xA5 down; at 0 reads the control byte (+3) of the entry at +0x98:
  * -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the entry 8 bytes on; the
- * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and draws it (func_800325D4). Its caller passes a second argument (`unused`), which is not read; it is declared so the definition and the caller's prototype are one type.
+ * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and builds its bone matrices (Actor_pose_build). Its caller passes a second argument (`unused`), which is not read; it is declared so the definition and the caller's prototype are one type.
  * The shape of the locals (`scratch = delay; scratch = scratch == 0`, `word_ptr`, `int entry`, the unused pad; named from the permuter's n, op, new_var) is the permuter's result (a second run found the zero-score form). */
 void func_8003234C(u8 *rec, u8 unused) {
     s32 entry = *(u32 *)(rec + 0x98);
@@ -207,7 +207,7 @@ void func_8003234C(u8 *rec, u8 unused) {
         }
     }
     func_800329D4(rec);
-    func_800325D4(rec);
+    Actor_pose_build(rec);
 }
 
 /* One 8-byte entry of an animation's table (PS1-layout): the word that is copied to the record's +0x100 (its byte 1 is the frames to hold,
@@ -354,7 +354,7 @@ void func_80032538(void *rec) {
     func_80033A28(r);
 }
 
-/* The pose code (func_800325D4 and its callees): the matrix being built at scratchpad 0xC0 (a MATRIX, translation at +0x14), the two frames' vectors
+/* The pose code (Actor_pose_build and its callees): the matrix being built at scratchpad 0xC0 (a MATRIX, translation at +0x14), the two frames' vectors
  * at 0x120 and 0x1A0, the shift byte at 0x74. */
 #define POSE_MAT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)))
 #define POSE_VEC(off) ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(off)))
@@ -366,19 +366,24 @@ void func_800333B4(MATRIX *m);
 void func_8003340C(MATRIX *m);
 void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
 
-/* Poses an actor record: the bones' rotations (the two frames func_800329D4 unpacked at scratchpad 0x120 and 0x1A0, picked by the mode at +0x106)
- * and the table of bone vectors go through func_800331A0, bone by bone, with the matrix stack (func_800333B4 pushes the matrix at scratchpad 0xC0,
- * func_8003340C pops it); the record keeps the root matrix (+0x1A8) and the rotated point (-0x96 up) plus the root position (+0x420). */
+/* Builds the pose of an actor record: the matrices of its fifteen bones, stored in the record (func_800331A0 writes each bone's matrix at +0x1C8 and
+ * its point at +0x3A8; nothing is drawn here). The root matrix starts from the record's position (+0x14..+0x18, scaled by the shift byte at
+ * scratchpad 0x74) and its turn (+0x56 less +0x116) and is kept at +0x1A8. The bones' rotations come from the two frames func_800329D4 unpacked
+ * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word D_800DD600; func_800331A0 chains them bone by
+ * bone with the matrix stack (func_800333B4 pushes the matrix at scratchpad 0xC0, func_8003340C pops it). Bones 8..14 always take the first frame;
+ * the mode halfword +0x106 (0..3) picks the frame for bones 0..1, 2..4 and 5..7 (0 all first, 3 all second). Bone 1 also turns by five times the
+ * halfword +0xB4, and the point -0x96 up from bone 1 is stored at +0x420. Callers: Actor_anim_start, the tick func_8003234C and func_8003C4EC; which
+ * bone is which body part is not read here. */
 
-#define POSE_BONE(off) PS1_P(SVECTOR, bones + (off))
+#define POSE_BONE(off) PS1_P(SVECTOR, bone_table + (off))
 
-void func_800325D4(void *rec) {
+void Actor_pose_build(void *rec) {
     u8 *r = rec;
-    SVECTOR *a;
+    SVECTOR *root_pos;
     SVECTOR rot;
-    VECTOR v;
-    u32 bones;
-    SVECTOR *p0, *p3, *p4;
+    VECTOR point;
+    u32 bone_table;
+    SVECTOR *frame_b0, *frame_b2, *frame_b5;
 
     func_800333A0();
     POSE_MAT->t[0] = *(s16 *)(r + 0x14) << POSE_SHIFT; /* PS1-layout */
@@ -389,10 +394,10 @@ void func_800325D4(void *rec) {
     rot.vz = 0;
     RotMatrix(&rot, POSE_MAT);
     *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
-    a = POSE_VEC(0x120);
-    bones = D_800DD600[0];
+    root_pos = POSE_VEC(0x120);
+    bone_table = D_800DD600[0];
     func_800333B4(POSE_MAT);
-    func_800331A0(r, 0, POSE_VEC(0x128), a);
+    func_800331A0(r, 0, POSE_VEC(0x128), root_pos);
     func_800331A0(r, 8, POSE_VEC(0x168), POSE_BONE(0x40));
     func_800333B4(POSE_MAT);
     func_800331A0(r, 9, POSE_VEC(0x170), POSE_BONE(0x48));
@@ -406,48 +411,48 @@ void func_800325D4(void *rec) {
     switch (*(u16 *)(r + 0x106)) {
     case 0:
     default:
-        p0 = POSE_VEC(0x120);
-        p3 = POSE_VEC(0x120);
-        p4 = POSE_VEC(0x120);
+        frame_b0 = POSE_VEC(0x120);
+        frame_b2 = POSE_VEC(0x120);
+        frame_b5 = POSE_VEC(0x120);
         break;
     case 1:
-        p0 = POSE_VEC(0x1A0);
-        p3 = POSE_VEC(0x1A0);
-        p4 = POSE_VEC(0x120);
+        frame_b0 = POSE_VEC(0x1A0);
+        frame_b2 = POSE_VEC(0x1A0);
+        frame_b5 = POSE_VEC(0x120);
         break;
     case 2:
-        p0 = POSE_VEC(0x1A0);
-        p3 = POSE_VEC(0x120);
-        p4 = POSE_VEC(0x1A0);
+        frame_b0 = POSE_VEC(0x1A0);
+        frame_b2 = POSE_VEC(0x120);
+        frame_b5 = POSE_VEC(0x1A0);
         break;
     case 3:
-        p0 = POSE_VEC(0x1A0);
-        p3 = POSE_VEC(0x1A0);
-        p4 = POSE_VEC(0x1A0);
+        frame_b0 = POSE_VEC(0x1A0);
+        frame_b2 = POSE_VEC(0x1A0);
+        frame_b5 = POSE_VEC(0x1A0);
         break;
     }
-    func_800331A0(r, 0, (SVECTOR *)((u8 *)p0 + 8), a);
+    func_800331A0(r, 0, (SVECTOR *)((u8 *)frame_b0 + 8), root_pos);
     func_800333B4(POSE_MAT);
-    rot = p0[2];
+    rot = frame_b0[2];
     rot.vy += *(s16 *)(r + 0xB4) * 5;
     func_800331A0(r, 1, &rot, POSE_BONE(8));
     rot.vx = 0;
     rot.vy = -0x96;
     rot.vz = 0;
-    ApplyMatrix(POSE_MAT, &rot, &v);
-    *(s16 *)(r + 0x420) = POSE_MAT->t[0] + v.vx;
-    *(s16 *)(r + 0x422) = POSE_MAT->t[1] + v.vy;
-    *(s16 *)(r + 0x424) = POSE_MAT->t[2] + v.vz;
+    ApplyMatrix(POSE_MAT, &rot, &point);
+    *(s16 *)(r + 0x420) = POSE_MAT->t[0] + point.vx;
+    *(s16 *)(r + 0x422) = POSE_MAT->t[1] + point.vy;
+    *(s16 *)(r + 0x424) = POSE_MAT->t[2] + point.vz;
     func_8003340C(POSE_MAT);
     func_800333B4(POSE_MAT);
-    func_800331A0(r, 2, (SVECTOR *)((u8 *)p3 + 0x18), POSE_BONE(0x10));
-    func_800331A0(r, 3, (SVECTOR *)((u8 *)p3 + 0x20), POSE_BONE(0x18));
-    func_800331A0(r, 4, (SVECTOR *)((u8 *)p3 + 0x28), POSE_BONE(0x20));
+    func_800331A0(r, 2, (SVECTOR *)((u8 *)frame_b2 + 0x18), POSE_BONE(0x10));
+    func_800331A0(r, 3, (SVECTOR *)((u8 *)frame_b2 + 0x20), POSE_BONE(0x18));
+    func_800331A0(r, 4, (SVECTOR *)((u8 *)frame_b2 + 0x28), POSE_BONE(0x20));
     func_8003340C(POSE_MAT);
     func_800333B4(POSE_MAT);
-    func_800331A0(r, 5, (SVECTOR *)((u8 *)p4 + 0x30), POSE_BONE(0x28));
-    func_800331A0(r, 6, (SVECTOR *)((u8 *)p4 + 0x38), POSE_BONE(0x30));
-    func_800331A0(r, 7, (SVECTOR *)((u8 *)p4 + 0x40), POSE_BONE(0x38));
+    func_800331A0(r, 5, (SVECTOR *)((u8 *)frame_b5 + 0x30), POSE_BONE(0x28));
+    func_800331A0(r, 6, (SVECTOR *)((u8 *)frame_b5 + 0x38), POSE_BONE(0x30));
+    func_800331A0(r, 7, (SVECTOR *)((u8 *)frame_b5 + 0x40), POSE_BONE(0x38));
     func_8003340C(POSE_MAT);
 }
 

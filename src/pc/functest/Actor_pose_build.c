@@ -1,4 +1,4 @@
-/* Equivalence test of `func_800325D4` (MATCHING since m7-lane6big1, FUNCTIONAL before) (src/main/actor_anim.c): poses an actor record's fifteen bones from the two frames
+/* Equivalence test of `Actor_pose_build` (MATCHING since m7-lane6big1, FUNCTIONAL before) (src/main/actor_anim.c): poses an actor record's fifteen bones from the two frames
  * func_800329D4 unpacked into the scratchpad. The expectation comes from the original asm of the function and of its callees func_800331A0,
  * func_800333B4 and func_8003340C (their .s files in the matching build's split), read instruction by instruction:
  *
@@ -36,7 +36,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_800325D4(void *rec);
+void Actor_pose_build(void *rec);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrix reads it, and it is zero in the test's RAM until filled */
 extern s32 D_80097CFC;
@@ -295,7 +295,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     a->scale = scale;
     memcpy(b, a, sizeof(*a));
 
-    func_800325D4(rec);
+    Actor_pose_build(rec);
 
     model_a(a);
     model_b(b);
@@ -306,7 +306,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     if (!ok)
         for (i = 0; i < REC_SZ; i++)
             if (a->rec[i] != rec[i]) {
-                fprintf(stderr, "func_800325D4(mode %u, shift %u, scale %d): record +0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, i, rec[i], a->rec[i]);
+                fprintf(stderr, "Actor_pose_build(mode %u, shift %u, scale %d): record +0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, i, rec[i], a->rec[i]);
                 break;
             }
     FT_CHECK(ok);
@@ -314,7 +314,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     if (!ok)
         for (i = SC_LO; i < SC_HI; i++)
             if (a->sc[i] != g_scratch[i]) {
-                fprintf(stderr, "func_800325D4(mode %u, shift %u, scale %d): scratchpad 0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, i, g_scratch[i], a->sc[i]);
+                fprintf(stderr, "Actor_pose_build(mode %u, shift %u, scale %d): scratchpad 0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, i, g_scratch[i], a->sc[i]);
                 break;
             }
     FT_CHECK(ok);
@@ -322,7 +322,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     if (!ok)
         for (i = 0; i < STK; i++)
             if (a->stack[i] != stk[i]) {
-                fprintf(stderr, "func_800325D4(mode %u, shift %u, scale %d): stack byte -0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, STK - i, stk[i],
+                fprintf(stderr, "Actor_pose_build(mode %u, shift %u, scale %d): stack byte -0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, STK - i, stk[i],
                         a->stack[i]);
                 break;
             }
@@ -344,7 +344,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     free(b);
 }
 
-void functest_func_800325D4(void) {
+void functest_Actor_pose_build(void) {
     static const unsigned modes[] = {0, 1, 2, 3, 4, 5, 0x100, 0x102, 0xFFFF};
     static const s32 scales[] = {0x1000, 0, 1, -0x1000, 0x7FFF, 0x1234, -3};
     unsigned m, sh, k;
