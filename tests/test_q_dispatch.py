@@ -412,3 +412,11 @@ def test_second_live_dispatcher_is_refused(tmp_path):
     fcntl.flock(holder, fcntl.LOCK_EX)
     p = subprocess.run([sys.executable, str(ROOT / "tools/q_dispatch.py"), "--db", str(db), "--live"], capture_output=True, text=True)
     assert p.returncode == 2 and "another dispatcher" in p.stderr
+
+
+def test_dry_run_flag_is_accepted_and_excludes_live(tmp_path, capsys):
+    cfgp = tmp_path / "p.yaml"
+    cfgp.write_text(f"panes:\n  c1: {{tier: sonnet, kind: claude, worktree: {tmp_path}}}\n")
+    with pytest.raises(SystemExit) as e:
+        qd.main(["--config", str(cfgp), "--db", str(tmp_path / "q.db"), "--live", "--dry-run"])
+    assert e.value.code == 2 and "exclude each other" in capsys.readouterr().err

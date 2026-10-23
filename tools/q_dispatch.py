@@ -3,7 +3,7 @@
 and finishes the tasks whose report is done. DRY RUN by default: it prints what it would send to which pane and changes nothing (the queue is
 simulated inside a transaction that is rolled back, no prep runs, no event is logged). `--live` acts.
 
-Usage: .venv/bin/python tools/q_dispatch.py [--db PATH] [--config config/q_panes.yaml] [--live] [--loop] [--interval SECS] [--pane NAME ...]
+Usage: .venv/bin/python tools/q_dispatch.py [--db PATH] [--config config/q_panes.yaml] [--dry-run | --live] [--loop] [--interval SECS] [--pane NAME ...]
 
 A pane is free only when the QUEUE says so (no task of the queue is running on it) and herdr agrees it can take input (idle/done, interactive_ready);
 herdr's status alone is not enough (a Claude pane waiting on a background shell shows `done`). Only panes of config/q_panes.yaml are ever touched,
@@ -14,7 +14,7 @@ afterwards) and the fresh session is waited for; then the prompt; then the pane 
 task id on the screen). Any failure after the reservation fails the task with the reason (the orchestrator decides; nothing is retried in a loop).
 Reaping: a running task whose report ends with its STATUS:/VERDICT: line (written after the task started) and whose pane is idle or gone is finished like
 `q.py done` (the Codex reviewers never call the queue).
-Locks and stops: one live dispatcher (<team dir>/q_dispatch.lock), and a file <team dir>/STOP stops it (live: exits, dry run: says so).
+Locks and stops: one live dispatcher (<team dir>/q_dispatch.lock), and a file <team dir>/STOP (`touch .team/STOP`) stops it (live: exits, dry run: says so).
 Exit codes: 0 pass done (or STOP), 2 setup error (config, queue, lock, herdr not answering).
 """
 import argparse
@@ -359,12 +359,15 @@ def main(argv=None):
     ap.add_argument("--db")
     ap.add_argument("--config", default=str(CONFIG))
     ap.add_argument("--live", action="store_true", help="act (the default prints what it would do)")
+    ap.add_argument("--dry-run", action="store_true", help="print what would be done and change nothing (the default; refused together with --live)")
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--interval", type=float, default=30.0)
     ap.add_argument("--pane", action="append", default=[], help="only these panes of the config")
     ap.add_argument("--herdr-session", help="a herdr test session")
     ap.add_argument("--step-timeout", type=float, default=90.0)
     a = ap.parse_args(argv)
+    if a.live and a.dry_run:
+        ap.error("--live and --dry-run exclude each other")
     try:
         cfg = load_config(a.config)
         for n in a.pane:
