@@ -1028,6 +1028,7 @@ void func_80116A2C(StgRec *obj) {
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0;
     *(StgPos32 *)D_80137F58 = *(StgPos32 *)&obj->f1C; /* PS1-layout: the fixed-point position */
+    PS1_ORDER(); /* the original reads pos after those stores (they reach it when the record sits just below D_80137F58) */
     *(StgPos *)(sub + 0xC) = obj->pos;
     func_8002FFC4((s16 *)(sub + 0xC), D_80137F58, obj->f56, 0x100, 0, 0);
     *(u16 *)(sub + 0xA) = 0;
