@@ -175,3 +175,5 @@ Camera_move_start_scene_hold = 0x80039FAC; // type:func
 Camera_move_end_scene_restore = 0x80039E18; // type:func
 Hit_queues_reset = 0x80051B40; // type:func
 Stage_idx_damage = 0x8003777C; // type:func
+Model_table_entry = 0x8002D22C; // type:func
+Model_table_entry_set = 0x8002D27C; // type:func

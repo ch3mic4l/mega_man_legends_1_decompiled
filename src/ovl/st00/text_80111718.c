@@ -55,7 +55,7 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of func_8011381C */
-u8 *func_8002D22C(u32, u32);
+u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 func_80119B34(StgAnim *);
@@ -1599,7 +1599,7 @@ void func_80113804(StgRec *arg0) {
     arg0->state++;
 }
 
-/* Every third call (fD counts to 3) it takes two 8-byte entries (func_8002D22C with the word at 0x14, x and y) and fills their four (u, v) pairs
+/* Every third call (fD counts to 3) it takes two 8-byte entries (Model_table_entry with the word at 0x14, x and y) and fills their four (u, v) pairs
  * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
  * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */
 void func_8011381C(StgRec *arg0) {
@@ -1607,14 +1607,14 @@ void func_8011381C(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0D == 3) {
         arg0->f0D = 0;
-        p = func_8002D22C(*(u32 *)&arg0->pos, 0x10001); /* PS1-layout: the word at 0x14 */
+        p = Model_table_entry(*(u32 *)&arg0->pos, 0x10001); /* PS1-layout: the word at 0x14 */
         p[0] = p[2] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 1;
         p[4] = p[6] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x1F;
         p[1] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x2F;
         p[3] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x10;
         p[5] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
         p[7] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 1;
-        p = func_8002D22C(*(u32 *)&arg0->pos, 0x10000); /* PS1-layout: the word at 0x14 */
+        p = Model_table_entry(*(u32 *)&arg0->pos, 0x10000); /* PS1-layout: the word at 0x14 */
         p[0] = p[2] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x1F;
         p[4] = p[6] = D_8011CA94[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
         p[1] = D_8011CA95[(*(s8 *)&arg0->f0E) << 1] + 0x3E;
@@ -2734,7 +2734,7 @@ void func_80115EAC(StgRec *obj) {
 
             key = 0;
             do {
-                *(Eight *)(D_8012256C + key * 8) = *(Eight *)func_8002D22C(W(5), key | 0x10000);
+                *(Eight *)(D_8012256C + key * 8) = *(Eight *)Model_table_entry(W(5), key | 0x10000);
                 key++;
             } while (key < 0x10);
             m = *PS1_P(u32, W(5) + 0x70);
@@ -2900,14 +2900,14 @@ void func_8011668C(StgRec *obj) {
     obj->f08 = 9;
 }
 
-void func_8002D27C(u32 model, u32 index, u8 *entry);
+void Model_table_entry_set(u32 model, u32 index, u8 *entry);
 /* codegen: the original ORs its colour and index words through a helper that was inlined (found by the permuter); written as an inline function it gets the target's registers */
 static inline int or_word(u32 a, int b) {
     return a | b;
 }
 
 /* A per-pass handler of the actor slot of func_80115EAC (key 0xA0 pulses the model: byte +0xA counts up by 2 and wraps at 0x40, the 16 colour entries of the model
- * tables D_8012256C.. are brightened by it into func_8002D27C and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
+ * tables D_8012256C.. are brightened by it into Model_table_entry_set and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
  * the word +0x48 up; with both scene events 0x608 and 0x609 set the record's IDX tile gets the node back and the slot goes on to the next state (f08 + 1, f0B = 8). */
 #define W(n) (((s32 *)obj)[n])
 void func_80116750(StgRec *obj) {
@@ -2940,7 +2940,7 @@ void func_80116750(StgRec *obj) {
             entry.b[2] = D_8012256E[byte_off] + phase;
             entry.b[4] = D_80122570[byte_off] + phase;
             entry.b[6] = D_80122572[byte_off] + phase;
-            func_8002D27C(W(5), or_word(key, index_flag), entry.b);
+            Model_table_entry_set(W(5), or_word(key, index_flag), entry.b);
             byte_off += 8;
             entry_src++;
             key++;

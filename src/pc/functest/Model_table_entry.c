@@ -1,5 +1,5 @@
-/* Equivalence test of `func_8002D22C` (src/main/game_8002D004.c, MATCHING since m7-swfix16): it finds a 12-byte entry of a model's packed table.
- * The expectation comes from the original asm, read instruction by instruction (func_8002D22C.s of the matching build's split):
+/* Equivalence test of `Model_table_entry` (src/main/game_8002D004.c, MATCHING since m7-swfix16): it finds a 12-byte entry of a model's packed table.
+ * The expectation comes from the original asm, read instruction by instruction (Model_table_entry.s of the matching build's split):
  *
  *     a2 = (a1 >> 24) << 2 + a0                 v0 = (a1 >> 8) & 0xFF            a0 = (a1 >> 14) & 0x3FC
  *     v3 = v0 * 5 << 2                          v0 = lw 0x70(a2)                 a1 &= 0xFF
@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *func_8002D22C(u32 arg0, u32 arg1);
+u8 *Model_table_entry(u32 arg0, u32 arg1);
 
 #define MODEL_A 0x00010000u    /* RAM offsets: the model reached through KSEG0 */
 #define MODEL_B 0x00012000u    /* the second model, reached through its KSEG1 alias */
@@ -116,15 +116,15 @@ static u32 index_of(u32 b3, u32 b2, u32 b1, u32 b0) {
 /* One call: `arg0` the model's address as the game holds it, `ent_off` the entries base the triple was wired to (0: no construction expectation) */
 static void run_case(u32 arg0, u32 arg1, u32 ent_off) {
     u32 expect_asm = asm_model(arg0, arg1);
-    u32 got = PS1_A(func_8002D22C(arg0, arg1));
+    u32 got = PS1_A(Model_table_entry(arg0, arg1));
     if (got != expect_asm) {
-        fprintf(stderr, "func_8002D22C(0x%08X, 0x%08X): got 0x%08X, the asm's arithmetic says 0x%08X\n", arg0, arg1, got, expect_asm);
+        fprintf(stderr, "Model_table_entry(0x%08X, 0x%08X): got 0x%08X, the asm's arithmetic says 0x%08X\n", arg0, arg1, got, expect_asm);
     }
     FT_CHECK(got == expect_asm);
     if (ent_off) {
         u32 expect = PS1_KSEG0_BASE + ent_off + 12 * (arg1 & 0xFF);
         if (got != expect)
-            fprintf(stderr, "func_8002D22C(0x%08X, 0x%08X): got 0x%08X, entry %u of the entries wired for it is 0x%08X\n", arg0, arg1, got,
+            fprintf(stderr, "Model_table_entry(0x%08X, 0x%08X): got 0x%08X, entry %u of the entries wired for it is 0x%08X\n", arg0, arg1, got,
                     arg1 & 0xFF, expect);
         FT_CHECK(got == expect);
     }
@@ -141,7 +141,7 @@ static u32 rng(void) { /* xorshift32, a fixed seed: the same cases every run */
     return rng_state;
 }
 
-void functest_func_8002D22C(void) {
+void functest_Model_table_entry(void) {
     unsigned a, b, c, d, k;
     u32 model_a = PS1_KSEG0_BASE + MODEL_A;
     u32 model_b_kseg0 = PS1_KSEG0_BASE + MODEL_B;

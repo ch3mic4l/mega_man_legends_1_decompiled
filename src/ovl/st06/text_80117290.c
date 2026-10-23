@@ -602,11 +602,11 @@ void func_80118D9C(StgRec *arg0) {
     moved = 0;
     i = 0;
     /* f0C/f0D are s8 fields but the original reads them as unsigned bytes (lbu) */
-    arg0->f0C = (u8)((u8)arg0->f0C + 1);
-    arg0->f0D = (u8)((u8)arg0->f0D + 4);
+    arg0->f0C = (u8)arg0->f0C + 1;
+    arg0->f0D = (u8)arg0->f0D + 4;
     /* p points at a model entry; the bytes at offsets 0, 2, 4 and 6 are read and written in the condition and both arms (tagged per line). */
     do {
-        p = func_8002D22C(*(u32 *)((u8 *)arg0 + 0x14), i + 0x10000); /* PS1-layout */
+        p = Model_table_entry(*(u32 *)((u8 *)arg0 + 0x14), i + 0x10000); /* PS1-layout */
         if (moved != 0 || (i == 0 && p[0] >= 0xA0)) { /* PS1-layout */
             moved = 1;
             p[0] -= 0x1C; /* PS1-layout */
@@ -645,7 +645,7 @@ void func_80118EEC(StgRec *arg0) {
     RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
     o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(func_8002D22C(o->f14, 0x10000));
+    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
     switch (o->f03) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);

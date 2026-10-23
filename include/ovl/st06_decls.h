@@ -93,7 +93,7 @@ typedef struct {
 } StgTail440;
 PS1_LAYOUT(StgTail440, 0xA0);
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
- * 12-byte table entry (func_8002D22C on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+ * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {
     u8 f00;
     u8 pad01[2];
@@ -393,7 +393,7 @@ void func_8001F158(void);
 void func_8001F1DC(void);
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_8002CA10(void *, s32, s32, s32);
-u8 *func_8002D22C(u32, u32);
+u8 *Model_table_entry(u32, u32);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002EE90(s32 a, s32 b);
