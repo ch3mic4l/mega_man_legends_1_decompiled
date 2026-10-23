@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010A844` of the st00 overlay (src/ovl/st00/text_80106B10.c; the C symbol of the PC build is st00__func_8010A844): the set-up of an actor
+/* Equivalence test of `func_8010A844` of the st00 overlay (src/ovl/st00/text_80106B10.c, MATCHING since m7-swfix14; the C symbol of the PC build is st00__func_8010A844): the set-up of an actor
  * slot whose group sits at record +0x4E0 (the twin of func_80102410, group at +0x328). The expectation comes from the original asm, read instruction by instruction
  * (func_8010A844.s of the matching build's split): the halfwords +0x54 and +0x58 and the word +0x64 are cleared, the first byte is read before them and written back with bit 1 set in
  * the delay slot of the call func_8002F9C4(record, 0); the words +0x158 = 0x02000200 and +0x15C = 0x200 (the second a whole word, over +0x15E); the group: flags (+0x4E0) = 0x2E, +0x4E4
