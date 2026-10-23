@@ -1683,7 +1683,46 @@ void func_80118B7C(s32 arg0) {
     D_80122B7C = *p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118BB4);
+/* Two byte scripts stepped together (the setters above load them): per script its address, the entry read now and the one
+ * before, and the position in it. At D_80122B78, which the setters write as separate u32/u8 globals. */
+typedef struct {
+    u32 script1;
+    u32 script2;
+    u8 cur1;
+    u8 prev1;
+    s8 idx1;
+    u8 cur2;
+    u8 prev2;
+    s8 idx2;
+} StgVoicePair;
+
+void func_80118BB4(u8 *arg0) {
+    StgVoicePair *vp = (StgVoicePair *)&D_80122B78; /* PS1-layout */
+    s8 c;
+
+    /* the first script's position is read through its own symbol, not vp, as the original does */
+    c = *(s8 *)((s8)D_80122B82 + 1 + PS1_P(u8, vp->script1));
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            D_80122B82 = 0;
+        } else {
+            D_80122B82 = D_80122B82 + 1;
+        }
+    }
+    vp->prev1 = vp->cur1 = *(PS1_P(u8, vp->script1) + vp->idx1);
+    /* script2 is read from vp twice, not cached in a local: the cached form is 220 B against 224 B (7 lines differ) */
+    c = *(s8 *)(vp->idx2 + 1 + PS1_P(u8, vp->script2));
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            vp->idx2 = 0;
+        } else {
+            vp->idx2 = vp->idx2 + 1;
+        }
+    }
+    vp->prev2 = vp->cur2 = *(PS1_P(u8, vp->script2) + vp->idx2);
+    arg0[0x168] = vp->cur1;
+    arg0[0x169] = vp->cur2;
+}
 
 extern u32 D_80121FDC[];
 
