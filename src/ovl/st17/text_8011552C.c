@@ -1701,9 +1701,10 @@ typedef struct {
  * (`player` is Player_work, D_800B51B0). */
 void func_80118BB4(PL_WORK *player) {
     StgVoicePair *voice = (StgVoicePair *)&D_80122B78; /* PS1-layout */
-    s8 next;
+    s8 next; /* s8: as s32 it is 22 lines off, 220 B against 224 B */
 
-    /* the first script's position is read through its own symbol, not voice, as the original does */
+    /* the first script's position is read through its own symbol, not voice, as the original does; script1 is read from voice twice, not cached in a
+     * local: the cached form is 220 B against 224 B (6 lines differ) */
     next = *(s8 *)((s8)D_80122B82 + 1 + PS1_P(u8, voice->script1));
     if (next != 0x7E) {
         if (next == 0x7F) {
