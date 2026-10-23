@@ -545,3 +545,20 @@ included, e.g. `.team/foo-r1-review.md`) — your only write, anywhere — endin
 destructive commands. For the plain-form rules (narrow locals, masks, casts, rereads) you may cite
 `tools/formlint.py --range <base> <head>` (in a scratch worktree at `<head>`; `--root DIR` from any checkout) instead of hand
 probes: its `PLAIN MATCHES` and `NEEDED ... comment: NO` lines are the finding, with the measured figures. As your last action, reply in this pane with the review path and one line.
+
+## Remote check runner (`tools/ci_remote.sh`)
+
+The user's 24-thread box on the LAN (`chris-compiler`, `config/runners.yaml`) runs the reproducibility check so that a review or a
+merge does not use the local CPU. **Reviewers and the orchestrator may use it in place of `tools/ci_local.sh`**:
+
+    tools/ci_remote.sh --rev SHA                       # clean-tree build, make check (byte-identical), hygiene: ~2 min there
+    tools/ci_remote.sh --rev SHA --steps pc-check,pc-test   # plus those PC checks (`--steps all`: every one `ci_local.sh --pc` runs)
+
+It prints what `ci_local.sh` prints (one line per step and `ci_local: <sha>: PASS (...)` / `FAIL (...)`), keeps the logs in
+`build/ci_remote/<shortsha>/` and exits with the verdict: 0 pass, 1 a check failed, 2 usage or a busy host, **3 no verdict** (the
+connection was lost, the push failed: an error, not a pass). Rules: it tests the commit, not the working tree; one run per host at a
+time (a second one gets exit 2, or `--wait SECS` to queue); a failed run's worktree stays on the host for two days (the path is in
+the output); `--tool-rev` picks the `ci_local.sh` that runs the check (default your `HEAD`). The PC steps there use gcc 13 with
+`-Wno-error=maybe-uninitialized` (the one warning class that differs from this machine's compiler); a PASS there is the same set of tests,
+and a worker who sees a PC FAIL that is not that class should read the log, not assume the host. A new host: add it to
+`config/runners.yaml`, then `tools/runner_setup.sh NAME` (idempotent; `--check` only reports). Full reference: `docs/commands.md`.
