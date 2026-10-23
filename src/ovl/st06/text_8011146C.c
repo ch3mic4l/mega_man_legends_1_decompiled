@@ -49,7 +49,28 @@ void func_8011193C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80111A30);
+void func_80111A30(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 y; /* narrow: widening it to s32 changes 10 differing lines */
+    s16 h; /* narrow: widening it to s32 changes 9 lines and shrinks the function from 204 to 200 bytes */
+    s32 d;
+
+    /* the original sign-extends the result to 16 bits before the subtract; a bare s32 would not */
+    h = func_80048E6C((u8 *)arg0);
+    y = arg0->pos.y;
+    d = h - y;
+    if (d < -0x10) {
+        ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        arg0->f44 = 0;
+        arg0->pos.y = arg0->pos.y - 0x10;
+    } else if (d >= 0x11) {
+        if (y < pl->pos.y) {
+            arg0->pos.y = y + 0x10;
+        }
+    }
+    arg0->f20 = (u32)arg0->pos.y << 0x10;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80111AFC);
 
