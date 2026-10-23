@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, scratchpad offsets and masks derived by hand from the asm. */
-/* SUPPLEMENTARY integration coverage (the primary equivalence test, with recording doubles for every callee, is st05_func_801008F4_dbl.c): the real callees on one fixture family.
- * Equivalence test of `func_801008F4` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_801008F4): the set-up of the
- * Downtown stage's draw parameters and objects for the entry i = D_800C1B61. The expectation comes from the original asm (func_801008F4.s of the matching build's split):
+/* SUPPLEMENTARY integration coverage (the primary equivalence test, with recording doubles for every callee, is st05_Stg_entry_setup_dbl.c): the real callees on one fixture family.
+ * Equivalence test of `Stg_entry_setup` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_entry_setup): the set-up of the
+ * Downtown stage's draw parameters and objects for the entry i = D_800C1B61. The expectation comes from the original asm (Stg_entry_setup.s of the matching build's split):
  *
  *   - func_80022FD4(D_8012DCFC[i]) first; then, with o = i * 8 (the byte re-read after the call): the scratchpad halfwords 0x44 = D_80164006[o], 0x46 = D_80164007[o] (unsigned
  *     bytes), the bytes 0x40 = D_80164004[o], 0x42 = D_80164006[o] + D_80164004[o], 0x41 = D_80164005[o], 0x43 = D_80164007[o] + D_80164005[o], the word 0x4C = 0x8015C000 and
@@ -34,7 +34,7 @@
 #include <string.h>
 #include "scene.h"
 
-void st05__func_801008F4(void);
+void st05__Stg_entry_setup(void);
 void st05__func_80106B28(void);
 void func_80022FD4(u32 *arg0);
 void func_8002EA50(u8 *list, s32 place);
@@ -90,7 +90,7 @@ static void put_flag(u32 n, int on) {
     *p = (u8)(on ? (*p | (0x80u >> (n & 7))) : (*p & ~(0x80u >> (n & 7))));
 }
 
-/* the asm of func_801008F4, on the current image, calling the real callees */
+/* the asm of Stg_entry_setup, on the current image, calling the real callees */
 static void model(void) {
     s32 t0, a0, v0, v1, a1, a2;
 
@@ -158,7 +158,7 @@ static void report(const char *what, const u8 *got, const u8 *want, u32 len, u32
 
     for (i = 0; i < len; i++)
         if (got[i] != want[i]) {
-            fprintf(stderr, "st05 func_801008F4: %s differs at 0x%X: 0x%02X, want 0x%02X\n", what, base + i, got[i], want[i]);
+            fprintf(stderr, "st05 Stg_entry_setup: %s differs at 0x%X: 0x%02X, want 0x%02X\n", what, base + i, got[i], want[i]);
             return;
         }
 }
@@ -214,7 +214,7 @@ static void run_case(u32 idx, u32 b62, u32 f208, u32 f235, u32 f214, u32 f24a, u
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
 
-    st05__func_801008F4();
+    st05__Stg_entry_setup();
     ncases++;
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -249,7 +249,7 @@ static void run_case(u32 idx, u32 b62, u32 f208, u32 f235, u32 f214, u32 f24a, u
         /* D_800989FC is cleared by func_80106B28 */
         ok = ok && memcmp(c_ram + O_89FC, "\0\0\0\0", 4) == 0;
         if (!ok)
-            fprintf(stderr, "st05 func_801008F4: idx %u b62 %u: direct effects differ from the construction\n", idx, b62);
+            fprintf(stderr, "st05 Stg_entry_setup: idx %u b62 %u: direct effects differ from the construction\n", idx, b62);
         FT_CHECK(ok);
     }
 
@@ -262,7 +262,7 @@ static void run_case(u32 idx, u32 b62, u32 f208, u32 f235, u32 f214, u32 f24a, u
     if (!ok_ram) {
         for (i = 0; i < PS1_RAM_SIZE; i++)
             if (c_ram[i] != ps1ram[i]) {
-                fprintf(stderr, "st05 func_801008F4: idx %u b62 %u place %u: ps1ram differs at 0x%X: C 0x%02X, model 0x%02X\n", idx, b62, place, i, c_ram[i], ps1ram[i]);
+                fprintf(stderr, "st05 Stg_entry_setup: idx %u b62 %u place %u: ps1ram differs at 0x%X: C 0x%02X, model 0x%02X\n", idx, b62, place, i, c_ram[i], ps1ram[i]);
                 break;
             }
     }
@@ -273,7 +273,7 @@ static void run_case(u32 idx, u32 b62, u32 f208, u32 f235, u32 f214, u32 f24a, u
     npaths[idx == 0 ? (f208 ? 0 : f235 ? 1 : 2) : idx == 1 ? 3 : 3]++;
 }
 
-void functest_st05_func_801008F4(void) {
+void functest_st05_Stg_entry_setup(void) {
     u32 i, idx, b62;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);

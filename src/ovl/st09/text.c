@@ -15,6 +15,7 @@
 #include "gte.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "ovl/stgrect.h"
 
 typedef struct {
     u8 b[8];
@@ -53,7 +54,79 @@ void func_80100330(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011CEF0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100398);
+extern s8 D_800C1B61[];
+extern s8 D_800C1B62[];
+extern s8 D_800C356D;
+extern u8 D_8011D4B2;
+extern u8 D_8011D542;
+extern u8 D_8011D67B;
+extern u32 D_8011D488[];
+extern u32 D_8011DAAC[];
+extern u8 D_8011DAD0[];
+extern u32 D_8011DC90[];
+extern u8 D_8011DC38[];
+extern u32 D_8011BBB4[];
+void func_801005F4(void);
+
+/* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step, func_801005F4): the entry's row of the
+ * rectangle table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50,
+ * then the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0) and func_8005DC10 with the entry's word.
+ * Entry-specific: entries 0 and 1 set a byte (D_8011D4B2, D_8011D542) to 0x1B when the scene D_800C1B62 is 7 or later, else 3; entry 2 sets
+ * D_8011D67B to 1 when scene flag 6 is set and flag 0x2C is not (func_8001DA58), else 0; the player's f44E becomes 1. This copy does not
+ * call func_80022FD4 first, unlike most of the family. */
+void Stg_entry_setup(void) {
+    s32 rect_off;
+    s32 x, y, w, h;
+    s32 entry, rec;
+    PL_WORK *pl;
+
+    entry = D_800C1B61[0];
+    rect_off = entry * 8;
+    w = STAGE_RECT_W(rect_off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(rect_off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(rect_off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(rect_off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    rect_off = STAGE_RECT_WORD(rect_off);
+    pl = (PL_WORK *)D_800B51B0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
+    switch (entry) {
+    case 0:
+        if (D_800C1B62[0] >= 7) {
+            D_8011D4B2 = 0x1B;
+        } else {
+            D_8011D4B2 = 3;
+        }
+        break;
+    case 1:
+        if (D_800C1B62[0] >= 7) {
+            D_8011D542 = 0x1B;
+        } else {
+            D_8011D542 = 3;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(6) != 0 && func_8001DA58(0x2C) == 0) {
+            D_8011D67B = 1;
+        } else {
+            D_8011D67B = 0;
+        }
+        break;
+    }
+    pl->f44E = 1;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011DAAC[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, D_8011D488[D_800C1B61[0]]), D_800C356D);
+    rec = D_800C1B61[0];
+    func_800371A0(&D_8011DC38[D_8011DC90[rec] * 8], &D_8011DAD0[rec * 40]);
+    func_8005DC10(D_8011BBB4[D_800C1B61[0]]);
+    func_801005F4();
+}
 
 extern s32 D_800989FC;
 
@@ -62,8 +135,6 @@ void func_801005F4(void) {
     D_800989FC = 0;
 }
 
-extern s8 D_800C1B62[];
-extern s8 D_800C1B61[];
 extern u32 D_8011DD20[];
 extern u8 D_800989F8[];
 void func_8010061C(void) {

@@ -9,3 +9,4 @@ Stg_shot_fx_spawn = 0x80127054; // type:func
 Stg_player_in_front_box = 0x8010FD68; // type:func
 Stg_anim_start = 0x8012D518; // type:func
 Stg_turn_shoot_substate = 0x801126CC; // type:func
+Stg_entry_setup = 0x801008F4; // type:func

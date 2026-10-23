@@ -866,7 +866,7 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
 - `st17:func_80105A0C` (748 B): 6 instructions off (744 B against 748 B); the original keeps a second register copy of `arg1` (`s1` and `s2`) and `arg0` in `s3`, frame 0x28 against 0x20.
 - `st0e:func_8010DF54` (864 B): 41 lines, none structural; `i` and `obj` land in `s6`/`s5` against the original's `s6`/`s5` swapped in use, no declaration order or assignment form moves them.
 - `st09:func_801196C0` (924 B, about 126 lines) and `func_8011A09C` (932 B, about 93 lines): spill slots and the table-scan loops match; the early `lb` loads and the pointer copy of the row cursor do not.
-- `st05:func_801008F4`, `func_80103B10`: FUNCTIONAL already (inside `NON_MATCHING`); not retried. Both MATCHING since m7-swfix15 (docs/hard-m7-swfix15.md).
+- `st05:Stg_entry_setup`, `func_80103B10`: FUNCTIONAL already (inside `NON_MATCHING`); not retried. Both MATCHING since m7-swfix15 (docs/hard-m7-swfix15.md).
 - **`st1b:func_801079C0`**: resolved in m7-headers14 (the unit split, `docs/rodata.md` "Overlays"; MATCHING with the st03 `func_8010EC54` form). Kept as a record of the cause: a `switch` function in a three-part unit overflows the chunk (0x14054 against 0x14000).
 
 ### m7-userpath48 r2: the canonical type of `D_800C356E` / `D_800C356F` (review finding 2)

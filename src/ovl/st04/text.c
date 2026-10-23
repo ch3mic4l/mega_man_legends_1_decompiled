@@ -864,6 +864,7 @@ void Stg_near_actor_step(StgRec *);
 void func_80102198(StgRec *arg0) {
     StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     u32 w;
+    u32 kind;
 
     arg0->f00 |= 2;
     if (arg0->f03 != 0) {
@@ -871,13 +872,14 @@ void func_80102198(StgRec *arg0) {
     } else {
         func_8002F9C4((u8 *)arg0, 0);
     }
-    if (arg0->f02 == 0x26) {
+    kind = arg0->f02;
+    if (kind == 0x26) {
         arg0->f158 = 0x1D701D7;
         w = 0x1D7;
-    } else if (arg0->f02 == 0x24 || arg0->f02 == 0x30 || arg0->f02 == 0x42 || arg0->f02 == 0x53 || arg0->f02 == 0x5C || arg0->f02 == 0x44) {
+    } else if (kind == 0x24 || kind == 0x30 || kind == 0x42 || kind == 0x53 || kind == 0x5C || kind == 0x44) {
         arg0->f158 = 0x21A021A;
         w = 0x21A;
-    } else if (arg0->f02 == 0x5E) {
+    } else if (kind == 0x5E) {
         arg0->f158 = 0x20001C0;
         w = 0x180;
     } else {
@@ -888,6 +890,7 @@ void func_80102198(StgRec *arg0) {
     arg0->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
+    /* matching form: f0D is read twice, not cached; caching it in a local changes 16 listing lines (448 -> 444 B) */
     if (arg0->f0D & 0x10) {
         sub->f20 = 0x2710;
     } else {

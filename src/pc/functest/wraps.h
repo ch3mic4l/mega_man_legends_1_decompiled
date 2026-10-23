@@ -14,7 +14,7 @@ typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 typedef void FtHitFx(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side); /* func_80035724: func_80034EB8's test replaces it by a recording stand-in */
 typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
-/* st05_func_801008F4_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
+/* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
 typedef s32 FtFlagQuery(u32 n);                  /* func_8001DA58 */
 typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* func_80048C60 */

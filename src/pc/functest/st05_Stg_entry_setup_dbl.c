@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, scratchpad offsets and masks derived by hand from the asm. */
-/* Equivalence test of `func_801008F4` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_801008F4) with **recording
- * doubles for its callees** (m7-card-t9b r2, finding 1). The sibling test st05_func_801008F4.c runs the real callees on one fixture family and compares the final images;
+/* Equivalence test of `Stg_entry_setup` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_entry_setup) with **recording
+ * doubles for its callees** (m7-card-t9b r2, finding 1). The sibling test st05_Stg_entry_setup.c runs the real callees on one fixture family and compares the final images;
  * it cannot see a changed argument that the callee ignores (the spawn list's `place` is a boolean to the real func_8002EA50), a cached or reloaded byte the callee does not
  * read, or the two branches that reach asm functions. This one replaces the nine callees through the hooks of wraps.h (**test doubles, not the production functions**; the
  * hooks are NULL outside this test, the replacement lives in `pc_functest` only and never enters `pc_game`):
@@ -17,7 +17,7 @@
  * flag number: any nonzero pattern is true; the tile func_80048C60 returns, 1st and 2nd call). The doubles have no other effect, so the whole image after the C run is the
  * function's own stores and the scripted ones.
  *
- * The expectation is `model()`, the asm of func_801008F4 and func_80106B28 step by step in its order (func_801008F4.s, func_80106B28.s of the matching build's split) on a copy
+ * The expectation is `model()`, the asm of Stg_entry_setup and func_80106B28 step by step in its order (Stg_entry_setup.s, func_80106B28.s of the matching build's split) on a copy
  * of the start image, with its registers: every table read comes from the image as it is at that point, **the entry byte is reloaded where the asm reloads it** (after
  * func_80022FD4 into t0, which the branch tests use; after the flag queries for the tables' index and the place byte; after func_8002EA50 for the record and block indices), and
  * D_800C1B62 is reloaded after func_8001E4C4 and again for the func_80107DB4 test, signed for the offset and for zero, unsigned for the `- 9 < 2` test. It makes the same calls
@@ -41,7 +41,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_801008F4(void);
+void st05__Stg_entry_setup(void);
 
 #define O_IDX 0x000C1B61u
 #define O_B62 0x000C1B62u
@@ -257,7 +257,7 @@ static void model_6B28(void) {
     wr32(O_89FC, 0);
 }
 
-/* func_801008F4.s: the asm in its order, registers named as the asm names them */
+/* Stg_entry_setup.s: the asm in its order, registers named as the asm names them */
 static void model(void) {
     s32 t0, a0, a1, a2, v0, v1, idx, place;
     u32 ea_a, wl71;
@@ -395,7 +395,7 @@ static void report_img(const char *what, const u8 *got, const u8 *want, u32 len,
 
     for (i = 0; i < len; i++) {
         if (got[i] != want[i]) {
-            fprintf(stderr, "st05 func_801008F4 (doubles): %s: %s differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, what, i, got[i], want[i]);
+            fprintf(stderr, "st05 Stg_entry_setup (doubles): %s: %s differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, what, i, got[i], want[i]);
             return;
         }
     }
@@ -415,7 +415,7 @@ static void run_case(const Case *k, int with_flaws) {
     curlog = &c_log;
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_801008F4();
+    st05__Stg_entry_setup();
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -439,7 +439,7 @@ static void run_case(const Case *k, int with_flaws) {
         ok_scr = memcmp(c_scr, g_scratch, PS1_SCRATCH_SIZE) == 0;
         if (f == F_NONE) {
             if (!ok_log) {
-                fprintf(stderr, "st05 func_801008F4 (doubles): %s: call log differs at call %u (C %u calls, model %u): C kind %u a 0x%X b 0x%X, model kind %u a 0x%X b 0x%X\n", k->name, first,
+                fprintf(stderr, "st05 Stg_entry_setup (doubles): %s: call log differs at call %u (C %u calls, model %u): C kind %u a 0x%X b 0x%X, model kind %u a 0x%X b 0x%X\n", k->name, first,
                         c_log.n, m_log.n, first < MAXCALL ? c_log.c[first].kind : 0, first < MAXCALL ? c_log.c[first].a : 0, first < MAXCALL ? c_log.c[first].b : 0,
                         first < MAXCALL ? m_log.c[first].kind : 0, first < MAXCALL ? m_log.c[first].a : 0, first < MAXCALL ? m_log.c[first].b : 0);
                 if (first < MAXCALL && c_log.n == m_log.n) {
@@ -452,7 +452,7 @@ static void run_case(const Case *k, int with_flaws) {
 
                 for (i = 0; i < PS1_RAM_SIZE; i++) {
                     if (c_ram[i] != ps1ram[i]) {
-                        fprintf(stderr, "st05 func_801008F4 (doubles): %s: ps1ram differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, i, c_ram[i], ps1ram[i]);
+                        fprintf(stderr, "st05 Stg_entry_setup (doubles): %s: ps1ram differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, i, c_ram[i], ps1ram[i]);
                         break;
                     }
                 }
@@ -543,7 +543,7 @@ static const Row ROWS[] = {
      {{K_22, TAB(1), 0}, {K_Q, 9, 0}, {K_EA, LST(1), 0xFFFFFFFFu}, {K_71, SRC(1), REC(1)}, {K_DC, 0, 0}, {K_E4, O_9B4, O_9BC + 0x28}},
      {3, 5, 10, 14, 7, 0, 9, 0, 2, 2, 2, 2, 0x00, 0xC0, 0x15, 0x80, 0x11, 0xE1, 0, 0, 0, 0, 0, 0},
      0x55, 0x66, 1},
-    /* 5: entry 2: no flag query in func_801008F4; D_800C1B62 0 with flag 1 set: the +0x68 pair; place 2 passed on as 2 */
+    /* 5: entry 2: no flag query in Stg_entry_setup; D_800C1B62 0 with flag 1 set: the +0x68 pair; place 2 passed on as 2 */
     {{"row 5: entry 2, place 2, sub-entry 0 flag 1", 2, 0, 2, {0, 0, 0, 0, 0, 7, 0}, {0, 0}, {{0}}, 0},
      7,
      {{K_22, TAB(2), 0}, {K_EA, LST(2), 2}, {K_71, SRC(2), REC(2)}, {K_DC, 0, 0}, {K_E4, O_9B4, O_9BC}, {K_Q, 1, 0}, {K_E4, O_9B4, O_9BC + 0x68}},
@@ -575,16 +575,16 @@ static void run_literal(const Row *r) {
     curlog = &c_log;
     memset(nth_of, 0, sizeof(nth_of));
     install();
-    st05__func_801008F4();
+    st05__Stg_entry_setup();
     uninstall();
     ncases++;
     if (c_log.n != r->n) {
-        fprintf(stderr, "st05 func_801008F4 (doubles): %s: %u calls, want %u\n", r->c.name, c_log.n, r->n);
+        fprintf(stderr, "st05 Stg_entry_setup (doubles): %s: %u calls, want %u\n", r->c.name, c_log.n, r->n);
         ok = 0;
     }
     for (i = 0; ok && i < r->n && i < MAXCALL; i++) {
         if (c_log.c[i].kind != r->e[i].kind || c_log.c[i].a != r->e[i].a || c_log.c[i].b != r->e[i].b) {
-            fprintf(stderr, "st05 func_801008F4 (doubles): %s: call %u is kind %u a 0x%X b 0x%X, want kind %u a 0x%X b 0x%X\n", r->c.name, i, c_log.c[i].kind, c_log.c[i].a, c_log.c[i].b,
+            fprintf(stderr, "st05 Stg_entry_setup (doubles): %s: call %u is kind %u a 0x%X b 0x%X, want kind %u a 0x%X b 0x%X\n", r->c.name, i, c_log.c[i].kind, c_log.c[i].a, c_log.c[i].b,
                     r->e[i].kind, r->e[i].a, r->e[i].b);
             ok = 0;
         }
@@ -601,7 +601,7 @@ static void run_literal(const Row *r) {
     if (memcmp(ps1ram, init_ram, PS1_RAM_SIZE) != 0) {
         for (i = 0; i < PS1_RAM_SIZE; i++) {
             if (ps1ram[i] != init_ram[i]) {
-                fprintf(stderr, "st05 func_801008F4 (doubles): %s: ps1ram at 0x%X is 0x%02X, want 0x%02X\n", r->c.name, i, ps1ram[i], init_ram[i]);
+                fprintf(stderr, "st05 Stg_entry_setup (doubles): %s: ps1ram at 0x%X is 0x%02X, want 0x%02X\n", r->c.name, i, ps1ram[i], init_ram[i]);
                 break;
             }
         }
@@ -610,7 +610,7 @@ static void run_literal(const Row *r) {
     if (memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) != 0) {
         for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
             if (g_scratch[i] != init_scr[i]) {
-                fprintf(stderr, "st05 func_801008F4 (doubles): %s: scratchpad at 0x%X is 0x%02X, want 0x%02X\n", r->c.name, i, g_scratch[i], init_scr[i]);
+                fprintf(stderr, "st05 Stg_entry_setup (doubles): %s: scratchpad at 0x%X is 0x%02X, want 0x%02X\n", r->c.name, i, g_scratch[i], init_scr[i]);
                 break;
             }
         }
@@ -656,7 +656,7 @@ static void random_case(Case *k, u32 i) {
     }
 }
 
-void functest_st05_func_801008F4_dbl(void) {
+void functest_st05_Stg_entry_setup_dbl(void) {
     u32 i, idx, m, bi;
     static const u8 B62[] = {0, 1, 5, 9, 10, 0x80, 0xFF};
     static Case grid;
@@ -700,7 +700,7 @@ void functest_st05_func_801008F4_dbl(void) {
     FT_CHECK(npath[0] > 0 && npath[1] > 0 && npath[2] > 0);
     for (f = F_CACHE_IDX; f < F_NFLAW; f++) {
         if (!rejected[f]) {
-            fprintf(stderr, "st05 func_801008F4 (doubles): the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
+            fprintf(stderr, "st05 Stg_entry_setup (doubles): the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
         }
         FT_CHECK(rejected[f] > 0);
     }
