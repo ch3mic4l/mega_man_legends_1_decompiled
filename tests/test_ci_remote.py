@@ -380,3 +380,133 @@ def test_setup_usage_errors():
     assert r.returncode == 2 and "unknown host 'nohost'" in r.stderr
     r = run([exe, "a", "b"])
     assert r.returncode == 2 and "one host only" in r.stderr
+
+
+# --- runner_setup.sh --check changes nothing on the host ------------------------------------------------------------------
+
+STUB_GCC = "#!/bin/sh\n" + 'case "$1" in -dumpversion) echo "$STUB_GCC_MAJOR".3.0 ;; -dumpfullversion) echo "$STUB_GCC_MAJOR".3.0 ;; esac\n'
+
+
+def snapshot(root):
+    """Every path under root with its type, mode, mtime and contents (or link target): any mutation shows."""
+    snap = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in dirnames + filenames:
+            p = Path(dirpath) / name
+            if name == "ssh-commands.txt":   # the fake ssh's own log, not the script's doing
+                continue
+            st = p.lstat()
+            if p.is_symlink():
+                body = os.readlink(p)
+            elif p.is_file():
+                body = p.read_bytes()
+            else:
+                body = None
+            snap[str(p.relative_to(root))] = (st.st_mode, st.st_mtime_ns, body)
+    return snap
+
+
+@pytest.fixture
+def setup_world(tmp_path):
+    """A scratch project with the real runner_setup.sh, a fake disc image, a fake host home and stub gcc-13 tools first on PATH."""
+    proj = tmp_path / "proj"
+    for rel in ("tools/runner_setup.sh", "tools/runner_hosts.py"):
+        (proj / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / rel, proj / rel)
+    (proj / "config").mkdir()
+    shutil.copy(ROOT / "config/runners.yaml", proj / "config/runners.yaml")
+    (proj / "disks/us").mkdir(parents=True)
+    (proj / "disks/us/MEGAMAN_LEGENDS.chd").write_text("not a disc")
+    home = tmp_path / "home"
+    home.mkdir()
+    stubs = tmp_path / "stubs"
+    stubs.mkdir()
+    for name in ("gcc", "gcc-13", "g++-13", "cpp-13", "gcov-13"):
+        (stubs / name).write_text(STUB_GCC)
+        os.chmod(stubs / name, 0o755)
+    ssh = tmp_path / "fake_ssh"
+    ssh.write_text(FAKE_SSH)
+    os.chmod(ssh, 0o755)
+    name = runner_hosts.load(ROOT / "config/runners.yaml")[0]["name"]
+    env = dict(os.environ, CI_REMOTE_SSH=str(ssh), FAKE_HOME=str(home), PYTHON=sys.executable, PATH=f"{stubs}:{os.environ['PATH']}")
+    return proj, home, stubs, name, env
+
+
+def setup_check(setup_world, major):
+    proj, home, stubs, name, env = setup_world
+    return run([str(proj / "tools/runner_setup.sh"), name, "--check"], cwd=proj, env=dict(env, STUB_GCC_MAJOR=str(major)))
+
+
+def stale_bin(home):
+    """A bin/ a set-up host would have had under an older gcc: links, a wrapper, and a stray file."""
+    b = home / "mml-runner/bin"
+    b.mkdir(parents=True)
+    (b / "g++").symlink_to("/nonexistent/g++-13")
+    (b / "gcc").write_text("#!/bin/sh\nexec /old/gcc-13 \"$@\"\n")
+    os.chmod(b / "gcc", 0o755)
+    (b / "stray").write_text("x")
+    return b
+
+
+@pytest.mark.parametrize("major", [13, 11])
+@pytest.mark.parametrize("bin_state", ["absent", "stale", "empty"])
+def test_setup_check_changes_nothing(setup_world, major, bin_state):
+    proj, home, stubs, name, env = setup_world
+    if bin_state == "stale":
+        stale_bin(home)
+    elif bin_state == "empty":
+        (home / "mml-runner/bin").mkdir(parents=True)
+    before = snapshot(home)
+    r = setup_check(setup_world, major)
+    assert r.returncode == 1, r.stdout + r.stderr   # a bare host is incomplete
+    assert snapshot(home) == before                 # not a file created, removed, relinked, rewritten or chmodded
+    assert not (home / "mml-runner/bin").exists() or bin_state != "absent"
+    # the gcc block reports instead
+    if major == 11 and bin_state != "empty":
+        assert "MISSING: gcc-13 links and the -Wno-error=maybe-uninitialized wrapper" in r.stdout
+    if major == 13 and bin_state == "stale":
+        assert "MISSING: stale files in" in r.stdout
+    if major == 13 and bin_state != "stale":
+        assert "gcc 13, no shim" in r.stdout and "stale files" not in r.stdout
+
+
+def gcc_block():
+    """The body's compiler block, taken from the script itself."""
+    text = (ROOT / "tools/runner_setup.sh").read_text()
+    a = text.index('echo "gcc for the PC build"')
+    return text[a:text.index('echo "pyenv and CPython')]
+
+
+def run_gcc_block(setup_world, major, mode):
+    proj, home, stubs, name, env = setup_world
+    script = (
+        'set -euo pipefail\nMODE=%s R="$HOME/mml-runner" missing=0\n'
+        'note() { echo "  $*"; }\nmiss() { echo "  MISSING: $*"; missing=1; }\n'
+        'need_sudo() { echo "unexpected sudo: $*" >&2; exit 3; }\n%s\nexit "$missing"\n' % (mode, gcc_block()))
+    return run(["bash", "-c", script], env=dict(env, HOME=str(home), STUB_GCC_MAJOR=str(major)))
+
+
+def test_gcc_block_run_then_check_agree(setup_world):
+    """Run mode builds the links and wrapper; check mode then finds them right, and still changes nothing."""
+    proj, home, stubs, name, env = setup_world
+    r = run_gcc_block(setup_world, 11, "check")
+    assert r.returncode == 1 and not (home / "mml-runner/bin").exists()
+    r = run_gcc_block(setup_world, 11, "run")
+    assert r.returncode == 0, r.stdout + r.stderr
+    b = home / "mml-runner/bin"
+    assert sorted(p.name for p in b.iterdir()) == ["cpp", "g++", "gcc", "gcov"]
+    assert (b / "gcc").read_text().endswith(f'exec {stubs}/gcc-13 "$@" -Wno-error=maybe-uninitialized\n') and os.access(b / "gcc", os.X_OK)
+    assert os.readlink(b / "g++") == f"{stubs}/g++-13"
+    before = snapshot(home)
+    r = run_gcc_block(setup_world, 11, "check")
+    assert r.returncode == 0 and "MISSING" not in r.stdout, r.stdout + r.stderr
+    assert snapshot(home) == before
+    # a file edited behind the setup's back is reported, not repaired
+    (b / "gcc").write_text("#!/bin/sh\nexec gcc-13 \"$@\"\n")
+    before = snapshot(home)
+    r = run_gcc_block(setup_world, 11, "check")
+    assert r.returncode == 1 and "MISSING: gcc-13 links" in r.stdout and snapshot(home) == before
+    # a new gcc 13 makes the shims stale: run removes them, check only says so
+    r = run_gcc_block(setup_world, 13, "check")
+    assert r.returncode == 1 and "stale files" in r.stdout and snapshot(home) == before
+    assert run_gcc_block(setup_world, 13, "run").returncode == 0 and list(b.iterdir()) == []

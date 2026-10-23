@@ -124,9 +124,18 @@ fi
 
 echo "gcc for the PC build"
 major="$(gcc -dumpversion | cut -d. -f1)"
-mkdir -p "$R/bin"
+# the gcc wrapper's text; written in run mode, compared in check mode
+gcc_wrapper() {
+  printf '#!/bin/sh\n# written by tools/runner_setup.sh: gcc 13 with the one false-positive class of the older toolchains demoted from -Werror\nexec %s "$@" -Wno-error=maybe-uninitialized\n' "$(command -v gcc-13)"
+}
 if [ "$major" -ge 13 ]; then
-  find "$R/bin" -mindepth 1 -maxdepth 1 -delete
+  if [ "$MODE" = check ]; then
+    # shims left from an older gcc would shadow the distro's: only setup removes them
+    if [ -d "$R/bin" ] && [ -n "$(find "$R/bin" -mindepth 1 -maxdepth 1 -print -quit)" ]; then miss "stale files in $R/bin (gcc $major needs none; setup removes them)"; fi
+  else
+    mkdir -p "$R/bin"
+    find "$R/bin" -mindepth 1 -maxdepth 1 -delete
+  fi
   note "gcc $major, no shim"
 else
   if ! command -v gcc-13 >/dev/null || ! command -v g++-13 >/dev/null; then
@@ -139,11 +148,20 @@ else
     fi
   fi
   if command -v gcc-13 >/dev/null && command -v g++-13 >/dev/null; then
-    for t in g++ cpp gcov; do ln -sfn "$(command -v "$t-13")" "$R/bin/$t"; done
-    rm -f "$R/bin/gcc"
-    printf '#!/bin/sh\n# written by tools/runner_setup.sh: gcc 13 with the one false-positive class of the older toolchains demoted from -Werror\nexec %s "$@" -Wno-error=maybe-uninitialized\n' "$(command -v gcc-13)" >"$R/bin/gcc"
-    chmod +x "$R/bin/gcc"
-    note "gcc $major is too old: $R/bin/gcc = $(gcc-13 -dumpfullversion) with -Wno-error=maybe-uninitialized"
+    if [ "$MODE" = check ]; then
+      ok=1
+      for t in g++ cpp gcov; do [ "$(readlink "$R/bin/$t" 2>/dev/null)" = "$(command -v "$t-13")" ] || ok=0; done
+      [ -x "$R/bin/gcc" ] && [ ! -L "$R/bin/gcc" ] && [ "$(cat "$R/bin/gcc")" = "$(gcc_wrapper)" ] || ok=0
+      if [ "$ok" = 1 ]; then note "gcc $major is too old: $R/bin/gcc = $(gcc-13 -dumpfullversion) with -Wno-error=maybe-uninitialized"
+      else miss "gcc-13 links and the -Wno-error=maybe-uninitialized wrapper in $R/bin"; fi
+    else
+      mkdir -p "$R/bin"
+      for t in g++ cpp gcov; do ln -sfn "$(command -v "$t-13")" "$R/bin/$t"; done
+      rm -f "$R/bin/gcc"
+      gcc_wrapper >"$R/bin/gcc"
+      chmod +x "$R/bin/gcc"
+      note "gcc $major is too old: $R/bin/gcc = $(gcc-13 -dumpfullversion) with -Wno-error=maybe-uninitialized"
+    fi
   fi
 fi
 
