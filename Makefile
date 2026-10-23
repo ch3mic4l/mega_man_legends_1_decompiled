@@ -17,7 +17,7 @@ SHIFT_DEFAULT_SEED := 1
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
 
 .DEFAULT_GOAL := all
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-libcard pc-card-image pc-gtemat pc-san pc-san-test shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene redux smoke pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -69,6 +69,8 @@ help:
 	@echo "make pc-frame     pc_game --dump-at moments compared with Redux's display area at the same game moment (tools/pc/redux_frame.py, needs make redux)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
+	@echo "make pc-test-farm  make pc-test with pc_functest's functions in jobs on the compute farm (tools/pc/functest_farm.py); make pc-san-test-farm the same for"
+	@echo "               make pc-san-test; a farm error (exit 2) means: use make pc-test / tools/ci_remote.sh instead"
 	@echo "make pc-test-quick  make pc, the same runtime programs as pc-test, then only the changed and the fast functions of pc_functest (~1 min"
 	@echo "               instead of ~7; the last functest line names what was skipped); iterate with this, run make pc-test before a merge"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
@@ -327,6 +329,13 @@ pc-test-quick: pc
 	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS) --quick
 	build/pc/pc_cardtest
 
+# the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
+# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); a farm failure (exit 2) falls back to make pc-test or tools/ci_remote.sh
+pc-test-farm: pc
+	$(PC_RUNTIME_TESTS)
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py
+	build/pc/pc_cardtest
+
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
 # make check or tools/ci_local.sh's default run (its --pc step runs pc-san-test)
 pc-san:
@@ -335,6 +344,10 @@ pc-san:
 
 pc-san-test: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-jobs $(PC_JOBS)
+
+# pc-san-test with pc_functest's functions on the compute farm (the rest, the negative controls and the disc checks included, runs here)
+pc-san-test-farm: pc-san
+	$(PYTHON) tools/pc/san_test.py --functest-farm
 
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-redux.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh

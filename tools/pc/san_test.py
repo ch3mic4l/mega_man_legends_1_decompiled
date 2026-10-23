@@ -272,7 +272,7 @@ def check_program(rep, name, argv, env, timeout, summary=None):
         rep.ok(name, secs, last_line(out)[:110])
 
 
-def run_functest(rep, build, env, timeout, jobs):
+def run_functest(rep, build, env, timeout, jobs, farm=False):
     """The sanitized `pc_functest` as one program of the count, run one function per process by `functest_par.py` (the scheduler `make pc-test`
     uses: `--list`, `--only F`, longest first, process groups, timeouts, nice 19, the PC_JOBS cap). Differences from the normal run: the children
     inherit `env` (ASAN_OPTIONS/UBSAN_OPTIONS), `--mem-gb 0` (ASan reserves terabytes of address space, so RLIMIT_AS cannot bound a child; `jobs` bounds
@@ -285,10 +285,13 @@ def run_functest(rep, build, env, timeout, jobs):
     argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_par.py"), "-j", str(jobs), "--binary", f"{rel}/pc_functest",
             "--times", f"{rel}/functest-times.json", "--mem-gb", "0", "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)),
             "--fail-on", SANITIZER_REPORT.pattern]
+    if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
+        argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
+                "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)), "--deadline", str(int(timeout * FUNCTEST_FACTOR * 0.9))]
     code, out, err, secs = run(argv, env, timeout * FUNCTEST_FACTOR)
     line = last_line(out)
-    if code == 0 and re.match(r"pc-functest: PASS", line):
-        rep.ok(name, secs, f"{line[:80]}; {jobs} at once")
+    if code == 0 and re.match(r"pc-functest FARM: PASS" if farm else r"pc-functest: PASS", line):
+        rep.ok(name, secs, line[:110] if farm else f"{line[:80]}; {jobs} at once")
         return
     # functest_par prints a `--- NAME: FAIL (...)` heading and the whole output of each failing function as it finishes, so those headings name the
     # failures also when the run was cut short (the total timeout, a signal) and there is no summary line
@@ -446,6 +449,7 @@ def main(argv=None):
     ap.add_argument("--gte-count", type=int, default=None, help="vectors of the GTE replay stream (default: all, 60,000)")
     ap.add_argument("--no-disc", action="store_true", help="skip the check programs on the disc image")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per program (default %(default)s; pc_functest: each function twice that, the whole run four times)")
+    ap.add_argument("--functest-farm", action="store_true", help="run pc_functest's functions on the compute farm (tools/pc/functest_farm.py) instead of here; everything else runs here")
     ap.add_argument("--functest-jobs", type=int, default=FUNCTEST_JOBS, help="pc_functest children at once (default %(default)s, clamped by functest_par to 1..PC_JOBS)")
     args = ap.parse_args(argv)
     try:
@@ -497,7 +501,7 @@ def main(argv=None):
         check_program(rep, "pc_libgtetest", [str(build / "pc_libgtetest")], env, t, r"pc-libgtetest: PASS")
         check_program(rep, "pc_sndtest", [str(build / "pc_sndtest")], env, t, r"pc-sndtest: PASS")
         check_program(rep, "pc_videotest", [str(build / "pc_videotest"), f"{w}/videotest-work"], env, t, r"pc-videotest: PASS")
-        run_functest(rep, build, env, t, args.functest_jobs)
+        run_functest(rep, build, env, t, args.functest_jobs, args.functest_farm)
         check_program(rep, "pc_cardtest", [str(build / "pc_cardtest")], env, t, r"pc-cardtest: PASS")
         run_replay(rep, build, env, t, count)
 

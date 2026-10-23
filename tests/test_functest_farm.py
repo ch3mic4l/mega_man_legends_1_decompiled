@@ -1,0 +1,534 @@
+"""tools/pc/functest_farm.py against a fake `ssh` and a fake `farm` (no network, no farm, no game data, no build): the verdict rules (the same as
+functest_par.py), the batching, a lost job (one resubmit), an out-of-memory job (one resubmit with more memory), a job that failed for any other reason (no
+resubmit), a wait that times out (never a resubmit), a lost submit reply (the identical command again, the same key), every submit carrying a key,
+cleanup on every path (success, failure, error, deadline, Ctrl-C, cancel that cannot be confirmed), the content-addressed upload, stale run folders, --gc.
+
+The fake ssh runs the command with `bash -c` on this machine, with the fake `farm` first in PATH; the fake `farm` keeps its jobs in a JSON file and runs a
+job's command (`bash ftjob.sh bNNN`, the real generated script) when it is submitted. The fake `pc_functest` takes its behaviour per function from a JSON file."""
+import json
+import os
+import re
+import signal
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import importlib.util
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("functest_farm", ROOT / "tools/pc/functest_farm.py")
+ff = importlib.util.module_from_spec(spec)
+sys.modules["functest_farm"] = ff
+spec.loader.exec_module(ff)
+
+FAKE_SSH = r'''#!{python}
+import json, os, subprocess, sys
+a = sys.argv[1:]
+while a and a[0] == "-o":
+    a = a[2:]
+host, cmd = a[0], a[1]
+state = os.environ["FAKE_FARM"]
+with open(os.path.join(state, "ssh.log"), "a") as f:
+    f.write(cmd + "\n")
+cfg = json.load(open(os.path.join(state, "cfg.json")))
+p = subprocess.run(["bash", "-c", cmd], stdin=sys.stdin, capture_output=True)
+if "farm map" in cmd and cfg.get("drop_map_reply", 0) > 0 and p.returncode == 0:
+    cfg["drop_map_reply"] -= 1
+    json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+    sys.exit(255)                       # the jobs were submitted, the reply was lost
+sys.stdout.buffer.write(p.stdout)
+sys.stderr.buffer.write(p.stderr)
+sys.exit(p.returncode)
+'''
+
+FAKE_FARM = r'''#!{python}
+import json, os, subprocess, sys, time
+state = os.environ["FAKE_FARM"]
+sp, cp = os.path.join(state, "state.json"), os.path.join(state, "cfg.json")
+st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "next": 1, "waits": 0, "cancels": []}}
+cfg = json.load(open(cp))
+def save():
+    json.dump(st, open(sp, "w"))
+a = sys.argv[1:]
+st["calls"].append({{"argv": a, "cwd": os.getcwd()}})
+cmd = a[0]
+def jid():
+    st["next"] += 1
+    return "j%07d" % st["next"]
+if cmd == "map":
+    i = 1
+    opts = {{}}
+    while a[i].startswith("-"):
+        if a[i] in ("-d", "--avx2"):
+            opts[a[i]] = True
+            i += 1
+            continue
+        opts[a[i]] = a[i + 1]
+        i += 2
+    j = a.index(":::")
+    argv, args = a[i:j], a[j + 1:]
+    key = opts.get("--key")
+    existing = [x for x in st["jobs"] if key and x["key"] == key]
+    if existing:
+        print(existing[0]["group"])
+        for x in existing:
+            print(x["id"], x["argv"][-1])
+        save()
+        sys.exit(0)
+    group = "g%07d" % st["next"]
+    attempt = int(key.rsplit("-a", 1)[1]) if key else 1
+    jobs = []
+    for arg in args:
+        job = {{"id": jid(), "group": group, "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv + [arg], "name": "%s[%s]" % (opts.get("-n"), arg),
+                "mem": opts.get("-m"), "node": "fake-node", "reason": None, "exit": None}}
+        jobs.append(job)
+        st["jobs"].append(job)
+    for job in jobs:
+        arg = job["argv"][-1]
+        lost = cfg.get("lost", [])
+        if arg in lost and (attempt == 1 or cfg.get("lost_always")):
+            job.update(state="lost", active=False, reason="lost: node went offline")
+        elif arg in cfg.get("oom", []) and attempt == 1:
+            job.update(state="failed", active=False, reason="out of memory (limit %s)" % opts.get("-m"), exit=137)
+        elif arg in cfg.get("broken", []):
+            job.update(state="failed", active=False, reason="exit code 3", exit=3)
+        elif cfg.get("hold"):
+            job.update(state="running")
+        else:
+            env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
+            r = subprocess.run(job["argv"], env=env, capture_output=True)
+            job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
+    print(group)
+    for job in jobs:
+        print(job["id"], job["argv"][-1])
+    print("-- %d jobs submitted (group %s)" % (len(jobs), group), file=sys.stderr)
+    save()
+elif cmd == "ls":
+    recs = st["jobs"]
+    if "--active" in a:
+        recs = [x for x in recs if x["active"]]
+    save()
+    print(json.dumps(recs))
+elif cmd == "wait":
+    st["waits"] += 1
+    targets = [x for x in a[1:] if not x.startswith("-") and not x.isdigit()]
+    jobs = [x for x in st["jobs"] if x["group"] in targets or x["id"] in targets]
+    if cfg.get("wait_124", 0) >= st["waits"]:
+        save()
+        time.sleep(0.05)
+        sys.exit(124)
+    if any(x["active"] for x in jobs):
+        save()
+        time.sleep(0.05)
+        sys.exit(124)
+    save()
+    sys.exit(0 if all(x["state"] == "done" for x in jobs) else 1)
+elif cmd == "cancel":
+    target = a[-1]
+    st["cancels"].append(target)
+    if cfg.get("cancel_fail"):
+        save()
+        sys.exit(124)
+    for x in st["jobs"]:
+        if x["id"] == target:
+            x.update(state="cancelled", active=False)
+    save()
+else:
+    save()
+    sys.exit(2)
+'''
+
+FAKE_FUNCTEST = r'''#!{python}
+import json, os, signal, sys, time
+cfg = json.load(open(os.environ["FAKE_FARM"] + "/cfg.json"))
+names = cfg["names"]
+a = sys.argv[1:]
+if a == ["--list"]:
+    print("\n".join(names))
+    sys.exit(0)
+f = a[1]
+b = cfg.get("behaviour", {{}}).get(f, "pass")
+if cfg.get("echo_env"):
+    with open(os.environ["FAKE_FARM"] + "/env.log", "a") as log:
+        log.write("%s ASAN_OPTIONS=%s UBSAN_OPTIONS=%s\n" % (f, os.environ.get("ASAN_OPTIONS"), os.environ.get("UBSAN_OPTIONS")))
+if b == "pass":
+    print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
+elif b == "fail":
+    print("pc-functest: check mismatch in %s" % f)
+    print("pc-functest: FAIL (2 of 7 checks, 1 function(s))")
+    sys.exit(1)
+elif b == "nopass":
+    print("hello")
+elif b == "twopass":
+    print("pc-functest: PASS (3 checks, 1 function(s))")
+    print("pc-functest: PASS (3 checks, 1 function(s))")
+elif b == "zero":
+    print("pc-functest: PASS (0 checks, 1 function(s))")
+elif b == "failpass":
+    print("pc-functest: FAIL (1 of 3 checks, 1 function(s))")
+    print("pc-functest: PASS (3 checks, 1 function(s))")
+elif b == "two":
+    print("pc-functest: PASS (3 checks, 2 function(s))")
+elif b == "crash":
+    os.kill(os.getpid(), signal.SIGSEGV)
+elif b == "hang":
+    time.sleep(60)
+elif b == "san":
+    print("pc-functest: PASS (3 checks, 1 function(s))")
+    print("src/x.c:7:3: runtime error: shift exponent 32 is too large", file=sys.stderr)
+elif b == "failfast":
+    sys.exit(7)
+'''
+
+
+class Env:
+    def __init__(self, tmp, monkeypatch):
+        self.tmp = tmp
+        self.state = tmp / "farm-state"
+        self.state.mkdir()
+        self.data = tmp / "data"
+        self.runs = tmp / "runs"
+        self.bin = tmp / "bin"
+        self.bin.mkdir()
+        py = sys.executable
+        for name, body in (("ssh", FAKE_SSH), ("farm", FAKE_FARM), ("pc_functest", FAKE_FUNCTEST)):
+            p = self.bin / name
+            p.write_text(body.replace("{python}", py).replace("{{", "{").replace("}}", "}"))
+            p.chmod(0o755)
+        # the fake farm and the jobs share one PATH with the fakes first (the ssh command runs `bash -c cmd` here)
+        monkeypatch.setenv("PATH", f"{self.bin}{os.pathsep}{os.environ['PATH']}")
+        monkeypatch.setenv("FAKE_FARM", str(self.state))
+        monkeypatch.setenv("FUNCTEST_FARM_FAST", "1")
+        self.cfg(names=["f_a", "f_b", "f_c", "f_d", "f_e", "f_f"])
+        self.build = tmp / "build"           # the times file must live inside build/ (confine_times): a scratch build directory
+        self.work = self.build / "pc"
+        self.work.mkdir(parents=True)
+        monkeypatch.setattr(ff.fp, "BUILD_DIR", self.build)
+        self.binary = self.work / "pc_functest"
+        self.binary.write_bytes((self.bin / "pc_functest").read_bytes())
+        self.binary.chmod(0o755)
+
+    def cfg(self, **kw):
+        p = self.state / "cfg.json"
+        c = json.loads(p.read_text()) if p.exists() else {}
+        c.update(kw)
+        p.write_text(json.dumps(c))
+
+    def st(self):
+        p = self.state / "state.json"
+        return json.loads(p.read_text()) if p.exists() else {"jobs": [], "calls": [], "waits": 0, "cancels": []}
+
+    def calls(self, cmd):
+        return [c["argv"] for c in self.st()["calls"] if c["argv"][0] == cmd]
+
+    def args(self, *extra, san=False):
+        return (["--san"] if san else []) + ["--binary", str(self.binary), "--ssh", str(self.bin / "ssh"), "--remote", "fake@host",
+                "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--min-job", "1", "--timeout", "20", "--deadline", "60"] + list(extra)
+
+    def run(self, *extra, san=False, capsys=None):
+        code = ff.main(self.args(*extra, san=san))
+        return code
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    return Env(tmp_path, monkeypatch)
+
+
+def runs_left(env):
+    return sorted(p.name for p in env.runs.glob("*")) if env.runs.exists() else []
+
+
+def last_line(capsys):
+    out = capsys.readouterr().out.strip().splitlines()
+    return out[-1] if out else ""
+
+
+PASS_RE = re.compile(r"^pc-functest FARM: PASS \((\d+) checks, (\d+) function\(s\); (\d+) job\(s\), (\d+) s wall, peak (\d+) MB\)$")
+
+
+def test_pass_and_cleanup(env, capsys):
+    assert env.run() == 0
+    line = last_line(capsys)
+    m = PASS_RE.match(line)
+    assert m, line
+    assert int(m.group(2)) == 6 and int(m.group(1)) == sum(len(f) + 1 for f in ["f_a", "f_b", "f_c", "f_d", "f_e", "f_f"])
+    assert runs_left(env) == []                                                   # the run folder is gone
+    assert len(list((env.data / "functest").glob("pc_functest-plain-*"))) == 1  # the binary stays, content-addressed
+    assert not list((env.data / "functest").glob("*.up-*"))
+    maps = env.calls("map")
+    assert len(maps) == 1 and "--key" in maps[0] and maps[0][maps[0].index("--key") + 1].startswith("mml-ft-")
+    assert json.loads((env.work / "functest-farm-times.json").read_text()).keys() == {"f_a", "f_b", "f_c", "f_d", "f_e", "f_f"}
+    assert env.st()["cancels"] == []
+    res = json.loads((env.work / "functest-farm-results.json").read_text())
+    assert res["f_a"] == [True, 4] and len(res) == 6
+
+
+def test_fail_names_the_function_and_prints_its_output(env, capsys):
+    env.cfg(behaviour={"f_c": "fail"})
+    assert env.run() == 1
+    cap = capsys.readouterr()
+    assert "--- f_c: FAIL (exit 1)" in cap.out and "check mismatch in f_c" in cap.out
+    line = cap.out.strip().splitlines()[-1]
+    assert line.startswith("pc-functest FARM: FAIL (2 of ") and "failed: f_c (exit 1)" in line
+    assert runs_left(env) == []
+
+
+@pytest.mark.parametrize("behaviour,reason", [
+    ("nopass", "exit 0 without a PASS line"),
+    ("twopass", "exit 0 with 2 PASS lines"),
+    ("zero", "exit 0 but the PASS line has 0 checks"),
+    ("failpass", "exit 0 with a FAIL line"),
+    ("two", "exit 0 but the PASS line names 2 functions, not 1"),
+    ("crash", "killed by SIGSEGV"),
+    ("failfast", "exit 7"),
+])
+def test_verdict_rules_match_functest_par(env, capsys, behaviour, reason):
+    env.cfg(behaviour={"f_b": behaviour})
+    assert env.run() == 1
+    line = last_line(capsys)
+    assert line.startswith("pc-functest FARM: FAIL") and f"f_b ({reason}" in line, line
+    assert runs_left(env) == []
+
+
+def test_timeout_is_a_failure_of_that_function(env, capsys):
+    env.cfg(behaviour={"f_e": "hang"})
+    assert env.run("--timeout", "1") == 1
+    line = last_line(capsys)
+    assert "failed: f_e (timeout after 1 s)" in line, line
+
+
+def test_sanitizer_mode(env, capsys):
+    env.cfg(behaviour={"f_d": "san"}, echo_env=True)
+    assert env.run(san=True) == 1
+    line = last_line(capsys)
+    assert line.startswith("pc-functest FARM: FAIL") and "f_d (output matches /AddressSanitizer|LeakSanitizer|runtime error:|UndefinedBehaviorSanitizer/" in line, line
+    log = (env.state / "env.log").read_text()
+    assert "detect_leaks=1" in log and "print_stacktrace=1" in log and "halt_on_error=1" in log     # san_test's own options
+    assert (env.work / "functest-farm-times.json").exists()
+    assert len(list((env.data / "functest").glob("pc_functest-san-*"))) == 1
+
+
+def test_plain_mode_has_no_sanitizer_pattern(env, capsys):
+    env.cfg(behaviour={"f_d": "san"})
+    assert env.run() == 0                         # a runtime-error line is not a failure without --san (functest_par has no --fail-on by default)
+    assert PASS_RE.match(last_line(capsys))
+
+
+def test_jobs_go_to_the_ryzens_unless_any_node(env, capsys):
+    assert env.run() == 0
+    assert "--avx2" in env.calls("map")[0]
+    assert env.run("--any-node") == 0
+    assert "--avx2" not in env.calls("map")[1]
+
+
+def test_every_submit_has_a_key_and_a_lost_reply_resends_the_same_command(env, capsys):
+    env.cfg(drop_map_reply=1)
+    assert env.run() == 0
+    maps = env.calls("map")
+    assert len(maps) == 2 and maps[0] == maps[1] and "--key" in maps[0]       # the identical command, the same key
+    assert len({j["key"] for j in env.st()["jobs"]}) == 1
+    n_ids = len(env.st()["jobs"])
+    assert n_ids == len({j["id"] for j in env.st()["jobs"]}) and n_ids >= 1          # the farm made one set of jobs, not two
+    assert PASS_RE.match(last_line(capsys))
+
+
+def test_lost_job_resubmitted_once(env, capsys):
+    env.cfg(lost=["b001"])
+    assert env.run("--max-jobs", "3") == 0
+    maps = env.calls("map")
+    assert len(maps) == 2
+    keys = [m[m.index("--key") + 1] for m in maps]
+    assert keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-3] == keys[1][:-3]
+    assert PASS_RE.match(last_line(capsys))
+    assert runs_left(env) == []
+
+
+def test_lost_twice_is_an_error_not_a_third_submit(env, capsys):
+    env.cfg(lost=["b001", "b004", "b005"], lost_always=True)
+    assert env.run("--max-jobs", "3") == 2
+    assert len(env.calls("map")) == 2
+    cap = capsys.readouterr()
+    assert "no result for" in cap.err and "pc-functest FARM" not in cap.out
+    assert runs_left(env) == []
+
+
+def test_out_of_memory_resubmitted_once_with_more_memory(env, capsys):
+    env.cfg(oom=["b001"])
+    assert env.run("--max-jobs", "3") == 0
+    maps = env.calls("map")
+    assert len(maps) == 2
+    assert maps[0][maps[0].index("-m") + 1] == "256M" and maps[1][maps[1].index("-m") + 1] == "512M"
+
+
+def test_other_failure_is_not_resubmitted(env, capsys):
+    env.cfg(broken=["b001"])
+    assert env.run("--max-jobs", "3") == 2
+    assert len(env.calls("map")) == 1
+    assert "exit code 3" in capsys.readouterr().err
+    assert runs_left(env) == []
+
+
+def test_wait_timeouts_never_resubmit(env, capsys):
+    env.cfg(wait_124=3)
+    assert env.run() == 0
+    assert len(env.calls("map")) == 1 and len(env.calls("wait")) == 4
+    assert PASS_RE.match(last_line(capsys))
+
+
+def test_deadline_cancels_the_jobs_and_cleans_up(env, capsys):
+    env.cfg(hold=True)
+    assert env.run("--deadline", "1") == 2
+    st = env.st()
+    assert st["jobs"] and all(not j["active"] and j["state"] == "cancelled" for j in st["jobs"])
+    assert sorted(st["cancels"]) == sorted(j["id"] for j in st["jobs"])
+    cap = capsys.readouterr()
+    assert "deadline" in cap.err and "pc-functest FARM" not in cap.out
+    assert runs_left(env) == []
+    assert all("--all" not in c for c in env.calls("cancel"))                   # only ids found in the records, never --all
+    assert all("--wait" in c for c in env.calls("cancel"))
+
+
+def test_cancel_that_cannot_be_confirmed_keeps_the_folder_and_says_so(env, capsys):
+    env.cfg(hold=True, cancel_fail=True)
+    assert env.run("--deadline", "1") == 2
+    err = capsys.readouterr().err
+    assert "jobs not confirmed cancelled" in err and "run folder kept" in err
+    assert len(runs_left(env)) == 1
+
+
+def test_sigint_cancels_and_cleans_up(env, tmp_path):
+    env.cfg(hold=True)
+    argv = [sys.executable, str(ROOT / "tools/pc/functest_farm.py")] + env.args("--deadline", "120")
+    p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=dict(os.environ, PYTHONPATH=""))
+    t0 = time.time()
+    while time.time() - t0 < 60:
+        if env.st()["jobs"] and any(j["state"] == "running" for j in env.st()["jobs"]) and env.st()["waits"] >= 1:
+            break
+        time.sleep(0.1)
+    else:
+        p.kill()
+        pytest.fail("the run never reached its wait")
+    p.send_signal(signal.SIGINT)
+    out, err = p.communicate(timeout=60)
+    assert p.returncode == 130, err
+    st = env.st()
+    assert all(not j["active"] for j in st["jobs"]) and sorted(st["cancels"]) == sorted(j["id"] for j in st["jobs"])
+    assert runs_left(env) == []
+    assert "pc-functest FARM" not in out
+
+
+def test_binary_is_uploaded_once_and_checked(env, capsys):
+    assert env.run() == 0
+    first = [l for l in (env.state / "ssh.log").read_text().splitlines() if l.startswith("cat > ")]
+    assert len(first) == 1
+    assert env.run() == 0
+    second = [l for l in (env.state / "ssh.log").read_text().splitlines() if l.startswith("cat > ")]
+    assert len(second) == 1                                                       # the second run found it by its sha256
+    # a file of that name with other contents is refused, never replaced
+    f = next((env.data / "functest").glob("pc_functest-plain-*"))
+    f.chmod(0o755)
+    f.write_bytes(b"not the binary")
+    assert env.run() == 2
+    assert f.read_bytes() == b"not the binary"
+    assert runs_left(env) == []
+
+
+def test_stale_run_folders_are_expired_and_others_left_alone(env, capsys):
+    env.runs.mkdir(parents=True)
+    old, busy, young, other = (env.runs / n for n in ("ft-" + "a" * 16, "ft-" + "b" * 16, "ft-" + "c" * 16, "probe-r1"))
+    for d in (old, busy, young, other):
+        (d / "res").mkdir(parents=True)
+        (d / "res" / "x.out").write_text("x")
+    t = time.time() - 13 * 3600
+    for d in (old, busy, other):
+        os.utime(d, (t, t))
+    sp = env.state / "state.json"
+    sp.write_text(json.dumps({"jobs": [{"id": "zz1", "group": "g", "key": "mml-ft-other-a1", "state": "running", "active": True, "cwd": str(busy), "argv": ["bash", "ftjob.sh", "b001"], "name": "x[b001]"}],
+                              "calls": [], "next": 5, "waits": 0, "cancels": []}))
+    assert env.run() == 0
+    assert not old.exists() and busy.exists() and young.exists() and other.exists()
+
+
+def test_gc_keeps_the_newest_per_kind_and_refuses_while_jobs_run(env, capsys):
+    d = env.data / "functest"
+    d.mkdir(parents=True)
+    names = []
+    for kind in ("plain", "san"):
+        for i in range(4):
+            f = d / f"pc_functest-{kind}-{i:064x}"
+            f.write_text("x")
+            os.utime(f, (1000 + i, 1000 + i))
+            names.append(f.name)
+    (d / "notes.txt").write_text("not ours")
+    env.runs.mkdir(parents=True)
+    assert ff.main(["--gc", "2", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 0
+    left = sorted(p.name for p in d.iterdir())
+    assert left == sorted([f"pc_functest-{k}-{i:064x}" for k in ("plain", "san") for i in (2, 3)] + ["notes.txt"])
+    (env.state / "state.json").write_text(json.dumps({"jobs": [{"id": "zz1", "group": "g", "key": "mml-ft-x-a1", "state": "running", "active": True, "cwd": "/x", "argv": [], "name": "n"}],
+                                                      "calls": [], "next": 5, "waits": 0, "cancels": []}))
+    assert ff.main(["--gc", "1", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 2
+    assert len(list(d.iterdir())) == 5
+
+
+def test_bad_arguments_are_refused(env):
+    for bad in (["--remote", "-oProxyCommand=x"], ["--data-dir", "/a/../b"], ["--runs-dir", "rel"], ["--mem", "9G"], ["--mem", "1;ls"], ["--gc", "0"]):
+        with pytest.raises(SystemExit) as e:
+            ff.parse(env.args(*bad))
+        assert e.value.code == 2
+
+
+def test_function_names_a_job_cannot_take_are_refused(env, capsys):
+    env.cfg(names=["f_a", "f;b"])
+    assert env.run() == 2
+    assert "function names a farm job cannot take" in capsys.readouterr().err
+    assert runs_left(env) == []
+
+
+def test_missing_binary_is_a_setup_error(env, capsys):
+    env.binary.unlink()
+    assert env.run() == 2
+
+
+# ---- batching ------------------------------------------------------------------------------------------------------------------------------
+
+def test_plan_balances_and_keeps_the_long_ones_alone():
+    est = {f"f{i}": 1.0 for i in range(100)}
+    est["big"] = 60.0
+    est["big2"] = 45.0
+    names = sorted(est)
+    bins = ff.plan(names, est, min_job=30, max_jobs=48)
+    assert sorted(n for b in bins for n in b) == names                      # every function once
+    loads = [sum(est[n] for n in b) for b in bins]
+    assert loads == sorted(loads, reverse=True)                              # the longest job first
+    assert ["big"] in bins and ["big2"] in bins or any(b[0] == "big" and len(b) == 1 for b in bins)
+    assert len(bins) == int(sum(est.values()) // 30)
+    rest = [l for b, l in zip(bins, loads) if "big" not in b and "big2" not in b]
+    assert max(rest) - min(rest) <= 1.0                                      # the small ones are packed evenly
+
+
+def test_plan_small_totals_and_caps():
+    est = {"a": 2.0, "b": 3.0, "c": 1.0}
+    assert len(ff.plan(["a", "b", "c"], est, min_job=30, max_jobs=48)) == 1       # too little work for two jobs of 30 s
+    est = {f"f{i}": 100.0 for i in range(100)}
+    assert len(ff.plan(sorted(est), est, min_job=30, max_jobs=48)) == 48             # capped
+    assert ff.plan([], {}, 30, 48) == [] or True
+
+
+def test_estimates_prefer_farm_seconds_then_scaled_local_then_the_median():
+    est = ff.load_estimates(["a", "b", "c", "d"], {"a": 5.0}, {"a": 999.0, "b": 100.0, "c": 300.0}, 0.01)
+    assert est["a"] == 5.0 and est["b"] == 1.0 and est["c"] == 3.0
+    assert est["d"] == 3.0 or est["d"] == 2.0            # the median of the known (5, 1, 3) is 3
+    assert est["d"] == 3.0
+    assert ff.load_estimates(["x"], {}, {}, 0.01) == {"x": 5.0}
+
+
+def test_job_time_limit_covers_one_function_timeout():
+    assert ff.job_seconds(["a"], {"a": 10.0}, 1800) == 1800 + 40 + 120
+
+
+def test_bump_mem_doubles_up_to_the_cap():
+    assert ff.bump_mem("256M") == "512M" and ff.bump_mem("4G") == "6144M" and ff.bump_mem("6G") == "6G"

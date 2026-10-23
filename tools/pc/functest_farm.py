@@ -1,0 +1,734 @@
+#!/usr/bin/env python3
+"""Run `pc_functest`'s functions on the compute farm (docs/commands.md, `make pc-test-farm` / `make pc-san-test-farm`; docs/team.md, "Coder brief").
+The same verdict as `functest_par.py`, computed from per-function result files that jobs on the farm wrote.
+
+  .venv/bin/python tools/pc/functest_farm.py [--san] [--binary PATH] [--times FILE] [--timeout S] [--list-timeout S] [--deadline S]
+                                             [--min-job S] [--mem SIZE] [--scale X] [--remote USER@HOST] [-v]
+  .venv/bin/python tools/pc/functest_farm.py --gc N [--remote USER@HOST]
+
+Flow. `BINARY --list` runs here. The binary goes to the farm's data share once, content-addressed: `<data dir>/functest/pc_functest-<plain|san>-<sha256>`
+(game-derived, so the user's rule of 2026-10-23 applies: farm NFS only, kept across runs, `--gc N` keeps the newest N per kind). The functions are packed
+into jobs of roughly equal estimated time (`--min-job` seconds each at least, the long ones alone, at most `--max-jobs`) from the seconds of the last farm
+run (`functest-farm-times.json` beside the binary) or, the first time, the local `functest-times.json` times `--scale`. One `farm map -d --key
+mml-ft-<token>-a1` over the batches (one core each, `--mem`, `-t` from the estimate), from the run's own folder `<runs dir>/ft-<token>/` on the container
+(`chris@chris`: this machine only talks to it over ssh; the farm's jobs cannot reach the LAN). Each job runs `bash ftjob.sh bNNN`, which runs the functions
+one process each (`timeout`, `/usr/bin/time`, RLIMIT_AS 4 GiB for the plain build as in functest_par.py, none for `--san`) and writes `res/F.out`,
+`res/F.meta` (`rc=N secs=S node=X`) and `res/F.time` (peak KB, seconds) atomically. The jobs print one status line; the results are the files.
+
+Waiting costs nothing: `farm wait GROUP --timeout 300` over ssh in a loop; a wait that times out is never a resubmit. The farm's records are the truth: this
+run's jobs are the ones whose cwd is the run folder and whose key starts with `mml-ft-<token>-` (`farm ls --json`). Every submit carries a key; a doubtful
+reply (ssh lost, unparsable) is settled by sending the identical command again (the farm prints the existing group) and then by the records; `lost` jobs
+and `out of memory` jobs are resubmitted ONCE (key `-a2`; memory doubled, at most 6G), anything else that leaves a function without a result is an error.
+
+Verdicts (`functest_par.classify`, the same rules): a function passes only with exit 0, no `pc-functest: FAIL` line, exactly one `pc-functest: PASS (N checks,
+1 function(s))` with N > 0 and, with `--san`, no output line matching san_test.SANITIZER_REPORT; the sanitizer run sets san_test's ASAN_OPTIONS/UBSAN_OPTIONS.
+The last line: `pc-functest FARM: PASS (N checks, M function(s); J job(s), W s wall, peak P MB)` or `pc-functest FARM: FAIL (F of N checks, M function(s); ...);
+failed: ...` (the prefix can never be mistaken for a local run's `pc-functest: PASS`). A failing function's whole output is printed, the others' only with `-v`.
+
+Cleanup on every exit path (success, FAIL, error, Ctrl-C/SIGTERM): this run's active jobs are cancelled (`farm cancel --wait --timeout 60 ID`, only ids found in
+the records), the run folder is deleted and checked to be gone, the upload's temporary file is removed. A run killed with -9 leaves its folder (no game data in
+it, only scripts and results): the next run removes `ft-*` folders over 12 hours old that no active job uses. Nothing else on the share is touched.
+
+Exit 0 PASS, 1 FAIL (a function failed), 2 setup or farm error (no binary, farm unreachable, rejected submit, a function without a result after the one retry, a
+deadline, cleanup that could not be confirmed; fall back to `make pc-test` or `tools/ci_remote.sh --steps pc-test,pc-san-test`), 130 cancelled.
+"""
+import argparse
+import hashlib
+import heapq
+import io
+import json
+import math
+import os
+import re
+import secrets
+import shlex
+import signal
+import statistics
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import functest_par as fp  # noqa: E402
+
+REMOTE = os.environ.get("FARM_REMOTE", "chris@chris")
+DATA_DIR = "/farm/data/chris/mml"
+RUNS_DIR = "/farm/home/chris/mml/runs"
+KEY_PREFIX = "mml-ft-"
+QUOTA_CPUS = 32                     # the user's quota on the farm
+MAX_JOBS = 48
+MIN_JOB = 30.0                      # seconds of estimated work per job, at least (the farm guide: about 30 s: a job costs ~1 s to start)
+SCALE = 0.03                        # first run: the local (load-inflated) seconds times this (measured 2026-10-23: 0.0125 plain, 0.027 sanitized)
+MEM_PLAIN, MEM_SAN, MEM_CAP = "256M", "512M", "6G"      # peaks measured on big-box: 22 MB plain, 63 MB sanitized for the longest function
+TIMEOUT = 1800.0
+DEADLINE = 3600.0
+WAIT_SECS = 300
+STALE_RUN_SECS = 12 * 3600
+NAME_RE = re.compile(r"^[A-Za-z0-9_]{1,80}$")
+RUN_RE = re.compile(r"^ft-[0-9a-f]{16}$")
+BIN_RE = re.compile(r"^pc_functest-(plain|san)-[0-9a-f]{64}$")
+UP_RE = re.compile(r"^pc_functest-(plain|san)-[0-9a-f]{64}\.up-[0-9a-f]{16}$")
+PATH_RE = re.compile(r"^/[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$")
+HOST_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._@-]{0,100}$")
+SIZE_RE = re.compile(r"^[1-9][0-9]{0,3}[MG]$")
+ENV_VALUE_RE = re.compile(r"^[A-Za-z0-9_=:.,/+-]*$")
+
+FTJOB = r'''#!/bin/bash
+# generated by tools/pc/functest_farm.py: runs one batch of pc_functest functions, one result per function (no game data in this file)
+set -u
+batch=${1:-}
+case $batch in b[0-9][0-9][0-9]) ;; *) echo "ftjob: bad batch '$batch'"; exit 2;; esac
+. ./env.sh      # BIN TIMEOUT VMEM_KB and the sanitizer options
+[ -x "$BIN" ] || { echo "ftjob: no binary $BIN"; exit 2; }
+mkdir -p res
+n=0; bad=0
+while read -r f; do
+  case $f in ''|*[!A-Za-z0-9_]*) echo "ftjob: bad function name"; exit 2;; esac
+  [ -e "res/$f.meta" ] && continue
+  s=$(date +%s%N)
+  ( [ "$VMEM_KB" = 0 ] || ulimit -v "$VMEM_KB"; exec /usr/bin/time -f '%M %e' -o "res/$f.time.tmp" timeout -k 10 "$TIMEOUT" "$BIN" --only "$f" ) > "res/$f.out.tmp" 2>&1 < /dev/null
+  rc=$?
+  e=$(date +%s%N)
+  mv -f "res/$f.out.tmp" "res/$f.out"; [ ! -e "res/$f.time.tmp" ] || mv -f "res/$f.time.tmp" "res/$f.time"
+  printf 'rc=%s secs=%s node=%s\n' "$rc" "$(( (e - s) / 1000000 ))" "${FARM_NODE:-?}" > "res/$f.meta.tmp" && mv -f "res/$f.meta.tmp" "res/$f.meta"
+  n=$((n + 1)); [ "$rc" = 0 ] || bad=$((bad + 1))
+done < "in/$batch.txt"
+echo "ftjob $batch functions=$n nonzero=$bad node=${FARM_NODE:-?}"
+'''
+
+
+class FarmError(Exception):
+    """A setup or farm problem (exit 2)."""
+
+
+class Cancelled(Exception):
+    """SIGINT/SIGTERM arrived (exit 130)."""
+
+
+def q(s):
+    return shlex.quote(str(s))
+
+
+class Signals:
+    """Handlers that only set a flag (nothing raises between a Popen and its bookkeeping); the remote calls look at it."""
+
+    def __init__(self):
+        self.num = None
+
+    def __enter__(self):
+        self._old = {s: signal.signal(s, self._handler) for s in (signal.SIGINT, signal.SIGTERM)}
+        return self
+
+    def _handler(self, signum, frame):
+        if self.num is None:
+            self.num = signum
+
+    def __exit__(self, *exc):
+        for s, h in self._old.items():
+            signal.signal(s, h)
+        return False
+
+
+class Remote:
+    """Commands on the container over ssh, each in a process group of its own (the terminal's Ctrl-C reaches only this script, which then cancels the run)."""
+
+    def __init__(self, ssh, host, sig, log):
+        self.ssh, self.host, self.sig, self.log = ssh, host, sig, log
+        self.cancellable = True
+
+    def run(self, cmd, stdin_path=None, timeout=120):
+        """(rc, stdout bytes, stderr text). rc -1: timed out. Raises Cancelled when a signal arrived (unless `cancellable` is off, during cleanup)."""
+        if self.cancellable and self.sig.num:
+            raise Cancelled()
+        stdin = open(stdin_path, "rb") if stdin_path else subprocess.DEVNULL
+        try:
+            p = subprocess.Popen(self.ssh + [self.host, cmd], stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+        finally:
+            if stdin_path:
+                stdin.close()
+        t0 = time.monotonic()
+        while True:
+            try:
+                out, err = p.communicate(timeout=0.2)
+                return p.returncode, out, err.decode("utf-8", "replace")
+            except subprocess.TimeoutExpired:
+                pass
+            stop = (self.cancellable and self.sig.num) or time.monotonic() - t0 > timeout
+            if stop:
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+                p.communicate()
+                if self.cancellable and self.sig.num:
+                    raise Cancelled()
+                return -1, b"", f"ssh timed out after {timeout:g} s"
+
+    def text(self, cmd, **kw):
+        rc, out, err = self.run(cmd, **kw)
+        return rc, out.decode("utf-8", "replace"), err
+
+    def farm(self, cwd, args, **kw):
+        return self.text(f"cd {q(cwd)} && farm {args}", **kw)
+
+    def records(self, cwd, prefix, active=False):
+        """The farm's own records of this run's jobs: cwd == the run folder and key starting with `prefix`."""
+        rc, out, err = self.farm(cwd, "ls --json" + (" --active" if active else ""))
+        if rc != 0:
+            raise FarmError(f"`farm ls --json` failed (exit {rc}): {(err or out).strip()[:200]}")
+        try:
+            recs = json.loads(out)
+        except ValueError as e:
+            raise FarmError(f"`farm ls --json` gave unparsable output: {e}") from e
+        return [r for r in recs if r.get("cwd") == cwd and str(r.get("key") or "").startswith(prefix)]
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def load_estimates(names, farm_times, local_times, scale):
+    """Seconds per function: the last farm run's, else the local run's times `scale`; a function with neither gets the median of the others (5 s if none)."""
+    est = {}
+    for n in names:
+        if n in farm_times:
+            est[n] = farm_times[n]
+        elif n in local_times:
+            est[n] = local_times[n] * scale
+    fallback = statistics.median(est.values()) if est else 5.0
+    return {n: max(est.get(n, fallback), 0.1) for n in names}
+
+
+def plan(names, est, min_job=MIN_JOB, max_jobs=MAX_JOBS):
+    """Batches of roughly equal estimated time, longest first: as many bins as `min_job` seconds of work allows (1..max_jobs), the longest function
+    first into the lightest bin (so a function longer than a bin's share is alone in it). Returns [[name, ...], ...] ordered by estimate, longest first."""
+    total = sum(est[n] for n in names)
+    nbins = max(1, min(len(names), max_jobs, int(total // min_job)))
+    heap = [(0.0, i) for i in range(nbins)]
+    bins = [[] for _ in range(nbins)]
+    for n in sorted(names, key=lambda n: (-est[n], n)):
+        load, i = heapq.heappop(heap)
+        bins[i].append(n)
+        heapq.heappush(heap, (load + est[n], i))
+    bins = [b for b in bins if b]
+    bins.sort(key=lambda b: (-sum(est[n] for n in b), b[0]))
+    return bins
+
+
+def job_seconds(batch, est, timeout):
+    """`-t` for a batch: one function's whole timeout (a hang must end as that function's FAIL, not as a job's time limit) plus four times the estimate."""
+    return int(math.ceil(timeout + 4 * sum(est[n] for n in batch) + 120))
+
+
+def mem_bytes(size):
+    return int(size[:-1]) * (1 << (20 if size[-1] == "M" else 30))
+
+
+def bump_mem(size):
+    return f"{min(mem_bytes(size) * 2, mem_bytes(MEM_CAP)) >> 20}M" if mem_bytes(size) < mem_bytes(MEM_CAP) else size
+
+
+def make_tar(files):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tf:
+        for name, (data, mode) in sorted(files.items()):
+            ti = tarfile.TarInfo(name)
+            ti.size, ti.mode, ti.mtime = len(data), mode, int(time.time())
+            tf.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def read_results(blob):
+    """{function: {"out": str, "meta": str, "time": str}} from the tar of the run's res/ folder; unexpected names and big files are ignored."""
+    res = {}
+    if not blob:
+        return res
+    with tarfile.open(fileobj=io.BytesIO(blob), mode="r") as tf:
+        for m in tf:
+            base = os.path.basename(m.name)
+            mm = re.match(r"^([A-Za-z0-9_]{1,80})\.(out|meta|time)$", base)
+            if not m.isreg() or not mm or m.size > 16 << 20:
+                continue
+            res.setdefault(mm.group(1), {})[mm.group(2)] = tf.extractfile(m).read().decode("utf-8", "replace")
+    return res
+
+
+def judge(entry, timeout, fail_on):
+    """(ok, checks, failed_checks, reason, seconds, peak_kb) of one function's result files, or None when it has none (never ran)."""
+    if entry is None or "meta" not in entry or "out" not in entry:
+        return None
+    m = re.match(r"^rc=(\d+) secs=(\d+) node=(\S+)\s*$", entry["meta"])
+    if not m:
+        return None
+    rc, ms = int(m.group(1)), int(m.group(2))
+    secs = ms / 1000.0
+    timed_out = rc == 124
+    if rc > 128:
+        rc = -(rc - 128)
+    ok, checks, failed, reason = fp.classify(rc, entry["out"], timed_out, secs, fail_on)
+    peak = 0
+    t = entry.get("time", "").strip().splitlines()
+    tm = re.match(r"^(\d+) ", t[-1]) if t else None
+    if tm:
+        peak = int(tm.group(1))
+    return ok, checks, failed, reason, secs, peak, m.group(3)
+
+
+def env_file(binary_path, timeout, vmem_kb, san_env):
+    lines = [f"BIN={q(binary_path)}", f"TIMEOUT={int(timeout)}", f"VMEM_KB={int(vmem_kb)}"]
+    for k, v in san_env.items():
+        if not re.match(r"^[A-Z_]+$", k) or not ENV_VALUE_RE.match(v):
+            raise FarmError(f"environment value {k}={v[:40]!r} is not plain enough to hand to a farm job")
+        lines.append(f"export {k}={q(v)}")
+    return "\n".join(lines) + "\n"
+
+
+class Run:
+    def __init__(self, a, rem, sig, names, binary, sha, kind, est, fail_on, san_env, out=None):
+        self.a, self.rem, self.sig = a, rem, sig
+        self.names, self.binary, self.sha, self.kind, self.est = names, binary, sha, kind, est
+        self.fail_on, self.san_env = fail_on, san_env
+        self.out = out or sys.stdout
+        self.token = secrets.token_hex(8)
+        self.name = f"ft-{self.token}"
+        self.cwd = f"{a.runs_dir}/{self.name}"
+        self.prefix = f"{KEY_PREFIX}{self.token}-"
+        self.bin_path = f"{a.data_dir}/functest/pc_functest-{kind}-{sha}"
+        self.tmp_upload = None
+        self.groups = []                # (group id, key) of every map this run submitted
+        self.created = False
+
+    def say(self, msg):
+        print(f"functest_farm: {msg}", file=sys.stderr, flush=True)
+
+    # ---- the binary ---------------------------------------------------------------------------------------------------------------------
+    def ensure_binary(self):
+        rem, a = self.rem, self.a
+        rc, out, err = rem.text(f"mkdir -p {q(a.data_dir + '/functest')} && test -d {q(a.runs_dir)} || mkdir -p {q(a.runs_dir)}")
+        if rc != 0:
+            raise FarmError(f"cannot reach the farm's folders over ssh (exit {rc}): {err.strip()[:200]}")
+        rc, out, err = rem.text(f"test -f {q(self.bin_path)} && sha256sum {q(self.bin_path)}")
+        if rc == 0:
+            if out.split()[:1] != [self.sha]:
+                raise FarmError(f"{self.bin_path} exists but its sha256 is {out.split()[:1]}: refusing to use or replace it")
+            rem.text(f"touch {q(self.bin_path)}")
+            self.say(f"binary already on the farm ({self.kind}, {self.sha[:12]})")
+            return
+        self.tmp_upload = f"{self.bin_path}.up-{self.token}"
+        size = os.path.getsize(self.binary)
+        self.say(f"uploading the {self.kind} binary ({size >> 20} MB, sha256 {self.sha[:12]})")
+        rc, out, err = rem.text(f"cat > {q(self.tmp_upload)}", stdin_path=self.binary, timeout=900)
+        if rc != 0:
+            raise FarmError(f"upload failed (exit {rc}): {err.strip()[:200]}")
+        rc, out, err = rem.text(f"sha256sum {q(self.tmp_upload)}")
+        if rc != 0 or out.split()[:1] != [self.sha]:
+            raise FarmError(f"the uploaded copy does not match (sha256 {out.split()[:1]}, exit {rc}); it is removed")
+        rc, out, err = rem.text(f"chmod 555 {q(self.tmp_upload)} && mv -n -- {q(self.tmp_upload)} {q(self.bin_path)} && test -f {q(self.bin_path)}")
+        if rc != 0:
+            raise FarmError(f"cannot move the upload into place (exit {rc}): {err.strip()[:200]}")
+        self.tmp_upload = None
+
+    # ---- the run folder -----------------------------------------------------------------------------------------------------------------
+    def stage(self, batches, first_index):
+        files = {}
+        for i, batch in enumerate(batches):
+            files[f"in/b{first_index + i:03d}.txt"] = ("\n".join(batch).encode() + b"\n", 0o644)
+        if first_index == 1:
+            vmem_kb = 0 if self.kind == "san" else int(self.a.mem_gb * (1 << 20))
+            files["ftjob.sh"] = (FTJOB.encode(), 0o755)
+            files["env.sh"] = (env_file(self.bin_path, self.a.timeout, vmem_kb, self.san_env).encode(), 0o644)
+        blob = make_tar(files)
+        tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"functest-farm-{self.token}.tar"
+        tmp.write_bytes(blob)
+        try:
+            if not self.created:
+                rc, out, err = self.rem.text(f"mkdir -p {q(self.cwd + '/in')} {q(self.cwd + '/res')} && cd -- {q(self.cwd)} && pwd -P")
+                if rc != 0 or out.strip() != self.cwd:
+                    raise FarmError(f"cannot make the run folder {self.cwd} (exit {rc}, canonical {out.strip()!r}): {err.strip()[:200]}")
+                self.created = True
+            rc, out, err = self.rem.text(f"cd {q(self.cwd)} && tar --no-same-owner -xf -", stdin_path=tmp)
+            if rc != 0:
+                raise FarmError(f"cannot stage the batches (exit {rc}): {err.strip()[:200]}")
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    # ---- submit / wait / collect --------------------------------------------------------------------------------------------------------
+    def submit(self, ids, mem, tsecs, attempt):
+        """`farm map -d --key` over the batch ids; returns (group id, {batch id: job id}). A doubtful reply is settled by sending the identical command again
+        (same key: the farm answers with the existing group), then by the farm's records; never with a new key."""
+        key = f"{self.prefix}a{attempt}"
+        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s{" --avx2" if self.a.avx2 else ""} -n mml-ft bash ftjob.sh ::: " + " ".join(ids)
+        reply = None
+        for k in range(4):
+            rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
+            if rc > 0 and rc != 255:
+                raise FarmError(f"`farm map` was rejected (exit {rc}): {(err or out).strip()[:300]}")
+            lines = out.strip().splitlines()
+            jobs = {}
+            for line in lines[1:]:
+                m = re.match(r"^([0-9a-z]{6,12})\s+(b\d{3})\s*$", line)
+                if m:
+                    jobs[m.group(2)] = m.group(1)
+            if rc == 0 and lines and re.match(r"^[0-9a-z]{6,12}$", lines[0]) and set(jobs) == set(ids):
+                reply = (lines[0], jobs)
+                break
+            self.say(f"doubtful reply to `farm map` (exit {rc}); sending the identical command again (same key {key})")
+            time.sleep(min(2 ** k, 5) * (0 if os.environ.get("FUNCTEST_FARM_FAST") else 1))
+        if reply is None:
+            recs = self.rem.records(self.cwd, key)
+            if len({r["id"] for r in recs}) != len(ids):
+                raise FarmError(f"submit of {len(ids)} jobs not confirmed (the farm's records show {len(recs)} for key {key})")
+            by = {re.sub(r".*\[(b\d{3})\]$", r"\1", r.get("name", "")): r["id"] for r in recs}
+            if set(by) != set(ids):
+                raise FarmError(f"the farm's records for key {key} do not name the batches")
+            reply = (recs[0].get("group") or "", by)
+        self.groups.append((reply[0], key))
+        return reply
+
+    def wait(self, group, jobs, deadline_at):
+        """Block until the group ended: `farm wait GROUP --timeout N` over ssh in a loop. A timeout (124) means again, never a resubmit."""
+        errors = 0
+        while True:
+            if time.monotonic() > deadline_at:
+                raise FarmError(f"deadline: the jobs had not ended after {self.a.deadline:g} s (they are cancelled)")
+            left = max(1, min(WAIT_SECS, int(deadline_at - time.monotonic())))
+            target = q(group) if group else " ".join(q(j) for j in jobs)
+            rc, out, err = self.rem.farm(self.cwd, f"wait {target} --timeout {left}", timeout=left + 60)
+            if rc in (0, 1):
+                return rc
+            if rc == 124:
+                errors = 0
+                continue
+            errors += 1
+            self.say(f"`farm wait` gave exit {rc}: {(err or out).strip()[:120]} ({errors}/10)")
+            if errors >= 10:
+                raise FarmError(f"`farm wait` failed {errors} times in a row (last exit {rc})")
+            time.sleep(0 if os.environ.get("FUNCTEST_FARM_FAST") else 5)
+
+    def fetch(self):
+        rc, blob, err = self.rem.run(f"cd {q(self.cwd + '/res')} && tar -cf - .", timeout=300)
+        if rc != 0:
+            raise FarmError(f"cannot fetch the results (exit {rc}): {err.strip()[:200]}")
+        return read_results(blob)
+
+    # ---- cleanup ------------------------------------------------------------------------------------------------------------------------
+    def cleanup(self):
+        """Cancel this run's active jobs, delete the run folder and the upload's temporary file, and say what could not be confirmed. Returns a list of problems."""
+        problems = []
+        self.rem.cancellable = False
+        try:
+            try:
+                if self.created or self.groups:
+                    left = []
+                    for r in self.rem.records(self.cwd, self.prefix, active=True):
+                        rc, out, err = self.rem.farm(self.cwd, f"cancel --wait --timeout 60 {q(r['id'])}", timeout=100)
+                        if rc != 0:
+                            left.append(r["id"])
+                    if left:
+                        problems.append(f"jobs not confirmed cancelled: {', '.join(left)}")
+                    still = [r["id"] for r in self.rem.records(self.cwd, self.prefix, active=True)]
+                    if still:
+                        problems.append(f"jobs still active: {', '.join(still)}")
+            except FarmError as e:
+                problems.append(f"cannot list or cancel this run's jobs: {e}")
+            if self.created:
+                if problems:
+                    problems.append(f"run folder kept: {self.cwd}")
+                else:
+                    rc, out, err = self.rem.text(f"rm -rf -- {q(self.cwd)}; test ! -e {q(self.cwd)}", timeout=300)
+                    if rc != 0:
+                        problems.append(f"run folder {self.cwd} still exists (exit {rc})")
+            if self.tmp_upload:
+                rc, out, err = self.rem.text(f"rm -f -- {q(self.tmp_upload)}; test ! -e {q(self.tmp_upload)}")
+                if rc != 0:
+                    problems.append(f"upload file {self.tmp_upload} still exists")
+        finally:
+            self.rem.cancellable = True
+        return problems
+
+    # ---- the run ------------------------------------------------------------------------------------------------------------------------
+    def execute(self):
+        """(exit code, summary line); raises FarmError / Cancelled."""
+        a, rem = self.a, self.rem
+        t0 = time.monotonic()
+        deadline_at = t0 + a.deadline
+        self.ensure_binary()
+        self.expire_stale()
+        batches = plan(self.names, self.est, a.min_job, a.max_jobs)
+        ids = [f"b{i + 1:03d}" for i in range(len(batches))]
+        self.stage(batches, 1)
+        mem = a.mem
+        tsecs = max(job_seconds(b, self.est, a.timeout) for b in batches)
+        group, jobs = self.submit(ids, mem, tsecs, 1)
+        njobs = len(batches)
+        self.say(f"{len(batches)} job(s) submitted (group {group}), {mem} each, -t {tsecs}s; waiting")
+        self.wait(group, jobs.values(), deadline_at)
+        results = self.fetch()
+        missing = [n for n in self.names if judge(results.get(n), a.timeout, self.fail_on) is None]
+        if missing:
+            retry = self.retry_batches(group, batches, ids, missing)
+            if retry:
+                rbatches, rmem = retry
+                rids = [f"b{len(batches) + i + 1:03d}" for i in range(len(rbatches))]
+                self.stage(rbatches, len(batches) + 1)
+                group2, jobs2 = self.submit(rids, rmem, max(job_seconds(b, self.est, a.timeout) for b in rbatches), 2)
+                njobs += len(rbatches)
+                self.say(f"resubmitted {len(rbatches)} job(s) once (group {group2}, {rmem})")
+                self.wait(group2, jobs2.values(), deadline_at)
+                results = self.fetch()
+                missing = [n for n in self.names if judge(results.get(n), a.timeout, self.fail_on) is None]
+        self.report_nodes(self.rem.records(self.cwd, self.prefix))
+        return self.finish(results, njobs, time.monotonic() - t0)
+
+    def retry_batches(self, group, batches, ids, missing):
+        """The batches to resubmit once: the missing functions of jobs that are `lost` or died of `out of memory`. Anything else missing is an error here."""
+        recs = {}
+        for r in self.rem.records(self.cwd, self.prefix):
+            m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
+            if m:
+                recs[m.group(1)] = r
+        again, hopeless, mem = [], [], self.a.mem
+        index = {n: ids[i] for i, b in enumerate(batches) for n in b}
+        for n in missing:
+            r = recs.get(index[n], {})
+            reason = str(r.get("reason") or "")
+            if r.get("state") == "lost":
+                again.append(n)
+            elif r.get("state") == "failed" and "out of memory" in reason:
+                again.append(n)
+                mem = bump_mem(self.a.mem)
+            else:
+                hopeless.append(f"{n} (job {r.get('id', '?')} {r.get('state', 'not in the records')}: {reason[:80] or 'no result'})")
+        if hopeless:
+            raise FarmError("no result and no retry for: " + ", ".join(hopeless))
+        if not again:
+            return None
+        return plan(again, self.est, self.a.min_job, self.a.max_jobs), mem
+
+    def report_nodes(self, recs):
+        nodes = sorted({str(r.get("node")) for r in recs if r.get("node")})
+        if nodes:
+            self.say(f"jobs ran on: {', '.join(nodes)}")
+
+    def finish(self, results, njobs, wall):
+        """(exit code, summary line) from the result files; prints the failing functions' output (all of them with -v)."""
+        a, out = self.a, self.out
+        verdicts = {n: judge(results.get(n), a.timeout, self.fail_on) for n in self.names}
+        done = {n: v for n, v in verdicts.items() if v is not None}
+        missing = sorted(n for n in self.names if n not in done)
+        for n in sorted(done, key=lambda n: (-done[n][4], n)):
+            ok, checks, _, reason, secs, peak, node = done[n]
+            if a.verbose or not ok:
+                if a.verbose:
+                    print(f"--- {n}: {'PASS' if ok else 'FAIL'} ({checks} checks, {secs:.1f} s on {node}){'; ' + reason if reason else ''}", file=out)
+                else:
+                    print(f"--- {n}: FAIL ({reason})", file=out)
+                text = results[n]["out"]
+                print(text, end="" if text.endswith("\n") else "\n", file=out)
+        failed = sorted(n for n in done if not done[n][0])
+        if not missing:                 # every function has a result: the farm's seconds are the next run's estimates
+            self.save_times({n: round(done[n][4], 1) for n in done})
+            self.save_results({n: [bool(done[n][0]), done[n][1]] for n in done})
+        if missing and not failed:
+            raise FarmError("no result for: " + ", ".join(missing))
+        checks = sum(v[1] for v in done.values())
+        peak_mb = max((v[5] for v in done.values()), default=0) // 1024
+        tail = f"{njobs} job(s), {wall:.0f} s wall"
+        if failed:
+            bad = sum(done[n][2] for n in failed)
+            names_ = ", ".join(f"{n} ({done[n][3]})" for n in failed)
+            more = f"; no result: {', '.join(missing)}" if missing else ""
+            return 1, f"pc-functest FARM: FAIL ({bad} of {checks} checks, {len(done)} function(s); {tail}); failed: {names_}{more}"
+        return 0, f"pc-functest FARM: PASS ({checks} checks, {len(done)} function(s); {tail}, peak {peak_mb} MB)"
+
+    def save_times(self, times):
+        path = fp.confine_times(self.a.farm_times)
+        if path is None:
+            self.say(f"--farm-times {self.a.farm_times} is not a file inside {fp.BUILD_DIR.resolve()}; the seconds are not kept")
+            return
+        fp.save_times(path, times)
+
+    def save_results(self, results):
+        """`functest-farm-results.json` beside the times file: {function: [passed, checks]}, to compare with a local run (`functest_par.py -v` prints the same numbers)."""
+        path = fp.confine_times(self.a.farm_times)
+        if path is not None:
+            fp.save_times(path.with_name("functest-farm-results.json"), results)
+
+    def expire_stale(self):
+        """Remove ft-* run folders over 12 hours old that no active job uses (a run killed with -9 leaves one)."""
+        rem, a = self.rem, self.a
+        rc, out, err = rem.text(f"cd {q(a.runs_dir)} && for d in ft-*; do [ -d \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_RUN_SECS // 60})\" ] && echo \"$d\"; done; true")
+        if rc != 0:
+            return
+        old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
+        if not old:
+            return
+        rc, out, err = rem.farm(a.runs_dir, "ls --json --active")
+        if rc != 0:
+            return
+        try:
+            busy = {str(r.get("cwd")) for r in json.loads(out)}
+        except ValueError:
+            return
+        for d in old:
+            if f"{a.runs_dir}/{d}" in busy:
+                continue
+            rc, _, _ = rem.text(f"rm -rf -- {q(a.runs_dir + '/' + d)}")
+            self.say(f"removed the stale run folder {d} (over {STALE_RUN_SECS // 3600} h old, no active job)" if rc == 0 else f"could not remove the stale run folder {d}")
+
+
+def gc(a, rem):
+    """Keep the newest `a.gc` binaries per kind in <data dir>/functest, remove the older ones and any upload leftover over a day old. Refused while a job
+    with an mml-ft- key is active (it may be running one of them)."""
+    rc, out, err = rem.farm(a.runs_dir, "ls --json --active")
+    if rc != 0:
+        raise FarmError(f"`farm ls --json --active` failed (exit {rc}): {(err or out).strip()[:200]}")
+    try:
+        busy = [r["id"] for r in json.loads(out) if str(r.get("key") or "").startswith(KEY_PREFIX)]
+    except (ValueError, KeyError, TypeError) as e:
+        raise FarmError(f"`farm ls --json --active` gave unparsable output: {e}") from e
+    if busy:
+        raise FarmError(f"--gc refused: active functest jobs: {', '.join(busy)}")
+    d = f"{a.data_dir}/functest"
+    rc, out, err = rem.text(f"cd {q(d)} && ls -t")
+    if rc != 0:
+        raise FarmError(f"cannot list {d} (exit {rc}): {err.strip()[:200]}")
+    names = out.split()
+    removed, kept = [], []
+    seen = {"plain": 0, "san": 0}
+    for n in names:
+        m = BIN_RE.match(n)
+        if m:
+            seen[m.group(1)] += 1
+            (kept if seen[m.group(1)] <= a.gc else removed).append(n)
+    leftovers = [n for n in names if UP_RE.match(n)]
+    if leftovers:
+        rc, old, _ = rem.text(f"cd {q(d)} && find . -maxdepth 1 -name 'pc_functest-*.up-*' -mmin +1440 -printf '%f\\n'")
+        removed += [n for n in old.split() if UP_RE.match(n)]
+    for n in removed:
+        rc, _, err = rem.text(f"rm -f -- {q(d + '/' + n)}; test ! -e {q(d + '/' + n)}")
+        if rc != 0:
+            raise FarmError(f"cannot remove {n}: {err.strip()[:120]}")
+    print(f"functest_farm: gc: kept {len(kept)}, removed {len(removed)} in {d}" + "".join(f"\n  removed {n}" for n in removed))
+    return 0
+
+
+def parse(argv):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--san", action="store_true", help="the sanitizer build (build/pc-san/pc_functest): san_test's options and report pattern, no RLIMIT_AS")
+    ap.add_argument("--binary", default=None, help="the pc_functest program (default build/pc/pc_functest, or build/pc-san/ with --san)")
+    ap.add_argument("--times", default=None, help="the local run's seconds per function, the first run's estimates (default beside the binary: functest-times.json)")
+    ap.add_argument("--farm-times", default=None, help="the farm run's seconds per function, kept after a complete run, inside build/ (default beside the binary: functest-farm-times.json)")
+    ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per function (default %(default)s)")
+    ap.add_argument("--list-timeout", type=float, default=fp.LIST_TIMEOUT, help="wall-clock seconds for `--list` (default %(default)s)")
+    ap.add_argument("--deadline", type=float, default=DEADLINE, help="seconds the whole run may wait for the jobs; then they are cancelled, exit 2 (default %(default)s)")
+    ap.add_argument("--min-job", type=float, default=MIN_JOB, help="estimated seconds of work per job, at least (default %(default)s)")
+    ap.add_argument("--max-jobs", type=int, default=MAX_JOBS, help="at most this many jobs (default %(default)s; the quota is 32 cores, one per job)")
+    ap.add_argument("--mem", default=None, help=f"memory cap per job (default {MEM_PLAIN}, {MEM_SAN} with --san; at most {MEM_CAP})")
+    ap.add_argument("--mem-gb", type=float, default=fp.MEM_GB, help="address-space cap per function in GiB for the plain build, as functest_par.py (default %(default)s)")
+    ap.add_argument("--scale", type=float, default=SCALE, help="first run: local seconds times this are the estimates (default %(default)s)")
+    ap.add_argument("--remote", default=REMOTE, help="user@host of the container that has `farm` (default $FARM_REMOTE or %(default)s)")
+    ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"), help="the ssh command (default %(default)s)")
+    ap.add_argument("--data-dir", default=DATA_DIR, help="persistent inputs on the container (default %(default)s)")
+    ap.add_argument("--runs-dir", default=RUNS_DIR, help="per-run folders on the container (default %(default)s)")
+    ap.add_argument("--any-node", dest="avx2", action="store_false", help="let jobs overflow to dl360 (2-3x slower per core, no AVX2); default: --avx2, only the Ryzen machines (measured "
+                    "2026-10-23: the overflow made the slowest jobs the long tail, 712 s against 505 s)")
+    ap.add_argument("--gc", type=int, default=None, metavar="N", help="do nothing else: keep the newest N binaries per kind on the farm, remove the rest")
+    ap.add_argument("-v", "--verbose", action="store_true", help="print every function's output, not only a failure's")
+    a = ap.parse_args(argv)
+    if not HOST_RE.match(a.remote):
+        ap.error(f"--remote {a.remote[:40]!r}: expected user@host")
+    for opt in ("data_dir", "runs_dir"):
+        v = getattr(a, opt)
+        if not PATH_RE.match(v) or ".." in v or v.endswith("/") or "//" in v:
+            ap.error(f"--{opt.replace('_', '-')} {v[:40]!r}: expected an absolute path of plain names")
+    a.mem = a.mem or (MEM_SAN if a.san else MEM_PLAIN)
+    if not SIZE_RE.match(a.mem) or mem_bytes(a.mem) > mem_bytes(MEM_CAP):
+        ap.error(f"--mem {a.mem[:20]!r}: expected a size such as 256M, at most {MEM_CAP}")
+    if a.gc is not None and a.gc < 1:
+        ap.error("--gc N: N must be at least 1")
+    if a.min_job <= 0 or a.max_jobs < 1 or a.max_jobs > 64 or a.timeout <= 0 or a.deadline <= 0 or a.scale <= 0 or a.mem_gb < 0:
+        ap.error("--min-job, --timeout, --deadline and --scale must be positive, --max-jobs 1..64, --mem-gb not negative")
+    a.ssh = shlex.split(a.ssh)
+    return a
+
+
+def main(argv=None):
+    a = parse(argv)
+    sig_ = Signals()
+    if a.gc is not None:
+        try:
+            with sig_:
+                return gc(a, Remote(a.ssh, a.remote, sig_, None))
+        except Cancelled:
+            return 130
+        except FarmError as e:
+            print(f"functest_farm: {e}", file=sys.stderr)
+            return 2
+    build = "build/pc-san" if a.san else "build/pc"
+    binary = Path(a.binary or ROOT / build / "pc_functest")
+    if not os.access(binary, os.X_OK):
+        print(f"functest_farm: {binary} is not built (make {'pc-san' if a.san else 'pc'})", file=sys.stderr)
+        return 2
+    a.farm_times = a.farm_times or str(binary.parent / "functest-farm-times.json")
+    local_times = fp.load_times(a.times or binary.parent / "functest-times.json")
+    san_env, fail_on = {}, None
+    if a.san:
+        import san_test     # noqa: PLC0415    (its import pulls in the PC test helpers; only the sanitizer run needs them)
+        env = san_test.environment()
+        san_env = {k: env[k] for k in ("ASAN_OPTIONS", "UBSAN_OPTIONS")}
+        fail_on = san_test.SANITIZER_REPORT
+    mem = 0 if a.san else int(a.mem_gb * (1 << 30))
+    with fp.Supervisor() as sup:
+        names, why = fp.discover(sup, binary, a.list_timeout, mem)
+    if names is None:
+        if sup.signum:
+            print("functest_farm: interrupted", file=sys.stderr)
+            return 130
+        print(f"functest_farm: {why}", file=sys.stderr)
+        return 2
+    bad = [n for n in names if not NAME_RE.match(n)]
+    if bad:
+        print(f"functest_farm: function names a farm job cannot take: {', '.join(bad[:5])}", file=sys.stderr)
+        return 2
+    sha = sha256_file(binary)
+    est = load_estimates(names, fp.load_times(a.farm_times), local_times, a.scale)
+    kind = "san" if a.san else "plain"
+    code, line, problems = 2, None, []
+    with sig_:
+        rem = Remote(a.ssh, a.remote, sig_, None)
+        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env)
+        try:
+            code, line = run.execute()
+        except Cancelled:
+            code = 130
+        except FarmError as e:
+            print(f"functest_farm: {e}", file=sys.stderr)
+            code = 2
+        finally:
+            problems = run.cleanup()
+    for p in problems:
+        print(f"functest_farm: cleanup: {p}", file=sys.stderr)
+    if problems and code != 130:
+        if line:
+            print(f"functest_farm: the verdict was: {line}", file=sys.stderr)
+        code, line = 2, None
+    if code == 130:
+        print("functest_farm: cancelled", file=sys.stderr)
+        return 130
+    if line:
+        print(line)
+    elif code == 2:
+        print("functest_farm: no verdict; fall back to `make pc-test` / `make pc-san-test` or `tools/ci_remote.sh --steps pc-test,pc-san-test`", file=sys.stderr)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
