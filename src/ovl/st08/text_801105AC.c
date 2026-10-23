@@ -652,7 +652,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
-void func_80111748(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 void func_801116E0(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -660,7 +660,7 @@ void func_801116E0(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_80111748(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
 extern u16 D_80118298[];
@@ -671,7 +671,7 @@ extern u16 D_8011829C[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
-void func_80111748(StgRec *rec) {
+void Stg_anim_palette_step(StgRec *rec) {
     s32 pad[4]; /* the original keeps 16 unused bytes of frame */
     s32 i;
     s32 first_word;
