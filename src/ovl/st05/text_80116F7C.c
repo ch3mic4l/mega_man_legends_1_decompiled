@@ -1449,9 +1449,9 @@ void func_80119E3C(u8 *rec, u16 *s) {
 
 void func_80036470(void *);
 
-/* A stage object's phase handler (PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
+/* A stage object's phase-1 handler (entry 1 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
  * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
-void func_80119EE8(u8 *rec, u16 *s) {
+void Stg_obj_phase1_step(u8 *rec, u16 *s) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 r;
 
@@ -1492,10 +1492,10 @@ void func_80119EE8(u8 *rec, u16 *s) {
     }
 }
 
-/* A stage object's phase handler (PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword countdown, +6 a halfword, +0x28 a work block).
+/* A stage object's phase-2 handler (entry 2 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword countdown, +6 a halfword, +0x28 a work block).
  * The first call sets the countdown to (seed & 0x1F) + 0x40. With flag bit 3 the object ends the phase (flags: bits 5 and 6 cleared, bit 0 set) when it faces the player or the
  * countdown is 0; without it, when the countdown is 0 it sets +6 = 0x20 and the flags bits 5 and 6 cleared, bits 0, 3 and 4 set. The countdown goes down once a call. */
-void func_8011A094(u8 *rec, u16 *s) {
+void Stg_obj_phase2_step(u8 *rec, u16 *s) {
     if (rec[0xA] == 0) {
         s[2] = (s[1] & 0x1F) + 0x40;
         rec[0xA]++;

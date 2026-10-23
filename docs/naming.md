@@ -1304,3 +1304,12 @@ Locals and parameters (no type or order change; `make check` byte-identical): `f
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st02 0x80101CC0` | same | func | kept: the stage-2 start scene's step handler, the family of `st0c 0x801019A8` |
+
+### The T9zz4 conversions (m7-card-t9zz4 r1, 2026-10-23)
+
+`st05:func_80119EE8` and `func_8011A094` (both MATCHING) are entries 1 and 2 of the stage object's phase table `D_80131900` (entry 0 is `func_80119E3C`, entry 3 `func_8011A194`; `func_80119188` indexes it with the object's phase byte +9). The names say only that and nothing about what the object is (the code shows a flag-driven countdown and a facing test, not which enemy or prop), so the family stays small and honest: **`Stg_obj_phase1_step`** and **`Stg_obj_phase2_step`**; the other two entries keep their `func_` names (not converted in this task; a later pass can join them as `Stg_obj_phase0_step` / `Stg_obj_phase3_step`). Locals and parameters: `arg0`/`arg1` -> `rec` and `s` (the record and the flag halfword of the sub-block, as in the table's other handlers), `temp_s2` -> `r` (the work block's result), `pl` the player record.
+
+| Address | Old name | New name | Kind | Source |
+|---|---|---|---|---|
+| `st05 0x80119EE8` | `func_80119EE8` | `Stg_obj_phase1_step` | func | code: entry 1 of `D_80131900` |
+| `st05 0x8011A094` | `func_8011A094` | `Stg_obj_phase2_step` | func | code: entry 2 of `D_80131900` |
