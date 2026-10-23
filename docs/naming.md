@@ -1354,3 +1354,12 @@ Locals and parameters (no type or order change; `make check` byte-identical): `C
 | `st0e 0x80107BB4` | `func_80107BB4` (kept) | func | an actor slot's per-frame wrapper: copies the position (8 bytes at +0x14) and the words +0x1C..+0x28 to +0x2C..+0x40 (the second copy of the motion block), runs the handler `D_801104B0[f03]` and clears the word +0xD4. MATCHING (m7-sweep70 r2: the position copy plus one `StgQuad` copy of the four words, plain stores) |
 | `st10 0x801006FC` | `func_801006FC` (kept) | func | the screen dispatch of the title-style family (`st03 0x8010089C`): scene flag 0x1FF clear runs `D_8010FA44[stage]` on the title controller `D_800989F8`; set runs `D_8010FA04[sub-stage][stage]`. MATCHING (m7-sweep70) |
 | `st1a 0x8012BB54` | `func_8012BB54` (kept) | func | a state step that waits on scene flag 0x35: with the flag clear `func_8012C1C0` (given a copy of the 4 rodata bytes `D_801006E4`) decides; a nonzero answer sets scene flag 0x604; then bit 1 of the halfword `D_800C1C8A` is set and the state byte +8 becomes 1 (flag set: straight to that). MATCHING (m7-sweep70) |
+
+### The T9zz4 conversions (m7-card-t9zz4 r1, 2026-10-23)
+
+`st05:func_80119EE8` and `func_8011A094` (both MATCHING) are entries 1 and 2 of the stage object's phase table `D_80131900` (entry 0 is `func_80119E3C`, entry 3 `func_8011A194`; `func_80119188` indexes it with the object's phase byte +9). The names say only that and nothing about what the object is (the code shows a flag-driven countdown and a facing test, not which enemy or prop), so the family stays small and honest: **`Stg_obj_phase1_step`** and **`Stg_obj_phase2_step`**; the other two entries keep their `func_` names (not converted in this task; a later pass can join them as `Stg_obj_phase0_step` / `Stg_obj_phase3_step`). Locals and parameters: `arg0`/`arg1` -> `rec` and `s` (the record and the flag halfword of the sub-block, as in the table's other handlers), `temp_s2` -> `r` (the work block's result), `pl` the player record.
+
+| Address | Old name | New name | Kind | Source |
+|---|---|---|---|---|
+| `st05 0x80119EE8` | `func_80119EE8` | `Stg_obj_phase1_step` | func | code: entry 1 of `D_80131900` |
+| `st05 0x8011A094` | `func_8011A094` | `Stg_obj_phase2_step` | func | code: entry 2 of `D_80131900` |

@@ -496,6 +496,10 @@ tree) and fix what it says: a `PLAIN MATCHES` variant is applied, a `NEEDED` sit
 instead (the tool's own `differing lines` and `size A -> B B` figures); put the clean run in the report. `--range` also takes
 `HEAD` for a committed range in a worktree at HEAD.
 
+Range checks, for C changes (all `.venv/bin/python tools/NAME.py --range <base> <head>`, exit 0 clean, 1 findings, 2 error; `extentlint` and `xdeclcheck` read both
+commits from git, so any checkout that has them will do; `formlint` lints the tree it runs in): `formlint`, `extentlint`, `xdeclcheck`, and `git diff --check <base> <head>`. Put each result in
+the report.
+
 To wait for your own long job, start it with `run_in_background` and let its completion wake you. Never
 wait with `until ! pgrep -f NAME` (the loop's own command line contains NAME, so it never ends: a coder
 sat idle for 2.5 hours this way on 2026-10-11); if you must poll, use `pgrep -x` or a PID (`kill -0 $PID`).
@@ -559,7 +563,9 @@ included, e.g. `.team/foo-r1-review.md`) — your only write, anywhere — endin
 `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`. Do not edit any other file, commit, or run
 destructive commands. For the plain-form rules (narrow locals, masks, casts, rereads) you may cite
 `tools/formlint.py --range <base> <head>` (in a scratch worktree at `<head>`; `--root DIR` from any checkout) instead of hand
-probes: its `PLAIN MATCHES` and `NEEDED ... comment: NO` lines are the finding, with the measured figures. As your last action, reply in this pane with the review path and one line.
+probes: its `PLAIN MATCHES` and `NEEDED ... comment: NO` lines are the finding, with the measured figures. Likewise
+`tools/extentlint.py --range <base> <head>` and `tools/xdeclcheck.py --range <base> <head>` (from any checkout holding both commits; run with
+`.venv/bin/python`) and `git diff --check <base> <head>`: a `LINT` or `XDECL` line is a finding. As your last action, reply in this pane with the review path and one line.
 
 ## Remote check runner (`tools/ci_remote.sh`)
 

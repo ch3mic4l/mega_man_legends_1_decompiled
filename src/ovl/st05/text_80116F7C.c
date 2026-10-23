@@ -1447,6 +1447,71 @@ void func_80119E3C(u8 *rec, u16 *s) {
     ((StgRec *)rec)->f20 = (u32)(s32)((StgRec *)rec)->pos.y << 16;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80119EE8);
+void func_80036470(u8 *);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011A094);
+/* A stage object's phase-1 handler (entry 1 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
+ * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
+void Stg_obj_phase1_step(u8 *rec, u16 *s) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 r;
+
+    if (rec[0xA] == 0) { /* PS1-layout */
+        s[2] = (s16)s[1] % 40 + 0x5A;
+        rec[0xA]++; /* PS1-layout */
+    }
+    if (s[0] & 8) {
+        r = func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
+        func_8002FEA4(rec, 0x200, 0, 0);
+        if (!(s[0] & 0x10)) {
+            if (r == 0) {
+                if ((s16)s[2] < 0) {
+                    s[0] &= 0xFF7F;
+                    /* the (s16) cast is the original's shift pair on the result: without it 4 lines differ and the function is 424 B, not 428 */
+                    if ((s16)func_80031BEC((SVECTOR *)&((StgRec *)rec)->pos, (SVECTOR *)&pl->pos, ((StgRec *)rec)->f56, 0x800) > 0) {
+                        s[0] |= 0x41;
+                    } else {
+                        s[0] |= 0x21;
+                    }
+                }
+            } else {
+                s[0] |= 0x80;
+            }
+        }
+        if (!(s[0] & 0x80)) {
+            s[2]--;
+        }
+    } else {
+        func_80036470((u8 *)s + 0x28); /* PS1-layout */
+        func_8002FEA4(rec, 0xC0, 0, 0);
+        s[0] &= 0xFF7F;
+        if (s[1] & 1) {
+            s[0] |= 0x41;
+        } else {
+            s[0] |= 0x21;
+        }
+    }
+}
+
+/* A stage object's phase-2 handler (entry 2 of the phase table D_80131900, run by func_80119188; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword countdown, +6 a halfword, +0x28 a work block).
+ * The first call sets the countdown to (seed & 0x1F) + 0x40. With flag bit 3 the object ends the phase (flags: bits 5 and 6 cleared, bit 0 set) when it faces the player or the
+ * countdown is 0; without it, when the countdown is 0 it sets +6 = 0x20 and the flags bits 5 and 6 cleared, bits 0, 3 and 4 set. The countdown goes down once a call. */
+void Stg_obj_phase2_step(u8 *rec, u16 *s) {
+    if (rec[0xA] == 0) { /* PS1-layout */
+        s[2] = (s[1] & 0x1F) + 0x40;
+        rec[0xA]++; /* PS1-layout */
+    }
+    func_8002FEA4(rec, 0xC0, 0, 0);
+    if (s[0] & 8) {
+        func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
+        if (func_80119D90((StgRec *)rec) != 0 || ((s16 *)s)[2] == 0) {
+            s[0] = (s[0] & 0xFF9F) | 1;
+        }
+    } else {
+        func_80036470((u8 *)s + 0x28); /* PS1-layout */
+        if (((s16 *)s)[2] == 0) {
+            s[3] = 0x20;
+            s[0] = (s[0] & 0xFF9F) | 0x19;
+        }
+    }
+    s[2]--;
+}
