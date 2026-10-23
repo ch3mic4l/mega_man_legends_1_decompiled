@@ -185,7 +185,21 @@ void func_8010D7E8(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D8A4);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D9D4);
+extern u32 D_801251B8[];
+
+void func_8010D9D4(ObjHdr *h) {
+    ((StgRec *)h)->f15E = 0x4210;
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+    }
+    PS1_FN(StgFn, D_801251B8[((StgRec *)h)->f03])((StgRec *)h);
+    /* one call per arm: a shared a1 local compiles to the other branch layout */
+    if (((StgRec *)h)->f09 != 0) {
+        func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
+    } else {
+        func_80051B68((u8 *)((StgRec *)h), 1, -1, 0);
+    }
+}
 
 void func_8010DA68(StgRec *arg0) {
     PS1_FN(StgFn, D_80125198[arg0->f08])(arg0);
