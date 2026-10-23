@@ -1309,3 +1309,18 @@ Eight main functions went from `INCLUDE_ASM` to MATCHING (`game_80037534.c`: thr
 | `0x80037C14` | `Stage_idx_hit_points` | func (proposed) | behaviour: the low 12 bits of that halfword, or -1 past 0x8000 records; kept `func_` because the callers are in `src/ovl/st06` |
 
 Kept `func_`: `func_8002F998` (adds a 2D offset to a pool record: which pool is not known), `func_8002D4B8` (the 0x20-byte twin of `func_8002D464`, whose own name is not settled), `func_8002DD68` and `func_8002DD1C` (byte-aligned row copies: a name would only restate the copy), `func_8002D2DC` (the packed-table lookup beside `func_8002D22C`, which is mml-coder5's).
+
+### The m7-lane4b conversions (r1, 2026-10-23): names kept
+
+Eight functions converted to C by m7-lane4b got their comments and readable parameters and locals ("The naming pass" above). **None is renamed**: each is either a helper whose subsystem the code does not settle
+or has overlay callers that `tools/rename.py` would have to move together with their declarations, and the one-line behaviour is in each comment.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x800303CC` | same | func | kept: the squared horizontal distance of two halfword points (`func_80030374` without the square root, itself unnamed); the callers are in `src/ovl/st0b` |
+| `0x8002DDA0` | same | func | kept: copies words 1..3 of a 16-byte table row to a byte-aligned destination (`func_8002DD68`'s twin); which table is not read |
+| `0x8002F928` | same | func | kept: adds a 2D offset to one of two halfword pairs of a pool record; which pool is not known (as `func_8002F998`) |
+| `0x80030604` | same | func | kept: `func_80030628` with the angle from the halfword at +0x56 of the actor record; that function keeps its name for the same reason |
+| `0x8003B2D4` | same | func | kept: the 2-bit stage choice read by stage and record (`func_8003B360` / `func_8003B420` read the same bitmap `D_800BD3B8`); the choice's meaning is not read |
+| `0x80048D08` | same | func | kept: the value of a walk-map cell at a position; the table at `STAGE_RECT_TABLE` serves the overlays' draw set-up as well, its purpose is not settled; callers in `src/ovl/st0e` |
+| `0x8005A598`, `0x80056778` | same | func | kept: `MojiSlot` command handlers; the command bytes they answer to are not identified |
