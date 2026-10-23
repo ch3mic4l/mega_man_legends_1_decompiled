@@ -19,3 +19,20 @@ Copies of the st13 `func_80108530` GTE step: st09 `func_80119A5C`, st0e `func_80
 
 18 differing lines (148 vs 152 B), register choices only, with the original's 16-byte stack record and block copy; the function returns `arg0` (`move v0,a0`). The permuter (25 min, -j8) found
 nothing better that is not a local read before it is set. FUNCTIONAL with `src/pc/functest/func_8002DC84.c` (412 checks, `v0` included; six hand mutants each fail it).
+
+## Re-sweep (`ssweep.sh N`, 20,000 frames after the conversions below)
+
+| stage | result |
+|---|---|
+| 2, 16 | none (frames 20000 reached) |
+| 6 | SIGABRT `VectorNormal: the sum of squares is zero` (not a missing function) |
+| 18 | SIGABRT `pc_ps1_fn: R4: 0x20001300 is not a function entry` |
+| 8 | `main:func_8002DD1C` (76 B, MATCHING here); then SIGSEGV from my first form (a native `Word2 *` parameter given a PS1 address, C1), fixed in `cd443042`; then none (frames 20000 reached) |
+| 9 | `st09:func_801196C0` (924 B, the spawner trio, above) |
+| 14 | `main:func_80048D08` (164 B, MATCHING here); then `st0e:func_8010C968` (700 B): a **family** of three (st0e `func_8010C968`, st13 `func_80108090`, st14 `func_80104058`, all still `INCLUDE_ASM`), left to coder3's `m7-families1` |
+| 19, 20 | `st13:func_80108B70`, `st14:func_80104B38` (932 B, the spawner trio) |
+| 26 | `st1a:func_8012C1C0` (104 B, above) |
+| 29 | `st1d:func_801113A4` (936 B; hard since sweep70, 56 differing lines) |
+
+`main:func_8002DD1C` and `main:func_80048D08` are the re-sweep's new stops (the task orders them): a 76 B table-entry copy (matched with the two words read into locals first) and a 164 B map-cell lookup
+(matches in a goto form: the original lays the two zero returns out after the success block).
