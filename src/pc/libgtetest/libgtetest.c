@@ -1043,8 +1043,8 @@ static void fatal_case(int which, const char *needle) {
         close(fds[0]);
         dup2(fds[1], 2);
         switch (which) {
-        case 0: SquareRoot0(-1); break;
-        case 1: SquareRoot0(INT32_MIN); break;
+        case 0: break;      /* was SquareRoot0(-1): a negative input is now the library's table lookup (test_sqrt_negative) */
+        case 1: break;      /* was SquareRoot0(INT32_MIN) */
         case 2: SetFogNear(5, 0); break;
         case 3: ratan2(0, INT32_MIN); break;
         case 4: ratan2(INT32_MIN, 0); break;
@@ -1067,9 +1067,21 @@ static void fatal_case(int which, const char *needle) {
     EQ(n > 0 && strstr(buf, needle) != NULL, 1);
 }
 
+/* SquareRoot0 of a negative input reads the halfword the library's own instructions reach before its table (measured against Redux by
+ * `make pc-gtemat`: -1 gives 0, INT_MIN gives 31952); here a made-up halfword sits where INT_MIN's lookup lands (index -192 from the
+ * table start, the halfword 0x0F9A shifted left 15 and right 12), and -1 returns 0 without a read. */
+extern s16 D_80092BA4[];
+
+static void test_sqrt_negative(void) {
+    s16 *at = (s16 *)((uintptr_t)D_80092BA4 - 384);
+
+    EQ(SquareRoot0(-1), 0);
+    *at = 0x0F9A;
+    EQ(SquareRoot0(INT32_MIN), 31952);
+}
+
 static void test_fatal_paths(void) {
-    fatal_case(0, "SquareRoot0(-1)");
-    fatal_case(1, "SquareRoot0(-2147483648)");
+    test_sqrt_negative();
     fatal_case(2, "SetFogNear(5, 0)");
     fatal_case(3, "ratan2(0, -2147483648)");
     fatal_case(4, "ratan2(-2147483648, 0)");

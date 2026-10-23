@@ -625,6 +625,12 @@ def build_sqrt(fn, count, rng):
     xs = list(range(0, 300)) + [4 ** k + d for k in range(0, 16) for d in (-1, 0, 1) if 4 ** k + d >= 0] + [I32_MAX, I32_MAX - 1, 0x40000000, 0x3FFFFFFF]
     xs += [1000000, 999999, 1000001, 0x7FFFFF, 0x800000, 0xFFFFFF, 0x1000000]
     xs += [rng.randrange(0, 1 << rng.randrange(1, 32)) for _ in range(count)]
+    # negative inputs: the library runs its table lookup on the bytes before the table (the game's walks reach them through a wrapped
+    # position: sums of squares past 2^31)
+    xs += [-1, -2, -3, -4, -5, -255, -256, -257, -(1 << 15), -(1 << 24), -(1 << 24) - 1, -(1 << 24) + 1, -1000000, -999999, -5241024, -4585670,
+           I32_MIN, I32_MIN + 1, I32_MIN + 0x1000000, -0x40000000, -0x3FFFFFFF, -0x7FFFFFFF]
+    xs += [-(1 << k) + d for k in range(1, 31) for d in (-1, 0, 1)]
+    xs += [-rng.randrange(1, 1 << rng.randrange(1, 32)) for _ in range(count)]
     return [call(fn, f"q{i}", fn, x) for i, x in enumerate(xs)]
 
 

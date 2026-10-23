@@ -111,8 +111,6 @@ def test_plan_avoids_the_inputs_that_hang_the_original():
         a = s["args"]
         if s["fn"] == "SetFogNear":
             assert a[1] != 0
-        elif s["fn"] == "SquareRoot0":
-            assert 0 <= a[0] < 1 << 31
         elif s["fn"] == "ratan2":
             y, x = (v if v < 1 << 31 else v - (1 << 32) for v in a[:2])
             ay, ax = abs(y) if y != I32_MIN else y, abs(x) if x != I32_MIN else x
