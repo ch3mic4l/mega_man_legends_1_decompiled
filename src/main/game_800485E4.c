@@ -324,7 +324,24 @@ s16 Map_tile_by_index(s32 cell) {
     return PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[cell];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048D08);
+/* The map cell under a position: entry `idx` of the table at STAGE_RECT_TABLE (the MDT entries: bytes x, y, w, h, then the address of the cells, include/stagedata.h MdtEntry)
+ * gives the rectangle of cells it covers; the position's x and z (the halfwords 0 and 2 of the vector, 0x200 units to a cell, 0x8000 the origin) are taken to cell
+ * coordinates relative to the rectangle, and the cell at y * w + x of its table is returned, 0 when the position is outside the rectangle. */
+s16 func_80048D08(s32 idx, s16 *pos) {
+    u8 *e = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + idx * 8; /* PS1-layout: the 8-byte entry */
+    u32 x = ((pos[0] + 0x8000) >> 9) - e[0];
+    u32 y;
+
+    if (x < e[2]) {
+        y = ((pos[2] + 0x8000) >> 9) - e[1];
+        if (y < e[3]) {
+            goto hit; /* the goto form lays the two zero returns out as the original does (a `return` in the then-part, or a result local, is 6 and 11 differing lines) */
+        }
+    }
+    return 0;
+hit:
+    return (PS1_P(s16, *(u32 *)(e + 4)) + x)[y * e[2]]; /* PS1-layout */
+}
 
 /* Tests whether the point (halfwords x at 0 and z at 4, as Map_cell_index takes them) lies inside the map: 0 when it does, -1 when it does not. */
 s32 func_80048DAC(StgPos *point) {
