@@ -2552,9 +2552,9 @@ extern u32 D_80137F88;
 void func_8011E92C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgAnimBlk *q = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
-    u8 prev;
-    u8 cur;
-    s16 val;
+    s32 prev;
+    s32 cur;
+    s16 val; /* codegen: s16 (s32: 4 differing lines) */
 
     obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
