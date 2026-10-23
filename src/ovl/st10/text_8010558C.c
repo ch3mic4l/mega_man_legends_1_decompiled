@@ -468,7 +468,7 @@ void func_80105F44(StgRec *arg0) {
     PS1_FN(StgFn, D_80114684[arg0->f08])(arg0);
 }
 
-s32 func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s32 id, StgPos *pos);
 void func_80105FE0(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;

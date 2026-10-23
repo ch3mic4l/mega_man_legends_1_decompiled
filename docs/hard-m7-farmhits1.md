@@ -32,3 +32,12 @@ changes one line). It is commented at the line; the function carries the doc com
 The second farm run (st0b `func_8010C264`, st10 `func_801080E8`, st19 `func_8010B340`) waits for the permfarm fixes to be approved (no farm run before that). By hand, st10 `func_801080E8` stays at
 **6 differing lines (score 30)**: after `move a0,s0` the target keeps using `a0` where the honest C uses `s0`. Tried: passing `&arg0->f00` as the argument, an if/else structure (worse, score 590) and
 `pos.x` reads (score 45). Not converted; st0b `func_8010C264` and st19 `func_8010B340` were not attempted by hand.
+
+## m7-farmhits2 (farmhits lane, r1)
+
+### st19 `func_80108D18`: now MATCHING (the prototype of `func_8001A050` was the blocker)
+
+`func_8001A050` (`src/main/game_80017618.c`) stores its first argument with one `sh a0,2(rec)` and never extends it, so the callee fixes no signedness: `s16 id` was only the type the first author gave it. Every
+declaration of it (74: the header, the definition, the overlays' local ones, the functest wrapper) is now `s32 id`; `make check` stays byte-identical over all 251 files, so no caller needs the `s16` (a caller that
+passed a computed value would have lost its `sll/sra` and failed). With `s32` the call passes the `lhu` result unextended, and the honest C of `func_80108D18` matches (the cursor word is read through a
+`PS1-layout` view of the record; three reads of it, as the target has). Its caller `func_8010806C` now passes `arg0` (the prototype is no longer empty); still MATCH.

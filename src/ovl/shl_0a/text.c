@@ -16,7 +16,7 @@ void func_800D8804(StgHdlRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/shl_0a/nonmatchings/text", func_800D8854);
 
-s32 func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s32 id, StgPos *pos);
 void func_800D8BE8(StgRec *obj);
 void func_800D8E48(StgRec *obj);
 extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */

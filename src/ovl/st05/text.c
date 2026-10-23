@@ -193,7 +193,7 @@ void func_80100C9C(TitleCtl *arg0) {
     }
 }
 
-s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s32 arg0, StgPos *arg1);
 
 void func_80100D90(StgHdlRec *h) {
     StgRec *temp_a1;

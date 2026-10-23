@@ -70,7 +70,7 @@ void func_800D8804(u8 *rec) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800D8E64(ShlFxRec *arg0, s32 arg1);
-s32 func_8001A050(s16 id, StgPos *pos);
+s32 func_8001A050(s32 id, StgPos *pos);
 extern u8 D_800D8F7C[0xC];
 
 /* Init of the SHL effect record (its handler 0): clears its near-object mask, sets its piece table D_800D8F7C,

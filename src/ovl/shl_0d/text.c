@@ -17,7 +17,7 @@ void func_800D8804(StgRec *arg0) {
     PS1_FN(StgFn, D_800D92B4[arg0->f08])(arg0);
 }
 
-s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 func_800D8A6C(StgRec *arg0);
 void func_800D8AB8(StgRec *arg0);
 void func_800D8D08(StgRec *arg0);

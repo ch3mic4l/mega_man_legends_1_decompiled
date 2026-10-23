@@ -211,7 +211,7 @@ void func_80032304(u8 *, s32, s32);
 void func_801067D0(StgRec *arg0);
 void func_80106A8C(StgRec *arg0);
 void func_80106AC0(StgRec *arg0);
-s32 func_8001A050(s16, StgPos *);
+s32 func_8001A050(s32, StgPos *);
 void func_801070FC(StgRec *arg0);
 void func_8010714C(StgRec *arg0);
 void func_8005D6E8(u8 *);
@@ -404,15 +404,15 @@ void func_80108044(StgRec *arg0) {
     }
 }
 
-void func_80108D18();
+void func_80108D18(StgRec *arg0);
 
 void func_8010806C(StgRec *arg0) {
-    u16 temp_v1;
+    u16 temp_v1; /* a u32/s32 local differs in 1 line */
 
-    temp_v1 = (u16)arg0->f35E;
-    arg0->f35E = (s16)(temp_v1 + 1);
+    temp_v1 = arg0->f35E;
+    arg0->f35E = temp_v1 + 1;
     if (temp_v1 != 0) {
-        func_80108D18();
+        func_80108D18(arg0);
         if (arg0->fA7 < 0) {
             arg0->f08 = 1;
         }
@@ -644,7 +644,31 @@ void func_8010896C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108CAC);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108D18);
+/* Steps a script of u16 pairs (sound id, frames): when the frame counter f378 runs out, starts the sound of the pair at the cursor (word f374/f376; id 0 is silent) at the record's position, loads the pair's frame count and steps the cursor on; a following 0xFFFF pair sends the cursor back by its next halfword times two words. */
+void func_80108D18(StgRec *arg0) {
+    u32 *cursor_word = (u32 *)((u8 *)arg0 + 0x374); /* PS1-layout: the cursor is the word over f374/f376 */
+    u16 *script;
+    u16 *cursor;
+    u16 *next;
+    u32 frames;
+
+    arg0->f378--;
+    if (arg0->f378 == 0) {
+        script = PS1_P(u16, *cursor_word);
+        if (script[0] != 0) {
+            func_8001A050(script[0], &arg0->pos);
+            script = PS1_P(u16, *cursor_word);
+        }
+        frames = script[1];
+        cursor = PS1_P(u16, *cursor_word);
+        next = cursor + 2;
+        *cursor_word = PS1_A(next);
+        arg0->f378 = frames;
+        if (cursor[2] == 0xFFFF) {
+            *cursor_word = PS1_A(next - cursor[3] * 2);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108DB4);
 

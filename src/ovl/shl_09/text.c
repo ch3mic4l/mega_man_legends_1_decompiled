@@ -26,7 +26,7 @@ void func_800D8848(StgRec *arg0) {
 }
 
 void func_800D9570(StgRec *arg0);
-s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s32 arg0, StgPos *arg1);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800D8F50(StgRec *);
 void func_800D9398(StgRec *arg0);

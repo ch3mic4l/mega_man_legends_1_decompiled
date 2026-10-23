@@ -48,7 +48,7 @@ void func_80106B28(void);
 s32 func_80048C60(s16 *);
 void func_801008F4(void);
 void func_80100B5C(StgHdlRec *arg0);
-s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
 void func_80100D90(StgHdlRec *h);
 void func_8003187C(u8 *rec);

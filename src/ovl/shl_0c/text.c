@@ -16,7 +16,7 @@ void func_800D8804(StgRec *arg0) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-s32 func_8001A050(s16 arg0, StgPos *arg1);
+s32 func_8001A050(s32 arg0, StgPos *arg1);
 void func_800D8D74(StgRec *);
 extern s32 D_800D908C[];
 extern u8 D_800D9080[];
