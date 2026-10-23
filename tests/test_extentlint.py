@@ -140,3 +140,18 @@ def test_range_bad_commit_exits_2(repo):
     d, _, sha = repo
     rc, out, err = run("--range", "no-such-commit", sha(), cwd=d)
     assert rc == 2 and "extentlint --range" in err
+
+
+def test_range_renamed_file_with_changed_function_is_judged(repo):
+    d, git, sha = repo
+    pad = CLEAN + "".join(f"void Pad_{i}(void) {{\n    g(D_80100000);\n}}\n" for i in range(30))
+    (d / "src" / "ovl" / "st99" / "text.c").write_text(pad)
+    git("commit", "-qam", "pad")
+    a = sha()
+    git("mv", "src/ovl/st99/text.c", "src/ovl/st99/text_9.c")
+    (d / "src" / "ovl" / "st99" / "text_9.c").write_text(pad + "void Lint_probe();\n")      # git reports R09x: the old filter skipped it
+    git("add", "-A")
+    git("commit", "-qm", "rename and change")
+    assert subprocess.run(["git", "diff", "--name-status", a, sha()], cwd=d, capture_output=True, text=True).stdout.startswith("R")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 1 and "LINT src/ovl/st99/text_9.c: Lint_probe" in out

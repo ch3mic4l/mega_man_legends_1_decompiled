@@ -2179,7 +2179,7 @@ def lint_range(args):
         try:
             for c in (a, b):
                 git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
-            names = git_out("diff", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
+            names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
             tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
             if tar.returncode:
                 raise RuntimeError("git archive " + b + " include: " + tar.stderr.decode(errors="replace").strip())

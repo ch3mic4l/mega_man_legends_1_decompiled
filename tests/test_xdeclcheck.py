@@ -138,3 +138,18 @@ def test_range_bad_commit_exits_2(repo):
     d, _, sha = repo
     rc, out, err = run("--range", "no-such-commit", sha(), cwd=d)
     assert rc == 2 and "xdeclcheck --range" in err
+
+
+def test_range_renamed_file_with_changed_declaration_is_judged(repo):
+    d, git, sha = repo
+    pad = "".join(f"extern s32 D_801001{i:02x};\n" for i in range(40))
+    (d / "src/ovl/st99/text_2.c").write_text(pad)
+    git("commit", "-qam", "pad")
+    a = sha()
+    git("mv", "src/ovl/st99/text_2.c", "src/ovl/st99/text_9.c")
+    (d / "src/ovl/st99/text_9.c").write_text(pad + "extern u8 D_80100000;\n")       # git reports R097: the old filter skipped it
+    git("add", "-A")
+    git("commit", "-qm", "rename and change")
+    assert "R" in subprocess.run(["git", "diff", "--name-status", a, sha()], cwd=d, capture_output=True, text=True).stdout.split()[0]
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 1 and "text_9.c: XDECL D_80100000" in out

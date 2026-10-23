@@ -93,7 +93,7 @@ def main_range(a, b):
     try:
         for c in (a, b):
             git("rev-parse", "--verify", "--quiet", c + "^{commit}")
-        names = [p for p in git("diff", "--name-only", "--diff-filter=AM", a, b, "--", "src").split() if p.endswith(".c")]
+        names = [p for p in git("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").split() if p.endswith(".c")]
         bad = 0
         for p in names:
             d = p.rsplit("/", 1)[0]
