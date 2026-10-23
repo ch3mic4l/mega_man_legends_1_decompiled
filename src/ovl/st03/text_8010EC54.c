@@ -785,7 +785,41 @@ void func_80110148(StgRec *arg0) {
 
 void func_8011027C(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110284);
+/* The walk table: 0x10-byte rows from D_80117204, split by field (the original names each column): the target point x, y, z (D_80117204, D_80117206,
+ * D_80117208), the walking speed (D_8011720A), the squared arrival distance (D_8011720C) and the turn limit (D_80117210). Rows are indexed by f0C. */
+extern u16 D_80117204[];
+extern u16 D_80117206[];
+extern u16 D_80117208[];
+extern u16 D_8011720A[];
+extern u32 D_8011720C[];
+extern u32 D_80117210[];
+
+void func_80110284(StgRec *arg0) {
+    s32 dx;
+    s32 dz;
+    s32 st = arg0->state;
+
+    if (st != 1) {
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        arg0->state = arg0->state + 1;
+        arg0->f44 = D_8011720A[arg0->f0D * 8];
+        *(u16 *)((u8 *)arg0 + 0xCA) = D_80117204[arg0->f0C * 8]; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0xCC) = D_80117206[arg0->f0C * 8]; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0xCE) = D_80117208[arg0->f0C * 8]; /* PS1-layout */
+    }
+    arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xCA), arg0->f56, D_80117210[arg0->f0C * 4])) & 0xFFF; /* PS1-layout */
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    dx = ((StgMove *)arg0)->pos.x - *(s16 *)((u8 *)arg0 + 0xCA); /* PS1-layout */
+    dz = ((StgMove *)arg0)->pos.z - *(s16 *)((u8 *)arg0 + 0xCE); /* PS1-layout */
+    if ((u32)(dx * dx + dz * dz) < D_8011720C[arg0->f0C * 4]) {
+        arg0->state = arg0->state + 1;
+    }
+}
 
 void func_80030150(s32 *, s16 *);
 
