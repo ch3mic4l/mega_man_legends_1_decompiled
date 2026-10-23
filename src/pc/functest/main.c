@@ -252,7 +252,7 @@ static const struct {
     {"func_800346AC", functest_func_800346AC},
     {"func_8005BCE4", functest_func_8005BCE4},
     {"func_8005ACA8", functest_func_8005ACA8},
-    {"func_80054E54", functest_func_80054E54},
+    {"Moji_cmd_97_choice_select", functest_Moji_cmd_97_choice_select},
     {"func_8001FE38", functest_func_8001FE38},
     {"func_8003D124", functest_func_8003D124},
     {"func_8003CD4C", functest_func_8003CD4C},

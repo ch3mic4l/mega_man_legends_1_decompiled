@@ -5292,65 +5292,67 @@ extern u8 D_800BE2F8[];
 extern u8 D_8009899C; /* a byte next to D_800988F4 */
 extern u8 D_800988F4;
 
-/* A MojiCmdFn: the choice command of a menu window (the title's Continue and the card screens), the script bytes being [0xE8..0xEA, flags, one
- * target byte per entry]. The first call (flag 0x01000000 not yet set) sets the delay counter (+4) to 5 and picks the cursor +0x71 from the
- * remembered cursors +0x79/+0x7A/+0x7B (flags byte bits 0x40/0x20/0x10) or its low six bits, bit 0x80 of the flags byte setting window flag 0x8000.
- * Every call sets D_80098A58 bit 0x40000 and, while the counter is above 0, counts it down and returns 0. With the counter at 0 the pad edge
- * halfword (+0xBA) decides: the cross bit 0x4000 chooses at once, the triangle bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the
- * game state byte D_800C1B10 = 4) chooses the last entry (cursor = count - 1, +0x72, sound 0x83), a choice otherwise plays sound 0x82; no such press
- * returns 0, as does the window flag 0x4000 with the cursor off the last entry and no triangle. A choice stores the cursor (or, for 0xE8, its byte in
- * D_800BE2F8) in D_80098A58 with bit 30, and for 0xEA calls func_80060F84/80061064/80061144/80061224 for the cursors 1..4 (returns 0); else it
- * remembers the cursor, sets the parse position to the entry's target script (through +0x44 or D_8008CACC, or past the list when the byte is
- * 0xFF) and returns 1. Equivalence test (kept from the FUNCTIONAL stage): src/pc/functest/func_80054E54.c. */
-s32 func_80054E54(MojiSlot *arg0) {
+/* MojiCmdFn of opcodes 0x97, 0xE8 and 0xEA (entries of D_8008A91C): the cursor of a choice list (the title's Continue, the card screens), the
+ * script bytes being [opcode, list flags, one target byte per entry; the entry count is +0x72]. The first call (flag 0x01000000 not yet set) sets
+ * the delay counter (+4) to 5 and picks the cursor +0x71 from the remembered cursors +0x79/+0x7A/+0x7B (list flag bits 0x40/0x20/0x10) or the
+ * flags' low six bits, list flag 0x80 setting window flag 0x8000. Every call sets D_80098A58 bit 0x40000 and, while the counter is above 0,
+ * counts it down and returns 0. With the counter at 0 the pad edge halfword (+0xBA) decides: the cross bit 0x4000 chooses at once, the triangle
+ * bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the game state byte D_800C1B10 = 4) chooses the last entry (sound 0x83), a
+ * choice otherwise plays sound 0x82; no such press returns 0, as does window flag 0x4000 with the cursor off the last entry and no triangle.
+ * A choice puts the cursor (for 0xE8, its byte in D_800BE2F8) in D_80098A58's low byte with bit 30; for 0xEA the cursors 1..4 call
+ * func_80060F84/80061064/80061144/80061224 and return 0. Otherwise it remembers the cursor (in the slots the list flags name), writes 0xED at
+ * +0x74's address, sets the parse position to the entry's target script (an offset through the table at +0x44, else the D_8008CACC entry;
+ * past the list when the target byte is 0xFF) and returns 1. Equivalence test (kept from the FUNCTIONAL stage):
+ * src/pc/functest/Moji_cmd_97_choice_select.c. */
+s32 Moji_cmd_97_choice_select(MojiSlot *slot) {
     u32 flags;
-    s32 t;
-    s8 sel;   /* a signed byte (as s32: 29 differing lines, 1,196 B against 1,200) */
-    u8 next;  /* a byte (as s32 or u32: 4 differing lines) */
-    u8 *p;
+    s32 list_flags;
+    s8 cursor;   /* a signed byte (as s32: 29 differing lines, 1,196 B against 1,200) */
+    u8 entry;  /* a byte (as s32 or u32: 4 differing lines) */
+    u8 *script;
     s32 step;
-    u32 text;
+    u32 table;
     u32 target;
 
-    flags = arg0->flags;
+    flags = slot->flags;
     if (!(flags & 0x1000000)) {
-        arg0->flags = (flags | 0x1000000) & 0xFFFF7FFF;
-        arg0->cnt = 5;
-        t = PS1_P(u8, arg0->w6C)[1];
-        if (t & 0x40) {
-            if (t & 0x80) {
-                arg0->flags |= 0x8000;
+        slot->flags = (flags | 0x1000000) & 0xFFFF7FFF;
+        slot->cnt = 5;
+        list_flags = PS1_P(u8, slot->w6C)[1];
+        if (list_flags & 0x40) {
+            if (list_flags & 0x80) {
+                slot->flags |= 0x8000;
             }
-            arg0->b71 = arg0->b79;
-        } else if (t & 0x20) {
-            if (t & 0x80) {
-                arg0->flags |= 0x8000;
+            slot->b71 = slot->b79;
+        } else if (list_flags & 0x20) {
+            if (list_flags & 0x80) {
+                slot->flags |= 0x8000;
             }
-            arg0->b71 = arg0->b7A;
-        } else if (t & 0x10) {
-            if (t & 0x80) {
-                arg0->flags |= 0x8000;
+            slot->b71 = slot->b7A;
+        } else if (list_flags & 0x10) {
+            if (list_flags & 0x80) {
+                slot->flags |= 0x8000;
             }
-            arg0->b71 = arg0->b7B;
+            slot->b71 = slot->b7B;
         } else {
-            if (t & 0x80) {
-                arg0->flags |= 0x8000;
+            if (list_flags & 0x80) {
+                slot->flags |= 0x8000;
             }
-            arg0->b71 = PS1_P(u8, arg0->w6C)[1] & 0x3F;
+            slot->b71 = PS1_P(u8, slot->w6C)[1] & 0x3F;
         }
     }
-    arg0->flags = (arg0->flags | 0x10000000) & 0xFFBFFFFF;
+    slot->flags = (slot->flags | 0x10000000) & 0xFFBFFFFF;
     D_80098A58 |= 0x40000;
-    if (arg0->cnt > 0) {
+    if (slot->cnt > 0) {
         goto dec;
     }
     /* the pad halfword +0xBA is read at each test (cached in a local: 40 differing lines, 1,168 B against 1,200) */
-    if ((arg0->flags & 0x4000) && arg0->b71 != (s8)arg0->b72 - 1 && !(arg0->hBA & 0x1000)) {
+    if ((slot->flags & 0x4000) && slot->b71 != (s8)slot->b72 - 1 && !(slot->hBA & 0x1000)) {
         goto done;
     }
-    if (!(arg0->hBA & 0x4000)) {
-        if (!(arg0->hBA & 0x1000) || !(arg0->flags & 0x8000)) {
-            if (!(arg0->hBA & 8)) {
+    if (!(slot->hBA & 0x4000)) {
+        if (!(slot->hBA & 0x1000) || !(slot->flags & 0x8000)) {
+            if (!(slot->hBA & 8)) {
                 goto done;
             }
             if (D_800C1B10[0] != 4) {
@@ -5358,74 +5360,74 @@ s32 func_80054E54(MojiSlot *arg0) {
             }
         }
     }
-    if (((arg0->hBA & 0x1000) && (arg0->flags & 0x8000)) || ((arg0->hBA & 8) && D_800C1B10[0] == 4)) {
-        arg0->b71 = arg0->b72 - 1;
+    if (((slot->hBA & 0x1000) && (slot->flags & 0x8000)) || ((slot->hBA & 8) && D_800C1B10[0] == 4)) {
+        slot->b71 = slot->b72 - 1;
         func_8001A008(0x83, 1, 0);
     } else {
         func_8001A008(0x82, 1, 0);
     }
-    p = PS1_P(u8, arg0->w6C);
+    script = PS1_P(u8, slot->w6C);
     D_80098A58 &= ~0xFF;
-    if (p[0] == 0xEA && arg0->b71 != 5 && arg0->b71 != 0) {
-        switch (arg0->b71) {
+    if (script[0] == 0xEA && slot->b71 != 5 && slot->b71 != 0) { /* PS1-layout: the script's opcode byte */
+        switch (slot->b71) {
         case 1:
-            func_80060F84(p);
+            func_80060F84(script);
             break;
         case 2:
-            func_80061064(p);
+            func_80061064(script);
             break;
         case 3:
-            func_80061144(p);
+            func_80061144(script);
             break;
         case 4:
-            func_80061224(p);
+            func_80061224(script);
             break;
         }
         goto done;
     }
-    if (PS1_P(u8, arg0->w6C)[0] == 0xE8) {
-        D_80098A58 |= D_800BE2F8[arg0->b71] | 0x40000000;
+    if (PS1_P(u8, slot->w6C)[0] == 0xE8) {
+        D_80098A58 |= D_800BE2F8[slot->b71] | 0x40000000;
     } else {
-        D_80098A58 |= (u8)arg0->b71 | 0x40000000;
+        D_80098A58 |= (u8)slot->b71 | 0x40000000;
     }
-    *PS1_P(u8, arg0->w74) = 0xED;
-    arg0->cnt = 5;
-    arg0->flags = (arg0->flags | 0x400000) & 0xEEFF97FF;
-    sel = arg0->b71;
-    next = PS1_P(u8, arg0->w6C)[sel + 2];
-    if (PS1_P(u8, arg0->w6C)[1] & 0x40) {
-        arg0->b79 = sel;
+    *PS1_P(u8, slot->w74) = 0xED;
+    slot->cnt = 5;
+    slot->flags = (slot->flags | 0x400000) & 0xEEFF97FF;
+    cursor = slot->b71;
+    entry = PS1_P(u8, slot->w6C)[cursor + 2];
+    if (PS1_P(u8, slot->w6C)[1] & 0x40) {
+        slot->b79 = cursor;
         D_800988F4 = D_8009899C;
     }
-    if (PS1_P(u8, arg0->w6C)[1] & 0x20) {
-        arg0->b7A = arg0->b71;
+    if (PS1_P(u8, slot->w6C)[1] & 0x20) {
+        slot->b7A = slot->b71;
     }
-    if (PS1_P(u8, arg0->w6C)[1] & 0x10) {
-        arg0->b7B = arg0->b71;
+    if (PS1_P(u8, slot->w6C)[1] & 0x10) {
+        slot->b7B = slot->b71;
     }
-    if (next == 0xFF) {
-        step = (s8)arg0->b72 + 2;
-        arg0->w6C += step;
+    if (entry == 0xFF) {
+        step = (s8)slot->b72 + 2;
+        slot->w6C += step;
     } else {
-        arg0->sC2 = next;
-        text = arg0->w44;
-        if (text != 0) {
-            target = text + *PS1_P(u16, text + next * 2);
+        slot->sC2 = entry;
+        table = slot->w44;
+        if (table != 0) {
+            target = table + *PS1_P(u16, table + entry * 2);
         } else {
-            target = D_8008CACC[next];
+            target = D_8008CACC[entry];
         }
-        arg0->w48 = target;
-        arg0->w6C = target;
-        arg0->color = 0;
-        arg0->colorSet = 0;
-        arg0->b72 = 0;
+        slot->w48 = target;
+        slot->w6C = target;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
     }
-    arg0->shade = 0x80;
+    slot->shade = 0x80;
     return 1;
 dec:
-    arg0->cnt--;
+    slot->cnt--;
 done:
-    arg0->shade = 0x80;
+    slot->shade = 0x80;
     return 0;
 }
 

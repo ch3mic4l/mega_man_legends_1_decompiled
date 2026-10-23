@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets, flag bits and synthetic values only; the tables are formulas). */
-/* Equivalence test of `func_80054E54` (MATCHING since m7-lane6big1, written for its FUNCTIONAL C; src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_80054E54.s of the matching
+/* Equivalence test of `Moji_cmd_97_choice_select` (MATCHING since m7-lane6big1, written for its FUNCTIONAL C; src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_cmd_97_choice_select.s of the matching
  * build's split, 1,200 bytes): the choice command of a menu window (a MojiCmdFn: the title's Continue and the card screens), on a text slot of D_800BB6B8 (m7-card-t8h).
  * The expectation is the asm read instruction by instruction, written as `model()` below with its registers and labels over a shadow image of the windows, in the
  * asm's load/store order (flags word +0, delay counter s16 +4, the script position +0x6C and the byte target +0x74 (both PS1 addresses), cursor s8 +0x71, count u8 +0x72,
@@ -424,7 +424,7 @@ static FILE *errf;
 static const char *const stub_name[5] = {NULL, "func_80060F84", "func_80061064", "func_80061144", "func_80061224"};
 
 static s32 call(u32 r) {
-    return func_80054E54((MojiSlot *)(ps1ram + r));
+    return Moji_cmd_97_choice_select((MojiSlot *)(ps1ram + r));
 }
 
 /* the four sorts are C (func_80061224 since m7-userpath58, the others since m7-userpath59; they were asm stubs): in a child their wraps (wraps.c, ft_hook_func_<name>) call these stand-ins,
@@ -497,7 +497,7 @@ static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
     waitpid(pid, &status, 0);
     FT_CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0 && shm->done == 1);
     if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0 && shm->done == 1)) {
-        fprintf(stderr, "func_80054E54: the child ended with status 0x%X\n", status);
+        fprintf(stderr, "Moji_cmd_97_choice_select: the child ended with status 0x%X\n", status);
         return 0;
     }
     memcpy(ps1ram, shm->ram, PS1_RAM_SIZE);
@@ -527,7 +527,7 @@ static int mismatch(SfImg *pre, u32 r, int fl, int use_child, u32 *at) {
 }
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_80054E54: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+    fprintf(stderr, "Moji_cmd_97_choice_select: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
 /* ---- the base image and the literal rows ---- */
@@ -629,7 +629,7 @@ static void row_run(Row *R, const char *name) {
         rm = model(&mi, r, 0);
         sf_quiet = 0;
         if (sf_oob != 0 || rm != R->ret || g_callee != R->callee || sf_diff_img(&mi, &R->want) != 0) {
-            fprintf(stderr, "func_80054E54: row %s: the model differs from the literal row (oob %u, ret %d/%d, callee %d/%d, at 0x%X)\n", name, sf_oob, rm, R->ret, g_callee,
+            fprintf(stderr, "Moji_cmd_97_choice_select: row %s: the model differs from the literal row (oob %u, ret %d/%d, callee %d/%d, at 0x%X)\n", name, sf_oob, rm, R->ret, g_callee,
                     R->callee, sf_diff_img(&mi, &R->want));
         }
         FT_CHECK(sf_oob == 0 && rm == R->ret && g_callee == R->callee && sf_diff_img(&mi, &R->want) == 0);
@@ -641,7 +641,7 @@ static void row_run(Row *R, const char *name) {
     }
     FT_CHECK(d == 0);
     if (ret != R->ret || (use_child && sid != R->callee)) {
-        fprintf(stderr, "func_80054E54: row %s: returned %d (want %d), callee %d (want %d)\n", name, ret, R->ret, sid, R->callee);
+        fprintf(stderr, "Moji_cmd_97_choice_select: row %s: returned %d (want %d), callee %d (want %d)\n", name, ret, R->ret, sid, R->callee);
     }
     FT_CHECK(ret == R->ret);
     FT_CHECK(!use_child || sid == R->callee);
@@ -1416,7 +1416,7 @@ static u32 sweep(u32 n, int fl) {
         }
         if (oob0 != 0) {
             if (fam == 0) {
-                fprintf(stderr, "func_80054E54: a plain case left the windows (fixture error)\n");
+                fprintf(stderr, "Moji_cmd_97_choice_select: a plain case left the windows (fixture error)\n");
                 FT_CHECK(0);
             }
             continue;
@@ -1440,7 +1440,7 @@ static u32 sweep(u32 n, int fl) {
     return bad;
 }
 
-void functest_func_80054E54(void) {
+void functest_Moji_cmd_97_choice_select(void) {
     u32 fl, bad, i;
 
     memset(lit_detect, 0, sizeof(lit_detect));
@@ -1461,7 +1461,7 @@ void functest_func_80054E54(void) {
     literal_rows();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_80054E54: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Moji_cmd_97_choice_select: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
@@ -1479,13 +1479,13 @@ void functest_func_80054E54(void) {
         }
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_80054E54: flaw %u not detected by the sweep\n", fl);
+            fprintf(stderr, "Moji_cmd_97_choice_select: flaw %u not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }
     (void)i;
     fprintf(stderr,
-            "func_80054E54: sweep valid/tried: plain %u/%u, byte target %u/%u, position %u/%u, write end %u/%u, table %u/%u; %u children; first %u dec %u early %u "
+            "Moji_cmd_97_choice_select: sweep valid/tried: plain %u/%u, byte target %u/%u, position %u/%u, write end %u/%u, table %u/%u; %u children; first %u dec %u early %u "
             "83 %u 82 %u EA %u/%u/%u/%u/%u/%u/%u E8 %u other %u FF %u tbl0 %u tbl44 %u qfull %u\n",
             c_valid[0], c_try[0], c_valid[1], c_try[1], c_valid[2], c_try[2], c_valid[3], c_try[3], c_valid[4], c_try[4], c_forks, c_first, c_dec, c_early, c_83, c_82, c_ea[0],
             c_ea[1], c_ea[2], c_ea[3], c_ea[4], c_ea[5], c_ea[6], c_e8, c_other, c_ff, c_tbl0, c_tbl44, c_qfull);

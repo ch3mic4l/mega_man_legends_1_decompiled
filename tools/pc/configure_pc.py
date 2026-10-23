@@ -194,7 +194,7 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80030058",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
-                        # func_80054E54's test: func_80061224 (C since m7-userpath58) and func_80060F84, func_80061064, func_80061144 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_func_80061224 ..)
+                        # Moji_cmd_97_choice_select's test: func_80061224 (C since m7-userpath58) and func_80060F84, func_80061064, func_80061144 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_func_80061224 ..)
                         "func_80061224", "func_80060F84", "func_80061064", "func_80061144",
                         # st05's func_80116A2C: the position rounding (src/pc/functest/st05_func_80116A2C.c; ft_hook_func_8002FFC4)
                         "func_8002FFC4",

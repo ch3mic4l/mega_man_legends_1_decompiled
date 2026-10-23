@@ -186,3 +186,4 @@ Camera_distances_reset = 0x800397E8; // type:func
 Game_play_state = 0x800158F0; // type:func
 Actor_pose_build = 0x800325D4; // type:func
 Actor_joint_pose_build = 0x80033598; // type:func
+Moji_cmd_97_choice_select = 0x80054E54; // type:func

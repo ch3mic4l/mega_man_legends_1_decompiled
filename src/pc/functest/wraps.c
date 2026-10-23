@@ -313,7 +313,7 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     }
 }
 
-/* func_80061224 is C since m7-userpath58 (it was an asm stub); func_80060F84, func_80061064 and func_80061144 are C since m7-userpath59 (the same): func_80054E54's test replaces it by a stand-in in its child processes (a hook of its own, NULL in every other test) */
+/* func_80061224 is C since m7-userpath58 (it was an asm stub); func_80060F84, func_80061064 and func_80061144 are C since m7-userpath59 (the same): Moji_cmd_97_choice_select's test replaces it by a stand-in in its child processes (a hook of its own, NULL in every other test) */
 void __real_func_80061224(u8 *p);
 void __wrap_func_80061224(u8 *p) {
     if (ft_hook_func_80061224 != NULL) {

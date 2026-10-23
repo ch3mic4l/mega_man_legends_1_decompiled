@@ -49,7 +49,7 @@ extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
-typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (func_80054E54's test) */
+typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (Moji_cmd_97_choice_select's test) */
 extern FtPlSort *ft_hook_func_80061224;
 extern FtPlSort *ft_hook_func_80060F84;
 extern FtPlSort *ft_hook_func_80061064;
