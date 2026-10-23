@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_801D99CC` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__func_801D99CC, its test entry `__real_support__func_801D99CC`
+/* Equivalence test of `func_801D99CC` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__func_801D99CC, its test entry `__real_support__func_801D99CC`
  * because func_801DAB58's test replaces it by a double): the choice step of "Enhance Weapon". The expectation comes from the original asm, read instruction by instruction (func_801D99CC.s of the
  * matching build's split and the jump table jtbl_801D8070):
  *

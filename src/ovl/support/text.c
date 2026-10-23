@@ -799,20 +799,22 @@ extern s16 D_801DC29E, D_801DC2A4;
 extern s32 D_801DC2A0;
 extern u8 D_801DC1E4[], D_801DC1F4[];
 
-#ifdef NON_MATCHING
 /* The choice step of the "Enhance Weapon" screen (step 5 of func_801DAB58, run every frame): the column D_801DC29E (0..4, wrapping) of the chosen weapon D_801DC268 picks which part to enhance. While
  * D_801DC2A4 is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
  * and the text is started when it moved. The price is ten times a halfword of the table D_8008D8EC (the row 5 * weapon + column, eight bytes a row, the byte of the table D_800B56A4 at weapon * 8 + column picks
  * the halfword in it). On a move the sound 0 plays, the price goes to func_8005C224 and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte D_801DC1E4[weapon] for 1, 0x9C for 2, 0x9D for 3,
  * the byte D_801DC1F4[weapon] for 4). Pad bit 0x1000: D_801DC298 = 2, the step byte D_801DC20B counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
  * func_8004327C(-price) says whether the Zenny fall short of the price: short (nonzero) starts the text entry 0x85 and D_801DC298 = 1; enough (zero) starts the entry 0x86, keeps the price in D_801DC2A0 and
- * sets D_801DC298 = 3; in both cases D_801DC29C = 8. No arguments, no result. Proposed name Support_roll_enhance_choice (step 5 of Support_roll_enhance_weapon's func_801DAB58; FUNCTIONAL: the
- * func_ name stays until it matches). */
+ * sets D_801DC298 = 3; in both cases D_801DC29C = 8. No arguments, no result. Proposed name Support_roll_enhance_choice (step 5 of Support_roll_enhance_weapon's func_801DAB58).
+ * Matching: the price's offset is the table byte times 2 in a local (`off`), added after the row (column + 5 * weapon) << 3, and the column is read through `col`.
+ * Measured in place: `* 8` for `<< 3`, 11 differing lines; `off` first in the sum, 6; no local, 19; the FUNCTIONAL form (D_801DC29E read by name, `* 8`), 22.
+ * Equivalence test (kept): src/pc/functest/support_func_801D99CC.c. */
 void func_801D99CC(void) {
     s32 moved;
     u32 pad;
     s32 price;
-    u8 entry;
+    s32 off;
+    s32 entry;
     s16 *col;
     u32 position;
     u16 *pad_ptr;
@@ -825,11 +827,11 @@ void func_801D99CC(void) {
         pad = D_800C0C2A;
         if (pad & 0x10) {
             moved = 1;
-            D_801DC29E = (u16)D_801DC29E - 1;
+            D_801DC29E = D_801DC29E - 1;
         }
         if (pad & 0x40) {
             moved = 1;
-            D_801DC29E = (u16)D_801DC29E + 1;
+            D_801DC29E = D_801DC29E + 1;
         }
         if (D_801DC29E < 0) {
             D_801DC29E = 4;
@@ -840,7 +842,8 @@ void func_801D99CC(void) {
     }
     position = D_801DC268;
     col = &D_801DC29E;
-    price = *PS1_P(u16, PS1_A(D_8008D8EC) + D_800B56A4[D_801DC0C8[position] * 8 + D_801DC29E] * 2 + (D_801DC29E + position * 5) * 8) * 10;
+    off = D_800B56A4[D_801DC0C8[position] * 8 + *col] * 2;
+    price = *PS1_P(u16, PS1_A(D_8008D8EC) + ((*col + position * 5) << 3) + off) * 10;
     if (moved != 0) {
         func_80053AA4(0);
         switch (*col) {
@@ -884,9 +887,6 @@ void func_801D99CC(void) {
         D_801DC29C = 8;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D99CC);
-#endif
 
 extern s16 D_801DC29E;
 extern u8 D_800B56A4[];
