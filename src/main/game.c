@@ -739,7 +739,16 @@ void func_80013420(void) {
     }
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
+#endif
+
+extern s8 Game_stage[], D_800C1B61[], D_800C1B92[]; /* beyond the gp window: [] keeps the lui addressing (docs/compiler.md, "Extern redeclaration") */
+void func_800155A4(void);
+
+/* Toggles the title/stage switch (the byte +3 of the task record), sets the stage number (1 when the byte is now set, 7 when clear), clears the stage's
+ * sub-index (D_800C1B61) and puts -0x80 in D_800C1B92, then restarts the main task at func_800155A4.
+ * MATCHING (m7-farmperm3, a farm permuter hit): the store of D_800C1B92 sits in a `do { } while (0)` block, which the compiler schedules as the original does (without it: 8 differing lines). */
 void func_80013578(u8 *arg0) {
     arg0[3] ^= 1;
     if (arg0[3] != 0) {
@@ -748,14 +757,11 @@ void func_80013578(u8 *arg0) {
         Game_stage[0] = 7;
     }
     D_800C1B61[0] = 0;
-    D_800C1B92[0] = -0x80;
+    do {
+        D_800C1B92[0] = -0x80;
+    } while (0);
     func_80012F78(func_800155A4);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013578);
-#endif
 
 extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
