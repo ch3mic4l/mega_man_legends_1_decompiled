@@ -65,42 +65,38 @@ void func_8010088C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8012DC30);
 }
 
+#include "ovl/stgrect.h"
 extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
 extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
-extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
-extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
 s32 func_80048C60(s16 *);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by pc_functest: src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees: arguments,
- * call order and count, the reloads of the entry byte, the two asm branches) and, as integration coverage with the real callees, st05_func_801008F4.c; compiled by make pc-check
- * (overlays are not in make nonmatching-check). The match attempt (and 12 min of the permuter) stopped at 5 differing lines, the operand
- * order of the five `addu at,a0,at` that form the table addresses (cc1 gives `at,at,a0` however the index is written); the same shape
- * as st01's func_80100098 and st07's func_801000B0. Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in
- * scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, the stage-specific flags for
- * entries 0 and 1, then the draw and func_80106B28. */
+/* Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000
+ * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and func_80106B28. Matching: the
+ * rectangle table is addressed as the constant it is (include/ovl/stgrect.h, as st07's func_801000B0 and st1e's func_8010011C); with a
+ * symbol per table field, the FUNCTIONAL form, the five `addu at,a0,at` come out as `at,at,a0` (5 differing lines). Equivalence tests
+ * (kept): src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees) and st05_func_801008F4.c (the real callees). */
 void func_801008F4(void) {
     s32 o;
     s32 x, y, w, h;
     u32 word;
     func_80022FD4(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
     o = D_800C1B61[0] * 8;
-    w = *(o + D_80164006);
+    w = STAGE_RECT_W(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = *(o + D_80164007);
+    h = STAGE_RECT_H(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = *(o + D_80164004);
+    x = STAGE_RECT_X(o);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = *(o + D_80164005);
+    y = STAGE_RECT_Y(o);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    word = *(u32 *)(o + D_80164008);
+    word = STAGE_RECT_WORD(o);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = word;
     switch (D_800C1B61[0]) {
@@ -133,9 +129,6 @@ void func_801008F4(void) {
     func_8005DC10(0);
     func_80106B28();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_801008F4);
-#endif
 
 void func_80100B5C(StgHdlRec *arg0) {
     if (((StgRec *)arg0)->f10 == 0) {

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, scratchpad offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801008F4` of the st05 overlay (src/ovl/st05/text.c; the C symbol of the PC build is st05__func_801008F4) with **recording
+/* Equivalence test of `func_801008F4` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_801008F4) with **recording
  * doubles for its callees** (m7-card-t9b r2, finding 1). The sibling test st05_func_801008F4.c runs the real callees on one fixture family and compares the final images;
  * it cannot see a changed argument that the callee ignores (the spawn list's `place` is a boolean to the real func_8002EA50), a cached or reloaded byte the callee does not
  * read, or the two branches that reach asm functions. This one replaces the nine callees through the hooks of wraps.h (**test doubles, not the production functions**; the
