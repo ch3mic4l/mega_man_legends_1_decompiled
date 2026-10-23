@@ -337,7 +337,70 @@ void func_801068F4(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106934);
+void func_80039820(void);
+void func_80053AA4(s32);
+extern u8 D_800B51B9;
+void func_8001E3F0(s32);
+
+void func_80106934(StgRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
+    switch (h->f04) {
+    case 0:
+        func_801068A4(h);
+        h->f04++;
+        break;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            /* kind (0x08) and f09 are stored through their absolute alias symbols, as the original does; pl->kind / pl->f09 would use s1 (8 differing lines) */
+            *(u8 *)&D_800B51B8 = 3;
+            D_800B51B9 = 0;
+            pl->f448 = 0x30;
+            h->f04++;
+            func_80017C30(1);
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            h->f04++;
+        }
+        break;
+    case 3:
+        if (h->f08 == 0xFF) {
+            h->f04++;
+            break;
+        }
+        if (func_8001DE84() != 0 && h->state == 1 && D_80098A72 == 0) {
+            func_80053AA4(0);
+            func_80017C30(9);
+            h->f04++;
+            break;
+        }
+        func_801068F4((StgHdlRec *)h);
+        if (h->f07 != 0) {
+            func_8001EC0C();
+        }
+        func_8001F070();
+        break;
+    case 4:
+        if (D_80098A72 == 0) {
+            func_80017C30(1);
+            D_800A395C = 1;
+            func_80039820();
+            h->f04++;
+            func_80031824((u8 *)PS1_P(u8, h->f24));
+            func_8002EE90(0x56, 0xA);
+            func_8001E3F0(0xF);
+            func_80039820();
+        }
+        break;
+    case 5:
+        if (D_80098A72 == 0) {
+            func_80042314(D_800B51B0);
+            h->f00 = 0;
+        }
+        break;
+    }
+}
 
 extern s32 D_801309B4;
 extern StgEnt8 D_801309BC[];
@@ -783,7 +846,6 @@ void func_80107950(TitleCtl *h) {
 u8 *func_8001EB98(u8 *);
 void func_8001DDE4(s32);
 void func_8001E390(u32);
-void func_8001E3F0(s32);
 extern u8 D_8013776C[], D_80137780[], D_801377D0[], D_8013232C[], D_8013098C[];
 extern s8 D_800C1B88;
 
