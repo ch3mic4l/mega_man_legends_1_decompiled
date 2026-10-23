@@ -15,9 +15,11 @@
 #   binutils   2.42 built from the GNU tarball (sha256 pinned) for --target=mipsel-linux-gnu into /opt/mml-binutils-2.42, put first on PATH by
 #              env.sh: 22.04's 2.38 links the overlays wrongly (R_MIPS_26 "relocation truncated to fit") and the byte-identical rebuild is
 #              measured with 2.42
-#   gcc 13     only when the distro's gcc is older than 13 (22.04 has 11.4): gcc-13 g++-13 from the ubuntu-toolchain-r/test PPA, linked as
-#              ~/mml-runner/bin/{gcc,g++,cpp,gcov}, first on PATH by env.sh (the PC build is -Werror: 11.4 and 12.3 report false
-#              -Wmaybe-uninitialized in src/pc/functest/{gtefix.h,func_8002CA10.c}; the development machine builds with 13.3)
+#   gcc 13     only when the distro's gcc is older than 13 (22.04 has 11.4): gcc-13 g++-13 from the ubuntu-toolchain-r/test PPA, first on
+#              PATH by env.sh as ~/mml-runner/bin/{gcc,g++,cpp,gcov}. `gcc` there is a one-line wrapper that appends
+#              -Wno-error=maybe-uninitialized: the PC build is -Werror and 11.4, 12.3 and 13.4 report false maybe-uninitialized
+#              warnings (src/pc/functest/gtefix.h, func_8002CA10.c) that the development machine's 13.3 does not. Every other warning
+#              stays an error; the verdict of a host differs from a local one only in that one class
 #   pyenv      ~/.pyenv with CPython 3.14.3 (the project's venv Python; `make setup` builds the venv per worktree)
 #   mirror     ~/mml-runner/mirror.git (bare; tools/ci_remote.sh pushes refs/ci/* to it), ~/mml-runner/repo (a clone of it that runs
 #              tools/ci_local.sh), ~/mml-runner/ci (worktrees and logs), ~/mml-runner/lock, ~/mml-runner/env.sh
@@ -124,7 +126,7 @@ echo "gcc for the PC build"
 major="$(gcc -dumpversion | cut -d. -f1)"
 mkdir -p "$R/bin"
 if [ "$major" -ge 13 ]; then
-  find "$R/bin" -mindepth 1 -maxdepth 1 -type l -delete
+  find "$R/bin" -mindepth 1 -maxdepth 1 -delete
   note "gcc $major, no shim"
 else
   if ! command -v gcc-13 >/dev/null || ! command -v g++-13 >/dev/null; then
@@ -137,8 +139,11 @@ else
     fi
   fi
   if command -v gcc-13 >/dev/null && command -v g++-13 >/dev/null; then
-    for t in gcc g++ cpp gcov; do ln -sfn "$(command -v "$t-13")" "$R/bin/$t"; done
-    note "gcc $major is too old: $R/bin/gcc -> $(gcc-13 -dumpfullversion)"
+    for t in g++ cpp gcov; do ln -sfn "$(command -v "$t-13")" "$R/bin/$t"; done
+    rm -f "$R/bin/gcc"
+    printf '#!/bin/sh\n# written by tools/runner_setup.sh: gcc 13 with the one false-positive class of the older toolchains demoted from -Werror\nexec %s "$@" -Wno-error=maybe-uninitialized\n' "$(command -v gcc-13)" >"$R/bin/gcc"
+    chmod +x "$R/bin/gcc"
+    note "gcc $major is too old: $R/bin/gcc = $(gcc-13 -dumpfullversion) with -Wno-error=maybe-uninitialized"
   fi
 fi
 
