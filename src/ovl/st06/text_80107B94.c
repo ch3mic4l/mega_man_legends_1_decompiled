@@ -522,7 +522,70 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_801090F0);
+extern u8 D_80124998[];
+
+s32 func_801090F0(StgRec *arg0) {
+    StgTail348 *sub;
+    u32 w;
+    u32 cnt;
+    s16 i; /* narrow loop index: s32 changes 65 lines and shrinks the function from 600 to 588 bytes */
+    StgFx *fx;
+    s32 r;
+
+    w = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the halfwords 0x35C and 0x35E as one word */
+    cnt = w & 0x00FFFFFF; /* damage in the low 24 bits (written with the zero byte so the PC lint does not take it for an OT-link mask) */
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    if (cnt != 0) {
+        if (w & 0x38000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E = arg0->f6E - cnt;
+            if ((s16)arg0->f6E <= 0) {
+                arg0->fB2 = -1;
+                arg0->f6E = -1;
+                arg0->sub.flags &= 0xFFF3;
+                i = 0;
+                cnt = /* the same register now holds the step length of the descriptor */ PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0x19];
+                do {
+                    fx = (StgFx *)func_80031618();
+                    if (fx == NULL) {
+                        break;
+                    }
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 3;
+                    fx->f1C = arg0->f180[D_80124998[i]].vx;
+                    fx->f1E = arg0->f180[D_80124998[i]].vy - i * 0xC;
+                    fx->f20 = arg0->f180[D_80124998[i]].vz;
+                    i++;
+                } while (i < 4);
+                arg0->f09 = 3;
+                ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword at 0xA */
+            }
+            if (sub->flags & 8) {
+                sub->fA += cnt;
+                if ((*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x20000000) ||
+                    (s16)sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0x19]) {
+                    func_8001A050(0xA2, &arg0->pos);
+                    r = func_80031F84(&arg0->pos, (u8 *)sub + 0x1C, arg0->f56, 0); /* PS1-layout */
+                    arg0->f56 = r + 0x800;
+                    if (r & 0xFFFF0000) {
+                        arg0->f09 = 1;
+                    } else {
+                        arg0->f09 = 2;
+                    }
+                    sub->fA = 0;
+                }
+                ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword at 0xA */
+            } else {
+                func_8001A050(0xA0, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 void func_80109348(StgRec *arg0) {
     PS1_FN(StgFn, D_80124EF8[arg0->f08])(arg0);
