@@ -1262,7 +1262,43 @@ void func_80102E34(StgRec *arg0) {
     t->f8 = row[rand() & 0xF];
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102FA0);
+void func_8002FEA4(u8 *, s32, s32, s32);
+void func_80102FA0(StgRec *arg0) {
+    StgSubTail *sub = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    if (arg0->f362 == 0) {
+        if (arg0->f35C == 0 && arg0->f360 == arg0->f366) {
+            arg0->f56 = arg0->f352;
+            arg0->pos = arg0->f354;
+            goto set_fix; /* goto: the original shares the fix-up code of both arms (inline copies cost 32 bytes) */
+        }
+        if (*(s16 *)((u8 *)sub + 0x1A) != 0) { /* PS1-layout: the halfword f362 (the padding of StgSubTail) */
+            goto test_b; /* goto: the second test is entered both from the f362 != 0 side and from here (the original rereads f362 through the sub pointer) */
+        }
+    } else {
+test_b:
+        if (sub->f14 == 0 && sub->f18 == 1) {
+            arg0->f56 = (sub->fA + 0x800) & 0xFFF;
+            arg0->pos = *(StgPos *)((u8 *)sub + 0xC); /* PS1-layout */
+set_fix:
+            arg0->f1C = (u32)arg0->pos.x << 16;
+            arg0->f20 = (u32)arg0->pos.y << 16;
+            arg0->f24 = (u32)arg0->pos.z << 16;
+        }
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    if (--sub->f18 == 0) {
+        arg0->f64 = (arg0->f56 + 0x800) & 0xFFF;
+        sub->f16 = 1 - sub->f16;
+        arg0->state = 1;
+    } else if (--sub->f8 == 0) {
+        arg0->state = 1;
+    } else if (func_80104AC4(arg0, 0x40, 0x64)) {
+        arg0->fAC = func_80104A24(arg0->f02);
+        sub->f8 = 0x3C;
+        arg0->state = 6;
+    }
+}
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
