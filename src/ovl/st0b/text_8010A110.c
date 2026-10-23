@@ -4322,43 +4322,43 @@ void func_80116444(StgRec *rec) {
     s32 prev_color;
     s32 next_color;
 
-    first_word = D_8011C0C0[((StgAnim *)rec)->f03 * 3];
-    word_count = D_8011C0C2[((StgAnim *)rec)->f03 * 3];
-    if (D_8011C0C4[((StgAnim *)rec)->f03 * 3] != 0) {
+    first_word = D_8011C0C0[((StgAnim *)rec)->script_id * 3];
+    word_count = D_8011C0C2[((StgAnim *)rec)->script_id * 3];
+    if (D_8011C0C4[((StgAnim *)rec)->script_id * 3] != 0) {
         for (i = 0; i < word_count; i++) {
-            prev_color = PS1_P(u16, ((StgAnim *)rec)->f14)[i];
-            next_color = PS1_P(u16, ((StgAnim *)rec)->f18)[i];
-            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->fD / ((StgAnim *)rec)->fC;
-            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->fD / ((StgAnim *)rec)->fC;
-            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->fD / ((StgAnim *)rec)->fC;
+            prev_color = PS1_P(u16, ((StgAnim *)rec)->prev_image)[i];
+            next_color = PS1_P(u16, ((StgAnim *)rec)->cur_image)[i];
+            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
             /* matching form: the original makes one final halfword store; the colour is built by two stores to the same halfword (red and green with bit 15, then blue) */
             ((u16 *)D_800AD168)[first_word + i] = red | ((s32)((u32)green << 5) | ~0x7FFF);
             ((u16 *)D_800AD168)[first_word + i] = ((u16 *)D_800AD168)[first_word + i] | (s32)((u32)blue << 10);
         }
-    } else if (((StgAnim *)rec)->fD == 0) {
-        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->f14), (u16 *)D_800AD168 + first_word, word_count / 16);
+    } else if (((StgAnim *)rec)->ticks_shown == 0) {
+        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
 
 s32 func_80116638(StgAnim *a) {
     StgAnimCmd *c;
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->f14 = a->f18;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = a->cur_image;
     if (c->ctl < 0) {
         if (c->ctl == -1) {
-            if (a->fC == a->fD) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (c->ctl & 0x7F) * 4;
         }
     } else {
-        a->f20 = a->f20 + 4;
+        a->entry = a->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->fC = c->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
 

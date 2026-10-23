@@ -2192,12 +2192,12 @@ void func_800319F4(u8 *);
 void Stg_anim_start(StgRec *arg0) {
     StgAnimCmd *c;
 
-    ((StgAnim *)arg0)->f20 = D_8010E694[((StgAnim *)arg0)->f03];
-    ((StgAnim *)arg0)->f1C = ((StgAnim *)arg0)->f20;
-    ((StgAnim *)arg0)->fC = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f20)->dur;
-    ((StgAnim *)arg0)->fD = 0;
-    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f1C);
-    ((StgAnim *)arg0)->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    ((StgAnim *)arg0)->entry = D_8010E694[((StgAnim *)arg0)->script_id];
+    ((StgAnim *)arg0)->script = ((StgAnim *)arg0)->entry;
+    ((StgAnim *)arg0)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->entry)->dur;
+    ((StgAnim *)arg0)->ticks_shown = 0;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->script);
+    ((StgAnim *)arg0)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (func_80109F20((StgAnim *)arg0) != 0) {
         func_800319F4((u8 *)arg0);
     }
@@ -2232,8 +2232,8 @@ void func_80109D2C(StgRec *arg0) {
         if (count != 0) {
             i = 0;
             do {
-                c0 = PS1_P(u16, ((StgAnim *)arg0)->f14)[i];
-                c1 = PS1_P(u16, ((StgAnim *)arg0)->f18)[i];
+                c0 = PS1_P(u16, ((StgAnim *)arg0)->prev_image)[i];
+                c1 = PS1_P(u16, ((StgAnim *)arg0)->cur_image)[i];
                 r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / arg0->f0C);
                 g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / arg0->f0C);
                 b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / arg0->f0C);
@@ -2243,30 +2243,30 @@ void func_80109D2C(StgRec *arg0) {
         }
     } else {
         if (arg0->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->f14), (u16 *)D_800AD168 + base, count / 16);
+            func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }
 
 s32 func_80109F20(StgAnim *a) {
     StgAnimCmd *c;
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->f14 = a->f18;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = a->cur_image;
     if (c->ctl < 0) {
         if (c->ctl == -1) {
-            if (a->fC == a->fD) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (c->ctl & 0x7F) * 4;
         }
     } else {
-        a->f20 = a->f20 + 4;
+        a->entry = a->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->fC = c->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
 
