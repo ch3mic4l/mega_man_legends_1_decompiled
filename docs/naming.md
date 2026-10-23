@@ -1304,4 +1304,3 @@ Locals and parameters (no type or order change; `make check` byte-identical): `f
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st02 0x80101CC0` | same | func | kept: the stage-2 start scene's step handler, the family of `st0c 0x801019A8` |
-

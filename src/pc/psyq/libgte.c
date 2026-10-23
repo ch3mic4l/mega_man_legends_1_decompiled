@@ -607,36 +607,15 @@ static u32 isqrt32(u32 v) {
     return r;
 }
 
-/* The library's square-root table (a main data symbol, splat's name): halfwords indexed by the normalised input, 0x40 .. 0xFF at 2 bytes
- * each from its start. */
-extern s16 D_80092BA4[];
-
-/* A negative input, as the library's own instruction sequence takes it: n = LZCR (the leading ones; 32 for -1 gives 0), e = n & ~1,
- * the input shifted by e - 24 (arithmetic right when negative, left otherwise) is the table index plus 0x40, which is negative here, so
- * the halfword comes from the bytes before the table (read from `ps1ram`, the EXE's own data, as rsin's table is), shifted left by
- * (31 - e) / 2 and then right by 12, logically. [A] read from the instruction sequence, not measured against Redux yet. */
-static s32 square_root0_negative(s32 x, u32 n) {
-    s32 e, sh, idx, t;
-
-    if (n == 32) {
-        return 0;
-    }
-    e = (s32)(n & ~1u);
-    sh = e - 0x18;
-    idx = (sh >= 0 ? (s32)((u32)x << sh) : x >> (0x18 - e)) - 0x40;
-    t = *(const s16 *)((const u8 *)D_80092BA4 + 2 * idx);
-    return (s32)((u32)((u32)t << ((0x1F - e) >> 1)) >> 12);
-}
-
 s32 SquareRoot0(s32 x) {
     u32 n, e, y, idx, t;
     s32 sh;
 
+    if (x < 0) {
+        ps1_fatal("SquareRoot0(%d): the original library reads outside its table for a negative input", (int)x);
+    }
     gte_mtc2(DREG_LZCS, (u32)x);
     n = gte_mfc2(DREG_LZCR);
-    if (x < 0) {
-        return square_root0_negative(x, n);
-    }
     e = n & ~1u;
     y = (u32)x << (e & 31u);
     idx = y >> 24;

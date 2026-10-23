@@ -105,12 +105,24 @@ def test_plan_covers_the_title_rung_deterministically():
     assert set(rg.BUILDERS) <= set(rg.FUNCTIONS)
 
 
+def test_stops_plan_adds_the_negative_square_roots_only_on_request():
+    base = rg.make_steps({"SquareRoot0"}, 50, 3)
+    stops = rg.make_steps({"SquareRoot0"}, 50, 3, stops=True)
+    assert stops[:len(base)] == base                        # the default cases come first and are unchanged
+    extra = stops[len(base):]
+    assert extra and all(s["args"][0] < 0 for s in extra)
+    assert len({s["tag"] for s in stops}) == len(stops)     # no tag is used twice
+    assert rg.make_steps({"ratan2"}, 5, 3, stops=True) == rg.make_steps({"ratan2"}, 5, 3)
+
+
 def test_plan_avoids_the_inputs_that_hang_the_original():
     steps = rg.make_steps(None, 2000, 3)
     for s in steps:
         a = s["args"]
         if s["fn"] == "SetFogNear":
             assert a[1] != 0
+        elif s["fn"] == "SquareRoot0":
+            assert 0 <= a[0] < 1 << 31      # the negative inputs are planned only with stops=True
         elif s["fn"] == "ratan2":
             y, x = (v if v < 1 << 31 else v - (1 << 32) for v in a[:2])
             ay, ax = abs(y) if y != I32_MIN else y, abs(x) if x != I32_MIN else x

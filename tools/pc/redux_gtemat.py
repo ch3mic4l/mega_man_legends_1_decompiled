@@ -431,16 +431,20 @@ IN0, IN1, IN2, OUT = DATA, DATA + 0x100, DATA + 0x200, DATA + 0x300
 AREA = 0x40         # the bytes a case clears around each buffer (the largest structure looked at is 0x20)
 
 
-def make_steps(only=None, count=300, seed=1):
+def make_steps(only=None, count=300, seed=1, stops=False):
+    """The plan. `stops` adds the cases the PC build stops on (`STOP_BUILDERS`: Redux observations only; the PC replay of `pc-gtemat` cannot run them)."""
     steps = []
     for fn, builder in BUILDERS.items():
         if only and fn not in only:
             continue
         steps += builder(fn, count, random.Random(f"gtemat/{seed}/{fn}"))
+        if stops and fn in STOP_BUILDERS:
+            steps += STOP_BUILDERS[fn](fn, count, random.Random(f"gtemat/{seed}/{fn}/stops"))
     return steps
 
 
 BUILDERS = {}
+STOP_BUILDERS = {}      # function -> builder of the inputs the original survives and the PC HLE stops on (`ps1_fatal`)
 
 I32_MIN, I32_MAX = -0x80000000, 0x7FFFFFFF
 
@@ -625,13 +629,20 @@ def build_sqrt(fn, count, rng):
     xs = list(range(0, 300)) + [4 ** k + d for k in range(0, 16) for d in (-1, 0, 1) if 4 ** k + d >= 0] + [I32_MAX, I32_MAX - 1, 0x40000000, 0x3FFFFFFF]
     xs += [1000000, 999999, 1000001, 0x7FFFFF, 0x800000, 0xFFFFFF, 0x1000000]
     xs += [rng.randrange(0, 1 << rng.randrange(1, 32)) for _ in range(count)]
-    # negative inputs: the library runs its table lookup on the bytes before the table (the game's walks reach them through a wrapped
-    # position: sums of squares past 2^31)
-    xs += [-1, -2, -3, -4, -5, -255, -256, -257, -(1 << 15), -(1 << 24), -(1 << 24) - 1, -(1 << 24) + 1, -1000000, -999999, -5241024, -4585670,
-           I32_MIN, I32_MIN + 1, I32_MIN + 0x1000000, -0x40000000, -0x3FFFFFFF, -0x7FFFFFFF]
+    return [call(fn, f"q{i}", fn, x) for i, x in enumerate(xs)]
+
+
+def build_sqrt_negative(fn, count, rng):
+    """Negative inputs (the game's walks reach them through a wrapped position: sums of squares past 2^31). The HLE stops on them until its
+    behaviour is derived from these observations; `pc-gtemat` leaves them out (`--stops` of `redux_gtemat.py` runs them in Redux alone)."""
+    xs = [-1, -2, -3, -4, -5, -255, -256, -257, -(1 << 15), -(1 << 24), -(1 << 24) - 1, -(1 << 24) + 1, -1000000, -999999, -5241024, -4585670,
+          I32_MIN, I32_MIN + 1, I32_MIN + 0x1000000, -0x40000000, -0x3FFFFFFF, -0x7FFFFFFF]
     xs += [-(1 << k) + d for k in range(1, 31) for d in (-1, 0, 1)]
     xs += [-rng.randrange(1, 1 << rng.randrange(1, 32)) for _ in range(count)]
-    return [call(fn, f"q{i}", fn, x) for i, x in enumerate(xs)]
+    return [call(fn, f"n{i}", fn, x) for i, x in enumerate(xs)]
+
+
+STOP_BUILDERS["SquareRoot0"] = build_sqrt_negative
 
 
 @builder("ratan2")
@@ -869,9 +880,10 @@ def main(argv=None):
     ap.add_argument("--redux", default=str(REDUX))
     ap.add_argument("--log", metavar="FILE", help="also write Redux's stdout here")
     ap.add_argument("--list", action="store_true", help="print the plan's cases and exit (no Redux)")
+    ap.add_argument("--stops", action="store_true", help="also plan the inputs the PC HLE stops on (SquareRoot0 of a negative number): Redux observations only")
     args = ap.parse_args(argv)
     try:
-        steps = make_steps(set(args.only) if args.only else None, args.count, args.seed)
+        steps = make_steps(set(args.only) if args.only else None, args.count, args.seed, args.stops)
         if args.list:
             cases = {}
             for st in steps:
