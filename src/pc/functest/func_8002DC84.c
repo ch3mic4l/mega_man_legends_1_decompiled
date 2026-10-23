@@ -30,8 +30,8 @@ s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 #define O_OUT 0x001F0000u
 #define SPAN 0x2000u /* the image window compared */
 
-static u32 rd32(u32 off) { u32 v; memcpy(&v, ps1ram + off, 4); return v; }
-static void wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
+static u32 dc_rd32(u32 off) { u32 v; memcpy(&v, ps1ram + off, 4); return v; }
+static void dc_wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
 
 #define KMASK ((u32)PSX_TAG_ADDR_MASK) /* the low 24 bits of a packed pointer */
 #define KBASE ((u32)PS1_KSEG0_BASE)
@@ -58,18 +58,18 @@ static void setup(u32 head, u32 w0, u32 w1, unsigned sub, unsigned pair, u32 sal
     u32 k, hdr = (head & 0xFFu) * 4u, at;
 
     for (k = 0; k < SPAN; k += 4)
-        wr32(O_NODE + k, 0x5A000000u + k * 7u + salt);
+        dc_wr32(O_NODE + k, 0x5A000000u + k * 7u + salt);
     for (k = 0; k < 8; k++)
-        wr32(O_NODE + 0x18u + 4u * k, PS1_KSEG0_BASE + O_SUB + 0x400u * k); /* the other sublists point elsewhere: a mis-scaled index reads another one */
-    wr32(O_NODE + 0x18u + 4u * sub, PS1_KSEG0_BASE + O_SUB);
-    wr32(O_SUB, head);
+        dc_wr32(O_NODE + 0x18u + 4u * k, PS1_KSEG0_BASE + O_SUB + 0x400u * k); /* the other sublists point elsewhere: a mis-scaled index reads another one */
+    dc_wr32(O_NODE + 0x18u + 4u * sub, PS1_KSEG0_BASE + O_SUB);
+    dc_wr32(O_SUB, head);
     for (k = 0; k < 8; k++) { /* every pair of this sublist patterned, then the case's */
-        wr32(O_SUB + 4u + hdr + 8u * k, 0x11000000u + 0x01010101u * k + salt);
-        wr32(O_SUB + 8u + hdr + 8u * k, 0x22000000u + 0x02020202u * k + salt);
+        dc_wr32(O_SUB + 4u + hdr + 8u * k, 0x11000000u + 0x01010101u * k + salt);
+        dc_wr32(O_SUB + 8u + hdr + 8u * k, 0x22000000u + 0x02020202u * k + salt);
     }
     at = O_SUB + 4u + hdr + 8u * pair;
-    wr32(at, w0);
-    wr32(at + 4, w1);
+    dc_wr32(at, w0);
+    dc_wr32(at + 4, w1);
 }
 
 typedef struct {
@@ -82,15 +82,15 @@ static Out4 model(u32 a1, u32 a2, u32 a3) {
     Out4 o;
 
     a2 = (a2 << 2) + a1;
-    t0 = rd32((a2 + 0x18u) & 0x1FFFFFu);
-    a2h = rd32(t0 & 0x1FFFFFu);
+    t0 = dc_rd32((a2 + 0x18u) & 0x1FFFFFu);
+    a2h = dc_rd32(t0 & 0x1FFFFFu);
     v1 = ((a2h & 0xFFu) << 2) + t0;
     a3 = (a3 << 3) + 4;
     t0 = v1 + a3;
     sp0 = a2h;
-    v1 = rd32(t0 & 0x1FFFFFu);
+    v1 = dc_rd32(t0 & 0x1FFFFFu);
     sp2 = (v1 & KMASK) | KBASE;
-    a2h = rd32((t0 + 4) & 0x1FFFFFu);
+    a2h = dc_rd32((t0 + 4) & 0x1FFFFFu);
     sp1 = a2h >> 24;
     sp3 = (a2h & KMASK) | KBASE;
     o.w[0] = sp0; o.w[1] = sp1; o.w[2] = sp2; o.w[3] = sp3;
@@ -105,13 +105,13 @@ static Out4 control(int kind, u32 a1, u32 a2, u32 a3) {
     if (kind == 0) stride = 4;
     if (kind == 1) stride = 16;
     if (kind == 5) scale = 8;
-    t0 = rd32((((a2 * scale) + a1) + 0x18u) & 0x1FFFFFu);
-    h = rd32(t0 & 0x1FFFFFu);
+    t0 = dc_rd32((((a2 * scale) + a1) + 0x18u) & 0x1FFFFFu);
+    h = dc_rd32(t0 & 0x1FFFFFu);
     cnt = (kind == 2) ? (h & 0xFFFFu) : (h & 0xFFu);
     v1 = (kind == 6) ? cnt + t0 : cnt * 4 + t0;
     t0 = v1 + a3 * stride + 4;
-    w0 = rd32(t0 & 0x1FFFFFu);
-    w1 = rd32((t0 + 4) & 0x1FFFFFu);
+    w0 = dc_rd32(t0 & 0x1FFFFFu);
+    w1 = dc_rd32((t0 + 4) & 0x1FFFFFu);
     o.w[0] = h;
     o.w[1] = (kind == 4) ? w1 >> 16 : w1 >> 24;
     o.w[2] = (kind == 3) ? (w0 & KMASK) : ((w0 & KMASK) | KBASE);
