@@ -1868,7 +1868,34 @@ void func_80110150(void *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_80110314);
+typedef struct {
+    u32 key;
+    u16 v[4];
+    u16 pad[2];
+} JudgeSlot;
+PS1_LAYOUT(JudgeSlot, 0x10);
+
+u8 func_80110314(u32 *arg0, u32 arg1) {
+    s32 i;
+    s32 j;
+    s32 k;
+    JudgeSlot *tab;
+
+    tab = (JudgeSlot *)arg0;
+    for (i = 0; i < 3; i++) {
+        if (tab[i].key >= arg1) {
+            for (k = 2; k > i; k--) {
+                tab[k].key = tab[k - 1].key;
+                for (j = 0; j < 4; j++) {
+                    tab[k].v[j] = tab[k - 1].v[j];
+                }
+            }
+            tab[i].key = arg1;
+            return i;
+        }
+    }
+    return 3;
+}
 
 extern s32 D_8011422C[]; /* 8-byte entries, extent unknown */
 extern s32 D_80114244;
