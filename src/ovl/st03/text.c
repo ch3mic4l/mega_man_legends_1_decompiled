@@ -1112,14 +1112,14 @@ void func_8010263C(StgRec *ctl) {
         func_8001DCD0(0x606);
         func_8001DCD0(0x607);
         actor = PS1_P(u8, D_8011CB3C[0]);
-        actor[4] = 1;
-        actor[8] = 0;
+        actor[4] = 1; /* PS1-layout */
+        actor[8] = 0; /* PS1-layout */
         actor = PS1_P(u8, D_8011CB40[0]);
-        actor[4] = 1;
-        actor[8] = 0;
+        actor[4] = 1; /* PS1-layout */
+        actor[8] = 0; /* PS1-layout */
         actor = PS1_P(u8, D_8011CB34[0]);
-        actor[4] = 1;
-        actor[8] = 0;
+        actor[4] = 1; /* PS1-layout */
+        actor[8] = 0; /* PS1-layout */
         break;
     case 3:
         if (D_80098A58 & 0x08000000) {
@@ -1129,12 +1129,12 @@ void func_8010263C(StgRec *ctl) {
         pl->f00 |= 2;
         func_8001F158();
         actor = PS1_P(u8, D_8011CB3C[0]);
-        actor[9] = 1;
+        actor[9] = 1; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         actor = PS1_P(u8, D_8011CB34[0]);
-        actor[9] = 2;
+        actor[9] = 2; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor[0xC] = PS1_P(u8, D_8011CB3C[0])[1];
+        actor[0xC] = PS1_P(u8, D_8011CB3C[0])[1]; /* PS1-layout */
         break;
     case 4:
         if (func_8001DA58(0x606) == 0) {
@@ -1144,10 +1144,10 @@ void func_8010263C(StgRec *ctl) {
         c->f06++;
         func_80053A08(0, 0x2F);
         actor = PS1_P(u8, D_8011CB3C[0]);
-        actor[9] = 3;
+        actor[9] = 3; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         actor = PS1_P(u8, D_8011CB34[0]);
-        actor[9] = 0;
+        actor[9] = 0; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         break;
     case 5:
@@ -1157,10 +1157,10 @@ void func_8010263C(StgRec *ctl) {
         c->f06++;
         func_80053A08(0, 0x31);
         actor = PS1_P(u8, D_8011CB3C[0]);
-        actor[9] = 0;
+        actor[9] = 0; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         actor = PS1_P(u8, D_8011CB40[0]);
-        actor[9] = 2;
+        actor[9] = 2; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         break;
     case 6:
@@ -1170,10 +1170,10 @@ void func_8010263C(StgRec *ctl) {
         c->f06++;
         func_80053A08(0, 0x33);
         actor = PS1_P(u8, D_8011CB3C[0]);
-        actor[9] = 3;
+        actor[9] = 3; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         actor = PS1_P(u8, D_8011CB40[0]);
-        actor[9] = 0;
+        actor[9] = 0; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         break;
     case 7:
@@ -1182,25 +1182,25 @@ void func_8010263C(StgRec *ctl) {
         }
         c->f06++;
         actor = PS1_P(u8, D_8011CB3C[0]);
-        actor[9] = 2;
+        actor[9] = 2; /* PS1-layout */
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor[0xC] = PS1_P(u8, D_8011CB40[0])[1];
-        actor[0xD] = PS1_P(u8, D_8011CB44[0])[1];
+        actor[0xC] = PS1_P(u8, D_8011CB40[0])[1]; /* PS1-layout */
+        actor[0xD] = PS1_P(u8, D_8011CB44[0])[1]; /* PS1-layout */
         c->f0C = 200;
         break;
     case 8:
         if (--c->f0C == 0x8C) {
             actor = PS1_P(u8, D_8011CB34[0]);
-            actor[9] = 1;
+            actor[9] = 1; /* PS1-layout */
             *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-            actor[0xC] = PS1_P(u8, D_8011CB44[0])[1];
+            actor[0xC] = PS1_P(u8, D_8011CB44[0])[1]; /* PS1-layout */
         }
         if (c->f0C == 0x50) {
             c->f06++;
             actor = PS1_P(u8, D_8011CB40[0]);
-            actor[9] = 1;
+            actor[9] = 1; /* PS1-layout */
             *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-            actor[0xC] = PS1_P(u8, D_8011CB44[0])[1];
+            actor[0xC] = PS1_P(u8, D_8011CB44[0])[1]; /* PS1-layout */
         }
         break;
     case 9:
@@ -1620,7 +1620,6 @@ void func_80104328(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80104364);
 
-void func_80039820(void);
 extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 extern s8 D_8011CA90;
 
