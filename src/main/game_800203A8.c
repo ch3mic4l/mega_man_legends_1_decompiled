@@ -435,11 +435,11 @@ void func_80020BB4(void) {
     pos.vy = 0; /* the original leaves this halfword of its stack vector unset */
     pos.pad = 0x258;
     for (y = r0; y < r1; y++) {
-        pos.vz = ((u32)y << 9) - 0x7F00;
+        pos.vz = (y << 9) - 0x7F00;
         for (x = w0; x < w1; x++) {
             s32 tile;
 
-            pos.vx = ((u32)x << 9) - 0x7F00;
+            pos.vx = (x << 9) - 0x7F00;
             tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
             if (tile != 0) {
                 func_80021834(x, y, tile, &pos);
@@ -597,13 +597,13 @@ void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
                 skip = y < SP_S16(0x106);
             }
             x = lo;
-            pos.vz = (y << 9) - 0x7F00;
+            pos.vz = ((u32)y << 9) - 0x7F00;
             i = x - SP_U8(0x40);
             row = (y - SP_U8(0x41)) * SP_U16(0x44);
             if (x < hi) {
                 do {
                     if (skip == 0 || x < SP_S16(0x100) || x >= SP_S16(0x104)) {
-                        pos.vx = (x << 9) - 0x7F00;
+                        pos.vx = ((u32)x << 9) - 0x7F00;
                         tile = *(PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48))) + i + row);
                         if (tile != 0) {
                             func_80021834(x, y, tile, &pos);
