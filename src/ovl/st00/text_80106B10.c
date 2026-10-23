@@ -27,6 +27,7 @@
 #include "stgreq_ids.h"
 #include "mojislot.h"
 #include "distbyte.h"
+#include "bearing.h"
 extern u32 D_8011D21C[], D_8011CA48[], D_8011CA10[], D_8011CA20[], D_8011CA28[], D_8011CA58[], D_8011CA70[], D_8011CA8C[], D_8011CAA0[], D_8011CAB8[], D_8011CAC0[], D_8011CF48[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void func_80113EA4(StgRec *);
@@ -643,7 +644,57 @@ step_fall:
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108C18);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108D48);
+extern u16 D_8011C0F0[4];
+extern u16 D_8011C0CC[4];
+/* The same function as st09's func_80111218 (identical asm: tools/families.py). */
+void func_80108D48(StgRec *arg0) {
+    u16 *fl = (u16 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
+    SVECTOR goal;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 3;
+        if (arg0->f56 > 0x800) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
+                goal.vy = 0;
+                goal.vx = D_8011C0F0[0] + ((s16)D_8011C0F0[2] >> 1);
+                goal.vz = D_8011C0F0[1] + ((s16)D_8011C0F0[3] >> 1);
+            } else {
+                goto near_box; /* both branches reach one shared copy of the near-box code */
+            }
+        } else if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            goal.vy = 0;
+            goal.vx = D_8011C0F0[0] + ((s16)D_8011C0F0[2] >> 1);
+            goal.vz = D_8011C0F0[1] + ((s16)D_8011C0F0[3] >> 1);
+        } else {
+near_box:
+            goal.vy = 0;
+            goal.vx = D_8011C0CC[0] + ((s16)D_8011C0CC[2] >> 1);
+            goal.vz = D_8011C0CC[1] + ((s16)D_8011C0CC[3] >> 1);
+        }
+        arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, &goal, arg0->f56, 0x800) / 12;
+        fl[2] = 0xC;
+        fl[4] = 0;
+        /* fallthrough */
+    case 1:
+        arg0->f56 = (arg0->f56 + arg0->f66) & 0xFFF;
+        if (arg0->fA4 & 1) {
+            func_8001A050(0xC8, &arg0->pos);
+        }
+        fl[2]--;
+        if ((s16)fl[2] <= 0) {
+            if (arg0->f56 > 0x800) {
+                arg0->f56 = 0xC00;
+            } else {
+                arg0->f56 = 0x400;
+            }
+            fl[0] |= 1;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108F80);
 
