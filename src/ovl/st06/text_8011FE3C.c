@@ -528,7 +528,19 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801212C8);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80121378);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801214A4);
+/* The same function as st08's func_8011154C (identical asm: tools/families.py). */
+void func_801214A4(StgRec *arg0) {
+    if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
+        ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
+        ((StgFx *)arg0)->f20 = ((StgFx *)arg0)->f20 - (rand() & 3);
+        ((StgFx *)arg0)->f1E = ((StgFx *)arg0)->f1E - (((StgFx *)arg0)->f0F + (rand() & 3));
+        ((StgFx *)arg0)->f0E--;
+        ((StgFx *)arg0)->f24 += 2;
+        ((StgFx *)arg0)->f18 += 0xFFFEFEFF;
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 void func_80121560(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
