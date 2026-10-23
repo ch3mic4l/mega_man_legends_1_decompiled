@@ -570,9 +570,10 @@ for every option: `docs/commands.md` and `~/servbot/README.md`.
 **Who may do what (user 2026-10-23).** The **orchestrator submits every task**: coder tasks, review tasks and fix rounds. Coders and reviewers
 **never create tasks**. A worker only records its own jobs (`servbot job add|launch ... --task ID`), parks its own task on them
 (`servbot park ID --job J`) and closes its own task (`servbot done ID --report PATH` / `servbot fail ID --reason ...`). Servbot enforces it
-lightly: `add`, `next --take`, `start`, `cancel`, `release`, `retry`, `priority` and `job done|fail|cancel` refuse when `MML_ROLE` is set (every
-worker pane has it) and say why, and the worker verbs act only on the caller's own running task (the pane id recorded at `start` against
-`$HERDR_PANE_ID`). Reads (`ls`, `show`, `claims`, `next`) are open to everyone. Review tasks are added by the orchestrator after reading a coder's
+(the project's role rule, not a security boundary): `add`, `next --take`, `start`, `cancel`, `release`, `retry`, `priority`, `job done|fail|cancel`
+and the queue registry (`queue add|rm`, `--replace`) refuse when `MML_ROLE` is set (every worker pane has it) and say why, and the worker verbs act
+only on the caller's own running task: a positive match of the pane id recorded at `start` (the dispatcher records it; by hand `start --pane-id` or
+`next --take --pane-id`) against `$HERDR_PANE_ID`, so a task started without one is the orchestrator's to close. Reads (`ls`, `show`, `claims`, `next`) are open to everyone. Review tasks are added by the orchestrator after reading a coder's
 report (the review's brief names the commit range).
 
 **How a task flows.**
