@@ -809,7 +809,7 @@ extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the g
  * words after it.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
-void func_80033EBC(void) {
+void Nearobj_state_clear(void) {
     D_800988E0[0] = 0;
     D_80098798[0] = 0xFF;
     D_8009A306[0] = 0;

@@ -2184,7 +2184,7 @@ sets; 474), `func_8001782C` (`dst &= ~src` over 64 words in order: the 100 edge-
 `func_800179FC` (the palette darkening: every one of the 65,536 colours at seven levels around both thresholds incl. a negative one, run 1 reading run 0's output,
 the table's stride of 4, random positions; 4,234) and `func_8001F798` (the stage copy: all 64 stages with entries of their own, counts 0 and below and at
 their edges, KSEG1 addresses, odd halfword alignment, the forward smear, the entry's count, source and destination words as the copy's destination (the asm re-reads all three per element: source and destination before the halfword is read and stored, the count after; 159). Round 2 added `func_800176A4` and `func_800177CC` (the 16-byte block copy and the inclusive word clear: counts, overlaps, the pointer compared before its
-delay slot's increment; 415 and 468 checks), `func_8003A218` (the shorter arc on a circle of 0x1000: all 4096 x 4096 masked pairs with random bits above bit 11,
+delay slot's increment; 415 and 468 checks), `Camera_yaw_distance` (the shorter arc on a circle of 0x1000: all 4096 x 4096 masked pairs with random bits above bit 11,
 the camera word through its symbol's offset; 8,144), `func_80031824` (the pool free: slot = offset / 960 by the multiply-high, every slot 0..31 at three byte
 offsets against edge and random pending / in-use words, only the one byte and the pending word change; 14,160), `func_8001A6DC` (the interpolation of
 `func_8001A63C`, a C callee: the /128 rounding toward zero, the sign crossing at n = -1, tables of offsets (formula) and random tables (32-bit model),
@@ -2209,7 +2209,7 @@ words cleared into their in-use words, pair by pair, every other byte kept; 2,42
 narrow last strip, the second row at 0x77, the page field, a full-image compare over four starting images; 320), `func_8005DC10` (the stage-table lookup: the byte
 loaded unsigned against `Game_stage` loaded signed, the 0xFF terminator tested first, decoy rows, a zero argument, every row; 31,392), `func_8004E304` (the box
 clip: strict edge tests with the 16-bit wrapped subtractions, both edge positions, the scratchpad offsets and outputs; a case whose 32-bit product wraps is judged
-by the asm model alone, the PC build being `-fwrapv`; 237,019), `func_8003A154` (the yaw limiter: every branch, the wrap ties, negative steps, arguments of 2^30
+by the asm model alone, the PC build being `-fwrapv`; 237,019), `Camera_yaw_limit` (the yaw limiter: every branch, the wrap ties, negative steps, arguments of 2^30
 and more judged by the asm model; 77,804) and `func_800679B8` (the frame counter as hh:mm:ss digits and glyph bytes: multiply-high divisions against 64-bit
 formatting, every second of two hours, every hour boundary to 140 h, random 32-bit counters; 48,336).
 

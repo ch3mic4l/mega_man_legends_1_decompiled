@@ -452,14 +452,14 @@ extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3
 extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
 extern u8 D_80097D58[];
 void func_80039A38(s32 arg0);
-void func_800397E8(void);
+void Camera_distances_reset(void);
 
 #define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
 
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
  * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
  * sets their tuning words, clears the 16-word table ending at D_8009A598 and starts the aim (func_80037FB4 on the +0x48 vector), the
- * record queue (func_80039A38) and the mode (func_800397E8). */
+ * record queue (func_80039A38) and the mode (Camera_distances_reset). */
 void func_80038648(void) {
     u8 *b = (u8 *)D_800A3958;
     s32 x = D_800B51C4[0];
@@ -534,7 +534,7 @@ void func_80038648(void) {
     D_80097D54 = 0x4B0;
     func_80037FB4((s32 *)(b + 0x48), CAMW(0xC), CAMW(0x10), CAMW(0x14));
     func_80039A38(PS1_A(D_80097D58));
-    func_800397E8();
+    Camera_distances_reset();
 }
 #undef CAMW
 #else
@@ -553,8 +553,8 @@ extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
 void func_80039A60(void);
 void func_800392CC(void);
-s32 func_8003A154(s32 arg0, s32 arg1, s32 arg2);
-s32 func_8003A218(s32 arg0); /* reads the camera block's word D_800A3968 itself */
+s32 Camera_yaw_limit(s32 arg0, s32 arg1, s32 arg2);
+s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 itself */
 
 #define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
 #define CAMB(off) (*((u8 *)D_800A3958 + (off)))
@@ -573,7 +573,7 @@ s32 func_8003A218(s32 arg0); /* reads the camera block's word D_800A3968 itself 
  * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
- * turn (D_80097D28, from D_800B5264 and func_8003A154 / func_8003A218) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
+ * turn (D_80097D28, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word D_80097D2C (0x200..0x300, grown by 10 while the
  * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
  * 0x400 of D_800C0D92 to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
  * toward the player's by at most 0x60 a frame and then calls func_80039A38; 6 does nothing. Then the camera is aimed with func_80037FB4:
@@ -666,7 +666,7 @@ void func_80038894(void) {
                             D_80097D28 = d * 7 / 8;
                         }
                     } else {
-                        t = func_8003A218(D_800B5206[0] + 0x800);
+                        t = Camera_yaw_distance(D_800B5206[0] + 0x800);
                         if (t >= 0x200) {
                             D_80097D28 = 0x80;
                         } else {
@@ -676,7 +676,7 @@ void func_80038894(void) {
                             }
                         }
                     }
-                    v = func_8003A154(D_800B5206[0] + 0x800, D_80097D28, 0x200);
+                    v = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
                 }
                 CAMW(0x10) = v;
                 if (D_800B55FD[0] == 1) {
@@ -929,7 +929,7 @@ extern s8 D_800A3962[], D_800B55FD[];
  * D_800A3962 -1, and clears the player's byte D_800B55FD (the one func_80038894 tests for 1 while it follows the player).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
-void func_800397E8(void) {
+void Camera_distances_reset(void) {
     D_800A396C[0] = 0x30;
     D_80097D2C = 0x200;
     D_800A3964[0] = 0x200;
@@ -940,7 +940,7 @@ void func_800397E8(void) {
 extern s8 D_800A3959[];
 extern s16 D_800B5206[];
 
-/* Puts the camera back behind the player: the defaults of func_800397E8 (D_800A396C 0x30, D_80097D2C and D_800A3964 0x200, D_800A3962 -1,
+/* Puts the camera back behind the player: the defaults of Camera_distances_reset (D_800A396C 0x30, D_80097D2C and D_800A3964 0x200, D_800A3962 -1,
  * the player's byte D_800B55FD 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (D_800B51C4/C6/C8) goes into
  * the camera's position, its target and the vector D_800A39A0, and the camera yaw D_800A3968 is the player's yaw D_800B5206 plus 0x800 (behind).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
@@ -1290,85 +1290,86 @@ u32 func_8003A13C(void) {
     return (u32) ~D_800A3962[0] >> 31;
 }
 
-/* Limits the yaw arg0 (12-bit angle, on a circle of 0x1000) to the camera's own yaw D_800A3968: the way round that is shorter picks the side;
- * arg2 is the largest step allowed from the current yaw, arg1 the margin kept beyond it when the target is on the far side. Returns the angle to
- * use.
+/* Limits the yaw `yaw` (12-bit angle, on a circle of 0x1000) to the camera's own yaw D_800A3968: the way round that is shorter picks the side;
+ * `step` is the largest step allowed from the current yaw, `margin` the margin kept beyond it when the target is on the far side. Returns the
+ * angle to use. Called by the scene camera's step func_80038894 with the player's yaw turned round (+0x800).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the camera yaw word is read through the []-declared extern, which the old comment called not a
  * MATCHING form; it is the form docs/compiler.md ("Extern redeclaration") prescribes for an object reached by absolute address. The FUNCTIONAL
- * C (a flag and a shared tail) was 45 lines off; this one returns from each case (gcc merges the three `return a; ... return v;` tails into the asm's one),
- * computes the first far arc in two statements through `v` (one expression, `a - (c - 0x1000)`, is folded to `(a + 0x1000) - c`; `v` puts the
- * temporary in v0), and sets `v = a` before the last limit. Its native test src/pc/functest/func_8003A154.c is kept. */
-s32 func_8003A154(s32 arg0, s32 arg1, s32 arg2) {
-    s32 a = arg0 & 0xFFF;
-    s32 c = D_800A3968[0] & 0xFFF;
-    s32 down, up, v, t, limit;
+ * C (a flag and a shared tail) was 45 lines off; this one returns from each case (gcc merges the three `return want; ... return out;` tails into the asm's
+ * one), computes the first far arc in two statements through `out` (one expression, `want - (cam - 0x1000)`, is folded to
+ * `(want + 0x1000) - cam`; `out` puts the temporary in v0), and sets `out = want` before the last limit. Its native test src/pc/functest/Camera_yaw_limit.c is kept. */
+s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step) {
+    s32 want = yaw & 0xFFF;
+    s32 cam = D_800A3968[0] & 0xFFF;
+    s32 down, up, out, want_low, limit;
 
-    if (a < c) {
-        down = c - a;
-        v = c - 0x1000;
-        up = a - v;
+    if (want < cam) {
+        down = cam - want;
+        out = cam - 0x1000;
+        up = want - out;
         if (up < down) {
-            if (arg2 < up) {
-                return a - arg2;
+            if (step < up) {
+                return want - step;
             }
-            v = c + arg1;
-            if (a + 0x1000 < v) {
-                return a;
+            out = cam + margin;
+            if (want + 0x1000 < out) {
+                return want;
             }
-            return v;
+            return out;
         }
-        if (arg2 < down) {
-            return a + arg2;
+        if (step < down) {
+            return want + step;
         }
-        v = c - arg1;
-        if (v < a) {
-            return a;
+        out = cam - margin;
+        if (out < want) {
+            return want;
         }
-        return v;
+        return out;
     } else {
-        down = a - c;
-        t = a - 0x1000;
-        up = c - t;
+        down = want - cam;
+        want_low = want - 0x1000;
+        up = cam - want_low;
         if (up < down) {
-            if (arg2 < up) {
-                return a + arg2;
+            if (step < up) {
+                return want + step;
             }
-            v = c - arg1;
-            if (v < t) {
-                return a;
+            out = cam - margin;
+            if (out < want_low) {
+                return want;
             }
-            return v;
+            return out;
         }
-        if (arg2 < down) {
-            return a - arg2;
+        if (step < down) {
+            return want - step;
         }
-        v = a;
-        limit = c + arg1;
-        if (v < limit) {
-            return v;
+        out = want;
+        limit = cam + margin;
+        if (out < limit) {
+            return out;
         }
         return limit;
     }
 }
 
-/* The shorter angular distance (on a circle of 0x1000) between the yaw arg0 and the camera's own yaw D_800A3968.
+/* The shorter angular distance (on a circle of 0x1000) between the yaw `yaw` and the camera's own yaw D_800A3968. Called by the scene camera's
+ * step func_80038894 with the player's yaw turned round (+0x800).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the camera yaw word is read through the []-declared extern, which the old comment called not a
  * MATCHING form; it is the form docs/compiler.md ("Extern redeclaration") prescribes for an object reached by absolute address. The far way
- * round is two statements (as one expression, `a - (c - 0x1000)`, gcc folds it to `(a + 0x1000) - c`) and the smaller distance is returned
- * from either branch. Its native test src/pc/functest/func_8003A218.c (all 4096 x 4096 masked pairs) is kept. */
-s32 func_8003A218(s32 arg0) {
-    s32 a = arg0 & 0xFFF;
-    s32 c = D_800A3968[0] & 0xFFF;
+ * round is two statements (as one expression, `want - (cam - 0x1000)`, gcc folds it to `(want + 0x1000) - cam`) and the smaller distance is returned
+ * from either branch. Its native test src/pc/functest/Camera_yaw_distance.c (all 4096 x 4096 masked pairs) is kept. */
+s32 Camera_yaw_distance(s32 yaw) {
+    s32 want = yaw & 0xFFF;
+    s32 cam = D_800A3968[0] & 0xFFF;
     s32 near, far;
 
-    near = c - a;
-    if (a < c) {
-        far = c - 0x1000;
-        far = a - far;
+    near = cam - want;
+    if (want < cam) {
+        far = cam - 0x1000;
+        far = want - far;
     } else {
-        near = a - c;
-        far = a - 0x1000;
-        far = c - far;
+        near = want - cam;
+        far = want - 0x1000;
+        far = cam - far;
     }
     if (far < near) {
         return far;
@@ -1381,7 +1382,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word naming an object (0 ends the search) */
 void func_8003A538(void);
-void func_8003A480(void);
+void Light_reset_defaults(void);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
@@ -1389,7 +1390,7 @@ void func_8003A480(void);
  * The objects are outside the -G32 gp window and declared [], a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). */
 /* For each of the 0x800 records that holds an object address, looks that address (low 24 bits) up in the 0x200-entry table at D_8013A004;
  * on a hit the record's halfword at +2 is set to the halfword at +2 of the structure the object's pointer at +0x18 names. Then runs
- * func_8003A480 and func_8003A538. */
+ * Light_reset_defaults and func_8003A538. */
 void func_8003A3B4(void) {
     s32 i, o, p;
 
@@ -1413,7 +1414,7 @@ void func_8003A3B4(void) {
             }
         }
     }
-    func_8003A480();
+    Light_reset_defaults();
     func_8003A538();
 }
 #else
@@ -1430,7 +1431,7 @@ extern s32 D_80098900, D_80098904[], D_80098908[];
  * are objects outside the -G32 gp window that the original reaches through lui.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the one differing line was the bytes' type (s8 loads 0xA0 as -0x60); the colour bytes are u8,
  * as func_8003A538 reads them, and the [] externs are the form docs/compiler.md ("Extern redeclaration") prescribes. */
-void func_8003A480(void) {
+void Light_reset_defaults(void) {
     D_80098870 = 0x93C;
     D_80098872[0] = 0x93C;
     D_80098874[0] = 0x93C;

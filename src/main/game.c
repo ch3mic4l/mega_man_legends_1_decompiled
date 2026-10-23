@@ -771,9 +771,9 @@ void func_80015428(u8 *arg0);
  * step 1 starts the scene (kind 2). The step is the byte at +1.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
-void func_800135DC(u8 *arg0) {
+void func_800135DC(u8 *obj) {
     /* the step is read as a signed byte: without the (s8) cast, 1 differing line (formlint) */
-    switch ((s8)arg0[1]) {
+    switch ((s8)obj[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] == 0) {
             D_80098810[0] = 1;
@@ -783,16 +783,16 @@ void func_800135DC(u8 *arg0) {
             func_8002CFA4();
             func_800371A0(D_800808D0, D_800808A8);
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_800808A4);
-            arg0[1]++;
+            obj[1]++; /* PS1-layout */
         }
         break;
     case 1:
         D_80098810[0] = 0;
-        *(s16 *)(arg0 + 0xA) = 0; /* PS1-layout */
-        func_80015428(arg0);
+        *(s16 *)(obj + 0xA) = 0; /* PS1-layout */
+        func_80015428(obj);
         func_80017C30(2);
-        arg0[0] = 2;
-        arg0[1] = 1;
+        obj[0] = 2; /* PS1-layout */
+        obj[1] = 1; /* PS1-layout */
         break;
     }
 }
@@ -903,61 +903,61 @@ void func_800155A4(void);
  * docs/compiler.md ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL for that declaration
  * and its jump table. The table is the object's .rodata (make check byte-identical); the declarations it used from the other NON_MATCHING
  * block and from below were moved up here. */
-void func_8001389C(u8 *arg0) {
+void Title_menu_step(u8 *obj) {
     u8 *gw = D_800C1B10;
-    s32 v;
-    s32 a0;
+    s32 opt;
+    s32 sound;
 
-    switch ((s8)arg0[1]) {
+    switch ((s8)obj[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] != 0) {
             break;
         }
         func_80017C30(1);
-        arg0[1]++;
+        obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
         func_80053A30();
-        *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
-        arg0[1]++;
+        *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
+        obj[1]++; /* PS1-layout */
         GW_U8(0x50) = 0;
         GW_U8(0x51) = 0;
         func_80013FB8();
-        func_8001456C(arg0[0xC]); /* PS1-layout */
+        func_8001456C(obj[0xC]); /* PS1-layout */
         break;
     case 2:
         func_80013FB8();
-        func_8001456C(arg0[0xC]); /* PS1-layout */
-        func_80013F60(arg0);
+        func_8001456C(obj[0xC]); /* PS1-layout */
+        func_80013F60(obj);
         break;
     case 3:
         func_80013FB8();
-        func_8001456C(arg0[0xC]); /* PS1-layout */
-        if ((D_800C0C2A[0] & 0x10) && (s8)arg0[0xC] > 0) {
+        func_8001456C(obj[0xC]); /* PS1-layout */
+        if ((D_800C0C2A[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
             func_8001A008(0x81, 1, 0);
-            arg0[0xC]--;
+            obj[0xC]--; /* PS1-layout */
             return;
         }
         if (D_800C0C2A[0] & 0x40) {
             /* the cursor as a signed byte: without the (s8) cast, 1 differing line (formlint) */
-            s32 cur = (s8)arg0[0xC];
+            s32 cur = (s8)obj[0xC]; /* PS1-layout */
 
             if (GW_U16(0x18) != 0 ? cur < 3 : cur < 2) {
                 func_8001A008(0x81, 1, 0);
-                arg0[0xC]++;
+                obj[0xC]++; /* PS1-layout */
                 return;
             }
         }
-        if ((D_800C0C2A[0] & 0x80) && (s8)arg0[0xC] == 3) {
+        if ((D_800C0C2A[0] & 0x80) && (s8)obj[0xC] == 3) { /* PS1-layout */
             func_8001A008(0x81, 1, 0);
             GW_U8(0x5B)--;
             /* the byte read back signed: without the (s8) cast, 29 differing lines, size 1028 -> 1024 B (formlint) */
-            v = (s8)GW_U8(0x5B);
-            if ((GW_U16(0x1A) == 0 && v <= 0) || (GW_U16(0x1A) != 0 && v < 0)) {
+            opt = (s8)GW_U8(0x5B);
+            if ((GW_U16(0x1A) == 0 && opt <= 0) || (GW_U16(0x1A) != 0 && opt < 0)) {
                 GW_U8(0x5B) = 2;
             }
         }
-        if ((D_800C0C2A[0] & 0x20) && (s8)arg0[0xC] == 3) {
+        if ((D_800C0C2A[0] & 0x20) && (s8)obj[0xC] == 3) { /* PS1-layout */
             func_8001A008(0x81, 1, 0);
             GW_U8(0x5B)++;
             if ((s8)GW_U8(0x5B) >= 3) {
@@ -969,48 +969,48 @@ void func_8001389C(u8 *arg0) {
             }
         }
         if (D_800C0C2A[0] & 0x4008) {
-            switch ((s8)arg0[0xC]) {
+            switch ((s8)obj[0xC]) { /* PS1-layout */
             case 0:
-                arg0[1] += 2;
+                obj[1] += 2; /* PS1-layout */
                 func_80017C30(0x16);
                 func_8001A008(0xA6, 0, 0);
                 break;
             case 1:
-                arg0[0] = 5;
-                arg0[1] = 0;
+                obj[0] = 5; /* PS1-layout */
+                obj[1] = 0; /* PS1-layout */
                 func_80017C30(9);
                 func_8001A008(0xA7, 0, 0);
                 break;
             case 2:
-                arg0[0] = 6;
-                arg0[1] = 0;
+                obj[0] = 6; /* PS1-layout */
+                obj[1] = 0; /* PS1-layout */
                 func_80017C30(9);
                 func_8001A008(0xA8, 0, 0);
                 break;
             case 3:
                 GW_U8(0x5B)++;
-                a0 = 0x81;
+                sound = 0x81;
                 if ((s8)GW_U8(0x5B) >= 3) {
                     if (GW_U16(0x1A) != 0) {
                         GW_U8(0x5B) = 0;
                     } else {
                         GW_U8(0x5B) = 1;
-                        a0 = 0x81;
+                        sound = 0x81;
                     }
                 }
-                func_8001A008(a0, 1, 0);
+                func_8001A008(sound, 1, 0);
                 break;
             }
         } else if (D_800C0C2A[0] & 0x1000) {
             func_8001A008(0x83, 1, 0);
-            *(u16 *)(arg0 + 0xE) = 1; /* PS1-layout */
-            arg0[0] = 2;
-            arg0[1] = 1;
+            *(u16 *)(obj + 0xE) = 1; /* PS1-layout */
+            obj[0] = 2; /* PS1-layout */
+            obj[1] = 1; /* PS1-layout */
         }
         break;
     case 5:
         func_80013FB8();
-        func_8001456C(arg0[0xC]); /* PS1-layout */
+        func_8001456C(obj[0xC]); /* PS1-layout */
         func_80053A30();
         D_800C1B92[0] = 0;
         func_80012F78(func_800155A4);

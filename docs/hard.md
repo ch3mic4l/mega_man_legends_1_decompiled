@@ -8,7 +8,7 @@ This file is kept under the 512 KB cap of `tools/check_hygiene.py`: later and lo
 
 ## LOGO
 
-### func_800110EC (`src/logo/main.c`, 0x70 bytes): RESOLVED, MATCHING since m7-swfix17
+### `Logo_strip_get` (was func_800110EC, `src/logo/main.c`, 0x70 bytes): RESOLVED, MATCHING since m7-swfix17
 
 **Resolved (m7-swfix17):** the C below with the halfword read through the literal address
 `(u8 *)MEMMAP_PTR(LOGO_STRIP_BUF + 6) + off` instead of the symbol `D_80100006` matches (the form that matched main's

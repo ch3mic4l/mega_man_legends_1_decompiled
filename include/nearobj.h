@@ -15,7 +15,7 @@ PS1_LAYOUT(NearRec, 12);
 extern NearRec D_800A2F48[]; /* the table func_8003450C pairs up (D_800A2F4E is its first flags halfword) */
 extern u32 D_800A32E0[];     /* per record: the word the caller passes as its seventh argument */
 extern u32 D_800BE478[];     /* 24 stored addresses of objects (C1) */
-extern s32 D_80098560, D_80098564, D_80098568; /* three words that func_80033EBC clears with the near-object state */
+extern s32 D_80098560, D_80098564, D_80098568; /* three words that Nearobj_state_clear clears with the near-object state */
 extern u8 D_8009A306[], D_8009A31A[], D_8009A32E[], D_8009A342[]; /* the first bytes of four 0x14-byte entries */
 
 /* The object of a near-object id (src/main/game_800358F0.c; a host pointer on the PC), 0 for none. The parameter is an s32 for the callers' sake: the stage

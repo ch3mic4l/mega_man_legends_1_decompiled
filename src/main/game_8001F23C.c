@@ -112,7 +112,7 @@ void func_8002EE90(s32 a, s32 b);
 void func_80031AA4(void);
 void func_8002CFA4(void);
 void Hit_queues_reset(void);
-void func_80033EBC(void);
+void Nearobj_state_clear(void);
 void func_800629E0(void);
 void func_800179FC(void);
 
@@ -159,7 +159,7 @@ s32 func_8001F3C8(void) {
     }
     func_8002CFA4();
     Hit_queues_reset();
-    func_80033EBC();
+    Nearobj_state_clear();
     func_800629E0();
     func_800179FC();
     ((u8 *)&D_800C1B10)[0x7E] = 0; /* PS1-layout */
