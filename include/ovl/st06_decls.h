@@ -779,5 +779,8 @@ extern u8 D_801250BC[];
 extern u8 D_8012508C[];
 extern u8 D_801250AC[];
 extern u8 D_801250CC[];
+void func_80036478(u8 *, u8, u32);
+extern u8 D_80124978[]; /* data whose address goes to +0x78 */
+void func_80108520(StgRec *obj);
 
 #endif
