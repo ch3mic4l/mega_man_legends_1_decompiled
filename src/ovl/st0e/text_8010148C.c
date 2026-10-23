@@ -1,3 +1,4 @@
+/* DATA-OK: code, not game data. The hex literals are field offsets, masks and constants of the functions (hygiene counts more than 1024 per file). */
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
