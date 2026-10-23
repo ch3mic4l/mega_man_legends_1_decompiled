@@ -1108,7 +1108,36 @@ void func_80113D7C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA5C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);
+extern u8 D_8011C915;
+extern u8 D_8011C94F[];
+extern u8 D_8011C989[];
+extern u8 D_8011C9C3[];
+extern u8 D_8011C9FD[];
+
+/* PS1-layout: a small animation record viewed as bytes, offsets 0x08 (step), 0x0C..0x10 (four counters and a row), 0x11..0x15 (the first byte of each of five
+ * tables) and the words at 0x1C and 0x20 (HED nodes). */
+void func_80113DB8(StgRec *rec) {
+    u8 *arg0 = (u8 *)rec; /* PS1-layout: the record seen as bytes */
+    s32 key;
+
+    key = func_8003AC24(0x130000);
+    *(s32 *)(arg0 + 0x1C) = key; /* PS1-layout */
+    if (key == 0 || (key = func_8003AC24(0x130200), *(s32 *)(arg0 + 0x20) = key, key == 0)) { /* PS1-layout */
+        func_800319F4(arg0);
+        return;
+    }
+    arg0[0xD] = 0; /* PS1-layout */
+    arg0[0x10] = 0; /* PS1-layout */
+    arg0[0xF] = 0; /* PS1-layout */
+    arg0[0xE] = 0; /* PS1-layout */
+    arg0[0xC] = 0; /* PS1-layout */
+    arg0[0x11] = D_8011C915; /* PS1-layout */
+    arg0[0x12] = D_8011C94F[arg0[0xD] * 2]; /* PS1-layout */
+    arg0[0x13] = D_8011C989[arg0[0xE] * 2]; /* PS1-layout */
+    arg0[0x14] = D_8011C9C3[arg0[0xF] * 2]; /* PS1-layout */
+    arg0[0x15] = D_8011C9FD[arg0[0x10] * 2]; /* PS1-layout */
+    arg0[0x8]++; /* after the 0x15 store: written before it, cc1 schedules the byte load of +8 ahead of the +0x14 store (14 lines differ) */ /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113EA4);
 
