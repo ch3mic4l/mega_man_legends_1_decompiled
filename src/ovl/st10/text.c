@@ -140,7 +140,7 @@ void func_801006B0(void) {
     func_8001E4C4(D_80110094, D_8011009C + D_800C1B62[0] * 8);
 }
 
-extern TitleCtl D_800989F8;
+extern TitleCtl D_800989F8[];
 extern u32 D_8010FA04[];
 extern u32 D_8010FA44[];
 typedef s32 TitleFnR(TitleCtl *); /* the handlers of D_8010FA44 return a value (the dispatcher drops it) */
@@ -149,10 +149,10 @@ typedef s32 TitleFnR(TitleCtl *); /* the handlers of D_8010FA44 return a value (
  * when it is set, the handler at index stage of the row D_8010FA04[sub-stage] does. */
 void func_801006FC(void) {
     if (func_8001DA58(0x1FF) == 0) {
-        PS1_FN(TitleFnR, D_8010FA44[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(TitleFnR, D_8010FA44[D_800C1B61[0]])(D_800989F8);
     }
     if (func_8001DA58(0x1FF) != 0) {
-        PS1_FN(TitleFn, PS1_P(u32, D_8010FA04[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(TitleFn, PS1_P(u32, D_8010FA04[D_800C1B62[0]])[D_800C1B61[0]])(D_800989F8);
     }
 }
 
@@ -171,7 +171,7 @@ void func_8010079C(TitleCtl *h) {
             func_8001DA8C(0x48U);
         } else {
             temp_v0 = func_8001EAE8(D_801101B4);
-            temp_v0[6] = temp_v0[6] & 0xDF;
+            temp_v0[6] = temp_v0[6] & 0xDF; /* PS1-layout: the flag byte +6 */
         }
         arg0->f04 = arg0->f04 + 1;
     }
