@@ -348,7 +348,45 @@ void func_80110BA4(ObjHdr *h) {
     func_8002CA10((u8 *)h + 0x14, 0x100, 0x200, 0); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110CFC);
+extern u8 D_8012526C[];
+extern u8 D_80125278[];
+
+void func_80110CFC(StgRec *arg0) {
+    s32 hp;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    arg0->f32C = 0x5E;
+    *(u32 *)((u8 *)arg0 + 0x330) = 0; /* PS1-layout: a word over f330 and f332 */
+    *(u32 *)((u8 *)arg0 + 0x334) = 0; /* PS1-layout */
+    arg0->f340 = 0;
+    arg0->f344 = 0;
+    *(u32 *)&arg0->f354 = 0;
+    *(u8 *)&arg0->f36C = 0;
+    *(u8 *)((u8 *)arg0 + 0x36B) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x364) = PS1_A(D_80125278) + arg0->f03 * 0x50; /* PS1-layout: a pointer word over f364 and f366 */
+    *(u8 *)&arg0->f36A = arg0->f32E & 1;
+    hp = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] * 0x10;
+    arg0->f78 = PS1_A(D_8012526C);
+    arg0->f6E = hp;
+    arg0->fB0 = hp;
+    arg0->fB2 = hp;
+    if (arg0->f0C & 0x10) {
+        arg0->f08 = 3;
+    } else {
+        arg0->f08 = 1;
+    }
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    func_800322A8((u8 *)arg0, 4, 0);
+    arg0->f15E = 0x4210;
+}
 
 void func_80110E20(StgRec *arg0) {
     u16 temp_a0;
