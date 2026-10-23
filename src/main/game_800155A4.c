@@ -209,8 +209,6 @@ void func_80015840(GameRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 typedef struct { s32 w[4]; } Blk16;
 extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
 extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
@@ -246,10 +244,10 @@ void func_800158F0(GameRec *rec) {
             break;
         }
         if (spawn->b18 == 0xFF) {
-            rec->sub = (u8)rec->sub + 2;
+            rec->sub += 2;
         } else {
             func_80017C30(spawn->b18);
-            rec->sub = (u8)rec->sub + 1;
+            rec->sub += 1;
         }
         func_80015DB4();
         D_800A3A00 = D_800A39F0;
@@ -262,29 +260,26 @@ void func_800158F0(GameRec *rec) {
     case 2:
         if (spawn->clear14 != 0) {
             if (spawn->clear14 == -1) {
-                s16 *arg;
-
                 if (D_800C4C48 == 0) {
                     vec[1] = 0;
-                    vec[0] = spawn->x - (u16)pl->pos.x;
-                    vec[2] = spawn->z - (u16)pl->pos.z;
+                    vec[0] = spawn->x - pl->pos.x;
+                    vec[2] = spawn->z - pl->pos.z;
                     D_800A39F0.w[0] += vec[0];
                     D_800A39F4 += vec[1];
                     D_800A39F8 += vec[2];
                     Camera_translate(vec);
                     func_8002EE90(0x200, 0x80);
-                    arg = vec;
+                    func_8002F420(0x1FE, vec);
                 } else {
-                    arg = NULL;
+                    func_8002F420(0x1FE, NULL);
                 }
-                func_8002F420(0x1FE, arg);
                 rec->b51 = spawn->b17;
                 rec->b52 = rec->b53;
                 func_80015EE8(pl, spawn, 0);
                 func_8001F3C8();
                 spawn->clear14 = 0;
             } else {
-                rec->sub = (u8)rec->sub + 1;
+                rec->sub += 1;
                 pl->fBD |= 0x40; /* PS1-layout: the byte at +0xBD */
             }
         } else if (D_800C4C48 == 0 && D_80098A72 == 0 && (D_80098A58 & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) >= 0 &&
@@ -305,6 +300,7 @@ void func_800158F0(GameRec *rec) {
             }
         }
         func_80015DB4();
+        /* the request byte is read for each test, as the asm loads it (one local for the three reads: 35 differing lines, 1,224 B against 1,220) */
         if ((s8)rec->b81 != 0) {
             if ((s8)rec->b81 == 1) {
                 *(u32 *)rec = 5;
@@ -319,16 +315,16 @@ void func_800158F0(GameRec *rec) {
         func_80015DB4();
         func_80019C20();
         if (spawn->b19 == 0xFF) {
-            rec->sub = (u8)rec->sub + 2;
+            rec->sub += 2;
             break;
         }
         if (spawn->b19 < 0x10) {
-            rec->sub = (u8)rec->sub + 1;
+            rec->sub += 1;
         } else {
             pl->f110 = 0; /* PS1-layout: the bytes at +0x110 and +0x111 */
             pl->f111 = 0;
             pl->f06 |= 3;
-            rec->sub = (u8)rec->sub + 2;
+            rec->sub += 2;
         }
         func_80017C30(spawn->b19);
         break;
@@ -339,7 +335,7 @@ void func_800158F0(GameRec *rec) {
     case 5:
         func_80015DB4();
         spawn->clear14++;
-        rec->sub = (u8)rec->sub + 1;
+        rec->sub += 1;
         break;
     case 6:
         if (spawn->clear14 == 3) {
@@ -365,9 +361,6 @@ void func_800158F0(GameRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_800158F0);
-#endif
 
 void func_800175D8(void);
 void func_800679B8(void);
