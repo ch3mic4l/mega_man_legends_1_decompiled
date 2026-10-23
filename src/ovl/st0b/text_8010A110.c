@@ -3754,82 +3754,86 @@ typedef struct {
     u8 b[3];
 } StgTri;
 
-void func_80114360(StgFx *arg0) {
-    StgTri sp0;
-    StgTri sp8;
+/* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
+ * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher func_80114324 uses on the following frames (D_8011BCBC). Variant
+ * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
+ * What the effect is is not known; the function keeps its address name. */
+void func_80114360(StgFx *fx) {
+    StgTri lut_a;
+    StgTri lut_b;
 
-    arg0->kind |= 2;
+    fx->kind |= 2;
     /* f3 is read again in case 2, not cached: the cached form differs in 12 lines */
-    switch (arg0->f3) {
+    switch (fx->f3) {
     case 0:
-        arg0->f14 = 0x3D48000E;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f24 = 0x30;
-        arg0->f08 = 1;
-        arg0->f18 = 0x2E808080;
-        arg0->f0B = 3;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f24 = 0x30;
+        fx->f08 = 1;
+        fx->f18 = 0x2E808080;
+        fx->f0B = 3;
         return;
     case 1:
-        arg0->f24 = 1;
-        arg0->f08 = 2;
-        arg0->f09 = 1;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        *(u16 *)&arg0->f0A = 0;
-        arg0->f14 = 0x3D48000E; /* after the other stores: first, the f0C load below is scheduled ahead of the constant */
-        switch ((s8)arg0->f0C) {
+        fx->f24 = 1;
+        fx->f08 = 2;
+        fx->f09 = 1;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        *(u16 *)&fx->f0A = 0;
+        fx->f14 = 0x3D48000E; /* after the other stores: first, the f0C load below is scheduled ahead of the constant */
+        switch ((s8)fx->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
             return;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
             return;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
             return;
         }
         break;
     case 2:
-        arg0->f14 = 0x3D48000E;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f08 = 3;
-        arg0->f18 = 0x2E000080;
-        arg0->f26 = 0x10;
-        *(u16 *)&arg0->f0A = 0;
-        arg0->f24 = 0x28;
-        arg0->f09 = arg0->f3;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f26 = 0x10;
+        *(u16 *)&fx->f0A = 0;
+        fx->f24 = 0x28;
+        fx->f09 = fx->f3;
         return;
     case 3:
-        arg0->f14 = 0x3D48002E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x60;
-        arg0->f08 = 4;
-        arg0->f09 = 0xC;
-        *(u16 *)&arg0->f0A = 0;
-        arg0->f18 = 0x2E808080;
-        arg0->f26 = 0;
-        sp0 = *(StgTri *)D_801002AC;
-        sp8 = *(StgTri *)D_801002B0;
-        arg0->f24 = sp0.b[(s8)arg0->f0C];
-        arg0->f0C = sp8.b[(s8)arg0->f0C];
-        arg0->kind |= 0x20;
+        fx->f14 = 0x3D48002E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x60;
+        fx->f08 = 4;
+        fx->f09 = 0xC;
+        *(u16 *)&fx->f0A = 0;
+        fx->f18 = 0x2E808080;
+        fx->f26 = 0;
+        lut_a = *(StgTri *)D_801002AC;
+        lut_b = *(StgTri *)D_801002B0;
+        fx->f24 = lut_a.b[(s8)fx->f0C];
+        fx->f0C = lut_b.b[(s8)fx->f0C];
+        fx->kind |= 0x20;
         return;
     case 4:
-        arg0->f14 = 0x3D08000E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x20;
-        arg0->f08 = 3;
-        arg0->f18 = 0x2E000080;
-        arg0->f09 = 0;
-        *(u16 *)&arg0->f0A = 0;
-        arg0->f26 = 0;
-        arg0->f24 = 0x28;
-        arg0->kind |= 0x20;
+        fx->f14 = 0x3D08000E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f09 = 0;
+        *(u16 *)&fx->f0A = 0;
+        fx->f26 = 0;
+        fx->f24 = 0x28;
+        fx->kind |= 0x20;
         break;
     }
 }
