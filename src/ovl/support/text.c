@@ -468,9 +468,7 @@ void Support_roll_weapons_menu(void) {
 extern s16 D_801DC26C, D_801DC26E, D_801DC290, D_801DC292, D_801DC294, D_801DC298;
 extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC288;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/support_func_801D8F68.c). Not matched: the original shares the tail of steps 0 and 7 (its stores and reads are
- * scheduled over a common code), which the C writes twice. The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
+/* The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
  * machine on the second sub-step byte D_801DC20B (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in func_801D8824 (func_801D8B68,
  * D_801DC212 counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words D_801DC214.. copied to D_801DC230.., the targets set:
  * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
@@ -478,8 +476,10 @@ extern s32 D_801DC270, D_801DC274, D_801DC278, D_801DC280, D_801DC284, D_801DC28
  * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword D_801DC26C) and, once that halfword is not negative, counts the byte up and starts the text
  * at SUPPORT_TEXT (slot 0, entry 0x64) with D_801DC29C = 8 and D_801DC298 = 0, and calls func_801D9504 every frame; step 4 calls func_801D9504 too and, while the CD is idle (Cd_is_busy), takes
  * D_801DC298: 1 makes the byte 6, 2 makes it 7, anything else runs func_801D952C; step 6 calls func_801D9504 and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
- * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Proposed name Support_roll_change_weapon (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; FUNCTIONAL: the func_ name
- * stays; a run goes through steps 0..2 and stops at func_801D9388). */
+ * the word 0x503 into the state block's first word (index 3, step 5: back to the weapons menu). No arguments, no result. Proposed name Support_roll_change_weapon (the "Change Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu; the func_
+ * name stays until the naming pass; a run goes through steps 0..2 and stops at func_801D9388). MATCHING (m7-swfix15): in steps 0 and 7 the three copies come before the
+ * D_801DC24C store and the step byte is counted up last, as a post-increment (the original's two tails then schedule alike and share their code); step 3 adds to D_801DC270 through a
+ * pointer (the target keeps its address in a register); step 4's choice is a switch whose case 0 joins the default (the target's compare tree tests "< 2"). */
 void func_801D8F68(void) {
     SupCmd *cmd_b = MEMMAP_PTR(SUPPORT_CMD_B);
 
@@ -488,15 +488,15 @@ void func_801D8F68(void) {
         Support_move_copy();
         D_801DC25C = 0xE0;
         D_801DC212[0] = 0x10;
-        D_801DC24C = D_801EE814 - 0x40;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
+        D_801DC24C = D_801EE814 - 0x40;
         D_801DC260 = D_801DC228;
         D_801DC264 = D_801DC22C;
-        D_801DC20B += 1;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
+        D_801DC20B++;
         break;
     case 1:
         D_801DC212[0] -= 1;
@@ -523,7 +523,10 @@ void func_801D8F68(void) {
         D_801DC20B += 1;
         break;
     case 3:
-        D_801DC270 += 0x100;
+        {
+            s32 *w = &D_801DC270;
+            *w += 0x100;
+        }
         D_801DC278 += 0x100;
         D_801DC26C += 0xD;
         if (D_801DC26C >= 0) {
@@ -536,12 +539,17 @@ void func_801D8F68(void) {
         break;
     case 4:
         if (Cd_is_busy() == 0) {
-            if (D_801DC298 == 1) {
-                D_801DC20B = 6;
-            } else if (D_801DC298 == 2) {
-                D_801DC20B = 7;
-            } else {
+            switch (D_801DC298) {
+            case 0:
+            default:
                 func_801D952C();
+                break;
+            case 1:
+                D_801DC20B = 6;
+                break;
+            case 2:
+                D_801DC20B = 7;
+                break;
             }
         }
         func_801D9504();
@@ -552,22 +560,23 @@ void func_801D8F68(void) {
             break;
         }
         /* fall through */
-    case 5:
-        D_801DC20B += 1;
-        break;
+    case 5: {
+        u8 *step = &D_801DC20B;
+        *step += 1;
+    } break;
     case 7:
         Support_move_copy();
         D_801DC25C = 0x100;
         D_801DC212[0] = 0x10;
-        D_801DC24C = D_801EE814;
         D_801DC240 = D_801DC224;
         D_801DC244 = D_801DC228;
         D_801DC248 = D_801DC22C;
+        D_801DC24C = D_801EE814;
         D_801DC260 = D_801DC228;
         D_801DC264 = D_801DC22C;
-        D_801DC20B += 1;
         D_801DC250 = D_801EE816 - 0x76;
         D_801DC254 = D_801EE818;
+        D_801DC20B++;
         break;
     case 8:
         D_801DC212[0] -= 1;
@@ -582,9 +591,6 @@ void func_801D8F68(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8F68);
-#endif
 
 typedef struct {
     u8 b[8];
