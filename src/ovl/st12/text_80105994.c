@@ -13,6 +13,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "bearing.h"
+#include "stgreq_ids.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void func_80105560(StgRec *);
@@ -475,7 +476,48 @@ void func_80106BFC(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106C1C);
+void func_80017C30(u32);
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern u8 D_800C3571;
+extern s8 D_800C356C;
+extern s8 D_800C356D[];
+extern u8 D_800C3570;
+extern s16 D_80098A72;
+void func_80042314(u8 *);
+/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
+void func_80106C1C(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000)) {
+        if (arg0->f09 == 0) {
+            func_80017C30(0xA);
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        if (arg0->f09 == 1) {
+            /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
+            D_800C356C = 1;
+            D_800C356E[0] = 3;
+            D_800C356F[0] = 1;
+            D_800C3560 = -0xCA0;
+            D_800C3562 = -1;
+            D_800C3564 = 0x600;
+            D_800C356A = 0xC00;
+            D_800C3571 = 0xFF;
+            D_800C356D[0] = 0;
+            D_800C3570 = 2;
+            D_800C1B89[0] = 3;
+            D_800C1B8A[0] = 1;
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+            D_800C356C += 1;
+            func_80042314(D_800B51B0);
+        }
+    }
+}
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80109430[];
