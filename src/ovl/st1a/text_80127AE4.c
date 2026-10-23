@@ -1019,7 +1019,7 @@ void func_8012B4FC(StgRec *arg0) {
     PS1_FN(StgFn, D_801396BC[arg0->f08])(arg0);
 }
 
-void func_8012B538(StgRec *arg0) {
+void Stg_anim_start(StgRec *arg0) {
     u32 temp_v0;
     u8 temp_v1;
     u8 temp_a0;
@@ -1102,23 +1102,23 @@ void func_8012B63C(StgRec *arg0) {
 
 s32 func_8012B830(StgAnim *a) {
     StgAnimCmd *c;
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->f14 = a->f18;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = a->cur_image;
     if (c->ctl < 0) {
         if (c->ctl == -1) {
-            if (a->fC == a->fD) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (c->ctl & 0x7F) * 4;
         }
     } else {
-        a->f20 = a->f20 + 4;
+        a->entry = a->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->fC = c->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 

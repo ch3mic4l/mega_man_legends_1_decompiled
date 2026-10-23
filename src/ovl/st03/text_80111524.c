@@ -970,11 +970,11 @@ void func_801133F0(StgRec *arg0) {
     StgAnim *a = (StgAnim *)arg0;
     StgAnimCmd *c;
 
-    a->f1C = a->f20 = D_8011C6EC[a->f03];
-    a->fC = PS1_P(StgAnimCmd, a->f20)->dur;
-    a->fD = 0;
-    c = PS1_P(StgAnimCmd, a->f1C);
-    a->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    a->script = a->entry = D_8011C6EC[a->script_id];
+    a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
+    a->ticks_shown = 0;
+    c = PS1_P(StgAnimCmd, a->script);
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (func_801136E8(a) != 0) {
         func_800319F4((u8 *)arg0);
     }
@@ -996,23 +996,23 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801134F4);
 
 s32 func_801136E8(StgAnim *a) {
     StgAnimCmd *c;
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->f14 = a->f18;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = a->cur_image;
     if (c->ctl < 0) {
         if (c->ctl == -1) {
-            if (a->fC == a->fD) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (c->ctl & 0x7F) * 4;
         }
     } else {
-        a->f20 = a->f20 + 4;
+        a->entry = a->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->fC = c->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
 

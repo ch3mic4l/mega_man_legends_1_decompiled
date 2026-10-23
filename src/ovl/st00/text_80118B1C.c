@@ -54,7 +54,7 @@ void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of func_8011381C */
 u8 *func_8002D22C(u32, u32);
-extern u32 D_8011D10C[]; /* the second animation script table (func_8011983C) */
+extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 func_80119B34(StgAnim *);
 void func_80119940(StgAnim *);
@@ -669,10 +669,10 @@ void func_80119398(ObjHdr *h) {
 }
 
 void func_801193D4(StgAnim *a) {
-    a->f1C = a->f20 = D_8011CF28[a->f03];
-    a->fC = PS1_P(StgAnimCmd, a->f20)->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->f1C)->lo + (PS1_P(StgAnimCmd, a->f1C)->hi << 8)) * 2;
+    a->script = a->entry = D_8011CF28[a->script_id];
+    a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->script)->lo + (PS1_P(StgAnimCmd, a->script)->hi << 8)) * 2;
     if (func_8011974C(a) != 0) {
         func_80031988((u8 *)a);
     }
@@ -680,23 +680,23 @@ void func_801193D4(StgAnim *a) {
 }
 
 void func_80119470(StgAnim *a) {
-    StgAnimCmd *c = PS1_P(StgAnimCmd, a->f20);
-    a->fD++;
-    if (a->fC < a->fD && func_8011974C(a) != 0) {
+    StgAnimCmd *c = PS1_P(StgAnimCmd, a->entry);
+    a->ticks_shown++;
+    if (a->entry_ticks < a->ticks_shown && func_8011974C(a) != 0) {
         func_80031988((u8 *)a);
     }
-    if (a->f03 == 1 && c->lo == 0x70) {
+    if (a->script_id == 1 && c->lo == 0x70) {
         u32 t = D_8011CF2C;
         a->f08 = 2;
-        a->f20 = t;
-        a->f1C = t;
+        a->entry = t;
+        a->script = t;
     }
     func_80119580(a);
 }
 
 void func_80119518(StgAnim *a) {
-    a->fD++;
-    if (a->fC < a->fD && func_8011974C(a) != 0) {
+    a->ticks_shown++;
+    if (a->entry_ticks < a->ticks_shown && func_8011974C(a) != 0) {
         func_80031988((u8 *)a);
     }
     func_80119580(a);
@@ -706,17 +706,17 @@ void func_80119518(StgAnim *a) {
  * frame's, by fD of fC ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
 void func_80119580(StgAnim *a) {
     s32 pad[2]; /* an unused local: the original frame is 8 bytes larger */
-    s32 base = D_8011CF38[a->f03 * 2];
+    s32 base = D_8011CF38[a->script_id * 2];
     s32 i;
-    if (D_8011CF3A[a->f03 * 2] != 0) {
+    if (D_8011CF3A[a->script_id * 2] != 0) {
         for (i = 0; i < 16; i++) {
-            s32 t = a->fD;
-            s32 p = PS1_P(u16, a->f14)[i];
-            s32 q = PS1_P(u16, a->f18)[i];
+            s32 t = a->ticks_shown;
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
             s32 r = p & 0x1F;
             s32 g = (p & 0x3E0) >> 5;
             s32 bl = (p & 0x7C00) >> 10;
-            s32 n = a->fC;
+            s32 n = a->entry_ticks;
             r += (((q & 0x1F) - r) * t) / n;
             g += (((((q & 0x3E0) >> 5)) - g) * t) / n;
             bl += (((((q & 0x7C00) >> 10)) - bl) * t) / n;
@@ -724,30 +724,30 @@ void func_80119580(StgAnim *a) {
         }
         return;
     }
-    if (a->fD == 0) {
-        func_800176DC(PS1_P(u8, a->f14), D_800AD168 + base * 2, 1);
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, 1);
     }
 }
 
 s32 func_8011974C(StgAnim *a) {
     StgAnimCmd *c;
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->f14 = a->f18;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = a->cur_image;
     if (c->ctl < 0) {
         if (c->ctl == -1) {
-            if (a->fC == a->fD) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (c->ctl & 0x7F) * 4;
         }
     } else {
-        a->f20 = a->f20 + 4;
+        a->entry = a->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->fC = c->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
 
@@ -756,11 +756,11 @@ void func_80119800(StgAnim *a) {
 }
 
 /* The sibling of func_801193D4 on the D_8011D10C scripts: set up the first frame, then func_80119B34, and func_800319F4 on a nonzero result. */
-void func_8011983C(StgAnim *a) {
-    a->f1C = a->f20 = D_8011D10C[a->f03];
-    a->fC = PS1_P(StgAnimCmd, a->f20)->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->f1C)->lo + (PS1_P(StgAnimCmd, a->f1C)->hi << 8)) * 2;
+void Stg_anim_start(StgAnim *a) {
+    a->script = a->entry = D_8011D10C[a->script_id];
+    a->entry_ticks = PS1_P(StgAnimCmd, a->entry)->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, a->script)->lo + (PS1_P(StgAnimCmd, a->script)->hi << 8)) * 2;
     if (func_80119B34(a) != 0) {
         func_800319F4((u8 *)a);
     }
@@ -769,8 +769,8 @@ void func_8011983C(StgAnim *a) {
 
 /* The sibling of func_80119518 on the D_8011D10C scripts: advance the tick, step the script when it is used up, then func_80119940. */
 void func_801198D8(StgAnim *a) {
-    a->fD++;
-    if (a->fC < a->fD && func_80119B34(a) != 0) {
+    a->ticks_shown++;
+    if (a->entry_ticks < a->ticks_shown && func_80119B34(a) != 0) {
         func_800319F4((u8 *)a);
     }
     func_80119940(a);
@@ -781,19 +781,19 @@ void func_801198D8(StgAnim *a) {
  * colours once (count / 16 words). */
 void func_80119940(StgAnim *a) {
     s32 pad[4]; /* unused locals: the original frame is 0x10 bytes larger */
-    s32 base = D_8011D178[a->f03 * 3];
-    s32 fade = D_8011D17C[a->f03 * 3];
-    s32 n = D_8011D17A[a->f03 * 3];
+    s32 base = D_8011D178[a->script_id * 3];
+    s32 fade = D_8011D17C[a->script_id * 3];
+    s32 n = D_8011D17A[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {
-            s32 t = a->fD;
-            s32 p = PS1_P(u16, a->f14)[i];
-            s32 q = PS1_P(u16, a->f18)[i];
+            s32 t = a->ticks_shown;
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
             s32 r = p & 0x1F;
             s32 g = (p & 0x3E0) >> 5;
             s32 bl = (p & 0x7C00) >> 10;
-            s32 d = a->fC;
+            s32 d = a->entry_ticks;
             r += (((q & 0x1F) - r) * t) / d;
             g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
             bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
@@ -801,33 +801,33 @@ void func_80119940(StgAnim *a) {
         }
         return;
     }
-    if (a->fD == 0) {
-        func_800176DC(PS1_P(u8, a->f14), D_800AD168 + base * 2, n / 16);
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 
-/* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at fC == fD, else back to f1C + 4 * (ctl & 0x7F)). */
+/* The sibling of func_8011974C: step to the next script entry (a negative ctl byte: -1 ends at entry_ticks == ticks_shown, else back to script + 4 * (ctl & 0x7F)). */
 s32 func_80119B34(StgAnim *a) {
     StgAnimCmd *c;
     s32 pad; /* an unused local: the original frame is 8 bytes */
-    u32 prev = a->f18;
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->f14 = prev;
+    u32 prev = a->cur_image;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = prev;
     if (c->ctl < 0) {
         if (c->ctl == -1) {
-            if (a->fC == a->fD) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (c->ctl & 0x7F) * 4;
         }
     } else {
-        a->f20 = a->f20 + 4;
+        a->entry = a->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->fC = c->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
 

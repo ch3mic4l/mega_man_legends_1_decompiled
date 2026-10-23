@@ -1501,7 +1501,7 @@ New pokes of the same family (the D_80131988 object `func_8011B0B4` drives, `f09
 
 **Next stop.** `st05:func_8011EC1C` (988 B; entry 0 of `D_80131B1C`, on the T9zk pair of pokes), then `func_8011EFF8` (1,448 B, the next entry of the table), both asm in `src/ovl/st05/text_8011A194.c`; the over-1,000 B ones go FUNCTIONAL-first with a functest. The V = 2, 5, 6 pokes of `func_8011B0B4`'s object crash in `func_800322A8` on their own state.
 
-### T9zm: the animation-block step, the title controller's handlers and the stops behind them (m7-card-t9zm: `st05:func_8011EC1C`, `func_80110850`, `func_8012D518`, `func_8012D61C`, `func_801021D4`, `func_801024FC`; six of the six allowed; the `-G0` cut of `game_8001F23C.c`)
+### T9zm: the animation-block step, the title controller's handlers and the stops behind them (m7-card-t9zm: `st05:func_8011EC1C`, `func_80110850`, `Stg_anim_start`, `func_8012D61C`, `func_801021D4`, `func_801024FC`; six of the six allowed; the `-G0` cut of `game_8001F23C.c`)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed): `run.sh NAME GDBFILE` (the T9zl recipe) and `cnt4.gdb` (the T9zk poke pair plus entry counters).
 
@@ -1510,20 +1510,20 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 | After converting | Stop | fbf4 | ca10 | b0b4 | a70 | e92c | cf8c | ec1c | 0850 |
 |---|---|---|---|---|---|---|---|---|---|
 | `func_8011EC1C` (T9zl state) | `st05:func_80110850` (288 B) | 1 | 1,080 | 214 | 1 | 1 | 0 | 1 | |
-| `func_80110850` | `st05:func_8012D518` (156 B, index 891) | 1 | 2,225 | 443 | 1 | 230 | 0 | 230 | 690 |
-| `func_8012D518` | `st05:func_8012D61C` (500 B, index 891) | 1 | 2,230 | 444 | 1 | 231 | 0 | 231 | 693 |
+| `func_80110850` | `st05:Stg_anim_start` (156 B, index 891) | 1 | 2,225 | 443 | 1 | 230 | 0 | 230 | 690 |
+| `Stg_anim_start` | `st05:func_8012D61C` (500 B, index 891) | 1 | 2,230 | 444 | 1 | 231 | 0 | 231 | 693 |
 | `func_8012D61C` | `main:func_800384A4` (76 B, `game_80037534.c`, **not taken**: the file has `decomp` commits since `46d7d492`; measured with a temporary stand-in, discarded) | 1 | 8,705 | 1,739 | 1 | 1,526 | 0 | 1,526 | 1,548 |
 | (stand-in) | `st05:func_801021D4` (32 B) | 1 | 9,375 | 1,873 | 1 | 1,660 | 60 | 1,660 | 1,548 |
 | `func_801021D4` | `st05:func_801024FC` (140 B) | 1 | 10,315 | 2,201 | 1 | 1,988 | 61 | 1,988 | 1,548 |
 | `func_801024FC` (stand-in for `func_800384A4` again) | `st05:func_8011EFF8` (1,448 B, reached for the first time) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
 
-`func_801021D4` and `func_801024FC` are entries of the title controller's handler table `D_8012EE38` (`TitleFn(TitleCtl *)`); `func_8012D518` and `func_8012D61C` are entries of the animation slot's tables (`D_80137D98` via `func_8012D4DC`, and the palette step called by `func_8012D5B4`).
+`func_801021D4` and `func_801024FC` are entries of the title controller's handler table `D_8012EE38` (`TitleFn(TitleCtl *)`); `Stg_anim_start` and `func_8012D61C` are entries of the animation slot's tables (`D_80137D98` via `func_8012D4DC`, and the palette step called by `func_8012D5B4`).
 
 | # | Function | Size | Tier | Test | Table / type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `st05:func_8011EC1C` | 988 B | MATCHING | none | entry 0 of `D_80131B1C`, `StgRec *` (via `D_80131B10[f08]`) | kept |
 | 2 | `st05:func_80110850` | 288 B | MATCHING | none | the per-frame step of the `D_80131358` object; `func_80110B78` (its callee through that table) now takes `StgRec *` in all 9 st05 declarations (tablecheck finding) | kept |
-| 3 | `st05:func_8012D518` | 156 B | MATCHING (the key spelling: `ticks = PS1_P(StgAnimCmd, a->f20)->dur; a->fD = 0; a->fC = ticks;` after both stores of the script pointer) | none | entry of `D_80137D98`, `StgAnim *` | kept |
+| 3 | `st05:Stg_anim_start` | 156 B | MATCHING (the key spelling: `ticks = PS1_P(StgAnimCmd, a->f20)->dur; a->fD = 0; a->fC = ticks;` after both stores of the script pointer) | none | entry of `D_80137D98`, `StgAnim *` | kept |
 | 4 | `st05:func_8012D61C` | 500 B | FUNCTIONAL (`--nonmatching`: 20 differing lines, score 125, same size: an `a1`/`a2` register swap, `from` against `len`; permuter 30 + 25 min; `docs/hard.md`) | `src/pc/functest/st05_func_8012D61C.c`: 876 checks, 17 flawed models all rejected, 18 hand mutations of the production C all rejected (16 by failed checks, 2 by the address trap of `ps1_to_host`) | called by `func_8012D5B4`, `StgAnim *` | kept |
 | 5 | `st05:func_801021D4` | 32 B | MATCHING | none | `D_8012EE38`, `TitleFn` (`TitleCtl *`) | kept |
 | 6 | `st05:func_801024FC` | 140 B | MATCHING (permuter 4 min, score 0: `pos.z` stored after `f0F`, the player-flag byte read through `PL_WORK`) | none | `D_8012EE38`, `TitleFn` | kept |

@@ -390,7 +390,25 @@ void func_80112730(StgRec *arg0) {
     PS1_FN(StgFn, D_8011557C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_8011276C);
+extern u32 D_8011546C[];
+
+/* Starts the animation script of the object (the script table D_8011546C, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
+ * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of func_80112A64, which then runs once; a non-zero result
+ * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
+void Stg_anim_start(StgRec *obj) {
+    /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
+    StgAnimCmd *cur, *first; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice */
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_8011546C[((StgAnim *)obj)->script_id];
+    cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
+    ((StgAnim *)obj)->entry_ticks = cur->dur;
+    first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
+    ((StgAnim *)obj)->ticks_shown = 0;
+    ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
+    if (func_80112A64((StgAnim *)obj)) {
+        func_800319F4((u8 *)obj);
+    }
+    ((StgAnim *)obj)->f08 = 1;
+}
 
 void func_80112808(StgRec *arg0) {
     arg0->f0D++;
@@ -406,23 +424,23 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80112870);
 
 s32 func_80112A64(StgAnim *a) {
     StgAnimCmd *c;
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->f14 = a->f18;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = a->cur_image;
     if (c->ctl < 0) {
         if (c->ctl == -1) {
-            if (a->fC == a->fD) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (c->ctl & 0x7F) * 4;
         }
     } else {
-        a->f20 = a->f20 + 4;
+        a->entry = a->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->fC = c->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     return 0;
 }
 

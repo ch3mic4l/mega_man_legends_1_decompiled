@@ -1,2 +1,3 @@
 // Game symbols for overlay st1d. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_obj_init_links = 0x8010329C; // type:func
+Stg_anim_start = 0x8011276C; // type:func

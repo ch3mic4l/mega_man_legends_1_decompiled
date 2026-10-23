@@ -1990,17 +1990,17 @@ extern u32 D_80116098[]; /* the animation scripts' addresses, indexed by the scr
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_8011275C(StgAnim *a);
 
-void func_80112464(StgRec *arg0) {
+void Stg_anim_start(StgRec *arg0) {
     StgAnimCmd *c;
-    u32 script = D_80116098[((StgAnim *)arg0)->f03];
+    u32 script = D_80116098[((StgAnim *)arg0)->script_id];
 
-    ((StgAnim *)arg0)->f20 = script;
-    ((StgAnim *)arg0)->f1C = script;
-    /* fC before fD and the reads of f20/f1C after the stores: the order that matches (the stores are re-read, not forwarded) */
-    ((StgAnim *)arg0)->fC = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f20)->dur;
-    ((StgAnim *)arg0)->fD = 0;
-    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->f1C);
-    ((StgAnim *)arg0)->f18 = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    ((StgAnim *)arg0)->entry = script;
+    ((StgAnim *)arg0)->script = script;
+    /* entry_ticks before ticks_shown and the reads of entry/script after the stores: the order that matches (the stores are re-read, not forwarded) */
+    ((StgAnim *)arg0)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->entry)->dur;
+    ((StgAnim *)arg0)->ticks_shown = 0;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->script);
+    ((StgAnim *)arg0)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (func_8011275C((StgAnim *)arg0) != 0) {
         func_800319F4((u8 *)arg0);
     }
@@ -2070,23 +2070,23 @@ void func_80112568(StgRec *arg0) {
 
 s32 func_8011275C(StgAnim *a) {
     StgAnimCmd *c;
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->f14 = a->f18;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->prev_image = a->cur_image;
     if (c->ctl < 0) {
         if (c->ctl == -1) {
-            if (a->fC == a->fD) {
+            if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->f20 = a->f1C + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (c->ctl & 0x7F) * 4;
         }
     } else {
-        a->f20 = a->f20 + 4;
+        a->entry = a->entry + 4;
     }
-    c = PS1_P(StgAnimCmd, a->f20);
-    a->fC = c->dur;
-    a->fD = 0;
-    a->f18 = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
+    c = PS1_P(StgAnimCmd, a->entry);
+    a->entry_ticks = c->dur;
+    a->ticks_shown = 0;
+    a->cur_image = PS1_A(D_800AD168) + (c->lo + (c->hi << 8)) * 2;
     return 0;
 }
 

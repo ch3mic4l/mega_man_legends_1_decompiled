@@ -19,17 +19,17 @@ PS1_LAYOUT(StgAnimCmd, 4);
 typedef struct {
     u8 f00;        /* 0x00 */
     u8 pad1[2];
-    u8 f03;        /* 0x03, the script number */
+    u8 script_id; /* 0x03, the script number: the index into the overlay's table of script addresses */
     u8 pad4[4];
     u8 f08;        /* 0x08 */
     u8 pad9[3];
-    s8 fC;         /* 0x0C, ticks of the current entry */
-    s8 fD;         /* 0x0D, ticks shown so far */
+    s8 entry_ticks; /* 0x0C, ticks of the current entry */
+    s8 ticks_shown; /* 0x0D, ticks shown so far */
     u8 padE[6];
-    u32 f14;       /* 0x14, address of the previous frame's image words */
-    u32 f18;       /* 0x18, address of the current frame's image words */
-    u32 f1C;       /* 0x1C, address of the script (its first entry) */
-    u32 f20;       /* 0x20, address of the current entry */
+    u32 prev_image;  /* 0x14, address of the previous frame's image words */
+    u32 cur_image;   /* 0x18, address of the current frame's image words */
+    u32 script;      /* 0x1C, address of the script (its first entry) */
+    u32 entry;       /* 0x20, address of the current entry */
 } StgAnim;
 PS1_LAYOUT(StgAnim, 0x24);
 

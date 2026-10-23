@@ -482,7 +482,7 @@ void func_80100D78(s32 *h) {
     }
 }
 
-void func_8001EB98(u8 *);
+u8 *func_8001EB98(u8 *);
 extern u8 D_80106104[];
 
 s32 func_80100DD0(s32 *h) {
@@ -493,7 +493,39 @@ s32 func_80100DD0(s32 *h) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80100E3C);
+extern u8 D_80106144[];
+extern u8 D_80106118[];
+
+/* Step of the entry-transition handler with the state byte f04: state 1 does nothing (returns 1). State 0 with the byte D_800C1B62 >= 2 spawns the object of D_80106144 (func_8001EB98),
+ * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of PL_WORK.fBD (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
+ * the object of D_80106118; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
+s32 func_80100E3C(s32 *h) {
+    StgRec *arg0 = (StgRec *)h; /* called through D_80104E24 with the controller block */
+    u8 *obj;
+    u8 *flags;
+    s32 st = arg0->f04;
+
+    if (st != 1) {
+        if (st >= 2 || st != 0 || D_800C1B62 < 2) {
+            goto fail;
+        }
+        obj = func_8001EB98(D_80106144);
+        arg0->f04++;
+        if (func_8001DA58(0x212) != 0 && func_8001DA58(0x214) == 0) {
+            flags = &((PL_WORK *)D_800B51B0)->fBD;
+            *flags |= 0x40;
+            obj[3] = 2; /* PS1-layout */
+            return 1;
+        } else if (func_8001DA58(0x209) != 0 && func_8001DA58(0x211) == 0 && func_8001DA58(0x545) != 0) {
+            func_8001EB98(D_80106118);
+        }
+    }
+    return 1;
+fail:
+    arg0->f04 = 0;
+    func_8001DA8C(0x1FF);
+    return 0;
+}
 
 s32 func_80100F54(s32 *h) {
     func_8001DA8C(0x1FF);
