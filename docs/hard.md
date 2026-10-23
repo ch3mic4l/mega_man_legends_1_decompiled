@@ -8,7 +8,12 @@ This file is kept under the 512 KB cap of `tools/check_hygiene.py`: later and lo
 
 ## LOGO
 
-### func_800110EC (`src/logo/main.c`, 0x70 bytes)
+### func_800110EC (`src/logo/main.c`, 0x70 bytes): RESOLVED, MATCHING since m7-swfix17
+
+**Resolved (m7-swfix17):** the C below with the halfword read through the literal address
+`(u8 *)MEMMAP_PTR(LOGO_STRIP_BUF + 6) + off` instead of the symbol `D_80100006` matches (the form that matched main's
+`Stage_idx_damage` through `STAGE_IDX`): cc1 puts the shifted index first in the `addu`, as the original does. The notes
+below are the history.
 
 Best: **1 differing line** (`tools/diff.py` score 10), permuter base score 10; 45k iterations (about 20 min, `-j3`)
 found nothing better. Everything matches except the operand order of one addition that forms the address of the

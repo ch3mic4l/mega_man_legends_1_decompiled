@@ -321,7 +321,22 @@ void Logo_cd_init(void) {
 void func_800110E4(void) {
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800110EC);
+/* Takes the current strip buffer if the CD callback has filled it: returns 0 while Logo_strip_ready[Logo_strip_read_idx] is clear, else 1 with
+ * `*header` the buffer's start (LOGO_STRIP_BUF + 0x8000 per buffer) and `*strip` that start plus 32 times the halfword at +6 of the buffer, the
+ * data the movie player hands to DecDCTvlc. The buffer is given back with Logo_strip_release.
+ * MATCHING (m7-swfix17; was INCLUDE_ASM at 1 differing line, docs/hard.md): the halfword is read through the literal address LOGO_STRIP_BUF + 6,
+ * which assembles to the asm's `addu at,a1,at` (the shifted index first); the symbol form `(u8 *)&D_80100006 + off` put the base first. */
+s32 func_800110EC(s32 *strip, s32 **header) {
+    s32 off;
+
+    if (Logo_strip_ready[Logo_strip_read_idx] == 0) {
+        return 0;
+    }
+    off = Logo_strip_read_idx << 15;
+    *header = (s32 *)(off + LOGO_STRIP_BUF);
+    *strip = (Logo_strip_read_idx << 15) + LOGO_STRIP_BUF + (*(u16 *)((u8 *)MEMMAP_PTR(LOGO_STRIP_BUF + 6) + off) << 5);
+    return 1;
+}
 
 /* Gives the current strip buffer back: clears its ready flag Logo_strip_ready[Logo_strip_read_idx] and moves on to the next of the four (Logo_strip_read_idx wraps at 4).
  * The ready callback Logo_cd_ready_cb fills them in the same order. */
@@ -343,7 +358,6 @@ void Logo_cd_set_volume(u8 vol);
 void func_80011940(s32 idx);
 void Logo_cd_set_mode(u8 arg0);
 void Logo_cmd_pop(void);
-s32 func_800110EC(s32 *a, s32 **b);
 void Logo_strip_release(void);
 
 /* The movie player, the handler of command code 5 (table Logo_cmd_handlers), run every frame from Logo_cd_step. Logo_movie_state is its state:
