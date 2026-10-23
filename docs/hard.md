@@ -978,3 +978,7 @@ Written up in `docs/hard-m7-sweep65.md`.
 ## m7-farmhits3 (farmhits lane, r1)
 
 Written up in `docs/hard-m7-farmhits3.md`.
+
+## m7-lane6big1 (lane 6, r1)
+
+Written up in `docs/hard-m7-lane6.md`.
