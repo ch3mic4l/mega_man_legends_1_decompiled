@@ -767,13 +767,13 @@ void func_8002CFA4(void);
 void func_800371A0(u8 *a, u8 *b);
 void func_80015428(u8 *arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the []-declared externs; kept FUNCTIONAL (unsized externs for scalars). */
 /* The scene start object: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
- * step 1 starts the scene (kind 2). The step is the byte at +1. */
-void func_800135DC(u8 *arg0) {
-    switch ((s8)arg0[1]) {
+ * step 1 starts the scene (kind 2). The step is the byte at +1.
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
+ * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
+void func_800135DC(u8 *obj) {
+    /* the step is read as a signed byte: without the (s8) cast, 1 differing line (formlint) */
+    switch ((s8)obj[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] == 0) {
             D_80098810[0] = 1;
@@ -783,22 +783,19 @@ void func_800135DC(u8 *arg0) {
             func_8002CFA4();
             func_800371A0(D_800808D0, D_800808A8);
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_800808A4);
-            arg0[1]++;
+            obj[1]++; /* PS1-layout */
         }
         break;
     case 1:
         D_80098810[0] = 0;
-        *(s16 *)(arg0 + 0xA) = 0; /* PS1-layout */
-        func_80015428(arg0);
+        *(s16 *)(obj + 0xA) = 0; /* PS1-layout */
+        func_80015428(obj);
         func_80017C30(2);
-        arg0[0] = 2;
-        arg0[1] = 1;
+        obj[0] = 2; /* PS1-layout */
+        obj[1] = 1; /* PS1-layout */
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800135DC);
-#endif
 
 void func_80013FB8(void);
 void func_80014394(void);
@@ -889,12 +886,11 @@ void func_80013890(u8* rec) {
     rec[1] = 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matches instruction for instruction (only the jumps to the shared epilogue show as label differences) with the []-declared externs; kept
- * FUNCTIONAL (unsized externs for scalars, jump table in the object's rodata). */
-extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] for the NON_MATCHING link only (outside the gp window) */
+extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
+extern u16 D_800C0C26[], D_800C0C2A[];
+extern s8 D_800C1B92[];
 void func_8001456C(s8 arg0);
+void func_800155A4(void);
 #define GW_U8(o) (gw[o])
 #define GW_U16(o) (*(u16 *)(gw + (o)))
 
@@ -902,60 +898,66 @@ void func_8001456C(s8 arg0);
  * (u16 at +4) to 0x384, step 2 runs the shared updates, step 3 is the menu itself: Up and Down (0x10, 0x40) move the cursor (four entries, the
  * last only when the u16 at Game_work+0x18 is set), Left and Right (0x80, 0x20) at the cursor 3 step the byte at Game_work+0x5B between 0 or 1
  * and 2 (0 is allowed only when the u16 at +0x1A is set), and a confirm press (0x4008) acts on the cursor: 0 goes to step 2 of this object,
- * 1 and 2 switch the object to kinds 5 and 6, 3 steps the byte at +0x5B once more; 0x1000 returns to kind 2 step 1. Step 5 leaves for func_800155A4. */
-void func_8001389C(u8 *arg0) {
+ * 1 and 2 switch the object to kinds 5 and 6, 3 steps the byte at +0x5B once more; 0x1000 returns to kind 2 step 1. Step 5 leaves for func_800155A4.
+ * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already instruction for instruction the asm with the []-declared externs, the form
+ * docs/compiler.md ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL for that declaration
+ * and its jump table. The table is the object's .rodata (make check byte-identical); the declarations it used from the other NON_MATCHING
+ * block and from below were moved up here. */
+void Title_menu_step(u8 *obj) {
     u8 *gw = D_800C1B10;
-    s32 v;
-    s32 a0;
+    s32 opt;
+    s32 sound;
 
-    switch ((s8)arg0[1]) {
+    switch ((s8)obj[1]) { /* PS1-layout */
     case 0:
         if (D_80098A72[0] != 0) {
             break;
         }
         func_80017C30(1);
-        arg0[1]++;
+        obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
         func_80053A30();
-        *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
-        arg0[1]++;
+        *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
+        obj[1]++; /* PS1-layout */
         GW_U8(0x50) = 0;
         GW_U8(0x51) = 0;
         func_80013FB8();
-        func_8001456C((s8)arg0[0xC]);
+        func_8001456C(obj[0xC]); /* PS1-layout */
         break;
     case 2:
         func_80013FB8();
-        func_8001456C((s8)arg0[0xC]);
-        func_80013F60(arg0);
+        func_8001456C(obj[0xC]); /* PS1-layout */
+        func_80013F60(obj);
         break;
     case 3:
         func_80013FB8();
-        func_8001456C((s8)arg0[0xC]);
-        if ((D_800C0C2A[0] & 0x10) && (s8)arg0[0xC] > 0) {
+        func_8001456C(obj[0xC]); /* PS1-layout */
+        if ((D_800C0C2A[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
             func_8001A008(0x81, 1, 0);
-            arg0[0xC]--;
+            obj[0xC]--; /* PS1-layout */
             return;
         }
         if (D_800C0C2A[0] & 0x40) {
-            s32 cur = (s8)arg0[0xC];
+            /* the cursor as a signed byte: without the (s8) cast, 1 differing line (formlint) */
+            s32 cur = (s8)obj[0xC]; /* PS1-layout */
 
             if (GW_U16(0x18) != 0 ? cur < 3 : cur < 2) {
                 func_8001A008(0x81, 1, 0);
-                arg0[0xC]++;
+                obj[0xC]++; /* PS1-layout */
                 return;
             }
         }
-        if ((D_800C0C2A[0] & 0x80) && (s8)arg0[0xC] == 3) {
+        if ((D_800C0C2A[0] & 0x80) && (s8)obj[0xC] == 3) { /* PS1-layout */
             func_8001A008(0x81, 1, 0);
             GW_U8(0x5B)--;
-            v = (s8)GW_U8(0x5B);
-            if ((GW_U16(0x1A) == 0 && v <= 0) || (GW_U16(0x1A) != 0 && v < 0)) {
+            /* the byte read back signed: without the (s8) cast, 29 differing lines, size 1028 -> 1024 B (formlint) */
+            opt = (s8)GW_U8(0x5B);
+            if ((GW_U16(0x1A) == 0 && opt <= 0) || (GW_U16(0x1A) != 0 && opt < 0)) {
                 GW_U8(0x5B) = 2;
             }
         }
-        if ((D_800C0C2A[0] & 0x20) && (s8)arg0[0xC] == 3) {
+        if ((D_800C0C2A[0] & 0x20) && (s8)obj[0xC] == 3) { /* PS1-layout */
             func_8001A008(0x81, 1, 0);
             GW_U8(0x5B)++;
             if ((s8)GW_U8(0x5B) >= 3) {
@@ -967,48 +969,48 @@ void func_8001389C(u8 *arg0) {
             }
         }
         if (D_800C0C2A[0] & 0x4008) {
-            switch ((s8)arg0[0xC]) {
+            switch ((s8)obj[0xC]) { /* PS1-layout */
             case 0:
-                arg0[1] += 2;
+                obj[1] += 2; /* PS1-layout */
                 func_80017C30(0x16);
                 func_8001A008(0xA6, 0, 0);
                 break;
             case 1:
-                arg0[0] = 5;
-                arg0[1] = 0;
+                obj[0] = 5; /* PS1-layout */
+                obj[1] = 0; /* PS1-layout */
                 func_80017C30(9);
                 func_8001A008(0xA7, 0, 0);
                 break;
             case 2:
-                arg0[0] = 6;
-                arg0[1] = 0;
+                obj[0] = 6; /* PS1-layout */
+                obj[1] = 0; /* PS1-layout */
                 func_80017C30(9);
                 func_8001A008(0xA8, 0, 0);
                 break;
             case 3:
                 GW_U8(0x5B)++;
-                a0 = 0x81;
+                sound = 0x81;
                 if ((s8)GW_U8(0x5B) >= 3) {
                     if (GW_U16(0x1A) != 0) {
                         GW_U8(0x5B) = 0;
                     } else {
                         GW_U8(0x5B) = 1;
-                        a0 = 0x81;
+                        sound = 0x81;
                     }
                 }
-                func_8001A008(a0, 1, 0);
+                func_8001A008(sound, 1, 0);
                 break;
             }
         } else if (D_800C0C2A[0] & 0x1000) {
             func_8001A008(0x83, 1, 0);
-            *(u16 *)(arg0 + 0xE) = 1; /* PS1-layout */
-            arg0[0] = 2;
-            arg0[1] = 1;
+            *(u16 *)(obj + 0xE) = 1; /* PS1-layout */
+            obj[0] = 2; /* PS1-layout */
+            obj[1] = 1; /* PS1-layout */
         }
         break;
     case 5:
         func_80013FB8();
-        func_8001456C((s8)arg0[0xC]);
+        func_8001456C(obj[0xC]); /* PS1-layout */
         func_80053A30();
         D_800C1B92[0] = 0;
         func_80012F78(func_800155A4);
@@ -1017,9 +1019,6 @@ void func_8001389C(u8 *arg0) {
 }
 #undef GW_U8
 #undef GW_U16
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001389C);
-#endif
 
 /* The title's Continue object (kind 5; the object is the byte record `obj`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
  * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs func_80013FB8 and func_8001456C with the cursor), then
@@ -1028,9 +1027,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001389C);
  * on once the fade is done (func_80013F60); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
  * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in func_80062368. */
-extern u16 D_800C0C26[], D_800C0C2A[];
-extern s8 D_800C1B92[];
-void func_800155A4(void);
 s32 func_800665FC(s32 arg0);
 
 void func_80013CA0(u8 *obj) {

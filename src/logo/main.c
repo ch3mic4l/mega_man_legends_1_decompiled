@@ -321,7 +321,22 @@ void Logo_cd_init(void) {
 void func_800110E4(void) {
 }
 
-INCLUDE_ASM("asm/us/logo/nonmatchings/main", func_800110EC);
+/* Takes the current strip buffer if the CD callback has filled it: returns 0 while Logo_strip_ready[Logo_strip_read_idx] is clear, else 1 with
+ * `*header` the buffer's start (LOGO_STRIP_BUF + 0x8000 per buffer) and `*strip` that start plus 32 times the halfword at +6 of the buffer, the
+ * data the movie player hands to DecDCTvlc. The buffer is given back with Logo_strip_release.
+ * MATCHING (m7-swfix17; was INCLUDE_ASM at 1 differing line, docs/hard.md): the halfword is read through the literal address LOGO_STRIP_BUF + 6,
+ * which assembles to the asm's `addu at,a1,at` (the shifted index first); the symbol form `(u8 *)&D_80100006 + off` put the base first. */
+s32 Logo_strip_get(s32 *strip, s32 **header) {
+    s32 off;
+
+    if (Logo_strip_ready[Logo_strip_read_idx] == 0) {
+        return 0;
+    }
+    off = Logo_strip_read_idx << 15;
+    *header = (s32 *)(off + LOGO_STRIP_BUF);
+    *strip = (Logo_strip_read_idx << 15) + LOGO_STRIP_BUF + (*(u16 *)((u8 *)MEMMAP_PTR(LOGO_STRIP_BUF + 6) + off) << 5);
+    return 1;
+}
 
 /* Gives the current strip buffer back: clears its ready flag Logo_strip_ready[Logo_strip_read_idx] and moves on to the next of the four (Logo_strip_read_idx wraps at 4).
  * The ready callback Logo_cd_ready_cb fills them in the same order. */
@@ -343,14 +358,13 @@ void Logo_cd_set_volume(u8 vol);
 void func_80011940(s32 idx);
 void Logo_cd_set_mode(u8 arg0);
 void Logo_cmd_pop(void);
-s32 func_800110EC(s32 *a, s32 **b);
 void Logo_strip_release(void);
 
 /* The movie player, the handler of command code 5 (table Logo_cmd_handlers), run every frame from Logo_cd_step. Logo_movie_state is its state:
  * 0 stops any CD audio (Logo_cd_stop if the drive is not idle), clears the screen and fills the slice rectangle tables Logo_slice_rects (two sets of 20
  * 16x240 slices, the second 0x100 lines down); 1 waits for the drive and sets the CD mode 0xC8 (Logo_cd_set_mode); 2 waits out the mode-change delay D_80059BB4, then starts the read of the
  * movie (func_80011940), the CD volume up (Logo_cd_set_volume) and hands the first strip to the MDEC (DecDCTvlc); 3 per frame: takes the next strip
- * (func_800110EC), moves to state 4 when the frame number reaches `last_frame` or a button of `skip_mask` was pressed or an error flag (Logo_cd_errors) or D_80059BA4 is set,
+ * (Logo_strip_get), moves to state 4 when the frame number reaches `last_frame` or a button of `skip_mask` was pressed or an error flag (Logo_cd_errors) or D_80059BA4 is set,
  * and decodes it twenty slices at a time (Logo_slice_done_cb is the MDEC output callback, D_80059C3C the buffer parity); 4 turns the callback off and
  * stops the drive; 5 ends the command (Logo_cmd_pop) and puts the frames-per-update back to 2. A strip that never arrives within 0x3FFFFF tries sets
  * the error bit 0x10, resets the CD and stores 0xFF (`invalid_mode`) in the CD mode byte so that the next mode request is sent. */
@@ -417,7 +431,7 @@ void Logo_movie_step(void) {
             } while (i < 0x7F);
             invalid_mode = 0xFF;
             do {
-                got_strip = func_800110EC(&strip, &header);
+                got_strip = Logo_strip_get(&strip, &header);
                 tries++;
                 if (got_strip != 0) {
                     goto found1;
@@ -433,7 +447,7 @@ found1:
             max_tries = 0x3FFFFF;
             invalid_mode = 0xFF;
             do {
-                got_strip = func_800110EC(&strip, &header);
+                got_strip = Logo_strip_get(&strip, &header);
                 tries++;
                 if (got_strip != 0) {
                     goto found2;

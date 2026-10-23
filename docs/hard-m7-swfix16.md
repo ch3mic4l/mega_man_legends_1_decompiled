@@ -7,7 +7,7 @@
 
 Twelve functions went from FUNCTIONAL to MATCHING in this task: st00 `func_80111718`, `func_80116ED4`, `func_8010038C`, `func_801010C4`,
 `func_80102FC0`, `func_80106B10`; st05 `func_80122C54`, `func_8011DA0C`; main `Hit_queues_reset` (was `func_80051B40`), `func_8003AC9C`,
-`Stage_idx_damage` (was `func_8003777C`), `func_8002D22C`. The codegen notes are at each definition and in each commit, the times in the
+`Stage_idx_damage` (was `func_8003777C`), `Model_table_entry`. The codegen notes are at each definition and in each commit, the times in the
 task's report; the names in `docs/naming.md` ("The m7-swfix16 conversions"). Every figure below is the plain `tools/diff.py` on the built tree,
 measured in place (a temporary edit of the source, `nice ninja -j16`, `tools/diff.py FUNC`, then the source restored).
 
@@ -18,7 +18,7 @@ Patterns that matched, for the next conversions:
 - **Literal-address IDX records (main `func_8003AC9C`, `Stage_idx_damage`).** `((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].node` assembles to the
   asm's `addu at,reg,at`; the symbol form `D_8015C008 + n * 12` gives `addu at,at,reg` (the form st00 `func_80115B64` matched with in
   m7-swfix14). `Stage_idx_damage` had stopped at that one line after a 15-minute permuter run.
-- **An unused first read (main `func_8002D22C`).** As in its sibling `func_8002D27C`, a first, unmasked read of the row word whose value is not
+- **An unused first read (main `Model_table_entry`).** As in its sibling `Model_table_entry_set`, a first, unmasked read of the row word whose value is not
   used puts the `& 0x3FC` after the row multiply, where the original has it.
 - **A real member array (st05 `func_8011DA0C`).** Each brightness store indexes the record's 8-byte vectors with its own `i * 3 + n` through a
   file-local view (`StgDmgRows`, used through an inline cast): an ARRAY_REF keeps the original's `addiu; sll; addu; sh 0x186`, where pointer
@@ -43,11 +43,11 @@ The prototype stays `(void *, void *)` (`include/gamehelpers.h`); a `u32 *` one 
 ### Not converted: the `[]` family in main (a question for the orchestrator)
 
 `Hit_queues_reset` was FUNCTIONAL only because its C reaches two scalars through unsized `[]` externs (byte for byte it matched). Older
-commits kept other functions FUNCTIONAL for the same reason, and `func_8003A218` / `func_8003A154`'s comments call it "not a MATCHING form",
+commits kept other functions FUNCTIONAL for the same reason, and `Camera_yaw_distance` / `Camera_yaw_limit`'s comments call it "not a MATCHING form",
 but no doc states that ruling. `docs/compiler.md` prescribes incomplete array types for objects reached by absolute address whose extent is
 unknown, and `func_800629F0` (c8465ed9) is MATCHING with `[]` scalars, so this task converted `Hit_queues_reset` and left the rest of the
-family FUNCTIONAL until the question is answered: `func_800397E8`, `func_8003697C`, `func_80033EBC`, `func_80039820`, `func_800135DC`,
-`func_80015428`, `func_8003A480`, `func_8001389C`, `func_8003A218`, `func_8003A154`.
+family FUNCTIONAL until the question is answered: `Camera_distances_reset`, `func_8003697C`, `Nearobj_state_clear`, `func_80039820`, `func_800135DC`,
+`func_80015428`, `Light_reset_defaults`, `Title_menu_step`, `Camera_yaw_distance`, `Camera_yaw_limit`.
 
 ### Not tried
 

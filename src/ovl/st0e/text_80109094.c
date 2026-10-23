@@ -933,7 +933,7 @@ void func_8010BF78(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BFB4);
 
-void func_8002D27C(u32 model, s32 idx, u8 *colour);
+void Model_table_entry_set(u32 model, s32 idx, u8 *colour);
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
 extern u16 D_80110F42[][25];
@@ -943,7 +943,7 @@ void func_8010C1C0(StgRec *arg0) {
     union {
         StgPos p;
         u8 b[8];
-    } col; /* eight bytes handed to func_8002D27C, written one byte at a time */
+    } col; /* eight bytes handed to Model_table_entry_set, written one byte at a time */
     s16 done; /* matching form: a narrow flag keeps the test on the register that holds it (a s32 drops the original's extra move) */
     u32 i;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1013,7 +1013,8 @@ void func_8010C1C0(StgRec *arg0) {
             col.b[3] = D_80110D74[arg0->f03 - 1][i][3] - (arg0->f03 - 1) * 0x10;
             col.b[5] = D_80110D74[arg0->f03 - 1][i][5] - (arg0->f03 - 1) * 0x10;
             col.b[7] = D_80110D74[arg0->f03 - 1][i][7] - (arg0->f03 - 1) * 0x10;
-            func_8002D27C(*(u32 *)&arg0->pos, i | 0x10000, col.b);
+            /* the model word is read again here and below: cached in a local, 84 differing lines, size 1236 -> 1264 B (formlint) */
+            Model_table_entry_set(*(u32 *)&arg0->pos, i | 0x10000, col.b);
         }
         model = PS1_P(u8, *(u32 *)&arg0->pos);
         model = PS1_P(u8, *(u32 *)(model + 0x70) /* PS1-layout */);

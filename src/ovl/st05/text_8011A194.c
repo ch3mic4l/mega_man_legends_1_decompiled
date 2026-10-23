@@ -5696,7 +5696,7 @@ void func_801272B0(ObjHdr *h) {
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
- * 12-byte table entry (func_8002D22C on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+ * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {
     u8 f00;
     u8 pad01[2];
@@ -5714,7 +5714,7 @@ typedef struct {
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
 
-u8 *func_8002D22C(u32, u32);
+u8 *Model_table_entry(u32, u32);
 
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 
@@ -5733,7 +5733,7 @@ void func_801272EC(StgRec *arg0) {
     RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
     o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(func_8002D22C(o->f14, 0x10000));
+    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
     switch (o->f03) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);

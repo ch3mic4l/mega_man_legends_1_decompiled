@@ -23,7 +23,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
-    {"func_8002D22C", functest_func_8002D22C},
+    {"Model_table_entry", functest_Model_table_entry},
     {"func_800176DC", functest_func_800176DC},
     {"func_80017734", functest_func_80017734},
     {"func_8001782C", functest_func_8001782C},
@@ -37,7 +37,7 @@ static const struct {
     {"func_80037818", functest_func_80037818},
     {"st05_func_8010301C", functest_st05_func_8010301C},
     {"func_80037890", functest_func_80037890},
-    {"func_8003A218", functest_func_8003A218},
+    {"Camera_yaw_distance", functest_Camera_yaw_distance},
     {"func_80031824", functest_func_80031824},
     {"func_8001A6DC", functest_func_8001A6DC},
     {"func_80031418", functest_func_80031418},
@@ -53,7 +53,7 @@ static const struct {
     {"func_800196A0", functest_func_800196A0},
     {"func_8005DC10", functest_func_8005DC10},
     {"func_8004E304", functest_func_8004E304},
-    {"func_8003A154", functest_func_8003A154},
+    {"Camera_yaw_limit", functest_Camera_yaw_limit},
     {"func_800679B8", functest_func_800679B8},
     {"func_80022FD4", functest_func_80022FD4},
     {"func_8002D0D0", functest_func_8002D0D0},

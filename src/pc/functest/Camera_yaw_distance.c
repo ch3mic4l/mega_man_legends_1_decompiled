@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_8003A218` (src/main/game_80037534.c): the shorter angular distance, on a circle of 0x1000, between
+/* Equivalence test of `Camera_yaw_distance` (src/main/game_80037534.c, MATCHING since m7-swfix17): the shorter angular distance, on a circle of 0x1000, between
  * the yaw `arg0` and the camera's own yaw word D_800A3968.
- * The expectation comes from the original asm, read instruction by instruction (func_8003A218.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Camera_yaw_distance.s of the matching build's split):
  *
  *   - the camera word is loaded as a whole word; both it and the argument are masked with 0xFFF (a = argument, c = camera), so every bit above
  *     bit 11 of either, the sign bit included, is dropped;
@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8003A218(s32 arg0);
+s32 Camera_yaw_distance(s32 arg0);
 
 #define YAW_OFF 0x000A3968u /* D_800A3968: the camera yaw word */
 
@@ -65,12 +65,12 @@ static s32 by_construction(s32 a0, u32 word) {
 
 static void pin(s32 arg, u32 word, s32 want) {
     set_yaw(word);
-    FT_CHECK(func_8003A218(arg) == want);
+    FT_CHECK(Camera_yaw_distance(arg) == want);
     FT_CHECK(asm_model(arg, word) == want);
     FT_CHECK(by_construction(arg, word) == want);
 }
 
-void functest_func_8003A218(void) {
+void functest_Camera_yaw_distance(void) {
     u32 c, a, k;
 
     /* hand-derived pins: equal, the half circle both ways, one step either side of 0 across the wrap, high bits dropped */
@@ -102,14 +102,14 @@ void functest_func_8003A218(void) {
             s32 want = by_construction(arg, word);
 
             set_yaw(word);
-            if (func_8003A218(arg) != want || asm_model(arg, word) != want) {
+            if (Camera_yaw_distance(arg) != want || asm_model(arg, word) != want) {
                 if (ok)
                     first_bad = a;
                 ok = 0;
             }
         }
         if (!ok)
-            fprintf(stderr, "func_8003A218: camera 0x%03X: first wrong argument 0x%03X\n", c, first_bad);
+            fprintf(stderr, "Camera_yaw_distance: camera 0x%03X: first wrong argument 0x%03X\n", c, first_bad);
         FT_CHECK(ok);
     }
 
@@ -119,6 +119,6 @@ void functest_func_8003A218(void) {
         s32 arg = (s32)rng();
 
         set_yaw(word);
-        FT_CHECK(func_8003A218(arg) == by_construction(arg, word));
+        FT_CHECK(Camera_yaw_distance(arg) == by_construction(arg, word));
     }
 }

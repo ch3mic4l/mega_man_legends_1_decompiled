@@ -112,7 +112,7 @@ void func_8002EE90(s32 a, s32 b);
 void func_80031AA4(void);
 void func_8002CFA4(void);
 void Hit_queues_reset(void);
-void func_80033EBC(void);
+void Nearobj_state_clear(void);
 void func_800629E0(void);
 void func_800179FC(void);
 
@@ -159,7 +159,7 @@ s32 func_8001F3C8(void) {
     }
     func_8002CFA4();
     Hit_queues_reset();
-    func_80033EBC();
+    Nearobj_state_clear();
     func_800629E0();
     func_800179FC();
     ((u8 *)&D_800C1B10)[0x7E] = 0; /* PS1-layout */
@@ -179,8 +179,8 @@ extern s16 D_800C1B80[], D_800C1B82[], D_800C1B84[];  /* the id last requested f
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001F5E4.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * Matching stopped at 17 differing lines (212 vs 224 bytes); every object is outside the -G32 gp window, so the [] ruling applies
- * anyway. */
+ * Not matched: an earlier variant stopped at 17 differing lines (212 vs 224 bytes), the C as written is 19 (212 vs 224 bytes) (m7-swfix17, `tools/diff.py` with the #ifdef dropped).
+ * Every object is outside the -G32 gp window and declared [], a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). */
 /* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
  * from 2 on): when the id the setting selects differs from the one last requested, remembers it and queues it with Cd_enqueue_6. */
 void func_8001F5E4(void) {

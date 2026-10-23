@@ -53,7 +53,7 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
 extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of func_8011381C */
-u8 *func_8002D22C(u32, u32);
+u8 *Model_table_entry(u32, u32);
 extern u32 D_8011D10C[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 func_80119B34(StgAnim *);
@@ -533,7 +533,7 @@ void func_80113768(StgRec *arg0);
 void func_801137A4(StgRec *arg0);
 void func_801137FC(StgRec *arg0);
 void func_80113804(StgRec *arg0);
-/* Every third call (fD counts to 3) it takes two 8-byte entries (func_8002D22C with the word at 0x14, x and y) and fills their four (u, v) pairs
+/* Every third call (fD counts to 3) it takes two 8-byte entries (Model_table_entry with the word at 0x14, x and y) and fills their four (u, v) pairs
  * from the pair D_8011CA94[2 * f0E] of the base offsets; at the sixth round (f0E) it clears fD and goes on (state++). The round counter is
  * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */
 void func_8011381C(StgRec *arg0);

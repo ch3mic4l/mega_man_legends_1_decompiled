@@ -47,7 +47,7 @@ typedef struct {
 } SceneEnt;
 typedef void St1bStepFn(StgRec *);
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
- * 12-byte table entry (func_8002D22C on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+ * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {
     u8 f00;
     u8 pad01[2];
@@ -236,7 +236,7 @@ u8 *func_8001EAE8(u8 *rec);
 void func_8001EB98(u8 *);
 void func_8001F20C(u8 *, u8 *);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *func_8002D22C(u32, u32);
+u8 *Model_table_entry(u32, u32);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);

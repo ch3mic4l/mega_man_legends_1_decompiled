@@ -399,7 +399,7 @@ void func_8010B2B4(StgRec *arg0) {
     RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
     o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(func_8002D22C(o->f14, 0x10000));
+    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
     switch (o->f03) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);

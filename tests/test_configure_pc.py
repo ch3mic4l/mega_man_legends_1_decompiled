@@ -135,7 +135,7 @@ TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "s
         "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
         "src/pc/libgtetest/libgtetest.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/sndtest/sndtest.c",
         "src/pc/sdl/video.c", "src/pc/game/frontend.c", "src/pc/videotest/videotest.c", "src/pc/gpu/display.c", "src/pc/gpu/png.c",
-        "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/func_8002D22C.c",
+        "src/pc/gpu/framedump.c", "src/pc/functest/main.c", "src/pc/functest/Model_table_entry.c",
         "src/pc/card/mcd.c", "src/pc/card/card_model.c", "src/pc/psyq/libcard.c", "src/pc/cardtest/cardtest.c"]
 
 
@@ -185,7 +185,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert libgtetest == ["src/pc/libgtetest/libgtetest.c"] and "src/pc/libgtetest/libgtetest.c" not in runtime
     assert sndtest == ["src/pc/sndtest/sndtest.c"] and "src/pc/sndtest/sndtest.c" not in runtime
     assert pcgame == ["src/pc/game/frontend.c", "src/pc/game/pc_main.c"] and "src/pc/game/pc_main.c" not in runtime
-    assert functest == ["src/pc/functest/func_8002D22C.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
+    assert functest == ["src/pc/functest/Model_table_entry.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
     assert cardtest == ["src/pc/cardtest/cardtest.c"] and "src/pc/cardtest/cardtest.c" not in runtime
     assert videotest == ["src/pc/videotest/videotest.c"] and "src/pc/videotest/videotest.c" not in runtime
     assert sdl == ["src/pc/sdl/pad_sdl.c", "src/pc/sdl/video.c"]      # the SDL3 input and window are not runtime: they need the SDL3 headers
@@ -754,7 +754,7 @@ def test_the_functest_program_links_the_game_without_sdl(tmp_path):
     ft = e["build/pc/pc_functest"]
     assert ft[0] == "linkfunctest"
     assert ft[2]["libs"] == "build/pc/libpcrt.a build/pc/libgame.a build/pc/libpcovl.a build/pc/libpcstubs.a"
-    assert " ".join(o for o in ft[2]["objs"].split() if not o.endswith(".weak.o")) == "build/pc/obj/src/pc/functest/func_8002D22C.o build/pc/obj/src/pc/functest/main.o" and ft[2]["syms"] == "build/pc/syms.ld"
+    assert " ".join(o for o in ft[2]["objs"].split() if not o.endswith(".weak.o")) == "build/pc/obj/src/pc/functest/Model_table_entry.o build/pc/obj/src/pc/functest/main.o" and ft[2]["syms"] == "build/pc/syms.ld"
     assert "build/pc/pc_functest" in e["pc"][1].split()
     link = [ln for ln in text.splitlines() if ln.startswith("rule linkfunctest")]
     assert link and "libpcsdl" not in text.split("rule linkfunctest")[1].split("rule ")[0] and "pkg-config" not in text.split("rule linkfunctest")[1].split("rule ")[0]

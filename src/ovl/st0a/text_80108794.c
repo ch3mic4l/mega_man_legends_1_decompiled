@@ -2333,18 +2333,19 @@ s8 func_8010E95C(StgRec *arg0, u8 *arg1) {
     return 3;
 }
 
-u8 *func_8002D22C(u32, u32);
+u8 *Model_table_entry(u32, u32);
 u8 *func_8002D2DC(u32, u32);
 
 void func_8010E9C8(StgRec *arg0, s32 arg1) {
     u8 *s1 = (u8 *)arg0 + 0x440; /* PS1-layout: the three model pointers at 0x474.. */
+    /* a halfword counter: as an s32, 14 differing lines, size 376 -> 364 B (formlint) */
     s16 i = 0;
 
     do {
         u32 key = (u32)i << 0x18;
         u8 *p;
 
-        *(u32 *)(s1 + 0x34) = PS1_A(func_8002D22C(arg0->f88, key | 0x10E01)); /* PS1-layout */
+        *(u32 *)(s1 + 0x34) = PS1_A(Model_table_entry(arg0->f88, key | 0x10E01)); /* PS1-layout */
         *(u32 *)(s1 + 0x38) = PS1_A(func_8002D2DC(arg0->f88, key | 0x10E04)); /* PS1-layout */
         *(u32 *)(s1 + 0x3C) = PS1_A(func_8002D2DC(arg0->f88, key | 0x10E05)); /* PS1-layout */
         if (arg1 == 0) {

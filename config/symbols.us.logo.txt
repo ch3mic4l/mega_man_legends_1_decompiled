@@ -59,3 +59,4 @@ Logo_slice_rects = 0x8005AC30;
 Logo_cd_mode = 0x80059BCB;
 Logo_cd_errors = 0x80059BDC;
 Logo_width_table = 0x8001D3D8;
+Logo_strip_get = 0x800110EC; // type:func

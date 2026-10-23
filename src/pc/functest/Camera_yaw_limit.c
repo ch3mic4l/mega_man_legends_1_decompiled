@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_8003A154` (src/main/game_80037534.c): the camera's yaw limiter. It takes a target yaw `arg0`, the camera's
+/* Equivalence test of `Camera_yaw_limit` (src/main/game_80037534.c, MATCHING since m7-swfix17): the camera's yaw limiter. It takes a target yaw `arg0`, the camera's
  * own yaw word D_800A3968, a margin `arg1` and the largest step `arg2` and returns the angle to use. Stage rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_8003A154.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Camera_yaw_limit.s of the matching build's split):
  *
  *   - the camera word is loaded whole; both it and arg0 are masked with 0xFFF (a = arg0 & 0xFFF, c = camera & 0xFFF); arg1 and arg2 are whole signed
  *     32-bit registers and every compare below is signed;
@@ -33,7 +33,7 @@
 
 #define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 
-s32 func_8003A154(s32 arg0, s32 arg1, s32 arg2);
+s32 Camera_yaw_limit(s32 arg0, s32 arg1, s32 arg2);
 
 #define YAW_OFF 0x000A3968u /* D_800A3968: the camera yaw word */
 
@@ -122,12 +122,12 @@ static int check(s32 arg0, u32 word, s32 arg1, s32 arg2) {
      * -fwrapv) are the expectation */
     if (small(arg1) && small(arg2) && by_construction(arg0, word, arg1, arg2) != want)
         return 0;
-    return func_8003A154(arg0, arg1, arg2) == want;
+    return Camera_yaw_limit(arg0, arg1, arg2) == want;
 }
 
 static void pin(s32 arg0, u32 word, s32 arg1, s32 arg2, s32 want) {
     set_yaw(word);
-    FT_CHECK(func_8003A154(arg0, arg1, arg2) == want);
+    FT_CHECK(Camera_yaw_limit(arg0, arg1, arg2) == want);
     FT_CHECK(asm_model(arg0, word, arg1, arg2) == want);
     FT_CHECK(by_construction(arg0, word, arg1, arg2) == want);
 }
@@ -163,15 +163,15 @@ static int pair(u32 a, u32 c) {
             u32 word = c | (rng() << 12);
 
             if (!check(arg0, word, args[i], args[j])) {
-                fprintf(stderr, "func_8003A154: a 0x%03X c 0x%03X arg1 %d arg2 %d: got %d, want %d\n", a, c, args[i], args[j],
-                        func_8003A154(arg0, args[i], args[j]), asm_model(arg0, word, args[i], args[j]));
+                fprintf(stderr, "Camera_yaw_limit: a 0x%03X c 0x%03X arg1 %d arg2 %d: got %d, want %d\n", a, c, args[i], args[j],
+                        Camera_yaw_limit(arg0, args[i], args[j]), asm_model(arg0, word, args[i], args[j]));
                 return 0;
             }
         }
     return 1;
 }
 
-void functest_func_8003A154(void) {
+void functest_Camera_yaw_limit(void) {
     static const u32 EDGE[] = {0, 1, 2, 0x7FE, 0x7FF, 0x800, 0x801, 0x802, 0xFFD, 0xFFE, 0xFFF, 0x400, 0xC00, 0x100, 0xF00, 0x555, 0xAAA};
     enum { NEDGE = sizeof(EDGE) / sizeof(EDGE[0]) };
     u32 i, j, a, c;
@@ -212,7 +212,7 @@ void functest_func_8003A154(void) {
             int ok = check((s32)a, c, arg1, 0x200) && check((s32)(a | 0xABC000), c | 0x12345000u, arg1, 0x200);
 
             if (!ok)
-                fprintf(stderr, "func_8003A154: a 0x%03X c 0x%03X arg1 %d arg2 0x200 wrong\n", a, c, arg1);
+                fprintf(stderr, "Camera_yaw_limit: a 0x%03X c 0x%03X arg1 %d arg2 0x200 wrong\n", a, c, arg1);
             FT_CHECK(ok);
         }
 
