@@ -903,7 +903,47 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C4F4);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C6A0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C830);
+void func_8001E3F0(s32 which);
+void func_8005C218(s32 value);
+void func_8005C24C(s32 value);
+extern u8 D_80137A0C[];
+extern u8 D_80138018;
+
+/* Sequence step of the st05 record (state byte f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets flag 0x201 + index, starts
+ * the table entry D_80137A0C[index * 0x34] and sound 7, requests message 0x4D; state 1 waits for the message window (D_80098A58 bit 0x08000000), requests
+ * message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3 once the window is free; each advances f0B (the request and the
+ * advance are written in every arm: a shared tail goto is what m2c made, cc1 merges the tails itself). State 3 waits for the window and sound slot 0, then func_8012B8FC resets the record. */
+void func_8012C830(StgRec *arg0) {
+    switch (arg0->f0B) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8001DA8C((s8)arg0->f0F + 0x201);
+            func_8005C218(D_80137A0C[(s8)arg0->f0F * 0x34]); /* u8 table byte, widened by the s32 parameter */
+            func_8001E3F0(7);
+            func_80053A08(0, 0x4D);
+            arg0->f0B += 1;
+        }
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8005C24C((s8)arg0->f0F * 3 + D_80138018);
+            func_80053A08(0, 2);
+            arg0->f0B += 1;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, (s8)arg0->f0F + 3);
+            arg0->f0B += 1;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
+            func_8012B8FC(arg0);
+        }
+        break;
+    }
+}
 
 extern u32 D_80137A80[];
 
