@@ -403,6 +403,8 @@ def cmd_add(q, a):
             raise Usage(f"no brief file {a.brief}")
     else:
         raise Usage("give --brief PATH or --template NAME")
+    if a.tier == "codex" and not report:
+        raise Usage("a codex task needs --report PATH (the review file: the reviewer's only write, and what the dispatcher reaps the task by)")
     with q.tx() as db:
         if db.execute("SELECT 1 FROM tasks WHERE id=?", (a.id,)).fetchone():
             raise Refused(f"task {a.id} exists (a new attempt gets a new id)")

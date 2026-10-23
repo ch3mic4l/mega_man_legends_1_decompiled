@@ -50,6 +50,8 @@ class Env:
         return out[1].strip()
 
     def add(self, tid, tier="sonnet", *extra, rc=0):
+        if tier == "codex" and "--report" not in extra:
+            extra += ("--report", str(self.db.parent / f"{tid}-review.md"))
         return self.run("add", tid, "--tier", tier, "--brief", self.brief, *extra, rc=rc)
 
     def events(self):
@@ -476,3 +478,9 @@ def test_the_orchestrator_may_do_everything(env, tmp_path):
     env.run("fail", "a")
     env.run("retry", "a", "--orchestrator")
     env.run("cancel", "a")
+
+
+def test_a_codex_task_needs_a_report_path(env):
+    assert "needs --report" in io_run(["--db", str(env.db), "add", "r", "--tier", "codex", "--brief", str(env.brief)])[2]
+    env.run("add", "r", "--tier", "codex", "--brief", env.brief, rc=2)
+    env.run("add", "r", "--tier", "codex", "--brief", env.brief, "--report", str(env.db.parent / "r-review.md"))

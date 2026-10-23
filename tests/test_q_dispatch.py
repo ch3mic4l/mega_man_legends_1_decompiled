@@ -116,6 +116,8 @@ class Env:
 
     def add(self, tid, tier="sonnet", **kw):
         args = ["add", tid, "--tier", tier, "--brief", str(self.brief)]
+        if tier == "codex" and "report" not in kw:
+            kw["report"] = str(self.tmp / f"{tid}-review.md")
         for k, v in kw.items():
             for x in (v if isinstance(v, list) else [v]):
                 args += [f"--{k.replace('_', '-')}", str(x)]
@@ -420,3 +422,21 @@ def test_dry_run_flag_is_accepted_and_excludes_live(tmp_path, capsys):
     with pytest.raises(SystemExit) as e:
         qd.main(["--config", str(cfgp), "--db", str(tmp_path / "q.db"), "--live", "--dry-run"])
     assert e.value.code == 2 and "exclude each other" in capsys.readouterr().err
+
+
+def test_a_dry_run_loops_with_the_loop_flag_until_stop_and_changes_nothing(tmp_path):
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "herdr").write_text(f"#!/bin/sh\nif [ \"$1 $2\" = 'agent list' ]; then echo '{{\"result\": {{\"agents\": []}}}}'; else echo \"$@\" >> {tmp_path}/other.log; exit 1; fi\n")
+    (fake / "herdr").chmod(0o755)
+    db = tmp_path / "team" / "queue.db"
+    q.Queue(db).close()
+    p = subprocess.Popen([sys.executable, str(ROOT / "tools/q_dispatch.py"), "--db", str(db), "--dry-run", "--loop", "--interval", "0.2"],
+                         stdout=subprocess.PIPE, text=True, env=dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}"))
+    seen = 0
+    while seen < 3:
+        if "pass:" in p.stdout.readline():
+            seen += 1
+    (tmp_path / "team" / "STOP").write_text("")
+    out, _ = p.communicate(timeout=20)
+    assert p.returncode == 0 and "a live run would exit now" in out and not (tmp_path / "other.log").exists()

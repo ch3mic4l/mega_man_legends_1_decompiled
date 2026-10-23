@@ -366,6 +366,10 @@ def main(argv=None):
     ap.add_argument("--herdr-session", help="a herdr test session")
     ap.add_argument("--step-timeout", type=float, default=90.0)
     a = ap.parse_args(argv)
+    try:
+        sys.stdout.reconfigure(line_buffering=True)  # a loop's passes reach a log file or a pipe as they happen
+    except (AttributeError, ValueError):
+        pass
     if a.live and a.dry_run:
         ap.error("--live and --dry-run exclude each other")
     try:
@@ -405,7 +409,7 @@ def main(argv=None):
             r = None
         if r is not None:
             print(f"q_dispatch: pass: {len(r['dispatched'])} dispatched, {len(r['reaped'])} reaped, {len(r['failed'])} failed")
-        if not a.loop or not a.live:
+        if not a.loop:
             return 0
         time.sleep(a.interval)
 
