@@ -579,7 +579,46 @@ void func_80109384(StgRec *arg0) {
     func_80109544(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80109544);
+extern s32 D_8012499C[];
+extern u32 D_80124F04[];
+
+void func_80109544(StgRec *arg0) {
+    s32 *e;
+    s32 ground;
+    StgMove *m = (StgMove *)arg0;
+    StgSub *sub = &arg0->sub; /* kept in a register: the final flags test goes through this pointer, the first one through arg0 */
+
+    e = D_8012499C + arg0->f02 * 3;
+    if (func_8010BCB0(arg0, 0, arg0->f368)) {
+        arg0->fAD = arg0->fAC;
+        m->pos2 = m->pos;
+        m->fix2 = m->fix;
+        m->rot2 = m->rot;
+        arg0->f15E = 0x4210;
+        if (arg0->sub.flags & 2) {
+            func_8010BB08(arg0);
+        }
+        PS1_FN(StgFn, D_80124F04[arg0->f09])(arg0);
+        if (!((u8)arg0->f0D & 0x20)) {
+            ground = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ground;
+            arg0->f20 = (u32)(s32)(s16)ground << 16;
+        }
+        if (arg0->fAD != (u8)arg0->fAC) {
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, e[0], e[1], e[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else { /* one call per arm: a shared call with a computed mode argument compiles differently */
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_80109700(u8 *arg0) {
     func_80031824(arg0);
