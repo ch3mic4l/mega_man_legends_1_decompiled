@@ -4013,27 +4013,32 @@ void func_80114F54(u8 *b) {
     }
 }
 
-void func_80114FB4(u8 *b) {
-    /* PS1-layout: b is the record, viewed as its mover block with offsets from 0x1C */
-    u32 life;
-    u32 v;
-    u32 lo;
+/* State 2 of the effect record's state table D_8011BE20: counts the lifetime halfword at +0x30 down (at zero the state byte at +0x08 moves on),
+ * writes the record's packet colour word at +0x18 as code 0x2E with the remaining lifetime as a grey level (eight times it in each of the three
+ * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
+ * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
+ * (func_80114E5C). */
+void Stg_effect_fade_step(u8 *fx) {
+    /* PS1-layout: fx is the record, viewed as its mover block with offsets from 0x1C */
+    u32 ticks;
+    u32 level;
+    u32 grey;
 
-    life = *(u16 *)(b + 0x30) - 1;
-    *(u16 *)(b + 0x30) = life;
-    if ((life << 16) == 0) {
-        b[0x8]++;
+    ticks = *(u16 *)(fx + 0x30) - 1;
+    *(u16 *)(fx + 0x30) = ticks;
+    if ((ticks << 16) == 0) {
+        fx[0x8]++;
     }
-    v = *(s16 *)(b + 0x30);
-    lo = v * 8;
+    level = *(s16 *)(fx + 0x30);
+    grey = level * 8;
     /* The code byte is stored first and read back into the colour word: the permuter's form. The plain one-expression word
-     * `(((v << 11) | 0x2E000000) | (v << 19)) | lo` (the other operand orders are worse) swaps the two shifts: 2 differing lines, the same size. */
-    *(u32 *)(b + 0x18) = 0x2E000000;
-    *(u32 *)(b + 0x18) = (v << 19) | ((v << 11) | *(u32 *)(b + 0x18)) | lo;
-    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28);
-    *(u16 *)(b + 0x2A) = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E);
-    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + *(u16 *)(b + 0x2A);
-    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C);
+     * `(((level << 11) | 0x2E000000) | (level << 19)) | grey` (the other operand orders are worse) swaps the two shifts: 2 differing lines, the same size. */
+    *(u32 *)(fx + 0x18) = 0x2E000000;
+    *(u32 *)(fx + 0x18) = (level << 19) | ((level << 11) | *(u32 *)(fx + 0x18)) | grey;
+    *(u16 *)(fx + 0x1C) = *(u16 *)(fx + 0x1C) + *(u16 *)(fx + 0x28);
+    *(u16 *)(fx + 0x2A) = *(u16 *)(fx + 0x2A) + *(u16 *)(fx + 0x2E);
+    *(u16 *)(fx + 0x1E) = *(u16 *)(fx + 0x1E) + *(u16 *)(fx + 0x2A);
+    *(u16 *)(fx + 0x20) = *(u16 *)(fx + 0x20) + *(u16 *)(fx + 0x2C);
 }
 
 void func_80115048(u8 *arg0) {
