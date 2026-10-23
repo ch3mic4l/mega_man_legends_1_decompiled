@@ -20,13 +20,13 @@ u32 *func_8002D4B8(void);
 #define CURSOR_PS1 SCRATCHPAD(0x70)
 #define PRIM_OFF 0x001F1000u /* the first primitive: a synthetic offset in ps1ram */
 
-static u32 rd(u8 *p) {
+static u32 ft_8002D464_rd(u8 *p) {
     u32 v;
     memcpy(&v, p, 4);
     return v;
 }
 
-static void wr(u8 *p, u32 v) {
+static void ft_8002D464_wr(u8 *p, u32 v) {
     memcpy(p, &v, 4);
 }
 
@@ -35,7 +35,7 @@ static void check_one(u32 *(*fn)(void), u32 size) {
     u8 *count = ps1ram + COUNT;
     u8 *list = ps1ram + LIST;
     u32 *cursor = MEMMAP_PTR(CURSOR_PS1);
-    u32 saved_cursor = *cursor, saved_count = rd(count);
+    u32 saved_cursor = *cursor, saved_count = ft_8002D464_rd(count);
     u32 prim0 = PS1_A(ps1ram + PRIM_OFF); /* the cursor's value: a PS1 address */
     u8 saved_list[0x400];
     u32 i;
@@ -47,26 +47,26 @@ static void check_one(u32 *(*fn)(void), u32 size) {
         u8 before[0x400];
 
         memset(list, 0xA5, 0x400);
-        wr(count, n);
+        ft_8002D464_wr(count, n);
         *cursor = prim0 + 0x40 * i;
         memcpy(before, list, sizeof(before));
         ret = fn();
         if (n < 0x100) {
             FT_CHECK(ret == PS1_P(u32, prim0 + 0x40 * i)); /* the primitive */
-            FT_CHECK(rd(count) == n + 1);
+            FT_CHECK(ft_8002D464_rd(count) == n + 1);
             FT_CHECK(*cursor == prim0 + 0x40 * i + size);
-            FT_CHECK(rd(list + 4 * n) == prim0 + 0x40 * i); /* queued at its index */
-            wr(list + 4 * n, 0xA5A5A5A5u);                 /* nothing else in the list changed */
+            FT_CHECK(ft_8002D464_rd(list + 4 * n) == prim0 + 0x40 * i); /* queued at its index; PS1-layout: the queue's four-byte entries */
+            ft_8002D464_wr(list + 4 * n, 0xA5A5A5A5u); /* nothing else in the list changed; PS1-layout: four-byte entries */
             FT_CHECK(memcmp(list, before, sizeof(before)) == 0);
         } else {
             FT_CHECK(ret == PS1_P_LOW(u32, 0)); /* full: 0, nothing changed */
-            FT_CHECK(rd(count) == n);
+            FT_CHECK(ft_8002D464_rd(count) == n);
             FT_CHECK(*cursor == prim0 + 0x40 * i);
             FT_CHECK(memcmp(list, before, sizeof(before)) == 0);
         }
     }
     memcpy(list, saved_list, sizeof(saved_list));
-    wr(count, saved_count);
+    ft_8002D464_wr(count, saved_count);
     *cursor = saved_cursor;
 }
 

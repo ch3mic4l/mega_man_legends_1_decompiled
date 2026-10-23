@@ -29,8 +29,8 @@ void functest_func_8002DD1C(void) {
     s32 row, skew;
 
     for (row = 0; row < ROWS; row++) {
-        put_word(table + 8 * row, 0x11223344u + 0x01010101u * (u32)row);
-        put_word(table + 8 * row + 4, 0xA1B2C3D4u ^ (0x00010203u * (u32)row));
+        put_word(table + 8 * row, 0x11223344u + 0x01010101u * (u32)row); /* PS1-layout: eight-byte rows, word at 0 */
+        put_word(table + 8 * row + 4, 0xA1B2C3D4u ^ (0x00010203u * (u32)row)); /* PS1-layout: word at 4 */
     }
     for (row = 0; row < ROWS; row++) {
         for (skew = 0; skew < 4; skew++) { /* every alignment of the destination */
@@ -40,10 +40,10 @@ void functest_func_8002DD1C(void) {
             memset(buf, 0x5A, sizeof(buf));
             ret = func_8002DD1C(dst, table_addr, row);
             FT_CHECK(ret == dst);
-            FT_CHECK(memcmp(dst, table + 8 * row, 8) == 0);
+            FT_CHECK(memcmp(dst, table + 8 * row, 8) == 0); /* PS1-layout: the row's eight bytes */
             /* nothing outside the eight destination bytes changed */
             FT_CHECK(buf[7 + skew] == 0x5A && buf[16 + skew] == 0x5A && buf[0] == 0x5A && buf[23] == 0x5A);
         }
     }
-    memset(table, 0, 8 * ROWS);
+    memset(table, 0, 8 * ROWS); /* PS1-layout: eight-byte rows */
 }
