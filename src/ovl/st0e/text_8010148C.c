@@ -26,7 +26,7 @@
  * group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10 releases the player (func_8002EE90(0x3FE, 2), func_80042314,
  * f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the effect func_800341BC (0x28) with the group's word at
  * +0x320, cleared afterwards. Ported from st00's MATCHING C (the same locals: the group pointer first, the next state in a byte local, the kind an s8). */
-void func_8010148C(StgRec *obj) {
+void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes a second argument */ {
     u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 nextState; /* a byte (or s16): as an s32, 11 differing lines */
@@ -2605,7 +2605,8 @@ extern u32 D_801104B0[];
  * of the last frame to +0x2C..+0x40, runs the handler D_801104B0[byte +3] and clears the word +0xD4. Matching form (found with the permuter): the destination of the first
  * word is a pointer of its own, the five copies sit in a `do {} while (0)` and the clear goes through a copy of the record pointer; together they keep the table index
  * load after the stores. */
-void func_80107BB4(StgRec *obj) {
+void func_80107BB4(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
     u32 *copy = (u32 *)((u8 *)obj + 0x34); /* PS1-layout */
     StgRec *rec;
 
@@ -2621,11 +2622,11 @@ void func_80107BB4(StgRec *obj) {
     rec->fD4 = 0;
 }
 
-void func_80107C40(void) {}
+void func_80107C40(StgRec *unused) {}
 
-void func_80107C48(void) {}
+void func_80107C48(StgRec *unused) {}
 
-void func_80107C50(void) {}
+void func_80107C50(StgRec *unused) {}
 
 void func_80107C58(StgRec *arg0) {
     PS1_FN(StgFn, D_801104D4[arg0->f08])(arg0);
@@ -2819,13 +2820,13 @@ void func_8010857C(StgRec *h) {
     func_80031A4C(arg0);
 }
 
-void func_8010859C(void) {}
+void func_8010859C(StgRec *unused) {}
 
-void func_801085A4(void) {}
+void func_801085A4(StgRec *unused) {}
 
-void func_801085AC(void) {}
+void func_801085AC(StgRec *unused) {}
 
-void func_801085B4(void *arg0) {
+void func_801085B4(StgRec *arg0) {
     func_80107C58(arg0);
 }
 
