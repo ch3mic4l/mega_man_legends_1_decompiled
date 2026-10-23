@@ -81,22 +81,22 @@ s32 func_80048C60(s16 *);
  * symbol per table field, the FUNCTIONAL form, the five `addu at,a0,at` come out as `at,at,a0` (5 differing lines). Equivalence tests
  * (kept): src/pc/functest/st05_func_801008F4_dbl.c (recording doubles for the nine callees) and st05_func_801008F4.c (the real callees). */
 void func_801008F4(void) {
-    s32 off;
+    s32 o;
     s32 x, y, w, h;
     u32 word;
     func_80022FD4(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
-    off = D_800C1B61[0] * 8;
-    w = STAGE_RECT_W(off);
+    o = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(off);
+    h = STAGE_RECT_H(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = STAGE_RECT_X(off);
+    x = STAGE_RECT_X(o);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(off);
+    y = STAGE_RECT_Y(o);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    word = STAGE_RECT_WORD(off);
+    word = STAGE_RECT_WORD(o);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = word;
     switch (D_800C1B61[0]) {
