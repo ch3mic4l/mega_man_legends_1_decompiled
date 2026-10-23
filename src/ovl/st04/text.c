@@ -1897,7 +1897,47 @@ void func_80104B6C(StgRec *arg0) {
     PS1_FN(StgFn, D_8010C974[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80104BA8);
+void func_80104CB8(StgRec *arg0);
+
+/* The first step of a stage object (twin of st05 func_8010FE4C): marks the record live (bit 1 of the first byte), looks its entry up with func_8002F9C4 (the address of
+ * byte +3 as the key, or 0 when that byte is 0), clears its work words and the sub-record at +0x368, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 2
+ * (func_800322A8), runs func_8001DA8C(0xF) and one frame (func_80104CB8). codegen: the original copies the fixed-point position (+0x1C..+0x2B) into a local it never reads;
+ * kept for the match. */
+void func_80104BA8(StgRec *obj) {
+    u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record (flag halfword, word, a position and a size) */
+    StgPos32 pos;
+
+    obj->f00 |= 2;
+    if (obj->f03 != 0) {
+        func_8002F9C4((u8 *)obj, &obj->f03);
+    } else {
+        func_8002F9C4((u8 *)obj, 0);
+    }
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: the word over f15C/f15E, formed from the record */
+    obj->f15E = 0x4210;
+    *(u16 *)sub = 0;
+    *(u32 *)(sub + 4) = 0; /* PS1-layout */
+    pos = *(StgPos32 *)&obj->f1C; /* PS1-layout: never read; the original copies it to the stack, kept for the match */
+    *(s16 *)(sub + 0xC) = -0xDFC; /* PS1-layout */
+    *(s16 *)(sub + 0x10) = 0xB90; /* PS1-layout */
+    *(s16 *)(sub + 0xE) = 0; /* PS1-layout */
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: the words over f44/f46 and f48/f4A, formed from the record */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f78 = 0;
+    obj->f10 = 0;
+    obj->f08 = 1;
+    obj->f09 = 0;
+    *(u16 *)((u8 *)obj + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B, formed from the record */
+    func_800322A8((u8 *)obj, 2, 0);
+    func_8001DA8C(0xF);
+    func_80104CB8(obj);
+}
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 extern u32 D_8010C980[];
