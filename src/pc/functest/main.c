@@ -185,6 +185,8 @@ static const struct {
     {"func_80039630", functest_func_80039630},
     {"func_8003D6DC", functest_func_8003D6DC},
     {"func_800394AC", functest_func_800394AC},
+    {"func_80039E50", functest_func_80039E50},
+    {"Camera_move_start", functest_Camera_move_start},
     {"func_80016E90", functest_func_80016E90},
     {"Nearobj_mask_clear", functest_Nearobj_mask_clear},
     {"func_8004AC8C", functest_func_8004AC8C},

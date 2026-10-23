@@ -900,7 +900,18 @@ void func_8002F420(s32 id, s16 *v) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F420);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F884);
+/* Adds the 2D offset v (halfwords at +0 and +4) to two position sets of the pool record: the halfword pairs at +0x14/+0x18 and +0x2C/+0x30, and the same offset shifted up 16 bits (the
+ * 16.16 form) to the words at +0x1C/+0x24 and +0x34/+0x3C. */
+void func_8002F884(u8 *rec, s16 *v) {
+    *(u16 *)(rec + 0x14) += v[0]; /* PS1-layout */
+    *(u16 *)(rec + 0x18) += v[2]; /* PS1-layout */
+    *(s32 *)(rec + 0x1C) += (u32)(s32)v[0] << 16; /* PS1-layout */
+    *(s32 *)(rec + 0x24) += (u32)(s32)v[2] << 16; /* PS1-layout */
+    *(u16 *)(rec + 0x2C) += v[0]; /* PS1-layout */
+    *(u16 *)(rec + 0x30) += v[2]; /* PS1-layout */
+    *(s32 *)(rec + 0x34) += (u32)(s32)v[0] << 16; /* PS1-layout */
+    *(s32 *)(rec + 0x3C) += (u32)(s32)v[2] << 16; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F928);
 

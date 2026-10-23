@@ -724,7 +724,19 @@ void func_8010FF4C(StgRec *obj) {
     func_8011006C(obj);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011006C);
+extern u32 D_801171F0[];
+
+/* Runs the state handler D_801171F0[f09], keeps the position in +0xAC, and on flag bit 2 of +0xBC starts the near-object effect func_800341BC (0x30, 0x500000A, last argument 0x80) on the position; then clears the two halfwords at +0xBC. */
+void func_8011006C(StgRec *obj) {
+    u8 *flags = (u8 *)obj + 0xBC; /* PS1-layout: the flag halfword and the counter after it */
+
+    PS1_FN(StgFn, D_801171F0[obj->f09])(obj);
+    *(StgPos *)((u8 *)obj + 0xAC) = ((StgMove *)obj)->pos; /* PS1-layout */
+    if (*(u16 *)&obj->fBC & 2) {
+        func_800341BC((u8 *)obj + 0x14, 0x30, 0, 0x8000, obj->f01, flags, 0x500000A, 0, 0x80); /* PS1-layout */
+    }
+    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC and fC0 together */
+}
 
 void func_80110128(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
@@ -771,7 +783,7 @@ void func_80110148(StgRec *arg0) {
     }
 }
 
-void func_8011027C(void) {}
+void func_8011027C(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110284);
 

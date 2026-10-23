@@ -1077,7 +1077,246 @@ void func_80102224(StgRec *ctl) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_8010263C);
+extern u32 D_8011CB34[], D_8011CB40[], D_8011CB44[]; /* arrays for the same reason as D_8011CB3C: each access loads the pointer again */
+extern u8 D_801161D0[], D_801161F8[];
+u32 func_8003A13C(void);
+void func_80039E50(void);
+void Camera_move_start(s32 *, s32, s32, s32);
+void func_80039820(void);
+extern s32 D_800A396C;
+
+/* A title controller's second scene handler (the same record as func_80102224; f06 is the state 0..12, f0C a counter, cb the callback record): state 0 aims the
+ * camera helper Camera_move_start at the first actor D_8011CB34, 1 waits for func_8003A13C, 2 sets the player and the draw vector up and starts the three actors
+ * D_8011CB3C, D_8011CB40 and D_8011CB34 (byte 4 = 1, byte 8 = 0), 3 to 7 step each actor's mode (bytes 9, 0xA, 0xC, 0xD) as the sound cues 0x2F..0x33 and the
+ * script flag 0x606 allow, 8 counts f0C down from 200 and starts the second and the third actor at 0x8C and 0x50, 9 and 10 place the player and the fifth actor
+ * D_8011CB44 and count 0xB4 frames, 11 and 12 end the controller. In states 3 to 10 the callback runs; a finished CD read (func_8001DE84) before state 11 jumps to
+ * 11 or 12 with the player placed again. The actor pointer is one local reloaded per record (one local for all records: a local per record gets v1 where the original has a2). */
+void func_8010263C(StgRec *ctl) {
+    TitleCtl *c = (TitleCtl *)ctl;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 look[4]; /* Camera_move_start copies four words */
+    SVECTOR from;
+    u8 *actor;
+
+    switch (c->f06) {
+    case 0:
+        actor = PS1_P(u8, D_8011CB34[0]);
+        from = *(SVECTOR *)(actor + 0x14); /* PS1-layout */
+        look[0] = *(s16 *)(actor + 0x14); /* PS1-layout */
+        look[1] = *(s16 *)(actor + 0x16) - 0x50; /* PS1-layout */
+        look[2] = *(s16 *)(actor + 0x18); /* PS1-layout */
+        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; Camera_move_start copies it, so it is zero on the host */
+        Camera_move_start(look, 0x12C, func_80031198(&from, (SVECTOR *)&pl->pos) + 0x20, D_800A396C + 0x61);
+        pl->fBD |= 0x40;
+        pl->f00 &= 0xFD;
+        c->f06++;
+        break;
+    case 1:
+        if (func_8003A13C() != 0) {
+            break;
+        }
+        c->f06++;
+        func_80053A08(0, 0x2D);
+        break;
+    case 2:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if (func_80042238((u8 *)pl) == 0) {
+            break;
+        }
+        func_80039E50();
+        pl->fBD &= 0xBF;
+        c->f06++;
+        func_8001F1DC();
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_801161F8);
+        c->cb = PS1_A(D_801161D0);
+        func_80053A08(0, 0x2E);
+        pl->kind = 3;
+        pl->savedFix.x = 0xF4940000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->f09 = 1;
+        pl->savedFix.z = 0x048C0000;
+        pl->fBD |= 0x10;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.y = 0x82C;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        func_80103BA0();
+        func_80103AB0(1);
+        func_8001DCD0(0x606);
+        func_8001DCD0(0x607);
+        actor = PS1_P(u8, D_8011CB3C[0]);
+        actor[4] = 1; /* PS1-layout */
+        actor[8] = 0; /* PS1-layout */
+        actor = PS1_P(u8, D_8011CB40[0]);
+        actor[4] = 1; /* PS1-layout */
+        actor[8] = 0; /* PS1-layout */
+        actor = PS1_P(u8, D_8011CB34[0]);
+        actor[4] = 1; /* PS1-layout */
+        actor[8] = 0; /* PS1-layout */
+        break;
+    case 3:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        c->f06++;
+        pl->f00 |= 2;
+        func_8001F158();
+        actor = PS1_P(u8, D_8011CB3C[0]);
+        actor[9] = 1; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(u8, D_8011CB34[0]);
+        actor[9] = 2; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor[0xC] = PS1_P(u8, D_8011CB3C[0])[1]; /* PS1-layout */
+        break;
+    case 4:
+        if (func_8001DA58(0x606) == 0) {
+            break;
+        }
+        func_8001DCD0(0x606);
+        c->f06++;
+        func_80053A08(0, 0x2F);
+        actor = PS1_P(u8, D_8011CB3C[0]);
+        actor[9] = 3; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(u8, D_8011CB34[0]);
+        actor[9] = 0; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        break;
+    case 5:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        c->f06++;
+        func_80053A08(0, 0x31);
+        actor = PS1_P(u8, D_8011CB3C[0]);
+        actor[9] = 0; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(u8, D_8011CB40[0]);
+        actor[9] = 2; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        break;
+    case 6:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        c->f06++;
+        func_80053A08(0, 0x33);
+        actor = PS1_P(u8, D_8011CB3C[0]);
+        actor[9] = 3; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(u8, D_8011CB40[0]);
+        actor[9] = 0; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        break;
+    case 7:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        c->f06++;
+        actor = PS1_P(u8, D_8011CB3C[0]);
+        actor[9] = 2; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor[0xC] = PS1_P(u8, D_8011CB40[0])[1]; /* PS1-layout */
+        actor[0xD] = PS1_P(u8, D_8011CB44[0])[1]; /* PS1-layout */
+        c->f0C = 200;
+        break;
+    case 8:
+        if (--c->f0C == 0x8C) {
+            actor = PS1_P(u8, D_8011CB34[0]);
+            actor[9] = 1; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+            actor[0xC] = PS1_P(u8, D_8011CB44[0])[1]; /* PS1-layout */
+        }
+        if (c->f0C == 0x50) {
+            c->f06++;
+            actor = PS1_P(u8, D_8011CB40[0]);
+            actor[9] = 1; /* PS1-layout */
+            *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+            actor[0xC] = PS1_P(u8, D_8011CB44[0])[1]; /* PS1-layout */
+        }
+        break;
+    case 9:
+        if (--c->f0C >= 0) {
+            break;
+        }
+        func_8001F158();
+        c->f06++;
+        pl->savedFix.x = 0xF5D70000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0x04540000;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->rot.y = 0x6CC;
+        func_80103CC4(3);
+        func_80103CC4(4);
+        func_80103CC4(1);
+        c->f0C = 0xB4;
+        func_8001A008(0x10F, 0, 0);
+        *(s16 *)(PS1_P(u8, D_8011CB44[0]) + 0x56) = 0x800; /* PS1-layout */
+        PS1_P(u8, D_8011CB44[0])[0xF] |= 0x40;
+        PS1_P(u8, D_8011CB44[0])[9] = 1;
+        PS1_P(u8, D_8011CB44[0])[0xA] = 0;
+        PS1_P(u8, D_8011CB44[0])[0xB] = 0;
+        break;
+    case 10:
+        if (--c->f0C >= 0) {
+            break;
+        }
+        pl->savedRot.y = 0x800;
+        c->f06++;
+        break;
+    case 11:
+        func_80042314((u8 *)pl);
+        D_800A395C = 1;
+        func_80039820();
+        func_80103CC4(5);
+        c->f00 = 0;
+        func_8001DA8C(0);
+        break;
+    case 12:
+        func_80039E50();
+        func_80042314((u8 *)pl);
+        c->f00 = 0;
+        func_8001DA8C(0);
+        pl->fBD &= 0xBF;
+        pl->f00 |= 2;
+        break;
+    }
+    if ((u32)(c->f06 - 3) < 8 && PS1_P(u8, c->cb)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 13 lines (1920 -> 1912 B) */
+        PS1_FN(StgHdlFn, PS1_P(u32, c->cb)[1])((StgHdlRec *)c);
+    }
+    if (c->f06 < 0xB && func_8001DE84() != 0) {
+        func_80103CC4(3);
+        func_80103CC4(4);
+        func_80103CC4(1);
+        func_80103CC4(5);
+        func_80053A30();
+        func_80063BA8();
+        Cd_enqueue_2(0, 1, 0);
+        func_8001B314();
+        func_8001A008(0x108, 0, 0);
+        if (c->f06 < 2) {
+            c->f06 = 0xC;
+        } else {
+            c->f06 = 0xB;
+        }
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedFix.x = 0xF5D70000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->fBD |= 0x10;
+        pl->savedFix.z = 0x04540000;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0x800;
+        pl->savedRot.z = 0;
+        pl->f448 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80102DBC);
 
@@ -1526,6 +1765,7 @@ typedef struct {
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 
 extern StgPoolSlot0 D_8009F108[];
+extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 extern s8 D_8011CA90;
 
 /* Title state: once the player record is free (func_80042238), find the first pool slot in use of kind 9 with byte 4 == 2 (or the
@@ -1569,8 +1809,6 @@ void func_80104364(StgRec *arg0) {
         c->state++;
     }
 }
-
-extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 
 void func_801044A4(StgRec *arg0) {
     TitleCtl *c = (TitleCtl *)arg0;

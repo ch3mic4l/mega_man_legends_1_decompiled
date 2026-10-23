@@ -18,6 +18,7 @@
 #include "startscr.h"
 #include "gauge.h"
 #include "rec16.h"
+#include "bearing.h"
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
@@ -5575,7 +5576,59 @@ s32 func_800557B8(MojiSlot *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80055868);
+extern s32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
+extern s32 D_800987B0[]; /* the 12-byte request record (see game_8006259C.c); the script command reads its byte +1 */
+extern u8 D_800C4C48[];
+extern s32 D_800A396C[];
+void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start(s32 *, s32, s32, s32);
+u32 func_8003A13C(void);
+
+/* A MojiCmdFn, opcode 0xA5 of the command table (entry 33 from 0x8008AB2C, between the timed wait and the stage jump): aim the camera at the script's target.
+ * Script bytes after the opcode, as halfwords: +1 the request byte (stored at D_800987B0 + 1), +3 the distance, +5 a turn added to the bearing from the target to the player,
+ * +7 a tilt added to the pitch base D_800A396C, +9 a height added to the target's y. The target is the position D_800987B8 points to (three halfwords).
+ * On the first call (flag 0x1000000 clear) it reads those and starts the camera with func_80039FAC, or with Camera_move_start when the scene flag D_800C4C48 is set; then, every call,
+ * it waits for func_8003A13C (the move is under way until the camera's byte +0xA turns negative): returns 0 while waiting, else clears the flags 0x11000000 and steps the script by 0xB.
+ * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `distance = (yaw = ...)` and the pointer
+ * local `request` (set first, so it lands in a saved register) steer the register choice to the original's. */
+s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
+    s32 look[4]; /* Camera_move_start copies four words (func_80039FAC's helper too) */
+    SVECTOR from;
+    s32 distance, yaw;
+    u8 *request = (u8 *)D_800987B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags |= 0x1000000;
+        from = *PS1_P(SVECTOR, D_800987B8[0]);
+        look[0] = PS1_P(s16, D_800987B8[0])[0];
+        /* the (s16) cast and the masks below are kept: dropping one changes the code */
+        look[1] = PS1_P(s16, D_800987B8[0])[1] + (s16)Moji_read_u16(PS1_P(u8, slot->w6C + 9));
+        look[2] = PS1_P(s16, D_800987B8[0])[2];
+        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; the camera helpers copy it, so it is zero on the host */
+        if (D_800C4C48[0] == 0) {
+            /* masked halfword reads (zero-extended) */
+            distance = (yaw = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF);
+            yaw = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            func_80039FAC(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+        } else {
+            /* masked halfword reads (zero-extended) */
+            distance = Moji_read_u16(PS1_P(u8, slot->w6C + 3)) & 0xFFFF;
+            yaw = func_80031198(&from, (SVECTOR *)&pl->pos) + (Moji_read_u16(PS1_P(u8, slot->w6C + 5)) & 0xFFFF);
+            /* same masks as above */
+            Camera_move_start(look, distance, yaw, D_800A396C[0] + (Moji_read_u16(PS1_P(u8, slot->w6C + 7)) & 0xFFFF));
+        }
+        slot->flags |= 0x10000;
+        request[1] = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
+    }
+    slot->flags |= 0x10000000;
+    if (func_8003A13C() != 0) {
+        return 0;
+    }
+    slot->flags &= 0xEEFFFFFF;
+    slot->w6C += 0xB;
+    return 1;
+}
 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
@@ -7583,7 +7636,7 @@ void func_8005C24C(s32 value) {
     D_800989D4 = value;
 }
 
-extern u8 D_800BBD78[], D_800BBD9C[], D_800C4C48[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+extern u8 D_800BBD78[], D_800BBD9C[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
 
 /* Resets a state block: clears the range D_800BBD78 .. +0xD4 (func_800177CC), sets the bytes D_800BBD78[0] and D_800BBD9C[0] to 3 and D_8009800C to 5, and

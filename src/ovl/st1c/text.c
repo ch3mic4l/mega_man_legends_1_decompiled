@@ -1211,7 +1211,7 @@ void func_80032488(void *rec);
 void func_80103178(StgRec *arg0) {
     s32 v[4];
     s32 idx;
-    u8 done = 0;
+    u8 done = 0; /* u8 (not u32 or s32): either wider type changes 26 lines and 648 -> 632 B (formlint) */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (arg0->state) {
@@ -1219,14 +1219,14 @@ void func_80103178(StgRec *arg0) {
         v[0] = arg0->pos.x;
         v[1] = arg0->pos.y - 0x92;
         v[2] = arg0->pos.z;
-        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; func_80039FFC copies it, so it is zero on the host */
+        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; func_80039FAC's helper copies it, so it is zero on the host */
         func_80039FAC(v, 0xD4, 0, 0);
         pl->f00 &= 0xFD;
         arg0->state++;
         break;
     case 1:
         if (func_8003A13C() == 0) {
-            if ((func_80102DF8() & 0xFF) == 0xFF) {
+            if ((func_80102DF8() & 0xFF) == 0xFF) { /* the mask is needed: without it 14 lines differ, 648 -> 644 B (formlint) */
                 arg0->f0C = 1;
                 arg0->state = 3;
             } else {
@@ -1246,7 +1246,7 @@ void func_80103178(StgRec *arg0) {
     case 3:
         if (--arg0->f0C == 0) {
             func_800322A8((u8 *)arg0, 8, 0);
-            idx = func_80102DF8() & 0xFF;
+            idx = func_80102DF8() & 0xFF; /* the mask is needed: without it 1 line differs (formlint) */
             if (idx == 0xFF) {
                 func_80063BC8((s32)PS1_A(&arg0->pos), 1, 0, 2);
             } else {

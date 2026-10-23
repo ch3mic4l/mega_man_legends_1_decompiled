@@ -2695,6 +2695,8 @@ M7 task 20 T9zw (lane 3, m7-card-t9zw r1): stage 3's first stops `st03:func_8010
 
 M7 task 20 T9zx (lane 3): st03 `func_80100BF8` (FUNCTIONAL, functest) and five spawn / handler functions (MATCHING) run in C; next stops `func_8011006C` (188 B), `func_8010263C` (1,920 B). `docs/pc-card.md` "T9zx".
 
+M7 task 20 T9zy (lane 3): st03 `func_8011006C`, `func_8010263C` and main `Camera_move_start`, `func_8002F884`, `Moji_cmd_A5_aim_camera` (MATCHING) and `func_80039E50` (FUNCTIONAL, functest) run in C. Stage-3 walks reach 120,000 frames; the stops left are on the unmerged swarm branch or in mml-coder5's files. `docs/pc-card.md` "T9zy".
+
 **Not yet tested** (every FUNCTIONAL function but the 143 with a test: 118 of 261). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
 symbols that `tools/progress.py` classifies FUNCTIONAL: 239 in main, 22 in the stage overlays, none in LOGO, SHL or SUPPORT), three more than the blocks because three

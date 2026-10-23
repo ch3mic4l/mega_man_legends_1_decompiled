@@ -269,7 +269,7 @@ extern u32 D_801171D8[];
 void func_8010FB38(StgRec *arg0);
 void func_8010FCBC(ObjHdr *h);
 void func_80110128(StgRec *arg0);
-void func_8011027C(void);
+void func_8011027C(StgRec *arg0);
 extern u32 D_80117260[];
 void func_801106B8(StgRec *arg0);
 void func_80110768(StgRec *arg0);
