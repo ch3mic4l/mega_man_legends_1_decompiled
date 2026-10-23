@@ -328,14 +328,13 @@ s16 Map_tile_by_index(s32 cell) {
  * gives the rectangle of cells it covers; the position's x and z (the halfwords 0 and 2 of the vector, 0x200 units to a cell, 0x8000 the origin) are taken to cell
  * coordinates relative to the rectangle, and the cell at y * w + x of its table is returned, 0 when the position is outside the rectangle. */
 s16 func_80048D08(s32 idx, s16 *pos) {
-    /* PS1-layout: the 8-byte entry e: the bytes at 0 (x), 1 (y), 2 (w), 3 (h) and the word at +4 (the cells' address), read through e[0..3] and e + 4 below */
-    u8 *e = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + idx * 8;
-    u32 x = ((pos[0] + 0x8000) >> 9) - e[0];
+    u8 *e = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + idx * 8; /* PS1-layout: the 8-byte entry: the bytes x, y, w, h at 0..3, the cells' address at +4 */
+    u32 x = ((pos[0] + 0x8000) >> 9) - e[0]; /* PS1-layout */
     u32 y;
 
-    if (x < e[2]) {
-        y = ((pos[2] + 0x8000) >> 9) - e[1];
-        if (y < e[3]) {
+    if (x < e[2]) { /* PS1-layout */
+        y = ((pos[2] + 0x8000) >> 9) - e[1]; /* PS1-layout */
+        if (y < e[3]) { /* PS1-layout */
             goto hit; /* the goto form lays the two zero returns out as the original does (a `return` in the then-part, or a result local, is 6 and 11 differing lines) */
         }
     }
