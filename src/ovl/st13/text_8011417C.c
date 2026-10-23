@@ -238,7 +238,7 @@ void func_80113D30(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_8011417C);
 
 void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u32 D_80118A98[];
 extern u8 D_80118AE8[];

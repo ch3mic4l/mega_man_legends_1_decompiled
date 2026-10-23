@@ -31,6 +31,7 @@ static const struct {
     {"func_8001F798", functest_func_8001F798},
     {"func_800176A4", functest_func_800176A4},
     {"func_800177CC", functest_func_800177CC},
+    {"func_8002DD1C", functest_func_8002DD1C},
     {"func_8005D620", functest_func_8005D620},
     {"func_80048A40", functest_func_80048A40},
     {"Stage_idx_damage", functest_Stage_idx_damage},

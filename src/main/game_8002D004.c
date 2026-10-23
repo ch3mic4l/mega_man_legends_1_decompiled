@@ -401,17 +401,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DC84);
 typedef struct { u8 b[8]; } Bytes8; /* byte-aligned: copied with two lwl/lwr pairs */
 typedef struct { u32 w[2]; } Row8;
 
-/* Copies row `i` of the 8-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for two words (that one takes the first word of 16-byte rows).
- * The caller in st1b (st1b_decls.h) declares it with no result.
+/* Copies row `i` of the 8-byte-row table at the PS1 address `table` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for two words (that one takes the first word of 16-byte rows).
+ * The overlay callers pass the table address as they read it from a record (a stored PS1 address, an s32 there), so it is translated here (PS1_P, rule C1).
  * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
-Bytes8 *func_8002DD1C(Bytes8 *dst, Row8 *tbl, s32 i) {
+u8 *func_8002DD1C(u8 *dst, u32 table, s32 i) {
+    Row8 *tbl = PS1_P(Row8, table);
     u32 t0 = tbl[i].w[0];
     u32 t1 = tbl[i].w[1];
     struct { u32 a, b; } t;
 
     t.a = t0;
     t.b = t1;
-    *dst = *(Bytes8 *)&t;
+    *(Bytes8 *)dst = *(Bytes8 *)&t;
     return dst;
 }
 
