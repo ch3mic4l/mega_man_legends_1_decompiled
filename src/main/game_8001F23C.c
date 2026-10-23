@@ -33,7 +33,10 @@ typedef struct {
     u16 s62;
     u8 b64;
     u8 b65;
-    u8 pad66[0xA];
+    u8 pad66[0x2];
+    s16 sound_bank;    /* 0x68 */
+    s16 sound_entry;   /* 0x6A */
+    u8 pad6C[0x4];
     s16 sound_last[3]; /* 0x70: the sound id last queued for each of func_8001F5E4's three settings */
     u8 pad76[0xFE];
     u32 tbl[16]; /* 0x174 */
@@ -42,14 +45,10 @@ typedef struct {
 PS1_LAYOUT(StepWork, 0x210);
 extern StepWork D_800C1B10; /* Game_work */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 23 differing lines (register assignment of bank/stage and a shared address of D_800C1B78, docs/hard.md). */
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
-extern s16 D_800C1B78[]; /* the loaded sound-bank id */
-extern s16 D_800C1B7A[]; /* the second id */
+extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as func_8001F3C8 reads it */
 extern u16 D_800896D4[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
@@ -62,25 +61,31 @@ void func_8003AD14(void);
 void func_8001D928(s32 arg0);
 void func_80017944(void);
 
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the sound-bank ids are Game_work fields (sound_bank, sound_entry), the last bank is read before the
+ * stage's bank table, the table address is read again for the entry's id, the stage variable is the clear loop's counter and the mode byte is
+ * copied into the id variable (the last two from a permuter run). Measured in place (temporary edits, `tools/diff.py func_8001F23C`): the old C
+ * 23 differing lines, 388 vs 396 B; the fields and the table read twice 15 lines, 400 vs 396 B; the last bank read first 4 lines (the loop
+ * counter's register); the loop on the stage variable alone 15 lines (s0/s1 swapped; no declaration order of the five locals changes it);
+ * both: MATCH. */
 /* The stage main step: run the stage's set-up, load its sound bank when it changed, call the stage's step, then count
  * the frame and clear the eight-word table in Game_work. */
 s32 func_8001F23C(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
-    s16 *bank;
-    s32 id, snd, i;
+    s32 id, snd, last;
+    u8 mode; /* the mode byte, read once for both tests (as s32 or u32: 15 differing lines, formlint) */
     StepWork *w = &D_800C1B10;
 
     func_8001F740();
     func_80019F94(D_800896D4[stage]);
-    bank = PS1_P(s16, D_800893BC[stage]);
-    id = bank[0];
-    if (D_800C1B78[0] != id) {
-        D_800C1B78[0] = id;
+    last = D_800C1B10.sound_bank;
+    id = PS1_P(s16, D_800893BC[stage])[0];
+    if (last != id) {
+        D_800C1B10.sound_bank = id;
         func_800177CC(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
         Cd_enqueue_6(id);
-        snd = bank[entry + 1];
-        D_800C1B7A[0] = snd;
+        snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
+        D_800C1B10.sound_entry = snd;
         if (snd >= 0) {
             Cd_enqueue_6(snd);
         }
@@ -91,19 +96,18 @@ s32 func_8001F23C(void) {
     PS1_FN(StepFn, D_80089714[stage])();
     func_8001D928(D_800C1B92[0] & 1);
     w->s62++;
-    if ((u32)(w->b50 - 5) >= 2 && (s8)w->b50 != 0xF) {
+    mode = w->b50;
+    id = mode;
+    if ((u32)(id - 5) >= 2 && (s8)mode != 0xF) {
         w->b65 = 1;
         w->b64 = 1;
     }
-    for (i = 7; i >= 0; i--) {
-        w->tbl[i] = 0;
+    for (stage = 7; stage >= 0; stage--) {
+        w->tbl[stage] = 0;
     }
     func_80017944();
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F23C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
