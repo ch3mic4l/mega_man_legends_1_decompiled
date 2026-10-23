@@ -782,7 +782,83 @@ void func_80101B80(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101C1C);
+extern s8 D_800A395C;
+extern s8 D_800B51B8;
+extern s8 D_800B5257;
+extern u8 D_800B526D;
+extern s32 D_800B55D8;
+extern s32 D_800B55DC;
+extern s32 D_800B55E0;
+extern s16 D_800B55F0;
+extern s16 D_800B55F2;
+extern s16 D_800B55F4;
+extern s8 D_800B55F8;
+extern u8 D_8010BFD8[];
+extern u8 D_8010BFE8[];
+extern u32 D_80098A58;
+extern u8 D_800B51B9;
+void func_80042314(u8 *);
+
+void func_80101C1C(StgRec *arg0) {
+    u8 *entry;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* kept in a register for the three calls; the address written out each time reloads it (a0 = lui/addiu) */
+
+    switch (arg0->f06) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            func_8001F1DC();
+            func_8001E6C0(0, 0, 0);
+            D_800BC7F0 = PS1_A(D_8010BFE8);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010BFD8);
+            D_800B51B8 = 3;
+            D_800B51B9 = 1;
+            D_800B55D8 = 0xFFE00000;
+            D_800B55DC = 0xFFFF0000;
+            D_800B55E0 = 0x01300000;
+            D_800B526D |= 0x10;
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            D_800B55F0 = 0;
+            D_800B55F2 = 0;
+            D_800B55F4 = 0;
+            D_800B55F8 = 0x30;
+            *(s32 *)((u8 *)arg0 + 0xC) = 0xA; /* PS1-layout */
+            arg0->f06 += 1;
+            func_80053A08(1, 0);
+        }
+        break;
+    case 1:
+        *(s32 *)((u8 *)arg0 + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)arg0 + 0xC) < 0) { /* PS1-layout */
+            D_800B55F8 = 0x32;
+            arg0->f06 += 1;
+        }
+        /* the same release test ends states 1 and 2; written in both arms (the original shares one tail, which cc1 merges) */
+        if ((s32)D_80098A58 >= 0) {
+            D_800A395C = 1;
+            arg0->f00 = 0;
+            func_80042314((u8 *)pl);
+        }
+        break;
+    case 2:
+        if (D_800B5257 < 0) {
+            *(s32 *)((u8 *)arg0 + 0xC) = (rand() & 0x1F) + 0x10; /* PS1-layout */
+            arg0->f06 -= 1;
+        }
+        if ((s32)D_80098A58 >= 0) {
+            D_800A395C = 1;
+            arg0->f00 = 0;
+            func_80042314((u8 *)pl);
+        }
+        break;
+    }
+    if (arg0->f06 != 0) {
+        entry = PS1_P(u8, ((StgHdlRec *)arg0)->fA4);
+        /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
+        if (entry[0] != 0xFF) {
+            PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)arg0); /* PS1-layout */
+        }
+    }
+}
 
 void func_80101E40(void) {
     func_8001EC0C();
@@ -1507,7 +1583,6 @@ void func_80103A20(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80103B0C(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
@@ -1703,7 +1778,6 @@ void func_801042D0(StgRec *arg0) {
     PS1_FN(StgFn, D_8010C954[arg0->sub.cnt])(arg0);
 }
 
-extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
@@ -2411,7 +2485,6 @@ void func_80105B18(ObjHdr *h) {
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-void func_80042314(u8 *);
 void func_80106048(StgRec *arg0);
 
 void func_80105C08(StgRec *arg0) {
