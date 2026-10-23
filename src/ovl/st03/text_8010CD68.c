@@ -476,24 +476,26 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
  * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, func_8010D3E4). Equivalence: src/pc/functest/st03_func_8010D400.c.
  * A two-state approach handler (the same turn as func_8010D5EC): state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object
  * +0x0C names (func_80036294) to +0x354 and turn +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
-void func_8010D400(StgRec *arg0) {
-    StgRec *obj;
+void func_8010D400(StgRec *rec) {
+    StgRec *target; /* the near-object rec->f0C names */
     s32 turn;
     u8 state;
 
-    state = arg0->state;
+    /* Proposed name Stg_face_near_obj_step (docs/naming.md; the symbol stays func_8010D400 until it matches): a handler that, in its first two states, copies the position of the
+     * near-object the record follows and turns toward it. Anything but state 0 or 1 does nothing; state 0 first clears +0xAC, sets the turn limit +0x64 to 0x20 and steps to state 1. */
+    state = rec->state;
     if (state != 0 && state != 1) {
         return;
     }
     if (state == 0) {
-        arg0->state++;
-        arg0->fAC = 0;
-        arg0->f64 = 0x20;
+        rec->state++;
+        rec->fAC = 0;
+        rec->f64 = 0x20;
     }
-    obj = (StgRec *)func_80036294(arg0->f0C);
-    arg0->f354 = obj->pos;
-    turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&arg0->f354, arg0->f56, arg0->f64); /* +0x56 is read again after the call, as the asm does */
-    arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+    target = (StgRec *)func_80036294(rec->f0C);
+    rec->f354 = target->pos;
+    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
+    rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D400);
