@@ -969,3 +969,7 @@ Written up in `docs/hard-m7-sweep64.md`.
 ## m7-sweep65 (decomp lane, r1)
 
 Written up in `docs/hard-m7-sweep65.md`.
+
+## m7-lane4a (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4a.md`.
