@@ -1384,32 +1384,29 @@ extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word nam
 void func_8003A538(void);
 void Light_reset_defaults(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not matched: an earlier variant stopped at 19 differing lines (196 vs 204 bytes), the C as written is 24 (196 vs 204 bytes) (m7-swfix17, `tools/diff.py` with the #ifdef dropped).
- * The objects are outside the -G32 gp window and declared [], a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). */
-/* For each of the 0x800 records that holds an object address, looks that address (low 24 bits) up in the 0x200-entry table at D_8013A004;
- * on a hit the record's halfword at +2 is set to the halfword at +2 of the structure the object's pointer at +0x18 names. Then runs
- * Light_reset_defaults and func_8003A538. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the records indexed by number at their literal addresses (IdxRecord from STAGE_IDX, HedRecord
+ * from STAGE_HED, include/stagedata.h). cc1 then forms the byte offsets i * 12 and j * 8 as induction variables (the asm's a3 and a1) and
+ * each access as `lui at; addu at,offset,at` (the offset first), as the original does. The byte-offset loops over the []-declared symbols
+ * (D_8015C008 + o) were 24 differing lines, 196 vs 204 B (the symbol puts the base first, and cc1 strength-reduces the first read to a pointer);
+ * the same byte-offset loops over the literal addresses 26 lines, 176 B (in place, temporary edits, `tools/diff.py func_8003A3B4`). */
+/* For each of the 0x800 IDX records whose node word is set, looks that address (low 24 bits) up in the stage's HED records (up to 0x200, a
+ * zero node word ends them); on a hit the IDX record's halfword d (+6) is set to the halfword at +2 of the node's first sublist (sub[0]).
+ * Then runs Light_reset_defaults and func_8003A538. */
 void func_8003A3B4(void) {
-    s32 i, o, p;
+    s32 i, j;
 
-    o = 0;
-    for (i = 0; i < 0x800; i++, o += 0xC) { /* PS1-layout */
-        u32 obj = *(u32 *)(D_8015C008 + o);
-
-        if (obj == 0) {
+    for (i = 0; i < 0x800; i++) {
+        if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node == 0) {
             continue;
         }
-        for (p = 0; p < 0x1000; p += 8) {
-            u32 key = *(u32 *)(D_8013A004 + p);
+        for (j = 0; j < 0x200; j++) {
+            u32 node = ((HedRecord *)MEMMAP_PTR(STAGE_HED))[j].node;
 
-            if (key == 0) {
+            if (node == 0) {
                 break;
             }
-            obj = *(u32 *)(D_8015C008 + o);
-            if ((key & PSX_TAG_ADDR_MASK) == (obj & PSX_TAG_ADDR_MASK)) {
-                *(u16 *)(D_8015C006 + o) = *(u16 *)(PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x18)) + 2);
+            if ((node & PSX_TAG_ADDR_MASK) == (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node & PSX_TAG_ADDR_MASK)) {
+                ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].d = PS1_P(u16, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node)->sub[0])[1];
                 break;
             }
         }
@@ -1417,9 +1414,6 @@ void func_8003A3B4(void) {
     Light_reset_defaults();
     func_8003A538();
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A3B4);
-#endif
 
 extern u8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
 extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D_8009887C[], D_80098880[], D_80098882[], D_80098884[];
