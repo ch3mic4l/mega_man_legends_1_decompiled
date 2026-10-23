@@ -4,7 +4,7 @@
  *   - a2 = (a2 << 2) + a1; t0 = lw 0x18(a2) [the sublist address: the word at node + 0x18 + 4 * a2]; a2 = lw 0(t0) [the head word];
  *   - v1 = ((a2 & 0xFF) << 2) + t0 [the header words that follow the head word]; a3 = (a3 << 3) + 4; t0 = v1 + a3 [the pair: 8 * a3 bytes further, one word on];
  *   - sp[0] = a2; v1 = lw 0(t0); sp[2] = (v1 & 0xFFFFFF) | 0x80000000; a2 = lw 4(t0); sp[1] = a2 >> 24; sp[3] = (a2 & 0xFFFFFF) | 0x80000000;
- *   - the four words of the 16-byte stack record go to a0[0..3]; nothing else is written (the frame is the stack's).
+ *   - the four words of the 16-byte stack record go to a0[0..3]; a0 is returned in v0 (`move v0,a0` at the entry); nothing else is written (the frame is the stack's).
  * Expectations. (1) `lits`: literal rows written by hand from the description above (node, sublist index, pair index, head word, the pair's two words -> the four words). (2) `model()`:
  * the asm above on a register copy over the same image (memory read through the PS1 addresses the asm forms); the C's four words must equal the model's, and the whole of
  * ps1ram (outside the four words) and the scratchpad must be as they were. Model-only controls (each must differ from the asm model on at least three cases): the pair stride
@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 #define O_NODE 0x00100000u
 #define O_SUB 0x00101000u
@@ -138,7 +138,10 @@ static int run_one(const char *what, u32 head, u32 w0, u32 w1, unsigned sub, uns
         fprintf(stderr, "func_8002DC84(%s): the literal row differs from the asm model\n", what);
         ok = 0;
     }
-    func_8002DC84((s32 *)(ps1ram + O_OUT), (s32)(PS1_KSEG0_BASE + O_NODE), (s32)sub, (s32)pair);
+    if (func_8002DC84((s32 *)(ps1ram + O_OUT), (s32)(PS1_KSEG0_BASE + O_NODE), (s32)sub, (s32)pair) != (s32 *)(ps1ram + O_OUT)) {
+        fprintf(stderr, "func_8002DC84(%s): v0 is not arg0\n", what);
+        ok = 0;
+    }
     memcpy(&got, ps1ram + O_OUT, sizeof got);
     if (!same(got, want)) {
         fprintf(stderr, "func_8002DC84(%s): got %08X %08X %08X %08X want %08X %08X %08X %08X\n", what, got.w[0], got.w[1], got.w[2], got.w[3], want.w[0], want.w[1], want.w[2], want.w[3]);
