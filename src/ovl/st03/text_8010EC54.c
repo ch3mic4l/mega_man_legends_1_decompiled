@@ -1146,7 +1146,52 @@ void func_80110D70(u8 *h) {
     func_80110E88((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110E88);
+s32 func_80042238(u8 *);
+void func_80111ABC(StgRec *arg0);
+extern u32 D_80117364[];
+extern u8 D_801173F8[];
+
+void func_80110E88(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 temp_a0; /* narrow copy of sub[0x26] kept for the match: widening it to u32/s32 changes 4 lines and shrinks the function from 456 to 452 bytes */
+
+    if (arg0->f0C == 0) {
+        func_80111ABC(arg0);
+        PS1_FN(StgFn, D_80117364[arg0->f09])(arg0);
+        if (*(u8 *)((u8 *)arg0 + 0xF0) == 0 /* PS1-layout */ && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x15);
+            *(u8 *)((u8 *)arg0 + 0xF0) = 1; /* PS1-layout */
+        }
+        /* pl->f71 is read twice, as the original does (a cached local changes 11 lines and shrinks the function from 456 to 444 bytes) */
+        if (sub[0x25] != 0) { /* PS1-layout */
+            if (pl->f71 >= 0) {
+                sub[0x25] = 0; /* PS1-layout */
+            }
+        }
+        if (pl->f71 < 0) {
+            if (sub[0x25] == 0 && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
+                func_80053A08(0, D_801173F8[sub[0x26]]); /* PS1-layout */
+                temp_a0 = sub[0x26]; /* PS1-layout */
+                sub[0x25] = 1; /* PS1-layout */
+                if (temp_a0 != 2) {
+                    sub[0x26] = temp_a0 + 1; /* PS1-layout */
+                }
+            }
+        }
+        if (pl->f184 == PS1_A(arg0)) {
+            pl->f184 = 0;
+            if (!(D_80098A58 & 0x08000000)) {
+                pl->fBD = pl->fBD | 0x40;
+                func_80042238((u8 *)pl);
+                func_80053A08(0, 0x13);
+                arg0->f08 = 3;
+                arg0->f09 = 0;
+            }
+        }
+    }
+}
 
 void func_80111050(u8 *arg0) {
     func_800318D8(arg0);
