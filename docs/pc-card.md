@@ -1936,7 +1936,7 @@ The naming rows are in `docs/naming.md` ("T9zy"); the review-style lint fixes (`
 
 **Checks [M].** `make check` green (251 files byte-identical) and `make pc-check` clean (221 files, 22 acknowledged) after the last code commit; full `make pc-test` PASS (263 functions, 36,486,905 functest checks, pc-cardtest 12,110 checks); `make pc-san-test` once on the final tree: PASS (22 programs, 12 negative controls, 841 s); tablecheck, base `6377212e` against head, whole tree: 610 findings at both, 0 new, 0 gone; `formlint --range 6377212e` clean; `extentlint --range 6377212e HEAD` 0 hits; `git diff --check` clean.
 
-### T9zz: the card route walked again, st03 `func_8010D400` and the camera-start pair (m7-card-t9zz: `st03:func_8010D400`, `st0c:func_80100C18`, `st0c:func_80105620`, `main:func_80039FAC`, `func_80039E18`; five of the six allowed)
+### T9zz: the card route walked again, st03 `func_8010D400` and the camera-start pair (m7-card-t9zz: `st03:func_8010D400`, `st0c:func_80100C18`, `st0c:Stg_player_in_front_box`, `main:func_80039FAC`, `func_80039E18`; five of the six allowed)
 
 Evidence tags as in T9p. Walks as in T9zx / T9zy (`build/t9zw/walk.sh`: the stage-3 card `t9a_s3`, `gen.py` walks of 200 legs, 120,000 frames; `par.sh` runs the `mix` profile, `parj.sh` the `jump` profile).
 
@@ -1947,7 +1947,7 @@ Evidence tags as in T9p. Walks as in T9zx / T9zy (`build/t9zw/walk.sh`: the stag
 | (the t9zy tree) | mix 363 | `0x8010D404` is not a function entry of overlay st03 (SIGABRT in `pc_ps1_fn`) | not a missing function: the table entry `D_80117110[2]` points one word into `st03:func_8010D400`, past the `nop` it shares with `func_8010D3E4`'s `jr` delay slot. Fixed with `R4_ENTRY_ALIASES` in `tools/pc/closure.py` (a second R4 entry for a function), then the function itself became the stop |
 | the alias | mix 363 | `st03:func_8010D400` (192 B asm) | FUNCTIONAL with a functest (`docs/hard-ptrorder.md`) |
 | `func_8010D400` | mix 351, jump 364 | `st0c:func_80100C18` (464 B) | the draw set-up of the title entry the scene byte selects, the sibling of st12's `func_8010023C` and st03's `func_80100524`. MATCHING (the player pointer is taken after the 0x48 store; taken earlier it lands in `s0`) |
-| `func_80100C18` | mix 351, jump 364 | `st0c:func_80105620` (168 B) | the box test in front of an object, the twin of st05's `Stg_player_in_front_box`. MATCHING (the same C) |
+| `func_80100C18` | mix 351, jump 364 | `st0c:Stg_player_in_front_box` (168 B) | the box test in front of an object, the twin of st05's `Stg_player_in_front_box`. MATCHING (the same C) |
 | `func_80105620` | mix 432 | `main:func_80039FAC` (80 B) | `Camera_move_start` with the scene bytes `D_800C4C49` / `D_800C4C48` saved in `D_80098674` / `D_80098670` first. MATCHING (permuter score 0: a zero index variable for the load of `D_800C4C48`, so that the load does not share the store's address) |
 | `func_80039FAC` | mix 432 | `main:func_80039E18` (56 B) | writes the two saved bytes back, then `func_80039E50`. MATCHING |
 
@@ -1957,7 +1957,7 @@ Walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reached 120,
 |---|---|---|---|---|---|
 | 1 | `st03:func_8010D400` | 192 B asm, 168 B C | FUNCTIONAL (22 differing lines: the shared `nop`, the tail address kept in `s1`) | `src/pc/functest/st03_func_8010D400.c` (24 of 24 mutants killed) | `0a7a68bc` (alias `886d70aa`, lint `c62edd31`) |
 | 2 | `st0c:func_80100C18` | 464 B | MATCHING | none | `d433db6f` |
-| 3 | `st0c:func_80105620` | 168 B | MATCHING | none | `9e2f4fbb` |
+| 3 | `st0c:Stg_player_in_front_box` | 168 B | MATCHING | none | `9e2f4fbb` |
 | 4 | `main:func_80039FAC` | 80 B | MATCHING (a zero index variable and an `int` local for 0xFF) | none | `b31782d8` (callers `a2d0921a`) |
 | 5 | `main:func_80039E18` | 56 B | MATCHING | none | `fe1c083d` |
 

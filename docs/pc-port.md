@@ -2697,7 +2697,7 @@ M7 task 20 T9zx (lane 3): st03 `func_80100BF8` (FUNCTIONAL, functest) and five s
 
 M7 task 20 T9zy (lane 3): st03 `func_8011006C`, `func_8010263C` and main `Camera_move_start`, `func_8002F884`, `Moji_cmd_A5_aim_camera` (MATCHING) and `func_80039E50` (FUNCTIONAL, functest) run in C. Stage-3 walks reach 120,000 frames; the stops left are on the unmerged swarm branch or in mml-coder5's files. `docs/pc-card.md` "T9zy".
 
-M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_ENTRY_ALIASES` in `tools/pc/closure.py` for its table entry one word inside the function), st0c `func_80100C18`, `func_80105620` and main `func_80039FAC`, `func_80039E18` (MATCHING) run in C; the 17 overlay callers of `func_80039FAC` hand it a four-word buffer. Card-route walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reach 120,000 frames. `docs/pc-card.md` "T9zz".
+M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_ENTRY_ALIASES` in `tools/pc/closure.py` for its table entry one word inside the function), st0c `func_80100C18`, `Stg_player_in_front_box` and main `func_80039FAC`, `func_80039E18` (MATCHING) run in C; the 17 overlay callers of `func_80039FAC` hand it a four-word buffer. Card-route walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reach 120,000 frames. `docs/pc-card.md` "T9zz".
 
 **Not yet tested** (every FUNCTIONAL function but the 143 with a test: 118 of 261). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
