@@ -1202,11 +1202,10 @@ void func_80013FB8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80014394.c (pc_functest); the title-rung RAM compare (M7) is pending. The
- * match attempt stopped at 30 differing lines: the original reloads the display-buffer pointer for each AddPrim (an unsized-extern read),
- * cc1 keeps its address in a register. A KNOWN DIFFERENCE: a primitive pointer (scratchpad 0x70) in the uncached view is advanced by the asm as it is,
- * but stored back by this C as the KSEG0 address (PS1_A); shown by PC_FUNCTEST_PROBE_KSEG1=1, whole-game reachability unknown (the test header). */
+/* MATCHING (m7-farmperm3: a farm permuter hit). `zero` stands for the constant 0 in the u coordinates, the semi-transparency flag and the display-buffer index (D_80098934[zero]),
+ * which is what makes cc1 reload the buffer pointer for each AddPrim as the original does. The native test src/pc/functest/func_80014394.c stays. A KNOWN DIFFERENCE: a primitive
+ * pointer (scratchpad 0x70) in the uncached view is advanced by the asm as it is, but stored back by this C as the KSEG0 address (PS1_A); shown by PC_FUNCTEST_PROBE_KSEG1=1,
+ * whole-game reachability unknown (the test header). */
 /* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0x38..0x108, y 0xB0..0xC0
  * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
  * (0x140, 0x100) and the clut at (0, 0x1F1). Advances the primitive write pointer past both. */
@@ -1214,15 +1213,17 @@ void func_80014394(void) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
     GameDB *db;
+    s32 zero;
 
     setPolyFT4(p);
     p->tpage = GetTPage(0, 0, 0x140, 0x100);
     p->clut = GetClut(0, 0x1F1);
     setXY4(p, 0x38, 0xB0, 0x108, 0xB0, 0x38, 0xC0, 0x108, 0xC0);
-    setUV4(p, 0, 0xA0, 0xD0, 0xA0, 0, 0xB0, 0xD0, 0xB0);
+    zero = 0;
+    setUV4(p, zero, 0xA0, 0xD0, 0xA0, zero, 0xB0, 0xD0, 0xB0);
     setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    db = PS1_P(GameDB, D_80098934[0]);
+    setSemiTrans(p, zero);
+    db = PS1_P(GameDB, D_80098934[zero]);
     AddPrim(&db->ot[2], p);
     p++;
 
@@ -1230,17 +1231,14 @@ void func_80014394(void) {
     p->tpage = GetTPage(0, 0, 0x140, 0x100);
     p->clut = GetClut(0, 0x1F1);
     setXY4(p, 0x20, 0xD0, 0x120, 0xD0, 0x20, 0xE8, 0x120, 0xE8);
-    setUV4(p, 0, 0xB0, 0xFF, 0xB0, 0, 0xC8, 0xFF, 0xC8);
+    setUV4(p, zero, 0xB0, 0xFF, 0xB0, zero, 0xC8, 0xFF, 0xC8);
     setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    db = PS1_P(GameDB, D_80098934[0]);
+    setSemiTrans(p, zero);
+    db = PS1_P(GameDB, D_80098934[zero]);
     AddPrim(&db->ot[2], p);
     p++;
     *prim_ptr = PS1_A(p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80014394);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
