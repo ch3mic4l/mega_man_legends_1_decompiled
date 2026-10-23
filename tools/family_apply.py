@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Apply a family's MATCHING member to its ASM copies (docs/commands.md, m7-families1).
 
-    tools/family_apply.py FUNC [--source UNIT:NAME] [--only UNIT:NAME,...] [--write] [--list]
+    tools/family_apply.py FUNC [--source UNIT:NAME] [--only UNIT:NAME,...] [--skip UNITS] [--write] [--list]
 
 FUNC is any member of a family of `tools/families.py` (`NAME` or `UNIT:NAME`). The source is the family's MATCHING member (the first one, named
 members before `func_` ones; `--source UNIT:NAME` picks another). Each ASM copy (not FUNCTIONAL) is rewritten in place:
@@ -225,6 +225,7 @@ def main(argv=None):
     ap.add_argument("func")
     ap.add_argument("--source", help="UNIT:NAME of the MATCHING member to copy (default: the first, a named one before a func_ one)")
     ap.add_argument("--only", default="", help="comma-separated UNIT:NAME copies to do (default: every ASM copy)")
+    ap.add_argument("--skip", default="st03", help="comma-separated units whose copies are left alone (default st03: the stage-3 files are another lane's)")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
@@ -242,10 +243,12 @@ def main(argv=None):
         print("family_apply: no MATCHING member (convert one first)", file=sys.stderr)
         return 2
     only = {x for x in a.only.split(",") if x}
+    skip = {x for x in a.skip.split(",") if x}
     bad = 0
+    done = []
     print(f"source {src['unit']}:{src['name']} ({src['file']}.c)")
     for t in fam["targets"]:
-        if only and f"{t['unit']}:{t['name']}" not in only:
+        if (only and f"{t['unit']}:{t['name']}" not in only) or t["unit"] in skip:
             continue
         p = plan_copy(src, t, src["unit"])
         print(f"{t['unit']}:{t['name']} ({t['file']}.c): +{len(p['add'])} declaration(s) " + ("in " + p["hdr"].name if p["hdr"] else "above it") + "".join(f"\n    {w}" for w in p["warns"]))
@@ -254,8 +257,10 @@ def main(argv=None):
         for i in p["incs"]:
             print(f'    + #include "{i}"')
         bad |= bool(p["warns"])
+        done.append(t["unit"])
         if a.write:
             write_copy(p)
+    print(f"MESSAGE: [stage] family {fam['size']} B x {len(done)}: {src['unit']}:{src['name']} -> {' '.join(done)}")
     return 1 if bad else 0
 
 
