@@ -45,9 +45,13 @@ def decls(text):
     """{(name, form)} with form = ('v', type, dims) or ('f', ret, params)."""
     out = set()
     for m in VAR.finditer(text):
+        if "static" in m.group(1).split():
+            continue                                             # internal linkage: not one global across files
         dims = tuple(d.strip("[] \t\n") for d in re.findall(r"\[[^\]]*\]", m.group(3)))
         out.add((m.group(2), ("v", ntype(m.group(1)), dims)))
     for m in FUN.finditer(text):
+        if "static" in m.group(1).split():
+            continue                                             # a file-local helper: its name may differ in type from another file's
         if KW & set(re.findall(r"\w+", m.group(1))):            # `return Card_probe(x);` at column 0: type `return`, not a declaration
             continue
         out.add((m.group(2), ("f", ntype(m.group(1)), nparams(m.group(3)))))

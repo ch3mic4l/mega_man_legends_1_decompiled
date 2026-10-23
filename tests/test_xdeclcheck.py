@@ -215,3 +215,11 @@ def test_range_a_main_file_is_not_compared_with_main(repo_main):
     git("commit", "-qm", "b")
     rc, out, _ = run("--range", a, sha(), cwd=d)
     assert "include/" not in out
+
+
+def test_static_functions_and_objects_are_not_compared():
+    """File-local helpers of the same name in two files (src/pc/functest/*.c) have internal linkage: no cross-file conflict."""
+    assert conflicts("static void rd(int a) {\n", "static s32 rd(u8 *p) {\n") == []
+    assert conflicts("static s32 rd(int a);\n", "s32 rd(u8 *p);\n") == []
+    assert xdeclcheck.decls("static u8 tab[4];\nstatic void wr(int);\n") == set()
+    assert conflicts("void wr(int a);\n", "void wr(u8 *p);\n") != []                    # an external one still counts

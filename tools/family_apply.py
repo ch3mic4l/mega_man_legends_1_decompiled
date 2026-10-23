@@ -179,8 +179,9 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     # declarations: what the source's unit declares for each renamed symbol, unless the copy's unit does already
     spieces = collect_pieces(sfile, root)
     ssrc = "\n".join(t for _, t in spieces)
-    tsrc = "\n".join(t for _, t in collect_pieces(tfile, root))
-    tclean = tsrc.replace(line.group(0), "")
+    # what the copy's unit declares *above* the copy (a declaration further down the file is no use to it): the headers whole, the file up to the line
+    tsrc = "\n".join(t if pp != tfile else t[:line.start()] for pp, t in collect_pieces(tfile, root))
+    tclean = tsrc
     add, incs = [], []
     # types the source's own file defines (not a header) and the body uses, unless the copy's unit has the name already
     types = []
