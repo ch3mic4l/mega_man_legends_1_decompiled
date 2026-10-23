@@ -4296,7 +4296,7 @@ s32 func_80116638(StgAnim *a);
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (func_80116638 then runs the first step; a non-zero result
  * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
  * duration store, as in the st15 copy: the matching form keeps the duration in a local.) */
-void func_80116340(StgRec *obj) {
+void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *first;
     u32 script;
     u32 ticks;

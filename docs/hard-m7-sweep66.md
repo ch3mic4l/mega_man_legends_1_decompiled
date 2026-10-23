@@ -22,7 +22,7 @@ See the report (`m7-sweep66-r2-report.md`).
 
 | stage | old stop | new stop |
 |---|---|---|
-| 11 | `st0b:func_801003E4` (396 B) | `st0b:func_80116340` (156 B, `text_8010A110.c`: mml-coder's file, recorded) |
+| 11 | `st0b:func_801003E4` (396 B) | `st0b:Stg_anim_start` (156 B, `text_8010A110.c`: mml-coder's file, recorded) |
 | 12 | `st0c:func_80100C18` (464 B) | not re-run (not converted) |
 | 14 | `st0e:func_80100174` (408 B) | `st0e:func_8010148C` (1,080 B, `text_8010148C.c`; over 1,000 B, FUNCTIONAL-first) |
 | 19 | `st13:func_80100350` (392 B) | `st13:func_80105F14` (820 B, `text_80104F90.c`: mml-coder's file, recorded) |
