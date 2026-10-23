@@ -53,10 +53,14 @@ __asm__("D_800988FC");`) when the shared header declares the global as an array?
 (the host compiler may assume the two names never alias). The function stays FUNCTIONAL; a later decision (for example `stgmodel.h`
 declaring the count as a scalar for all its users) would reopen it.
 
-### st00 `func_8010C6B8` (360 B; FUNCTIONAL 39 differing lines): best 20 lines, 356 B
+### st00 `func_8010C6B8` (360 B; checked-in FUNCTIONAL 69 differing lines, 392 B): best variant 20 lines, 356 B
 
-The sprite-id sequence step. The best form replaces the `seq_at` helper (the null-cursor fallback) with `PS1_P_LOW` / `PS1_A_LOW` reads,
-keeps the counter's address in a pointer local (`cnt = &D_80122464`, as the original holds it in a register), writes the cursor's `+=`
+The sprite-id sequence step. Baseline (r3, `9b30b730`): the checked-in FUNCTIONAL C (with the null-cursor `seq_at` helper) measured with
+`tools/diff.py func_8010C6B8 --unit st00/text_8010A9C8 --nonmatching` and only this function's `NON_MATCHING` block on gives 69 differing
+lines, 392 vs 360 B (score 5047); with every block in the file on (the plain command) 74 lines (score 5087), the other block (`func_8010C35C`,
+earlier in the file) adding relocation noise. The 39 lines of the source comment are the first FUNCTIONAL form (`116c2e31`), before
+`seq_at` (`85884ac8`). The best variant (not checked in) replaces the `seq_at` helper (the null-cursor fallback) with `PS1_P_LOW` /
+`PS1_A_LOW` reads, keeps the counter's address in a pointer local (`cnt = &D_80122464`, as the original holds it in a register), writes the cursor's `+=`
 through a `volatile u32 *cur` and computes `off = d * 4` before the test. What is left: the original moves the parameter to `s0` before it
 saves `ra`, and it leaves a load-delay `nop` that our C fills (4 bytes). The permuter (20 min) went from 290 to 120 only through noise forms,
 none of them a plausible source form.
