@@ -1403,7 +1403,7 @@ void func_80118310(StgRec *arg0) {
 }
 
 void func_801189F0(StgRec *);
-void func_80118BB4(u8 *);
+void func_80118BB4(PL_WORK *);
 void func_80118B44(s32 arg0);
 void func_80118B7C(s32 arg0);
 
@@ -1459,7 +1459,7 @@ void func_80118340(StgRec *arg0) {
         func_80118B7C(2);
     }
     func_801189F0(arg0);
-    func_80118BB4(D_800B51B0);
+    func_80118BB4((PL_WORK *)D_800B51B0);
 }
 
 
@@ -1481,7 +1481,7 @@ void func_801184CC(StgRec *arg0) {
         break;
     }
     func_801189F0(arg0);
-    func_80118BB4(D_800B51B0);
+    func_80118BB4((PL_WORK *)D_800B51B0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118578);
@@ -1696,32 +1696,35 @@ typedef struct {
     s8 idx2;
 } StgVoicePair;
 
-void func_80118BB4(u8 *arg0) {
-    StgVoicePair *vp = (StgVoicePair *)&D_80122B78; /* PS1-layout */
-    s8 c;
+/* One step of the two byte scripts: each reads the entry after its position, 0x7E holds the position, 0x7F wraps it to the start,
+ * anything else advances it; the entry now at each position is kept (cur, prev) and copied to the player's bytes 0x168 and 0x169
+ * (`player` is Player_work, D_800B51B0). */
+void func_80118BB4(PL_WORK *player) {
+    StgVoicePair *voice = (StgVoicePair *)&D_80122B78; /* PS1-layout */
+    s8 next;
 
-    /* the first script's position is read through its own symbol, not vp, as the original does */
-    c = *(s8 *)((s8)D_80122B82 + 1 + PS1_P(u8, vp->script1));
-    if (c != 0x7E) {
-        if (c == 0x7F) {
+    /* the first script's position is read through its own symbol, not voice, as the original does */
+    next = *(s8 *)((s8)D_80122B82 + 1 + PS1_P(u8, voice->script1));
+    if (next != 0x7E) {
+        if (next == 0x7F) {
             D_80122B82 = 0;
         } else {
             D_80122B82 = D_80122B82 + 1;
         }
     }
-    vp->prev1 = vp->cur1 = *(PS1_P(u8, vp->script1) + vp->idx1);
-    /* script2 is read from vp twice, not cached in a local: the cached form is 220 B against 224 B (7 lines differ) */
-    c = *(s8 *)(vp->idx2 + 1 + PS1_P(u8, vp->script2));
-    if (c != 0x7E) {
-        if (c == 0x7F) {
-            vp->idx2 = 0;
+    voice->prev1 = voice->cur1 = *(PS1_P(u8, voice->script1) + voice->idx1);
+    /* script2 is read from voice twice, not cached in a local: the cached form is 220 B against 224 B (7 lines differ) */
+    next = *(s8 *)(voice->idx2 + 1 + PS1_P(u8, voice->script2));
+    if (next != 0x7E) {
+        if (next == 0x7F) {
+            voice->idx2 = 0;
         } else {
-            vp->idx2 = vp->idx2 + 1;
+            voice->idx2 = voice->idx2 + 1;
         }
     }
-    vp->prev2 = vp->cur2 = *(PS1_P(u8, vp->script2) + vp->idx2);
-    arg0[0x168] = vp->cur1;
-    arg0[0x169] = vp->cur2;
+    voice->prev2 = voice->cur2 = *(PS1_P(u8, voice->script2) + voice->idx2);
+    player->f168 = voice->cur1;
+    player->f169 = voice->cur2;
 }
 
 extern u32 D_80121FDC[];
