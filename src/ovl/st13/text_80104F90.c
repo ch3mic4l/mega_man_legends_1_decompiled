@@ -488,7 +488,108 @@ void func_80105EF4(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105F14);
+extern u32 D_80098A58;
+
+void func_80105F14(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *p2c = (u8 *)obj + 0x2C; /* PS1-layout: the halfword at +0x32 */
+    s32 flags;
+    s32 s16h; /* matching form: one local for the heading and for the sound number (separate locals change the temporaries of the player copy: 12 listing lines) */
+    StgPos *pos;
+    s32 v;
+    s32 t8;
+    s32 fx;
+
+    if (Game_stage[0] != 0x13 || func_8001DA58(0x64B) == 0) {
+        if (obj->state == 1 || func_8001DA58(0x49) == 0) {
+            flags = D_80098A58;
+        } else {
+            flags = 0;
+        }
+        if (obj->state == 0) {
+            s16h = *(s16 *)(p2c + 6);
+            if (((s16h + 0x620) & 0xFFF) < pl->rot.y && pl->rot.y < ((s16h + 0x9E0) & 0xFFF) && pl->f184 == PS1_A(obj)) {
+                obj->state = 1;
+                pl->f184 = 0;
+                pl->fBD |= 0x40;
+                if (Game_stage[0] == 0xE || Game_stage[0] == 0x14) {
+                    func_80053A08(0, 0x13);
+                    return;
+                }
+                if (obj->f05 == 0) {
+                    func_80053A08(0, 0x17);
+                    return;
+                }
+                if (func_8001DA58(0x49) == 0) {
+                    func_80053A08(0, 6);
+                }
+            }
+        } else if (flags >= 0) {
+            if ((flags & 0xFF) == 0) {
+                if (func_80042238((u8 *)pl) == 0) {
+                    return;
+                }
+                if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+                    obj->f09 = 1;
+                    obj->f0D = -0x61;
+                    t8 = *(s8 *)&obj->f0E; /* matching form: the signed byte loaded into a local (a direct negate of the view loads it unsigned) */
+                    obj->f0E = -t8;
+                    func_8001A050(0x178, &obj->f38);
+                    return;
+                }
+                if (func_8001DA58(0x49) != 0) {
+                    s16h = 0x178;
+                    if ((obj->f05 & 0xF) == 2) {
+                        func_80042238((u8 *)pl);
+                        pl->kind = 3;
+                        pl->f09 = 1;
+                        pl->savedPos.x = pl->pos.x;
+                        pl->fBD |= 0x10;
+                        pl->savedPos.y = pl->pos.y;
+                        pl->savedRot.x = 0;
+                        pl->savedRot.z = 0;
+                        pl->f448 = 0;
+                        pl->savedPos.z = pl->pos.z;
+                        /* matching form: the x word is computed before the heading is copied; computing it in place changes 6 listing lines (temporaries of the copies) */
+                        fx = (u32)(s32)pl->savedPos.x << 0x10;
+                        pl->savedRot.y = pl->rot.y;
+                        pl->savedFix.x = fx;
+                        pl->savedFix.y = (s32)((u32)(s32)pl->savedPos.y << 0x10);
+                        pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
+                        s16h = 0x176;
+                        if ((obj->f05 & 0xF0) != 0) {
+                            if (func_8001DA58(0x6B) != 0) {
+                                obj->f0E = 4;
+                                obj->f09 = 2;
+                                pl->savedRot.y = 0x7FF;
+                                func_8001A050(0x176, &obj->f38);
+                                return;
+                            }
+                            obj->f0E = 0xC;
+                            func_8001DA8C(0x6B);
+                            func_80053A08(0, 0x13);
+                            obj->f09 = 5;
+                            pl->savedRot.y = 0x7FF;
+                            return;
+                        }
+                        pos = &obj->f38;
+                        obj->f0E = 0xC;
+                        v = 2;
+                    } else {
+                        pos = &obj->f38;
+                        *(s8 *)&obj->f0E = -0xC;
+                        v = 1;
+                    }
+                    obj->f09 = v;
+                    func_8001A050(s16h, pos);
+                    return;
+                }
+            }
+            pl->fBD &= 0xBF;
+            obj->state = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106248);
 
@@ -557,8 +658,6 @@ void func_80106834(StgRec *arg0) {
         func_80042314(D_800B51B0);
     }
 }
-
-extern u32 D_80098A58;
 
 void func_8010688C(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
