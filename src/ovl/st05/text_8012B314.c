@@ -17,6 +17,7 @@
 #include "playerpos.h"
 #include "bearing.h"
 #include "psyq/libc.h"
+#include "rec16.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
@@ -931,7 +932,36 @@ void func_8012B8FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012BA14);
+/* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
+typedef struct {
+    u16 h[8];
+} Row16;
+PS1_LAYOUT(Row16, 16);
+extern Row16 D_800C1B98[];
+
+s32 func_8012BA14(StgRec *r) {
+    s32 j;
+    s32 k;
+    s32 n;
+    s32 m;
+
+    for (j = 0; j < 3; j++) {
+        /* r->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
+        if (*(u32 *)((u8 *)r + 0x48) /* PS1-layout */ <= D_800C1B94[*(s8 *)&r->f0F * 3 + j].a) {
+            for (n = 2; j < n; n--) {
+                m = *(s8 *)&r->f0F * 3 + n;
+                D_800C1B94[m].a = D_800C1B94[m - 1].a;
+                for (k = 0; k < 4; k++) {
+                    /* the record index is rebuilt here (not kept in m): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (n - 1) from folding into the base */
+                    D_800C1B98[*(s8 *)&r->f0F * 3 + n].h[k] = D_800C1B98[*(s8 *)&r->f0F * 3 + n - 1].h[k];
+                }
+            }
+            D_800C1B94[*(s8 *)&r->f0F * 3 + j].a = *(u32 *)((u8 *)r + 0x48) /* PS1-layout */;
+            return j & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
+        }
+    }
+    return 3;
+}
 
 extern u32 D_800989CC;
 extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
