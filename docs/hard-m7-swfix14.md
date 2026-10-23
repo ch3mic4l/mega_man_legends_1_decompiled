@@ -77,7 +77,7 @@ gives.
 The `a1` / `a2` swap of `docs/hard.md` (`from` against `len`) stays. Nine variants (statement and declaration orders, the field reads
 written inline, a plain rewrite: 39 lines) did not move it; the attempt started late and was stopped by the shutdown.
 
-### support `func_801D81B0`: 9 lines; matches only with a scalar `u8` index
+### support `func_801D81B0`: 9 lines; matches only with a scalar `u8` index (MATCHING since m7-swfix15 without it: the step byte through a pointer, `docs/hard-m7-swfix15.md`)
 
 It matches when the index byte `D_801DC208` is declared as a scalar `u8` (a second, scalar declaration of what the unit uses as
 `D_801DC208[0]`). That was rejected for the same reason as the scalar count above: the PC build would carry two types for one object
