@@ -1525,9 +1525,13 @@ typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as func_80103704 cal
 /* Init step of the record (func_80103D18 runs it while the state byte +8 is 0): takes its stage-bank entry (func_8002F9C4, no key), sets the
  * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of func_801035F4 and steps the state. */
 void func_80103704(StgRec *h) {
-    /* the original passes a third argument (a2 = 0) that the two-parameter definition ignores: called through its address as a
-     * three-parameter function (a direct cast of the function is a non-compatible call on the PC build) */
+    /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a
+     * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as func_80103F08 does. */
+#ifdef VERSION_PC
+    PC_HOOK(stage_entry_register, h);
+#else
     PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)h, NULL, 0);
+#endif
     *(u32 *)((u8 *)h + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset: the field store (h->f158) moves after the cursor stores, 6 differing lines, 132 -> 128 B */
     *(u32 *)((u8 *)h + 0x15C) = 0x42100200; /* PS1-layout: one word store over f15C (0x200) and f15E (0x4210) */
     *(s8 *)((u8 *)h + 0x147) = -1; /* PS1-layout: a byte of pad115 */
