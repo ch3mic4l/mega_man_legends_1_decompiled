@@ -1193,7 +1193,95 @@ void func_80104314(StgRec *arg0, u32 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801044F8);
+void func_80104B38(void);
+extern u32 D_801159C8[];
+
+void func_801044F8(StgRec *arg0) {
+    SVECTOR sx1, sx2, sx3, sv;
+    VECTOR out, m1, m2, m3;
+    MATRIX m;
+    s32 s2x;
+    s32 s1x;
+    s32 m3x;
+    s32 m2x;
+    s32 num;
+    s32 den;
+
+    if (arg0->f03 == 0xFF) {
+        func_80104B38();
+        func_80031A4C((u8 *)arg0);
+        return;
+    }
+    PS1_FN(StgFn, D_801159C8[arg0->f08])(arg0);
+    if (func_8001DA58(0x7B0) == 0) {
+        sv.vx = -0x200;
+        sv.vy = 0;
+        sv.vz = 0;
+        ((s32 *)&m)[0] = 0x1000;
+        ((s32 *)&m)[1] = 0;
+        ((s32 *)&m)[2] = 0x1000;
+        ((s32 *)&m)[3] = 0;
+        ((s32 *)&m)[4] = 0x1000;
+        RotMatrixY(arg0->f0C * 0x400 + 0x800, &m);
+        ApplyMatrix(&m, &sv, &out);
+        out.vx += arg0->f38.x;
+        sv.vx = out.vx;
+        out.vy += arg0->f38.y;
+        sv.vy = out.vy;
+        out.vz += arg0->f38.z;
+        sv.vz = out.vz;
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_lwc2(0, D_800B51C4, 0);
+        gte_lwc2(1, D_800B51C4, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &m1, 0);
+        gte_swc2(26, &m1, 4);
+        gte_swc2(27, &m1, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &sx1, 0);
+        gte_lwc2(0, &sv, 0);
+        gte_lwc2(1, &sv, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &m2, 0);
+        gte_swc2(26, &m2, 4);
+        gte_swc2(27, &m2, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &sx2, 0);
+        gte_lwc2(0, &arg0->f38, 0);
+        gte_lwc2(1, &arg0->f38, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &m3, 0);
+        gte_swc2(26, &m3, 4);
+        gte_swc2(27, &m3, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &sx3, 0);
+        m3x = m3.vx;
+        m2x = m2.vx;
+        if (m3x != m2x) {
+            /* matching form: m2.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+            num = (s32)(((u32)m3.vz - (u32)m2.vz) * ((u32)m1.vx - (u32)m2x));
+            den = (s32)((u32)m3x - (u32)m2x);
+
+            if ((s32)((u32)(num / den) + (u32)m2.vz) < m1.vz) {
+                s1x = sx1.vx;
+                s2x = sx2.vx;
+                /* matching form: sx3.vx is read twice, not cached; caching it in a local changes 12 listing lines (756 -> 748 B) */
+                if ((s1x < s2x && sx3.vx < s1x) || (s2x < s1x && s1x < sx3.vx)) {
+                    arg0->f40 = 0x2404040;
+                    return;
+                }
+            }
+        }
+    }
+    arg0->f40 = 0x808080;
+}
 
 void func_801047EC(StgRec *arg0) {
     arg0->f00 |= 2;
