@@ -7039,14 +7039,14 @@ void func_80059E24(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E74);
 
-extern s16 D_800C1B70[]; /* the fade level (a halfword; extent unknown, [] keeps absolute addressing) */
+extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
 
 /* A MojiCmdFn, the jump on the fade level: [cmd, lo, hi, entry in range, entry out of range]. The entry is the byte at +3 when the fade level D_800C1B70 lies in lo..hi (the bytes at +1 and +2),
  * else the byte at +4; 0xFF steps the parse position (+0x6C) past the 5 bytes. Any other entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the window's
  * text start (+0x44); that address becomes the text start (+0x48) and the parse position (Moji_cmd_BF_jump's jump). Returns 1. */
 s32 func_8005A598(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
-    s32 lvl = D_800C1B70[0];
+    s32 lvl = (s16)D_800C1B70[0];
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (11 differing lines, 156 -> 152 B) */
     s32 text_base, text_pos;
 
