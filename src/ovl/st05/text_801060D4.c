@@ -382,7 +382,55 @@ void func_80106C08(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106CCC);
+extern u8 D_80130A24[];
+s32 func_80107D68(void);
+
+void func_80106CCC(TitleCtl *h) {
+    s32 st = h->state;
+    if (st != 1) {
+        /* the original's compare chain (== 1, < 2, == 0) of a two-case dispatch without a jump table; an s32 copy keeps the signed slti */
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        if (!(func_80107D68() & 0xFF)) { /* the mask is kept: removing it changes 7 lines and shrinks the function from 364 to 360 bytes */
+            if (func_8001DA58(0x208) != 0) {
+                func_8001DDE4(0x50);
+            } else if (func_8001DA58(2) != 0) {
+                func_80105C18(2);
+                if (func_8001DA58(1) != 0) {
+                    func_80105E2C(1);
+                    func_80105E2C(2);
+                } else {
+                    func_801016F0();
+                    h->state = 1;
+                    return;
+                }
+            } else if (func_8001DA58(5) == 0) {
+                goto no_button; /* the original lays the no-button arm out after the shared state = 0xFF tail; the if/else form puts it first */
+            } else {
+                func_80105C18(1);
+            }
+        }
+        h->state = 0xFF;
+        return;
+    no_button:
+        func_8001DDE4(0xC);
+        SCENE_STATE_BYTE = 0;
+        h->state = 0xFF;
+        return;
+    }
+    if ((func_8001DA58(0x641) != 0) || (func_8001DA58(0x642) != 0)) {
+        func_8001DDE4(5);
+        func_8001DA8C(1);
+        func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
+        h->state = 0xFF;
+        func_80105E2C(1);
+        func_80105E2C(2);
+    }
+}
 
 extern s32 D_80130A2C, D_80130A34;
 extern s16 D_80130A3C[];
@@ -469,7 +517,6 @@ void func_80107010(StgRec *arg0) {
 }
 
 s32 func_80048E18();
-s32 func_80107D68(void);
 extern s32 D_80130984;
 
 void func_80107054(TitleCtl *h) {
