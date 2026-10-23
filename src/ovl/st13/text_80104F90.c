@@ -3521,7 +3521,46 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D928);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DA34);
+extern u32 D_801184D0[];
+
+void func_8010DA34(StgRec *arg0) {
+    u8 *c;
+    s8 cnt; /* s32: 10 differing lines, 272 -> 268 B */
+    s32 col;
+    u8 n; /* u32 or s32: 17 differing lines */
+
+    PS1_FN(StgFn, D_801184D0[arg0->state])(arg0);
+    c = (u8 *)arg0 + 0x64; /* PS1-layout */
+    if (arg0->f03 == 2) {
+        cnt = *(s8 *)&arg0->f387;
+        if (cnt == 0) {
+            /* The three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
+             * as u32/s32: b0 12, b1 13, b2 4 differing lines; with the masks inline instead of locals: 13 to 16 lines. */
+            u8 b0 = c[0] & 0x1F;
+            u8 b1 = c[1] & 0x1F;
+            u8 b2 = c[2] & 0x1F; /* u8: see above */
+            arg0->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+            n = c[2] + 1;
+            c[2] = n;
+            col = arg0->f15E | (-0x8000);
+            arg0->f15E = col;
+            if ((s8)c[2] >= 0x10) {
+                arg0->f15E = col & 0x7FFF;
+                c[2] = 0x10;
+                if ((s8)c[0] != 0x10) {
+                    c[0] = c[0] + 4;
+                    c[1] = c[1] + 4;
+                }
+            }
+        } else {
+            arg0->f387 = cnt - 1;
+            *(s16 *)&arg0->f15E = -0x8000;
+            c[2] = 0;
+            c[1] = 0;
+            c[0] = 0;
+        }
+    }
+}
 
 void func_8010DB44(StgRec *arg0) {
     arg0->fAC = 0;
