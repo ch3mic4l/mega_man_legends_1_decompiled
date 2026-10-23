@@ -119,6 +119,8 @@ class Queue:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA busy_timeout=60000")
         self.db.executescript(SCHEMA)
+        if "pane_id" not in [r["name"] for r in self.db.execute("PRAGMA table_info(tasks)")]:  # a database made before the roles (addendum 2)
+            self.db.execute("ALTER TABLE tasks ADD COLUMN pane_id TEXT")
         self.db.execute("INSERT OR IGNORE INTO meta VALUES ('schema', '1')")
         self.dry = False  # simulate: every change runs inside one transaction that finish_dry() rolls back, and no event is logged
         self._dry_open = False

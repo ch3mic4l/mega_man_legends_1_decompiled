@@ -484,3 +484,15 @@ def test_a_codex_task_needs_a_report_path(env):
     assert "needs --report" in io_run(["--db", str(env.db), "add", "r", "--tier", "codex", "--brief", str(env.brief)])[2]
     env.run("add", "r", "--tier", "codex", "--brief", env.brief, rc=2)
     env.run("add", "r", "--tier", "codex", "--brief", env.brief, "--report", str(env.db.parent / "r-review.md"))
+
+
+def test_a_database_without_the_pane_id_column_is_upgraded(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    db = sqlite3.connect(path)
+    db.executescript(q.SCHEMA.replace("  pane_id TEXT,", "  -- no pane_id\n").replace("  pane_id TEXT,         --", "  --"))
+    db.commit()
+    db.close()
+    assert "pane_id" not in [r[1] for r in sqlite3.connect(path).execute("PRAGMA table_info(tasks)")]
+    queue = q.Queue(path)
+    assert "pane_id" in [r["name"] for r in queue.db.execute("PRAGMA table_info(tasks)")]
