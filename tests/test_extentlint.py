@@ -1,0 +1,142 @@
+"""tools/extentlint.py, the review lint for the 64-bit PC build's rules (promoted from the swarm's copy): the checks on synthetic C, the swarm's
+`ORIG NEW FUNC...` call, the built-in recall cases (`--selftest`), the two documented recall gaps, and `--range A B` on a throwaway git repository
+(exit 0 clean, 1 findings, 2 usage or setup error). Nothing here needs game data."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = ROOT / "tools" / "extentlint.py"
+sys.path.insert(0, str(ROOT / "tools"))
+import extentlint  # noqa: E402
+
+SCALAR_ADDR = "extern u8 D_80100000;\nvoid f(void) {\n    g(&D_80100000);\n}\n"
+CLEAN = "extern u8 D_80100000[];\nvoid f(void) {\n    g(D_80100000);\n}\n"
+
+
+def lint(new, orig="", funcs=None):
+    return extentlint.lint(orig, new, funcs)
+
+
+def run(*args, cwd=ROOT):
+    r = subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, cwd=cwd)
+    return r.returncode, r.stdout, r.stderr
+
+
+def test_scalar_extern_whose_address_is_used():
+    hits = lint(SCALAR_ADDR)
+    assert len(hits) == 1 and hits[0].startswith("f:") and "scalar" in hits[0]
+
+
+def test_array_extern_is_clean():
+    assert lint(CLEAN) == []
+
+
+def test_logical_and_with_the_scalar_is_not_an_address():
+    assert lint("extern u8 D_80100000;\nvoid f(void) {\n    s32 x;\n    x = 1 && D_80100000;\n}\n") == []
+
+
+def test_declaration_without_prototype_is_new_only():
+    assert lint("void Lint_probe();\n")[0].startswith("Lint_probe: declared without parameters")
+    assert lint("void Lint_probe();\n", orig="void Lint_probe();\n") == []        # the line stood in ORIG
+
+
+def test_only_changed_functions_are_judged():
+    old = SCALAR_ADDR
+    new = SCALAR_ADDR + "void h(void) {\n    g(D_80100000);\n}\n"
+    assert lint(new, orig=old) == []          # f is unchanged against ORIG, h is clean
+
+
+def test_known_gap_unspaced_and_ampersand_is_missed():
+    """KNOWN GAP (docs/extentlint-known-gaps.md, 1): `x&&&D` written without spaces: the unary `&` after `&&` is skipped. This asserts the gap so
+    the day it is fixed this test fails and is flipped to expect the hit; no such spelling exists in src/."""
+    assert lint("extern u8 D_80100000;\nvoid f(void) {\n    s32 x;\n    x = 1 &&&D_80100000;\n}\n") == []
+    assert lint("extern u8 D_80100000;\nvoid f(void) {\n    s32 x;\n    x = 1 && &D_80100000;\n}\n") != []     # the spaced form is caught
+
+
+def test_known_gap_cast_to_unknown_lowercase_typedef_is_missed():
+    """KNOWN GAP (docs/extentlint-known-gaps.md, 2): `(word_t)&D`, a cast to a lowercase typedef not in SIZE, is read as a parenthesised operand."""
+    assert lint("extern u8 D_80100000;\nvoid f(void) {\n    s32 x;\n    x = (word_t)&D_80100000;\n}\n") == []
+    assert lint("extern u8 D_80100000;\nvoid f(void) {\n    s32 x;\n    x = (u32)&D_80100000;\n}\n") != []
+
+
+def test_selftest_recall_cases_pass():
+    rc, out, err = run("--selftest")
+    assert rc == 0, out + err
+    assert "FAIL" not in out
+
+
+def test_swarm_call_orig_new_funcs(tmp_path):
+    (tmp_path / "o.c").write_text("")
+    (tmp_path / "n.c").write_text(SCALAR_ADDR)
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), "f")
+    assert rc == 1 and out.startswith("LINT f:")
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), "other")        # the listed function is not the bad one
+    assert rc == 0 and out == ""
+
+
+def test_usage_errors_exit_2():
+    assert run()[0] == 2
+    assert run("--nonsense")[0] == 2
+    assert run("--range", "onlyone")[0] == 2
+
+
+@pytest.fixture()
+def repo(tmp_path):
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q")
+    (tmp_path / "include" / "ovl").mkdir(parents=True)
+    (tmp_path / "include" / "ovl" / "empty.h").write_text("")
+    (tmp_path / "src" / "ovl" / "st99").mkdir(parents=True)
+    (tmp_path / "src" / "ovl" / "st99" / "text.c").write_text(CLEAN)
+    git("add", "-A")
+    git("commit", "-qm", "a")
+    sha = lambda: subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True, check=True).stdout.strip()
+    return tmp_path, git, sha
+
+
+def test_range_clean_and_finding(repo):
+    d, git, sha = repo
+    a = sha()
+    (d / "src" / "ovl" / "st99" / "text.c").write_text(CLEAN + "void Fine_one(void) {\n    g(D_80100000);\n}\n")
+    git("commit", "-qam", "b")
+    b = sha()
+    rc, out, err = run("--range", a, b, cwd=d)
+    assert rc == 0 and out == "" and "0 hit(s)" in err
+    (d / "src" / "ovl" / "st99" / "text.c").write_text(CLEAN + "void Lint_probe();\n")
+    git("commit", "-qam", "c")
+    c = sha()
+    rc, out, err = run("--range", b, c, cwd=d)
+    assert rc == 1 and "LINT src/ovl/st99/text.c: Lint_probe" in out
+    rc, out, err = run("--range", a, b, cwd=d)          # reads the commits, not the working tree: the earlier range stays clean
+    assert rc == 0
+
+
+def test_range_reads_git_not_the_working_tree(repo):
+    d, git, sha = repo
+    a = sha()
+    (d / "src" / "ovl" / "st99" / "text.c").write_text(CLEAN + "void Lint_probe();\n")
+    git("commit", "-qam", "b")
+    b = sha()
+    (d / "src" / "ovl" / "st99" / "text.c").write_text(CLEAN)              # an uncommitted edit that would hide it
+    rc, out, _ = run("--range", a, b, cwd=d)
+    assert rc == 1 and "Lint_probe" in out
+
+
+def test_range_a_new_file_counts_every_line(repo):
+    d, git, sha = repo
+    a = sha()
+    (d / "src" / "ovl" / "st99" / "text_new.c").write_text(SCALAR_ADDR)
+    git("add", "-A")
+    git("commit", "-qm", "b")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 1 and "text_new.c: f:" in out
+
+
+def test_range_bad_commit_exits_2(repo):
+    d, _, sha = repo
+    rc, out, err = run("--range", "no-such-commit", sha(), cwd=d)
+    assert rc == 2 and "extentlint --range" in err

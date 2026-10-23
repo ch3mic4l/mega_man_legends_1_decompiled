@@ -1,0 +1,140 @@
+"""tools/xdeclcheck.py, the cross-file declaration rule for an overlay split into several translation units (promoted from the swarm's copy): the
+declaration reader and the compatibility rule on synthetic C, the swarm's `ORIG NEW OTHERDIR` call, and `--range A B` on a throwaway git repository
+(exit 0 clean, 1 conflicts, 2 usage or setup error). Nothing here needs game data."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = ROOT / "tools" / "xdeclcheck.py"
+sys.path.insert(0, str(ROOT / "tools"))
+import xdeclcheck  # noqa: E402
+
+
+def run(*args, cwd=ROOT):
+    r = subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, cwd=cwd)
+    return r.returncode, r.stdout, r.stderr
+
+
+def conflicts(new, other, old=""):
+    return xdeclcheck.conflicts(old, new, [("other.c", other)])
+
+
+def test_same_type_is_compatible():
+    assert conflicts("extern s32 D_80100000;\n", "extern s32 D_80100000;\n") == []
+
+
+def test_different_scalar_type_conflicts():
+    c = conflicts("extern u8 D_80100000;\n", "extern s32 D_80100000;\n")
+    assert len(c) == 1 and "D_80100000" in c[0] and "other.c" in c[0]
+
+
+def test_qualifiers_do_not_matter_and_unsized_array_matches_any_bound():
+    assert conflicts("extern u8 D_80100000[];\n", "extern u8 D_80100000[4];\n") == []
+    assert conflicts("extern u8 D_80100000[4];\n", "extern u8 D_80100000[8];\n") != []
+
+
+def test_array_against_scalar_conflicts():
+    assert conflicts("extern u8 D_80100000[];\n", "extern u8 D_80100000;\n") != []
+
+
+def test_prototypes_compare_by_parameter_types_not_names():
+    assert conflicts("void func_80100000(s32 a);\n", "void func_80100000(s32 b);\n") == []
+    assert conflicts("void func_80100000(s32 a);\n", "void func_80100000(u8 *b);\n") != []
+    assert conflicts("void func_80100000(s32 a);\n", "void func_80100000();\n") == []       # `()` matches any
+
+
+def test_return_type_conflicts():
+    assert conflicts("s32 func_80100000(void);\n", "void func_80100000(void);\n") != []
+
+
+def test_a_definition_counts_as_a_declaration():
+    assert conflicts("s32 func_80100000(s32 a) {\n", "s32 func_80100000(u8 a);\n") != []
+
+
+def test_unchanged_declarations_are_not_judged():
+    bad = "extern u8 D_80100000;\n"
+    assert conflicts(bad, "extern s32 D_80100000;\n", old=bad) == []
+
+
+def test_statement_at_column_zero_is_not_a_declaration():
+    assert xdeclcheck.decls("return Card_probe(x);\n") == set()
+
+
+def test_swarm_call_orig_new_otherdir(tmp_path):
+    d = tmp_path / "ovl"
+    d.mkdir()
+    (d / "a.c").write_text("extern s32 D_80100000;\n")
+    (tmp_path / "o.c").write_text("")
+    (tmp_path / "n.c").write_text("extern u8 D_80100000;\n")
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d))
+    assert rc == 1 and out.startswith("XDECL D_80100000:") and "a.c" in out
+    (tmp_path / "n.c").write_text("extern s32 D_80100000;\n")
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d))
+    assert rc == 0 and out == ""
+
+
+def test_usage_errors_exit_2():
+    assert run()[0] == 2
+    assert run("--range", "onlyone")[0] == 2
+
+
+@pytest.fixture()
+def repo(tmp_path):
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q")
+    u = tmp_path / "src" / "ovl" / "st99"
+    u.mkdir(parents=True)
+    (u / "text.c").write_text("extern s32 D_80100000;\n")
+    (u / "text_2.c").write_text("extern s32 D_80100004;\n")
+    (tmp_path / "src" / "ovl" / "st98").mkdir()
+    (tmp_path / "src" / "ovl" / "st98" / "text.c").write_text("extern u8 D_80100000;\n")        # another overlay may differ
+    git("add", "-A")
+    git("commit", "-qm", "a")
+    sha = lambda: subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True, check=True).stdout.strip()
+    return tmp_path, git, sha
+
+
+def test_range_clean_then_conflict(repo):
+    d, git, sha = repo
+    a = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nextern s32 D_80100000;\n")
+    git("commit", "-qam", "b")
+    b = sha()
+    rc, out, err = run("--range", a, b, cwd=d)
+    assert rc == 0 and out == ""
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nextern u8 D_80100000;\n")
+    git("commit", "-qam", "c")
+    rc, out, err = run("--range", b, sha(), cwd=d)
+    assert rc == 1 and "src/ovl/st99/text_2.c: XDECL D_80100000" in out and "text.c" in out
+    assert "st98" not in out
+
+
+def test_range_new_file_is_compared_with_its_siblings(repo):
+    d, git, sha = repo
+    a = sha()
+    (d / "src/ovl/st99/text_3.c").write_text("extern u16 D_80100004;\n")
+    git("add", "-A")
+    git("commit", "-qm", "b")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 1 and "text_3.c: XDECL D_80100004" in out
+
+
+def test_range_reads_git_not_the_working_tree(repo):
+    d, git, sha = repo
+    a = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern u8 D_80100000;\n")
+    git("commit", "-qam", "b")
+    b = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100000;\n")        # an uncommitted edit that would hide it
+    rc, out, _ = run("--range", a, b, cwd=d)
+    assert rc == 1
+
+
+def test_range_bad_commit_exits_2(repo):
+    d, _, sha = repo
+    rc, out, err = run("--range", "no-such-commit", sha(), cwd=d)
+    assert rc == 2 and "xdeclcheck --range" in err
