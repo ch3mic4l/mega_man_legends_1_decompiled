@@ -1134,7 +1134,55 @@ void func_8010849C(StgRec *h) {
     arg0[0x8] = arg0[0x8] + 1; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801085EC);
+/* Four words (0x1C..0x2B and 0x34..0x43 of the record). */
+typedef struct {
+    u32 w0, w1, w2, w3;
+} St04Quad;
+PS1_LAYOUT(St04Quad, 0x10);
+extern s16 D_800B5206[];
+void func_801088BC(StgRec *arg0);
+s32 func_80108794(StgRec *arg0);
+
+/* Per-frame step of a thrown object: saves the previous fixed-point (+0x1C..+0x28 to +0x34..+0x40) and 16-bit (+0x14 to +0x2C) positions, runs func_801088BC, spins
+ * the rotation (f54/f56 += f64/f66, mod 0x1000) while the state byte is nonzero, rebuilds the matrix at +0x8C scaled to 0x200 and runs the collision step func_80108794.
+ * When bit 29 of the word at +0xBC is set it launches the object away from the player's heading D_800B5206 (the player's rotation y; kept as the symbol: the original holds
+ * its address in a register across the two rsin/rcos calls, which PL_WORK access does not give): random speed, f44/f48 = -sin/-cos * speed >> 4, f46 up, state 1, sound 0x138. */
+void func_801085EC(StgRec *arg0) {
+    MATRIX *m;
+    VECTOR scale;
+    s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
+
+    *(St04Quad *)((u8 *)arg0 + 0x34) = *(St04Quad *)&arg0->f1C; /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    func_801088BC(arg0);
+    if (arg0->state != 0) {
+        arg0->f74 = 1;
+        arg0->f58 = 0;
+        arg0->f54 = ((u16)arg0->f54 + (u16)arg0->f64) & 0xFFF;
+        arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
+    } else {
+        arg0->f74 = 0;
+    }
+    m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), m); /* PS1-layout */
+    scale.vz = 0x200;
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    ScaleMatrix(m, &scale);
+    func_80108794(arg0);
+    if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x20000000) { /* PS1-layout */
+        s32 a = (rand() & 0xF) + 0x20;
+        s32 b = (rand() & 0xF) + 0x28;
+        s16 *heading = D_800B5206;
+        arg0->f44 = (-rsin(*heading) * a) >> 4;
+        arg0->f46 = -b * 0x100;
+        arg0->f48 = (-rcos(*heading) * a) >> 4;
+        arg0->f4E = 0x300;
+        arg0->state = 1;
+        func_8001A050(0x138, &arg0->pos);
+    }
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+}
 
 /* Collision step of a thrown object: bounces the record by func_8004B414's mask. On a floor hit (bit 0x1000) a vertical speed of at most 0xA00
  * lands it (speed cleared, state 0, f54 = 0x400, sound 0x13A, returns 1); a faster one keeps 0xA0/0x100 of its vertical speed and halves the
