@@ -112,11 +112,13 @@ u8 *func_8002D22C(u32 model, u32 index) {
  * the row at +0x18, whose value is the base of the entries; byte 0 picks the entry), and the first two words of `value` (a native buffer) are stored at its start.
  * codegen: the original is matched only with a first, unmasked read of the row word (`entries`, the shift of `index` without the 0x3FC mask; the value is not used)
  * ahead of the masked one: it gives the asm's order of the shifts and masks (found with the permuter). On the PS1 the compiler drops that load; on the PC it is
- * a translation of an address at most 0x3FFFF bytes past the row (the unmasked shift), which the game's tables keep inside the RAM. */
+ * a translation of an address at most 0x3FFFF bytes past the row (the unmasked shift), which the game's tables keep inside the RAM, read as a byte (since
+ * m7-swfix17, as in func_8002D22C): bits 14 and 15 of the index stay in the unmasked shift, so a word load there can be misaligned.
+ * `.venv/bin/python tools/diff.py func_8002D27C`: MATCH with the byte read and with a word read. */
 void func_8002D27C(u32 model, u32 index, u8 *value) {
     u32 block = *PS1_P(u32, model + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
     u32 *slot;
-    u32 entries = *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + (index >> 14) + 0x18); /* PS1-layout; unused, see the codegen note */
+    u32 entries = *PS1_P(u8, block + ((index >> 8) & 0xFF) * 0x14 + (index >> 14) + 0x18); /* PS1-layout; unused, see the codegen note */
     slot = PS1_P(u32, *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + ((index >> 14) & 0x3FC) + 0x18) + (index & 0xFF) * 0xC); /* PS1-layout: row, then the word at +0x18 */
     slot[0] = ((u32 *)value)[0]; /* PS1-layout: two words of the caller's 8-byte buffer */
     slot[1] = ((u32 *)value)[1];
