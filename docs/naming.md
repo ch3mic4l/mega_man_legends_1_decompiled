@@ -1263,3 +1263,16 @@ Six functions converted by m7-sweep67 got their header comments and readable loc
 
 ### The m7-sweep68 conversions of the farm's HIT0s (r1, 2026-10-23): three names, three functions
 `st0b:func_80114FB4`, `st13:func_80107D40` and `st13:func_8010DA34` (the three score-0 candidates of the first farm run) became MATCHING in their own commits (`st13:func_80107D40` is FUNCTIONAL since m7-sweep68 r2: it keeps its `func_` name, `Stg_area_dispatch` is proposed) and were named in the `[sym]` commits that follow: `Stg_effect_fade_step`, `Stg_state_tint_step` (rows above). Their locals have role names (`fx`, `ticks level grey`; `area`; `obj ramp hold tint`); the forms the permuter needed stay and carry their measured alternatives in comments. Globals and fields keep their names: `f15E`, `f387`, `f0C`, `f09` are used by many functions that are not read.
+
+### T9zz (m7-card-t9zz)
+
+`st03:func_8010D400`, `st0c:func_80100C18`, `st0c:func_80105620` and main's `func_80039FAC` / `func_80039E18` have a header comment each and role names for their parameters and locals. The t9zz review (P3) asked for the names to be applied: st0c's `func_80105620` is st05's `Stg_player_in_front_box` (the same C, T9zv: the same routine in the two overlays), and `func_80039FAC` / `func_80039E18` are a pair (hold the scene bytes and start the camera move; restore them and start the camera on the player), named after what they do, not after what the held scene state is for. The three renames went through `tools/rename.py`, each in its own `[sym]` commit with the newly exposed formlint findings of the renamed callers resolved. `st03:func_8010D400` is FUNCTIONAL: its parameter is `rec`, the human comment sits above its conditional, and the name is a proposal until it matches.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80105620` (st0c) | `Stg_player_in_front_box` | func | as st05's (T9zv): behaviour, the player stands inside a box centred `ahead` position units in front of the object along its heading, half-width `margin`. MATCHING; renamed in the t9zz review P3 (its ten callers' formlint findings resolved in the same commit) |
+| `0x80039FAC` | `Camera_move_start_scene_hold` | func | behaviour: saves the scene bytes `D_800C4C49` / `D_800C4C48` in `D_80098674` / `D_80098670`, sets them to 0xFF and 1, then calls `Camera_move_start`. MATCHING; ~50 overlay callers (a scene state or stage object that aims the camera); renamed in the t9zz review P3 |
+| `0x80039E18` | `Camera_move_end_scene_restore` | func | behaviour: writes the two saved bytes back, then `func_80039E50` (`Camera_start_player`, proposed in T9zy). MATCHING; renamed in the t9zz review P3 |
+| `0x8010D400` (st03) | `Stg_face_near_obj_step` | func (proposed) | behaviour: a handler (entry 2 of the state-handler table `D_80117110`, also called by `func_80105178` at stage 5) whose states 0 and 1 copy the position of the near-object `rec->f0C` names to +0x354 and turn +0x56 toward it by `func_80031BEC`'s angle, state 0 first clearing +0xAC, setting the turn limit +0x64 = 0x20 and stepping on. FUNCTIONAL (`src/pc/functest/st03_func_8010D400.c`); the symbol stays `func_8010D400` until it matches |
+
+At the merge into master (2026-10-23) `st0c:func_80100C18` kept m7-sweep67's conversion (`Stg_entry_setup`, the family's form); T9zz's duplicate conversion of it was dropped.

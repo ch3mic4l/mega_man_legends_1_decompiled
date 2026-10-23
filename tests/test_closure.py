@@ -332,6 +332,23 @@ def test_an_empty_stub_list_still_compiles(tmp_path):
 
 # --- the overlays ----------------------------------------------------------------------------------------------------------------
 
+def test_an_r4_entry_alias_is_a_second_entry_of_the_function_inside_it(ovl_built, monkeypatch):
+    monkeypatch.setattr(closure, "R4_ENTRY_ALIASES", {"st01": {0x80100014: "func_80100010"}})
+    c = run_ovl(ovl_built)
+    assert c.errors == []
+    assert c.ovl["st01"].r4 == [(0x80100010, "st01__func_80100010"), (0x80100014, "st01__func_80100010"), (0x80100020, "st01__func_80100020"),
+                                (0x80100030, "st01__func_80100030")]
+    assert c.ovl["st02"].r4 == [(0x80100010, "st02__func_80100010"), (0x80100040, "st02__func_80100040")]      # another overlay: untouched
+    text = closure.render_r4_ovl(c)
+    assert "{0x80100014u, st01__func_80100010}," in text and '"st01:func_80100010",\n    "st01:func_80100010",' in text
+    # an alias that is a function's own start, past its end or names no function of the overlay is an error and adds nothing
+    for addr, name in ((0x80100010, "func_80100010"), (0x80100020, "func_80100010"), (0x80100014, "func_nope")):
+        monkeypatch.setattr(closure, "R4_ENTRY_ALIASES", {"st01": {addr: name}})
+        c = run_ovl(ovl_built)
+        assert any("R4 entry alias" in e for e in c.errors)
+        assert len(c.ovl["st01"].r4) == 3
+
+
 def test_every_overlay_function_is_in_its_own_table_c_or_stub_under_the_prefixed_name(ovl_built):
     c = run_ovl(ovl_built)
     assert c.errors == []

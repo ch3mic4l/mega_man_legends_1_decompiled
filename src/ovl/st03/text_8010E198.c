@@ -107,7 +107,7 @@ void func_80104FB4(StgHdlRec *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *, s32, s32, s32);
-void func_8010D400(void);
+void func_8010D400(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 void func_80105178(StgRec *arg0);
@@ -183,7 +183,7 @@ extern u32 D_80117040[];
 void func_80109CF8(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80109E94(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80109F1C(StgRec *arg0);
 void func_80109FD4(StgRec *arg0);
 extern u8 D_800B51BA;
@@ -278,7 +278,7 @@ void func_8010E198(StgRec *arg0) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f09 = arg0->f09 + 1;
         }
         break;
@@ -289,7 +289,7 @@ void func_8010E198(StgRec *arg0) {
                 D_800989F8.state = 0;
                 func_8001DCD0(0x1FF);
             } else {
-                pl->fBD = (u8)(pl->fBD & 0xBF);
+                pl->fBD = pl->fBD & 0xBF;
                 arg0->f09 = 0;
             }
             pl->f00 |= 2;
@@ -324,13 +324,13 @@ void func_8010E300(StgRec *arg0) {
 }
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 D_8011CAE8[4]; /* the camera copies four words from its target (Camera_move_start): this handler updates x, y, z and preserves the fourth */
 
 /* The player's interaction with this object: when D_800B5334 holds the record's own address, sets the turn step +0x64 to an eighth of the
  * (positive) angle func_80031BEC measures toward the player, unbinds the player (+0x184 = 0, flag bit 2 off, +0xBD bit 0x40 on), builds the
- * camera target from the object's first 8-byte vector (+0x180; y lifted by 0x20) and aims the camera (func_80039FAC) at the player's heading
+ * camera target from the object's first 8-byte vector (+0x180; y lifted by 0x20) and aims the camera (Camera_move_start_scene_hold) at the player's heading
  * seen from the object plus 0x800. Returns 1 when it reacted, else 0. */
 s32 func_8010E3A8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -351,7 +351,7 @@ s32 func_8010E3A8(StgRec *arg0) {
         D_8011CAE8[0] = arg0->f180[0].vx;
         D_8011CAE8[1] = arg0->f180[0].vy - 0x20;
         D_8011CAE8[2] = arg0->f180[0].vz;
-        func_80039FAC(D_8011CAE8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8011CAE8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

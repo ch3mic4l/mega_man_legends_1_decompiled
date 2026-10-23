@@ -13,7 +13,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "bearing.h"
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void func_80105560(StgRec *);
 extern u8 D_801087A0[];
@@ -119,7 +119,7 @@ extern u32 D_80109358[];
 void func_80103C7C(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80103E18(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80103EA0(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -338,7 +338,7 @@ s32 func_80106474(StgRec *arg0) {
         D_8010E56C[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_8010E56C[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_8010E56C[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        func_80039FAC(D_8010E56C, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8010E56C, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

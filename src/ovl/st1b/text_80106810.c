@@ -43,8 +43,8 @@ void func_80106810(u8 *h) {
             sp10[0] = arg0->f180[0].vx;
             sp10[1] = arg0->f180[0].vy - 0x20;
             sp10[2] = arg0->f180[0].vz;
-            PS1_RESIDUE(sp10[3]); /* func_80039FAC's helper copies four words; the fourth is stack residue on the PS1 */
-            func_80039FAC(sp10, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+            PS1_RESIDUE(sp10[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
+            Camera_move_start_scene_hold(sp10, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
             pl->f00 &= 0xFD;
             arg0->state++;
         }
@@ -65,7 +65,7 @@ void func_80106810(u8 *h) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->state++;
         }
         break;

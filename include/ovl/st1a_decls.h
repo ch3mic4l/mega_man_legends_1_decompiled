@@ -550,8 +550,8 @@ void func_8003697C(void);
 void func_80037738(s32 a, s32 b);
 void func_80039820(void);
 #include "distbyte.h"
-s32 func_80039E18(void);
-void func_80039FAC(s32 *, s32, s32, s32);
+s32 Camera_move_end_scene_restore(void);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 u32 func_8003A13C(void);
 s32 func_8003AC9C(s32 slot, s32 key);
 s32 func_80042208(void);

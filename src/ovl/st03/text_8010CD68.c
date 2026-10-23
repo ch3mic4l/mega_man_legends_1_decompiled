@@ -104,7 +104,7 @@ void func_80104FB4(StgHdlRec *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *, s32, s32, s32);
-void func_8010D400(void);
+void func_8010D400(StgRec *arg0);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 void func_80105178(StgRec *arg0);
@@ -180,7 +180,7 @@ extern u32 D_80117040[];
 void func_80109CF8(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80109E94(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80109F1C(StgRec *arg0);
 void func_80109FD4(StgRec *arg0);
 extern u8 D_800B51BA;
@@ -469,7 +469,36 @@ void func_8010D3E4(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D3E4);
 #endif
 
+/* Proposed name Stg_face_near_obj_step (docs/naming.md; the symbol stays func_8010D400 until it matches). A two-state approach handler (the same turn as func_8010D5EC):
+ * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
+ * +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the C is the asm from 0x8010D404 on, in order (tools/diff.py --nonmatching: 22 differing lines, 168 B against 192 B). The original keeps the address of the record's
+ * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
+ * delay slot of func_8010D3E4's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
+ * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, func_8010D3E4). Equivalence: src/pc/functest/st03_func_8010D400.c. */
+void func_8010D400(StgRec *rec) {
+    StgRec *target; /* the near-object rec->f0C names */
+    s32 turn;
+    u8 state;
+
+    state = rec->state;
+    if (state != 0 && state != 1) {
+        return;
+    }
+    if (state == 0) {
+        rec->state++;
+        rec->fAC = 0;
+        rec->f64 = 0x20;
+    }
+    target = (StgRec *)func_80036294(rec->f0C);
+    rec->f354 = target->pos;
+    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
+    rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010D400);
+#endif
 
 /* A four-state handler of an actor slot whose group sits at +0x348 (PS1-layout: the position copy at +0x354): state 0 sets the turn limit +0x64 = 0x20 and falls into
  * state 1, which copies the player's position (D_800B51B0 +0x14) to +0x354, turns +0x56 by func_80031BEC's angle toward it and, when the turn is 0, clears +0xAC and

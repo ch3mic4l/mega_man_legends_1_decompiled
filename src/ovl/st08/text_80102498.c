@@ -1127,11 +1127,11 @@ void func_80104D08(StgRec *arg0) {
     PS1_FN(StgFn, D_80113A8C[arg0->sub.cnt])(arg0);
 }
 
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void func_80104D44(StgRec *arg0) {
-    s32 v[3];
+    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSub *sub;
@@ -1145,13 +1145,14 @@ void func_80104D44(StgRec *arg0) {
     v[0] = arg0->pos.x;
     v[1] = arg0->pos.y - 0x30;
     v[2] = arg0->pos.z;
-    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     arg0->fAC = func_8010545C(arg0->f02);
     sub = &arg0->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0)
                   ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
-                  : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
+                  : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3); /* matching: the (s16) cast of the turn (without it 6 differing lines, 352 -> 344 B) */
     sub->cnt++;
 }
 
@@ -1166,16 +1167,16 @@ void func_80104EA4(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
 }
 
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80104F2C(StgRec *arg0) {
     do {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     } while (0);
     if (D_800987B0 == 0) {
         arg0->sub.flags &= 0xFFFB;
         arg0->sub.cnt += 2;
         arg0->fAC = func_8010545C(arg0->f02);
-        func_80039E18();
+        Camera_move_end_scene_restore();
     } else if (D_800C1B10 == 6) {
         arg0->sub.cnt++;
     }
@@ -1734,7 +1735,7 @@ void func_80106D50(StgRec *arg0, u32 arg1) {
         break;
     case 2:
         temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+        arg0->f56 = ((u16)arg0->f56 + temp_v0) & 0xFFF;
         if (((u32)temp_v0 << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
@@ -1746,13 +1747,13 @@ void func_80106D50(StgRec *arg0, u32 arg1) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
-            pl->fBD = (u8)(pl->fBD & 0xBF);
+            pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
             arg0->f08 = 1;
         }

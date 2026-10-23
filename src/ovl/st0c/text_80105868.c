@@ -165,7 +165,7 @@ step_anim:
 /* The step handler of a stage object that talks to the player (the same handler as st03 func_8010BF4C; which object it is was not seen): state f08
  * 0 initialises the record (func_80105794), 1 waits until func_80105FA8 reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
  * turn is done and func_8003A13C reports no pending request, plays sound 0x2A, starts animation 8 and goes to 3 with the sub-state f09 cleared, 3 waits
- * for bit 27 of D_80098A58 to clear, calls func_80039E18 and goes to 4, which waits for func_8003A13C to go idle, clears bit 6 of the player's byte +0xBD,
+ * for bit 27 of D_80098A58 to clear, calls Camera_move_end_scene_restore and goes to 4, which waits for func_8003A13C to go idle, clears bit 6 of the player's byte +0xBD,
  * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The handler table calls it with the record alone. */
 void func_80105CA8(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -183,7 +183,7 @@ void func_80105CA8(StgRec *obj) {
         break;
     case 2:
         turn = func_80031BEC((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, obj->f56, obj->f64);
-        obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF);
+        obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
@@ -195,13 +195,13 @@ void func_80105CA8(StgRec *obj) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             obj->f08 = obj->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
-            pl->fBD = (u8)(pl->fBD & 0xBF);
+            pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
             obj->f08 = 1;
         }

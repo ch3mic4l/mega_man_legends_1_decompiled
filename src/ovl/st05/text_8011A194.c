@@ -366,7 +366,7 @@ extern u32 D_80131300[];
 void func_8010F574(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_8010F710(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_8010F798(StgRec *arg0);
 void func_8010F850(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -2458,12 +2458,12 @@ void func_8011E704(StgRec *arg0) {
     }
 }
 
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern u32 D_8013808C;
 
 void func_8011E750(StgRec *arg0) {
-    s32 v[4]; /* func_80039FAC passes the pointer on to a copy of four words; the fourth is stack residue in the original */
+    s32 v[4]; /* Camera_move_start_scene_hold passes the pointer on to a copy of four words; the fourth is stack residue in the original */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     PS1_RESIDUE(v[3]);
@@ -2475,7 +2475,7 @@ void func_8011E750(StgRec *arg0) {
         v[0] = arg0->f180[0].vx;
         v[1] = arg0->f180[0].vy + 0x10;
         v[2] = arg0->f180[0].vz;
-        func_80039FAC(v, 0x100, 0xC00, D_800A396C);
+        Camera_move_start_scene_hold(v, 0x100, 0xC00, D_800A396C);
         arg0->f0F = 0;
         arg0->state = arg0->state + 1;
         return;
@@ -2492,7 +2492,7 @@ void func_8011E750(StgRec *arg0) {
             v[0] = PS1_P(StgRec, D_8013808C)->f180[0].vx;
             v[1] = PS1_P(StgRec, D_8013808C)->f180[0].vy;
             v[2] = PS1_P(StgRec, D_8013808C)->f180[0].vz;
-            func_80039FAC(v, 0x100, 0x400, 0x100);
+            Camera_move_start_scene_hold(v, 0x100, 0x400, 0x100);
         }
         return;
     case 3:
@@ -2504,7 +2504,7 @@ void func_8011E750(StgRec *arg0) {
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             arg0->state = arg0->state + 1;
-            func_80039E18();
+            Camera_move_end_scene_restore();
         }
         return;
     case 5:

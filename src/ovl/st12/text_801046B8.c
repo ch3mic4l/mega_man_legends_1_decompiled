@@ -115,7 +115,7 @@ extern u32 D_80109358[];
 void func_80103C7C(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80103E18(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80103EA0(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -302,7 +302,7 @@ void func_80104AF8(StgRec *arg0) {
         break;
     case 2:
         temp_v0 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)pl + 0x14) /* PS1-layout */, arg0->f56, arg0->f64);
-        arg0->f56 = (s16)(((u16)arg0->f56 + temp_v0) & 0xFFF);
+        arg0->f56 = ((u16)arg0->f56 + temp_v0) & 0xFFF;
         if (((u32)temp_v0 << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x2A);
@@ -314,13 +314,13 @@ void func_80104AF8(StgRec *arg0) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
-            pl->fBD = (u8)(pl->fBD & 0xBF);
+            pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
             arg0->f08 = 1;
         }

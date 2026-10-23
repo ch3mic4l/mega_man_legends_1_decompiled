@@ -189,7 +189,7 @@ void func_8010591C(StgRec *arg0, s32 *arg1) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f08++;
         }
         break;

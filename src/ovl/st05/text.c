@@ -368,7 +368,7 @@ extern u8 D_80098788;
 void func_80101330(StgRec *);
 void func_8001D854(u8);
 void func_80053AA4(s32);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80039C54(s32 *, s32, s32, s32);
 
 /* A state handler of the title (f04 is the state; every state but the last ends by stepping it): 0 runs func_80101330, 1 waits for the player's record (func_80042238)
@@ -437,14 +437,14 @@ void func_80101420(StgRec *arg0) {
         PS1_P(PL_WORK, D_80137DA0)->rot.y = 0x64;
         func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->savedFix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->savedPos);
         func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->fix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->pos);
-        p = (u8 *)((PL_WORK *)D_800B51B0) + 9; /* PS1-layout: the f09 byte, kept as an interior pointer of the record; p - 9 below is the record's base */
+        p = &((PL_WORK *)D_800B51B0)->f09; /* kept as an interior pointer of the record; p - 9 below is the record's base (PS1-layout) */
         *p += 1;
         PS1_P(PL_WORK, D_80137DA0)->f00 |= 2;
         v.vx = D_800B51C4[0];
         v.vy = D_800B51C6[0] - 0x96;
         v.vz = D_800B51C8[0];
         PS1_RESIDUE(v.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
-        func_80039E18();
+        Camera_move_end_scene_restore();
         func_80039C54((s32 *)&v, 0x258, ((s16)D_800B5206 - 0x824) & 0xFFF, 0);
         arg0->f00 = 0;
         if (!(arg0->state & 0x10)) {

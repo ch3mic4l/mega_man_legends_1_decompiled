@@ -263,17 +263,17 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80104FF4);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *, s32, s32, s32);
-void func_8010D400(void);
+void func_8010D400(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 
 void func_80105178(StgRec *arg0) {
     StgTail348 *sub;
     StgPos *tp;
-    u8 temp_a1;
+    u8 temp_a1; /* codegen: a u32 or an s32 local each gives 2 differing lines (formlint) */
 
     if (Game_stage == 5) {
-        func_8010D400();
+        func_8010D400(arg0);
         return;
     }
     arg0->fAD = arg0->fAC;
@@ -300,7 +300,7 @@ void func_80105178(StgRec *arg0) {
         func_800341BC((u8 *)tp, 0x28, 0, 0x8000, arg0->f01, (u8 *)sub + 0x14,
                       (u16)((StgSubTail *)sub)->f8 | 0x04000000, 0x800000, 0x80);
     }
-    *(u32 *)&((StgSubTail *)sub)->f14 = 0;
+    *(u32 *)((u8 *)sub + 0x14) = 0; /* PS1-layout: the word f14/f16 of the tail */
 }
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);
@@ -2180,10 +2180,10 @@ void func_80109CF8(StgRec *arg0) {
 }
 
 extern u8 D_800B51BA;
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void func_80109D34(StgRec *arg0) {
-    s32 v[3];
+    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgSub *sub;
@@ -2197,13 +2197,14 @@ void func_80109D34(StgRec *arg0) {
     v[0] = arg0->pos.x;
     v[1] = arg0->pos.y - 0x30;
     v[2] = arg0->pos.z;
-    func_80039FAC(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
+    PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+    Camera_move_start_scene_hold(v, 0x100, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C + 0x6C);
     arg0->fAC = func_8010A44C(arg0->f02);
     sub = &arg0->sub;
     /* Matching form: repeat the bearing call in each arm, as in the original; do not cache the sign-test result. */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0)
                   ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
-                  : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
+                  : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3); /* matching: the (s16) cast of the turn (without it 6 differing lines, 352 -> 344 B) */
     sub->cnt++;
 }
 
@@ -2219,16 +2220,16 @@ void func_80109E94(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
 }
 
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80109F1C(StgRec *arg0) {
     do {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     } while (0);
     if (D_800987B0 == 0) {
         arg0->sub.flags &= 0xFFFB;
         arg0->sub.cnt += 2;
         arg0->fAC = func_8010A44C(arg0->f02);
-        func_80039E18();
+        Camera_move_end_scene_restore();
     } else if (D_800C1B10 == 6) {
         arg0->sub.cnt++;
     }

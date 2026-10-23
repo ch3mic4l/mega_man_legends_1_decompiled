@@ -361,7 +361,7 @@ extern u32 D_80131300[];
 void func_8010F574(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_8010F710(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_8010F798(StgRec *arg0);
 void func_8010F850(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -552,7 +552,7 @@ s32 func_80111478(StgRec *);
 
 /* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for func_80111478, phase 2 turns the object
  * (f56) toward the player and, once it faces them and no text is open, starts message 0x2A of slot 0 and animation 8, phase 3 waits
- * for bit 27 of D_80098A58 to clear and calls func_80039E18, and phase 4 waits for the text to close, then clears bit 6 of the
+ * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for the text to close, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
  * arg1 (the handler table D_80131364's second argument) is unused. */
 void func_80111178(StgRec *arg0, s32 *arg1) {
@@ -584,7 +584,7 @@ void func_80111178(StgRec *arg0, s32 *arg1) {
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80039E18();
+            Camera_move_end_scene_restore();
             arg0->f08++;
         }
         break;
@@ -673,13 +673,13 @@ void func_80111450(u8 *arg0, u8 arg1) {
     }
 }
 
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 D_80137E80[4];
 
 /* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (func_80031BEC, measured from f56 within
  * 0x800), unbinds the player from it (f184 = 0, flag bit 1 cleared, fBD bit 0x40 set), copies the object's point f180[0] (lowered by 0x20) to D_80137E80 and starts a camera
- * move to it (func_80039FAC) facing the object from the player; returns 1, else 0. The st06 twin is func_8010F024. */
+ * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 twin is func_8010F024. */
 s32 func_80111478(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -702,7 +702,7 @@ s32 func_80111478(StgRec *arg0) {
         D_80137E80[0] = arg0->f180[0].vx;
         D_80137E80[1] = arg0->f180[0].vy - 0x20;
         D_80137E80[2] = arg0->f180[0].vz;
-        func_80039FAC(D_80137E80, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80137E80, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

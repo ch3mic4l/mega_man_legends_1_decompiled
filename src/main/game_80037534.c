@@ -1167,7 +1167,15 @@ void func_80039DE8(void) {
     D_800C4C48[0] = (u8)D_80098670;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E18);
+void func_80039E50(void);
+
+/* Restores the scene bytes D_800C4C49 and D_800C4C48 that Camera_move_start_scene_hold saved in D_80098674 and D_80098670, then starts the camera on the player (func_80039E50).
+ * Declared with a result like its callers' declarations (the result is not used and the function sets none: v0 is whatever func_80039E50 left). */
+s32 Camera_move_end_scene_restore(void) {
+    D_800C4C49[0] = D_80098674;
+    D_800C4C48[0] = D_80098670;
+    func_80039E50();
+}
 
 extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
 #ifndef CAMW
@@ -1220,7 +1228,27 @@ void func_80039E50(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039E50);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039FAC);
+void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
+
+/* Starts the camera move of Camera_move_start with the scene flags saved: the bytes D_800C4C49 and D_800C4C48 are kept in D_80098674 and D_80098670 (zero-extended), then D_800C4C49 is set to 0xFF and
+ * D_800C4C48 to 1. The four arguments go on unchanged (target: a four-word buffer). The load of D_800C4C48 goes through a zero index variable (matching: with the constant [0] the load shares the
+ * address of the store, 8 differing lines). */
+void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
+    s32 zero; /* matching: a variable index for the load of D_800C4C48 */
+    s32 mark; /* matching: the 0xFF through an int local (a constant gives 1 differing line) */
+    u8 old49; /* matching: an unsigned byte (a wider type gives 1 differing line) */
+    s32 old48;
+
+    old49 = D_800C4C49[0];
+    zero = 0;
+    mark = 0xFF;
+    D_800C4C49[0] = mark;
+    old48 = D_800C4C48[zero];
+    D_800C4C48[0] = 1;
+    D_80098674 = old49;
+    D_80098670 = old48;
+    Camera_move_start(target, dist, yaw, pitch);
+}
 
 
 /* Starts a camera move to a new aim (PS1-layout offsets of the camera block): target is the 16-byte target vector (+0x88), dist the distance (+0x3C), yaw the goal yaw

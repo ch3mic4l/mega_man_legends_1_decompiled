@@ -17,7 +17,7 @@
 #include "actorhit.h"
 #include "psyq/libgpu.h"
 #include "bearing.h"
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
@@ -196,7 +196,7 @@ extern u32 D_80113A8C[];
 void func_80104D08(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80104EA4(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80104F2C(StgRec *arg0);
 void func_80104FE4(StgRec *arg0);
 void func_8010503C(StgRec *arg0);
@@ -775,7 +775,7 @@ s32 func_801093EC(StgRec *arg0) {
         D_80118528[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_80118528[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_80118528[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        func_80039FAC(D_80118528, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_80118528, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

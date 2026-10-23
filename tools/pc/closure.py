@@ -221,6 +221,11 @@ Game = collections.namedtuple("Game", "name addr size tier")     # a game functi
 # {function name: (addr, size)} of its ELF, `tiers` {function name: tier} of its C units.
 OvlIn = collections.namedtuple("OvlIn", "window tag funcs tiers")
 OVL_SEP = "__"
+
+# Extra R4 entries in an overlay's table: {overlay id: {address: function}}. A stored code address that lies inside a function (the original's
+# own symbol starts a word earlier) answers with that function. st03's D_80117110[2] is 0x8010D404, the word after the `nop` that starts
+# func_8010D400's asm and serves as the delay slot of func_8010D3E4's `jr` (docs/hard-ptrorder.md, func_8010D3E4); a `jal` elsewhere calls 0x8010D400.
+R4_ENTRY_ALIASES = {"st03": {0x8010D404: "func_8010D400"}}
 OVL_NAME = re.compile(r"^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)__(.+)$")
 
 
@@ -367,6 +372,12 @@ def analyse(members, rt_defs, funcs, addrs, tiers, hle, libc, data_names, extra_
                 err(f"{oid}:{name}: C ({g.tier}) in the source but the overlay object does not define it (an #ifdef, or a static)")
             out.kind[name] = "c" if defined else "stub"
         out.r4 = sorted((g.addr, out.sym(g.name)) for g in out.game.values())
+        for a_addr, a_name in sorted(R4_ENTRY_ALIASES.get(oid, {}).items()):
+            g = out.game.get(a_name)
+            if g is None or not g.addr < a_addr < g.addr + g.size or a_addr in seen_addr:
+                err(f"{oid}: R4 entry alias 0x{a_addr:08X} -> {a_name}: not a word inside a function of the overlay that is not an entry itself")
+                continue
+            out.r4 = sorted(out.r4 + [(a_addr, out.sym(a_name))])
         for sym in defs:
             if not sym.startswith(oid + OVL_SEP):
                 err(f"overlay {oid}: the object defines {sym}, which does not carry the prefix {oid}{OVL_SEP} (tools/pc/ovl_link.py)")

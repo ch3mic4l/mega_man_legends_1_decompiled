@@ -16,7 +16,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "bearing.h"
-void func_80039FAC(s32 *, s32, s32, s32);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void func_80103AB0(s32);
 s32 func_8003648C(void *, u8 *);
@@ -110,7 +110,7 @@ void func_80104FB4(StgHdlRec *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *, s32, s32, s32);
-void func_8010D400(void);
+void func_8010D400(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 void func_80105178(StgRec *arg0);
@@ -186,7 +186,7 @@ extern u32 D_80117040[];
 void func_80109CF8(StgRec *arg0);
 u32 func_8003A13C(void);
 void func_80109E94(StgRec *arg0);
-s32 func_80039E18(void);
+s32 Camera_move_end_scene_restore(void);
 void func_80109F1C(StgRec *arg0);
 void func_80109FD4(StgRec *arg0);
 extern u8 D_800B51BA;
@@ -455,7 +455,7 @@ s32 func_8010F734(StgRec *arg0) {
         D_8011CAF8[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         D_8011CAF8[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
         D_8011CAF8[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        func_80039FAC(D_8011CAF8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        Camera_move_start_scene_hold(D_8011CAF8, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
