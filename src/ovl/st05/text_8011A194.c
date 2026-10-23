@@ -4040,23 +4040,23 @@ void func_80122C34(StgRec *obj) {
     func_800318D8((u8 *)obj);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_80122C54.c (pc_functest); the boot-rung RAM compare (M7) is pending. A mode handler of D_80132190 (called by
+/* A mode handler of D_80132190 (called by
  * func_80122BA4 for the mode f09 = 0): state 0 sets the counter +0xC0 to 0x3C and bit 1 of the flags, state 1 counts it down while the object sinks by 2 a frame, and when it passes zero state 2 begins: the
  * height +0x4E is taken, +0x46 = 0x10, and from then on the object bobs (the height is +0x4E plus +0x46 times the sine table D_800BBCF8 at the counter, >> 12, the counter runs 0..0x3F), turns (+0x54 steps down
  * by 0x10, +0x56 up by 0x20, +0x58 up by 0x10 until it is 0x400, all modulo 0x1000). In every state the player is tested last: |dy| < 0x80 and dx * dx + dz * dz < 0x400 (the player's record at D_800B51B0) make the
  * sound 5 (func_8001A008), the mode f09 = 4 and the state 0. What the object is on screen was not seen.
- * Nearest build 16 differing lines (score 325), 524 B, same size: the first loads of the touch test (the object's x, the player's x and y, the object's z) come in another order and the player's pointer is in
- * a2 against a3 (`docs/hard-ptrorder.md`). */
+ * MATCHING (m7-swfix16; was FUNCTIONAL): the touch test takes the three differences in a row (x, y, z) and the absolute value of dy as a
+ * ternary in the condition. Measured in place with tools/diff.py func_80122C54 --unit st05/text_8011A194: the FUNCTIONAL form (the z
+ * coordinates in locals of their own, `if (dy < 0) dy = -dy;` before dz), 22 differing lines, same size (the player's pointer in a2 for a3);
+ * the three differences in a row with that `if`, 14 lines, 520 vs 524 B; dy's `if` and dz after it, 21; dz inside the condition, 22;
+ * the ternary in the condition, MATCH. Equivalence test (kept): src/pc/functest/st05_func_80122C54.c. */
 void func_80122C54(StgRec *obj) {
     StgSub *sub = (StgSub *)((u8 *)obj + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 dx;
     s32 dz;
     s32 dy;
-    s16 next_state;
-    s32 obj_z;
-    s32 player_z;
+    s16 next_state; /* s16: as an s32, 4 differing lines (tools/diff.py func_80122C54 --unit st05/text_8011A194) */
 
     switch (obj->state) {
     case 0:
@@ -4095,22 +4095,14 @@ void func_80122C54(StgRec *obj) {
     }
 done:
     dx = obj->pos.x - pl->pos.x;
-    obj_z = obj->pos.z;
-    player_z = pl->pos.z;
     dy = obj->pos.y - pl->pos.y;
-    if (dy < 0) {
-        dy = -dy;
-    }
-    dz = obj_z - player_z;
-    if (dy < 0x80 && dx * dx + dz * dz < 0x400) {
+    dz = obj->pos.z - pl->pos.z;
+    if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
         func_8001A008(5, 0, 0);
         obj->f09 = 4;
         *(u16 *)((u8 *)obj + 0xA) = 0; /* state and f0B as one halfword, PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122C54);
-#endif
 
 void func_80122E60(StgRec *arg0) {
     arg0->f00 &= 0xFD;
