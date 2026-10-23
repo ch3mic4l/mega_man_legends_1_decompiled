@@ -1447,6 +1447,49 @@ void func_80119E3C(u8 *rec, u16 *s) {
     ((StgRec *)rec)->f20 = (u32)(s32)((StgRec *)rec)->pos.y << 16;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80119EE8);
+void func_80036470(void *);
+
+/* A stage object's phase handler (PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
+ * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
+void func_80119EE8(u8 *rec, u16 *s) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 r;
+
+    if (rec[0xA] == 0) {
+        s[2] = (s16)s[1] % 40 + 0x5A;
+        rec[0xA]++;
+    }
+    if (s[0] & 8) {
+        r = func_8003648C((u8 *)s + 0x28, rec);
+        func_8002FEA4(rec, 0x200, 0, 0);
+        if (!(s[0] & 0x10)) {
+            if (r == 0) {
+                if ((s16)s[2] < 0) {
+                    s[0] &= 0xFF7F;
+                    /* the (s16) cast is the original's shift pair on the result: without it 4 lines differ and the function is 424 B, not 428 */
+                    if ((s16)func_80031BEC((SVECTOR *)&((StgRec *)rec)->pos, (SVECTOR *)&pl->pos, ((StgRec *)rec)->f56, 0x800) > 0) {
+                        s[0] |= 0x41;
+                    } else {
+                        s[0] |= 0x21;
+                    }
+                }
+            } else {
+                s[0] |= 0x80;
+            }
+        }
+        if (!(s[0] & 0x80)) {
+            s[2]--;
+        }
+    } else {
+        func_80036470((u8 *)s + 0x28);
+        func_8002FEA4(rec, 0xC0, 0, 0);
+        s[0] &= 0xFF7F;
+        if (s[1] & 1) {
+            s[0] |= 0x41;
+        } else {
+            s[0] |= 0x21;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011A094);
