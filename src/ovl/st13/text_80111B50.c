@@ -1029,15 +1029,17 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113D98);
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80113F8C(StgAnim *a) {
     StgAnimCmd *c;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
-    if (c->ctl < 0) {
-        if (c->ctl == -1) {
+    ctl = c->ctl;
+    if (ctl < 0) {
+        if (ctl == -1) {
             if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->entry = a->script + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (ctl & 0x7F) * 4;
         }
     } else {
         a->entry = a->entry + 4;

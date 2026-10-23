@@ -1021,9 +1021,10 @@ void func_8012B4FC(StgRec *arg0) {
 
 void Stg_anim_start(StgRec *arg0) {
     u32 temp_v0;
-    u8 temp_v1;
-    u8 temp_a0;
-    u8 temp_v0_b;
+    s32 temp_v1;
+    s32 temp_a0;
+    s32 temp_v0_b;
+    u32 script;
 
     temp_v0 = D_801395AC[arg0->f03];
     arg0->f20 = temp_v0;
@@ -1031,8 +1032,9 @@ void Stg_anim_start(StgRec *arg0) {
     temp_v1 = PS1_P(u8, arg0->f20)[2];
     arg0->f0D = 0;
     arg0->f0C = temp_v1;
-    temp_a0 = PS1_P(u8, (u32)arg0->f1C)[1];
-    temp_v0_b = PS1_P(u8, (u32)arg0->f1C)[0];
+    script = arg0->f1C;
+    temp_a0 = PS1_P(u8, script)[1];
+    temp_v0_b = PS1_P(u8, script)[0];
     *(u32 *)&arg0->pos.z = PS1_A(D_800AD168) + (((u32)temp_v0_b + ((u32)temp_a0 << 8)) * 2); /* PS1-layout */
     if (func_8012B830((StgAnim *)arg0) != 0) {
         func_800319F4((u8 *)arg0);
@@ -1102,15 +1104,17 @@ void func_8012B63C(StgRec *arg0) {
 
 s32 func_8012B830(StgAnim *a) {
     StgAnimCmd *c;
+    s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
     c = PS1_P(StgAnimCmd, a->entry);
     a->prev_image = a->cur_image;
-    if (c->ctl < 0) {
-        if (c->ctl == -1) {
+    ctl = c->ctl;
+    if (ctl < 0) {
+        if (ctl == -1) {
             if (a->entry_ticks == a->ticks_shown) {
                 return -1;
             }
         } else {
-            a->entry = a->script + (c->ctl & 0x7F) * 4;
+            a->entry = a->script + (ctl & 0x7F) * 4;
         }
     } else {
         a->entry = a->entry + 4;
