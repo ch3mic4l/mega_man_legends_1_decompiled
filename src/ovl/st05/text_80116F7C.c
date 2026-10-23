@@ -990,8 +990,8 @@ void func_80118FF8(u8 *rec, u8 *sub) {
     St05Sub *s = (St05Sub *)sub;
     St05Start *e;
     u32 cur;
-    u16 z;
-    u8 ty;
+    s32 z;
+    s32 ty;
     s32 v;
 
     cur = PS1_A(D_80131910) + (u32)((s32)o->f0C * 8); /* the asm reads +0xC first; the displacement is signed and may lie before the table */
