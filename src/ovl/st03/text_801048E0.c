@@ -305,7 +305,7 @@ void func_80105178(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);
 
-void func_80107878(StgRec *);
+s32 func_80107878(StgRec *);
 s32 func_80107978(StgRec *);
 
 void func_80105694(StgRec *arg0) {
@@ -1187,7 +1187,62 @@ void func_8010758C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80107878);
+extern u8 D_801168BC[8];
+extern u8 D_801168C4[6];
+
+s32 func_80107878(StgRec *arg0) {
+    s16 sum; /* s16: the original sign-extends the running sum (sll/sra 16); s32 changes 20 lines and shrinks it from 256 to 244 B */
+    s16 i; /* s16: the original sign-extends the index (sll/sra 16); s32 changes 26 lines and shrinks it from 256 to 240 B */
+    u8 *tab;
+    StgSub *sub;
+
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    tab = D_801168C4;
+    if (arg0->f03 & 1) {
+        tab = D_801168BC;
+    }
+    sum = 0;
+    i = 0;
+    while (1) { /* exit test in the middle of the body: the sum is tested before the index is stepped */
+        sum = sum + *tab;
+        if ((*(u16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */ & 0xF) < sum) {
+            break;
+        }
+        i++;
+        if (i >= 6) {
+            break;
+        }
+        tab++;
+    }
+    switch (i) {
+    case 0:
+        arg0->f66 = 0;
+        break;
+    case 1:
+        arg0->f66 = 6;
+        break;
+    case 2:
+        arg0->f66 = -6;
+        break;
+    case 3: /* the two arms repeat the tail stores; the original shares them via a jump, cc1 re-merges them */
+        arg0->f09 = 4;
+        arg0->f66 = 0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        sub->f4 = 0x40;
+        break;
+    case 4:
+        arg0->f09 = 4;
+        arg0->f66 = -0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        sub->f4 = 0x40;
+        break;
+    default:
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        break;
+    }
+    return 1;
+}
 
 extern SVECTOR D_80100244;
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
