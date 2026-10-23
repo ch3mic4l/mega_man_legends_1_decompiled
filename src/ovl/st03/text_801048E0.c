@@ -263,17 +263,17 @@ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80104FF4);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8002C8CC(u8 *, s32, s32, s32);
-void func_8010D400(void);
+void func_8010D400(StgRec *);
 extern u32 D_80116864[];
 extern u16 Game_stage;
 
 void func_80105178(StgRec *arg0) {
     StgTail348 *sub;
     StgPos *tp;
-    u8 temp_a1;
+    u8 temp_a1; /* codegen: a u32 or an s32 local each gives 2 differing lines (formlint) */
 
     if (Game_stage == 5) {
-        func_8010D400();
+        func_8010D400(arg0);
         return;
     }
     arg0->fAD = arg0->fAC;
