@@ -333,7 +333,40 @@ void func_8010E3C8(StgRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010DFB8", func_8010E504);
+/* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
+ * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
+ * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
+void func_8010E504(StgRec *rec) {
+    StgFx *child;
+    s32 r;
+    u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
+
+    if (age < 0x30) {
+        if ((age & 0xF) == 0) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = FX(rec)->f2;
+                child->f3 = FX(rec)->f3;
+                child->f0C = FX(rec)->f0C;
+                child->f0D = 1;
+                child->f0E = 0x10;
+                child->f20 = FX(rec)->f20 + (rand() & 3);
+                child->f1C = FX(rec)->f1C + (rand() & 3);
+                r = rand();
+                child->f1E = FX(rec)->f1E + (r & 3);
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 1) + 2;
+            }
+        }
+        FX(rec)->f09 += rand() & 3;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
 /* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
