@@ -704,7 +704,45 @@ void func_80115B98(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115CA4);
+void func_80047148(void *, void *);
+u8 *func_80031618(void);
+
+void func_80115CA4(StgRec *r) {
+    StgFx *fx;
+    s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
+
+    switch (r->state) {
+    case 0:
+        r->state = 1;
+        r->fAC = 0xD;
+        r->f30C = 0x3C;
+        r->f310 = 0;
+        PS1_P(StgRec, r->f33C)->f09 = 2;
+        *(u16 *)&PS1_P(StgRec, r->f33C)->state = 0;
+        r->f308 &= 0xFEFF;
+        /* fallthrough */
+    case 1:
+        sub[2]--;
+        if (sub[2] >= 0) {
+            return;
+        }
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x42;
+            fx->f38 = *(StgPos *)r->f180;
+        }
+        if (*(u16 *)sub & 0x200) {
+            func_80031824((u8 *)r);
+        }
+        r->f0E = 0;
+        r->f0F = 0;
+        r->f00 &= 0xFC;
+        func_80047148(r, &r->pos);
+        break;
+    }
+}
 
 void func_80115DD8(StgRec *r) {
     u16 temp_v0;
