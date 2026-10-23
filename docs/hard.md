@@ -941,3 +941,7 @@ Written up in `docs/hard-m7-decomp62.md`.
 ## m7-sweep63 (decomp lane, r1)
 
 Written up in `docs/hard-m7-sweep63.md`.
+
+## m7-farmhits1 (farmhits lane, r1)
+
+Written up in `docs/hard-m7-farmhits1.md`.

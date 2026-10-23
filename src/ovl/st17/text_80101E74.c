@@ -224,7 +224,36 @@ void func_80102470(u8 *arg0, u8 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_80102598);
+/* The step of a spark of the scatter effect (sibling of func_80102368 and func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+ * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
+ * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0. */
+void func_80102598(u8 *arg0, u8 *arg1) {
+    s32 r;
+    s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
+
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0x3F);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 6) & 0x3F);
+        return;
+    }
+    ((StgSpark *)arg1)->step += 1;
+    life = ((StgSpark *)arg1)->life;
+    life -= 1;
+    ((StgSpark *)arg1)->life = life;
+    ((StgSpark *)arg1)->f8 += 3;
+    ((StgSpark *)arg1)->fA += 0xC + (r & 7);
+    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
 
 void func_801026C0(u8 *arg0, u8 *arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
