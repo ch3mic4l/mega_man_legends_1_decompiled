@@ -4013,7 +4013,28 @@ void func_80114F54(u8 *b) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114FB4);
+void func_80114FB4(u8 *b) {
+    /* PS1-layout: b is the record, viewed as its mover block with offsets from 0x1C */
+    u32 life;
+    u32 v;
+    u32 lo;
+
+    life = *(u16 *)(b + 0x30) - 1;
+    *(u16 *)(b + 0x30) = life;
+    if ((life << 16) == 0) {
+        b[0x8]++;
+    }
+    v = *(s16 *)(b + 0x30);
+    lo = v * 8;
+    /* The code byte is stored first and read back into the colour word: the permuter's form. The plain one-expression word
+     * `(((v << 11) | 0x2E000000) | (v << 19)) | lo` (the other operand orders are worse) swaps the two shifts: 2 differing lines, the same size. */
+    *(u32 *)(b + 0x18) = 0x2E000000;
+    *(u32 *)(b + 0x18) = (v << 19) | ((v << 11) | *(u32 *)(b + 0x18)) | lo;
+    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28);
+    *(u16 *)(b + 0x2A) = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E);
+    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + *(u16 *)(b + 0x2A);
+    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C);
+}
 
 void func_80115048(u8 *arg0) {
     func_80031988(arg0);
