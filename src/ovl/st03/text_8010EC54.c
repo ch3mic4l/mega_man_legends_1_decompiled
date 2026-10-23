@@ -1046,12 +1046,38 @@ void func_80110BEC(ObjHdr *h) {
     PS1_FN(StgFxFn, D_8011734C[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80110C28);
+extern u32 D_80117354[];
+typedef void StgFnU8(u8 *);
+
+/* An effect handler (D_8011734C entry 2): the slot is viewed as a StgRec. */
+void func_80110C28(StgFx *arg0) {
+    VECTOR scale;
+    MATRIX *temp_s0;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFnU8, D_80117354[((StgRec *)arg0)->f08])((u8 *)arg0);
+    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s0, &scale);
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    if (((StgRec *)arg0)->f00 & 1) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000008U);
+    }
+    if (((StgRec *)arg0)->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    }
+}
 
 extern u8 D_801173FC[];
 extern u8 D_80117408[];
 void func_80110E88(u8 *);
-void func_80110D70(StgRec *arg0) {
+void func_80110D70(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
     s32 sp10[3];
 
     *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
