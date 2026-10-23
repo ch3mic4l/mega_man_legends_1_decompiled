@@ -2,3 +2,4 @@
 Stg_player_contact = 0x80103478; // type:func
 Stg_obj_init_child = 0x801039DC; // type:func
 Stg_anim_start = 0x80112464; // type:func
+Stg_anim_palette_step = 0x80112568; // type:func

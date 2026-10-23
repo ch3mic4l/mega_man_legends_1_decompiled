@@ -16,9 +16,9 @@ See the report (`m7-sweep65-r1-report.md`); the sweep64 review's fixes are in `m
 |---|---|---|
 | 13 | `st0d:func_801001EC` (364 B) | none in 20,000 frames |
 | 22 | `st16:Stg_anim_start` (156 B) | none |
-| 23 | `st17:func_8010059C` (360 B) | `st17:func_801144B4` (500 B, `text_8010C36C.c`) |
+| 23 | `st17:func_8010059C` (360 B) | `st17:Stg_anim_palette_step` (500 B, `text_8010C36C.c`) |
 | 24 | `st18:func_80100074` (356 B) | none |
 | 28 | `st1c:func_80102E3C` (276 B) | none |
 | 29 | `st1d:func_801002F8` (360 B) | `st1d:Stg_anim_start` (156 B, `text_801108AC.c`) |
 
-None of the two new stops is on the swarm list. Next, smallest first: `st1d:Stg_anim_start` (156), `st13:func_80100350` (392, patch ready), `st0b:func_801003E4` (396), `st0e:func_80100174` (408), `st19:func_801005CC` (436), `st0c:func_80100C18` (464), `st04:func_80100268` (484), `st17:func_801144B4` (500), `st08:func_80100384` (500), `st1b:func_80100818` (520), `st1a:func_80100768` (532), `st09:func_80100398` (604), `st14:func_801044F8`, `st02:func_80101CC0` (mml-coder5's file), `st10:func_80100354`.
+None of the two new stops is on the swarm list. Next, smallest first: `st1d:Stg_anim_start` (156), `st13:func_80100350` (392, patch ready), `st0b:func_801003E4` (396), `st0e:func_80100174` (408), `st19:func_801005CC` (436), `st0c:func_80100C18` (464), `st04:func_80100268` (484), `st17:Stg_anim_palette_step` (500), `st08:func_80100384` (500), `st1b:func_80100818` (520), `st1a:func_80100768` (532), `st09:func_80100398` (604), `st14:func_801044F8`, `st02:func_80101CC0` (mml-coder5's file), `st10:func_80100354`.

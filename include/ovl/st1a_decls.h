@@ -976,7 +976,7 @@ StgFx *func_8012B440(s16 arg0, s16 arg1, s8 arg2, s16 arg3, s32 arg4, s32 arg5);
 void func_8012B4FC(StgRec *arg0);
 void Stg_anim_start(StgRec *arg0);
 void func_8012B5D4(StgRec *arg0);
-void func_8012B63C(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 s32 func_8012B830(StgAnim *a);
 void func_8012B8E4(StgRec *arg0);
 void func_8012B920(StgFx *arg0);

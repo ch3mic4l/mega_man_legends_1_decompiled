@@ -1,2 +1,3 @@
 // Game symbols for overlay st15. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_anim_start = 0x801020BC; // type:func
+Stg_anim_palette_step = 0x801021C0; // type:func

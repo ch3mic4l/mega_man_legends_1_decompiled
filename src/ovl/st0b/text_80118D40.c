@@ -390,7 +390,7 @@ void func_80116134(StgRec *arg0);
 extern u32 D_8011C164[];
 void func_80116304(StgRec *arg0);
 s32 func_80116638(StgAnim *a);
-void func_80116444(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 void func_801163DC(StgRec *arg0);
 extern u32 D_8011C16C[];
 void func_801166EC(StgRec *arg0);
