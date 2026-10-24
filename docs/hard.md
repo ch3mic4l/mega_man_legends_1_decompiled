@@ -548,8 +548,8 @@ FUNCTIONAL (committed `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`); **ma
   objects. Neither claims a new `-G0` boundary. Matching needs independent object/aggregate evidence or the D1 decision.
   **`func_80067E18` is MATCHING since m7-farmperm3 (2026-10-23)**: the farm permuter's base score was 0, and with the four words as unsized `[]` externs (the
   2026-10-23 ruling, `docs/compiler.md` "Extern redeclaration") the plain build matches at the file's own `-G` with no boundary claim.
-  **`func_80013578` is MATCHING since m7-farmperm3 (2026-10-23)** in the same way (a farm permuter hit: the `D_800C1B92` store in a `do { } while (0)` block; the
-  `[]` externs, no boundary claim); `func_80013420` stays FUNCTIONAL.
+  `func_80013578` stays FUNCTIONAL too: the farm permuter's hit (m7-farmperm3) put the `D_800C1B92` store in a `do { } while (0)` block (8 differing lines without it), a
+  scheduling device that is not accepted as MATCHING C (review 2026-10-23).
 - Equivalence for all five: `make nonmatching-check` (main built with `-DNON_MATCHING`, the Redux boot smoke reaches the first stage); final by the
   boot-rung RAM compare (M7).
 
