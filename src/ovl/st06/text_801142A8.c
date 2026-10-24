@@ -432,7 +432,7 @@ void func_801152B0(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115330);
 
 void func_801153B0(StgRec *r) {
-    u8 step;
+    u8 step; /* narrow: widening it to u32/s32 changes 8 lines and shrinks the function from 308 to 300 bytes */
     u8 cnt; /* narrow: widening it to u32/s32 changes 6 lines and shrinks the function from 308 to 304 bytes */
     s32 idx;
 
