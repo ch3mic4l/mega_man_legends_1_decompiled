@@ -593,20 +593,7 @@ void func_801014FC(StgRec *arg0) {
     func_801013D4(arg0);
 }
 
-extern u8 D_80102688[];
-extern u8 D_801026DC[];
-/* The same function as st15's func_80100FF0 (identical asm: tools/families.py). */
-void func_80101644(StgRec *rec) {
-    func_8002F9C4((u8 *)rec, (u8 *)0);
-    /* the wrapper keeps the 0x158 store after the address load: without it cc1 sinks the constant into the lbu delay slot and the function is 112 bytes, not 116 */
-    do {
-        rec->f158 = 0x02000200;
-        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
-        D_801078DC = PS1_A(D_80102688);
-    } while (0);
-    D_801078E0 = PS1_A(D_801026DC);
-    rec->f08 += 1;
-}
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
 
 void func_801016B8(StgRec *arg0) {
     if (arg0->state == 0) {
