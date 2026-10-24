@@ -516,5 +516,7 @@ extern u8 D_8010E678[];
 extern u8 D_8010E648[];
 extern u8 D_8010E668[];
 extern u8 D_8010E688[];
+extern s32 D_80113E64[4];
+extern s32 D_80113E74[4];
 
 #endif

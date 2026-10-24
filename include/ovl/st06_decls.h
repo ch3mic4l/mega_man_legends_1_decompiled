@@ -783,5 +783,8 @@ void func_80036478(u8 *, u8, u32);
 extern u8 D_80124978[]; /* data whose address goes to +0x78 */
 void func_80108520(StgRec *obj);
 extern u8 D_80125178[];
+extern s32 D_8012BA10[4];
+extern s32 D_8012BA20[4];
+extern s32 D_8012BA60[4];
 
 #endif
