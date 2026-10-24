@@ -429,7 +429,11 @@ void func_80101794(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801017E8);
+void func_801017E8(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f24 = 0xFE400000;
+    }
+}
 
 void func_8010180C(TitleCtl *c) {
     if (c->f10 == 0) {
