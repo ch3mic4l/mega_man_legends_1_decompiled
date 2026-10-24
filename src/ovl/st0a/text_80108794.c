@@ -394,9 +394,25 @@ void func_80108B14(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
     arg1[3]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108BDC);
+extern u32 D_80116154[];
+extern u32 D_80116168[];
 
-void func_80108C88(s32 arg0, StgSpark *p) {
+typedef void StgSlotFn(StgRec *, StgSpark *);
+typedef void StgSlotArgFn(StgSpark *, s32);
+
+void func_80108BDC(void *arg0, s32 arg1, s32 arg2) {
+    u8 *r = (u8 *)arg0;
+    s32 bit = arg1 & 0xFF; /* mask kept: without it the andi is dropped (1 differing line) */
+    StgSpark *slot = (StgSpark *)(r + (((u32)bit << 7) + 0x14) + ((arg2 & 0xFF) << 4)); /* PS1-layout */
+
+    /* PS1-layout: record bytes 0, 1, 0xB and the word at 0x10 */
+    PS1_FN(StgSlotFn, D_80116154[(s8)r[0]])((StgRec *)r, slot);
+    if ((r[1] >> bit) & 1) {
+        PS1_FN(StgSlotArgFn, D_80116168[(s8)r[0xB] /* PS1-layout */])(slot, *(s32 *)(r + 0x10) /* PS1-layout */);
+    }
+}
+
+void func_80108C88(StgRec *arg0, StgSpark *p) {
     s32 r;
     s32 t;
     s32 k;
@@ -428,35 +444,35 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108D90);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108EB8);
 
-void func_80108FE0(StgRec *arg0, s32 arg1) {
+void func_80108FE0(StgRec *arg0, StgSpark *arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
     u16 one;
 
     r = rand();
-    if (PS1_P(StgSpark, (u32)arg1)->phase == 0) {
-        PS1_P(StgSpark, (u32)arg1)->phase = PS1_P(StgSpark, (u32)arg1)->phase + 1;
-        PS1_P(StgSpark, (u32)arg1)->life = 0x40 - (r & 7);
+    if (arg1->phase == 0) {
+        arg1->phase = arg1->phase + 1;
+        arg1->life = 0x40 - (r & 7);
         r16 = r << 16;
-        PS1_P(StgSpark, (u32)arg1)->f8 = 0x40 - ((r16 >> 18) & 7);
-        PS1_P(StgSpark, (u32)arg1)->step = 0;
-        PS1_P(StgSpark, (u32)arg1)->fA = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->x - ((r16 >> 20) & 0x1F);
-        PS1_P(StgSpark, (u32)arg1)->fC = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->y;
-        PS1_P(StgSpark, (u32)arg1)->fE = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->z - ((r16 >> 22) & 0x1F);
+        arg1->f8 = 0x40 - ((r16 >> 18) & 7);
+        arg1->step = 0;
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((r16 >> 20) & 0x1F);
+        arg1->fC = PS1_P(StgPos, arg1->src)->y;
+        arg1->fE = PS1_P(StgPos, arg1->src)->z - ((r16 >> 22) & 0x1F);
         return;
     }
-    PS1_P(StgSpark, (u32)arg1)->step = PS1_P(StgSpark, (u32)arg1)->step + 2;
+    arg1->step = arg1->step + 2;
     one = 1;
-    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - one;
-    PS1_P(StgSpark, (u32)arg1)->f8 = PS1_P(StgSpark, (u32)arg1)->f8 + 2;
-    PS1_P(StgSpark, (u32)arg1)->fC = (PS1_P(StgSpark, (u32)arg1)->fC - 8) - (r & 7);
-    if (PS1_P(StgSpark, (u32)arg1)->life == 0) {
-        PS1_P(StgSpark, (u32)arg1)->phase = 0;
+    arg1->life = arg1->life - one;
+    arg1->f8 = arg1->f8 + 2;
+    arg1->fC = (arg1->fC - 8) - (r & 7);
+    if (arg1->life == 0) {
+        arg1->phase = 0;
     }
 }
 
-void func_801090D0(StgRec *arg0, StgPos *arg1) {
+void func_801090D0(StgRec *arg0, StgSpark *arg1) {
     s32 r;
     s32 t;
 
@@ -485,8 +501,7 @@ void func_801090D0(StgRec *arg0, StgPos *arg1) {
 }
 
 u32 *func_8002D464(void);
-void func_801091F0(s32 arg0, s32 arg1) {
-    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+void func_801091F0(StgSpark *p, s32 arg1) {
     u32 *packet;
     s32 drift;
 
