@@ -698,7 +698,48 @@ near_box:
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108F80);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109038);
+/* The same function as st09's func_80111508 (identical asm: tools/families.py). */
+void func_80109038(StgRec *arg0) {
+    u16 *fl = (u16 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    s32 v;
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 4;
+        arg0->f44 = 0;
+        fl[2] = 0x1C;
+        fl[4] = 0;
+        fl[0] &= 0xFFFB;
+        /* fallthrough */
+    case 1:
+        fl[2]--;
+        if ((s16)fl[2] <= 0) {
+            fl[0] |= 5;
+        }
+        func_8002FEA4((u8 *)arg0, (s32)((u32)(s32)arg0->f44 << 3), 0, 0);
+        func_8004B414((u8 *)arg0);
+        v = func_80048E6C((u8 *)arg0);
+        ((StgMove *)arg0)->pos.y = v; /* PS1-layout */
+        ((StgMove *)arg0)->fix.y = (s32)((u32)v << 0x10); /* PS1-layout */
+        d = ((StgMove *)arg0)->pos.y - ((StgMove *)arg0)->pos2.y; /* PS1-layout */
+        if (d >= 0) {
+            if (d < 0x21) {
+                return;
+            }
+            /* the copy is written in both arms (a shared tail or a goto does not match) */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2; /* PS1-layout */
+            return;
+        }
+        if (((StgMove *)arg0)->pos2.y - ((StgMove *)arg0)->pos.y >= 0x21) { /* PS1-layout */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2; /* PS1-layout */
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109180);
 
