@@ -426,7 +426,7 @@ void func_801151D8(StgRec *arg0) {
     }
 }
 
-void func_80115248(void *arg0) {
+void func_80115248(StgRec *arg0) {
     func_80032488(arg0);
 }
 

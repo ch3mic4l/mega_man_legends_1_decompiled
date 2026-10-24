@@ -78,7 +78,8 @@ void func_80113EA0(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
 }
 
-void func_801140DC(u8 *arg0) {
+void func_801140DC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
