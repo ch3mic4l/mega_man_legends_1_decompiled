@@ -3483,7 +3483,42 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011877C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118814);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118960);
+void func_80118960(StgRec *arg0) {
+    StgFx *e = (StgFx *)arg0;
+    s16 pos[3];
+    s32 mode;
+    s32 fx, fy, fz; /* word temporaries: copying the halfwords straight narrows the loads from lh to lhu (3 lines differ) */
+
+    if (e->f08 == 0) {
+        e->f34 = 0x10000;
+        e->f08++;
+    }
+    fx = *(s16 *)((u8 *)e + 0x2A); /* PS1-layout */
+    pos[0] = fx;
+    fy = *(s16 *)((u8 *)e + 0x2E); /* PS1-layout */
+    pos[1] = fy;
+    fz = *(s16 *)((u8 *)e + 0x32); /* PS1-layout */
+    pos[2] = fz;
+    mode = e->f09;
+    switch (mode) {
+    case 0:
+        e->f0E++;
+        if ((s8)e->f0E == 0xF) {
+            e->f09++;
+        }
+        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), 0);
+        break;
+    case 1:
+        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), mode);
+        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), mode);
+        e->f0E++;
+        e->f34 += 0x10000;
+        if ((s8)e->f0E == 0x1E) {
+            func_80031988((u8 *)e);
+        }
+        break;
+    }
+}
 
 /* An object-loop handler (D_8011A604[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80118AA0(ObjHdr *h) {
