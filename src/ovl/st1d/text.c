@@ -165,7 +165,44 @@ void func_80100E38(StgRec *h) {
     func_8003187C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100E58);
+extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
+extern u32 D_80114A94[];
+
+void func_80100E58(StgRec *h) {
+    u8 *sub = (u8 *)h + 0x3E0; /* PS1-layout */
+    s8 c37 = 0; /* matching form: byte counters and a byte index, as in func_80102070 (widening c37, c3 or i changes 15-24 lines and shrinks the function from 392 to 384/384/364 bytes) */
+    s8 c3 = 0;
+    s8 i = 0;
+
+    do {
+        /* off is a local so that each pool access forms its own sym(reg) address, as in func_80102070 */
+        s32 off = i * 0x3C0;
+        if (*(s8 *)&D_8009F108[off] != 0) {
+            s32 t = D_8009F108[off + 2];
+            if (t == 0x37) {
+                c37++;
+            }
+            if (t == 3) {
+                c3++;
+            }
+        }
+        i++;
+    } while (i < 16);
+    if (*(s16 *)(sub + 0x4E) == 0x3C) { /* PS1-layout */
+        h->f0C |= 1;
+        PS1_FN(StgFnU8, D_80114A94[h->state])((u8 *)h);
+        return;
+    }
+    PS1_FN(StgFn, D_80114AA8[h->f09])(h);
+    if (h->f0D < 0) {
+        sub[0x5C] = 9; /* PS1-layout */
+    } else if ((s8)h->f0E < 0) {
+        sub[0x5C] = 8; /* PS1-layout */
+    }
+    if (c37 + c3 < sub[0x5C]) { /* PS1-layout */
+        *(u16 *)(sub + 0x4E) = *(u16 *)(sub + 0x4E) + 1; /* PS1-layout */
+    }
+}
 
 void func_80100FE0(StgRec *arg0) {
     PS1_FN(StgFn, D_80114A80[arg0->f0B])(arg0);
@@ -700,8 +737,6 @@ void func_80101F08(u8 *arg0) {
     }
 }
 
-extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
-
 typedef struct {
     u8 pad00[0x50];
     s16 f50;
@@ -714,7 +749,8 @@ typedef struct {
 } StgSpawnCfg;
 PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
-void func_80102070(StgRec *r) {
+void func_80102070(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0; /* PS1-layout: the record is untyped here (D_80114A94 mixes u8 * handlers) */
     s8 c37 = 0; /* matching form: byte counters; widening either one shrinks the function from 1228 to 1220 bytes */
     s8 c3 = 0;
     s8 i;
