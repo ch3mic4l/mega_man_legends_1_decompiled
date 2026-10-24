@@ -1968,7 +1968,31 @@ s32 func_8003B420(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
+/* Raises the 2-bit choice of the stage window record `rec` in the stage's group of D_800BD3B8 by one, saturating at 3: returns 1 when it was raised, 0 when it was already 3, -1 for a
+ * negative record or a stage without a group. */
+s32 func_8003B4BC(s32 stage, s32 rec) {
+    u8 *row;
+    u32 *word;
+    s32 grp, sh, choice;
+
+    if (rec < 0) {
+        return -1;
+    }
+    grp = D_80089F04[stage];
+    if (grp < 0) {
+        return -1;
+    }
+    row = (u8 *)D_800BD3B8 + ((u32)grp << 9); /* PS1-layout: a group is 0x200 bytes */
+    word = (u32 *)row - -(rec >> 4); /* the twin func_8003B540's form: subtracting the negated index puts the offset first in the address add; + (rec >> 4) swaps the two */
+    sh = (rec & 0xF) * 2;
+    choice = (*word >> sh) & 3;
+    if (choice == 3) {
+        return 0;
+    }
+    choice++;
+    *word = (*word & ~(3 << sh)) | ((u32)choice << sh);
+    return 1;
+}
 
 /* Sets the 2-bit choice of the stage window record `rec` to `state` (not masked: a state above 3 reaches the neighbouring pairs) in the stage's group of D_800BD3B8; returns 1, or -1 for a
  * negative record or a stage without a group. */
