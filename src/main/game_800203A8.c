@@ -3722,7 +3722,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002A160);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/func_8002A6E8.c; the title-rung
+ * RAM compare (M7) is pending. Not matched (docs/hard-m7-lane6.md): 137 differing lines, 1,128 vs 1,152 bytes, score 3,561 (m7-lane6big2; 177, 1,124 B,
+ * 7,458 before): cc1 leaves the tag constants 0x07000000 / 0x09000000 and the link mask 0xFFFFFF in the loops, where the asm holds them in t8 / t9. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Draws a small mesh: arg0 is its head (byte +0 the triangle count, +1 the quad count, words +4 / +8 the triangle / quad arrays of 12-byte records, +0xC the
@@ -3737,14 +3739,14 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2) {
     u32 w = *(u32 *)(arg0 + 0xC);
     u8 *vtab = PS1_P(u8, *(u32 *)(arg0 + 0x10));
     SVECTOR *sv = SPAD(0x100);
-    u32 col = arg1 | 0x24000000;
+    u32 col;  /* in memory: the GTE loads and stores it there (lwc2 / swc2) */
+    s32 mac0; /* the same (swc2) */
+    u32 otz;  /* the same (swc2) */
     u32 *slot;
     u32 *p;
-    s32 mac0;
-    s32 otz;
-    s32 draw;
 
-    gte_mtc2(6, col);
+    col = arg1 | 0x24000000;
+    gte_lwc2(6, &col, 0);
     while (n != 0) {
         u8 *idx = (u8 *)uv + 8;
 
@@ -3760,41 +3762,41 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2) {
         gte_ld_wait();
         gte_rtpt();
         n--;
-        draw = (arg2 & 0x40) != 0;
-        if (!draw) {
+        if (!(arg2 & 0x40)) {
             gte_ld_wait();
             gte_nclip();
-            mac0 = gte_mfc2(24);
-            draw = mac0 > 0;
-        }
-        if (draw) {
-            gte_ld_wait();
-            gte_dpcs();
-            p = PS1_P(u32, *(u32 *)SPAD(0x70));
-            *(u32 *)SPAD(0x70) += 0x20;
-            gte_swc2(12, p, 8);
-            gte_swc2(13, p, 0x10);
-            gte_swc2(14, p, 0x18);
-            gte_ld_wait();
-            gte_avsz3();
-            otz = gte_mfc2(7);
-            slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-            addPrimLen(slot, p, 7);
-            if (!(arg2 & 8)) {
-                col = gte_mfc2(22);
+            gte_swc2(24, &mac0, 0);
+            if (mac0 <= 0) {
+                goto next3;
             }
-            p[1] = col;
-            p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
-            p[5] = (w << 16) | uv[1];
-            p[7] = uv[2];
         }
+        gte_ld_wait();
+        gte_dpcs();
+        p = PS1_P(u32, *(u32 *)SPAD(0x70));
+        *(u32 *)SPAD(0x70) += 0x20;
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x10);
+        gte_swc2(14, p, 0x18);
+        gte_ld_wait();
+        gte_avsz3();
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
+        addPrimLen(slot, p, 7);
+        if (!(arg2 & 8)) {
+            gte_swc2(22, &col, 0);
+        }
+        p[1] = col;
+        p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
+        p[5] = (w << 16) | uv[1];
+        p[7] = uv[2];
+    next3:
         uv += 6;
     }
 
     n = arg0[1];
     uv = PS1_P(u16, *(u32 *)(arg0 + 8));
     col = arg1 | 0x2C000000;
-    gte_mtc2(6, col);
+    gte_lwc2(6, &col, 0);
     while (n != 0) {
         u8 *idx = (u8 *)uv + 8;
 
@@ -3811,40 +3813,40 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2) {
         gte_ld_wait();
         gte_rtpt();
         n--;
-        draw = (arg2 & 0x40) != 0;
-        if (!draw) {
+        if (!(arg2 & 0x40)) {
             gte_ld_wait();
             gte_nclip();
-            mac0 = gte_mfc2(24);
-            draw = mac0 > 0;
-        }
-        if (draw) {
-            gte_ld_wait();
-            gte_dpcs();
-            p = PS1_P(u32, *(u32 *)SPAD(0x70));
-            *(u32 *)SPAD(0x70) += 0x28;
-            gte_swc2(12, p, 8);
-            gte_swc2(13, p, 0x10);
-            gte_swc2(14, p, 0x18);
-            gte_lwc2(0, sv, 24);
-            gte_lwc2(1, sv, 28);
-            gte_ld_wait();
-            gte_rtps();
-            gte_swc2(14, p, 0x20);
-            gte_ld_wait();
-            gte_avsz4();
-            otz = gte_mfc2(7);
-            slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-            addPrimLen(slot, p, 9);
-            if (!(arg2 & 8)) {
-                col = gte_mfc2(22);
+            gte_swc2(24, &mac0, 0);
+            if (mac0 <= 0) {
+                goto next4;
             }
-            p[1] = col;
-            p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
-            p[5] = (w << 16) | uv[1];
-            p[7] = uv[2];
-            p[9] = uv[3];
         }
+        gte_ld_wait();
+        gte_dpcs();
+        p = PS1_P(u32, *(u32 *)SPAD(0x70));
+        *(u32 *)SPAD(0x70) += 0x28;
+        gte_swc2(12, p, 8);
+        gte_swc2(13, p, 0x10);
+        gte_swc2(14, p, 0x18);
+        gte_lwc2(0, &sv[3], 0);
+        gte_lwc2(1, &sv[3], 4);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &p[8], 0);
+        gte_ld_wait();
+        gte_avsz4();
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
+        addPrimLen(slot, p, 9);
+        if (!(arg2 & 8)) {
+            gte_swc2(22, &col, 0);
+        }
+        p[1] = col;
+        p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
+        p[5] = (w << 16) | uv[1];
+        p[7] = uv[2];
+        p[9] = uv[3];
+    next4:
         uv += 6;
     }
 }
