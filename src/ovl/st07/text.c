@@ -2100,10 +2100,26 @@ void func_80104EF4(StgRec *arg0) {
     PS1_FN(StgFn, D_80106F04[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104F30);
-
+extern u32 D_80106DF4[];
+extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80105228(StgAnim *a);
 void func_800319F4(u8 *);
+
+void func_80104F30(StgRec *arg0) {
+    StgAnimCmd *c;
+
+    ((StgAnim *)arg0)->entry = D_80106DF4[((StgAnim *)arg0)->script_id];
+    ((StgAnim *)arg0)->script = ((StgAnim *)arg0)->entry;
+    ((StgAnim *)arg0)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->entry)->dur;
+    ((StgAnim *)arg0)->ticks_shown = 0;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->script);
+    ((StgAnim *)arg0)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (func_80105228((StgAnim *)arg0) != 0) {
+        func_800319F4((u8 *)arg0);
+    }
+    ((StgAnim *)arg0)->f08 = 1;
+}
+
 void func_80105034(StgRec *);
 void func_80104FCC(StgRec *arg0) {
     arg0->f0D++;
