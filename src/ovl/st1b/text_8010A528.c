@@ -735,7 +735,36 @@ void func_8010BEBC(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_8010A528", func_8010BFA8);
+extern u8 D_80113D00[5][29][2];
+extern u8 D_80113E24[5][4];
+extern u8 D_80113E38[5];
+extern u8 D_80113E40[5];
+
+void func_8010BFA8(StgRec *arg0) {
+    u8 *r = (u8 *)arg0; /* PS1-layout: bytes 0x0C..0x15 are five step indices and five tick counters, not StgRec fields yet */
+    u8 pose[8];
+    s32 sp18[4];
+    u8 *slot;
+    s16 i; /* s16: widening it to s32 changes 68 lines and shrinks the function from 536 to 516 bytes */
+
+    for (i = 0; i < 5; i++) {
+        slot = r + i; /* PS1-layout: slot i's step index is at 0x0C + i, its tick counter at 0x11 + i */
+        if (--slot[0x11] == 0) { /* PS1-layout */
+            slot[0xC]++; /* PS1-layout */
+            if (D_80113D00[i][slot[0xC]][0] == 0xFF) { /* PS1-layout */
+                slot[0xC] = 0; /* PS1-layout */
+            }
+            slot[0x11] = D_80113D00[i][slot[0xC]][1]; /* PS1-layout */
+            func_8002DC84(sp18, *(s32 *)(r + 0x1C + D_80113E40[i] * 4), 0, 2); /* PS1-layout */
+            func_8002DD1C(pose, sp18[2], D_80113E38[i]);
+            pose[0] = D_80113E24[i][0] + (D_80113D00[i][slot[0xC]][0] << 6); /* PS1-layout */
+            pose[2] = D_80113E24[i][1] + (D_80113D00[i][slot[0xC]][0] << 6); /* PS1-layout */
+            pose[4] = D_80113E24[i][2] + (D_80113D00[i][slot[0xC]][0] << 6); /* PS1-layout */
+            pose[6] = D_80113E24[i][3] + (D_80113D00[i][slot[0xC]][0] << 6); /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), D_80113E38[i], (s32 *)pose);
+        }
+    }
+}
 
 void func_8010C1C0(StgRec *arg0) {
     PS1_FN(StgFn, D_80113E50[arg0->f08])(arg0);
