@@ -2042,6 +2042,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024BAC);
 
 void func_80024F30(u32 *block);
 
+/* The scratchpad block from 0x100 that func_80024F30 and func_80025900 reach through one base register (the asm's s0; the other
+ * scratchpad words they use are addressed absolutely). */
+typedef struct {
+    u8 fog_table[0x3C]; /* 0x100: the fog bytes by depth >> (scale + 9), 0x20 of them (read absolutely) */
+    u32 split_slot;     /* 0x13C: where func_8002466C links the split: the head, or the ordering-table slot */
+    u8 pad40[8];
+    u32 fog;      /* 0x148: the fog byte << 16, or'ed into the first uv word */
+    u32 pad4C[2]; /* 0x14C: the face's flags (stored absolutely), 0x150 */
+    u32 code;     /* 0x154: the colour word (code 0x2C, POLY_FT4) */
+    u32 clut;     /* 0x158: the clut half (top), or'ed into the first uv word */
+    u32 tpage;    /* 0x15C: the texture-page half (top), or'ed into the second uv word */
+    s16 sxy[4][2]; /* 0x160: the four corners' screen xy */
+    u8 pad70[0x18];
+    u32 uv[2]; /* 0x188: the face's two uv words, for func_8002466C */
+    u8 pad90[8];
+    s16 v[4][4]; /* 0x198: the four corners (x, y, z, pad), RTPT's three and RTPS's fourth */
+} QuadWork;
+PS1_LAYOUT(QuadWork, 0xB8);
+
 /* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
 typedef struct {
     u8 pad[0xC8];
@@ -2437,7 +2456,7 @@ void func_80025900(u8 *arg0) {
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
-    u8 *wk = SPAD(0x100); /* the scratchpad block from 0x100: wk + 0x98 is scratchpad 0x198 */
+    QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     u32 tag9;
 
     tag9 = 9 << PSX_TAG_LEN_SHIFT;
@@ -2454,28 +2473,28 @@ void func_80025900(u8 *arg0) {
             goto next;
         }
         z1 = rec[0];
-        *(s16 *)(wk + 0x98) = ((z1 << 24 >> 24) << sh) + x;
-        *(s16 *)(wk + 0x9A) = y - (((z1 >> 8) & 0xFF) << sh);
-        *(s16 *)(wk + 0x9C) = ((z1 << 8 >> 24) << sh) + z;
-        *(s16 *)(wk + 0xA0) = ((z1 >> 24) << sh) + x;
+        wk->v[0][0] = ((z1 << 24 >> 24) << sh) + x;
+        wk->v[0][1] = y - (((z1 >> 8) & 0xFF) << sh);
+        wk->v[0][2] = ((z1 << 8 >> 24) << sh) + z;
+        wk->v[1][0] = ((z1 >> 24) << sh) + x;
         z1 = rec[1];
-        *(s16 *)(wk + 0xA2) = y - ((u8)z1 << sh);
-        *(s16 *)(wk + 0xA4) = ((z1 << 16 >> 24) << sh) + z;
-        *(s16 *)(wk + 0xA8) = ((z1 << 8 >> 24) << sh) + x;
-        *(s16 *)(wk + 0xAA) = y - (((u32)z1 >> 24) << sh);
+        wk->v[1][1] = y - ((u8)z1 << sh);
+        wk->v[1][2] = ((z1 << 16 >> 24) << sh) + z;
+        wk->v[2][0] = ((z1 << 8 >> 24) << sh) + x;
+        wk->v[2][1] = y - (((u32)z1 >> 24) << sh);
         z1 = rec[2];
-        *(s16 *)(wk + 0xAC) = ((z1 << 24 >> 24) << sh) + z;
-        gte_lwc2(0, wk + 0x98, 0);
-        gte_lwc2(1, wk + 0x98, 4);
-        gte_lwc2(2, wk + 0x98, 8);
-        gte_lwc2(3, wk + 0x98, 12);
-        gte_lwc2(4, wk + 0x98, 16);
-        gte_lwc2(5, wk + 0x98, 20);
+        wk->v[2][2] = ((z1 << 24 >> 24) << sh) + z;
+        gte_lwc2(0, wk->v[0], 0);
+        gte_lwc2(1, wk->v[0], 4);
+        gte_lwc2(2, wk->v[0], 8);
+        gte_lwc2(3, wk->v[0], 12);
+        gte_lwc2(4, wk->v[0], 16);
+        gte_lwc2(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        *(s16 *)(wk + 0xB0) = ((z1 << 16 >> 24) << sh) + x;
-        *(s16 *)(wk + 0xB2) = y - (((z1 >> 16) & 0xFF) << sh);
-        *(s16 *)(wk + 0xB4) = ((z1 >> 24) << sh) + z;
+        wk->v[3][0] = ((z1 << 16 >> 24) << sh) + x;
+        wk->v[3][1] = y - (((z1 >> 16) & 0xFF) << sh);
+        wk->v[3][2] = ((z1 >> 24) << sh) + z;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
@@ -2490,16 +2509,16 @@ void func_80025900(u8 *arg0) {
         gte_swc2(12, p, 8);
         gte_swc2(13, p, 0x10);
         gte_swc2(14, p, 0x18);
-        gte_swc2(12, wk + 0x60, 0);
-        gte_swc2(13, wk + 0x60, 4);
-        gte_swc2(14, wk + 0x60, 8);
-        gte_lwc2(0, wk + 0xB0, 0);
-        gte_lwc2(1, wk + 0xB0, 4);
+        gte_swc2(12, wk->sxy[0], 0);
+        gte_swc2(13, wk->sxy[0], 4);
+        gte_swc2(14, wk->sxy[0], 8);
+        gte_lwc2(0, wk->v[3], 0);
+        gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
         gte_rtps();
-        *(u32 *)(wk + 0x54) = (fl & 0x2FFFFFF) | 0x2C000000;
+        wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
-        gte_swc2(14, wk + 0x6C, 0);
+        gte_swc2(14, wk->sxy[3], 0);
         gte_swc2(16, &z0, 0);
         gte_swc2(17, &z1, 0);
         gte_swc2(18, &z2, 0);
@@ -2549,11 +2568,11 @@ void func_80025900(u8 *arg0) {
             }
         }
         if (!((fl << 3) < 0)) {
-            gte_lwc2(6, wk + 0x54, 0);
+            gte_lwc2(6, &wk->code, 0);
             gte_ld_wait();
             gte_dpcs();
-            *(u32 *)(wk + 0x48) = *((u8 *)SPAD(0x100) + ((z0 >> fogsh) & 0x1F)) << 16;
-            gte_swc2(22, wk + 0x54, 0);
+            wk->fog = *((u8 *)SPAD(0x100) + ((z0 >> fogsh) & 0x1F)) << 16;
+            gte_swc2(22, &wk->code, 0);
         }
         if (fl < 0 && ((fl << 4) < 0)) {
             z0 = 0x3E80;
@@ -2566,7 +2585,7 @@ void func_80025900(u8 *arg0) {
             }
             opz = -opz;
             if (!((fl << 1) < 0)) {
-                *(u32 *)(wk + 0x54) = 0x2C010101;
+                wk->code = 0x2C010101;
                 z0 = far;
                 goto draw;
             }
@@ -2617,7 +2636,7 @@ void func_80025900(u8 *arg0) {
                     far = f2;
                 }
                 if (far >= 0x79 && near < 0xA0) {
-                    *(u32 *)(wk + 0x54) |= SW(0x7C);
+                    wk->code |= SW(0x7C);
                 }
             }
         }
@@ -2625,26 +2644,26 @@ void func_80025900(u8 *arg0) {
             goto draw;
         }
         if (opz < 0x801) {
-            dx = (*(s16 *)(wk + 0x60) + *(s16 *)(wk + 0x6C) - *(s16 *)(wk + 0x64) - *(s16 *)(wk + 0x68)) >> 1;
-            dy = (*(s16 *)(wk + 0x62) + *(s16 *)(wk + 0x6E) - *(s16 *)(wk + 0x66) - *(s16 *)(wk + 0x6A)) >> 1;
+            dx = (wk->sxy[0][0] + wk->sxy[3][0] - wk->sxy[1][0] - wk->sxy[2][0]) >> 1;
+            dy = (wk->sxy[0][1] + wk->sxy[3][1] - wk->sxy[1][1] - wk->sxy[2][1]) >> 1;
             if ((u32)(dx + 3) < 7 && (u32)(dy + 3) < 7) {
                 goto draw;
             }
         }
         if ((fl << 3) < 0) {
-            *(u32 *)(wk + 0x3C) = head;
+            wk->split_slot = head;
         } else {
-            *(u32 *)(wk + 0x3C) = SW(0x3C) + ((z0 >> 3) << 2);
+            wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
         }
-        *(u32 *)(wk + 0x88) = z2;
-        *(u32 *)(wk + 0x8C) = z3;
+        wk->uv[0] = z2;
+        wk->uv[1] = z3;
         p = PS1_P(u32, func_8002466C());
         if (!((fl << 3) < 0)) {
             head = PS1_A(p);
         }
         goto next;
     draw:
-        p[5] = ((u32)z2 >> 16) | *(u32 *)(wk + 0x5C);
+        p[5] = ((u32)z2 >> 16) | wk->tpage;
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
         if ((fl << 3) < 0) {
@@ -2658,11 +2677,11 @@ void func_80025900(u8 *arg0) {
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(slot);
             PSX_TAG_WORD(slot) = PSX_LINK(p);
         }
-        p[3] = (z2 & 0xFFFF) | *(u32 *)(wk + 0x58) | *(u32 *)(wk + 0x48);
+        p[3] = (z2 & 0xFFFF) | wk->clut | wk->fog;
         if (!((fl << 3) < 0)) {
             head = PS1_A(p);
         }
-        p[1] = *(u32 *)(wk + 0x54);
+        p[1] = wk->code;
         SW(0x70) += 0x28;
         goto next;
     cull:
