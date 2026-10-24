@@ -743,59 +743,69 @@ extern u8 D_80113B68[];
 extern u8 D_80113B74[];
 extern u16 D_80113B80[];
 
-void func_8010876C(StgRec *arg0) {
-    u32 col;
-    s32 y;
+/*
+ * Initialiser of a stage object: clears its motion, state and sub-record fields and stores a colour from the
+ * D_80113B80 halfword table (indexed by the signed byte f0E, read before f0E is cleared) in the colour
+ * halfwords at 0x158..0x15E. pos.y is set to the height func_80048E6C returns for the object (f20 holds the
+ * same value in 16.16), and pos is copied to 0x36C. Last it starts an animation through func_800322A8 by the
+ * variant in f03: 1 for 0 (and any other value), 3 for 1, and 2 for 2, which also clears bit 1 of f00 again
+ * and sets f08 to 7 (the others set f08 to the same 1 and 3).
+ * Argument: obj, the stage object record. No return value. Its caller and the object kind are not read, so the
+ * name stays func_.
+ */
+void func_8010876C(StgRec *obj) {
+    u32 colour;
+    s32 ground_y;
 
-    arg0->f54 = 0;
-    arg0->f56 = 0;
-    arg0->f58 = 0;
-    arg0->f64 = 0x40;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    col = D_80113B80[(s8)arg0->f0E];
-    arg0->f15E = 0x4210;
-    arg0->f78 = (s32)PS1_A(D_80113B74);
-    arg0->f15C = col;
-    *(u16 *)((u8 *)arg0 + 0x15A) = col; /* PS1-layout */
-    *(u16 *)&arg0->f158 = col;
-    y = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = y;
-    arg0->f20 = (u32)y << 16;
-    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
-    arg0->f10 = (s32)PS1_A(D_80113B68);
-    *(u32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f44 = 0;
-    arg0->f46 = 0;
-    arg0->f48 = 0;
-    arg0->f74 = 0;
-    arg0->f0E = 0;
-    arg0->f0F = 0;
-    arg0->f08 = 0;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
-    arg0->sub.flags = 0;
+    obj->f54 = 0;
+    obj->f56 = 0;
+    obj->f58 = 0;
+    obj->f64 = 0x40;
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    colour = D_80113B80[(s8)obj->f0E];
+    obj->f15E = 0x4210;
+    obj->f78 = (s32)PS1_A(D_80113B74);
+    obj->f15C = colour;
+    *(u16 *)((u8 *)obj + 0x15A) = colour; /* PS1-layout */
+    *(u16 *)&obj->f158 = colour;
+    ground_y = func_80048E6C((u8 *)obj);
+    obj->pos.y = ground_y;
+    obj->f20 = (u32)ground_y << 16;
+    *(StgPos *)((u8 *)obj + 0x36C) = obj->pos; /* PS1-layout */
+    obj->f10 = (s32)PS1_A(D_80113B68);
+    *(u32 *)((u8 *)obj + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    obj->f6E = 0;
+    obj->fB0 = 0;
+    obj->fB2 = 0;
+    obj->f44 = 0;
+    obj->f46 = 0;
+    obj->f48 = 0;
+    obj->f74 = 0;
+    obj->f0E = 0;
+    obj->f0F = 0;
+    obj->f08 = 0;
+    obj->f09 = 0;
+    obj->state = 0;
+    obj->f0B = 0;
+    obj->sub.flags = 0;
     /* Word stores clear the two halves of f354 (as in the st13 twin). */
-    *(u32 *)&arg0->f354 = 0;
-    *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
-    switch (arg0->f03) {
+    *(u32 *)&obj->f354 = 0;
+    *(u32 *)((u8 *)obj + 0x358) = 0; /* PS1-layout */
+    switch (obj->f03) {
     case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
     default:
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->f08 = 1;
+        func_800322A8((u8 *)obj, 1, 0);
+        obj->f08 = 1;
         return;
     case 1:
-        func_800322A8((u8 *)arg0, 3, 0);
-        arg0->f08 = 3;
+        func_800322A8((u8 *)obj, 3, 0);
+        obj->f08 = 3;
         return;
     case 2:
-        func_800322A8((u8 *)arg0, 2, 0);
-        arg0->f08 = 7;
-        arg0->f00 &= 0xFD;
+        func_800322A8((u8 *)obj, 2, 0);
+        obj->f08 = 7;
+        obj->f00 &= 0xFD;
         return;
     }
 }
