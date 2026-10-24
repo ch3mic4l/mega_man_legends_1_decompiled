@@ -226,7 +226,50 @@ void func_80100424(StgRec *arg0) {
     func_801005E4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801005E4);
+extern s32 D_80103CCC[][3];
+extern u32 D_80104234[];
+u8 func_80102D50(StgRec *, s32, s32);
+void func_80102BA8(StgRec *);
+s32 func_80048E6C(u8 *);
+void func_80032488(void *rec);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_80051B68(u8 *, s32, s32, u32);
+
+void func_801005E4(StgRec *arg0) {
+    s32 *ent = D_80103CCC[arg0->f02];
+    StgSub *sub = &arg0->sub;
+    s32 y;
+
+    if (func_80102D50(arg0, 0, arg0->f368)) {
+        arg0->fAD = arg0->fAC;
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        if (arg0->sub.flags & 2) {
+            func_80102BA8(arg0);
+        }
+        PS1_FN(StgFn, D_80104234[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = y;
+            arg0->f20 = (u32)y << 0x10;
+        }
+        if (arg0->fAD != (u8)arg0->fAC) {
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, ent[0], ent[1], ent[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_801007A0(u8 *arg0) {
     func_80031824(arg0);
@@ -338,7 +381,6 @@ void func_801009F8(StgRec *arg0) {
     }
 }
 
-u8 func_80102D50(StgRec *, s32, s32);
 void func_80100B5C(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -434,7 +476,6 @@ void func_80100EAC(StgRec *arg0) {
     }
 }
 
-u8 func_80102D50(StgRec *, s32, s32);
 s32 func_80102CC0(u8);
 void func_80100F68(StgRec *arg0) {
     if (--arg0->f350 == 0) {
@@ -620,7 +661,6 @@ void func_80101558(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)delta) & 0xFFF;
 }
 
-u8 func_80102D50(StgRec *, s32, s32);
 void func_80101600(StgRec *arg0) {
     if (--arg0->f350 == 0) {
         if (func_80102D50(arg0, 0x40, 0x64)) {
@@ -1216,7 +1256,6 @@ void func_80102E3C(StgRec *arg0) {
 
 extern u32 D_800B5334;
 extern u8 D_800B526D;
-void func_80051B68(u8 *, s32, s32, u32);
 
 void func_80102F50(StgRec *arg0) {
     StgRec *obj;
@@ -1235,7 +1274,6 @@ void func_80102F50(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-void func_80032488(void *rec);
 void func_80102FD0(StgRec *arg0) {
     s32 v[4];
     u8 done = 0; /* u8 (not u32 or s32): either wider type changes 19 lines and shrinks the function from 424 to 412 B (formlint) */
@@ -1372,7 +1410,6 @@ void func_8010343C(StgRec *h) {
 }
 
 extern u32 D_80104478[];
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 void func_8010345C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
