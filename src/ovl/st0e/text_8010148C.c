@@ -2538,7 +2538,31 @@ void func_8010766C(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801077E8);
+extern u32 D_801104A4[];
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_801077E8(ObjHdr *h) {
+    s32 temp_v0;
+    s32 temp_v1;
+    s32 temp_a0;
+    s32 temp_a1;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    temp_v0 = ((StgRec *)h)->f1C;
+    temp_v1 = (s32)((StgRec *)h)->f20;
+    temp_a0 = (s32)((StgRec *)h)->f24;
+    temp_a1 = (s32)((StgRec *)h)->f28;
+    ((StgRec *)h)->f34 = temp_v0;
+    ((StgMove *)h)->fix2.y = temp_v1;
+    ((StgMove *)h)->fix2.z = temp_a0;
+    ((StgRec *)h)->f40 = temp_a1;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->f0D = ((StgRec *)h)->f0C;
+    if (((StgRec *)h)->f54 != ((StgRec *)h)->f5C) {
+        ((StgRec *)h)->f0C = 1;
+    }
+    PS1_FN(StgFn, D_801104A4[((StgRec *)h)->f08])((StgRec *)h);
+}
 
 void func_801078A8(StgRec *arg0) {
     s32 sp10[4];
