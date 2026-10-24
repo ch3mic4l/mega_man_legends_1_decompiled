@@ -699,7 +699,7 @@ typedef void TaskFn(u8 *r);
  * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
  * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
- * scalars, the two gp-relative accesses; game_800155A4.c and game_80017618.c still declare D_80098A70 a scalar) and TaskRec moved out
+ * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
  * of func_800133D8's NON_MATCHING block. */
 void func_80013420(void) {
     TaskRec *obj = &D_80098AA8;

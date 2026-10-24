@@ -279,7 +279,7 @@ void func_800179FC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800179FC);
 #endif
 
-extern s16 D_80098A70; /* nonzero: the fade overlay is drawn */
+extern s16 D_80098A70[]; /* nonzero: the fade overlay is drawn */
 extern u16 D_80098A76; /* its colour (one value for r, g and b) */
 extern u32 D_80098934[]; /* the address of the buffer being filled */
 
@@ -299,7 +299,7 @@ PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the s
 void func_80017B24(void) {
     u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
 
-    if (D_80098A70 != 0) {
+    if (D_80098A70[0] != 0) {
         FadeDB *db = PS1_P(FadeDB, D_80098934[0]);
 
         D_80098A28[buf].r0 = D_80098A76;
@@ -699,8 +699,8 @@ void func_80018BB8(void) {
     switch (D_80098A6B) {
     case 0:
         for (i = 0; i < 32; i++) {
-            D_80099AD8[i].cos = rcos(i << 7);
-            D_80099AD8[i].sin = rsin(i << 7);
+            D_80099AD8[i].cos = rcos((u32)i << 7);
+            D_80099AD8[i].sin = rsin((u32)i << 7);
         }
         for (k = 0; k < 2; k++) {
             for (i = 0; i < 32; i++) {
@@ -764,7 +764,7 @@ void func_80018BB8(void) {
         left = (s8)left;
         k = left * 4;
         if (left == 0) {
-            D_80098A70 = 1;
+            D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
@@ -860,7 +860,7 @@ void func_80019210(void) {
         addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
         D_80098A6C = *(u8 *)&D_80098A6C - (disp_buf = 1);
         if (D_80098A6C == 0) {
-            D_80098A70 = 1;
+            D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
@@ -913,7 +913,7 @@ void func_800194C4(void) {
         left = *(u8 *)&D_80098A6C - 1;
         *(u8 *)&D_80098A6C = left;
         if (left == 0) {
-            D_80098A70 = 1;
+            D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
