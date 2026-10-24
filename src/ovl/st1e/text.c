@@ -318,7 +318,50 @@ void func_80100780(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801007B8);
+void func_8002EE90(s32, s32);
+u8 *func_80031734(void);
+
+void func_801007B8(StgRec *arg0) {
+    StgRec *temp_a1;
+    u8 *o;
+    u8 *p;
+    s32 i;
+    s32 mask = ~2; /* matching form: keeps -3 in one register for the three ANDs (plain &= ~2 compiles to andi 0xFD) */
+
+    if (arg0->f10 == 0) {
+        func_8010033C(2);
+        temp_a1 = PS1_P(StgRec, arg0->f24);
+        temp_a1->f09 = 1;
+        temp_a1->f1C = 0xEC780000;
+        temp_a1->state = 0;
+        temp_a1->f20 = 0xF98E0000;
+        temp_a1->f24 = 0;
+        temp_a1->f56 = 0;
+        temp_a1->f00 |= 2;
+        temp_a1 = PS1_P(StgRec, arg0->f30); /* matching form: reuses the first record pointer's register (a1) for this AND */
+        temp_a1->f00 &= mask;
+        p = PS1_P(u8, arg0->f28);
+        *p &= mask;
+        p = PS1_P(u8, arg0->f2C);
+        *p &= mask;
+        for (i = 0; i < 0xB; i++) {
+            o = func_80031734();
+            if (o != NULL) {
+                /* PS1-layout: the pool slot's bytes at 0, 2, 3 and 6 */
+                o[0] = 1;
+                o[3] = i;
+                o[2] = 0x2A;
+                o[6] |= 0x20;
+            }
+        }
+    }
+    if (arg0->f10 == 0xBD) {
+        temp_a1 = PS1_P(StgRec, arg0->f24);
+        temp_a1->f09 = 0;
+        temp_a1->state = 0;
+        func_8002EE90(0x100, 0x80);
+    }
+}
 
 void func_801008F0(StgRec *arg0) {
     if (arg0->f10 == 0) {
