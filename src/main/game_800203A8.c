@@ -2136,6 +2136,7 @@ void func_80024E94(u8 *data, s32 depth) {
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
+#define SHL(v, n) ((s32)((u32)(v) << (n))) /* a defined left shift for counts below 32 (the asm's sllv takes the low five bits; a mask costs an andi each) */
 
 /* The sibling of func_80025900 for one pair of words of a model block (a colour list word and a face list word, laid out as there):
  * the same faces, the same transform and depth, but with no screen-edge test, with a back face (negative NCLIP, or zero) kept only
@@ -2167,9 +2168,9 @@ void func_80024F30(u32 *pair) {
     SW(0x1FC) = n;
     SW(0x158) = clutw & 0xFFFF0000;
     SW(0x15C) = clutw << 16;
-    x = *(s16 *)SPAD(0x140) << scale;
-    y = *(s16 *)SPAD(0x142) << scale;
-    z = *(s16 *)SPAD(0x144) << scale;
+    x = SHL(*(s16 *)SPAD(0x140), scale);
+    y = SHL(*(s16 *)SPAD(0x142), scale);
+    z = SHL(*(s16 *)SPAD(0x144), scale);
     while (n != 0) {
         fl = rec[-1];
         n--;
@@ -2177,17 +2178,17 @@ void func_80024F30(u32 *pair) {
             goto next;
         }
         z1 = rec[0];
-        wk->v[0][0] = (SB(z1, 0) << sh) + x;
-        wk->v[0][1] = y - (UB(z1, 1) << sh);
-        wk->v[0][2] = (SB(z1, 2) << sh) + z;
-        wk->v[1][0] = (SB(z1, 3) << sh) + x;
+        wk->v[0][0] = SHL(SB(z1, 0), sh) + x;
+        wk->v[0][1] = y - SHL(UB(z1, 1), sh);
+        wk->v[0][2] = SHL(SB(z1, 2), sh) + z;
+        wk->v[1][0] = SHL(SB(z1, 3), sh) + x;
         z1 = rec[1];
-        wk->v[1][1] = y - ((u32)(u8)z1 << sh);
-        wk->v[1][2] = (SB(z1, 1) << sh) + z;
-        wk->v[2][0] = (SB(z1, 2) << sh) + x;
-        wk->v[2][1] = y - (UB(z1, 3) << sh);
+        wk->v[1][1] = y - SHL((u8)z1, sh);
+        wk->v[1][2] = SHL(SB(z1, 1), sh) + z;
+        wk->v[2][0] = SHL(SB(z1, 2), sh) + x;
+        wk->v[2][1] = y - SHL(UB(z1, 3), sh);
         z1 = rec[2];
-        wk->v[2][2] = (SB(z1, 0) << sh) + z;
+        wk->v[2][2] = SHL(SB(z1, 0), sh) + z;
         gte_lwc2(0, wk->v[0], 0);
         gte_lwc2(1, wk->v[0], 4);
         gte_lwc2(2, wk->v[0], 8);
@@ -2196,9 +2197,9 @@ void func_80024F30(u32 *pair) {
         gte_lwc2(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = (SB(z1, 1) << sh) + x;
-        wk->v[3][1] = y - (UB(z1, 2) << sh);
-        wk->v[3][2] = (SB(z1, 3) << sh) + z;
+        wk->v[3][0] = SHL(SB(z1, 1), sh) + x;
+        wk->v[3][1] = y - SHL(UB(z1, 2), sh);
+        wk->v[3][2] = SHL(SB(z1, 3), sh) + z;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
@@ -2381,6 +2382,7 @@ void func_80024F30(u32 *pair) {
         col += 2;
     }
 }
+#undef SHL
 #undef FL_BIT
 #undef UB
 #undef SB
@@ -2461,6 +2463,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
+#define SHL(v, n) ((s32)((u32)(v) << (n))) /* a defined left shift for counts below 32 (the asm's sllv takes the low five bits; a mask costs an andi each) */
 
 /* Draws the quad faces of one 8-byte entry of the tile map (the entry as in func_80025874: a colour list word and a face list word, whose top bits are the
  * shift / the clut word index and the face count; the clut / tpage word comes from the table func_80025874 filled at scratchpad 0x1C8). The cell origin is the three
@@ -2494,9 +2497,9 @@ void func_80025900(u8 *arg0) {
     SW(0x1FC) = n;
     SW(0x158) = clutw & 0xFFFF0000;
     SW(0x15C) = clutw << 16;
-    x = *(s16 *)SPAD(0x140) << scale;
-    y = *(s16 *)SPAD(0x142) << scale;
-    z = *(s16 *)SPAD(0x144) << scale;
+    x = SHL(*(s16 *)SPAD(0x140), scale);
+    y = SHL(*(s16 *)SPAD(0x142), scale);
+    z = SHL(*(s16 *)SPAD(0x144), scale);
     while (n != 0) {
         fl = rec[-1];
         n--;
@@ -2504,17 +2507,17 @@ void func_80025900(u8 *arg0) {
             goto next;
         }
         z1 = rec[0];
-        wk->v[0][0] = (SB(z1, 0) << sh) + x;
-        wk->v[0][1] = y - (UB(z1, 1) << sh);
-        wk->v[0][2] = (SB(z1, 2) << sh) + z;
-        wk->v[1][0] = (SB(z1, 3) << sh) + x;
+        wk->v[0][0] = SHL(SB(z1, 0), sh) + x;
+        wk->v[0][1] = y - SHL(UB(z1, 1), sh);
+        wk->v[0][2] = SHL(SB(z1, 2), sh) + z;
+        wk->v[1][0] = SHL(SB(z1, 3), sh) + x;
         z1 = rec[1];
-        wk->v[1][1] = y - ((u32)(u8)z1 << sh);
-        wk->v[1][2] = (SB(z1, 1) << sh) + z;
-        wk->v[2][0] = (SB(z1, 2) << sh) + x;
-        wk->v[2][1] = y - (UB(z1, 3) << sh);
+        wk->v[1][1] = y - SHL((u8)z1, sh);
+        wk->v[1][2] = SHL(SB(z1, 1), sh) + z;
+        wk->v[2][0] = SHL(SB(z1, 2), sh) + x;
+        wk->v[2][1] = y - SHL(UB(z1, 3), sh);
         z1 = rec[2];
-        wk->v[2][2] = (SB(z1, 0) << sh) + z;
+        wk->v[2][2] = SHL(SB(z1, 0), sh) + z;
         gte_lwc2(0, wk->v[0], 0);
         gte_lwc2(1, wk->v[0], 4);
         gte_lwc2(2, wk->v[0], 8);
@@ -2523,9 +2526,9 @@ void func_80025900(u8 *arg0) {
         gte_lwc2(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = (SB(z1, 1) << sh) + x;
-        wk->v[3][1] = y - (UB(z1, 2) << sh);
-        wk->v[3][2] = (SB(z1, 3) << sh) + z;
+        wk->v[3][0] = SHL(SB(z1, 1), sh) + x;
+        wk->v[3][1] = y - SHL(UB(z1, 2), sh);
+        wk->v[3][2] = SHL(SB(z1, 3), sh) + z;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
@@ -2724,6 +2727,7 @@ void func_80025900(u8 *arg0) {
         col += 2;
     }
 }
+#undef SHL
 #undef FL_BIT
 #undef UB
 #undef SB
