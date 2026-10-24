@@ -21,8 +21,9 @@
 # MML_CODER3=0 leaves coder3 out; MML_CODER3_DIR is its worktree (default $HOME/MML1-lane3).
 # MML_CODER4=0 leaves coder4 out; MML_CODER4_DIR is its worktree (default $HOME/MML1-lane4).
 # MML_CODER5=0 leaves coder5 out; MML_CODER5_DIR is its worktree (default $HOME/MML1-swfix); MML_CODER5_MODEL its model (default claude-opus-5-5).
-# MML_REVIEWER2=0 / MML_REVIEWER3=0 / MML_REVIEWER4=0 / MML_REVIEWER5=0 leave reviewer2 .. reviewer5 out (started like
-# the reviewer, but their failure is not fatal). Every worker pane is closed and recreated fresh on each run.
+# MML_CODER6=0 leaves coder6 out; MML_CODER6_DIR is its worktree (default $HOME/MML1-lane6); MML_CODER6_MODEL its model (default claude-opus-5-5).
+# MML_REVIEWER2=0 / MML_REVIEWER3=0 / MML_REVIEWER4=0 / MML_REVIEWER5=0 / MML_REVIEWER6=0 leave reviewer2 .. reviewer6 out (started like
+# the reviewer, but their failure is not fatal). Lane 6 (coder6 | reviewer6) has the tab "MML Lane 6", built like lane 5's. Every worker pane is closed and recreated fresh on each run.
 # Run with --background (as the SessionStart hook does) to detach and return immediately.
 set -euo pipefail
 
@@ -160,11 +161,14 @@ CODER3_NAME="$TEAM_PREFIX-coder3"
 CODER4_NAME="$TEAM_PREFIX-coder4"
 CODER5_NAME="$TEAM_PREFIX-coder5"
 CODER5_MODEL=${MML_CODER5_MODEL:-claude-opus-5-5}     # MML_CODER5_MODEL overrides (user 2026-10-22: Opus 5.5 trial)
+CODER6_NAME="$TEAM_PREFIX-coder6"
+CODER6_MODEL=${MML_CODER6_MODEL:-claude-opus-5-5}     # lane 6 (user 2026-10-23): Opus 5.5 on main's big FUNCTIONALs
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
 REVIEWER2_NAME="$TEAM_PREFIX-reviewer2"
 REVIEWER3_NAME="$TEAM_PREFIX-reviewer3"
 REVIEWER4_NAME="$TEAM_PREFIX-reviewer4"
 REVIEWER5_NAME="$TEAM_PREFIX-reviewer5"
+REVIEWER6_NAME="$TEAM_PREFIX-reviewer6"
 AUTOMATER_NAME="$TEAM_PREFIX-automater"
 AUTOMATER_TITLE="MML Automater"
 
@@ -267,6 +271,10 @@ CODER4_BRANCH=lane4
 CODER5_DIR="${MML_CODER5_DIR:-$HOME/MML1-swfix}"
 CODER5_BRANCH=swfix
 LANE5_TAB_LABEL="MML Lane 5"
+CODER6_DIR="${MML_CODER6_DIR:-$HOME/MML1-lane6}"
+CODER6_BRANCH=lane6
+LANE6_TAB_LABEL="MML Lane 6"
+LANE_LABEL="lane 5"   # what the shared tab-lane helpers call the lane they build (lane 6's subshell sets "lane 6")
 
 # Panes we created this run (pane_id) and, across runs, every pane we've ever created (role
 # pane_id terminal_id, one per line) so a later run can find one whose agent died and left a
@@ -577,6 +585,8 @@ coder2_enabled=0
 coder3_enabled=0
 coder4_enabled=0
 coder5_enabled=0
+coder6_enabled=0
+reviewer6_enabled=0
 reviewer2_enabled=0
 reviewer3_enabled=0
 reviewer4_enabled=0
@@ -618,6 +628,7 @@ if check_extra_coder coder2 "$CODER2_NAME" MML_CODER2 "$CODER2_DIR" "$CODER2_BRA
 if check_extra_coder coder3 "$CODER3_NAME" MML_CODER3 "$CODER3_DIR" "$CODER3_BRANCH"; then coder3_enabled=1; fi
 if check_extra_coder coder4 "$CODER4_NAME" MML_CODER4 "$CODER4_DIR" "$CODER4_BRANCH"; then coder4_enabled=1; fi
 if check_extra_coder coder5 "$CODER5_NAME" MML_CODER5 "$CODER5_DIR" "$CODER5_BRANCH"; then coder5_enabled=1; fi
+if check_extra_coder coder6 "$CODER6_NAME" MML_CODER6 "$CODER6_DIR" "$CODER6_BRANCH"; then coder6_enabled=1; fi
 if [[ "${MML_REVIEWER2:-}" == "0" ]]; then
   log "$REVIEWER2_NAME disabled (MML_REVIEWER2=0)"
 else
@@ -638,8 +649,15 @@ if [[ "${MML_REVIEWER5:-}" == "0" ]]; then
 else
   reviewer5_enabled=1
 fi
+if [[ "${MML_REVIEWER6:-}" == "0" ]]; then
+  log "$REVIEWER6_NAME disabled (MML_REVIEWER6=0)"
+else
+  reviewer6_enabled=1
+fi
 lane5_wanted=0
 [[ "$coder4_enabled" == "1" || "$coder5_enabled" == "1" || "$reviewer4_enabled" == "1" || "$reviewer5_enabled" == "1" ]] && lane5_wanted=1
+lane6_wanted=0
+[[ "$coder6_enabled" == "1" || "$reviewer6_enabled" == "1" ]] && lane6_wanted=1
 
 # Step 2: close any live coder / coder2 / coder3 / coder4 / coder5 / reviewer .. reviewer5 panes so the team restarts fresh.
 # The optional workers only when they are part of this run: a disabled or workless one is the user's own pane to
@@ -669,24 +687,50 @@ lane5_block() {
   reviewer5_enabled=0
   lane5_wanted=0
 }
+# lane 6 (coder6 | reviewer6, the tab "MML Lane 6") is handled like lane 5: its failures are WARNs and it alone is dropped.
+is_lane6_name() {
+  [[ "$1" == "$CODER6_NAME" || "$1" == "$REVIEWER6_NAME" ]]
+}
+lane6_role_enabled() {
+  case "$1" in
+    "$CODER6_NAME") [[ "$coder6_enabled" == "1" ]] ;;
+    "$REVIEWER6_NAME") [[ "$reviewer6_enabled" == "1" ]] ;;
+    *) return 1 ;;
+  esac
+}
+lane6_block() {
+  log "WARN: lane 6: $1 (non-fatal); keeping the old lane-6 panes and their records, and building the team without lane 6 this run"
+  coder6_enabled=0
+  reviewer6_enabled=0
+  lane6_wanted=0
+}
+# The tab lanes (5 and 6) as one family for the passes below: is_tab_lane_name NAME, lane_wanted_for NAME, lane_role_enabled ROLE,
+# tab_lane_block NAME WHY, lane_label_for NAME.
+is_tab_lane_name() { is_lane5_name "$1" || is_lane6_name "$1"; }
+lane_wanted_for() { if is_lane6_name "$1"; then [[ "$lane6_wanted" == "1" ]]; else [[ "$lane5_wanted" == "1" ]]; fi; }
+lane_role_enabled() { lane5_role_enabled "$1" || lane6_role_enabled "$1"; }
+tab_lane_block() { if is_lane6_name "$1"; then lane6_block "$2"; else lane5_block "$2"; fi; }
+lane_label_for() { if is_lane6_name "$1"; then printf 'lane 6'; else printf 'lane 5'; fi; }
 declare -A closed_pane_ids=()
 close_names=("$CODER_NAME")
 [[ "$coder2_enabled" == "1" ]] && close_names+=("$CODER2_NAME")
 [[ "$coder3_enabled" == "1" ]] && close_names+=("$CODER3_NAME")
 [[ "$coder4_enabled" == "1" ]] && close_names+=("$CODER4_NAME")
 [[ "$coder5_enabled" == "1" ]] && close_names+=("$CODER5_NAME")
+[[ "$coder6_enabled" == "1" ]] && close_names+=("$CODER6_NAME")
 close_names+=("$REVIEWER_NAME")
 [[ "$reviewer2_enabled" == "1" ]] && close_names+=("$REVIEWER2_NAME")
 [[ "$reviewer3_enabled" == "1" ]] && close_names+=("$REVIEWER3_NAME")
 [[ "$reviewer4_enabled" == "1" ]] && close_names+=("$REVIEWER4_NAME")
 [[ "$reviewer5_enabled" == "1" ]] && close_names+=("$REVIEWER5_NAME")
+[[ "$reviewer6_enabled" == "1" ]] && close_names+=("$REVIEWER6_NAME")
 log "checking for existing ${close_names[*]} agents"
 list_json="$(run_herdr herdr agent list)" || die "herdr agent list"
 # the whole list must parse (strict_list): a half-read registry is not a basis for closing anything
 agents_json="$(printf '%s' "$list_json" | strict_list agents)" || die "herdr agent list: unusable answer; closing nothing"
 for name in "${close_names[@]}"; do
-  if is_lane5_name "$name" && [[ "$lane5_wanted" != "1" ]]; then
-    log "leaving any existing $name alone (lane 5 is not rebuilt this run)"
+  if is_tab_lane_name "$name" && ! lane_wanted_for "$name"; then
+    log "leaving any existing $name alone ($(lane_label_for "$name") is not rebuilt this run)"
     continue
   fi
   holders="$(printf '%s' "$agents_json" | jq -c --arg n "$name" '[.[] | select(.name == $n)]')"
@@ -694,8 +738,8 @@ for name in "${close_names[@]}"; do
     0) log "no existing $name agent"; continue ;;
     1) ;;
     *)
-      if is_lane5_name "$name"; then
-        lane5_block "more than one agent holds the name $name: $holders; closing none of them"
+      if is_tab_lane_name "$name"; then
+        tab_lane_block "$name" "more than one agent holds the name $name: $holders; closing none of them"
         continue
       fi
       die "more than one agent holds the name $name: $holders; closing nothing"
@@ -714,8 +758,8 @@ for name in "${close_names[@]}"; do
     0) closed_pane_ids["$pane_id"]=1 ;;
     2) ;;
     *)
-      if is_lane5_name "$name"; then
-        lane5_block "existing $name pane $pane_id could not be closed safely (identity not proven or close failed)"
+      if is_tab_lane_name "$name"; then
+        tab_lane_block "$name" "existing $name pane $pane_id could not be closed safely (identity not proven or close failed)"
         continue
       fi
       die "existing $name pane $pane_id could not be closed safely (identity not proven or close failed); stopping"
@@ -748,8 +792,8 @@ if [[ -s "$STATE_FILE" ]]; then
     if [[ -z "$live_panes_json" ]]; then
       kept_records+=("$old_role $old_pane_id $old_terminal_id")
       # an enabled lane-5 record kept for want of an inventory is an unresolved old pane: lane 5 is not rebuilt beside it
-      if lane5_role_enabled "$old_role"; then
-        lane5_block "the pane list is unusable, so the old $old_role pane $old_pane_id could not be checked"
+      if lane_role_enabled "$old_role"; then
+        tab_lane_block "$old_role" "the pane list is unusable, so the old $old_role pane $old_pane_id could not be checked"
       fi
       continue
     fi
@@ -760,6 +804,8 @@ if [[ -s "$STATE_FILE" ]]; then
         || ( "$old_role" == "$CODER3_NAME" && "$coder3_enabled" != "1" ) \
         || ( "$old_role" == "$CODER4_NAME" && "$coder4_enabled" != "1" ) \
         || ( "$old_role" == "$CODER5_NAME" && "$coder5_enabled" != "1" ) \
+        || ( "$old_role" == "$CODER6_NAME" && "$coder6_enabled" != "1" ) \
+        || ( "$old_role" == "$REVIEWER6_NAME" && "$reviewer6_enabled" != "1" ) \
         || ( "$old_role" == "$REVIEWER2_NAME" && "$reviewer2_enabled" != "1" ) \
         || ( "$old_role" == "$REVIEWER3_NAME" && "$reviewer3_enabled" != "1" ) \
         || ( "$old_role" == "$REVIEWER4_NAME" && "$reviewer4_enabled" != "1" ) \
@@ -784,14 +830,14 @@ if [[ -s "$STATE_FILE" ]]; then
         1)
           log "WARN: orphan $old_role pane $old_pane_id could not be proven ours (lookup failed or unusable, or another agent is on it); keeping its record"
           kept_records+=("$old_role $old_pane_id $old_terminal_id")
-          if is_lane5_name "$old_role"; then
-            lane5_block "orphan $old_role pane $old_pane_id could not be proven ours"
+          if is_tab_lane_name "$old_role"; then
+            tab_lane_block "$old_role" "orphan $old_role pane $old_pane_id could not be proven ours"
           fi
           ;;
         3)
-          if is_lane5_name "$old_role"; then
+          if is_tab_lane_name "$old_role"; then
             kept_records+=("$old_role $old_pane_id $old_terminal_id")
-            lane5_block "orphan $old_role pane $old_pane_id could not be closed"
+            tab_lane_block "$old_role" "orphan $old_role pane $old_pane_id could not be closed"
           else
             die "herdr pane close $old_pane_id (orphan $old_role)"
           fi
@@ -1078,6 +1124,7 @@ equalise_layout "" "$HERDR_PANE_ID" "$HERDR_PANE_ID" "$tops_json" "$n_cols" "$HE
 # Nothing here is fatal: it runs in a subshell like reviewer2's bring-up (NONFATAL_WORKER turns a die into a WARN), and
 # the panes it made are closed again if it did not finish.
 coder4_pane="" coder4_terminal="" coder5_pane="" coder5_terminal="" reviewer4_pane="" reviewer4_terminal="" reviewer5_pane="" reviewer5_terminal=""
+coder6_pane="" coder6_terminal="" reviewer6_pane="" reviewer6_terminal=""
 # lane5_locate: our workspace and tab from a fresh strict record of our own pane (dies when unusable).
 lane5_locate() {
   local rec
@@ -1105,6 +1152,7 @@ lane5_spec() {
   case "$1" in
     "$CODER4_NAME") l5_dir="$CODER4_DIR"; l5_env=coder ;;
     "$CODER5_NAME") l5_dir="$CODER5_DIR"; l5_env=coder ;;
+    "$CODER6_NAME") l5_dir="$CODER6_DIR"; l5_env=coder ;;
     *) l5_dir="$CWD"; l5_env=reviewer ;;
   esac
 }
@@ -1124,7 +1172,7 @@ lane5_recover_root() {
   [[ -z "${2:-}" || "$p" == "$2" ]] || return 1
   [[ "$p" != "$HERDR_PANE_ID" ]] || return 1
   HW_WANT_TAB="$1" HW_WANT_WS="$OWN_WS"
-  herdr_check "$p" "$t" "@none|@unnamed" "lane 5 new tab root" || rc=$?
+  herdr_check "$p" "$t" "@none|@unnamed" "$LANE_LABEL new tab root" || rc=$?
   HW_WANT_TAB="" HW_WANT_WS=""
   [[ "$rc" -eq 0 ]] || return 1
   pane="$p"; term="$t"
@@ -1180,20 +1228,20 @@ lane5_first() {
   l5_pane[$role]="$pane"; l5_term[$role]="$term"
   L5_TAB_NOW="$(printf '%s' "$tab" | jq -r '.tab_id')"
 }
-build_lane5() {
-  local coder="" coder_low="" rtop="" rbot="" first foreign n lp origin i cand cand_term cand_rc
+lane5_prepare() {
+  local foreign n lp i cand cand_term cand_rc
   lane5_locate
   lane5_find_tab
-  L5_ANCHOR="" L5_ANCHOR_TERM="" L5_TAB_NOW="$L5_TAB"   # L5_TAB_NOW: the tab lane 5's panes are in (a tab made now: set by lane5_first)
+  L5_ANCHOR="" L5_ANCHOR_TERM="" L5_TAB_NOW="$L5_TAB"   # L5_TAB_NOW: the tab the lane's panes are in (a tab made now: set by lane5_first)
   if [[ -n "$L5_TAB" ]]; then
     log "reusing the tab $L5_TAB (\"$LANE5_TAB_LABEL\")"
     lp="$(herdr pane list 2>/dev/null | strict_list panes)" || die "could not list the panes of tab $L5_TAB"
     foreign="$(printf '%s' "$lp" | jq -c --arg t "$L5_TAB" '[.[] | select(.tab_id == $t)]')"
     n="$(printf '%s' "$foreign" | jq 'length')"
-    # Herdr is expected to drop a tab with its last pane (so no tab is found here after the old lane-5 panes were closed). A tab that
+    # Herdr is expected to drop a tab with its last pane (so no tab is found here after the lane's old panes were closed). A tab that
     # is still there with no pane at all is one Herdr kept: nothing makes a pane in a tab that has none (a split needs a pane, a
-    # tab create makes another tab), so lane 5 waits until the user closes this one
-    [[ "$n" -gt 0 ]] || die "the tab $L5_TAB (\"$LANE5_TAB_LABEL\") exists but holds no pane (Herdr kept it after its last pane closed) and no pane can be made in it: close tab $L5_TAB by hand (tab close in Herdr); lane 5 is built at the next run"
+    # tab create makes another tab), so the lane waits until the user closes this one
+    [[ "$n" -gt 0 ]] || die "the tab $L5_TAB (\"$LANE5_TAB_LABEL\") exists but holds no pane (Herdr kept it after its last pane closed) and no pane can be made in it: close tab $L5_TAB by hand (tab close in Herdr); the lane is built at the next run"
     log "tab $L5_TAB still holds $n pane(s) that are not ours ($(printf '%s' "$foreign" | jq -r '[.[].pane_id] | join(" ")')); leaving them alone"
     # the first of them that hosts no agent (a bare shell) is split to make room; none of them is written to otherwise
     for ((i = 0; i < n; i++)); do
@@ -1202,7 +1250,7 @@ build_lane5() {
       # the pane must still be in that tab of our workspace when it is read (it may have been moved since the pane list)
       cand_rc=0
       HW_WANT_TAB="$L5_TAB" HW_WANT_WS="$OWN_WS"
-      herdr_check "$cand" "$cand_term" "@none|@unnamed" "lane 5 anchor" || cand_rc=$?
+      herdr_check "$cand" "$cand_term" "@none|@unnamed" "$LANE_LABEL anchor" || cand_rc=$?
       HW_WANT_TAB="" HW_WANT_WS=""
       if [[ "$cand_rc" -eq 0 ]]; then
         L5_ANCHOR="$cand"; L5_ANCHOR_TERM="$cand_term"
@@ -1212,6 +1260,10 @@ build_lane5() {
     done
     [[ -n "$L5_ANCHOR" ]] || die "no pane of tab $L5_TAB can be split to make room (each hosts an agent or could not be proven)"
   fi
+}
+build_lane5() {
+  local coder="" coder_low="" rtop="" rbot="" first origin
+  lane5_prepare
   # the left column: coder5 over coder4; a lone one is the top
   if [[ "$coder5_enabled" == "1" ]]; then coder="$CODER5_NAME"; fi
   if [[ "$coder4_enabled" == "1" ]]; then
@@ -1243,12 +1295,31 @@ build_lane5() {
   [[ -z "$coder" ]] || origin="${l5_pane[$coder]}"
   equalise_layout "lane 5 " "${l5_pane[$first]}" "$origin" "[]" 1 "${l5_pane[@]}"
 }
-if [[ "$lane5_wanted" == "1" ]]; then
+# lane 6: coder6 on the left, reviewer6 on the right (split 0.5), in the tab LANE6_TAB_LABEL; built in a subshell with the shared
+# helpers pointed at lane 6's label.
+build_lane6() {
+  local coder="" rv="" first origin
+  LANE5_TAB_LABEL="$LANE6_TAB_LABEL" LANE_LABEL="lane 6"
+  lane5_prepare
+  if [[ "$coder6_enabled" == "1" ]]; then coder="$CODER6_NAME"; fi
+  if [[ "$reviewer6_enabled" == "1" ]]; then rv="$REVIEWER6_NAME"; fi
+  first="${coder:-$rv}"
+  lane5_first "$first"
+  if [[ -n "$coder" && -n "$rv" ]]; then
+    lane5_spec "$rv"
+    new_worker_pane "$rv" "$rv" "${l5_pane[$coder]}" right 0.5 "$l5_dir" "$l5_env" "$L5_TAB_NOW" "$OWN_WS"
+    l5_pane[$rv]="$new_pane"; l5_term[$rv]="$new_terminal"
+  fi
+  origin="-"
+  [[ -z "$coder" ]] || origin="${l5_pane[$coder]}"
+  equalise_layout "lane 6 " "${l5_pane[$first]}" "$origin" "[]" 1 "${l5_pane[@]}"
+}
+# run_tab_lane NUMBER BUILD_FUNCTION: builds a tab lane in a subshell (NONFATAL_WORKER turns a die into a WARN), registers the panes it
+# made and closes them again if it did not finish; on success sets each member's pane / terminal variables.
+run_tab_lane() {
+  local n="$1" fn="$2" l5_rc=0 l5_made=() entry pane term name l5_role l5_pane_id l5_term_id
   LANE5_OUT="$(mktemp)"
-  l5_rc=0
-  ( NONFATAL_WORKER="lane 5"; build_lane5 ) || l5_rc=$?
-  # what the subshell made: registered here (the failure trap, the terminal map), and closed again if it did not finish
-  l5_made=()
+  ( NONFATAL_WORKER="lane $n"; "$fn" ) || l5_rc=$?
   while read -r l5_role l5_pane_id l5_term_id; do
     [[ -n "$l5_role" && -n "$l5_pane_id" && -n "$l5_term_id" ]] || continue
     l5_made+=("$l5_pane_id $l5_term_id $l5_role")
@@ -1258,10 +1329,10 @@ if [[ "$lane5_wanted" == "1" ]]; then
   rm -f "$LANE5_OUT"
   LANE5_OUT=""
   if [[ "$l5_rc" -ne 0 ]]; then
-    log "WARN: lane 5 could not be built (non-fatal); closing the ${#l5_made[@]} pane(s) it made and carrying on without it"
+    log "WARN: lane $n could not be built (non-fatal); closing the ${#l5_made[@]} pane(s) it made and carrying on without it"
     for entry in "${l5_made[@]}"; do
       read -r pane term name <<< "$entry"
-      safe_close "$pane" "$term" "@none|@unnamed|$name" "lane 5 cleanup" || true
+      safe_close "$pane" "$term" "@none|@unnamed|$name" "lane $n cleanup" || true
     done
   else
     for entry in "${l5_made[@]}"; do
@@ -1271,10 +1342,14 @@ if [[ "$lane5_wanted" == "1" ]]; then
         "$CODER5_NAME") coder5_pane="$pane"; coder5_terminal="$term" ;;
         "$REVIEWER4_NAME") reviewer4_pane="$pane"; reviewer4_terminal="$term" ;;
         "$REVIEWER5_NAME") reviewer5_pane="$pane"; reviewer5_terminal="$term" ;;
+        "$CODER6_NAME") coder6_pane="$pane"; coder6_terminal="$term" ;;
+        "$REVIEWER6_NAME") reviewer6_pane="$pane"; reviewer6_terminal="$term" ;;
       esac
     done
   fi
-fi
+}
+if [[ "$lane5_wanted" == "1" ]]; then run_tab_lane 5 build_lane5; fi
+if [[ "$lane6_wanted" == "1" ]]; then run_tab_lane 6 build_lane6; fi
 
 # forget_worker_pane PANE: the pane is gone (or was never ours to keep): out of the failure trap's list, the terminal map and the
 # state file, so no later run or cleanup looks for it.
@@ -1295,8 +1370,8 @@ forget_worker_pane() {
 # safely (identity not proven, the close itself failed).
 lane5_discard() {
   local rc=0
-  log "WARN: $1 did not start; closing its new pane $2 so no empty slot is left in lane 5's tab"
-  safe_close "$2" "$3" "@none|@unnamed|$1" "lane 5 $1 start failure" || rc=$?
+  log "WARN: $1 did not start; closing its new pane $2 so no empty slot is left in $(lane_label_for "$1")'s tab"
+  safe_close "$2" "$3" "@none|@unnamed|$1" "$(lane_label_for "$1") $1 start failure" || rc=$?
   case "$rc" in
     0|2|4) forget_worker_pane "$2" ;;
     *) log "WARN: pane $2 of $1 could not be closed safely; its record is kept for the next run" ;;
@@ -1347,6 +1422,15 @@ if [[ -n "$coder5_pane" ]]; then
     coder5_pane="" coder5_terminal=""
   fi
 fi
+coder6_ready=0
+if [[ -n "$coder6_pane" ]]; then
+  if start_extra_coder "$CODER6_NAME" "$coder6_pane" "$coder6_terminal" "MML Coder 6" "$CODER6_MODEL"; then
+    coder6_ready=1
+  else
+    lane5_discard "$CODER6_NAME" "$coder6_pane" "$coder6_terminal"
+    coder6_pane="" coder6_terminal=""
+  fi
+fi
 
 # The reviewer functions below act on the reviewer selected by rv_name / rv_pane / rv_terminal / rv_title (the
 # reviewer, or reviewer2 .. reviewer5 in a subshell of its own; see select_reviewer).
@@ -1357,6 +1441,7 @@ select_reviewer() {
     3) rv_name="$REVIEWER3_NAME"; rv_pane="$reviewer3_pane"; rv_terminal="$reviewer3_terminal"; rv_title="MML Reviewer 3"; rv_verify_title=1 ;;
     4) rv_name="$REVIEWER4_NAME"; rv_pane="$reviewer4_pane"; rv_terminal="$reviewer4_terminal"; rv_title="MML Reviewer 4"; rv_verify_title=1 ;;
     5) rv_name="$REVIEWER5_NAME"; rv_pane="$reviewer5_pane"; rv_terminal="$reviewer5_terminal"; rv_title="MML Reviewer 5"; rv_verify_title=1 ;;
+    6) rv_name="$REVIEWER6_NAME"; rv_pane="$reviewer6_pane"; rv_terminal="$reviewer6_terminal"; rv_title="MML Reviewer 6"; rv_verify_title=1 ;;
   esac
 }
 select_reviewer 1
@@ -1367,7 +1452,7 @@ select_reviewer 1
 # same way: restart the agent in the same pane.
 start_reviewer_agent() {
   herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "start $rv_name" start "$rv_name" --kind codex --timeout "$AGENT_TIMEOUT_MS" -- \
-    -m gpt-6.1-sol -c model_reasoning_effort=medium -c service_tier=default -c model_auto_compact_token_limit=300000 \
+    -m gpt-6.1-sol -c model_reasoning_effort=low -c service_tier=default -c model_auto_compact_token_limit=300000 \
     --disable fast_mode
 }
 
@@ -1658,16 +1743,17 @@ if [[ "$coder2_ready" == "1" ]]; then brief_extra_coder 2 "$CODER2_NAME" "$coder
 if [[ "$coder3_ready" == "1" ]]; then brief_extra_coder 3 "$CODER3_NAME" "$coder3_pane" "$coder3_terminal"; fi
 if [[ "$coder4_ready" == "1" ]]; then brief_extra_coder 4 "$CODER4_NAME" "$coder4_pane" "$coder4_terminal"; fi
 if [[ "$coder5_ready" == "1" ]]; then brief_extra_coder 5 "$CODER5_NAME" "$coder5_pane" "$coder5_terminal"; fi
+if [[ "$coder6_ready" == "1" ]]; then brief_extra_coder 6 "$CODER6_NAME" "$coder6_pane" "$coder6_terminal"; fi
 
 brief_reviewer
 log "${REVIEWER_NAME} briefed"
 
-# reviewer2 .. reviewer5: started, renamed and briefed like the reviewer (the same retries), but the team is usable
+# reviewer2 .. reviewer6: started, renamed and briefed like the reviewer (the same retries), but the team is usable
 # without them, so a failure is a WARN. Each runs in a subshell: the helpers' die() then ends only that subshell
 # (which has no EXIT trap of its own, so nothing is closed), and its pane stays recorded in STATE_FILE for the next run.
 # reviewer4 and reviewer5 (lane 5) are there only when lane 5 was built (their pane is set); one whose agent never started has its
 # new pane closed at once (lane5_discard), and its pane variables are cleared: the completion line says <none>.
-for n in 2 3 4 5; do
+for n in 2 3 4 5 6; do
   enabled_var="reviewer${n}_enabled"
   [[ "${!enabled_var}" == "1" ]] || continue
   select_reviewer "$n"
@@ -1713,4 +1799,4 @@ if [[ -n "${HERDR_PANE_ID:-}" ]]; then
 fi
 
 setup_ok=1
-log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} coder4=${coder4_pane:-<none>} reviewer=$reviewer_pane reviewer2=${reviewer2_pane:-<none>} reviewer3=${reviewer3_pane:-<none>} coder5=${coder5_pane:-<none>} reviewer4=${reviewer4_pane:-<none>} reviewer5=${reviewer5_pane:-<none>}"
+log "team setup complete: orchestrator=${HERDR_PANE_ID:-<unset>} coder=$coder_pane coder2=${coder2_pane:-<none>} coder3=${coder3_pane:-<none>} coder4=${coder4_pane:-<none>} reviewer=$reviewer_pane reviewer2=${reviewer2_pane:-<none>} reviewer3=${reviewer3_pane:-<none>} coder5=${coder5_pane:-<none>} reviewer4=${reviewer4_pane:-<none>} reviewer5=${reviewer5_pane:-<none>} coder6=${coder6_pane:-<none>} reviewer6=${reviewer6_pane:-<none>}"

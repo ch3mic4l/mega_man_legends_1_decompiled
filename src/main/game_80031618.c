@@ -26,20 +26,22 @@ extern u32 D_800987E8, D_80098B20, D_800989F0, D_800987CC, D_800989CC; /* each p
 extern u32 D_80098A60, D_80098B64, D_80098808; /* pending bits */
 extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031618.c (pc_functest: two banks: edge word pairs, bank 0 full, only record k free or used for all 64, random pairs, the six fields); the title-rung RAM compare (M7) is pending. Same
- * shape as func_80031418 (not attempted for a match). */
 /* Takes the first free record of the two banks of 32 records of 0x48 bytes at D_800A3B40 (in-use bits D_80098838[0] and [1]): marks it used,
- * clears its header fields and returns it (0 when all 64 are used). */
+ * clears its header fields and returns it (0 when all 64 are used).
+ * MATCHING (m7-farmperm4, a farm permuter form); its pc_functest test stays as the equivalence test. codegen: the bank's in-use word is read once into `word` ahead of the
+ * scan, and the record address is computed after the bit is set. */
 u8 *func_80031618(void) {
+    u32 word;
     s32 bank, i;
 
     for (bank = 0; bank < 2; bank++) {
+        word = D_80098838[bank];
         for (i = 0; i < 0x20; i++) {
-            if ((s32)((u32)D_80098838[bank] << i) >= 0) {
-                u8 *slot = D_800A3B40 + (i + (bank << 5)) * 0x48;
+            if ((s32)(word << i) >= 0) {
+                u8 *slot;
 
                 D_80098838[bank] |= (1u << 31) >> i;
+                slot = D_800A3B40 + (i + ((u32)bank << 5)) * 0x48;
                 *(s16 *)(slot + 2) = 0; /* PS1-layout */
                 *(u32 *)(slot + 4) = 0;
                 *(u32 *)(slot + 0xC) = 0;
@@ -52,9 +54,6 @@ u8 *func_80031618(void) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031618);
-#endif
 
 extern u8 D_800A2D08[]; /* 16 slots of 0x24 bytes (the pool func_8002E7A8 empties) */
 extern u32 D_800987EC; /* the pool's in-use bits (bit 31 - n: slot n) */

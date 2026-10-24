@@ -351,6 +351,7 @@ the position conversion's argument register directly in the original where cc1 m
 permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
 
 ### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
+**MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `D_80098814` held in a local before the flag-clearing loop. The history follows.
 
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C; the ring flags are cleared by index; the match state below stands).
 
@@ -545,6 +546,10 @@ FUNCTIONAL (committed `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`); **ma
 - `func_8002037C` (**MATCHING since the tenth D1 amendment, 2026-10-19: `game_8002037C.c` at `-G0`**, `docs/compiler.md`) and `func_80067E18` (`game_80064060.c`): scalar-only models (one-word objects, and in the first a code-less
   address word `D_8009893C = &D_800BEAD8`) at addresses that generated `D_` symbols name separately; that does not prove the original had separate
   objects. Neither claims a new `-G0` boundary. Matching needs independent object/aggregate evidence or the D1 decision.
+  **`func_80067E18` is MATCHING since m7-farmperm3 (2026-10-23)**: the farm permuter's base score was 0, and with the four words as unsized `[]` externs (the
+  2026-10-23 ruling, `docs/compiler.md` "Extern redeclaration") the plain build matches at the file's own `-G` with no boundary claim.
+  `func_80013578` stays FUNCTIONAL too: the farm permuter's hit (m7-farmperm3) put the `D_800C1B92` store in a `do { } while (0)` block (8 differing lines without it), a
+  scheduling device that is not accepted as MATCHING C (review 2026-10-23).
 - Equivalence for all five: `make nonmatching-check` (main built with `-DNON_MATCHING`, the Redux boot smoke reaches the first stage); final by the
   boot-rung RAM compare (M7).
 
@@ -565,10 +570,11 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 - `func_80012BC4` (0xBC): register assignment of the first loop. `func_80012E10` (3 lines): operand order of the `OpenTh` arguments.
   `func_80012C80` (8 lines). The three also store/call code addresses (R4: a native function has no PS1 address; same blocker as `func_80012F78`).
 - `func_800131FC` (0x70): near-match, register assignment and loop shape. `func_8001326C` (9 lines): the original steps the loop through a pointer
-  biased by 0xE.
+  biased by 0xE. **RESOLVED (m7-swfix19): MATCHING**; the bias was ours, not the original's (the length byte stored through the indexed element
+  before the pointer takes its address).
 
 ### Boot-rung FUNCTIONAL functions: `game_8001F23C.c` and `game_80064060.c` (decomp7-r1)
-- `func_8001F23C` (0x18C): 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
+- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
   twice with separate `lui` (ours shares the address; a 0x40-byte struct pad that unshared it in a neighbour did not work here). Permuter best 625 from 793.
 - `func_8001F798` (0x88): loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
   `u8 pad[8]` all missed the frame and the load order.
@@ -740,7 +746,7 @@ FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/st05_func_8011E92C.c`, 488 B): the per-step handler of the object that `func_8011EB14` sets up (entry 6 of the ObjCall table `D_8012D9A4`; it calls the state handler `D_80131B10[f08]` on the record: a one-argument `StgFn` call since the T9zl fix round, as the three handlers are defined; the asm also leaves the two words in `$a1` / `$a2`, which none of them reads). **Near-match, `--nonmatching` on a fully built tree (linked ELF): 11 differing lines, score 55, the same size** with that call (the T9zl review measured 13 lines, score 65 on `f84e098e` with the three-argument call; the 7 lines / score 35 quoted in T9zm r1 reproduce only when the diff cannot resolve relocations from the ELF, and the 6 lines / score 30 first quoted were an earlier form), after the 45-minute box and a 12-minute permuter run (86,000 iterations on the first form): a register swap of the allocator. Of the two swaps found on the first form, (2) below (the `+0x510` halfword in `a3` for `a0`) is gone with the one-argument call; (1) remains. (1) The colour `0x15E` is built in `v0` by the original (`li v0,0x3126` / `0x3547` / `0x4210`, then `sh v0,0x15E(s0)`) and in `v1` by cc1; (2) the halfword `+0x510` that is copied to `+0x512` is loaded into `a0` by the original and into `a3` by cc1 (the loads of `+0x50C` / `+0x510` come in the same order, so the code is otherwise identical). Tried: the colour as `s16`, `s32`, `u16`, `u32` (`u16` costs 7 more lines), direct stores to `f15E` in each branch (5 lines but score 415: a different branch layout), the colour block after the first block copy, the two handler words in locals, `+0x510` loaded into its own `s16`. The permuter's one-pass `do {} while (0)` around the handler call changed nothing.
 
 ### `st05:func_8012D61C` (m7-card-t9zm)
-FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/st05_func_8012D61C.c`, 500 B): the palette step of an animation slot (called by `func_8012D5B4` after the tick). The table entry `D_80137CF4[f03 * 3]` gives a start index, a count and a mode. Mode nonzero: each of the count halfwords of `D_800AD168` is blended per 5-bit channel from the colour at `f14` towards the one at `f18` by `fD / fC` (division towards zero), with bit 15 set. Mode 0: on the entry's first tick (`fD == 0`) it copies the `f14` words with `func_800176DC`, count / 16 blocks of 32 bytes. **Near-match: `tools/diff.py func_8012D61C --nonmatching` is 20 differing lines, score 125, same size**: only the `a1` / `a2` register swap (`from` against `len`). The form that got there is the permuter's (30 + 25 min runs): `s32 pad[4]` for the 0x30 frame, the constants `gmask = 0x3E0` and `bshift = 10` as locals, the store through `((u16 *)D_800AD168)[start + i]` with `| ~0x7FFF`, and `do {} while (0)` in the copy branch. Declaration order and type variants (`u32` for `from` and `to`, loads in another order) did not help; `u32` made it worse. The asm traps (`break 7`) on a zero tick length `fC`; the C would divide by zero, which the game never gives it (the length is the duration of a script entry; the test does not use it).
+**MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter hit; `len = to; to_g = len & gmask;` (the length local holds the destination word first) was the missing step. The text below is the history. FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/st05_func_8012D61C.c`, 500 B): the palette step of an animation slot (called by `func_8012D5B4` after the tick). The table entry `D_80137CF4[f03 * 3]` gives a start index, a count and a mode. Mode nonzero: each of the count halfwords of `D_800AD168` is blended per 5-bit channel from the colour at `f14` towards the one at `f18` by `fD / fC` (division towards zero), with bit 15 set. Mode 0: on the entry's first tick (`fD == 0`) it copies the `f14` words with `func_800176DC`, count / 16 blocks of 32 bytes. **Near-match: `tools/diff.py func_8012D61C --nonmatching` is 20 differing lines, score 125, same size**: only the `a1` / `a2` register swap (`from` against `len`). The form that got there is the permuter's (30 + 25 min runs): `s32 pad[4]` for the 0x30 frame, the constants `gmask = 0x3E0` and `bshift = 10` as locals, the store through `((u16 *)D_800AD168)[start + i]` with `| ~0x7FFF`, and `do {} while (0)` in the copy branch. Declaration order and type variants (`u32` for `from` and `to`, loads in another order) did not help; `u32` made it worse. The asm traps (`break 7`) on a zero tick length `fC`; the C would divide by zero, which the game never gives it (the length is the duration of a script entry; the test does not use it).
 
 ### `st05:func_8011EFF8` (m7-card-t9zn)
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/st05_func_8011EFF8.c`, 1,448 B): the animation-block step of the stage object's second state handler (entry 1 of `D_80131B1C`, the sibling of `func_8011EC1C`): restart by `f0D`, the mode's opening values on the first frame, then the events of the mode at fixed values of the block's frame counter `f04` (the compare trees of modes 0, 1, 3, 5, 6, 8, 9; mode 8 has two in a row). **Not near: `tools/diff.py func_8011EFF8 --nonmatching` is 89 differing lines, 1,420 against 1,448 B (score 1,425).** The compare trees agree with the asm; the differences are in the first-frame section (the original stores `f0C = 7` of mode 0 between the `lhu` of `f00` and its `andi`, and shares the tails of the cases differently), so the C's tail merging gives 28 B less. No permuter run: the box is for near matches (a 28 B size gap and the order of stores inside a switch are not a permuter's reach). The asm is a leaf with no call; the test needs no stand-in.
@@ -975,6 +981,14 @@ Written up in `docs/hard-m7-sweep64.md`.
 
 Written up in `docs/hard-m7-sweep65.md`.
 
+## m7-swfix18 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix18.md` (same cap).
+
+## m7-swfix19 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix19.md` (same cap), with the `-G0` measurement of `game_80031618.c`.
+
 ## m7-farmhits3 (farmhits lane, r1)
 
 Written up in `docs/hard-m7-farmhits3.md`.
@@ -982,3 +996,21 @@ Written up in `docs/hard-m7-farmhits3.md`.
 ## m7-lane6big1 (lane 6, r1) and m7-lane6big2 (r1)
 
 Written up in `docs/hard-m7-lane6.md`.
+## m7-lane4a (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4a.md`.
+
+## m7-lane4b (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4b.md`.
+
+## m7-lane4c (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4c.md`.
+
+## m7-lane4d (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4d.md`.
+## m7-farmperm3 (farmhits lane, r1)
+
+Written up in `docs/hard-m7-farmperm3.md`.

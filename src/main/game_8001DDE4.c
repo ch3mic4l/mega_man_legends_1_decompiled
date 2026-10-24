@@ -14,6 +14,7 @@
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "objhdr.h"
 #include "stgreq_ids.h"
 #include "ovl/titlectl.h"
 
@@ -133,9 +134,81 @@ void func_8001DFEC(u32 *list, s32 idx) {
     D_800ACD40[slot] = word;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E068);
+/* Walks the mask D_800988E8 (bit 31 - slot; func_8001DFEC sets them) from slot 0 up while it is not empty: for a flagged slot, the actor D_800ACD40[slot] is set to
+ * state 2 (byte 8) and its handler is called, picked from the scratchpad tables 0x58 / 0x5C (by the bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40,
+ * 0x60 and 0xE0 of its animation set (byte +1); class 0x20 with byte +2 = 0x10 is released with func_80031824 instead. The slot's bit is cleared after. */
+void func_8001E068(void) {
+    s32 slot = 0;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E20C);
+    if (D_800988E8 != 0) {
+        do {
+            if (D_800988E8 & ((1U << 31) >> slot)) {
+                ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
+                u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
+                s32 class = func_8002FE74(rec[1]); /* PS1-layout */
+
+                switch (class) {
+                case 0x40:
+                    rec[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                    break;
+                case 0x20:
+                    if (o->kind != 0x10) {
+                        rec[8] = 2; /* PS1-layout */
+                        PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                    } else {
+                        func_80031824(rec);
+                    }
+                    break;
+                case 0x60:
+                    rec[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                    break;
+                case 0xE0:
+                    rec[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                    break;
+                }
+                D_800988E8 &= ~((1U << 31) >> slot);
+            }
+            slot++;
+        } while (D_800988E8 != 0);
+    }
+}
+
+/* The body of func_8001E068's loop for the single slot `slot`: if the slot's bit is set in the mask D_800988E8, the actor D_800ACD40[slot] is dispatched on its animation-set class
+ * (the same tables and the same release of class 0x20 with byte +2 = 0x10 as there) and the bit is cleared. */
+void func_8001E20C(s32 arg0) {
+    s8 slot = arg0; /* the asm narrows the argument to a byte (sll/sra 24) */
+    if (D_800988E8 & ((1U << 31) >> slot)) {
+        ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
+        u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
+
+        switch (func_8002FE74(rec[1])) { /* PS1-layout */
+        case 0x40:
+            rec[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+            break;
+        case 0x20:
+            if (o->kind != 0x10) {
+                rec[8] = 2; /* PS1-layout */
+                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+            } else {
+                func_80031824(rec);
+            }
+            break;
+        case 0x60:
+            rec[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+            break;
+        case 0xE0:
+            rec[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+            break;
+        }
+        D_800988E8 &= ~((1U << 31) >> slot);
+    }
+}
 
 /* Sets scene flag `which` and clears the other flags 0x2E0..0x2EB. */
 void func_8001E390(u32 which) {
@@ -267,22 +340,20 @@ extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC75
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void func_800398E0(s32 arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8001E6C0.c (pc_functest: all 18 stores with every input edge, the byte store at D_800BC738, the swapped angles); the title-rung RAM compare (M7) is pending.
- * Matching stopped at 23 differing lines (load scheduling only; the permuter reached score 100 of 1015 with a no-op, 4 min). */
 /* Starts the scene's camera move to the target (arg0, arg1, arg2) (each a 16.16 value from a halfword): mode 3, clears the two three-word
  * rate groups and the flag, copies the current vector D_800A39A0.. and the three angles (low 12 bits) to the move's start values and calls
- * func_800398E0(0). */
+ * func_800398E0(0). Matching form (farm permuter, m7-farmperm4): the first target word is stored before the mode byte, and the third angle
+ * is masked into `ang2` ahead of the last clear (the original schedules those loads and stores so); without the two moves it is 2 differing lines (23 in the first spelling). */
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
-    s32 x, y, a;
+    s32 x, y, a, ang2;
 
+    D_800BC7D0 = (u32)arg0 << 16;
     D_800A395C = 3;
     x = D_800A39A0;
     y = D_800A39A4;
-    D_800BC7D0 = arg0 << 16;
     a = D_800A396C;
-    D_800BC7D4 = arg1 << 16;
-    D_800BC7D8 = arg2 << 16;
+    D_800BC7D4 = (u32)arg1 << 16;
+    D_800BC7D8 = (u32)arg2 << 16;
     D_800BC758 = 0;
     D_800BC754 = 0;
     D_800BC750 = 0;
@@ -291,19 +362,17 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     D_800BC780 = 0;
     D_800BC7B8 = 0;
     D_800BC7B4 = 0;
+    ang2 = D_800A3964 & 0xFFF;
     D_800BC7B0 = 0;
     D_800BC738 = 0;
-    D_800BC740 = x << 16;
-    D_800BC774 = (a & 0xFFF) << 16;
-    D_800BC744[0] = y << 16;
+    D_800BC740 = (u32)x << 16;
+    D_800BC744[0] = (u32)y << 16;
     D_800BC748 = D_800A39A8 << 16;
     D_800BC770 = (D_800A3968 & 0xFFF) << 16;
-    D_800BC778 = (D_800A3964 & 0xFFF) << 16;
+    D_800BC774 = (a & 0xFFF) << 16;
+    D_800BC778 = (u32)ang2 << 16;
     func_800398E0(0);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E6C0);
-#endif
 
 extern s32 D_800BC740;
 extern s32 D_800BC748;
@@ -437,13 +506,22 @@ u8 *func_8001EAE8(u8 *arg0) {
     return act;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001EB98);
+/* Spawns the spawn record `rec` with func_8001EAE8, clears bit 5 of the new actor's byte 6 and restores the table slot of D_800C4C6C that the spawn overwrote (the slot is the record's byte 0).
+ * Returns the actor. The overlays declare it void. */
+u8 *func_8001EB98(u8 *rec) {
+    u32 saved = D_800C4C6C[*rec];
+    u8 *actor = func_8001EAE8(rec);
+
+    actor[6] &= 0xDF; /* PS1-layout */
+    D_800C4C6C[*rec] = saved;
+    return actor;
+}
 
 extern u8 D_800BC730[]; /* the camera object (PS1-layout); declared the same in func_8001E550's FUNCTIONAL block */
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 void func_8003697C(void);
-void func_800369C0(void);
-void func_80036A1C(void);
+void Fog_second_setup(void);
+void Fog_third_setup(void);
 
 #define OW(o) (*(s32 *)(obj + (o)))
 #define SCENE_W(o) (*(u32 *)(scene + (o)))
@@ -541,11 +619,11 @@ void func_8001EC0C(void) {
                 *(u32 *)(obj + 0xC0) += 4;
                 break;
             case 0x21:
-                func_800369C0();
+                Fog_second_setup();
                 *(u32 *)(obj + 0xC0) += 4;
                 break;
             case 0x22:
-                func_80036A1C();
+                Fog_third_setup();
                 *(u32 *)(obj + 0xC0) += 4;
                 break;
             case 0xFF:

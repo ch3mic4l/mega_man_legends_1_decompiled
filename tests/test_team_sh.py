@@ -42,6 +42,9 @@ title) makes the automater an agent with no name (listed by `agent list` without
 `agent get` / `pane get` answer; `name_on_get` ({pane: name}) registers that name on the agent as `agent get` reads it, and `pane_get_fails` lists panes
 whose `pane get` always fails.
 
+Lane 6 (m7-workq1): `coder6` ("ok"|"missing"|"not_worktree"|"wrong_branch", worktree $HOME/MML1-lane6 on `lane6`) and `reviewer6` (both default
+off, as above: MML_CODER6=0 / MML_REVIEWER6=0) enable the "MML Lane 6" tab, built like lane 5's with coder6 on the left and reviewer6 on the right.
+
 Lane 5 (m7-teamlane5): `coder5` ("ok"|"missing"|"not_worktree"|"wrong_branch", worktree $HOME/MML1-swfix on `swfix`), `reviewer4` /
 `reviewer5` (default off, like `reviewer2`; the harness sets MML_CODER5=0 / MML_REVIEWER4=0 / MML_REVIEWER5=0 unless asked, so the
 older cases build no lane 5) enable the "MML Lane 5" tab. `lane5_hand` (agent names) makes the tab by hand first: panes w9:p70.. in tab
@@ -492,7 +495,7 @@ STUB = textwrap.dedent(
 
 
 WORKTREES = {"coder2": ("MML1-decomp", "decomp"), "coder3": ("MML1-lane3", "lane3"), "coder4": ("MML1-lane4", "lane4"),
-             "coder5": ("MML1-swfix", "swfix")}
+             "coder5": ("MML1-swfix", "swfix"), "coder6": ("MML1-lane6", "lane6")}
 
 
 def make_worktree(tmp_path, kind, which="coder2"):
@@ -533,7 +536,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
              agent_fields=None, pane_fields=None, bystander_title=None, list_mode=None, pane_list_mode=None, split_fields=None,
              flip_on_agent_get=None, after_brief=None, rebind_name_on_prompt=None, layout_edit=None, third_ratio=0.5, on_layout=None, fresh_untitled=0,
              coder5=None, reviewer4=False, reviewer5=False, lane5_hand=(), lane5_foreign=None, lane5_second_tab=False,
-             tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=(), other_ws=False, move_pane=None, last_pane="drops"):
+             tab_list_mode=None, tab_create_fails=False, tab_create_mode=None, own_tab_label=None, close_fail_panes=(), other_ws=False, move_pane=None, last_pane="drops",
+             coder6=None, reviewer6=False):
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     stub = stub_dir / "herdr"
@@ -618,6 +622,8 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         project, _ = make_worktree(tmp_path, coder4, "coder4")
     if coder5:
         project, _ = make_worktree(tmp_path, coder5, "coder5")
+    if coder6:
+        project, _ = make_worktree(tmp_path, coder6, "coder6")
     state.write_text(json.dumps({
         "calls": [], "next": 10, "nsplit": 0, "panes": panes, "pane_tab": {}, "tabs": tabs,
         "agents": agents, "resize_fails": resize_fails, "split_returns": list(split_returns),
@@ -663,6 +669,10 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
         env["MML_REVIEWER4"] = "0"
     if not reviewer5:
         env["MML_REVIEWER5"] = "0"
+    if not coder6:  # lane 6 (coder6, reviewer6; the tab "MML Lane 6") likewise
+        env["MML_CODER6"] = "0"
+    if not reviewer6:
+        env["MML_REVIEWER6"] = "0"
     if env_extra:
         env.update(env_extra)
     (tmp_path / "env.json").write_text(json.dumps(env))
@@ -4335,3 +4345,94 @@ def test_a_refused_close_of_a_lone_failed_start_pane_keeps_its_record_and_the_ta
     assert "WARN: lane 5: orphan mml-coder5 pane w9:p13 could not be closed" in proc.stderr and "w9:p13" in st["panes"]
     assert "mml-coder5 w9:p13 term_13\n" in records(tmp_path)
     lane5_off_in_the_log(proc)
+
+
+# ---- lane 6 (m7-workq1): the "MML Lane 6" tab: mml-coder6 (worktree $HOME/MML1-lane6 on lane6, Opus 5.5) on the left, mml-reviewer6 on the right,
+# both at full height, split 0.5; built like lane 5's tab, after it. Failures are WARNs and drop lane 6 alone.
+
+LANE6 = dict(coder6="ok", reviewer6=True)
+L6_TAB = "w9:t101"   # alone, lane 6's tab is the first one `tab create` makes
+
+
+def lane6_tabs(st):
+    return {t: n for t, n in st["tab_labels"].items() if n == "MML Lane 6"}
+
+
+def test_lane6_fresh_build_makes_the_tab_the_two_panes_and_the_briefs(tmp_path):
+    proc, st = run_team(tmp_path, **LANE6)
+    assert proc.returncode == 0, proc.stderr
+    assert not warns(proc)
+    (create,) = tab_creates(st)
+    assert create[2:] == ["--workspace", "w9", "--label", "MML Lane 6", "--cwd", str(tmp_path / "MML1-lane6"), "--env", "MML_ROLE=coder", "--no-focus"]
+    assert set(st["tabs"]) == {"w9:t1", L6_TAB} and lane6_tabs(st) == {L6_TAB: "MML Lane 6"} and not lane5_tabs(st)
+    assert tab_shape(st, L6_TAB) == ("right", 0.5, "w9:p13", "w9:p14")
+    assert tab_shape(st) == MAIN_ONLY
+    (rv,) = splits_of(st)[2:]
+    assert (opt(rv, "--pane"), opt(rv, "--direction"), opt(rv, "--ratio")) == ("w9:p13", "right", "0.5")
+    assert opt(rv, "--cwd") == str(tmp_path / "main") and opt(rv, "--env") == "MML_ROLE=reviewer"
+    assert [agent_pane(st, n) for n in ("mml-coder6", "mml-reviewer6")] == ["w9:p13", "w9:p14"]
+    (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder6"]]
+    assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p13"
+    assert start[start.index("--") + 1:] == ["--model", "claude-opus-5-5", "--effort", "high", "-n", "MML Coder 6", "--remote-control", "MML Coder 6"]
+    briefs = {c[2]: c[3] for c in st["calls"] if c[:2] == ["agent", "prompt"] and "/rename" not in c[3]}
+    assert "'Coder brief' and 'Coder 6 brief'" in briefs["mml-coder6"]
+    assert briefs["mml-reviewer6"] == briefs["mml-reviewer"]
+    (rev_start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer6"]]
+    assert opt(rev_start, "--kind") == "codex"
+    titles = {a["name"]: a.get("terminal_title_stripped") for a in st["agents"]}
+    assert titles["mml-reviewer6"] == "MML Reviewer 6 | MML1"
+    roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
+    assert roles == ["mml-coder", "mml-reviewer", "mml-coder6", "mml-reviewer6"]
+    assert "coder6=w9:p13 reviewer6=w9:p14" in proc.stderr.splitlines()[-1]
+    assert_every_write_follows_a_read_of_its_pane(st)
+
+
+def test_lane6_is_off_unless_asked_and_the_final_line_says_none(tmp_path):
+    proc, st = run_team(tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    assert "coder6=<none> reviewer6=<none>" in proc.stderr.splitlines()[-1] and not tab_creates(st)
+
+
+def test_lane5_and_lane6_are_two_tabs_and_lane5_is_unchanged(tmp_path):
+    proc, st = run_team(tmp_path, **LANE5, **LANE6)
+    assert proc.returncode == 0, proc.stderr
+    assert not warns(proc)
+    assert len(tab_creates(st)) == 2
+    assert tab_shape(st, L5_TAB) == L5_FULL
+    (l6,) = lane6_tabs(st)
+    assert l6 != L5_TAB and set(st["tabs"]) == {"w9:t1", L5_TAB, l6}
+    assert sorted(leaves_of(st["tabs"][l6])) == ["w9:p16", "w9:p17"]
+    assert [agent_pane(st, n) for n in ("mml-coder5", "mml-reviewer4", "mml-reviewer5", "mml-coder6", "mml-reviewer6")] == [f"w9:p{i}" for i in (13, 14, 15, 16, 17)]
+    assert "coder6=w9:p16 reviewer6=w9:p17" in proc.stderr.splitlines()[-1]
+
+
+@pytest.mark.parametrize("env,want", [({"MML_REVIEWER6": "0"}, ["mml-coder6"]), ({"MML_CODER6": "0"}, ["mml-reviewer6"])])
+def test_lane6_with_one_member_off_leaves_the_other_alone_in_the_tab(tmp_path, env, want):
+    proc, st = run_team(tmp_path, env_extra=env, **LANE6)
+    assert proc.returncode == 0, proc.stderr
+    assert [a["name"] for a in st["agents"] if a["name"] in ("mml-coder6", "mml-reviewer6")] == want
+    assert tab_shape(st, L6_TAB) == "w9:p13"
+
+
+def test_lane6_rerun_closes_the_recorded_panes_and_leaves_one_tab(tmp_path):
+    proc, st = run_team(tmp_path, **LANE6)
+    assert proc.returncode == 0, proc.stderr
+    proc, st = run_again(tmp_path, lambda s: None)
+    assert proc.returncode == 0, proc.stderr
+    assert {"w9:p13", "w9:p14"} <= set(closes(st))
+    assert len(lane6_tabs(st)) == 1 and len(leaves_of(st["tabs"][next(iter(lane6_tabs(st)))])) == 2
+
+
+def test_lane6_without_its_worktree_is_a_warn_and_reviewer6_goes_alone(tmp_path):
+    proc, st = run_team(tmp_path, coder6="missing", reviewer6=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: coder6 worktree" in proc.stderr and "building the team without mml-coder6" in proc.stderr
+    assert agent_pane(st, "mml-coder6") is None and agent_pane(st, "mml-reviewer6") == "w9:p13"
+
+
+def test_a_lane6_agent_that_does_not_start_closes_its_new_pane(tmp_path):
+    proc, st = run_team(tmp_path, start_fail_names=["mml-coder6"], **LANE6)
+    assert proc.returncode == 0, proc.stderr
+    assert "WARN: could not start mml-coder6" in proc.stderr and "lane 6's tab" in proc.stderr
+    assert "w9:p13" in closes(st) and agent_pane(st, "mml-coder6") is None
+    assert agent_pane(st, "mml-reviewer6") == "w9:p14"

@@ -14,7 +14,50 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106618);
+/* A scripted scene step on the player record (arg0 is the player, so its Player_work fields are reached through a cast of arg0 itself: a separate PL_WORK local
+ * gets its own register and 15 lines differ). Step +0xD: 0 sets mode 0x30; 1 waits for the scene byte +9 to be 1; 2 sets mode 0xC and clears the timer +0xE; 3 counts the timer
+ * to 0x3C while moving the saved position z on by 0x50000; 4 turns the saved heading to 0x700, mode 0x30 and nudges x by 0x64; 5 waits for the scene byte +9 to be 5 and sets heading 0x800. */
+void func_80106618(StgRec *arg0) {
+    u8 *scene = D_800C4C48;
+
+    switch ((s8)((PL_WORK *)arg0)->f0D) {
+    case 0:
+        ((PL_WORK *)arg0)->f448 = 0x30;
+        ((PL_WORK *)arg0)->f0D++;
+        break;
+    case 1:
+        if (scene[9] == 1) {
+            ((PL_WORK *)arg0)->f0D++;
+        }
+        break;
+    case 2:
+        ((PL_WORK *)arg0)->f448 = 0xC;
+        arg0->f0E = 0;
+        ((PL_WORK *)arg0)->f0D++;
+        break;
+    case 3:
+        arg0->f0E++;
+        ((PL_WORK *)arg0)->savedFix.z += 0x50000;
+        if ((s8)arg0->f0E == 0x3C) {
+            ((PL_WORK *)arg0)->f0D++;
+        }
+        break;
+    case 4:
+        ((PL_WORK *)arg0)->savedRot.y = 0x700;
+        ((PL_WORK *)arg0)->f448 = 0x30;
+        ((PL_WORK *)arg0)->savedFix.x += 0x64;
+        ((PL_WORK *)arg0)->f0D++;
+        break;
+    case 5:
+        if (scene[9] == 5) {
+            ((PL_WORK *)arg0)->savedRot.y = 0x800;
+            ((PL_WORK *)arg0)->f0D++;
+        }
+        break;
+    case 6:
+        break;
+    }
+}
 
 extern u32 D_801245AC[];
 
@@ -109,7 +152,38 @@ void func_80106A44(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C3570 = 2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106AAC);
+extern u8 D_8009F108[];
+extern s8 D_800C1B88;
+
+void func_80106AAC(StgRec *arg0) {
+    s32 i;
+    u8 *slot;
+
+    if (func_80042238(D_800B51B0) != 0) {
+        i = 0;
+        slot = D_8009F108;
+        for (; i < 16; i++) {
+            if (*(s8 *)slot != 0 && slot[2] == 5) {
+                break;
+            }
+            slot += 0x3C0;
+        }
+        /* Raw store instead of arg0->f24 = ...: the field store is scheduled after the load of D_800B526D (4 differing lines); the raw one stays first. */
+        *(u32 *)((u8 *)arg0 + 0x24) = PS1_A(slot); /* PS1-layout */
+        D_800C1B88 = 1;
+        D_800C1B89[0] = 6;
+        D_800C1B8A[0] = 0;
+        D_800B526D = (D_800B526D | 0x20) & 0xBF;
+        func_8001DA8C(0x318);
+        func_8001DA8C(0x319);
+        func_8001DA8C(0x31A);
+        D_8012BA00 = 0;
+        arg0->f05 = 0;
+        arg0->f06 = 0;
+        arg0->f07 = 0;
+        arg0->f04 += 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106B98);
 
@@ -154,7 +228,23 @@ void func_8010752C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_801075A0);
+void func_801075A0(StgHdlRec *arg0) {
+    if (D_80098A72 == 0) {
+        func_8001EAE8(D_80124634 + ((StgRec *)arg0)->f06 * 0x14);
+        D_800B55E8 = *(s32 *)(D_801245FC + (((StgRec *)arg0)->f06 << 4)); /* PS1-layout: 0x10-byte entries indexed by f06, x/y/z/heading words at +0/+4/+8/+0xC (D_801245FC..D_80124608) */
+        D_800B55EA = *(s32 *)(D_80124600 + (((StgRec *)arg0)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
+        D_800B55EC = *(s32 *)(D_80124604 + (((StgRec *)arg0)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
+        D_800B55D8 = (s32)((u32)*(s32 *)(D_801245FC + (((StgRec *)arg0)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
+        D_800B55DC = (s32)((u32)*(s32 *)(D_80124600 + (((StgRec *)arg0)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
+        D_800B55E0 = (s32)((u32)*(s32 *)(D_80124604 + (((StgRec *)arg0)->f06 << 4)) << 16); /* PS1-layout: same 0x10-byte entries */
+        D_800B55F2 = *(s32 *)(D_80124608 + (((StgRec *)arg0)->f06 << 4)); /* PS1-layout: same 0x10-byte entries */
+        ((StgRec *)arg0)->f07 = 1;
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = D_801247D8[((StgRec *)arg0)->f06];
+        func_80017C30(1U);
+        func_8001F158();
+    }
+}
 
 void func_8010772C(StgHdlRec *h) {
     if (D_80098A72 == 0) {

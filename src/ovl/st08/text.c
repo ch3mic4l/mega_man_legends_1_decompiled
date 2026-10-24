@@ -192,13 +192,97 @@ void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C3564 = (s16) arg4;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80100788);
-
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801008D8);
-
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80100984);
-
+extern u32 D_80098A58;
+extern s8 D_800C1B88;
+extern u8 D_80112F78[];
 void func_8001DF10(void *);
+
+void func_80100788(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f04) {
+    case 0:
+        func_8001DF10(D_80112F78);
+        arg0->f04 = arg0->f04 + 1;
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (func_8001DA58(0x604) != 0) {
+                func_80100724(8, 3, 0, 0, 0);
+            } else if (func_8001DA58(0x605) != 0) {
+                func_80100724(8, 4, 0, 0, 0);
+            } else if (func_8001DA58(0x606) != 0) {
+                D_800C1B88 = 0;
+                func_8001DA8C(0x200);
+                func_80100724(5, 0, 0x426, -1, 0x239F);
+            }
+            func_8001DCD0(0x604);
+            func_8001DCD0(0x605);
+        }
+        if (pl->f16B & 2) {
+            func_8001DA8C(0x607);
+        } else {
+            func_8001DCD0(0x607);
+        }
+        break;
+    }
+}
+
+extern u8 D_8011297C[];
+
+void func_801008D8(StgRec *r) {
+    u8 *arg0 = (u8 *)r;
+    u8 *e;
+    u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
+
+    e = D_8011297C;
+    id = *(u16 *)e;
+    if (id != 0xFFFF) {
+        do {
+            if (func_8001DA58(id) != 0) {
+                func_8001DDE4(e[2]);
+                return;
+            }
+            e += 4;
+            id = *(u16 *)e;
+        } while (id != 0xFFFF);
+    }
+    if (arg0[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+        func_8001DDE4(0x51);
+        arg0[4] = 0xFF; /* PS1-layout */
+    }
+}
+
+u8 *func_80031734(void);
+
+void func_80100984(StgRec *r) {
+    u8 *arg0 = (u8 *)r;
+    u8 *e;
+    u16 id; /* narrow, as in func_801008D8 */
+    u8 *obj;
+
+    e = D_8011297C;
+    id = *(u16 *)e;
+    if (id != 0xFFFF) {
+        do {
+            if (func_8001DA58(id) != 0) {
+                func_8001DDE4(e[2]);
+                return;
+            }
+            e += 4;
+            id = *(u16 *)e;
+        } while (id != 0xFFFF);
+    }
+    if (arg0[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+        obj = func_80031734();
+        if (obj != NULL) {
+            obj[0] = 1; /* PS1-layout: first free pool record */
+            obj[2] = 0x33; /* PS1-layout */
+        }
+        arg0[4] = 0xFF; /* PS1-layout */
+    }
+}
+
 extern u8 D_80112F90[];
 
 void func_80100A48(StgRec *arg0) {
@@ -553,7 +637,46 @@ void func_80101478(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     D_800B526D |= 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101508);
+s32 func_80101508(u8 *arg0, u32 arg1) {
+    s32 i;
+    u8 *cur;
+    u8 *dst;
+    u16 *src;
+    u16 *out;
+    s32 j;
+    s32 lim; /* signed compare of the addresses (slt), as the original */
+
+    /* PS1-layout: three 0x10-byte records (u32 score, four u16), shifted down to insert arg1 */
+    i = 0;
+    cur = arg0;
+    do {
+        if (arg1 >= *(u32 *)cur) {
+            if (i < 2) {
+                dst = arg0 + 0x20; /* PS1-layout: record 2 of the table at arg0 */
+                lim = i * 0x10 + (s32)PS1_A(arg0);
+                do {
+                    j = 0;
+                    src = (u16 *)(dst - 0x10);
+                    out = (u16 *)dst;
+                    *(u32 *)out = *(u32 *)src;
+                    do {
+                        out[2] = src[2];
+                        src++;
+                        out++;
+                        j++;
+                    } while (j < 4);
+                    dst -= 0x10;
+                } while (lim < (s32)PS1_A(dst));
+            }
+            *(u32 *)cur = arg1;
+            /* the original returns a u8 index: dropping the mask changes 1 line (the andi) */
+            return i & 0xFF;
+        }
+        i++;
+        cur += 0x10;
+    } while (i < 3);
+    return 3;
+}
 
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C356C = 1;
@@ -579,7 +702,6 @@ typedef struct {
 
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
 void func_80101478();
 
 void func_80101798(void) {
@@ -644,7 +766,42 @@ void func_80101FA4(StgRec *arg0) {
     PS1_FN(StgFn, D_80113228[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101FE0);
+void func_8001E6C0(s32, s32, s32);
+u8 *func_8001EAE8(u8 *);
+extern u32 D_800BC7F0;
+extern u8 D_80113238[];
+extern u8 D_8011324C[];
+extern u8 D_801132EC[];
+s32 func_80042238(u8 *);
+void func_8001F158(void);
+
+void func_80101FE0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *obj;
+
+    switch (arg0->f05) {
+    case 0:
+        obj = func_8001EAE8(D_80113238);
+        obj[6] &= 0xDF; /* PS1-layout */
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_8011324C);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_801132EC);
+        arg0->f05 = arg0->f05 + 1;
+        /* fallthrough */
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f00 &= 0xFD;
+            arg0->f05 = 0;
+            arg0->f06 = 0;
+            arg0->f07 = 0;
+            arg0->f04 = arg0->f04 + 1;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
@@ -679,12 +836,50 @@ void func_80102158(StgRec *h) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801021D8);
+void func_8003697C(void);
+void func_80039820(void);
+void func_80042314(u8 *);
+extern u8 D_800A395C;
+
+void func_801021D8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 state; /* narrow local kept: widening it to u32 changes 12 lines and shrinks the function from 328 to 308 B, to s32 changes 10 lines (324 B) */
+
+    state = arg0->f05;
+    switch (state) {
+    case 0:
+        arg0->f05 = state + 1;
+        break;
+    case 1:
+        if (D_80098A72 == 0) {
+            func_8003697C();
+            func_80042314((u8 *)pl);
+            D_800A395C = 1;
+            func_80039820();
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 2:
+        D_800C356C = 2; /* stored first (store order kept for the match): after D_800C3562 the li of 2 into a1 lands later than in the original */
+        D_800C356E[0] = 8;
+        D_800C356F[0] = 1;
+        D_800C3560 = -0x100;
+        D_800C3562 = -1;
+        D_800C3564 = 0x80;
+        D_800C356A = 0;
+        D_800C356D = 0;
+        *(u8 *)&D_800C3571 = 0xFF;
+        D_800C3570 = 2;
+        pl->f00 |= 3;
+        func_8001DA8C(0x22E);
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 void func_80102320(StgRec *arg0) {}
 
 void func_80017C30(u32);
-void func_8001F158();
 extern s16 D_80098A72;
 
 void func_80102328(StgRec *arg0) {
@@ -705,7 +900,6 @@ void func_80102328(StgRec *arg0) {
 }
 
 extern s8 D_80118514;
-s32 func_80042238(u8 *);
 
 void func_801023A4(StgRec *arg0) {
     if (func_80042238(D_800B51B0) != 0) {

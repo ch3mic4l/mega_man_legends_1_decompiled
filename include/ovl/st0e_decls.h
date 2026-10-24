@@ -172,7 +172,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_8002CA10(void *, s32, s32, s32);
-u8 *func_8002D464(void);
+u32 *func_8002D464(void);
 void func_8002EE90(s32, s32);
 void func_8002F9C4(u8 *, u8 *);
 s32 func_80030254(u8 *arg0, StgRec *arg1);

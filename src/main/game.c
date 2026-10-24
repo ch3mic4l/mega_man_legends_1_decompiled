@@ -412,19 +412,18 @@ void func_80012BC4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012BC4);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 s32 func_800123FC(void);
 typedef void ThreadFn(void);
 
-#define SLOT_NOW() PS1_P(ThreadSlot, *curp)
+#define CURRENT_SLOT_WORD (*(u32 *)MEMMAP_PTR(THREAD_CURRENT))
+#define SLOT_NOW() PS1_P(ThreadSlot, CURRENT_SLOT_WORD)
 
 /* One pass of the scheduler over the four slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
- * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158. */
+ * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
+ * MATCHING (m7-farmperm3, a farm permuter hit): the running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two; with the address held in
+ * a local (the earlier form) or through D_801F8300 everywhere it is 28 differing lines. */
 void func_80012C80(void) {
-    u32 *curp = (u32 *)MEMMAP_PTR(THREAD_CURRENT);
-
     D_801F8300[0] = THREAD_SLOTS;
     do {
         {
@@ -467,28 +466,21 @@ void func_80012C80(void) {
             ExitCriticalSection();
         }
     next:
-        *curp += sizeof(ThreadSlot);
-    } while (*curp <= THREAD_SLOTS_LAST_BYTE);
+        CURRENT_SLOT_WORD += sizeof(ThreadSlot);
+    } while (CURRENT_SLOT_WORD <= THREAD_SLOTS_LAST_BYTE);
 }
 #undef SLOT_NOW
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready. */
+/* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready.
+ * MATCHING (m7-farmperm3, a farm permuter best of score 30): the slot address is computed again at each of the four uses (a local holding it is 13 differing lines). */
+#define SLOT_AT(i) ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + (i))
 void func_80012E10(s32 idx, void (*fn)(void)) {
-    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx;
-
     EnterCriticalSection();
-    slot->handle = OpenTh(fn, slot->sp, slot->gp);
+    SLOT_AT(idx)->handle = OpenTh(fn, SLOT_AT(idx)->sp, SLOT_AT(idx)->gp);
     ExitCriticalSection();
-    slot->state = 2;
+    SLOT_AT(idx)->state = 2;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012E10);
-#endif
+#undef SLOT_AT
 
 /* Hands `val` to the scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
 void func_80012E98(s16 val) {
@@ -588,8 +580,6 @@ void func_8001319C(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 /* The task thread's body: clear the two-byte task record, then dispatch on its state byte and yield, forever. */
 typedef void StateFn(s8 *rec);
 extern s8 D_80098B1C[], D_80098B1D[];
@@ -599,16 +589,14 @@ void func_800131FC(void) {
     D_80098B1C[0] = 0;
     D_80098B1D[0] = 0;
     for (;;) {
-        PS1_FN(StateFn, D_80080894[D_80098B1C[0]])(D_80098B1C);
+        s32 zero = 0; /* the state byte is indexed through a zero local (farm permuter hit; D_80098B1C[0] directly is 21 differing lines) */
+
+        PS1_FN(StateFn, D_80080894[D_80098B1C[zero]])(D_80098B1C);
         func_80012E98(1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
-#endif
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. The
- * matching attempt stopped at 9 differing lines: the original steps its loop through a pointer biased by 0xE (docs/hard.md). */
+/* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `t` takes its address (reduced by hand
+ * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
 extern TILE D_80098A28[];
 extern s32 D_800C1B20[], D_800C1B24[];
@@ -621,14 +609,15 @@ void Cd_enqueue_6(s32 file);
 
 /* The first stage's task entry: build the two full-screen black TILE packets (and the draw-mode packets before them),
  * clear the stage state, queue the first CD request and step the task record's state byte. */
-void func_8001326C(s8 *arg0) {
+void func_8001326C(s8 *state) {
     u32 i;
 
     SetDispMask(1);
     for (i = 0; i < 2; i++) {
-        TILE *t = &D_80098A28[i];
+        TILE *t;
 
-        setlen(t, 3);
+        setlen(&D_80098A28[i], 3); /* codegen: through t (as the stores below): cc1 walks a pointer biased to t->h, 28 differing lines, 360 vs 364 B */
+        t = &D_80098A28[i];
         setcode(t, 0x62);
         t->w = 0x140;
         t->x0 = 0;
@@ -654,11 +643,8 @@ void func_8001326C(s8 *arg0) {
     D_800C1B82[0] = -1;
     D_800C1B84[0] = -1;
     D_800C1B86[0] = -1;
-    arg0[0]++;
+    (*state)++;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001326C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
@@ -688,6 +674,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800133D8);
 void func_80013418(s8 *unused) {
 }
 
+extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
+void func_800155A4(void);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 extern u32 D_80080950[];     /* per state: PS1 code address of its handler */
@@ -695,8 +684,6 @@ extern s32 D_80098AB4;
 extern s16 D_80098A70, D_80098A72[];
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
-extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
-void func_800155A4(void);
 void func_8005C258(void);
 void func_8001D888(s32 arg0);
 void func_80019FB4(void);
@@ -739,7 +726,15 @@ void func_80013420(void) {
     }
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not matched: the farm permuter's hit
+ * (m7-farmperm3) put the store of D_800C1B92 in a `do { } while (0)` block, a scheduling device that is not accepted as MATCHING C (review 2026-10-23); without it 8 differing lines.
+ * Toggles the title/stage switch (the byte +3 of the task record), sets the stage number (1 when the byte is now set, 7 when clear), clears the stage's
+ * sub-index (D_800C1B61) and puts -0x80 in D_800C1B92, then restarts the main task at func_800155A4. */
 void func_80013578(u8 *arg0) {
     arg0[3] ^= 1;
     if (arg0[3] != 0) {
@@ -752,8 +747,6 @@ void func_80013578(u8 *arg0) {
     func_80012F78(func_800155A4);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
-
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013578);
 #endif
 
@@ -802,11 +795,9 @@ void func_80014394(void);
 void func_80013F8C(u8 *arg0);
 void func_80013F60(u8 *arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Jump
- * table in the object's rodata (docs/rodata.md): a switch cannot match until the table placement is solved. */
 /* The scene's fade-in/hold/fade-out object: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
- * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1. */
+ * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
+ * MATCHING (m7-farmperm3: the farm permuter's base score was 0, and the object's jump table is placed as the original's; make check proves the rodata). */
 void func_800136B8(u8 *arg0) {
     u16 timer;
 
@@ -845,9 +836,6 @@ void func_800136B8(u8 *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800136B8);
-#endif
 
 extern u8 D_800979DC[], D_800979EC[]; /* the two blocks func_80038370 takes (extents unknown) */
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
@@ -888,9 +876,7 @@ void func_80013890(u8* rec) {
 
 extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
 extern u16 D_800C0C26[], D_800C0C2A[];
-extern s8 D_800C1B92[];
 void func_8001456C(s8 arg0);
-void func_800155A4(void);
 #define GW_U8(o) (gw[o])
 #define GW_U16(o) (*(u16 *)(gw + (o)))
 
@@ -1212,11 +1198,10 @@ void func_80013FB8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80014394.c (pc_functest); the title-rung RAM compare (M7) is pending. The
- * match attempt stopped at 30 differing lines: the original reloads the display-buffer pointer for each AddPrim (an unsized-extern read),
- * cc1 keeps its address in a register. A KNOWN DIFFERENCE: a primitive pointer (scratchpad 0x70) in the uncached view is advanced by the asm as it is,
- * but stored back by this C as the KSEG0 address (PS1_A); shown by PC_FUNCTEST_PROBE_KSEG1=1, whole-game reachability unknown (the test header). */
+/* MATCHING (m7-farmperm3: a farm permuter hit). `zero` stands for the constant 0 in the u coordinates, the semi-transparency flag and the display-buffer index (D_80098934[zero]),
+ * which is what makes cc1 reload the buffer pointer for each AddPrim as the original does. The native test src/pc/functest/func_80014394.c stays. A KNOWN DIFFERENCE: a primitive
+ * pointer (scratchpad 0x70) in the uncached view is advanced by the asm as it is, but stored back by this C as the KSEG0 address (PS1_A); shown by PC_FUNCTEST_PROBE_KSEG1=1,
+ * whole-game reachability unknown (the test header). */
 /* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0x38..0x108, y 0xB0..0xC0
  * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
  * (0x140, 0x100) and the clut at (0, 0x1F1). Advances the primitive write pointer past both. */
@@ -1224,15 +1209,17 @@ void func_80014394(void) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
     GameDB *db;
+    s32 zero;
 
     setPolyFT4(p);
     p->tpage = GetTPage(0, 0, 0x140, 0x100);
     p->clut = GetClut(0, 0x1F1);
     setXY4(p, 0x38, 0xB0, 0x108, 0xB0, 0x38, 0xC0, 0x108, 0xC0);
-    setUV4(p, 0, 0xA0, 0xD0, 0xA0, 0, 0xB0, 0xD0, 0xB0);
+    zero = 0;
+    setUV4(p, zero, 0xA0, 0xD0, 0xA0, zero, 0xB0, 0xD0, 0xB0);
     setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    db = PS1_P(GameDB, D_80098934[0]);
+    setSemiTrans(p, zero);
+    db = PS1_P(GameDB, D_80098934[zero]);
     AddPrim(&db->ot[2], p);
     p++;
 
@@ -1240,17 +1227,14 @@ void func_80014394(void) {
     p->tpage = GetTPage(0, 0, 0x140, 0x100);
     p->clut = GetClut(0, 0x1F1);
     setXY4(p, 0x20, 0xD0, 0x120, 0xD0, 0x20, 0xE8, 0x120, 0xE8);
-    setUV4(p, 0, 0xB0, 0xFF, 0xB0, 0, 0xC8, 0xFF, 0xC8);
+    setUV4(p, zero, 0xB0, 0xFF, 0xB0, zero, 0xC8, 0xFF, 0xC8);
     setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    db = PS1_P(GameDB, D_80098934[0]);
+    setSemiTrans(p, zero);
+    db = PS1_P(GameDB, D_80098934[zero]);
     AddPrim(&db->ot[2], p);
     p++;
     *prim_ptr = PS1_A(p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80014394);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not

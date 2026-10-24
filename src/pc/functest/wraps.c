@@ -702,14 +702,14 @@ FtFxAlloc *ft_hook_func_80031598;
 FtFxLookup *ft_hook_func_8003545C;
 
 u8 *__real_func_80031598(void);
-s8 __real_func_8003545C(u8 *fx, s32 addr);
+s32 __real_func_8003545C(u8 *fx, s32 addr);
 
 u8 *__wrap_func_80031598(void) {
     return ft_hook_func_80031598 != NULL ? ft_hook_func_80031598() : __real_func_80031598();
 }
 
 /* func_8003545C is C in its caller func_80035724's unit now (a FUNCTEST_DOUBLES entry, no --wrap reaches it): this strong definition replaces it in the test link */
-s8 func_8003545C(u8 *fx, s32 addr) {
+s32 func_8003545C(u8 *fx, s32 addr) {
     return ft_hook_func_8003545C != NULL ? ft_hook_func_8003545C(fx, addr) : __real_func_8003545C(fx, addr);
 }
 

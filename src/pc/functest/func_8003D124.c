@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
-/* Equivalence test of the FUNCTIONAL `func_8003D124` (src/main/game_8003BE40.c): the turn-by-buttons step of an actor record. The asm is read from func_8003D124.s of the
+/* Equivalence test of `func_8003D124` (MATCHING since m7-farmperm3) (src/main/game_8003BE40.c): the turn-by-buttons step of an actor record. The asm is read from func_8003D124.s of the
  * matching build's split (0xBC bytes; a1 = (s16)idx << 3 added to the record, the registers a2 = the record, a3 = the halfword +0x11C, a0 = the row's mask +0x148 + idx * 8,
  * a1 = the row's select +0x14A + idx * 8):
  *

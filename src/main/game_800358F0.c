@@ -354,13 +354,11 @@ void func_8003697C(void) {
     SetFogNear(D_800BC81C[0], 0x180);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
- * shape as func_8003697C, whose []-declared extern is a MATCHING form (the m7-swfix17 ruling); this C matches too (m7-swfix17, `tools/diff.py` with the #ifdef dropped): left
- * FUNCTIONAL only by m7-swfix17's function cap. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared extern, a MATCHING form since the
+ * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). */
 /* The second fog set-up (like func_8003697C, with the view's fog flag set and the limits 0x680): the fog starts at twice the stored distance, or at
  * the distance itself when the doubled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches 0x3333. */
-void func_800369C0(void) {
+void Fog_second_setup(void) {
     u32 dist = D_800BC81C[0];
     u32 start;
 
@@ -373,18 +371,13 @@ void func_800369C0(void) {
     }
     SetFogNear(start, 0x180);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800369C0);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Same
- * shape as func_800369C0, whose []-declared extern is a MATCHING form (the m7-swfix17 ruling); this C matches too (m7-swfix17, `tools/diff.py` with the #ifdef dropped): left
- * FUNCTIONAL only by m7-swfix17's function cap. */
-/* The third fog set-up (like func_800369C0, with the scratchpad byte 0x74 set to 2 and the limits 0x300): the fog starts at four times
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared extern, a MATCHING form since the
+ * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). */
+/* The third fog set-up (like Fog_second_setup, with the scratchpad byte 0x74 set to 2 and the limits 0x300): the fog starts at four times
  * the stored distance, or at the distance itself when the quadrupled value (a 32-bit result of the zero-extended halfword, not wrapped)
  * reaches 0x3333. */
-void func_80036A1C(void) {
+void Fog_third_setup(void) {
     u32 dist = D_800BC81C[0];
     u32 start;
 
@@ -397,9 +390,6 @@ void func_80036A1C(void) {
     }
     SetFogNear(start, 0x180);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036A1C);
-#endif
 
 void func_80036A78(s16 arg0) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = arg0;
@@ -434,7 +424,20 @@ void func_80036B00(CopyRec *arg0) {
     arg0->w6 = D_8009A374[0];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036B40);
+extern u8 D_800BC818[], D_800BC819[], D_800BC81A[];
+extern u8 D_8009A350[];
+
+typedef struct {
+    u8 b[0x28];
+} Bytes40; /* byte-aligned: copied with a run-time alignment check */
+
+/* Sets the fog from the record at D_800BC818: the far colour (its first three bytes) and the near distance (its halfword +4, far 0x180), and copies the 0x28-byte record (starting 0x20 before D_800BC818)
+ * to D_8009A350. */
+void func_80036B40(void) {
+    SetFarColor(D_800BC818[0], D_800BC819[0], D_800BC81A[0]);
+    SetFogNear(D_800BC81C[0], 0x180);
+    *(Bytes40 *)D_8009A350 = *(Bytes40 *)(D_800BC818 - 0x20); /* PS1-layout: the record at D_800BC7F8, addressed from D_800BC818 (the symbol D_800BC7F8 gives 260 B against 272) */
+}
 
 extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
 

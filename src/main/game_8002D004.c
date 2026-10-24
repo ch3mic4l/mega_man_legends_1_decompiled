@@ -124,7 +124,15 @@ void Model_table_entry_set(u32 model, u32 index, u8 *value) {
     slot[1] = ((u32 *)value)[1];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D2DC);
+/* Finds an 8-byte entry of a model's packed table, like func_8002D22C but for the other table: arg0 is the model's address as a word (C1), arg1 packs three byte indices: the top byte picks
+ * a word of the model at +0x70, which holds the address of a block of 0x14-byte rows; byte 1 picks the row, the word at +0x24 of the row is the base of the entries, byte 0 picks the entry
+ * (8 bytes each). Returns the entry's address. */
+u8 *func_8002D2DC(u32 model, u32 index) {
+    u32 block = *PS1_P(u32, model + (index >> 24) * 4 + 0x70); /* PS1-layout: the word table at +0x70 */
+    u32 entries = *PS1_P(u32, block + ((index >> 8) & 0xFF) * 0x14 + 0x24); /* PS1-layout: row, then the word at +0x24 */
+
+    return PS1_P(u8, entries + (index & 0xFF) * 8);
+}
 
 void func_8002D318(void) {
 }
@@ -191,6 +199,11 @@ s32 func_8002D404(u32 arg0, s32 arg1, s32 arg2, u32 arg3) {
 
 extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: native test src/pc/functest/func_8002D464.c (covers both functions). The original has no branch-free matching form: the plain early return gives 5 differing lines (score 225:
+ * one `lui` for the count's load and store where the original has two); a never-false test `n >= 0` before the cursor read matched it (permuter 8 min) but is a
+ * scheduling device, so the PS1 build keeps the asm. */
+
 /* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for func_8002D50C and returns
  * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by func_8002D50C. */
 u32 *func_8002D464(void) {
@@ -198,23 +211,38 @@ u32 *func_8002D464(void) {
     u32 *cursor;
     u32 prim;
 
-    if ((u32)n < 0x100) {
-        if (n >= 0) { /* codegen: always true here and both arms equal; the doubled read of the cursor is what makes the count's load and store use two lui (permuter 8 min) */
-            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
-            prim = *cursor;
-        } else {
-            cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
-            prim = *cursor;
-        }
-        D_800988FC[0] = n + 1;
-        D_800BE6D8[n] = prim;
-        *cursor = prim + 0x28;
-        return PS1_P(u32, prim);
+    if ((u32)n >= 0x100) {
+        return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
     }
-    return PS1_P_LOW(u32, 0); /* the caller never tests it: on the PS1 it then writes low RAM */
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+    prim = *cursor;
+    D_800988FC[0] = n + 1;
+    D_800BE6D8[n] = prim;
+    *cursor = prim + 0x28;
+    return PS1_P(u32, prim);
 }
 
+/* func_8002D464 for the 0x20-byte primitives (the line buffer; shl_08's trail uses it): takes the next one from the cursor at scratchpad 0x70, queues its address in D_800BE6D8 and returns it;
+ * 0 when the queue (count D_800988FC) already holds 0x100. FUNCTIONAL for the same reason as func_8002D464 (the test `func_8002D464` covers both). */
+u32 *func_8002D4B8(void) {
+    s32 n = D_800988FC[0];
+    u32 *cursor;
+    u32 prim;
+
+    if ((u32)n >= 0x100) {
+        return PS1_P_LOW(u32, 0); /* the caller never tests it */
+    }
+    cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
+    prim = *cursor;
+    D_800988FC[0] = n + 1;
+    D_800BE6D8[n] = prim;
+    *cursor = prim + 0x20;
+    return PS1_P(u32, prim);
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D464);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D4B8);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -368,13 +396,83 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest src/pc/functest/func_8002DC84.c. Reads the pair `arg3` of the sublist `arg2` of a stage node (`arg1` is the
+ * node's address, StgNode in include/stagedata.h: the sublist address is the word at +0x18 + 4 * arg2; a sublist is a head word whose low byte is the count of header words
+ * that follow, then 8-byte pairs of packed pointers, tag in the top byte, address in the low 24 bits) and writes four words to `arg0`: the head word, the tag of the pair's
+ * second pointer, then the two addresses as KSEG0 pointers (low 24 bits | 0x80000000). The original builds them in a 16-byte stack record (first the head word, the first
+ * address, then the tag and the second address) and block-copies it to arg0, which it returns (v0). This C is 18 differing lines (148 vs 152 B), register choices only (the loads, the
+ * stores and the record copy are the original's); the permuter (25 min at -j8) found nothing better that is not a local that is read before it is set. */
+typedef struct {
+    u32 w[4];
+} Word4;
+
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    Word4 sp;
+    u32 tbl = *PS1_P(u32, (u32)arg1 + (u32)arg2 * 4 + 0x18); /* PS1-layout: the sublist word of the node */
+    u32 *rec;
+    u32 w1;
+
+    sp.w[0] = *PS1_P(u32, tbl);
+    rec = PS1_P(u32, tbl + (sp.w[0] & 0xFF) * 4 + (u32)arg3 * 8 + 4);
+    sp.w[2] = (rec[0] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
+    w1 = rec[1];
+    sp.w[1] = w1 >> 24;
+    sp.w[3] = (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
+    *(Word4 *)arg0 = sp;
+    return arg0;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DC84);
+#endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD1C);
+typedef struct { u8 b[8]; } Bytes8; /* byte-aligned: copied with two lwl/lwr pairs */
+typedef struct { u32 w[2]; } Row8;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD68);
+/* Copies row `i` of the 8-byte-row table at the PS1 address `table` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for two words (that one takes the first word of 16-byte rows).
+ * The overlay callers pass the table address as they read it from a record (a stored PS1 address, an s32 there), so it is translated here (PS1_P, rule C1).
+ * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
+u8 *func_8002DD1C(u8 *dst, u32 table, s32 i) {
+    Row8 *tbl = PS1_P(Row8, table);
+    u32 t0 = tbl[i].w[0];
+    u32 t1 = tbl[i].w[1];
+    struct { u32 a, b; } t;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DDA0);
+    t.a = t0;
+    t.b = t1;
+    *(Bytes8 *)dst = *(Bytes8 *)&t;
+    return dst;
+}
+
+typedef struct { u8 b[4]; } Bytes4; /* byte-aligned: copied with lwl/lwr/swl/swr */
+typedef struct { u32 w; u8 pad[12]; } Row16;
+
+/* Copies the first word of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`. Nothing calls it by name (no jal to it in main or the overlays).
+ * The word goes through a stack temporary (an aligned store, then the byte-aligned struct copy), as the asm does. */
+Bytes4 *func_8002DD68(Bytes4 *dst, Row16 *tbl, s32 i) {
+    u32 t = tbl[i].w;
+
+    *dst = *(Bytes4 *)&t;
+    return dst;
+}
+
+typedef struct { u8 b[12]; } Bytes12; /* byte-aligned: three lwl/lwr/swl/swr pairs */
+typedef struct { u32 w[4]; } Row16x4;
+
+/* Copies words 1..3 of row `i` of the 16-byte-row table `tbl` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for the last three words of the row. */
+Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
+    u32 t1 = tbl[i].w[2];
+    u32 t0 = tbl[i].w[1];
+    struct { u32 a, b, c; } t;
+    u32 t2;
+
+    t.b = t1;
+    t2 = tbl[i].w[3];
+    t.a = t0;
+    t.c = t2;
+    *dst = *(Bytes12 *)&t;
+    return dst;
+}
 
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2) {
     arg0[arg1][0] = arg2[0];
@@ -922,9 +1020,22 @@ void func_8002F884(u8 *rec, s16 *v) {
     *(s32 *)(rec + 0x3C) += (u32)(s32)v[2] << 16; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F928);
+/* Adds the 2D offset v (halfwords at +0 and +4) to one halfword pair of the pool record: +0x38/+0x3C when bit 2 of its first byte is set, +0x1C/+0x20 otherwise. */
+void func_8002F928(u8 *rec, s16 *v) {
+    if (rec[0] & 4) { /* PS1-layout: the pool record's flag byte (+0) and the halfword pairs at +0x1C and +0x38 */
+        *(u16 *)(rec + 0x38) += v[0]; /* PS1-layout */
+        *(u16 *)(rec + 0x3C) += v[2]; /* PS1-layout */
+    } else {
+        *(u16 *)(rec + 0x1C) += v[0]; /* PS1-layout */
+        *(u16 *)(rec + 0x20) += v[2]; /* PS1-layout */
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002F998);
+/* Adds the 2D offset v (halfwords at +0 and +4) to the halfword pair at +0x14/+0x18 of the pool record: func_8002F884's first two lines alone. */
+void func_8002F998(u8 *rec, s16 *v) {
+    *(u16 *)(rec + 0x14) += v[0]; /* PS1-layout */
+    *(u16 *)(rec + 0x18) += v[2]; /* PS1-layout */
+}
 
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
 
@@ -1189,7 +1300,22 @@ void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
     a->vz = b->vz + r.vz;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030254);
+/* The part of an actor record that holds its position (three halfwords at +0x14). */
+typedef struct {
+    u8 pad[0x14];
+    s16 x, y, z;
+} Pos14;
+
+/* The distance between the positions of two actor records: SquareRoot0 of the sum of the squared per-axis differences (kept as halfwords on the stack, as the asm does). */
+s32 func_80030254(Pos14 *a, Pos14 *b) {
+    SVECTOR d;
+    s32 dx, dy, dz;
+
+    dx = d.vx = b->x - a->x;
+    dy = d.vy = b->y - a->y;
+    dz = d.vz = b->z - a->z;
+    return SquareRoot0(dx * dx + dy * dy + dz * dz);
+}
 
 /* The distance in 3D between the points a and b (three halfwords each): SquareRoot0 of the sum of the squares of the differences. */
 s32 func_800302E4(u8 *a, u8 *b) {
@@ -1210,7 +1336,17 @@ s32 func_80030374(s16 *a, s16 *b) {
     return SquareRoot0(d.vx * d.vx + d.vz * d.vz);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_800303CC);
+/* The squared distance in the horizontal plane (x and z) between the positions a and b: func_80030374 without the square root. */
+s32 func_800303CC(StgPos *a, StgPos *b) {
+    VECTOR d;
+    s32 dx, dz;
+
+    d.vx = b->x - a->x;
+    d.vz = b->z - a->z;
+    dx = d.vx;
+    dz = d.vz;
+    return dx * dx + dz * dz;
+}
 
 void SetRotMatrix(MATRIX *m);
 void SetTransMatrix(MATRIX *m);
@@ -1284,7 +1420,10 @@ s32 func_80030418(u8 *obj, u8 *pl, s16 *a, s32 *b) {
     return r;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030604);
+/* func_80030628 with the angle taken from the halfword at +0x56 of the actor record obj; the other four arguments pass through. */
+s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b) {
+    return func_80030628(obj, pl, a, b, *(s16 *)(obj + 0x56)); /* PS1-layout */
+}
 
 /* Where the player work pl lies seen from the actor record obj turned by arg4 (the angle is 0x800 - arg4): b := the offset rotated by that angle. The answer
  * has bits 0, 2, 4 for the signs of b's x, y, z and bits 1, 3, 5 when the magnitude of x, y, z scaled by 9 - a[axis] is below the next axis' (x: b.z, only
@@ -1469,9 +1608,18 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CB8);
+s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c);
+s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* asm: a step of the position triple `from` toward `to` (halfwords x, y, z) */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CF0);
+/* The step of func_80030CF0 with the last argument fixed at 0x100. */
+s16 func_80030CB8(u8 *obj, u8 *pl, s16 a, s16 b) {
+    return func_80030CF0(obj, pl, a, b, 0x100);
+}
+
+/* Steps the position at +0x14 of obj toward the position at +0xC4 of pl (the stage-object records of the overlays, see func_80030418) with func_80030D30; the answer is its answer. */
+s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
+    return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
 
@@ -1554,4 +1702,51 @@ s32 func_8003129C(void *a, void *b) {
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80031324);
+/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, doubled at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
+ * +0x88 record, a colour word and the owner pointer. */
+typedef struct {
+    u8 pad0[0xB];
+    u8 f0B;
+    u8 padC[8];
+    s16 x, y, z; /* 0x14 */
+    u8 pad1A[2];
+    s32 sx, sy, sz; /* 0x1C */
+    u8 pad28[0x88 - 0x28];
+    u32 f88;
+    Row16x4 a, b; /* 0x8C, 0x9C */
+    s16 x2, y2, z2; /* 0xAC */
+    u8 padB2[2];
+    u32 fB4;
+    u32 objB8; /* a PS1 address */
+} Dst31324;
+PS1_LAYOUT(Dst31324, 0xBC);
+typedef struct { s16 x, y, z, pad; } Pos8;
+typedef struct { Row16x4 a, b; } Row32;
+/* The part of the owner record func_80031324 reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
+typedef struct {
+    u8 pad0[0x88];
+    u32 p88; /* a PS1 address */
+    u8 pad8C[0xF9 - 0x8C];
+    s8 fl[0x180 - 0xF9];
+    Pos8 pos[8]; /* 0x180 */
+} Obj31324;
+PS1_LAYOUT(Obj31324, 0x1C0);
+/* Loads entry i of an owner record into the destination record dst: copies the 32-byte row at +0x240 + 32 * i, sets the pointer at +0x88 (the owner's table at +0x70, entry i + 1 of 20 bytes), the colour word
+ * 0x808080 and the owner pointer, copies the position i (+0x180 + 8 * i) to dst twice (current and saved) and as 16.16 fixed point, and takes the flag byte at +0xF9 + 4 * i into dst->f0B, leaving -1 in
+ * the owner. The owner and the destination are not identified yet, so the function keeps its address name. */
+void func_80031324(Obj31324 *obj, Dst31324 *dst, s16 i) {
+    dst->a = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
+    dst->b = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->b;
+    dst->f88 = *(u32 *)(PS1_P(u8, obj->p88) + 0x70) + (i + 1) * 20;
+    dst->fB4 = 0x808080;
+    dst->objB8 = PS1_A(obj);
+    dst->x2 = dst->x = obj->pos[i].x;
+    dst->y2 = dst->y = obj->pos[i].y;
+    dst->z2 = dst->z = obj->pos[i].z;
+    dst->sx = (u32)(s32)dst->x << 16;
+    dst->sy = (u32)(s32)dst->y << 16;
+    dst->sz = (u32)(s32)dst->z << 16;
+    obj = (Obj31324 *)((u8 *)obj + i * 4);
+    dst->f0B = obj->fl[0];
+    obj->fl[0] = -1;
+}

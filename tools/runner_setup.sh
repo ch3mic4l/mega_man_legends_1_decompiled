@@ -9,8 +9,9 @@
 #
 # What the host gets (the build's inputs; the same tool versions as the machine the project is developed on, where the host's distro is older):
 #   apt        build-essential ninja-build cmake pkg-config mame-tools (chdman) binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu gdb-multiarch
-#              libfuse2 rsync git curl texinfo bison flex, the CPython build libraries (pyenv) and the SDL3 build's development
-#              packages (X11/Wayland/audio/EGL, `make pc` builds SDL3 from the pinned tarball)
+#              libfuse2 (24.04 and newer: libfuse2t64, the 64-bit-time_t rename) rsync git curl texinfo bison flex, the CPython build
+#              libraries (pyenv) and the SDL3 build's development packages (X11/Wayland/audio/EGL, `make pc` builds SDL3 from the pinned
+#              tarball)
 #   cmake      3.28.3 from Kitware's tarball into /opt (sha256 pinned): mkpsxiso needs >= 3.25, Ubuntu 22.04 has 3.22
 #   binutils   2.42 built from the GNU tarball (sha256 pinned) for --target=mipsel-linux-gnu into /opt/mml-binutils-2.42, put first on PATH by
 #              env.sh: 22.04's 2.38 links the overlays wrongly (R_MIPS_26 "relocation truncated to fit") and the byte-identical rebuild is
@@ -19,7 +20,9 @@
 #              PATH by env.sh as ~/mml-runner/bin/{gcc,g++,cpp,gcov}. `gcc` there is a one-line wrapper that appends
 #              -Wno-error=maybe-uninitialized: the PC build is -Werror and 11.4, 12.3 and 13.4 report false maybe-uninitialized
 #              warnings (src/pc/functest/gtefix.h, func_8002CA10.c) that the development machine's 13.3 does not. Every other warning
-#              stays an error; the verdict of a host differs from a local one only in that one class
+#              stays an error; the verdict of a host differs from a local one only in that one class. A distro with gcc 13 or newer (24.04's
+#              13.3) gets none of this, and a host that carries the PPA or ~/mml-runner/bin files from 22.04 is cleaned of them (--check says
+#              what is left)
 #   pyenv      ~/.pyenv with CPython 3.14.3 (the project's venv Python; `make setup` builds the venv per worktree)
 #   mirror     ~/mml-runner/mirror.git (bare; tools/ci_remote.sh pushes refs/ci/* to it), ~/mml-runner/repo (a clone of it that runs
 #              tools/ci_local.sh), ~/mml-runner/ci (worktrees and logs), ~/mml-runner/lock, ~/mml-runner/env.sh
@@ -77,7 +80,11 @@ note() { echo "  $*"; }
 miss() { echo "  MISSING: $*"; missing=1; }
 need_sudo() { sudo -n true 2>/dev/null || { echo "runner_setup: this step needs passwordless sudo on the host: $*" >&2; exit 3; }; }
 
-APT="build-essential ninja-build cmake pkg-config mame-tools binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu gdb-multiarch libfuse2 rsync git curl
+# 24.04 renamed libfuse2 to libfuse2t64 (the 64-bit time_t transition); arg: the host's VERSION_ID
+fuse_pkg() { if [ "$(printf '%s\n24.04\n' "$1" | sort -V | head -1)" = 24.04 ]; then echo libfuse2t64; else echo libfuse2; fi; }
+RELEASE="$(. /etc/os-release && echo "$VERSION_ID")"
+
+APT="build-essential ninja-build cmake pkg-config mame-tools binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu gdb-multiarch $(fuse_pkg "$RELEASE") rsync git curl
  ca-certificates xz-utils texinfo bison flex libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libncurses-dev
  tk-dev libgdbm-dev uuid-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev libxfixes-dev libxkbcommon-dev
  libwayland-dev wayland-protocols libdrm-dev libgbm-dev libasound2-dev libpulse-dev libudev-dev libdbus-1-dev libegl-dev libgl-dev"
@@ -129,6 +136,16 @@ gcc_wrapper() {
   printf '#!/bin/sh\n# written by tools/runner_setup.sh: gcc 13 with the one false-positive class of the older toolchains demoted from -Werror\nexec %s "$@" -Wno-error=maybe-uninitialized\n' "$(command -v gcc-13)"
 }
 if [ "$major" -ge 13 ]; then
+  # the PPA of an older release (22.04 needed it for gcc 13) would offer gcc builds that differ from the distro's
+  ppa="$(find "${APT_SOURCES_DIR:-/etc/apt/sources.list.d}" -maxdepth 1 -name '*ubuntu-toolchain-r*' 2>/dev/null | sort)"
+  if [ -n "$ppa" ]; then
+    if [ "$MODE" = check ]; then miss "the ubuntu-toolchain-r PPA is still set up (gcc $major needs none; setup removes it): $ppa"; else
+      need_sudo "removing the ubuntu-toolchain-r PPA"
+      sudo rm -f $ppa
+      sudo apt-get update -qq
+      note "removed the ubuntu-toolchain-r PPA"
+    fi
+  fi
   if [ "$MODE" = check ]; then
     # shims left from an older gcc would shadow the distro's: only setup removes them
     if [ -d "$R/bin" ] && [ -n "$(find "$R/bin" -mindepth 1 -maxdepth 1 -print -quit)" ]; then miss "stale files in $R/bin (gcc $major needs none; setup removes them)"; fi

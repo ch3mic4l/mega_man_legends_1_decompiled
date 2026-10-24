@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
+#include "psyq/libgte.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
@@ -688,7 +689,25 @@ void func_8010B4A4(StgRec *h) {
 
 void func_8010B4C4(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B4CC);
+extern u32 D_80110674[];
+typedef void StgFnU8(u8 *);
+
+void func_8010B4CC(StgFx *arg0) {
+    SVECTOR ang;
+    VECTOR sc;
+    MATRIX *mtx;
+
+    mtx = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    PS1_FN(StgFnU8, D_80110674[arg0->f08])((u8 *)arg0);
+    ang.vx = 0;
+    ang.vy = 0;
+    ang.vz = 0;
+    RotMatrixYXZ(&ang, mtx);
+    sc.vx = 0x1000;
+    sc.vy = arg0->f2C;
+    sc.vz = 0x1000;
+    ScaleMatrix(mtx, &sc);
+}
 
 void func_8010B554(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
@@ -898,7 +917,42 @@ void func_8010BCA0(StgRec *arg0) {
     PS1_FN(StgFn, D_801106B0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BCDC);
+void func_8010BD90(StgRec *arg0);
+
+void func_8010BCDC(StgRec *arg0) {
+    u32 kind;
+
+    /* matching form: the matrix at 0x18 is set through words, as in the sibling initialisers */
+    *(u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */ = 0x1000;
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    /* matching form: the halfword clears repeat part of the word clears above */
+    *(s16 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x2E) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    kind = arg0->f05;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f40 = 0x2C808080;
+    /* matching form: the halfword at +0x34 is stored in each arm; the original's single store merges them */
+    if (kind == 0) {
+        *(s16 *)((u8 *)arg0 + 0x34) = 0x605; /* PS1-layout */
+    } else if (kind == 1) {
+        *(s16 *)((u8 *)arg0 + 0x34) = 0x606; /* PS1-layout */
+    } else {
+        *(s16 *)((u8 *)arg0 + 0x34) = 0x604; /* PS1-layout */
+    }
+    func_8010BD90(arg0);
+}
 
 void func_8010BD90(StgRec *arg0) {
     s32 scale[3];
@@ -917,7 +971,41 @@ void func_8010BE04(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BE24);
+void func_8010BE24(StgRec *arg0) {
+    if (func_8001DA58(*(u16 *)((u8 *)arg0 + 0x34) /* PS1-layout */) == 0) {
+        if (arg0->state != 0) {
+            if (arg0->f0B == 0) {
+                arg0->f40 = 0x2C808080;
+                arg0->state = 0;
+                arg0->f0B = 0x80;
+            } else {
+                arg0->f0B = arg0->f0B - 1;
+            }
+        } else if (arg0->f0B == 0) {
+            /* matching form: f05 is re-read in each test (the original reloads it); caching it in a local changes 17 lines */
+            if (arg0->f05 == 0) {
+                arg0->f40 = 0x2C108010;
+            } else if (arg0->f05 == 1) {
+                arg0->f40 = 0x2C108080;
+            } else {
+                arg0->f40 = 0x2C101080;
+            }
+            arg0->state = 1;
+            arg0->f0B = 2;
+        } else {
+            arg0->f0B = arg0->f0B - 1;
+        }
+    } else {
+        arg0->f09 = 1;
+        if (arg0->f05 == 0) {
+            arg0->f40 = 0x2C108010;
+        } else if (arg0->f05 == 1) {
+            arg0->f40 = 0x2C108080;
+        } else {
+            arg0->f40 = 0x2C101080;
+        }
+    }
+}
 
 void func_8010BF34(StgRec *arg0) {
     if (func_8001DA58(*(u16 *)&arg0->f34) == 0) {
@@ -1258,7 +1346,7 @@ void func_8010D7EC(ObjHdr *h) {
 
     PS1_FN(StgFn, D_80110BF0[arg0->f08])(arg0);
     if (arg0->f03 != 0) {
-        temp_v0 = func_8002D464();
+        temp_v0 = (u8 *)func_8002D464();
         *(s32 *)(temp_v0 + 4) = *(s32 *)((u8 *)arg0 + 0x18); /* PS1-layout: a word inside pos */
         *(s32 *)(temp_v0 + 8) = arg0->f1C; /* PS1-layout: +0x8 of the u8 * that func_8002D464 returns: no record type */
         *(s32 *)(temp_v0 + 0x10) = (s32)arg0->f20; /* PS1-layout: +0x10 of the u8 * that func_8002D464 returns: no record type */
