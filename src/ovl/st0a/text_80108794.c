@@ -2016,7 +2016,120 @@ void func_8010D2F4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010D6C0);
+/* The record's block from 0x440 as func_8010D6C0 uses it (PS1-layout): the flag word, the counter, the turn rate (the fourth halfword of the working
+ * position at 0x4A8 until the copy of the position overwrites it), the working position and its fixed-point form (0x4B0). */
+typedef struct {
+    u16 f0;         /* 0x440 */
+    u8 pad2[2];
+    u16 f4;         /* 0x444 */
+    u8 pad6[0x3C];
+    u16 f42;        /* 0x482 */
+    u8 pad44[0x24];
+    StgPos pos68;   /* 0x4A8, its w is the turn rate while the effects are not yet spawned */
+    StgPos32 fix70; /* 0x4B0 */
+} StgRecT440;
+PS1_LAYOUT(StgRecT440, 0x80);
+
+void func_8010D6C0(StgRec *arg0) {
+    StgRecT440 *r = (StgRecT440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 cnt;
+    s32 turn;
+    s32 i;
+    s32 spread;
+    StgRec *c;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 0;
+        arg0->state++;
+        r->f4 = 0xF;
+        r->pos68.w = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, 0x200)) >> 4;
+        r->f0 |= 0x2000;
+        break;
+    case 1:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xB;
+            r->f0 |= 2;
+        }
+        if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(arg0))) {
+            turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, r->pos68.w);
+            arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+            r->f42 = (r->f42 - turn) & 0xFFF;
+        } else {
+            arg0->state++;
+            r->f4 = 0xB;
+            r->f0 |= 2;
+            func_8001A050(0xF7, &arg0->pos);
+        }
+        break;
+    case 2:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xA;
+        }
+        func_8010E9C8(arg0, 0);
+        break;
+    case 3:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            for (i = 0; i < 4; i++) {
+                c = (StgRec *)func_80031518();
+                if (c != NULL) {
+                    r->pos68 = arg0->pos;
+                    r->fix70.x = (u32)(s32)arg0->pos.x << 16;
+                    r->fix70.y = (u32)(s32)arg0->pos.y << 16;
+                    r->fix70.z = (u32)(s32)arg0->pos.z << 16;
+                    func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, arg0->f56, 0xD00, -0x3200, 0);
+                    c->f00 = 1;
+                    c->f02 = 3;
+                    c->pos = r->pos68; /* read again from the record, not from a cached local: a local changes 40 lines and grows the function from 1000 to 1032 bytes */
+                    spread = (rand() & 0x3FF) + 0x800; /* a local: the one expression `a + (r + 0x800) - 0x200` is folded into `+ 0x600` */
+                    c->f56 = arg0->f56 + spread - 0x200;
+                }
+            }
+            arg0->state++;
+            if (pl->f76 == 0) {
+                r->f4 = 0x69;
+            } else {
+                r->f4 = 0x2D;
+            }
+        }
+        break;
+    case 4:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xB;
+            func_8001A050(0xF8, &arg0->pos);
+        }
+        break;
+    case 5:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xF;
+            r->f0 &= 0xFFFD;
+        }
+        func_8010E9C8(arg0, 1);
+        break;
+    case 6:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            r->f0 = (r->f0 | 1) & 0xDFFF;
+        }
+        break;
+    }
+}
 
 #include "distbyte.h"
 
