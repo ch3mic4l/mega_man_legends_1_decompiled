@@ -913,7 +913,19 @@ void func_8004569C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A358[rec[8]])(rec); /* PS1-layout: PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800456D8);
+void func_80045AB4(u8 *rec);
+void func_80045BC8(u8 *rec);
+
+void func_800456D8(u8 *rec) {
+    if (rand() & 1) {
+        rec[0] |= 2;
+    }
+    func_8002F9C4(rec, rec + 3);
+    rec[8]++;
+    func_8001A050(0x9B, (StgPos *)(rec + 0x38));
+    func_80045AB4(rec);
+    func_80045BC8(rec);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045750);
 
