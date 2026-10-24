@@ -699,27 +699,31 @@ void func_8010B9B8(StgRec *arg0) {
 
 extern u32 D_8011E030[];
 
-void func_8010BA74(StgRec *arg0) {
-    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
-    s32 r, g, b;
+/* Colour-fade step of a stage object: runs the state handler D_8011E030[state]; while f03 is 2 it packs the three 5-bit colour
+ * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
+ * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
+ * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
+void func_8010BA74(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    s32 red, green, blue;
 
-    PS1_FN(StgFn, D_8011E030[arg0->state])(arg0);
-    if (arg0->f03 == 2) {
-        r = c[0] & 0x1F; /* PS1-layout */
-        g = c[1] & 0x1F; /* PS1-layout */
-        b = c[2] & 0x1F; /* PS1-layout */
-        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c[0] -= 4; /* PS1-layout */
-        c[1] -= 4; /* PS1-layout */
-        if ((s8)c[0] < 0) { /* PS1-layout */
-            c[0] = 0; /* PS1-layout */
-            c[1] = 0; /* PS1-layout */
-            arg0->f15E |= 0x8000;
+    PS1_FN(StgFn, D_8011E030[obj->state])(obj);
+    if (obj->f03 == 2) {
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] -= 4; /* PS1-layout */
+        chan[1] -= 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
         }
-        if ((s16)arg0->f15E & 0x8000) {
-            c[2]--; /* PS1-layout */
-            if ((s8)c[2] < 0) { /* PS1-layout */
-                c[2] = 0; /* PS1-layout */
+        if ((s16)obj->f15E & 0x8000) {
+            chan[2]--; /* PS1-layout */
+            if ((s8)chan[2] < 0) { /* PS1-layout */
+                chan[2] = 0; /* PS1-layout */
             }
         }
     }
@@ -1301,29 +1305,33 @@ void func_8010D838(StgRec *r);
 void func_8010DB84(StgRec *r);
 void func_8010DAFC(StgRec *r);
 
-void func_8010D6EC(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
-    StgSub *sub = &arg0->sub;
+/* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets f15E
+ * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs func_8010D838; unless f08 is 2 it stores func_8003648C(sub,
+ * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
+ * func_8010DB84 and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
+void func_8010D6EC(StgRec *obj) {
+    StgMove *m = (StgMove *)obj;
+    StgSub *sub = &obj->sub;
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    arg0->f15E = 0x4210;
-    arg0->fAD = arg0->fAC;
-    *((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
-    func_8010D838(arg0);
-    if (arg0->f08 != 2) {
-        *(s32 *)((u8 *)arg0 + 0x358) = func_8003648C(sub, (u8 *)arg0); /* PS1-layout */
-        PS1_FN(StgFn, D_8011E0B4[arg0->f09])(arg0);
-        if ((u8)arg0->fAC != arg0->fAD) {
-            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    obj->f15E = 0x4210;
+    obj->fAD = obj->fAC;
+    *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
+    func_8010D838(obj);
+    if (obj->f08 != 2) {
+        *(s32 *)((u8 *)obj + 0x358) = func_8003648C(sub, (u8 *)obj); /* PS1-layout */
+        PS1_FN(StgFn, D_8011E0B4[obj->f09])(obj);
+        if ((u8)obj->fAC != obj->fAD) {
+            func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
         } else {
-            func_80032488(arg0);
+            func_80032488(obj);
         }
-        func_8010DB84(arg0);
-        func_8010DAFC(arg0);
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x78, 0x200, 0);
+        func_8010DB84(obj);
+        func_8010DAFC(obj);
+        if (obj->f00 & 2) {
+            func_8002C8CC((u8 *)obj, 0x78, 0x200, 0);
         }
     }
 }

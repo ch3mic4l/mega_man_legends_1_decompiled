@@ -442,38 +442,43 @@ void func_801162EC(StgRec *arg0);
 extern u32 D_8011E32C[];
 extern u16 D_8011E348[];
 
-void func_80115E60(StgRec *h) {
-    StgMove *m = (StgMove *)h;
+/* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
+ * to 0x808080, copies f74 to the byte after it, runs func_80116104 and stores func_8003648C's result at fE8, runs the state
+ * handler D_8011E32C[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
+ * D_8011E348 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls func_801161E0,
+ * func_801162EC (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set. */
+void func_80115E60(StgRec *obj) {
+    StgMove *m = (StgMove *)obj;
     MATRIX *mat;
-    s32 sp10[3];
-    u32 t;
+    s32 scale[3];
+    u32 phase;
 
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    ((StgRec *)h)->fB4 = 0x808080;
-    *(u8 *)((u8 *)h + 0x75) = ((StgRec *)h)->f74; /* PS1-layout: the byte after f74 */
-    func_80116104((StgRec *)h);
-    ((StgRec *)h)->fE8 = func_8003648C((u8 *)h + 0xD8, (u8 *)h); /* PS1-layout */
-    PS1_FN(StgFn, D_8011E32C[((StgRec *)h)->f09])((StgRec *)h);
-    if (((StgRec *)h)->f08 != 2) {
-        *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
-        mat = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout: the matrix from 0x8C */
-        t = *(u8 *)((u8 *)h + 0xCC); /* PS1-layout */
-        *(u8 *)((u8 *)h + 0xCC) = t + 1; /* PS1-layout */
-        ((StgRec *)h)->fAE += D_8011E348[t];
-        *(u8 *)((u8 *)h + 0xCC) &= 0x1F; /* PS1-layout */
+    ((StgRec *)obj)->fB4 = 0x808080;
+    *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
+    func_80116104((StgRec *)obj);
+    ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
+    PS1_FN(StgFn, D_8011E32C[((StgRec *)obj)->f09])((StgRec *)obj);
+    if (((StgRec *)obj)->f08 != 2) {
+        *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
+        mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */
+        phase = *(u8 *)((u8 *)obj + 0xCC); /* PS1-layout */
+        *(u8 *)((u8 *)obj + 0xCC) = phase + 1; /* PS1-layout */
+        ((StgRec *)obj)->fAE += D_8011E348[phase];
+        *(u8 *)((u8 *)obj + 0xCC) &= 0x1F; /* PS1-layout */
         RotMatrixYXZ((SVECTOR *)&m->rot, mat);
-        sp10[0] = 0x200;
-        sp10[1] = 0x200;
-        sp10[2] = 0x200;
-        ScaleMatrix(mat, (VECTOR *)sp10);
-        func_801161E0((StgRec *)h);
-        if (((StgRec *)h)->f09 != 6) {
-            func_801162EC((StgRec *)h);
+        scale[0] = 0x200;
+        scale[1] = 0x200;
+        scale[2] = 0x200;
+        ScaleMatrix(mat, (VECTOR *)scale);
+        func_801161E0((StgRec *)obj);
+        if (((StgRec *)obj)->f09 != 6) {
+            func_801162EC((StgRec *)obj);
         }
-        if (((StgRec *)h)->f00 & 2) {
-            func_8002C8CC((u8 *)h, 0x28, 0x200, 0);
+        if (((StgRec *)obj)->f00 & 2) {
+            func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
         }
     }
 }
