@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table slots, class bytes and expected words derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80104A08` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80104A08): the reset of an actor
  * record at a stage start. Its five callees are all C on the PC and run for real (func_8002F9C4 -> func_8002FA38, func_80036478, func_80048E6C -> func_80048EA4 /
- * func_8004B1E0 / func_8004B3C0, func_800322A8 -> func_80033A28 / func_8003346C -> RotMatrix / func_80033598 -> MulMatrix0 / ScaleMatrix / ApplyMatrix, func_8001DA58):
+ * func_8004B1E0 / func_8004B3C0, func_800322A8 -> func_80033A28 / func_8003346C -> RotMatrix / Actor_joint_pose_build -> MulMatrix0 / ScaleMatrix / ApplyMatrix, func_8001DA58):
  * no recording double. The expectation comes from the original asm, read instruction by instruction (func_80104A08.s of the matching build's split):
  *
  *   - byte +0 |= 2 (stored in the delay slot of the first call), halfwords +0x54 and +0x58 = 0, word +0x64 = 0, then func_8002F9C4(rec, 0): the lookup of the record in

@@ -49,7 +49,7 @@ extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
-typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (func_80054E54's test) */
+typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (Moji_cmd_97_choice_select's test) */
 extern FtPlSort *ft_hook_func_80061224;
 extern FtPlSort *ft_hook_func_80060F84;
 extern FtPlSort *ft_hook_func_80061064;
@@ -172,7 +172,7 @@ enum {
     FTG_N
 };
 
-/* func_8002FBF4.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
+/* Pool_free_below_entry_area.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
  * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, func_80052528's address as given). NULL (every other test) calls the production function. */
 typedef void FtPoolHook(int kind, long long a);
 extern FtPoolHook *ft_hook_pool;
@@ -225,12 +225,12 @@ extern FtEffect41BC *ft_hook_func_800341BC;
 /* func_80051F08 (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/func_80051F08.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
  * generic hook (FTG_30150); func_800536B0 (C now), func_8004B3C0 and func_8002FE74 run for real (the test reads the scratchpad words the first one writes). */
-typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* func_80052674 */
+typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* func_800534E0 */
 typedef s32 FtHitMove(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);      /* func_80052B04 */
 typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                         /* RotMatrixYXZ */
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
-typedef void FtCut(s16 *box, u16 type);                                               /* func_8004A060 (func_80052674.c's test too) */
+typedef void FtCut(s16 *box, u16 type);                                               /* func_8004A060 (Contact_probe_floor.c's test too) */
 typedef MATRIX *FtRot(SVECTOR *r, MATRIX *m);                                         /* RotMatrix */
 extern FtCut *ft_hook_func_8004A060;
 extern FtRot *ft_hook_RotMatrix;
@@ -239,7 +239,7 @@ typedef MATRIX *FtScaleMat(MATRIX *m, VECTOR *v);
 typedef MATRIX *FtRotY(s32 r, MATRIX *m);
 extern FtScaleMat *ft_hook_ScaleMatrix;
 extern FtRotY *ft_hook_RotMatrixY;
-extern FtHitProbe *ft_hook_func_80052674;
+extern FtHitProbe *ft_hook_Contact_probe_floor;
 extern FtHitPre *ft_hook_func_800534E0;
 extern FtHitMove *ft_hook_func_80052B04;
 /* func_8004BDC8 as func_80052B04 calls it (src/pc/functest/func_80052B04.c; NULL in every other test: the production function) */
@@ -296,5 +296,15 @@ enum { FTT_B360 = 1, FTT_B540, FTT_B8B0, FTT_BA58 };
  * the primitive address and returns the one after the digits it "drew"; NULL (every other test) calls the production function. */
 typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
 extern FtNumDraw *ft_hook_func_80062028;
+
+/* func_8001AEF0.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own game_80017618.c,
+ * so `ld --wrap` reaches them: FUNCTEST_FIXED_WRAPS), all through one recording hook, which replaces the stub while it is set; NULL outside that test.
+ * The arguments as the callee receives them (16-bit ones sign-extended); CdMix gives its four bytes in a..d (the PS1 address of the record is ft_sndmix_atv). */
+typedef void FtSndMix(int kind, s32 a, s32 b, s32 c, s32 d);
+enum {
+    FTS_MVOL = 1, FTS_SERIALVOL, FTS_CDMIX, FTS_MONO, FTS_STEREO, FTS_70634, FTS_70694, FTS_70974, FTS_RESERVED, FTS_RVTYPE, FTS_RVON, FTS_RVDEPTH, FTS_RVOL
+};
+extern FtSndMix *ft_hook_sndmix;
+extern u32 ft_sndmix_atv;
 
 #endif

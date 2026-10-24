@@ -967,7 +967,7 @@ The last one is a real difference between the backends, the first the Jev player
 --from-pass 5160 --step 1` on both), the two are the same to pass 5204: x=2900 z=-6956 yaw=3832, UP held since 5202, the player walking into the wall
 at the end of a corridor. At pass 5205 `stun` goes 0 -> 1 on both (the player is hit and knocked back, hp unchanged) and the yaw becomes **3704 on Redux and 3960
 on the PC** (3832 -/+ 128): the same hit knocks the player back the other way, and everything after follows (26 of the 71 lines to 5230 differ, then the walk
-goes on apart). It is the first `stun` of the run. **Cause (m7-jevdiv r1): not a bug of the hit code.** The turn is `rand() & 0x100` - 0x80 in `func_8004174C`; the two backends draw the same `rand()` sequence but the
+goes on apart). It is the first `stun` of the run. **Cause (m7-jevdiv r1): not a bug of the hit code.** The turn is `rand() & 0x100` - 0x80 in `Player_hit_react`; the two backends draw the same `rand()` sequence but the
 PC is one pass late at the stage's last CD finish (`cd` 14 at pass 4482 on Redux, 4483 on the PC, the known finish lag of `docs/pc-port.md`, "Boot-rung RAM comparison", Timing), so Redux has made the 14 draws of one more
 actor-update pass when the hit comes (draw 2,181, bit 0x100 clear, against the PC's draw 2,167, bit set). Skipping 14 draws in a scratch build makes the strict replay comparison `SAME to pass 5230` over the 71-line window 5160-5230 (unpatched: the same window agrees only to pass 5204); the longer patched run (step 6) agrees in x/y/z/yaw/hp/gmode/stun/lock/fire to the player's death at
 ~6000 and on to ~6480, with `txt` (58 sampled passes from 4560) and `cd` (three samples) still differing and the finish transition differing before 4500; after the death the game-over scene differs (Redux steps on at pass 6481 with no START in the script, the PC's `SsIsEos` never ends). The text is in `docs/pc-port.md` (the same heading). To see it: `replay SCRIPT --backend pc|redux
@@ -1252,7 +1252,7 @@ angle within 0x200 of the entry's angle or of that plus 0x800 (`((a - ent.ang + 
 of the door's point (for the quarter 0 the player's z not below the door's, 2 not above it, 1 and 3 the same in x); then the lock test `func_800519E4`: it passes (returns 0) only when
 flag **0x7E0** and flag `0x7E0 | (ent.flags & 0x1F)` are both clear (byte 0x800BE474, bit `0x80 >> (n & 7)`; otherwise it returns 1, and shows the entry's message
 `func_80063BC8(0, 0, 0, ent.h4)` unless a flag of the 0x7C0 bank is set); then **`ent.flags & 0x8000` clear: set event 0x7B1 and return, a local door; set: the transfer** (fills the request
-record `D_800C3558`, sound `func_8002EE90(0x56, 5)`, sets 0x7B0, `func_8001F6C4`), which main state 3 (`D_80082114[3]` = `func_800158F0`) carries out: at state 3 / substate 2 a request byte of
+record `D_800C3558`, sound `func_8002EE90(0x56, 5)`, sets 0x7B0, `func_8001F6C4`), which main state 3 (`D_80082114[3]` = `Game_play_state`) carries out: at state 3 / substate 2 a request byte of
 1 maps to state 5 (`Support_screen_state`) and 2 to state 6 (`func_800164B4`, back to 3 / 2); the spawn-stage comparison is that handler's **substate 6** (`spawn->clear14 == 3`, then `rec->b50 !=
 spawn->b16` sends the machine to state 1 / substate 1, the same stage to state 2 / substate 0). No st00 code writes 0x800C1B91.
 

@@ -81,7 +81,7 @@ u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
-void func_8002FBF4(u8 *);
+void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 void func_80101ED0(StgHdlRec *h);
 typedef struct {

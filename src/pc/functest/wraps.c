@@ -19,6 +19,9 @@
 #include "ovl/st05obj.h"
 #include "scene.h"
 #include "islandmap.h"
+#include "ps1ptr.h"
+#include "psyq/libcd.h"
+#include "psyq/libsnd.h"
 
 #include <stdint.h>
 
@@ -313,7 +316,7 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     }
 }
 
-/* func_80061224 is C since m7-userpath58 (it was an asm stub); func_80060F84, func_80061064 and func_80061144 are C since m7-userpath59 (the same): func_80054E54's test replaces it by a stand-in in its child processes (a hook of its own, NULL in every other test) */
+/* func_80061224 is C since m7-userpath58 (it was an asm stub); func_80060F84, func_80061064 and func_80061144 are C since m7-userpath59 (the same): Moji_cmd_97_choice_select's test replaces it by a stand-in in its child processes (a hook of its own, NULL in every other test) */
 void __real_func_80061224(u8 *p);
 void __wrap_func_80061224(u8 *p) {
     if (ft_hook_func_80061224 != NULL) {
@@ -577,7 +580,7 @@ s32 __wrap_func_8002D404(u32 a, s32 b, s32 c, u32 d) {
     return __real_func_8002D404(a, b, c, d);
 }
 
-/* func_8002FBF4's callees (func_8002FBF4.c), through ft_hook_pool */
+/* Pool_free_below_entry_area's callees (Pool_free_below_entry_area.c), through ft_hook_pool */
 FtPoolHook *ft_hook_pool;
 #define FTP_V(K, NAME, PARAMS, CALL, A)       \
     void __real_##NAME PARAMS;                \
@@ -741,7 +744,7 @@ s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h,
 }
 
 /* the callees of func_80051F08 (func_80051F08.c): own hooks, a NULL hook calls the production function (the three helpers are asm: their `__real_` is the stub) */
-FtHitProbe *ft_hook_func_80052674;
+FtHitProbe *ft_hook_Contact_probe_floor;
 FtHitPre *ft_hook_func_800534E0;
 FtHitMove *ft_hook_func_80052B04;
 FtRotYXZ *ft_hook_RotMatrixYXZ;
@@ -754,17 +757,17 @@ void __real_func_8004A060(s16 *box, u16 arg1);
 
 void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 void __real_func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
-s32 __real_func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
+s32 __real_Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);
 void __real_func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);
 s32 __real_func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode);
 
-/* func_80052674 is C in func_80051F08's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
- * test sets one, else the production function (kept as __real_func_80052674) */
-s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
-    return ft_hook_func_80052674 != NULL ? ft_hook_func_80052674(target, obj, vec, flag, mode) : __real_func_80052674(target, obj, vec, flag, mode);
+/* Contact_probe_floor is C in func_80051F08's translation unit (a FUNCTEST_DOUBLES entry, like func_80033F04): this strong definition is what every caller reaches, the hook when a
+ * test sets one, else the production function (kept as __real_Contact_probe_floor) */
+s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
+    return ft_hook_Contact_probe_floor != NULL ? ft_hook_Contact_probe_floor(target, obj, vec, flag, mode) : __real_Contact_probe_floor(target, obj, vec, flag, mode);
 }
 
-/* func_800534E0 is C in func_80051F08's translation unit since m7-card-t9n (a FUNCTEST_DOUBLES entry like func_80052674): a strong definition, the hook when a test sets one, else the production function */
+/* func_800534E0 is C in func_80051F08's translation unit since m7-card-t9n (a FUNCTEST_DOUBLES entry like Contact_probe_floor): a strong definition, the hook when a test sets one, else the production function */
 void func_800534E0(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav) {
     if (ft_hook_func_800534E0 != NULL) {
         ft_hook_func_800534E0(obj, target, v1, v2, cur, sav);
@@ -787,7 +790,7 @@ s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
     return ft_hook_func_8004BDC8 != NULL ? ft_hook_func_8004BDC8(box, type, res) : __real_func_8004BDC8(box, type, res);
 }
 
-/* func_8004A060 is C in the same translation unit as its callers func_80052674 and the box walks (a FUNCTEST_DOUBLES entry): the strong definition here forwards to the production body */
+/* func_8004A060 is C in the same translation unit as its callers Contact_probe_floor and the box walks (a FUNCTEST_DOUBLES entry): the strong definition here forwards to the production body */
 void func_8004A060(s16 *box, u16 arg1) {
     if (ft_hook_func_8004A060 != NULL) {
         ft_hook_func_8004A060(box, arg1);
@@ -895,7 +898,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80042734, func_80042734), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_800426F8, func_800426F8), "__real_func_800426F8 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800426F8, func_800426F8), "__wrap_func_800426F8 vs its declaration");
 _Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80052674, func_80052674), "__real_func_80052674 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Contact_probe_floor, Contact_probe_floor), "__real_Contact_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800534E0, func_800534E0), "__real_func_800534E0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_80052B04 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004BDC8, func_8004BDC8), "__real_func_8004BDC8 vs its declaration");
@@ -1253,3 +1256,69 @@ _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, StgFn), "st05__func_8010FF58 vs
 _Static_assert(FT_SAME_TYPE(st05__func_80116B70, func_80116B70), "st05__func_80116B70 (the FTG_D double) vs func_80116B70");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80116B70, func_80116B70), "__real_st05__func_80116B70 vs func_80116B70");
 _Static_assert(FT_SAME_TYPE(st05__func_80116B70, StgFn), "st05__func_80116B70 vs the StgFn of the state tables");
+
+/* func_8001AEF0's library calls (wraps.h, FtSndMix): the hook records each call in place of the stub; without it the stub runs */
+FtSndMix *ft_hook_sndmix;
+u32 ft_sndmix_atv;
+#define FTS_V(K, NAME, PARAMS, CALL, A, B, C, D)                             \
+    void __real_##NAME PARAMS;                                               \
+    void __wrap_##NAME PARAMS {                                              \
+        if (ft_hook_sndmix != NULL) {                                        \
+            ft_hook_sndmix(K, A, B, C, D);                                   \
+        } else {                                                             \
+            __real_##NAME CALL;                                              \
+        }                                                                    \
+    }
+FTS_V(FTS_MVOL, SsSetMVol, (s16 l, s16 r), (l, r), l, r, 0, 0)
+FTS_V(FTS_SERIALVOL, SsSetSerialVol, (s32 n, s16 l, s16 r), (n, l, r), n, l, r, 0)
+FTS_V(FTS_MONO, SsSetMono, (void), (), 0, 0, 0, 0)
+FTS_V(FTS_STEREO, SsSetStereo, (void), (), 0, 0, 0, 0)
+FTS_V(FTS_70634, func_80070634, (s16 v, s16 l, s16 r), (v, l, r), v, l, r, 0)
+FTS_V(FTS_70694, func_80070694, (s16 v, s16 x, s16 l, s16 r), (v, x, l, r), v, x, l, r)
+FTS_V(FTS_70974, func_80070974, (s32 a), (a), a, 0, 0, 0)
+FTS_V(FTS_RVON, SsUtReverbOn, (void), (), 0, 0, 0, 0)
+FTS_V(FTS_RVDEPTH, SsUtSetReverbDepth, (s16 l, s16 r), (l, r), l, r, 0, 0)
+FTS_V(FTS_RVOL, SsSetRVol, (s16 l, s16 r), (l, r), l, r, 0, 0)
+#undef FTS_V
+void __real_CdMix(CdlATV *vol);
+void __wrap_CdMix(CdlATV *vol) {
+    if (ft_hook_sndmix != NULL) {
+        ft_sndmix_atv = PS1_A(vol);
+        ft_hook_sndmix(FTS_CDMIX, vol->val0, vol->val1, vol->val2, vol->val3);
+    } else {
+        __real_CdMix(vol);
+    }
+}
+s16 __real_SsUtSetReverbType(s16 type);
+s16 __wrap_SsUtSetReverbType(s16 type) {
+    if (ft_hook_sndmix != NULL) {
+        ft_hook_sndmix(FTS_RVTYPE, type, 0, 0, 0);
+        return 0;
+    }
+    return __real_SsUtSetReverbType(type);
+}
+s8 __real_SsSetReservedVoice(u8 voices);
+s8 __wrap_SsSetReservedVoice(u8 voices) {
+    if (ft_hook_sndmix != NULL) {
+        ft_hook_sndmix(FTS_RESERVED, voices, 0, 0, 0);
+        return 0;
+    }
+    return __real_SsSetReservedVoice(voices);
+}
+#define FTS_TYPES(NAME)                                                                          \
+    _Static_assert(FT_SAME_TYPE(__real_##NAME, NAME), "__real_" #NAME " vs its declaration"); \
+    _Static_assert(FT_SAME_TYPE(__wrap_##NAME, NAME), "__wrap_" #NAME " vs its declaration");
+FTS_TYPES(SsSetMVol)
+FTS_TYPES(SsSetSerialVol)
+FTS_TYPES(CdMix)
+FTS_TYPES(SsSetMono)
+FTS_TYPES(SsSetStereo)
+FTS_TYPES(func_80070634)
+FTS_TYPES(func_80070694)
+FTS_TYPES(func_80070974)
+FTS_TYPES(SsSetReservedVoice)
+FTS_TYPES(SsUtSetReverbType)
+FTS_TYPES(SsUtReverbOn)
+FTS_TYPES(SsUtSetReverbDepth)
+FTS_TYPES(SsSetRVol)
+#undef FTS_TYPES

@@ -518,61 +518,52 @@ void func_80044C58(u8 *rec) {
     PS1_FN(StgFxFn, D_8008A258[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by pc_functest (func_80044C94); the boot-rung RAM
- * compare (M7) is pending. Not matched: the asm tests f3 against 1, then below 2, 2 and 3 in that order (the other jump forms the compiler produces for
- * the same cases differ by 30+ lines after hand forms and about one minute of the permuter, stopped by hand, best score 1505).
+/* MATCHING (m7-swfix20; was FUNCTIONAL, 38 differing lines in place, 216 vs 200 B): the three bytes are rows of four (the data has 3,3,3,3 /
+ * 4,4,4,4 / 8,8,8,4), declared as arrays: as scalars cc1 hoists their loads above the store of f24 (a scalar and a struct field never alias in
+ * its rules), the original loads after it. Then the case 0 / default block first (it gives the asm's case tree, 1 then below 2, 2, 3, and its
+ * shared tails), f14 before f18, kind before f06. Equivalence test src/pc/functest/func_80044C94.c (kept).
  * Sets up an effect record (a StgFx; f14 gets the same word func_80117740 writes, f18 another): f06 |= 0x20, kind |= 2, f22 = 0x20, f23 = 0, and
  * by f3 (0, 1, 2, 3, other) the f24 halfword (0xD, 0x20, 0x40, 0x80, 0xD), f3 (0, 1, 2, 0, 0) and f0B from one of the three bytes D_80097DE4/E8/EC
  * (E8 for 1, EC for 2, E4 otherwise); then f0A = 0 and f08 steps. */
-extern u8 D_80097DE4, D_80097DE8, D_80097DEC;
+extern u8 D_80097DE4[4], D_80097DE8[4], D_80097DEC[4]; /* rows of four bytes, read at [0] */
 
 void func_80044C94(StgFx *fx) {
-    u8 reload;
-
+    fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E404040;
     fx->f22 = 0x20;
-    fx->f14 = 0x3D48002E;
     fx->f23 = 0;
-    fx->f06 |= 0x20;
     fx->kind |= 2;
-    /* the data byte is read before the store of f3 (as the asm: the record can lie on D_80097DE4 / E8 / EC) */
+    fx->f06 |= 0x20;
     switch (fx->f3) {
+    case 0:
+    default:
+        fx->f24 = 0xD;
+        fx->f0B = D_80097DE4[0];
+        PS1_ORDER(); /* the PC build keeps the original's order: the byte read before the store of f3 */
+        fx->f3 = 0;
+        break;
     case 1:
         fx->f24 = 0x20;
-        reload = D_80097DE8;
+        fx->f0B = D_80097DE8[0];
         PS1_ORDER();
         fx->f3 = 1;
-        fx->f0B = reload;
         break;
     case 2:
         fx->f24 = 0x40;
-        reload = D_80097DEC;
+        fx->f0B = D_80097DEC[0];
         PS1_ORDER();
         fx->f3 = 2;
-        fx->f0B = reload;
         break;
     case 3:
         fx->f24 = 0x80;
-        reload = D_80097DE4;
+        fx->f0B = D_80097DE4[0];
         PS1_ORDER();
         fx->f3 = 0;
-        fx->f0B = reload;
-        break;
-    default:
-        fx->f24 = 0xD;
-        reload = D_80097DE4;
-        PS1_ORDER();
-        fx->f3 = 0;
-        fx->f0B = reload;
         break;
     }
     fx->f0A = 0;
     fx->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044C94);
-#endif
 
 extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
 
@@ -1446,8 +1437,9 @@ extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c); no match attempt (1,028 B, the standing
- * rule for stops over 1,000 B). Proposed name: Stage_effect_spray (the effects it makes were not identified). */
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-lane6.md): 99
+ * differing lines at 1,016 B against 1,028, score 3,457 (m7-lane6big3; 192 lines, score 8,504 before), register allocation and the type-row pointers, which the asm
+ * computes after each loop's guard and keeps on the stack. Proposed name: Stage_effect_spray (the effects it makes were not identified). */
 /* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
  * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
  * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
@@ -1500,6 +1492,7 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0xE) = r >> 4;
         *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
         *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5;
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
@@ -1513,7 +1506,6 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E);
         *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
         *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x3E);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
     }
     count = count_b;
     if (count > 0x10) {
@@ -1545,11 +1537,11 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0xE) = r >> 4;
         *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
         *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
         *(u32 *)(rec + 0x40) = 0x02202020;
         *(u16 *)(rec + 0x34) = 5;
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
     }
 }
 #else
