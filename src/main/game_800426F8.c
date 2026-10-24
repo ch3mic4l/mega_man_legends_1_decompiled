@@ -158,7 +158,85 @@ void func_80042A40(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042B58);
+/* A five-phase step of the same family (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
+ * turn +0x44, the byte +0x110 a request that is cleared to end the action). Phase 0: when the animation reaches row byte +0 the phase goes up by 2 and bit 4 of +0x174 is set. Phases 1 and 2: bits 4 and 5
+ * of +0x174 are cleared; from row byte +2 on, the animation +0x104 is started (row byte +1) and selected; then, unless the pad word +0x13C meets the held word +0x11C with the slot halfword at +0x4FA + 8 * row
+ * above 0, +0x110 is cleared and the phase goes up. Phase 3: the same start and select with row byte +2, then the same exit. Phase 4: +0x103 = -1 clears +0x174, +0x177 and +0x110. For row 12 the step ends
+ * with the turn: D_800C1B93 set clears it; otherwise the hit bits in +0x44C (bit 1: turn = -0x280, bit 0: +0x110 = -1) are consumed, and while the object state +9 is 0, 4 or 0xE the turn
+ * rises by 0x80 up to at most 0 (at 0, +0x110 is cleared), then func_80041E90 gets it. A nonzero byte +0x74 resets the animation flags (func_800423A0) and clears +0x110. */
+void func_80042B58(u8 *rec) {
+    s32 phase = *(s8 *)(rec + 0x178);
+    s32 row = *(s8 *)(rec + 0x170);
+    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 1 differing line, same size (formlint) */
+
+    switch (phase) {
+    case 0:
+        if (rec[0x100] == D_80089A84[row * 12]) {
+            rec[0x178] += 2;
+            rec[0x174] |= 0x10;
+        }
+        break;
+    case 1:
+    case 2: {
+        s32 off;
+
+        rec[0x174] &= 0xCF;
+        off = row * 12;
+        if (rec[0x100] >= D_80089A86[off]) {
+            Actor_anim_start(rec, rec[0xAC], D_80089A85[off]);
+            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[off]);
+        }
+        if (!(held & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + (row << 3) + 0x4FA) <= 0) {
+            rec[0x110] = 0;
+            rec[0x178] += 1;
+        }
+        break;
+    }
+    case 3: {
+        s32 off = row * 12;
+
+        Actor_anim_start(rec, rec[0xAC], D_80089A86[off]);
+        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[off]);
+        rec[0x110] = 0;
+        rec[0x178] += 1;
+        break;
+    }
+    case 4:
+        if (*(s8 *)(rec + 0x103) == -1) {
+            rec[0x174] = 0;
+            rec[0x177] = 0;
+            rec[0x110] = 0;
+        }
+        break;
+    }
+    if (row == 12) {
+        if (D_800C1B93[0] == 0) {
+            if (*(s8 *)(rec + 0x44C) != 0) {
+                if (*(s8 *)(rec + 0x44C) & 2) {
+                    *(s16 *)(rec + 0x44) = -0x280;
+                }
+                if (rec[0x44C] & 1) {
+                    *(s8 *)(rec + 0x110) = -1;
+                }
+                rec[0x44C] = 0;
+            }
+            if (rec[9] == 0 || rec[9] == 4 || rec[9] == 0xE) {
+                *(s16 *)(rec + 0x44) += 0x80;
+                if (*(s16 *)(rec + 0x44) > 0) {
+                    *(s16 *)(rec + 0x44) = 0;
+                    rec[0x110] = 0;
+                }
+            }
+            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+        } else {
+            *(s16 *)(rec + 0x44) = 0;
+        }
+    }
+    if (*(s8 *)(rec + 0x74) != 0) {
+        func_800423A0(rec);
+        rec[0x110] = 0;
+    }
+}
 
 /* Another sibling of func_80042A40: a four-phase record step (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
  * turn +0x44). Phase 0: when the animation reaches row byte +0, the phase goes to 1 and bit 4 of +0x174 is set; the turn is 0 when D_800C1B93 is 1, else 0x90. Phase 1: bits 4 and 5 of +0x174 are cleared;
