@@ -455,22 +455,22 @@ void func_80017ED0(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Never
- * returns (a task entry). */
 extern u32 D_800821BC[]; /* code addresses of the stage-load steps */
 extern u8 D_800821E0[];  /* step numbers, four per phase D_80098A69, indexed by D_80098A6A */
 
+/* MATCHING (m7-swfix19; was FUNCTIONAL, 2 lines off): the step table is held in a local and its phase row formed first, (steps + phase * 4)[step];
+ * indexing D_800821E0[phase * 4 + step] directly adds the step to the row offset before the table (the two addu swapped). Never returns (a task
+ * entry). */
+
 /* The stage-load task (never returns): runs the step routine the tables name for the phase (D_80098A69) and step (D_80098A6A), then yields a frame. */
 void func_80018050(void) {
+    u8 *steps = D_800821E0;
+
     for (;;) {
-        PS1_FN(ModeFn, D_800821BC[D_800821E0[(s8)D_80098A69 * 4 + D_80098A6A]])();
+        PS1_FN(ModeFn, D_800821BC[(steps + (s8)D_80098A69 * 4)[D_80098A6A]])();
         func_80012E98(1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018050);
-#endif
 
 /* the stage-load steps Load_screen_begin_step0 and Load_screen_begin_step (declared outside the NON_MATCHING block: Load_screen_begin_step is plain C) */
 extern s32 D_80098810, D_80098824, D_80098864;
