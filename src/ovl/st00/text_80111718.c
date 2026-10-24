@@ -125,6 +125,8 @@ extern u8 D_800C3571[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Cd_enqueue_4_id(u32);
+void Cd_enqueue_6(s32);
+void Cd_wait_idle(void);
 void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001D878(void);
 void func_8001EC0C(void);
@@ -2497,7 +2499,61 @@ void func_801156C8(StgRec *obj, u8 *entry) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
+extern u32 D_8011CCC0[];
+extern u32 D_8011CCE0;
+void func_80017C30(u32);
+
+/* Door-style handler with a CD-track step: arg1 is the object record. PS1-layout: arg1[8] is its state byte (0..4), arg1[1] a signed byte handed to func_80053A08.
+ * State 1 waits 0x3D calls on D_8011CCE0, then func_801159F8; 2 and 3 wait for D_80098A72 / D_80098A58 bit 0x08000000; 3 queues the CD request
+ * D_8011CCC0[D_80098A58 + 1]; 4 clears the player's 0x40 flag and sets event 0x608. */
+void func_80115848(StgRec *arg0, u8 *arg1) {
+    PL_WORK *pl;
+    s8 n; /* narrow: the original keeps the CD track number as a signed byte (sll/sra 24 before the table index); s32 here changes 8 lines and shrinks the function from 432 to 428 bytes */
+
+    if (func_8001DA58(0x608) == 0) {
+        pl = (PL_WORK *)D_800B51B0;
+        switch ((s8)arg1[8]) { /* PS1-layout */
+        case 0:
+            arg1[8] = 1; /* PS1-layout */
+            pl->fBD |= 0x40;
+            /* fall through: sub-state 0 runs the wait of sub-state 1 */
+        case 1:
+            if (D_8011CCE0 >= 0x3D) {
+                if (func_801159F8(arg0, arg1) != 0) {
+                    arg1[8] = 2; /* PS1-layout */
+                    func_80017C30(0xA);
+                }
+            } else {
+                D_8011CCE0 += 1;
+            }
+            break;
+        case 2:
+            if (D_80098A72 == 0) {
+                arg1[8] = 3; /* PS1-layout */
+                func_80053A08(0, (s8)arg1[1]); /* PS1-layout */
+                func_8002EE90(0x2FF, 5);
+            }
+            break;
+        case 3:
+            if (!(D_80098A58 & 0x08000000)) {
+                arg1[8] = 4; /* PS1-layout */
+                n = D_80098A58 + 1;
+                Cd_enqueue_6(D_8011CCC0[n]);
+                Cd_wait_idle();
+                pl->f170 = n;
+                func_8002EE90(0x2FF, 0xA);
+                func_80017C30(2);
+            }
+            break;
+        case 4:
+            if (D_80098A72 == 0) {
+                pl->fBD &= 0xBF;
+                func_8001DA8C(0x608);
+            }
+            break;
+        }
+    }
+}
 
 /* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
  * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
