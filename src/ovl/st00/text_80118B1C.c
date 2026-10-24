@@ -656,7 +656,12 @@ void func_80118EF4(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118F48);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FB8);
+extern u32 D_8011CE74[];
+
+/* A slot's handler: run the handler the byte at +8 selects from D_8011CE74 (StgAnimFn, on the slot viewed as a StgAnim). */
+void func_80118FB8(ObjHdr *h) {
+    PS1_FN(StgAnimFn, D_8011CE74[((StgAnim *)h)->f08])((StgAnim *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FF4);
 
