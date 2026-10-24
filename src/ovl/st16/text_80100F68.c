@@ -131,7 +131,65 @@ void func_80101264(StgRec *arg0) {
     PS1_FN(StgFn, D_80103BAC[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801012A0);
+extern u8 D_800C4C50;
+extern u8 D_800C4C51;
+extern u8 D_800C4C52;
+
+void func_801014A4(void *arg0, StgInitA *arg1, s32 arg2);
+void func_801014CC(void *arg0, StgInitB *arg1, s32 arg2);
+void func_801014F4(u8 *rec, void *cur);
+void func_801012A0(ObjHdr *h) {
+    StgMove *m = (StgMove *)h;
+    StgInitA *sub = (StgInitA *)((u8 *)h + 0x4E0); /* PS1-layout */
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    if (((StgRec *)h)->f08 == 0) {
+        func_8002F9C4((u8 *)h, NULL);
+        ((StgRec *)h)->f158 = 0x02000200;
+        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: word over f15C/f15E */
+        ((StgRec *)h)->f15E = 0x4210;
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->fAC = 0;
+        ((StgRec *)h)->fAD = 0xFF;
+        sub->f02 = 0;
+        sub->f00 = 0;
+        func_801014A4(h, sub, 0);
+        func_801014CC(h, (StgInitB *)sub, 0);
+        ((StgRec *)h)->f08++;
+    }
+    func_80101264((StgRec *)h);
+    if (D_800C4C50 == 1) {
+        if (D_800C4C51 != 0) {
+            if (D_800C4C51 == D_800C4C50) {
+                goto step_switch; /* the original lays the step switch out after the 0xA arm and jumps to it (nested ifs / a switch in the arm put it first) */
+            }
+        } else if (sub->f00 == 0xA) {
+            if (D_800C4C52 == 0) {
+                func_801014CC(h, (StgInitB *)sub, 1);
+            } else {
+                func_801014CC(h, (StgInitB *)sub, 3);
+            }
+            goto init_second; /* the 0xA arm joins the 0x3C step */
+        }
+        goto run_script; /* neither arm: skip the steps (see above) */
+step_switch:
+        switch (sub->f00) {
+        case 0x32:
+            func_801014CC(h, (StgInitB *)sub, 0);
+            break;
+        case 0x3C:
+init_second: /* shared with the 0xA arm, which jumps here */
+            func_801014A4(h, sub, 1);
+            break;
+        }
+run_script:
+        func_801014F4((u8 *)h, sub);
+        sub->f00 = (u16)sub->f00 + 1; /* the increment reads the counter as unsigned (lhu) where the compares read it signed (lh) */
+    }
+}
 
 extern u32 D_80103B8C[];
 void func_801014A4(void *arg0, StgInitA *arg1, s32 arg2) {
@@ -215,8 +273,6 @@ void func_8010163C(u8 *h) {
 }
 
 extern s32 D_800C4C58;
-extern u8 D_800C4C50;
-extern u8 D_800C4C51;
 
 void func_801016B0(u8 *h) {
     if (((StgRec *)h)->f09 == 0) {
