@@ -14,8 +14,8 @@ of `c_start` (from the toolchain folder, same options) all ran on `big-box`; wit
 ## The HIT0 rows still `INCLUDE_ASM` on master and the swarm tip, no queued patch
 21 rows. Seven were logged before (farmhits5: `func_80100FC4`, `func_801041A4`, `func_80107B48`, `func_80101604`, `func_80102DD8`, `func_80107D40`;
 `docs/hard-m7-farmhits5.md`; `func_8010974C` is in `docs/hard-ptrorder.md`). The other 14 are below: six are now MATCHING (see `git log`),
-eight stay `INCLUDE_ASM` because the farm's hit matches only with a scheduling device and the honest form is a few lines off (the swarm's
-near-miss line count in brackets).
+eight stay `INCLUDE_ASM`: seven because the farm's hit matches only with a scheduling device and the honest form is a few lines off (the swarm's
+near-miss line count in brackets), `st0e:func_80102104` for a declaration ruling (its honest form matches).
 
 | function | result |
 |---|---|
