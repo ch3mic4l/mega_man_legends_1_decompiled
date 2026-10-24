@@ -968,7 +968,7 @@ void func_80119EC0(StgRec *arg0) {
 void func_80119EFC(StgRec *arg0) {
     s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes */
     StgRec *slot;
-    s8 *gw = &D_800C1B10; /* local base pointer kept for the match: reading D_800C1B10 + 0x51 directly builds 4 bytes short (25 differing lines), the original loads the address into a0 first */
+    s8 *gw = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout: Game_work as bytes; local base pointer kept for the match: reading D_800C1B10 + 0x51 directly builds 4 bytes short (25 differing lines), the original loads the address into a0 first */
 
     switch (*Game_stage) {
     case 5:
