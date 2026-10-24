@@ -57,7 +57,7 @@ Improved, still FUNCTIONAL:
   score 130, but only through two devices: 0x7F parked in the loop counter `i`, and an empty `if (D_800821F8) { }`. Not applied.
 - `func_8002CB18` (`game_8002C794.c`), 35 -> 12 lines. The queue records are accessed as `D_800ACE00[i].f6 / .f8 / .fA`. Left: the original
   loads +6 before +8. The permuter can't import this file: it rejects the `__asm__` label view of `D_800987D8` (base.c syntax error).
-- `func_80064C08` (`game_80064060.c`), 17 -> 10 lines. The pattern is copied with `memcpy(pat, D_8009808C, 7)` into a `u32 pat[6]`. With
+- `Card_free_blocks` (`game_80064060.c`), 17 -> 10 lines. The pattern is copied with `memcpy(pat, D_8009808C, 7)` into a `u32 pat[6]`. With
   that, the 0x60 frame (the entry at 0x10, a 24-byte buffer at 0x38) and the lw/lh/lb block move are the asm's: the block move gcc expands
   for a `strcpy` of a string literal. Left: the asm reaches the pattern's halfword and byte (+4, +6) `$gp`-relative. maspsx, like aspsx, does
   that for symbol + offset only when the symbol is defined in the unit. The original's literals were this file's `.sdata`, but main's

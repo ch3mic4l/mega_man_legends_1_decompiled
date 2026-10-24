@@ -2446,7 +2446,7 @@ generations, attached slots, every open descriptor's fields, the directory searc
 software flush before `_card_load` (a duplicate-delivery fault: return 0, ready events 0x10), a 6,000-case seeded sweep (card states, stale events, injected
 faults and duplicate deliveries reaching the ERROR, hardware-nonzero and load-other branches), 14 flawed-model controls (13 rejected; the hardware flush before
 `_card_clear` is unobservable, backed by a 1,536-case fault grid), 17 mutants of the C (16 killed, the survivor that flush); the restart after `_card_clear` ≠ 1
-is not reachable on the HLE (asserted). `func_80064C08` (the free blocks of a card, FUNCTIONAL; 558,028 checks): rows run through the C and a model that loads
+is not reachable on the HLE (asserted). `Card_free_blocks` (the free blocks of a card, FUNCTIONAL; 558,028 checks): rows run through the C and a model that loads
 the pattern symbols and subtracts and shifts as the asm does (0..15 files, absent card, swapped pattern symbols, a device-less pattern, differing tails, size
 words that wrap or have the high bit set; no row with a non-zero terminator, which leaves the pattern unterminated), and 3,000 seeded directories (one in eight
 with an odd size word) against the model and the construction; three flawed models rejected (pattern literal, signed shift, tail literal); 10 of 13 mutants

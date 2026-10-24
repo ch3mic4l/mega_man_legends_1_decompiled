@@ -1,6 +1,6 @@
 /* The memory-card layer fixture and the model layer (cardfix.h). The model is the card functions of src/main/game_80064060.c as the asm runs
  * them (Card_wait_sw_event/Card_wait_hw_event the waits, Card_flush_sw_events/Card_flush_hw_events the flushes, func_80064A7C ready, Card_probe present?,
- * func_80064C08 free blocks, Card_file_write save, Card_file_read load, Card_format format), written again here as a client of the BIOS calls:
+ * Card_free_blocks free blocks, Card_file_write save, Card_file_read load, Card_format format), written again here as a client of the BIOS calls:
  * ready follows the asm's basic blocks (labels = the asm's branch targets) and not the C's loop; the others follow their call order. */
 #include "cardfix.h"
 
@@ -28,7 +28,7 @@ extern u8 D_8008F9BC[], D_8008FA3C[];
 void Card_init(void);
 s32 func_80064A7C(s32 slot);
 s32 Card_probe(s32 slot);
-s32 func_80064C08(s32 slot);
+s32 Card_free_blocks(s32 slot);
 s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n);
 s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n);
 s32 Card_format(s32 slot);
@@ -140,7 +140,7 @@ void cf_set_ready(unsigned mask) {
 }
 
 /* the game's data the card layer reads, in ps1ram: the device prefixes behind the table D_8008FA5C (PS1 addresses), the icon and the palette of
- * the save header (func_80064C08's two search patterns are string literals of its C, since m7-swfix25) */
+ * the save header (Card_free_blocks's two search patterns are string literals of its C, since m7-swfix25) */
 #define PREFIX_OFF 0x1F8000u
 
 static void put_game_data(void) {
@@ -337,7 +337,7 @@ const char *cf_run_both(CfScenario sc, unsigned arg, CfObs *c_obs, CfObs *m_obs)
 
 /* ---- the production C layer --------------------------------------------------------------------------------------------------------- */
 
-const CfLayer cf_layer_c = {"C", func_80064A7C, Card_probe, func_80064C08, Card_file_write, Card_file_read, Card_format};
+const CfLayer cf_layer_c = {"C", func_80064A7C, Card_probe, Card_free_blocks, Card_file_write, Card_file_read, Card_format};
 
 /* ---- the model layer: the asm as a client of the BIOS calls -------------------------------------------------------------------------- */
 
@@ -471,7 +471,7 @@ static int m_present(int slot) {                 /* TIMEOUT 0, NEW 1, IOE 1, ERR
     return r == 1 ? 0 : (r == 2 ? 1 : (r == 0 ? 1 : -1));
 }
 
-/* the asm of func_80064C08: the 7-byte pattern ("bu00:*" for slot 0, "bu10:*" otherwise: the 16 bytes at 0x8009808C, string literals of the
+/* the asm of Card_free_blocks: the 7-byte pattern ("bu00:*" for slot 0, "bu10:*" otherwise: the 16 bytes at 0x8009808C, string literals of the
  * function's file) is copied to the stack (lw/lh/lb, sw/sh/sb), the slot test is `bnez a0` (nonzero = the second), the size is subtracted as a
  * 32-bit word (subu) from 0x1E000 and the result is shifted with srl (logical) */
 static int m_free_blocks(int slot) {

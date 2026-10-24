@@ -1,5 +1,5 @@
-/* Equivalence test of `func_80064C08` (MATCHING since m7-swfix25) (src/main/game_80064060.c): the free blocks of the memory card in slot 0 or 1. The
- * expectation is the asm (func_80064C08.s of the matching build's split): the 7 bytes of the search pattern ("bu00:*" for slot 0, "bu10:*" otherwise:
+/* Equivalence test of `Card_free_blocks` (MATCHING since m7-swfix25) (src/main/game_80064060.c): the free blocks of the memory card in slot 0 or 1. The
+ * expectation is the asm (Card_free_blocks.s of the matching build's split): the 7 bytes of the search pattern ("bu00:*" for slot 0, "bu10:*" otherwise:
  * the 16 bytes at 0x8009808C, which are the string literals of the function's C file since m7-swfix25) are copied to the stack, `firstfile(pattern,
  * entry)` is called, and while it (and then `nextfile(entry)`) returns the entry's own address the size word at +0x18 is subtracted from 0x1E000; the
  * result is that shifted right by 13 (logical). A card with no file, or no card (firstfile NULL), gives 15.
@@ -24,7 +24,7 @@
 #include "psyq/libcard.h"
 #include "runtime.h"
 
-s32 func_80064C08(s32 slot);
+s32 Card_free_blocks(s32 slot);
 
 static unsigned rng_state;
 static unsigned rnd(void) {
@@ -67,10 +67,10 @@ static void set_size(uint8_t *img, uint32_t block, uint32_t size) {
 static int model_bad;
 
 static void both(int slot, s32 want) {
-    s32 got = func_80064C08(slot);
+    s32 got = Card_free_blocks(slot);
 
     if (got != want) {
-        fprintf(stderr, "func_80064C08: slot %d: C %d, expected %d\n", slot, (int)got, (int)want);
+        fprintf(stderr, "Card_free_blocks: slot %d: C %d, expected %d\n", slot, (int)got, (int)want);
     }
     FT_CHECK(got == want);
     if (cf_layer_model.free_blocks(slot) != want) {
@@ -217,14 +217,14 @@ static int sweep(unsigned first, unsigned count, int expect_equal) {
         if (d != NULL) {
             bad++;
             if (expect_equal) {
-                fprintf(stderr, "func_80064C08: case %u: %s\n", a, d);
+                fprintf(stderr, "Card_free_blocks: case %u: %s\n", a, d);
             }
         }
     }
     return bad;
 }
 
-void functest_func_80064C08(void) {
+void functest_Card_free_blocks(void) {
     unsigned k;
 
     cf_obs_init(&obs_c);
@@ -253,7 +253,7 @@ void functest_func_80064C08(void) {
         rows();
         swept = sweep(0, 600, 0);
         if (model_bad == 0 || swept == 0) {
-            fprintf(stderr, "func_80064C08: flawed model %u: rows rejected %d times, sweep %d cases\n", k, model_bad, swept);
+            fprintf(stderr, "Card_free_blocks: flawed model %u: rows rejected %d times, sweep %d cases\n", k, model_bad, swept);
             FT_CHECK(!"a flawed model is judged as expected");
         }
     }

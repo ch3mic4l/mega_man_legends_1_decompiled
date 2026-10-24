@@ -234,7 +234,7 @@ static const struct {
     {"support_func_801D8490", functest_support_func_801D8490},
     {"st00_func_80112568", functest_st00_func_80112568},
     {"func_80064A7C", functest_func_80064A7C},
-    {"func_80064C08", functest_func_80064C08},
+    {"Card_free_blocks", functest_Card_free_blocks},
     {"card_layer", functest_card_layer},
     {"card_pack", functest_card_pack},
     {"func_80031518", functest_func_80031518},

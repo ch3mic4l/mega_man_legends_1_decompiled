@@ -445,7 +445,7 @@ s32 func_80064BB4(s32 slot) {
 /* Free blocks of the card in slot 0/1: 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry firstfile/nextfile return.
  * codegen (MATCHING since m7-swfix25): the patterns are string literals, which cc1 puts in this file's .sdata at -G32 (the split gives the
  * file the 16 bytes at 0x8009808C, config/splat.us.main.yaml) and copies with a block move, reached $gp-relative. */
-s32 func_80064C08(s32 slot) {
+s32 Card_free_blocks(s32 slot) {
     DIRENTRY ent;
     char pat[24];
     u32 left;
@@ -516,7 +516,7 @@ s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n) {
         return r;
     }
     blocks = (u32)(n + 0x1FFF) >> 13;
-    left = func_80064C08(slot);
+    left = Card_free_blocks(slot);
     strcpy(path, PS1_P(char, D_8008FA5C[slot]));
     strcat(path, name);
     fd = open(path, 2);
@@ -555,7 +555,7 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
         return r;
     }
     blocks = (u32)(n + 0x1FFF) >> 13;
-    left = func_80064C08(slot);
+    left = Card_free_blocks(slot);
     strcpy(path, PS1_P(char, D_8008FA5C[slot]));
     strcat(path, name);
     fd = open(path, 1);

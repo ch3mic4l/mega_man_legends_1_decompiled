@@ -247,7 +247,7 @@ void functest_st0a_func_8010E164(void);
 void functest_support_func_801D8490(void);
 void functest_st00_func_80112568(void);
 void functest_func_80064A7C(void);
-void functest_func_80064C08(void);
+void functest_Card_free_blocks(void);
 void functest_card_layer(void);
 void functest_card_pack(void);
 void functest_func_80031518(void);
