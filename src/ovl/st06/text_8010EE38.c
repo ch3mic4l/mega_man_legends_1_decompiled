@@ -75,7 +75,7 @@ void func_8010F154(ObjHdr *h) {
 
     ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
     *(Bytes8 *)((u8 *)h + 0x2C) = *(Bytes8 *)&((StgRec *)h)->pos; /* PS1-layout */
-    *(Quad4 *)((u8 *)h + 0x34) = *(Quad4 *)&((StgRec *)h)->f1C; /* PS1-layout */
+    *(Quad4 *)((u8 *)h + 0x34) = *(Quad4 *)((u8 *)h + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)h + 0x5C) = *(Bytes8 *)((u8 *)h + 0x54); /* PS1-layout */
     ((StgRec *)h)->f15E = 0x4210;
     ((StgRec *)h)->f32E = rand();
