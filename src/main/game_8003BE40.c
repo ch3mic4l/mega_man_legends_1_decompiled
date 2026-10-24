@@ -2099,12 +2099,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F97C);
 void func_8003FDA8(u8 *rec) {
     u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
-    if (rec[0xA] < 3 && (held & *(u16 *)(rec + 0x134)) == 0) {
-        rec[0x44A] = 0;
+    if (rec[0xA] < 3 && (held & *(u16 *)(rec + 0x134)) == 0) { /* PS1-layout */
+        rec[0x44A] = 0; /* PS1-layout */
         func_8001A008(0x8F, 0, 0);
         if (func_800406A8(rec) == 0) {
-            rec[9] = 0;
-            *(s16 *)(rec + 0xA) = 0;
+            rec[9] = 0; /* PS1-layout */
+            *(s16 *)(rec + 0xA) = 0; /* PS1-layout */
         }
     }
 }

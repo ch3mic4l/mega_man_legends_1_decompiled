@@ -1690,9 +1690,9 @@ void func_80031324(Obj31324 *obj, Dst31324 *dst, s16 i) {
     dst->x2 = dst->x = obj->pos[i].x;
     dst->y2 = dst->y = obj->pos[i].y;
     dst->z2 = dst->z = obj->pos[i].z;
-    dst->sx = dst->x << 16;
-    dst->sy = dst->y << 16;
-    dst->sz = dst->z << 16;
+    dst->sx = (u32)(s32)dst->x << 16;
+    dst->sy = (u32)(s32)dst->y << 16;
+    dst->sz = (u32)(s32)dst->z << 16;
     obj = (Obj31324 *)((u8 *)obj + i * 4);
     dst->f0B = obj->fl[0];
     obj->fl[0] = -1;
