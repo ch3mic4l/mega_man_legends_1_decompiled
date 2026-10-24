@@ -827,7 +827,52 @@ void func_801016DC(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101810);
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801018CC);
+void func_801018CC(StgHdlRec *h) {
+    s16 sp[3];
+    StgRec *a;
+    StgRec *b;
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_80101678(6);
+        a = PS1_P(StgRec, ((StgRec *)h)->f28);
+        a->f09 = 6;
+        a->state = 0;
+        a->f0C = 1;
+        a->f00 |= 2;
+        a = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        a->f09 = 2;
+        a->state = 0;
+        a->f0C = 1;
+        a->f00 |= 2;
+        b = PS1_P(StgRec, ((StgRec *)h)->f30);
+        b->f00 |= 2;
+        b = PS1_P(StgRec, ((StgRec *)h)->f34);
+        b->f00 |= 2;
+        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b->f00 |= 2;
+        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b->f00 |= 2;
+        b = PS1_P(StgRec, ((StgRec *)h)->f40);
+        b->f00 |= 2;
+        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout: an address word at +0x44, over the halfwords f44/f46 */
+        b->f00 |= 2;
+        sp[0] = 0xB8;
+        sp[1] = -0x6E;
+        sp[2] = 0x12C;
+        func_80104E7C(sp);
+        sp[0] = 0x46;
+        sp[2] = 0x10E;
+        func_80104E7C(sp);
+        sp[0] = 0x3F;
+        sp[2] = 0xB4;
+        func_80104E7C(sp);
+        sp[2] = 0x28;
+        func_80104E7C(sp);
+        sp[0] = 0xC8;
+        sp[2] = 0x8C;
+        func_80104E7C(sp);
+    }
+}
 
 void func_80101A54(StgHdlRec *h) {
     StgFx *fx;
