@@ -1560,7 +1560,7 @@ MATCHING since m7-sweep78. Locals named for their roles (`actor`, `group` = the 
 | `st09 0x80107334` | same | func | kept: set-up of a stage 9 actor with four child records and a table-filled fifth; the actor is unknown |
 
 ### st1d `func_8010B988` (m7-sweep79, 2026-10-24): name kept
-MATCHING (the stage 29 stop of the sweep79 walks). Comment written, locals named (`actor`, `group` = the group at +0x348, `clear_1D8` = the pointer local to the halfword at +0x1D8, `hit_points`). The name stays: it is the set-up half of an actor of stage 29 whose kind the code does not show.
+MATCHING (the stage 29 stop of the sweep79 walks). Comment written, locals named (`actor`, `group` = the group at +0x348, `tmr` = the state timer record at +0x1D8 (`StgTmr`, taken up front like `group`, as func_8010BAEC and func_8010C070 do), `hit_points`). The name stays: it is the set-up half of an actor of stage 29 whose kind the code does not show.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|

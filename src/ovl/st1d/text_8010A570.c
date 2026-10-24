@@ -454,6 +454,16 @@ void func_8010B8D0(ObjHdr *h) {
 
 extern u8 D_80114E20[];
 
+typedef struct StgTmr {
+    s16 f0; /* the state timer (record +0x1D8) */
+    s16 f2; /* countdown of the current step */
+    s8 f4;  /* frames until the next effect */
+    u8 f5;
+    u8 f6;  /* effect counter, wraps at 0x10 */
+    u8 f7;
+} StgTmr;
+PS1_LAYOUT(StgTmr, 8);
+
 /* Sets up an actor of stage 29 (`actor` is its record; the set-up half of a per-frame step, caller not traced): clears the counters at +0x54 / +0x58 and
  * the motion words +0x350 / +0x354, sets flag 2, copies the low nibble of byte +3 to byte +0xF and registers the record (func_8002F9C4, with the address of byte
  * +0xF). The byte +0x3B4 gets 0x28 when the high nibble of byte +3 is clear, else 8; the group at +0x348 gets its halfword +0x66 cleared, the word +0x60
@@ -463,7 +473,7 @@ extern u8 D_80114E20[];
  * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
 void func_8010B988(StgRec *actor) {
-    s16 *clear_1D8;
+    StgTmr *tmr;
     u8 *group;
     s32 hit_points;
 
@@ -472,7 +482,7 @@ void func_8010B988(StgRec *actor) {
     actor->f00 |= 2;
     actor->f0F = actor->f03 & 0xF;
     group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
-    clear_1D8 = &actor->f1D8; /* a pointer local set before the call: gcc keeps it in a saved register as the original does (formlint: a direct store is 12 B smaller) */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
     func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
     actor->f158 = 0x02000200;
     *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
@@ -484,7 +494,7 @@ void func_8010B988(StgRec *actor) {
         *(s8 *)((u8 *)actor + 0x3B4) = 8; /* PS1-layout */
     }
     *(s16 *)(group + 0x66) = 0; /* PS1-layout */
-    *clear_1D8 = 0;
+    tmr->f0 = 0;
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
     func_80036478(group + 0x18, 7, -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
@@ -677,16 +687,6 @@ void func_8010C024(StgRec *arg0) {
 
 extern u32 D_80114DE4[];
 void func_8010C9AC(StgRec *arg0, s32 arg1);
-
-typedef struct StgTmr {
-    s16 f0; /* the state timer (record +0x1D8) */
-    s16 f2; /* countdown of the current step */
-    s8 f4;  /* frames until the next effect */
-    u8 f5;
-    u8 f6;  /* effect counter, wraps at 0x10 */
-    u8 f7;
-} StgTmr;
-PS1_LAYOUT(StgTmr, 8);
 
 void func_8010C070(StgRec *arg0) {
     StgTmr *e = (StgTmr *)((u8 *)arg0 + 0x1D8); /* PS1-layout */
