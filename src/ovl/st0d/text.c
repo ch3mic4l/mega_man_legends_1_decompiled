@@ -1006,7 +1006,68 @@ void func_80102210(StgRec *arg0, s32 arg1, StgInitA *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102628);
+void func_80102628(StgRec *arg0, s32 arg1, StgInitA *arg2) {
+    StgRec *sc = PS1_P(StgRec, arg1); /* PS1-layout: the scene record */
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    case 1:
+        if ((sc->f09 == 2) && (sc->f10 == 1)) {
+            func_8010283C(arg0, arg2, 5);
+            func_80102864(arg0, (StgInitB *)arg2, 5);
+            arg0->fAC = 0x17;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 2:
+        if ((sc->f09 == 3) && (sc->f10 == 0x14)) {
+            func_80102864(arg0, (StgInitB *)arg2, 0xB);
+            arg0->fAC = 0x18;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 3:
+        if (arg0->fA4 == 0xB) {
+            arg0->fAC = 0x18;
+            arg0->fAD = 0xFF;
+            arg2->f02 = 0xB;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 4:
+        arg0->fAD = 0xFF;
+        arg2->f02 = 0xB;
+        if (sc->f09 == 3) {
+            if (sc->f10 == 0x50) {
+                func_80102864(arg0, (StgInitB *)arg2, 5);
+            } else if (sc->f10 == 0x64) {
+                func_8010283C(arg0, arg2, 0xD);
+                arg0->f09 = arg0->f09 + 1;
+            }
+        }
+        break;
+    case 5:
+        if ((sc->f09 == 3) && (sc->f10 == 0xA0)) {
+            arg0->fAC = 0x1A;
+            arg2->f02 = 0;
+            func_8010283C(arg0, arg2, 0xD);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 6:
+        if ((sc->f09 == 4) && (sc->f10 == 1)) {
+            func_8010283C(arg0, arg2, 7);
+            func_80102864(arg0, (StgInitB *)arg2, 4);
+            arg0->fAC = 0x19;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 7:
+        break;
+    }
+}
 
 extern u32 D_8010D570[];
 void func_8010283C(void *arg0, StgInitA *arg1, s32 arg2) {
