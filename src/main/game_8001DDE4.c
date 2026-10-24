@@ -437,7 +437,16 @@ u8 *func_8001EAE8(u8 *arg0) {
     return act;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001EB98);
+/* Spawns the spawn record `rec` with func_8001EAE8, clears bit 5 of the new actor's byte 6 and restores the table slot of D_800C4C6C that the spawn overwrote (the slot is the record's byte 0).
+ * Returns the actor. The overlays declare it void. */
+u8 *func_8001EB98(u8 *rec) {
+    u32 saved = D_800C4C6C[*rec];
+    u8 *actor = func_8001EAE8(rec);
+
+    actor[6] &= 0xDF;
+    D_800C4C6C[*rec] = saved;
+    return actor;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
