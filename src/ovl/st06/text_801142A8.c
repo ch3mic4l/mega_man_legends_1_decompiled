@@ -721,7 +721,23 @@ void func_80116570(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011661C);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80116760);
+void func_80116760(StgRec *arg0) {
+    StgTabRec *temp_s1;
+
+    temp_s1 = (StgTabRec *)arg0->f4E0;
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 0xB, 0);
+        ((StgMove *)arg0)->pos.x = 0x28;
+        ((StgMove *)arg0)->pos.z = -0x78;
+        ((StgMove *)arg0)->pos.y = 0;
+        arg0->f56 = 0x400;
+        func_80116A8C(arg0, temp_s1, 0x15);
+        arg0->state++;
+    }
+    if (D_800C4C58 < 0xA) {
+        ((StgMove *)arg0)->pos.x -= 4;
+    }
+}
 
 void func_8011680C(StgRec *h) {
     void *temp_s1;
