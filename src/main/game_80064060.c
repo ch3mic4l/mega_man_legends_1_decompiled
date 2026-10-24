@@ -1414,25 +1414,21 @@ extern u8 D_800C1B92[]; /* a byte of Game_work */
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 s32 func_80065E08(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80067174.c (pc_functest). The C is the asm's code in its order; 1,576 bytes
- * of asm, no match attempted beyond the first compile (the three copy loops, the shared exits and the two switches over the loaded results are the
- * parts a match would have to find; the size rule of the task puts it FUNCTIONAL-first). */
-/* Sub-state 5, the save slots are shown and one is picked (state 1: load, 2: save): step 0 starts the texts (the slot's, then the state's) and the wait
- * (0x1E); step 1 waits for a choice in D_80098A58 (bits 29 and 30 with the choice in the low byte: 5 is back, to sub-state 0): the record of the choice
- * (D_800BAF38 + 0x180 * choice) must be free for a save (+0x109 0) or loadable (under 3), else the sound 0x83; with the choice the record's 13- and
- * 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow, step 2, the sound 0x82; without
- * one the wait counts down and at 0 the card is polled (Card_probe, 0 = no card, sub-state 2); step 2 waits for bit 30 of D_80098A58 (a nonzero
- * choice leaves for sub-state 5; 0 shows the next text with the timer 0xF and step 3 (state 1) or step 10); step 3 counts the timer down and packs and
- * saves (Save_image_build, func_80065384, Card_file_write): by the result sub-states 2, 3 and 4, a text and step 4 or, saved, the buffers of the ring's
- * record and step 4's text; step 4 leaves for sub-state 0 on bit 19; step 10 counts down and loads (Card_file_read, func_80065E08): the buffers, text
- * and step 11, sub-states 2 and 4, or the text of failure and step 4; step 11 sets state 3 and bit 0 of D_800C1B92 on bit 31. Returns 0 when it leaves
- * for sub-state 2, 3 or 4 from step 3 or 10, else 1. */
+/* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then D_8008CB20's)
+ * and the wait (0x1E); step 1 waits for a choice in D_80098A58 (bit 29 or 30 with the choice in the low byte: 5 is back, to sub-state 0 with the sound
+ * 0x83): the record of the choice (D_800BAF38 + 0x180 * choice) must have +0x109 0 (state 2) or under 3 (state 1), else the sound 0x83; with the
+ * choice the record's 13- and 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow,
+ * step 2, the sound 0x82; without one the wait counts down and at 0 the card is polled (Card_probe, 0 = no card: sub-state 2); step 2 waits for bit 30
+ * (a nonzero choice leaves for sub-state 5; 0 shows the next text with the timer 0xF and step 3 (state 1) or step 10), else polls as step 1 does;
+ * step 3 counts the timer down, packs and saves (Save_image_build, func_80065384, Card_file_write): 0 copies the ring's record buffers, step 4 and its
+ * text; 1, 2 and 4 leave for sub-states 2, 3 and 4 (and return 0); -1 and the rest show the failure text, step 4; step 4 leaves for sub-state 0 on
+ * bit 19; step 10 counts down and loads (Card_file_read, then on 0 the checksums of func_80065E08): 0 is the text and step 11, 1 and 4 leave for
+ * sub-states 2 and 4 (and return 0), -1, 3 (a read error or a bad checksum) and the rest show the failure text, step 4; step 11 sets state 3 and bit 0
+ * of D_800C1B92 on bit 31. Returns 1 otherwise. (The load switch lists 3 beside -1: five labels give the jump table the asm has.) */
 s32 func_80067174(ScreenWork *w) {
-    s16 j;
-    s16 r;
     u8 *rec;
-    s32 t;
+    s16 j; /* the halfwords are the asm's (sll/sra 16 at each step); as s32: 132 differing lines, 1,512 B against 1,576 */
+    s16 r; /* a halfword result: the +1 of the switch before the sll/sra; as s32: 64 differing lines, 1,548 B */
     u32 f;
 
     switch (w->step) {
@@ -1447,7 +1443,7 @@ s32 func_80067174(ScreenWork *w) {
         func_8005382C(2, D_8008CB20[0], -1);
         w->wait = 0x1E;
         w->step++;
-        return 1;
+        break;
     case 1:
         f = D_80098A58[0];
         if (f & 0x60000000) {
@@ -1456,163 +1452,150 @@ s32 func_80067174(ScreenWork *w) {
                 w->sub = 0;
                 *(s16 *)&w->step = 0; /* PS1-layout */
                 func_8001A008(0x83, 1, 0);
-                return 1;
+                break;
             }
             rec = D_800BAF38 + (f & 0xFF) * 0x180;
-            if (!((w->state == 2 && rec[0x109] == 0) || (w->state == 1 && rec[0x109] < 3))) {
-                func_8001A008(0x83, 1, 0);
-                return 1;
-            }
-            j = 0;
-            do {
-                PS1_P(u8, D_8008D168[5])[j] = D_8008CE94[rec[0x100]][j];
-                j++;
-            } while (j < 13);
-            j = 0;
-            do {
-                PS1_P(u8, D_8008D184[5])[j] = (rec + j)[0x101];
-                j++;
-            } while (j < 8);
-            PS1_P(u8, D_8008D168[5])[-2] = D_8008D029[D_80098A04];
-            func_8005382C(2, D_8008CB24[0], -1);
-            if (w->state == 1) {
-                func_8005382C(3, D_8008CB28[0], -1);
+            if ((w->state == 2 && rec[0x109] == 0) || (w->state == 1 && rec[0x109] < 3)) {
+                for (j = 0; j < 13; j++) {
+                    PS1_P(u8, D_8008D168[5])[j] = D_8008CE94[rec[0x100]][j];
+                }
+                for (j = 0; j < 8; j++) {
+                    PS1_P(u8, D_8008D184[5])[j] = (rec + j)[0x101];
+                }
+                PS1_P(u8, D_8008D168[5])[-2] = D_8008D029[D_80098A04];
+                func_8005382C(2, D_8008CB24[0], -1);
+                if (w->state == 1) {
+                    func_8005382C(3, D_8008CB28[0], -1);
+                } else {
+                    func_8005382C(3, D_8008CB4C[0], -1);
+                }
+                w->step++;
+                func_8001A008(0x82, 1, 0);
             } else {
-                func_8005382C(3, D_8008CB4C[0], -1);
+                func_8001A008(0x83, 1, 0);
             }
-            w->step++;
-            func_8001A008(0x82, 1, 0);
-            return 1;
+            break;
         }
-        t = w->wait;
-        w->wait = t - 1;
-        if (t != 0) {
-            return 1;
+        if (w->wait != 0) {
+            w->wait--;
+        } else {
+            w->wait = 0x1E;
+            if (Card_probe(D_80098A48) == 0) {
+                w->sub = 2;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+            }
         }
-        w->wait = 0x1E;
-        if (Card_probe(D_80098A48) != 0) {
-            return 1;
-        }
-        w->sub = 2;
-        *(s16 *)&w->step = 0; /* PS1-layout */
-        return 1;
+        break;
     case 2:
         f = D_80098A58[0];
         if (f & 0x40000000) {
             if ((f & 0xFF) != 0) {
                 w->sub = 5;
                 *(s16 *)&w->step = 0; /* PS1-layout */
-                return 1;
-            }
-            if (w->state == 1) {
-                func_8005382C(3, D_8008CB2C[0], -1);
-                w->step++;
             } else {
-                func_8005382C(3, D_8008CB50[0], -1);
-                w->step = 10;
+                if (w->state == 1) {
+                    func_8005382C(3, D_8008CB2C[0], -1);
+                    w->step++;
+                } else {
+                    func_8005382C(3, D_8008CB50[0], -1);
+                    w->step = 10;
+                }
+                w->timer = 0xF;
             }
-            w->timer = 0xF;
-            return 1;
+            break;
         }
-        t = w->wait;
-        w->wait = t - 1;
-        if (t != 0) {
-            return 1;
+        if (w->wait != 0) {
+            w->wait--;
+        } else {
+            w->wait = 0x1E;
+            if (Card_probe(D_80098A48) == 0) {
+                w->sub = 2;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+            }
         }
-        w->wait = 0x1E;
-        if (Card_probe(D_80098A48) != 0) {
-            return 1;
-        }
-        w->sub = 2;
-        *(s16 *)&w->step = 0; /* PS1-layout */
-        return 1;
+        break;
     case 3:
         w->timer--;
-        if (w->timer != 0) {
-            return 1;
+        if (w->timer == 0) {
+            Save_image_build();
+            func_80065384();
+            rec = Cd_sector_ring;
+            r = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), rec, 0x1F00);
+            switch (r) {
+            case 0:
+                for (j = 0; j < 13; j++) {
+                    PS1_P(u8, D_8008D168[5])[j] = D_8008CE94[rec[0x100]][j];
+                }
+                for (j = 0; j < 8; j++) {
+                    PS1_P(u8, D_8008D184[5])[j] = (rec + j)[0x101];
+                }
+                w->step++;
+                func_8005382C(3, D_8008CB30[0], -1);
+                break;
+            case 1:
+                w->sub = 2;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+                return 0;
+            case 2:
+                w->sub = 3;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+                return 0;
+            case 4:
+                w->sub = 4;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+                return 0;
+            case -1:
+            default:
+                func_8005382C(3, D_8008CB34[0], -1);
+                w->step++;
+                break;
+            }
         }
-        Save_image_build();
-        func_80065384();
-        r = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00) + 1;
-        switch ((u16)r < 6 ? r : -1) {
-        case 1:
-            j = 0;
-            do {
-                PS1_P(u8, D_8008D168[5])[j] = D_8008CE94[Cd_sector_ring[0x100]][j];
-                j++;
-            } while (j < 13);
-            j = 0;
-            do {
-                PS1_P(u8, D_8008D184[5])[j] = Cd_sector_ring[0x101 + j];
-                j++;
-            } while (j < 8);
-            w->step++;
-            func_8005382C(3, D_8008CB30[0], -1);
-            return 1;
-        case 2:
-            w->sub = 2;
-            *(s16 *)&w->step = 0; /* PS1-layout */
-            return 0;
-        case 3:
-            w->sub = 3;
-            *(s16 *)&w->step = 0; /* PS1-layout */
-            return 0;
-        case 5:
-            w->sub = 4;
-            *(s16 *)&w->step = 0; /* PS1-layout */
-            return 0;
-        default:
-            func_8005382C(3, D_8008CB34[0], -1);
-            w->step++;
-            return 1;
-        }
+        break;
     case 4:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
             *(s16 *)&w->step = 0; /* PS1-layout */
         }
-        return 1;
+        break;
     case 10:
         w->timer--;
-        if (w->timer != 0) {
-            return 1;
+        if (w->timer == 0) {
+            r = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
+            if (r == 0) {
+                r = func_80065E08();
+            }
+            switch (r) {
+            case 0:
+                w->step++;
+                func_8005382C(3, D_8008CB54[0], -1);
+                break;
+            case 1:
+                w->sub = 2;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+                return 0;
+            case -1:
+            case 3:
+            default:
+                func_8005382C(3, D_8008CB58[0], -1);
+                w->step = 4;
+                break;
+            case 4:
+                w->sub = 4;
+                *(s16 *)&w->step = 0; /* PS1-layout */
+                return 0;
+            }
         }
-        t = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
-        r = t + 1;
-        if ((t << 16) == 0) {
-            r = func_80065E08() + 1;
-        }
-        switch ((u16)r < 6 ? r : -1) {
-        case 1:
-            w->step++;
-            func_8005382C(3, D_8008CB54[0], -1);
-            return 1;
-        case 2:
-            w->sub = 2;
-            *(s16 *)&w->step = 0; /* PS1-layout */
-            return 0;
-        case 5:
-            w->sub = 4;
-            *(s16 *)&w->step = 0; /* PS1-layout */
-            return 0;
-        default:
-            func_8005382C(3, D_8008CB58[0], -1);
-            w->step = 4;
-            return 1;
-        }
+        break;
     case 11:
         if ((s32)D_80098A58[0] < 0) {
             w->state = 3;
             D_800C1B92[0] |= 1;
         }
-        return 1;
-    default:
-        return 1;
+        break;
     }
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067174);
-#endif
 
 
 /* Sub-state 6: the same as sub-state 2 with the text D_8008CAD8 third. Returns 1. */

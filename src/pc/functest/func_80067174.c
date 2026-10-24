@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
-/* Equivalence test of the FUNCTIONAL `func_80067174` (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
+/* Equivalence test of `func_80067174` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
  * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers func_80053A30 / func_8005382C, the sound call func_8001A008 (a queue write), the
  * save-data packer Save_image_build, the checksums func_80065384 / func_80065E08 (their own tests: func_80065384.c, func_80065E08.c) and the card layer's
