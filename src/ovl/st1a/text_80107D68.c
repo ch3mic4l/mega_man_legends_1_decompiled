@@ -115,7 +115,93 @@ void func_80107D68(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010808C);
+void func_80109144(StgRec *arg0);
+
+void func_8010808C(StgRec *arg0) {
+    StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 h;
+    s32 d;
+    s32 v;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x15;
+        s->f04 = 0xD;
+        s->f08 = 0;
+        func_8001A050(0xB1, &arg0->pos);
+    case 1:
+        s->f04 -= 1;
+        if ((s16)s->f04 < 0) {
+            arg0->state = 2;
+            if (s->f06 != 0) {
+                s->f04 = 0;
+            } else {
+                s->f04 = 0x10;
+            }
+        } else {
+            /* the follow-the-floor step is written out in each arm (cases 1, 3 and 4): cc1 merges the common tails, a shared goto or a variable offset moves the move a0,s0 */
+            func_8002FEA4((u8 *)arg0, -0x70, 0, 0);
+            func_8004B414((u8 *)arg0);
+            h = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = h;
+            arg0->f20 = (u32)h << 16;
+            d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+            break;
+        }
+    case 2:
+        s->f04 -= 1;
+        if ((s16)s->f04 <= 0) {
+            arg0->state = 3;
+            arg0->fAC += 1;
+            s->f04 = 0xB;
+            func_80109144(arg0);
+        }
+        break;
+    case 3:
+        s->f04 -= 1;
+        if ((s16)s->f04 < 0) {
+            arg0->state = 4;
+            s->f04 = 6;
+        } else {
+            func_8002FEA4((u8 *)arg0, -(s16)s->f04 * 0x20, 0, 0);
+            func_8004B414((u8 *)arg0);
+            h = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = h;
+            arg0->f20 = (u32)h << 16;
+            d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+            break;
+        }
+    case 4:
+        s->f04 -= 1;
+        if ((s16)s->f04 < 0) {
+            /* the table byte is fetched before the flag store, as the original does: the other order loads the flags word first */
+            v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[s->f06 * 16 + 0xC];
+            s->f00 |= 1;
+            s->f34 = v;
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, 0xE0, 0, 0);
+        func_8004B414((u8 *)arg0);
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        arg0->f20 = (u32)h << 16;
+        d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80108318);
 
