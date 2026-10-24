@@ -703,8 +703,6 @@ void func_8010859C(ObjHdr *h) {
 extern u32 D_80113B48[];
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
-void func_80051B68(u8 *, s32, s32, u32);
-
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler D_80113B48[f08]; the first frame only sets f0B to 1, later
  * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
