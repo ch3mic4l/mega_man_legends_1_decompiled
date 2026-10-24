@@ -42,7 +42,7 @@ extern u32 D_80108B68[];
 void func_801012B8(StgRec *arg0);
 void func_801018D0(void);
 void func_801018D8(void);
-void func_801018E0(void);
+void func_801018E0(StgRec *arg0);
 void func_801018E8(StgRec *arg0) {
     u16 t;
 
@@ -85,7 +85,7 @@ void func_801018E8(StgRec *arg0) {
     }
 }
 
-void func_801019E4(void) {}
+void func_801019E4(StgRec *arg0) {}
 
 extern u32 D_80108B94[];
 extern u32 D_80108BA0[];
