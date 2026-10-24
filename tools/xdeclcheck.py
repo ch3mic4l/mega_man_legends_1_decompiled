@@ -49,6 +49,8 @@ def decls(text):
     for m in FUN.finditer(text):
         if KW & set(re.findall(r"\w+", m.group(1))):            # `return Card_probe(x);` at column 0: type `return`, not a declaration
             continue
+        if "static" in m.group(1).split():                      # a static function is its file's own, never the global of another file
+            continue
         out.add((m.group(2), ("f", ntype(m.group(1)), nparams(m.group(3)))))
     return out
 

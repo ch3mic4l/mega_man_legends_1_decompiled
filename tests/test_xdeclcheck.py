@@ -63,6 +63,14 @@ def test_statement_at_column_zero_is_not_a_declaration():
     assert xdeclcheck.decls("return Card_probe(x);\n") == set()
 
 
+def test_static_functions_are_file_local():
+    # two test files' own helpers of the same name (m7-lane6big4: `static void model(void)` against another file's `static void model(Stat *st)`)
+    assert conflicts("static void model(void) {\n", "static void model(Stat *st) {\n") == []
+    assert conflicts("static u32 rd32(u32 off) {\n", "u32 rd32(u8 *p);\n") == []
+    assert conflicts("u32 rd32(u32 off);\n", "static u32 rd32(u8 *p) {\n") == []
+    assert conflicts("u32 rd32(u32 off);\n", "u32 rd32(u8 *p);\n") != []
+
+
 def test_swarm_call_orig_new_otherdir(tmp_path):
     d = tmp_path / "ovl"
     d.mkdir()
