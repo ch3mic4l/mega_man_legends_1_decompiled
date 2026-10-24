@@ -6470,7 +6470,206 @@ void func_801280A8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801283B0);
+void func_8001E3F0(s32);
+s32 func_8004324C(s8 *);
+void func_801289E4(void);
+extern u32 D_8008CE0C;
+extern u16 D_80137680[];
+
+void func_801283B0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgFx *fx;
+
+    switch (arg0->state) {
+    case 0:
+        pl->fBD |= 0x40;
+        if (func_8004324C((s8 *)pl) == 0) {
+            pl->f09 = 0x10;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 1:
+        if (arg0->f0C & 2) {
+            arg0->state = 0x1E;
+        } else if (rand() & 1) {
+            func_80128A90(arg0->f0D, 1);
+            arg0->state = 0x14;
+            arg0->f0C |= 2;
+        } else {
+            arg0->f0E = 0x10;
+            arg0->state = 0xA;
+        }
+        break;
+    case 10:
+        if (*(s8 *)&arg0->f0E == 0) {
+            func_8001A050(0x13E, &arg0->f38);
+            arg0->f0E = 0x10;
+            arg0->state++;
+        } else {
+            arg0->f0E--;
+        }
+        break;
+    case 11:
+        if (*(s8 *)&arg0->f0E == 0) {
+            func_8005382C(0, D_8008CE00, -1);
+            arg0->state++;
+        } else {
+            arg0->f0E--;
+        }
+        break;
+    case 12:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f09 = 0x14;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            func_8005382C(0, D_8008CE04, -1);
+            func_8001A050(0x13F, &arg0->f38);
+            func_80043340(pl->fB0, 0);
+            arg0->state++;
+        }
+        break;
+    case 13:
+        if (pl->fA7 < 0) {
+            arg0->state++;
+        }
+        break;
+    case 14:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001E3F0(0);
+            arg0->state++;
+        }
+        break;
+    case 15:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8005382C(0, D_8008CE3C, -1);
+            pl->f09 = 0x13;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 16:
+        if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
+            pl->f09 = 0x10;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 17:
+        if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
+            arg0->state = 0x28;
+        }
+        break;
+    case 20:
+        arg0->f03 += 4;
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+        *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout: the identity matrix at 0x18, written word by word */
+        arg0->f1C = 0;
+        arg0->f20 = 0x1000;
+        arg0->f24 = 0;
+        arg0->f28 = 0x1000;
+        arg0->f2C = 0;
+        arg0->f30 = 0;
+        arg0->f34 = 0;
+        RotMatrixY((arg0->f03 & 3) << 10, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+        arg0->f0B = 0;
+        arg0->state++;
+        func_8001A050(0xA4, &arg0->f38);
+        break;
+    case 21:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0xB;
+            fx->f3 = 3;
+            fx->f0E = 0x14;
+            fx->f0C = 0;
+            fx->f0D = 0;
+            fx->f0F = 8;
+            fx->f1C = arg0->f38.x + D_80137680[(arg0->f03 & 3) * 2];
+            fx->f1E = arg0->f38.y - 0xC8;
+            fx->f20 = arg0->f38.z; /* store order kept for the match: f20 before f09 puts the z load ahead of the f09 store */
+            fx->f09 = 4;
+            arg0->f0E = 2;
+            arg0->state++;
+        }
+        break;
+    case 22:
+        if (*(s8 *)&arg0->f0E != 0) {
+            arg0->f0E--;
+        } else if (arg0->f0B < 8) {
+            arg0->state--;
+            arg0->f0B++;
+        } else {
+            arg0->f0B = 0;
+            arg0->state++;
+        }
+        break;
+    case 23:
+        func_8005382C(0, D_8008CE0C, -1);
+        arg0->state++;
+        break;
+    case 24:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->state = 0x28;
+        }
+        break;
+    case 30:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f38 = arg0->f38;
+            fx->f38.y = arg0->f38.y - 0x64;
+            *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(fx); /* PS1-layout: the halfwords f44/f46 hold the effect record's address */
+            arg0->f00 &= 0xFD;
+            if (!(arg0->f0C & 8)) {
+                func_801289E4();
+            }
+            func_8001E3F0(1);
+            arg0->f0C |= 4;
+            func_80128A90(arg0->f0D, 0);
+            arg0->state++;
+        }
+        break;
+    case 31:
+        fx = PS1_P(StgFx, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */); /* kept in the fx local for the match: reading through the call-free expression takes v0 instead of a2 */
+        if (*(s8 *)fx == 0) {
+            arg0->state = 0x28;
+        }
+        break;
+    case 40:
+        if (func_8003A13C() == 0) {
+            if (!(arg0->f0C & 8)) {
+                pl->f09 = 0x10;
+                *(u8 *)((u8 *)pl + 0xA) = 2; /* PS1-layout */
+                pl->f184 = 0;
+                pl->fBD &= 0xBF;
+            }
+            arg0->state++;
+        }
+        break;
+    case 41:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        if (arg0->f0C & 4) {
+            func_80031A4C((u8 *)arg0);
+        }
+        break;
+    }
+    if ((u32)(pl->f09 - 0xB) < 2) {
+        func_80053A30();
+        pl->f184 = 0;
+        pl->fBD &= 0xBF;
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        if (arg0->f0C & 4) {
+            func_80031A4C((u8 *)arg0);
+        }
+    }
+}
 
 /* Is the player (arg1, a record with the same layout) within reach of the stage object arg0's position (+0x38) in the direction its byte +3 gives (func_80031EF0, limits 0x1FF)? */
 u8 func_80128930(StgRec *arg0, StgRec *pl) {
