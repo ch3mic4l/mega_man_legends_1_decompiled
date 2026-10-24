@@ -324,13 +324,59 @@ void func_80101294(void) {
 
 void func_801012CC(StgRec *arg0) {
     if (arg0->f04 == 0) {
-        func_8010130C();
+        func_8010130C(arg0);
         return;
     }
     func_80101470((TitleCtl *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010130C);
+extern u8 D_80122744[];
+extern u32 D_80122894;
+
+/* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
+ * for func_80101294 and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
+ * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is func_8001EC0C and func_8001F070.
+ * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
+ * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */
+void func_8010130C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = D_80122894;
+        *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_80122744); /* PS1-layout */
+        func_8001EAE8(D_8012271C);
+        func_8001EAE8(D_8012271C + 0x14);
+        D_8012BEC8 = *(u32 *)((u8 *)arg0 + 0x24); /* PS1-layout */
+        D_8012BECC = *(u32 *)((u8 *)arg0 + 0x28); /* PS1-layout */
+        arg0->state = 0;
+        arg0->f0B = 0;
+        *(u32 *)&arg0->f0C = 0; /* PS1-layout: a word over f0C..f0F */
+        arg0->f05 += 1;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = -0x8C;
+            pl->savedRot.y = 0x800;
+            pl->f448 = 0x30;
+            pl->savedPos.x = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->fBD |= 0x10;
+            pl->savedFix.x = pl->savedPos.x << 16;
+            pl->savedFix.y = pl->savedPos.y << 16;
+            pl->savedFix.z = pl->savedPos.z << 16;
+            arg0->f05 = 0;
+            arg0->f04 += 1;
+        }
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 extern u8 D_80122754[];
 extern u32 D_80122894;
