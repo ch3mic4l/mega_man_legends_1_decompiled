@@ -3666,8 +3666,8 @@ void func_8003354C(u8 *);
 
 void func_8010C93C(StgRec *arg0) {
     u8 *rec;
-    s16 h;
-    u8 tblB;
+    s32 h;
+    u32 tblB;
 
     func_8003354C((u8 *)arg0);
     arg0->f54 = 0;

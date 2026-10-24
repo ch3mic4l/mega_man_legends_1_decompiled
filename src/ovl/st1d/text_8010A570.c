@@ -486,7 +486,7 @@ void func_8010B988(StgRec *actor) {
     *(s16 *)(group + 0x66) = 0; /* PS1-layout */
     *clear_1D8 = 0;
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    func_80036478(group + 0x18, 7, -0x60);
+    func_80036478(group + 0x18, 7, -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
     actor->fAC = 0;
     actor->f08 = 1;
@@ -1151,7 +1151,7 @@ void func_8010D0A4(ObjHdr *h) {
 void func_8010D27C(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *sub;
-    s16 v;
+    s32 v;
 
     func_8003354C((u8 *)arg0);
     arg0->f54 = 0;
