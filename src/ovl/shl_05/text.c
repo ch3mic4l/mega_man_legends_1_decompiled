@@ -7,6 +7,7 @@
 #include "playerpos.h"
 #include "scene.h"
 #include "mojislot.h"
+#include "psyq/libgte.h"
 
 extern u32 D_800D9600;
 u32 func_800D9508(StgPos *arg0, StgPos *arg1);
@@ -35,16 +36,102 @@ void func_800D8804(StgRec *arg0) {
     func_80051BAC((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8928);
-
-extern s8 Game_stage[];
+/* A row of the 8-byte table at D_80089C70 (the velocity scale, picked by the signed byte D_800B56CE; only the first halfword is read here). */
+typedef struct { s16 f0, f2, f4, f6; } Tbl8;
+PS1_LAYOUT(Tbl8, 8);
+extern Tbl8 D_80089C70[];
+/* matching: declared as an array and read as [0] (a plain scalar lets cc1 keep the byte in a register across the three products, the original reloads it: as a scalar
+ * the function differs in 21 lines (tools/diff.py) and shrinks from 616 to 596 bytes; the frame stays 0x60) */
+extern s8 D_800B56CE[];
+extern u32 D_800D95B0[];
 extern s32 D_800D95BC[12]; /* six (w, h) pairs of size bytes, picked by f09 */
 extern s32 D_800D95C0[11]; /* the same table from its second word (PS1-layout: D_800D95BC + 4; func_800D8DF4 reads the h column through it) */
 void func_800D94C0(StgRec *arg0);
-void func_800D935C(StgRec *arg0);
-void func_800D9450(StgRec *, StgRec *);
 s32 func_800D90B0(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
+
+/* The display words of the record (PS1-layout: the position at 0x90 and the size pair at 0x96/0x97, the 0x18 at 0x98). */
+typedef struct {
+    u8 pad00[0x90];
+    u16 f90;
+    u16 f92;
+    u16 f94;
+    u8 f96;
+    u8 f97;
+    u16 f98;
+} StgDisp;
+PS1_LAYOUT(StgDisp, 0x9A);
+
+/* Spawns the object: clears the child words and state, takes the facing of func_80039B80 and the record's heading f64, turns the unit vector (0, 0, -0x1000) by it into the velocity f44..f48 (scaled by the table row D_800B56CE picks, >> 4), saves the fix/pos pair at 0x34/0x2C, sets the handler table D_800D95B0 and the first size pair, steps to the next state and queues the effect 0x127; a landing (func_800D90B0) switches to handler 3. */
+void func_800D8928(StgRec *arg0) {
+    SVECTOR dir;
+    SVECTOR ang;
+    VECTOR out;
+    MATRIX m;
+    s32 vx;
+    StgMove *mv = (StgMove *)arg0; /* PS1-layout */
+    StgDisp *d = (StgDisp *)arg0; /* PS1-layout */
+
+    PS1_RESIDUE(ang.pad);
+    PS1_RESIDUE(dir.pad);
+    Nearobj_mask_clear(arg0->f0C);
+    arg0->f09 = 0;
+    arg0->f0B = 0;
+    arg0->state = 0;
+    arg0->f0E = 0;
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 = arg0->f00; /* matching: the original loads the flags byte here and stores it back unchanged after the call */
+    arg0->f06 |= 0x20;
+    ang.vx = func_80039B80();
+    ang.vy = arg0->f64 & 0xFFF;
+    ang.vz = 0;
+    RotMatrixYXZ(&ang, &m);
+    dir.vx = 0;
+    dir.vy = 0;
+    dir.vz = -0x1000;
+    ApplyMatrix(&m, &dir, &out);
+    vx = out.vx;
+    dir.vx = vx;
+    dir.vy = out.vy;
+    dir.vz = out.vz;
+    arg0->f44 = ((s16)vx * D_80089C70[D_800B56CE[0]].f0) >> 4;
+    arg0->f46 = (dir.vy * D_80089C70[D_800B56CE[0]].f0) >> 4;
+    arg0->f48 = (dir.vz * D_80089C70[D_800B56CE[0]].f0) >> 4;
+    arg0->f4C = 0;
+    arg0->f50 = 0;
+    arg0->f7C = 0;
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f4E = 0x200;
+    func_80030150((s32 *)&mv->fix, (s16 *)&mv->pos);
+    mv->fix2.x = mv->fix.x - (s32)((u32)(s32)arg0->f44 << 10);
+    mv->fix2.y = mv->fix.y;
+    mv->fix2.z = mv->fix.z - (s32)((u32)(s32)arg0->f48 << 10);
+    func_80030150((s32 *)&mv->fix2, (s16 *)&mv->pos2);
+    arg0->f78 = (s32)PS1_A(D_800D95B0);
+    d->f96 = D_800D95BC[0];
+    d->f97 = D_800D95C0[0];
+    d->f98 = 0x18;
+    arg0->f00 |= 2;
+    arg0->f74 = 1;
+    func_800D94C0(arg0);
+    d->f90 = arg0->pos.x;
+    d->f92 = arg0->pos.y - 8;
+    d->f94 = arg0->pos.z;
+    arg0->f0E &= 0xFB;
+    arg0->f08++;
+    func_8001A050(0x127, &arg0->pos);
+    /* the result is tested as a halfword (sll 16): without the cast 3 lines change and the function shrinks from 616 to 612 bytes */
+    if ((s16)func_800D90B0(arg0) != 0) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+}
+
+extern s8 Game_stage[];
+void func_800D935C(StgRec *arg0);
+void func_800D9450(StgRec *, StgRec *);
 
 /* Per-frame step of the object: a hit (func_80037694) or a set f7C ends it (an effect record from the pool, if one is free, is set up by
  * func_800D9450; then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the display word reset,
