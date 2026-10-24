@@ -1528,7 +1528,39 @@ void func_8010E880(u8 *arg0) {
     func_800319F4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E8A0);
+typedef s32 St0eCondFn(StgRec *);
+extern u32 D_80110C78[];
+extern u32 D_80110CA8[];
+
+void func_8010E8A0(StgRec *arg0) {
+    s8 i; /* narrow loop index: s32 changes 39 lines and shrinks 372 -> 356 B (formlint) */
+    s32 k;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    i = 0; /* matching form: the original clears the index before the entry test; without it the function is 368 B, not 372 */
+    if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
+        arg0->f08 = 2;
+        return;
+    }
+    arg0->f0C = -1;
+    arg0->pos.x = (s32)((u32)(u16)pl->pos.x << 0x10) >> 0x19;
+    arg0->pos.z = (s32)((u32)(u16)pl->pos.z << 0x10) >> 0x19;
+    for (i = 0; i < 6; i++) {
+        if (func_8010ECB0(arg0, &D_80110C90[i * 4]) != 0) {
+            arg0->f0C = i;
+            break;
+        }
+    }
+    k = arg0->f0C;
+    if (k != -1 && !((D_800C1C84 >> k) & 1) && PS1_FN(St0eCondFn, D_80110C78[k])(arg0) != 0 && func_8001DA58(D_80110CA8[arg0->f0C]) == 0) {
+        if ((3 >> arg0->f0C) & 1) {
+            arg0->f09 = 1;
+        } else {
+            arg0->f09 = 2;
+        }
+        arg0->state = 0;
+    }
+}
 
 void func_8010EA14(StgRec *arg0) {
     u8 temp_s1;
@@ -1604,7 +1636,7 @@ void func_8010EB78(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ECB0);
 
-s32 func_8010ED14(void) {
+s32 func_8010ED14(StgRec *arg0) {
     if (func_8001DA58(0x604U) != 0) {
         if (func_8001DA58(0x605U) != 0) {
             if (func_8001DA58(0x606U) != 0) {
@@ -1615,7 +1647,7 @@ s32 func_8010ED14(void) {
     return 1;
 }
 
-s32 func_8010ED60(void) {
+s32 func_8010ED60(StgRec *arg0) {
     return 1;
 }
 
