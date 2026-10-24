@@ -8550,6 +8550,7 @@ extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height 
 typedef struct {
     s8 v[9];
 } Offs9;
+PS1_LAYOUT(Offs9, 9);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the two offset lists are struct copies (Offs9), the row's width, height and origin halfwords are read
  * through the [] field externs indexed by the row (a MATCHING form, the m7-swfix17 ruling), each origin into a local before its subtraction.
