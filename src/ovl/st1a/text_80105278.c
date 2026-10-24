@@ -92,7 +92,27 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105488);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105598);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801056D4);
+void func_801056D4(TitleCtl *arg0) {
+    switch (arg0->f06) {
+    case 0:
+        if (D_80098A72 == 0) {
+            arg0->f0A &= 0x7F;
+            arg0->f06++;
+            return; /* returns kept in both arms: a plain break makes the epilogue jump target differ (2 lines) */
+        }
+        return;
+    case 1:
+        if (arg0->f10 == 0x5A) {
+            func_80106FBC(0xD);
+        }
+        if (arg0->f10 >= 0x78) {
+            func_8001EAE8(D_80130520);
+            arg0->f06 = 0;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 void func_8010578C(void) {}
 
