@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80044C94` (src/main/game_80043F34.c): sets up an effect record of 0x40 bytes (StgFx) from its kind byte
+/* Equivalence test of `func_80044C94` (MATCHING since m7-swfix20; src/main/game_80043F34.c): sets up an effect record of 0x40 bytes (StgFx) from its kind byte
  * f3 and three data bytes. The expectation comes from the original asm, read instruction by instruction (func_80044C94.s of the matching build's split):
  *
  *   - word 0x18 = 0x2E404040, byte 0x22 = 0x20, word 0x14 = 0x3D48002E, byte 0x23 = 0, byte 6 |= 0x20, byte 0 |= 2 (lbu, ori, sb: the other bits keep);

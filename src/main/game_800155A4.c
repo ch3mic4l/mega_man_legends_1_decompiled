@@ -3,6 +3,7 @@
 #include "cdqueue.h"
 #include "gamehelpers.h"
 #include "support.h"
+#include "taskrec.h"
 #include "memmap.h"
 #include "objhdr.h"
 #include "plwork.h"
@@ -69,7 +70,7 @@ void func_80016D64(void);
 void func_80038648(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
-extern s16 D_80098A70, D_80098AA8;
+extern s16 D_80098A70[];
 void func_80063BA8(void);
 void func_800665E8(void);
 void func_80013420(void);
@@ -79,7 +80,7 @@ extern u32 D_80082114[];
 void func_80031AA4(void);
 void func_80016BC0(void);
 void func_80016BF4(void);
-extern s16 D_80098A72;
+extern s16 D_80098A72[];
 extern u8 D_80098788;
 extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0, D_80098924, D_800988E4;
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[], D_800BF118[], D_8009CF88[], D_800A3B40[];
@@ -212,7 +213,8 @@ void func_80015840(GameRec *rec) {
 typedef struct { s32 w[4]; } Blk16;
 extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
 extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
-extern s32 D_80098004, D_80098A58;
+extern s32 D_80098004[];
+extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
 void func_8001D990(void);
 void func_80063C30(void);
@@ -240,7 +242,7 @@ void Game_play_state(GameRec *rec) {
     func_80063C30();
     switch (rec->sub) {
     case 0:
-        if (D_80098A72 != 0) {
+        if (D_80098A72[0] != 0) {
             break;
         }
         if (spawn->b18 == 0xFF) {
@@ -282,14 +284,14 @@ void Game_play_state(GameRec *rec) {
                 rec->sub += 1;
                 pl->fBD |= 0x40; /* PS1-layout: the byte at +0xBD */
             }
-        } else if (D_800C4C48 == 0 && D_80098A72 == 0 && (D_80098A58 & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) >= 0 &&
+        } else if (D_800C4C48 == 0 && D_80098A72[0] == 0 && (D_80098A58[0] & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ >= 0 &&
                    (s8)pl->fBD == 0 && pl->kind == 1) {
             if ((D_800C0C2A & 8) || D_800C0C24 == 0xFF) {
                 *(u32 *)rec = 4; /* PS1-layout: state 4, step 0 */
                 break;
             }
             if ((D_800C0C2A & 1) && rec->b83 == 0) {
-                if (D_80098004 != 0) {
+                if (D_80098004[0] != 0) {
                     *(u32 *)rec = 7;
                     break;
                 }
@@ -574,7 +576,7 @@ void Support_screen_state(GameRec *rec) {
         }
         break;
     case 4:
-        if (D_80098A72 == 0) {
+        if (D_80098A72[0] == 0) {
             func_80017C30(1);
             rec->sub = (u8)rec->sub + 1;
             /* fall through */
@@ -606,7 +608,7 @@ void Support_screen_state(GameRec *rec) {
         }
         break;
     case 7:
-        if (D_80098A72 == 0 && Cd_is_busy() == 0) {
+        if (D_80098A72[0] == 0 && Cd_is_busy() == 0) {
             pl->fBD &= 0xBF;
             func_80038648();
             if (D_800C356C[0] == 0) {
@@ -760,7 +762,7 @@ void func_80016798(GameRec *game) {
         goto wait;
     case 2:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-        D_80098A70 = 0;
+        D_80098A70[0] = 0;
         func_80053A30();
         func_80063BA8();
         func_80063EF0();
@@ -793,13 +795,13 @@ void func_80016798(GameRec *game) {
     case 5:
         Game_over_draw();
 wait:
-        if (D_80098A72 == 0 && D_80098788 == 0) {
+        if (D_80098A72[0] == 0 && D_80098788 == 0) {
             rec[1]++;
         }
         break;
     case 6:
         func_8001DCD0(0x1FE);
-        D_80098AA8 = 1;
+        D_80098AA8.state_sub = 1;
         func_80012F78(func_80013420);
         break;
     }
@@ -828,7 +830,7 @@ void func_800169AC(GameRec *game) {
         goto wait;
     case 2:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-        D_80098A70 = 0;
+        D_80098A70[0] = 0;
         func_80053A30();
         func_80063BA8();
         func_80063EF0();
@@ -861,13 +863,13 @@ void func_800169AC(GameRec *game) {
     case 5:
         Game_over_draw();
 wait:
-        if (D_80098A72 == 0 && D_80098788 == 0) {
+        if (D_80098A72[0] == 0 && D_80098788 == 0) {
             rec[1]++; /* PS1-layout */
         }
         break;
     case 6:
         func_8001DCD0(0x1FE);
-        D_80098AA8 = 1;
+        D_80098AA8.state_sub = 1;
         func_80012F78(func_80013420);
         break;
     }
@@ -883,8 +885,11 @@ void func_80016BC0(void) {
 }
 
 void func_80016BF4(void) {
-    if (D_800C1B10.state >= 3 && D_800C1B10.state != 6 && D_80098910 == 0) {
+    s32 state = D_800C1B10.state;
+
+    if (state >= 3 && state != 6 && D_80098910 == 0) {
         if ((D_800C0C26 & 9) == 9) {
+            /* the count compared as a halfword: as an s32 local, 10 differing lines, size 280 -> 272 B (formlint) */
             s16 held = D_800C1B1A;
 
             D_800C1B1A++;
@@ -897,10 +902,10 @@ void func_80016BF4(void) {
                 func_8001B314();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
-                D_80098A70 = 0;
+                D_80098A70[0] = 0;
                 func_80017C30(8);
                 func_8001DCD0(0x1FE);
-                D_80098AA8 = 1;
+                D_80098AA8.state_sub = 1;
                 func_80012F78(func_80013420);
             }
         } else {
@@ -910,13 +915,13 @@ void func_80016BF4(void) {
 }
 
 void func_80016D0C(u8 *arg0) {
-    if (D_80098A72 == 0) {
+    if (D_80098A72[0] == 0) {
         arg0[1]++;
     }
 }
 
 void func_80016D38(u8 *arg0) {
-    if (D_80098A72 == 0) {
+    if (D_80098A72[0] == 0) {
         arg0[1]++;
     }
 }

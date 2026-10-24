@@ -334,7 +334,43 @@ void func_80111E70(StgRec *h) {
     func_8003187C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80111E90);
+/* A waiting state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 0, +0x4E8 = 0 and the counter +0x4E4 = 0xF.
+ * Phase 1 does nothing until the scene flag (record bit 7 of +3, or the flag in +0x51C) is set; then a damage word (low 24 bits of +0x4F4), or a counter below 0 with the mark
+ * distance +0x80 at most 0x3BD07, sends the record to state 0xA, phase 0; otherwise a counter at or above 0 counts down, and group flag 0x10 raises group flag 1.
+ * The same function as st00's func_8010AD08 (identical asm: tools/families.py). */
+void func_80111E90(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    s16 count; /* needed narrow: s32 changes 13 lines of the asm and shrinks the function from 248 to 244 B (formlint) */
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 0;
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        *(u16 *)(g + 4) = 0xF; /* PS1-layout */
+    case 1:
+        if ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
+            if (*(u32 *)(g + 0x14) & 0xFFFFFF) { /* PS1-layout */
+                goto leave;
+            }
+            count = *(s16 *)(g + 4); /* PS1-layout */
+            if (count < 0) {
+                if ((u32)obj->f80 <= 0x3BD07) {
+                leave:
+                    obj->f09 = 0xA;
+                    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+                    break;
+                }
+            } else {
+                *(u16 *)(g + 4) = count - 1; /* PS1-layout */
+            }
+            if (*(u16 *)g & 0x10) {
+                *(u16 *)g |= 1;
+            }
+        }
+        break;
+    }
+}
 
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
 typedef struct {
@@ -441,7 +477,87 @@ void func_80112180(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112348);
+extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
+/* A walking state handler of the +0x4E0 actor slot that spits an effect (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 4, +0xB = 0 and
+ * +0x4E8 = 0. Phase 1 returns the animation taken back from +0xAD and raises group flag 1 when group flag 0x10 is clear. Otherwise, with the counter +0x514 at 0 and the mark distance
+ * +0x80 within 0x1FFFFF, an actor of func_80031518 is started at the record's vector +0x180 (byte +0 = 1, +2 = 6, the height 0x60 above, the fixed-point copies, +0x9C = +0xA0 = 0,
+ * the yaw +0x64 from the group's +0x2) with the sound 0xB2, and the step +0xB runs up to the descriptor's byte +0xB (table D_8009884C by the type byte +2, row (s8)+0xD times 16;
+ * +0x514 = 0x1E, else +0xB = 0 and +0x514 = 0x78); with +0x516 at 0 and +0x80 within 0x1FFFF it goes to state 4, phase 0, animation taken back from +0xAD. Then it turns +0x56 toward
+ * the player by func_80031BEC (limit 0x20, kept in +0x66), moves the record (func_8002FEA4 with 0x100), asks func_8004B414, plays the sound 0xD5 while +0xA6 is set, and
+ * with the bits 0xF00 goes to state 9, phase 0, animation back from +0xAD. A height more than 0x20 from its second copy restores the motion block from that copy.
+ * The same function as st00's func_8010B1C0 (identical asm: tools/families.py). */
+void func_80112348(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *o;
+    s32 turn;
+    s32 hit;
+    s32 dy;
+    s32 height;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->f0B = 0;
+        obj->fAC = 4;
+        *(u16 *)((u8 *)obj + 0x4E8) = 0; /* PS1-layout */
+    case 1:
+        if (!(*(u16 *)g & 0x10)) {
+            obj->fAC = obj->fAD;
+            *(u16 *)g |= 1;
+            break;
+        }
+        if (*(s16 *)(g + 0x34) == 0 && (u32)obj->f80 <= 0x1FFFFF) { /* PS1-layout */
+            o = func_80031518();
+            if (o != 0) {
+                o[0] = 1; /* PS1-layout */
+                o[2] = 6; /* PS1-layout */
+                *(StgPos *)(o + 0x14) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
+                *(u16 *)(o + 0x16) += 0x60; /* PS1-layout */
+                *(s32 *)(o + 0x1C) = (u32)*(s16 *)(o + 0x14) << 16; /* PS1-layout */
+                *(s32 *)(o + 0x24) = (u32)*(s16 *)(o + 0x18) << 16; /* PS1-layout */
+                *(s32 *)(o + 0x20) = (u32)*(s16 *)(o + 0x16) << 16; /* PS1-layout */
+                *(u16 *)(o + 0x64) = *(u16 *)(g + 2) & 0xFFF; /* PS1-layout */
+                *(s32 *)(o + 0x9C) = 0; /* PS1-layout */
+                *(s32 *)(o + 0xA0) = 0; /* PS1-layout */
+                func_8001A050(0xB2, &obj->pos);
+            }
+            if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xB]) { /* PS1-layout */
+                obj->f0B = obj->f0B + 1;
+                *(s16 *)(g + 0x34) = 0x1E; /* PS1-layout */
+            } else {
+                obj->f0B = 0;
+                *(s16 *)(g + 0x34) = 0x78; /* PS1-layout */
+            }
+        } else if (*(s16 *)(g + 0x36) == 0 && (u32)obj->f80 <= 0x1FFFF) { /* PS1-layout */
+            obj->f09 = 4;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            obj->fAC = obj->fAD;
+            break;
+        }
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20);
+        obj->f66 = turn;
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0x100, 0, 0);
+        hit = func_8004B414((u8 *)obj);
+        if (obj->fA6 != 0) {
+            func_8001A050(0xD5, &obj->pos);
+        }
+        if (hit & 0xF00) {
+            obj->f09 = 9;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            obj->fAC = obj->fAD;
+            break;
+        }
+        height = obj->pos.y;
+        dy = height - ((StgMove *)obj)->pos2.y;
+        if (dy >= 0 ? dy >= 0x21 : ((StgMove *)obj)->pos2.y - height >= 0x21) {
+            ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+            ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112638);
 

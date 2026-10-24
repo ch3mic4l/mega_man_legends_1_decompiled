@@ -359,6 +359,7 @@ void func_8011992C(void) {
     }
     c->f0 = PS1_P(u8, c->script0)[c->idx0];
     c->f1 = c->f0;
+    /* `c->script1` is read 2 times: cached in a local it gives 9 differing lines (232 -> 228 B) (formlint) */
     t = PS1_P(s8, c->script1)[c->idx1 + 1];
     if (t != 0x7E) {
         if (t == 0x7F) {

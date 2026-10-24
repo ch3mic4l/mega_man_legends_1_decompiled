@@ -17,6 +17,7 @@
 #include "stgmove.h"
 #include "startscr.h"
 #include "cdqueue.h"
+#include "taskrec.h"
 #include "sndseq.h"
 
 /* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record D_800B51B0, Game_work D_800C1B10): the
@@ -1049,7 +1050,6 @@ s32 func_80060B00(u32 *state_word) {
 
 extern u32 D_8008CE78;
 extern u32 D_8008CE84;
-extern s16 D_80098AA8;
 void func_80013420(void);
 void func_80012F78(void (*fn)(void));
 void func_800665E8(void);
@@ -1094,7 +1094,7 @@ s32 func_80060C70(u32 *state_word) {
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
                 func_8001DCD0(0x1FE);
-                D_80098AA8 = 1;
+                D_80098AA8.state_sub = 1;
                 func_80012F78(func_80013420);
             }
         }

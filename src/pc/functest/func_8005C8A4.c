@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8005C8A4` (src/main/game_800485E4.c): the menu's repeat step for an actor record (its byte +0xF counts
+/* Equivalence test of `func_8005C8A4` (MATCHING since m7-swfix20) (src/main/game_800485E4.c): the menu's repeat step for an actor record (its byte +0xF counts
  * frames). Title rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_8005C8A4.s of the matching build's split):
  *

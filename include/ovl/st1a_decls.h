@@ -760,7 +760,7 @@ void func_8010C8A0(StgRec *arg0);
 void func_8010D448(StgRec *);
 s32 func_8010D4B4(StgRec *);
 s32 func_8010D468(StgRec *);
-void func_8010D54C(void *);
+void func_8010D54C(StgRec *);
 void *func_8010D5B4(void *, s32, s16, s16, s32);
 s32 func_8010D694(StgRec *arg0);
 void func_8010D7AC(StgRec *arg0);
@@ -982,5 +982,10 @@ void func_8012B8E4(StgRec *arg0);
 void func_8012B920(StgFx *arg0);
 void func_8012B95C(u8 *arg0);
 s32 func_8012C228(StgRec *arg0);
+extern u8 D_80131D34[];
+extern u8 D_80131D54[];
+extern u8 D_80131D24[];
+extern u8 D_80131D44[];
+extern u8 D_80131D64[];
 
 #endif
