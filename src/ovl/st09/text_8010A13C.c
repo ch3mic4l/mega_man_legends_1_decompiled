@@ -1210,9 +1210,41 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010CDEC);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D0C0);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D148);
+extern u32 D_8011E088[];
 
-void func_8010D248(StgRec *arg0) {
+void func_8010D148(StgRec *arg0) {
+    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    s32 r, g, b;
+    s8 timer; /* narrow s8: an s32 local changes 10 lines and shrinks the function from 256 to 252 bytes */
+
+    PS1_FN(StgU8Fn, D_8011E088[arg0->state])((u8 *)arg0);
+    timer = *(s8 *)&arg0->f387;
+    if (timer == 0) {
+        r = c[0] & 0x1F; /* PS1-layout */
+        g = c[1] & 0x1F; /* PS1-layout */
+        b = c[2] & 0x1F; /* PS1-layout */
+        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+        c[0] -= 4; /* PS1-layout */
+        c[1] -= 4; /* PS1-layout */
+        if ((s8)c[0] < 0) { /* PS1-layout */
+            c[0] = 0; /* PS1-layout */
+            c[1] = 0; /* PS1-layout */
+            arg0->f15E |= 0x8000;
+        }
+        if ((s16)arg0->f15E & 0x8000) {
+            c[2]--; /* PS1-layout */
+            if ((s8)c[2] < 0) { /* PS1-layout */
+                c[2] = 0; /* PS1-layout */
+            }
+        }
+    } else {
+        arg0->f387 = timer - 1;
+        arg0->f15E = 0x4210;
+    }
+}
+
+void func_8010D248(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
     u8 *temp_s1;
     u8 *temp_s2;
 
@@ -1245,7 +1277,8 @@ void func_8010D2FC(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-void func_8010D33C(StgRec *arg0) {
+void func_8010D33C(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
     arg0->fAC = 2;
     func_800322A8((u8 *)arg0, 2, 0);
     arg0->state = 3;
@@ -1259,7 +1292,8 @@ void func_8010D33C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D3A4);
 
-void func_8010D45C(StgRec *arg0) {
+void func_8010D45C(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
     s16 cur;
 
