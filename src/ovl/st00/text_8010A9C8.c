@@ -1527,7 +1527,11 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DAE0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DBF0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DC84);
+/* The same function as st00's func_80104764 (identical asm: tools/families.py). */
+void func_8010DC84(StgRec *arg0) {
+    /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DCAC);
 
@@ -1570,7 +1574,11 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E144);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E198);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E1E4);
+/* The same function as st00's func_80104764 (identical asm: tools/families.py). */
+void func_8010E1E4(StgRec *arg0) {
+    /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E20C);
 
