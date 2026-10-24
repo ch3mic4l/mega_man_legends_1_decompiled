@@ -31,7 +31,8 @@
  * record of x (2 bytes), y, colour, then text up to a 0 byte; D_8009893C is the end) as 8x8 SPRT_8 glyphs, then empty the queue. Control
  * codes: 7 toggles the cycling colour, 8/9 move x by -8/+0x20, 0xA is CR+LF, 0xB LF, 0xC/0xD are skipped, 0x20 is a space. The pad bits
  * step a cursor, D_800987DC, through 0..0x1E with auto-repeat. */
-extern s32 D_80098A58, D_80098824;
+extern s32 D_80098A58[];
+extern s32 D_80098824[];
 extern s8 D_800987DC;
 extern u32 D_8009893C;
 extern s8 D_800BEAD8[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
@@ -55,7 +56,7 @@ void func_800203A8(void) {
     DR_MODE *mode;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
 
-    if ((D_80098A58 & 0x400000) != 0 || D_80098824 != 0) {
+    if ((D_80098A58[0] & 0x400000) != 0 || D_80098824[0] != 0) {
         return;
     }
     held = D_800C0D8E[0];
@@ -1235,7 +1236,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022FD4);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
-extern s32 D_80098824;
+extern s32 D_80098824[];
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 void func_8002366C(u8 *arg0);
@@ -1254,7 +1255,7 @@ void func_80023144(void) {
     u32 *ot;
     s32 dx, dz, sq, dist, i;
 
-    if (D_80098824 != 0) {
+    if (D_80098824[0] != 0) {
         return;
     }
     D_800D9BD8[0] = VSync(1);
@@ -1381,7 +1382,7 @@ void func_8002366C(u8 *arg0) {
     *(s16 *)(arg0 + 0xE) = b;
 }
 
-extern s32 D_80098824;
+extern s32 D_80098824[];
 extern u16 D_800C0DE6[];
 extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
 
@@ -1404,7 +1405,7 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     u32 *block;
     SVECTOR pos;
 
-    if (D_80098824 != 0) {
+    if (D_80098824[0] != 0) {
         return;
     }
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = D_800C0DE6[0];
@@ -1491,7 +1492,7 @@ void func_800238B4(void) {
     u32 sxy;
     u32 sz;
 
-    if (D_80098824 != 0) {
+    if (D_80098824[0] != 0) {
         return;
     }
     m = MEMMAP_PTR(SCRATCHPAD(8));
@@ -2812,7 +2813,7 @@ void func_80029B94(void);
  * func_80029B94, func_8002CB18 and func_8002D50C, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void func_80027678(void) {
-    if (D_80098824 != 0) {
+    if (D_80098824[0] != 0) {
         return;
     }
     if (((s8)D_800B51B0[0] & D_800B51B0[6] & 2) != 0) {
@@ -3164,7 +3165,7 @@ void func_80028DE0(void) {
     s32 i;
     u8 *obj;
 
-    if (D_80098824 != 0) {
+    if (D_80098824[0] != 0) {
         return;
     }
     D_800D9BE4[0] = VSync(1);
