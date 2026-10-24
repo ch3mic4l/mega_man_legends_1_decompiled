@@ -1385,13 +1385,11 @@ void func_8010342C(StgRec *arg0) {
 
 void func_80103514(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
-    do {
-        if (D_800987B0[0] == 0) {
-            arg0->fAC = 9;
-            arg0->sub.flags &= 0xFFFB;
-            arg0->sub.cnt++;
-        }
-    } while (0);
+    if (D_800987B0[0] == 0) {
+        arg0->fAC = 9;
+        arg0->sub.flags &= 0xFFFB;
+        arg0->sub.cnt++;
+    }
 }
 
 void func_80103594(StgRec *arg0) {
