@@ -178,7 +178,8 @@ void func_8001E068(void) {
 
 /* The body of func_8001E068's loop for the single slot `slot`: if the slot's bit is set in the mask D_800988E8, the actor D_800ACD40[slot] is dispatched on its animation-set class
  * (the same tables and the same release of class 0x20 with byte +2 = 0x10 as there) and the bit is cleared. */
-void func_8001E20C(s8 slot) {
+void func_8001E20C(s32 arg0) {
+    s8 slot = arg0; /* the asm narrows the argument to a byte (sll/sra 24) */
     if (D_800988E8 & ((1U << 31) >> slot)) {
         ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
         u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
