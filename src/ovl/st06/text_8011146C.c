@@ -463,7 +463,44 @@ void func_80112C60(StgRec *arg0) {
     PS1_FN(StgFn, D_801253DC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112C9C);
+extern u8 D_801253F8[];
+
+void func_80112C9C(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f10 = PS1_A(D_801253F8); /* stored before f158: the order the original schedules */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; the word store then the overlapping f15E store, as in func_80112F34 */
+    m->rot.x = 0;
+    m->rot.z = 0;
+    arg0->f78 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    m->fix.x = (s32)((u32)m->pos.x << 16); /* pos.x/y/z are read again below (pos2, not a cached local): caching each in a local changes 35-60 lines and shrinks 284 -> 280 B */
+    m->fix.y = (s32)((u32)m->pos.y << 16);
+    m->pos2.y = m->pos.y;
+    arg0->f15E = 0x4210;
+    m->fix.z = (s32)((u32)m->pos.z << 16); /* pos.z read twice, not cached: a local changes 35 lines and shrinks 284 -> 280 B */
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    m->fix2.z = m->fix.z;
+    m->pos2.x = m->pos.x;
+    arg0->f48 = 0;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f09 = 0;
+    arg0->f64 = 0x80;
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80112DB8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -504,7 +541,6 @@ void func_80112ED0(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
-extern u8 D_801253F8[];
 void func_80112F34(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
