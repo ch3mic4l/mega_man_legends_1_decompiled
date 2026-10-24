@@ -614,7 +614,7 @@ void func_80101DA8(ObjHdr *arg0) {
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
-extern u32 D_80098844;
+extern u32 D_80098844[];
 extern u8 D_80115914[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void func_80101F80(StgRec *obj);
@@ -647,7 +647,7 @@ void func_80101DF4(StgRec *obj) {
     func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
     obj->f37E = 0x12C;
     {
-        s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
+        s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[0x18];
         obj->f78 = PS1_A(D_80115914);
         obj->f6E = entry18;
         obj->fB0 = entry18;
