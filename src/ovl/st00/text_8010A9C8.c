@@ -1586,7 +1586,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E248);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E29C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E2E8);
+/* The same function as st00's func_8010CB7C (identical asm: tools/families.py). */
+void func_8010E2E8(StgRec *arg0) {
+    if (--arg0->f0C == 0) {
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E31C);
 
