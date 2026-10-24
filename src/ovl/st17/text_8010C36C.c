@@ -773,7 +773,115 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D6EC);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D908);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010DA94);
+extern u16 D_8011BEC8[3]; /* the three offsets 0x8011BEC8/CA/CC as one table: three scalar externs let cc1 hoist the loads above the pos stores (12 lines differ, 8 bytes shorter) */
+
+/* The two effect records a caller keeps by address at +4 and +8 (PS1-layout, 0xC bytes viewed). */
+typedef struct {
+    u8 pad0[0x4];
+    u32 f04;
+    u32 f08;
+} StgFxPair;
+PS1_LAYOUT(StgFxPair, 0xC);
+
+/* The effect-owner record: the two effect records it spawned (by address, at +4 and +8) and the sway counters (PS1-layout, 0x144 bytes viewed). */
+typedef struct {
+    u8 pad0[0x4];
+    u32 f04;        /* 0x04, address of a StgRec */
+    u32 f08;        /* 0x08, address of a StgRec */
+    u8 padC[0x8];
+    u16 f14;        /* 0x14 */
+    u8 pad16[0x2];
+    s16 f18;        /* 0x18 */
+    u16 f1A;        /* 0x1A */
+    u16 f1C;        /* 0x1C */
+    u8 pad1E[0x122];
+    u8 f140;        /* 0x140 */
+    u8 pad141[0x3];
+} StgFxHold;
+PS1_LAYOUT(StgFxHold, 0x144);
+extern s16 D_800BBCF8[];
+void func_8010EA58(StgRec *arg0, s32 *arg1);
+void func_8010F0D8(StgRec *arg0, StgFxPair *arg1);
+void func_800318D8(u8 *);
+
+void func_8010DA94(StgRec *arg0, StgSubTail *arg1) {
+    StgFxHold *fx = (StgFxHold *)arg1; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the effect owner */
+    StgRec *e;
+    StgRec *e1;
+    StgRec *e2;
+    StgRec *e3;
+    StgRec *e4;
+    s32 y;
+
+    switch (arg0->state) {
+    case 0:
+        fx->f18 = 0;
+        fx->f1A = 0;
+        arg0->f4E = 0;
+        arg0->f50 = 0;
+        arg0->state += 1;
+        /* fallthrough */
+    case 1:
+        func_8010EA58(arg0, (s32 *)fx);
+        break;
+    case 2:
+        fx->f140 |= 0x40;
+        func_8010F0D8(arg0, (StgFxPair *)fx);
+        arg0->state = arg0->state + 1;
+        break;
+    case 3:
+        e1 = PS1_P(StgRec, fx->f04);
+        if ((e1 != NULL && e1->f0C != 0) || ((e2 = PS1_P(StgRec, fx->f08)) != NULL && e2->f0C != 0)) {
+            fx->f18 = 0;
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 4:
+        if (fx->f18 < 0x5A) {
+            if (fx->f18 == 0) {
+                e3 = PS1_P(StgRec, fx->f04);
+                if (e3 != NULL) {
+                    e3->f0C = e3->f0C | 0x80;
+                    fx->f04 = 0;
+                }
+                e4 = PS1_P(StgRec, fx->f08);
+                if (e4 != NULL) {
+                    e4->f0C = e4->f0C | 0x80;
+                    fx->f08 = 0;
+                }
+            }
+            fx->f18 = fx->f18 + 1;
+        } else {
+            arg0->state = 2;
+        }
+        break;
+    }
+    if (arg0->state >= 2) {
+        y = fx->f1C + (D_800BBCF8[fx->f1A & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        arg0->pos.y = y;
+        arg0->f20 = (u32)y << 16;
+        e = PS1_P(StgRec, fx->f04);
+        if (e != NULL) {
+            e->pos.y = arg0->pos.y + D_8011BEC8[1]; /* pos.y is reread, not cached in a local: caching it changes 11 lines and shrinks the function from 636 to 628 bytes */
+        }
+        e = PS1_P(StgRec, fx->f08);
+        if (e != NULL) {
+            e->pos.y = arg0->pos.y + D_8011BEC8[1]; /* pos.y is reread, as above */
+        }
+        fx->f1A = fx->f1A + 1;
+        if ((fx->f14 & 0x100) && (fx->f1A & 0x3F) == 0) {
+            e = PS1_P(StgRec, fx->f04);
+            if (e != NULL) {
+                func_800318D8((u8 *)e);
+            }
+            e = PS1_P(StgRec, fx->f08);
+            if (e != NULL) {
+                func_800318D8((u8 *)e);
+            }
+            fx->f14 = fx->f14 | 1;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010DD10);
 
@@ -1149,16 +1257,6 @@ void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2) {
     }
 }
 
-extern u16 D_8011BEC8[3]; /* the three offsets 0x8011BEC8/CA/CC as one table: three scalar externs let cc1 hoist the loads above the pos stores (12 lines differ, 8 bytes shorter) */
-
-/* The two effect records a caller keeps by address at +4 and +8 (PS1-layout, 0xC bytes viewed). */
-typedef struct {
-    u8 pad0[0x4];
-    u32 f04;
-    u32 f08;
-} StgFxPair;
-PS1_LAYOUT(StgFxPair, 0xC);
-
 void func_8010F0D8(StgRec *arg0, StgFxPair *arg1) {
     StgRec *o;
 
@@ -1384,8 +1482,6 @@ void func_8010F9C8(StgRec *arg0) {
     *(u16 *)&((StgMove *)arg0)->pos.x = (u16) (*(u16 *)&((StgMove *)arg0)->pos.x + 0x18);
 }
 
-extern s16 D_800BBCF8[];
-
 void func_8010FA14(StgRec *arg0) {
     if (D_800C4C58 < 0x64) {
         *(u16 *)&((StgMove *)arg0)->pos.x = (u16) (*(u16 *)&((StgMove *)arg0)->pos.x + 0x28);
@@ -1418,7 +1514,6 @@ void func_8010FAE0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010FB1C);
 
-void func_800318D8(u8 *);
 void func_801105F8(u8 *);
 void func_801104DC(StgRec *);
 void func_80110434(StgRec *);
