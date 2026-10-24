@@ -55,7 +55,12 @@ panes:
   mml-reviewer6:
     {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
 
-farm: {host: chris@chris, cwd: /farm/home/chris/mml}   # `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory
+# `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory. The web page's Farm section shows the running and queued jobs (`show`
+# defaults to them) with a short label: label_strip drops the permuter keys' `mml-pf-<hash>-<stamp>-<pid>-sN-` prefix, so `func_80029B10-a0` shows.
+farm:
+  host: chris@chris
+  cwd: /farm/home/chris/mml
+  label_strip: '^mml-pf-[0-9a-f]+-\d+-\d+-s\d+-'
 
 jobs:
   runner:                      # servbot job launch --kind command --type runner --arg rev=SHA [--arg steps=base|all|LIST] [--arg wait=SECS] --task ID
