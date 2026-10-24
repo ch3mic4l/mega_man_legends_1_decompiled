@@ -47,7 +47,7 @@ extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
 s32 func_80048C60(s16 *);
-void func_801008F4(void);
+void Stg_entry_setup(void);
 void func_80100B5C(StgHdlRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
@@ -1143,31 +1143,32 @@ extern u16 D_80137CF4[];
 extern u16 D_80137CF6[];
 extern u16 D_80137CF8[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8012D61C.c (pc_functest). Not matched (docs/hard.md): 20 differing lines, score 125, the
- * same size (500 bytes); only the registers of the pixel and the tick length differ (a1 / a2 swapped). `pad` is the 16 bytes of stack the original has and the matching frame needs; the
- * gmask / bshift locals are the permuter's spelling that moved the constants into registers. The asm traps (break 7) on a zero tick length entry_ticks (f0C); the C would divide by zero, which the
- * game never gives it (the length is the duration of a script entry). */
+/* MATCHING (m7-farmperm3: a farm permuter hit; the native test src/pc/functest/st05_func_8012D61C.c stays). The asm traps (break 7) on a zero tick length entry_ticks (f0C); the C would divide by zero, which the
+ * game never gives it (the length is the duration of a script entry). `pad` is the 16 bytes of stack the original has and the matching frame needs; the gmask / bshift locals are the permuter's spelling that
+ * moved the constants into registers, and `len` holds the destination word (to) before it is the tick length: that reuse is what swaps the registers of the pixel and the length (20 differing lines without it). */
 /* The palette step of an animation slot (called by func_8012D5B4 after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
  * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). */
 void func_8012D61C(StgRec *arg0) {
     StgAnim *a = (StgAnim *)arg0;
     s32 start, count, i;
-    u16 to, from;
+    s32 to, from;
+    s32 script;
     s32 r0, g0, b0, gmask, to_g, ticks, len, bshift;
     s32 pad[4];
 
-    start = D_80137CF4[a->script_id * 3];
-    count = D_80137CF6[a->script_id * 3];
-    if (D_80137CF8[a->script_id * 3] != 0) {
+    script = a->script_id * 3;
+    start = D_80137CF4[script];
+    count = D_80137CF6[script];
+    if (D_80137CF8[script] != 0) {
         for (i = 0; i < count; i++) {
-            ticks = a->ticks_shown;
+            ticks = a->ticks_shown; /* read per word: a local for the whole loop is 43 differing lines */
             from = PS1_P(u16, a->prev_image)[i];
             to = PS1_P(u16, a->cur_image)[i];
             r0 = from & 0x1F;
             g0 = (from & (gmask = 0x3E0)) >> 5;
-            to_g = to & gmask;
+            len = to;
+            to_g = len & gmask;
             bshift = 10;
             b0 = (from & 0x7C00) >> bshift;
             len = a->entry_ticks;
@@ -1180,9 +1181,6 @@ void func_8012D61C(StgRec *arg0) {
         func_800176DC(PS1_P(void, a->prev_image), D_800AD168 + start * 2, count / 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D61C);
-#endif
 
 s32 func_8012D810(StgAnim *a) {
     StgAnimCmd *c;

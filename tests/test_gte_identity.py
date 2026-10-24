@@ -105,6 +105,10 @@ def c_source(commands):
         # nothing but the instructions around a sequence changes (the compiler does not reorder or drop asm volatile)
         "void f_wait(u32 *p) { gte_lwc2(1, p, 4); gte_ld_wait(); gte_rtps(); }",
         "void f_seq(u32 *p) { gte_lwc2(0, p, 0); gte_lwc2(1, p, 4); gte_rtps(); gte_swc2(14, p, 8); }",
+        # the matrix loads: a fixed sequence through $12..$14 off one base register
+        "void f_ctc2_rt(u32 *p) { gte_ctc2_rt(p); }",
+        "void f_ctc2_tr(u32 *p) { gte_ctc2_tr(p); }",
+        "void f_ctc2_rt_tr(u32 *p) { gte_ctc2_rt(p); gte_ctc2_tr(p); }",
     ]
     return "\n".join(lines) + "\n"
 
@@ -147,6 +151,14 @@ def mem(op, base, rt, imm):
 
 MFC2, CFC2, MTC2, CTC2 = 0, 2, 4, 6
 LWC2, SWC2 = 0x32, 0x3A
+LW = 0x23
+
+
+# gte_ctc2_rt / gte_ctc2_tr: the base register is cc1's choice for the one parameter ($4); the temporaries are $12..$14
+RT_WORDS = [mem(LW, 4, 12, 0), mem(LW, 4, 13, 4), cop_move(CTC2, 12, 0), cop_move(CTC2, 13, 1), mem(LW, 4, 12, 8),
+            mem(LW, 4, 13, 12), mem(LW, 4, 14, 16), cop_move(CTC2, 12, 2), cop_move(CTC2, 13, 3), cop_move(CTC2, 14, 4)]
+TR_WORDS = [mem(LW, 4, 12, 20), mem(LW, 4, 13, 24), cop_move(CTC2, 12, 5), mem(LW, 4, 14, 28), cop_move(CTC2, 13, 6),
+            cop_move(CTC2, 14, 7)]
 
 
 def expected_functions(commands):
@@ -166,6 +178,9 @@ def expected_functions(commands):
         "f_swc2_0": [mem(SWC2, 4, 31, 0), JR_RA, NOP],
         "f_wait": [mem(LWC2, 4, 1, 4), NOP, NOP, COP2_PREFIX | 0x0180001, JR_RA, NOP],
         "f_seq": [mem(LWC2, 4, 0, 0), mem(LWC2, 4, 1, 4), COP2_PREFIX | 0x0180001, mem(SWC2, 4, 14, 8), JR_RA, NOP],
+        "f_ctc2_rt": RT_WORDS + [JR_RA, NOP],
+        "f_ctc2_tr": TR_WORDS + [JR_RA, NOP],
+        "f_ctc2_rt_tr": RT_WORDS + TR_WORDS + [JR_RA, NOP],
     })
     return exp
 
@@ -223,7 +238,7 @@ def preprocess(flags, text):
 
 
 SNIPPET = ('#include "common.h"\n#include "gte.h"\n'
-           "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_swc2(14, p, 8);\n"
+           "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_swc2(14, p, 8); gte_ctc2_rt(p); gte_ctc2_tr(p);\n"
            "    gte_ld_wait(); gte_rtps(); gte_mvmva(1, 0, 0, 3, 0); gte_sqr(1); gte_cmd(GTE_IMM(1, 1, 1, 0, 0, 0, 0));\n"
            "    return gte_mfc2(25) + gte_cfc2(31) + gte_mfc2_nd(1) + gte_cfc2_nd(2); }\n")
 

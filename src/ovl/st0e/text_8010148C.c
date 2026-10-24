@@ -16,7 +16,134 @@
 #include "mojislot.h"
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010148C);
+/* The state handler of an interactive stage object (the same machine as st00 func_80106B10, st09 func_8010A13C, st13 func_8010BB8C and st14 func_80108290: identical asm).
+ * State byte +8: 0 runs the set-up func_801012F0 and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
+ * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
+ * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
+ * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero func_80101D20) acts by the signed bytes +0xD, +0xE and
+ * +0xC: kind 0 / 1 func_80063BC8, bit 0x80 func_8005C150 and scene flag 0x400 + byte +0xC, else func_8005C150 / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag
+ * 0x400 + byte +0xC and the player's animation 0x35, zero: func_8005C150(2, 2, 0, 0); 8 (unless D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until
+ * group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10 releases the player (func_8002EE90(0x3FE, 2), func_80042314,
+ * f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the effect func_800341BC (0x28) with the group's word at
+ * +0x320, cleared afterwards. Ported from st00's MATCHING C (the same locals: the group pointer first, the next state in a byte local, the kind an s8). */
+void func_8010148C(StgRec *obj, s32 unused) /* the state table D_80110294 passes a second argument */ {
+    u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    u8 nextState; /* a byte (or s16): as an s32, 11 differing lines */
+
+    switch (obj->f08) {
+    case 0:
+        func_801012F0(obj);
+        obj->f08 = obj->f08 + 1;
+        /* fallthrough */
+    case 1:
+        if (func_80101D20(obj) & 0xFF) {
+            func_800322A8((u8 *)obj, 0, 0);
+        } else {
+            func_800322A8((u8 *)obj, 2, 0x10);
+            *(u16 *)grp |= 2;
+        }
+        obj->f08 = obj->f08 + 1;
+        /* fallthrough */
+    case 2:
+        if (player->f184 != PS1_A(obj)) {
+            break;
+        }
+        if (func_80101D6C(obj) & 0xFF) { /* a byte answer: without the mask, 28 differing lines, 1076 B (tools/formlint.py) */
+            obj->f08 = obj->f08 + 1;
+        } else {
+            player->f184 = 0;
+        }
+        break;
+    case 3:
+        if (func_80042238((u8 *)player) != 0) {
+            player->kind = 3;
+            player->f09 = 0;
+            player->f448 = 0x30;
+            *(u32 *)((u8 *)player + 0xC) = 0; /* PS1-layout: the word +0xC */
+            func_8002EE90(0x3FE, 1);
+            nextState = obj->f08 + 1;
+            obj->f00 = obj->f00 | 1;
+            obj->f06 = obj->f06 | 1;
+            obj->f08 = nextState;
+        }
+        break;
+    case 4:
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 5:
+        if (!(*(u16 *)grp & 2)) {
+            func_800322A8((u8 *)obj, 1, 0);
+            func_8001A050(0x103, &obj->pos);
+        } else {
+            obj->f08 = obj->f08 + 1;
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 7:
+        if (func_80101D20(obj) & 0xFF) { /* a byte answer: without the mask, 23 differing lines, 1076 B (tools/formlint.py) */
+            s8 kind = obj->f0D; /* s8: as an s32, 36 differing lines, 1072 B (tools/formlint.py) */
+
+            if (kind == 0) {
+                func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
+            } else if (kind == 1) {
+                func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
+            } else if (kind & 0x80) {
+                s32 amount = ((kind & 0x7F) << 8) | obj->f0E;
+
+                amount = amount * 10;
+                func_8005C150(2, 1, amount / 10, 0);
+                func_8001DA8C(obj->f0C + 0x400);
+            } else if ((s8)obj->f0E == -1) {
+                func_8005C150(2, 2, 0, 0);
+            } else {
+                s32 flagIdx = obj->f0C;
+
+                if (flagIdx == 0x40 || flagIdx == 0x42) {
+                    func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
+                } else {
+                    func_8005C150(2, 0, obj->f0E, 0);
+                }
+                func_8001DA8C(obj->f0C + 0x400);
+                player->f448 = 0x35;
+            }
+        } else {
+            func_8005C150(2, 2, 0, 0);
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 8:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if (!(*(u16 *)grp & 2)) {
+            func_800322A8((u8 *)obj, 2, 0);
+            func_8001A050(0x104, &obj->pos);
+        } else {
+            obj->f08 = obj->f08 + 1;
+        }
+        obj->f08 = obj->f08 + 1;
+        break;
+    case 6:
+    case 9:
+        if (obj->fA7 < 0) {
+            obj->f08 = obj->f08 + 1;
+        }
+        func_80032488(obj);
+        break;
+    case 10:
+        func_8002EE90(0x3FE, 2);
+        func_80042314((u8 *)player);
+        player->f184 = 0;
+        player->f00 = player->f00 | 2;
+        *(u16 *)grp &= 0xFFFD;
+        obj->f08 = 1;
+        break;
+    }
+    func_80051B68((u8 *)obj, 1, 0, 0);
+    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+}
 
 void func_801018C4(StgRec *arg0, s32 arg1) {
     u8 *temp_s1;
@@ -2472,13 +2599,24 @@ void func_80107B94(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107BB4);
+extern u32 D_801104B0[];
 
-void func_80107C40(void) {}
+/* An actor slot's per-frame wrapper (PS1-layout: the second copy of the motion block at +0x2C..+0x43): saves the position (8 bytes, unaligned) and the four words
+ * +0x1C..+0x28 of the last frame (one StgQuad) to +0x2C..+0x40, runs the handler D_801104B0[byte +3] and clears the word +0xD4. The plain form matches. */
+void func_80107BB4(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
 
-void func_80107C48(void) {}
+    *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout: the copy of the position at +0x2C */
+    *(StgQuad *)((u8 *)obj + 0x34) = *(StgQuad *)&obj->f1C; /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
+    PS1_FN(StgFn, D_801104B0[obj->f03])(obj);
+    obj->fD4 = 0;
+}
 
-void func_80107C50(void) {}
+void func_80107C40(StgRec *unused) {}
+
+void func_80107C48(StgRec *unused) {}
+
+void func_80107C50(StgRec *unused) {}
 
 void func_80107C58(StgRec *arg0) {
     PS1_FN(StgFn, D_801104D4[arg0->f08])(arg0);
@@ -2672,13 +2810,13 @@ void func_8010857C(StgRec *h) {
     func_80031A4C(arg0);
 }
 
-void func_8010859C(void) {}
+void func_8010859C(StgRec *unused) {}
 
-void func_801085A4(void) {}
+void func_801085A4(StgRec *unused) {}
 
-void func_801085AC(void) {}
+void func_801085AC(StgRec *unused) {}
 
-void func_801085B4(void *arg0) {
+void func_801085B4(StgRec *arg0) {
     func_80107C58(arg0);
 }
 

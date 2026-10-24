@@ -488,7 +488,117 @@ void func_80105EF4(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105F14);
+extern u32 D_80098A58;
+
+/*
+ * Per-frame step of a stage object the player can open or enter (the body tests the stage number, 0xE, 0x13 or 0x14, and scene flags 0x49, 0x6B and 0x64B;
+ * whether it is a door is a guess). State +0x0A 0 waits: the player's heading rot.y has to lie between the object's heading
+ * (the halfword at +0x32) + 0x620 and + 0x9E0 and the player has to be bound to the object (f184 holds its address); then the state goes to 1, the player's
+ * binding is cleared, bit 6 of its byte +0xBD is set and a sound request goes out (0x13 in stages 0xE and 0x14, 0x17 when the byte +0x05 is 0, else 6 unless
+ * flag 0x49 is set). State 1 reads D_80098A58 (as 0 when flag 0x49 is set): with a non-negative value whose low byte is 0 and func_80042238(player) true it
+ * starts the use animation (sound 0x178, the byte +0x0E set to +-0xC or 4/0xC and the sub-state +0x09 to 1, 2 or 5, and for +0x05 & 0xF == 2 it
+ * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
+ */
+void func_80105F14(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *p2c = (u8 *)obj + 0x2C; /* PS1-layout: the halfword at +0x32 */
+    s32 msg_flags;
+    s32 heading_sfx; /* matching form: one local for the heading and for the sound number (separate locals change the temporaries of the player copy: 12 listing lines) */
+    StgPos *snd_pos;
+    s32 phase;
+    s32 dir;
+    s32 fix_x;
+
+    if (Game_stage[0] != 0x13 || func_8001DA58(0x64B) == 0) {
+        if (obj->state == 1 || func_8001DA58(0x49) == 0) {
+            msg_flags = D_80098A58;
+        } else {
+            msg_flags = 0;
+        }
+        if (obj->state == 0) {
+            heading_sfx = *(s16 *)(p2c + 6); /* PS1-layout */
+            if (((heading_sfx + 0x620) & 0xFFF) < pl->rot.y && pl->rot.y < ((heading_sfx + 0x9E0) & 0xFFF) && pl->f184 == PS1_A(obj)) {
+                obj->state = 1;
+                pl->f184 = 0;
+                pl->fBD |= 0x40;
+                if (Game_stage[0] == 0xE || Game_stage[0] == 0x14) {
+                    func_80053A08(0, 0x13);
+                    return;
+                }
+                if (obj->f05 == 0) {
+                    func_80053A08(0, 0x17);
+                    return;
+                }
+                if (func_8001DA58(0x49) == 0) {
+                    func_80053A08(0, 6);
+                }
+            }
+        } else if (msg_flags >= 0) {
+            if ((msg_flags & 0xFF) == 0) {
+                if (func_80042238((u8 *)pl) == 0) {
+                    return;
+                }
+                if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+                    obj->f09 = 1;
+                    obj->f0D = -0x61;
+                    dir = *(s8 *)&obj->f0E; /* matching form: the signed byte loaded into a local (a direct negate of the view loads it unsigned) */
+                    obj->f0E = -dir;
+                    func_8001A050(0x178, &obj->f38);
+                    return;
+                }
+                if (func_8001DA58(0x49) != 0) {
+                    heading_sfx = 0x178;
+                    if ((obj->f05 & 0xF) == 2) {
+                        func_80042238((u8 *)pl);
+                        pl->kind = 3;
+                        pl->f09 = 1;
+                        pl->savedPos.x = pl->pos.x;
+                        pl->fBD |= 0x10;
+                        pl->savedPos.y = pl->pos.y;
+                        pl->savedRot.x = 0;
+                        pl->savedRot.z = 0;
+                        pl->f448 = 0;
+                        pl->savedPos.z = pl->pos.z;
+                        /* matching form: the x word is computed before the heading is copied; computing it in place changes 6 listing lines (temporaries of the copies) */
+                        fix_x = (u32)(s32)pl->savedPos.x << 0x10;
+                        pl->savedRot.y = pl->rot.y;
+                        pl->savedFix.x = fix_x;
+                        pl->savedFix.y = (s32)((u32)(s32)pl->savedPos.y << 0x10);
+                        pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
+                        heading_sfx = 0x176;
+                        if ((obj->f05 & 0xF0) != 0) {
+                            if (func_8001DA58(0x6B) != 0) {
+                                obj->f0E = 4;
+                                obj->f09 = 2;
+                                pl->savedRot.y = 0x7FF;
+                                func_8001A050(0x176, &obj->f38);
+                                return;
+                            }
+                            obj->f0E = 0xC;
+                            func_8001DA8C(0x6B);
+                            func_80053A08(0, 0x13);
+                            obj->f09 = 5;
+                            pl->savedRot.y = 0x7FF;
+                            return;
+                        }
+                        snd_pos = &obj->f38;
+                        obj->f0E = 0xC;
+                        phase = 2;
+                    } else {
+                        snd_pos = &obj->f38;
+                        *(s8 *)&obj->f0E = -0xC;
+                        phase = 1;
+                    }
+                    obj->f09 = phase;
+                    func_8001A050(heading_sfx, snd_pos);
+                    return;
+                }
+            }
+            pl->fBD &= 0xBF;
+            obj->state = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106248);
 
@@ -557,8 +667,6 @@ void func_80106834(StgRec *arg0) {
         func_80042314(D_800B51B0);
     }
 }
-
-extern u32 D_80098A58;
 
 void func_8010688C(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
@@ -1385,7 +1493,104 @@ void func_8010834C(StgRec *arg0, u32 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108530);
+void func_80108B70(void);
+extern u32 D_80117C94[];
+
+/*
+ * Per-frame step of a stage object (st13; the same code as st14 func_801044F8) with a state table D_80117C94 (indexed by the byte at +0x08). When the byte at +0x03
+ * is 0xFF it calls func_80108B70 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
+ * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
+ * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
+ * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
+ * What the object is (a door?) is not known; this reads like a front/behind shading of it.
+ */
+void func_80108530(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 scr_b_x;
+    s32 scr_a_x;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 num;
+    s32 den;
+
+    if (obj->f03 == 0xFF) {
+        func_80108B70();
+        func_80031A4C((u8 *)obj);
+        return;
+    }
+    PS1_FN(StgFn, D_80117C94[obj->f08])(obj);
+    if (func_8001DA58(0x7B0) == 0) {
+        edge.vx = -0x200;
+        edge.vy = 0;
+        edge.vz = 0;
+        ((s32 *)&rot)[0] = 0x1000;
+        ((s32 *)&rot)[1] = 0;
+        ((s32 *)&rot)[2] = 0x1000;
+        ((s32 *)&rot)[3] = 0;
+        ((s32 *)&rot)[4] = 0x1000;
+        RotMatrixY(obj->f0C * 0x400 + 0x800, &rot);
+        ApplyMatrix(&rot, &edge, &edge_off);
+        edge_off.vx += obj->f38.x;
+        edge.vx = edge_off.vx;
+        edge_off.vy += obj->f38.y;
+        edge.vy = edge_off.vy;
+        edge_off.vz += obj->f38.z;
+        edge.vz = edge_off.vz;
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_lwc2(0, D_800B51C4, 0);
+        gte_lwc2(1, D_800B51C4, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_a, 0);
+        gte_swc2(26, &view_a, 4);
+        gte_swc2(27, &view_a, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_a, 0);
+        gte_lwc2(0, &edge, 0);
+        gte_lwc2(1, &edge, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_b, 0);
+        gte_swc2(26, &view_b, 4);
+        gte_swc2(27, &view_b, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_b, 0);
+        gte_lwc2(0, &obj->f38, 0);
+        gte_lwc2(1, &obj->f38, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_c, 0);
+        gte_swc2(26, &view_c, 4);
+        gte_swc2(27, &view_c, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_c, 0);
+        view_c_x = view_c.vx;
+        view_b_x = view_b.vx;
+        if (view_c_x != view_b_x) {
+            /* matching form: view_b.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+            num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+            den = (s32)((u32)view_c_x - (u32)view_b_x);
+
+            if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+                scr_a_x = scr_a.vx;
+                scr_b_x = scr_b.vx;
+                /* matching form: scr_c.vx is read twice, not cached; caching it in a local changes 12 listing lines (756 -> 748 B) */
+                if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                    obj->f40 = 0x2404040;
+                    return;
+                }
+            }
+        }
+    }
+    obj->f40 = 0x808080;
+}
 
 void func_80108824(StgRec *arg0) {
     arg0->f00 |= 2;

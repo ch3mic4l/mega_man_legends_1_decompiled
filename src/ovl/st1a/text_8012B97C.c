@@ -77,7 +77,24 @@ void func_8012B97C(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", func_8012BB54);
+typedef struct { u8 b[4]; } StgBlob4; /* alignment 1: the copy is a lwl/lwr/swl/swr pair */
+extern StgBlob4 D_801006E4; /* the rodata word 0x0104FEFE (INCLUDE_RODATA below) */
+s32 func_8012C1C0(StgRec *arg0, StgBlob4 *arg1);
+
+/* The step of a state-1 object that waits on scene flag 0x35: with the flag clear, func_8012C1C0 (which gets a copy of the four bytes D_801006E4) decides; on a nonzero answer
+ * (or with the flag set) the scene flag 0x604 is set, bit 1 of the halfword D_800C1C8A is set and the object goes to state 1. */
+void func_8012BB54(StgFx *arg0) {
+    StgBlob4 sp10 = D_801006E4;
+
+    if (func_8001DA58(0x35) == 0) {
+        if (func_8012C1C0((StgRec *)arg0, &sp10) == 0) {
+            return;
+        }
+        func_8001DA8C(0x604);
+    }
+    D_800C1C8A[0] |= 1;
+    ((StgRec *)arg0)->f08 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", func_8012BBEC);
 

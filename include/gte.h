@@ -17,6 +17,10 @@
  *   gte_mfc2_nd(n), gte_cfc2_nd(n)  the same without the nop
  *   gte_lwc2(n, ptr, off)       LWC2: load data register n from the word at (u8 *)ptr + off (off a constant)
  *   gte_swc2(n, ptr, off)       SWC2: store data register n to the word at (u8 *)ptr + off
+ *   gte_ctc2_rt(ptr)            CTC2 of control registers 0..4 (the rotation matrix) from the five words at ptr, in the fixed
+ *                               sequence of the original's inline loads (temporaries $12..$14: lw, lw, ctc2, ctc2, lw, lw, lw, ctc2 x3)
+ *   gte_ctc2_tr(ptr)            CTC2 of control registers 5..7 (the translation) from the words at ptr + 20, + 24, + 28 (so one
+ *                               ptr, the start of a rotation matrix and its translation, serves both)
  *   gte_ld_wait()               the two-instruction spacing between a LWC2 (or MTC2) and the command that reads that register
  *                               (psx-spx, "GTE Load Delay Slots"): two nops on the PS1, nothing on the PC and for m2c
  *   gte_cmd(imm25)              any COP2 command: imm25 = GTE_IMM(fake, op, sf, mx, v, cv, lm)
@@ -59,6 +63,12 @@
 #define gte_lwc2(n, ptr, off) __asm__ volatile("lwc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
 #define gte_swc2(n, ptr, off) __asm__ volatile("swc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
 #define gte_cmd(imm25) __asm__ volatile("cop2 %0" : : "i"(imm25))
+#define gte_ctc2_rt(ptr) \
+    __asm__ volatile("lw $12, 0(%0)\n\tlw $13, 4(%0)\n\tctc2 $12, $0\n\tctc2 $13, $1\n\tlw $12, 8(%0)\n\tlw $13, 12(%0)\n\tlw $14, 16(%0)\n\t" \
+                     "ctc2 $12, $2\n\tctc2 $13, $3\n\tctc2 $14, $4" : : "r"(ptr) : "$12", "$13", "$14", "memory")
+#define gte_ctc2_tr(ptr) \
+    __asm__ volatile("lw $12, 20(%0)\n\tlw $13, 24(%0)\n\tctc2 $12, $5\n\tlw $14, 28(%0)\n\tctc2 $13, $6\n\tctc2 $14, $7" \
+                     : : "r"(ptr) : "$12", "$13", "$14", "memory")
 #define gte_ld_wait() __asm__ volatile("nop\n\tnop")
 
 #elif defined(VERSION_PC)
@@ -81,6 +91,16 @@ void pc_gte_cmd(u32 word);
 #define gte_swc2(n, ptr, off) pc_gte_swc2((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) pc_gte_cmd((u32)(imm25))
 #define gte_ld_wait() ((void)0)                 /* the model has no load delay */
+#define gte_ctc2_rt(ptr) \
+    do { \
+        const u32 *gte_p_ = (const u32 *)(ptr); \
+        pc_gte_ctc2(0, gte_p_[0]); pc_gte_ctc2(1, gte_p_[1]); pc_gte_ctc2(2, gte_p_[2]); pc_gte_ctc2(3, gte_p_[3]); pc_gte_ctc2(4, gte_p_[4]); \
+    } while (0)
+#define gte_ctc2_tr(ptr) \
+    do { \
+        const u32 *gte_p_ = (const u32 *)(ptr); \
+        pc_gte_ctc2(5, gte_p_[5]); pc_gte_ctc2(6, gte_p_[6]); pc_gte_ctc2(7, gte_p_[7]); \
+    } while (0)
 
 #else /* M2CTX or PERMUTER */
 
@@ -102,6 +122,16 @@ void gte_cmd_(u32 imm25);
 #define gte_swc2(n, ptr, off) gte_swc2_((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) gte_cmd_((u32)(imm25))
 #define gte_ld_wait() ((void)0)
+#define gte_ctc2_rt(ptr) \
+    do { \
+        const u32 *gte_p_ = (const u32 *)(ptr); \
+        gte_ctc2_(0, gte_p_[0]); gte_ctc2_(1, gte_p_[1]); gte_ctc2_(2, gte_p_[2]); gte_ctc2_(3, gte_p_[3]); gte_ctc2_(4, gte_p_[4]); \
+    } while (0)
+#define gte_ctc2_tr(ptr) \
+    do { \
+        const u32 *gte_p_ = (const u32 *)(ptr); \
+        gte_ctc2_(5, gte_p_[5]); gte_ctc2_(6, gte_p_[6]); gte_ctc2_(7, gte_p_[7]); \
+    } while (0)
 
 #endif
 

@@ -538,6 +538,26 @@ def test_functest_runs_one_process_per_function_with_the_sanitizer_environment(s
     assert all(l.split(" ", 1)[1] == env["ASAN_OPTIONS"] for l in seen)      # ASAN_OPTIONS reached every child
 
 
+def test_functest_farm_mode_runs_the_farm_script_and_judges_its_summary_line(san_root, capsys, monkeypatch):
+    build = san_root(["a"])
+    calls = []
+
+    def fake_run(argv, env, timeout):
+        calls.append(argv)
+        return 0, "pc-functest FARM: PASS (15 checks, 3 function(s); 2 job(s), 9 s wall, peak 60 MB)\n", "", 9.0
+    monkeypatch.setattr(san_test, "run", fake_run)
+    rep = san_test.Report()
+    san_test.run_functest(rep, build, san_test.environment(), 30, 2, farm=True)
+    out = capsys.readouterr().out
+    assert rep.failed == [] and rep.programs == 1 and "pc-functest FARM: PASS (15 checks" in out
+    assert calls[0][1].endswith("functest_farm.py") and "--san" in calls[0] and "functest_par.py" not in " ".join(calls[0])
+    # a local run's PASS line is not a farm PASS
+    monkeypatch.setattr(san_test, "run", lambda argv, env, timeout: (0, "pc-functest: PASS (15 checks, 3 function(s))\n", "", 1.0))
+    rep = san_test.Report()
+    san_test.run_functest(rep, build, san_test.environment(), 30, 2, farm=True)
+    assert rep.failed == ["pc_functest"]
+
+
 def test_a_sanitizer_report_in_an_otherwise_passing_child_fails_it(san_root, capsys):
     build = san_root(["a", "b"], {"b": "report"})
     rep = san_test.Report()

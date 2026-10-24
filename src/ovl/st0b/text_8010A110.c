@@ -1055,8 +1055,19 @@ void func_8010C060(StgRec *obj, s32 *sub) {
     }
 }
 
+/* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
+ * at 0x18 and a heading at 0x1A. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 f14;    /* 0x14 */
+    u8 pad16[2];
+    s16 f18;    /* 0x18 */
+    u16 f1A;    /* 0x1A */
+} StgChase;
+PS1_LAYOUT(StgChase, 0x1C);
+
 s32 func_8003648C(void *arg0, u8 *arg1);
-void func_8010C264(u8 *arg0, u8 *arg1);
+void func_8010C264(StgRec *obj, StgChase *sub);
 void func_8010C3B0(u8 *arg0, u8 *arg1);
 
 /* A state handler of the table D_8011B410 (StgFn2: the record and its group at +0x308, `sub`). After the asm helper func_8010BE88 a type-0 record (byte +3)
@@ -1070,22 +1081,46 @@ void func_8010C1EC(StgRec *obj, s32 *sub) {
         return;
     }
     func_8003648C((u8 *)sub + 0x3C, (u8 *)obj); /* PS1-layout */
-    func_8010C264((u8 *)obj, (u8 *)sub);
+    func_8010C264(obj, (StgChase *)sub);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010C264);
+/* Three states of a stage object (obj->state): 0 waits for its byte +0xA4 to read 9; 1 spawns two kind-1 effects at its position, turned -0x100 and +0x100
+ * from its heading (f56), plays sound 0x14A there, and moves on; 2 waits for byte +0xA7 to read -1, then sets flag 1 and clears flag 4 in the group `sub`
+ * (the flags at +0x14). What the object is is not known; the function keeps its address name. */
+void func_8010C264(StgRec *obj, StgChase *sub) {
+    s32 i;
+    s32 yaw;
+    StgRec *spawned;
+
+    switch (obj->state) {
+    case 0:
+        if (obj->fA4 == 9) {
+            obj->state++;
+        }
+        break;
+    case 1:
+        for (i = 0; i < 2; i++) {
+            yaw = i * 0x200 - 0x100; /* a local: written into the f56 sum it is 332 B against 320 B */
+            spawned = (StgRec *)func_80031518();
+            if (spawned != NULL) {
+                spawned->f00 = 1;
+                spawned->f02 = 0x20;
+                spawned->pos = obj->pos;
+                spawned->f56 = obj->f56 + yaw;
+            }
+        }
+        func_8001A050(0x14A, &obj->pos);
+        obj->state++;
+        break;
+    case 2:
+        if (obj->fA7 == -1) {
+            sub->f14 = (sub->f14 & 0xFFFB) | 1;
+        }
+        break;
+    }
+}
 
 
-/* The record func_8010C1EC hands on as `sub` (the group at +0x308 of the stage record; PS1-layout, 0x1C bytes seen): flags at 0x14, a frame counter
- * at 0x18 and a heading at 0x1A. */
-typedef struct {
-    u8 pad00[0x14];
-    u16 f14;    /* 0x14 */
-    u8 pad16[2];
-    s16 f18;    /* 0x18 */
-    u16 f1A;    /* 0x1A */
-} StgChase;
-PS1_LAYOUT(StgChase, 0x1C);
 
 void func_8010C3B0(u8 *arg0, u8 *arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3713,7 +3748,96 @@ INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_801002AC);
 
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_801002B0);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114360);
+extern u8 D_801002AC[4];
+extern u8 D_801002B0[4];
+typedef struct {
+    u8 b[3];
+} StgTri;
+
+/* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
+ * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher func_80114324 uses on the following frames (D_8011BCBC). Variant
+ * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
+ * What the effect is is not known; the function keeps its address name. */
+void func_80114360(StgRec *arg0) {
+    StgFx *fx = (StgFx *)arg0;      /* the dispatcher's table (D_8011BCBC) calls it with a StgRec *; the record is an effect */
+    StgTri lut_a;
+    StgTri lut_b;
+
+    fx->kind |= 2;
+    /* f3 is read again in case 2, not cached: the cached form differs in 12 lines */
+    switch (fx->f3) {
+    case 0:
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f24 = 0x30;
+        fx->f08 = 1;
+        fx->f18 = 0x2E808080;
+        fx->f0B = 3;
+        return;
+    case 1:
+        fx->f24 = 1;
+        fx->f08 = 2;
+        fx->f09 = 1;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        *(u16 *)&fx->f0A = 0;
+        fx->f14 = 0x3D48000E; /* after the other stores: first, the f0C load below is scheduled ahead of the constant */
+        switch ((s8)fx->f0C) {
+        case 0:
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
+            return;
+        case 1:
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
+            return;
+        case 2:
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
+            return;
+        }
+        break;
+    case 2:
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f26 = 0x10;
+        *(u16 *)&fx->f0A = 0;
+        fx->f24 = 0x28;
+        fx->f09 = fx->f3;
+        return;
+    case 3:
+        fx->f14 = 0x3D48002E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x60;
+        fx->f08 = 4;
+        fx->f09 = 0xC;
+        *(u16 *)&fx->f0A = 0;
+        fx->f18 = 0x2E808080;
+        fx->f26 = 0;
+        lut_a = *(StgTri *)D_801002AC;
+        lut_b = *(StgTri *)D_801002B0;
+        fx->f24 = lut_a.b[(s8)fx->f0C];
+        fx->f0C = lut_b.b[(s8)fx->f0C];
+        fx->kind |= 0x20;
+        return;
+    case 4:
+        fx->f14 = 0x3D08000E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f09 = 0;
+        *(u16 *)&fx->f0A = 0;
+        fx->f26 = 0;
+        fx->f24 = 0x28;
+        fx->kind |= 0x20;
+        break;
+    }
+}
 
 void func_801145F0(StgRec *arg0) {
     arg0->f0B--;

@@ -12,6 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/stganim.h"
+#include "actorhelpers.h"
 #include "stgqueue.h"
 #include "gamehelpers.h"
 #include "sndseq.h"
@@ -651,7 +652,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
-void func_80111748(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 void func_801116E0(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -659,10 +660,45 @@ void func_801116E0(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_80111748(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111748);
+extern u16 D_80118298[];
+extern u16 D_8011829A[];
+extern u16 D_8011829C[];
+
+/* Per-frame step of an animation slot (the same as st17 Stg_anim_palette_step): the script number (byte +3) selects a row of three halfwords in D_80118298: the index of the first
+ * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
+ * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
+ * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+void Stg_anim_palette_step(StgRec *rec) {
+    s32 pad[4]; /* the original keeps 16 unused bytes of frame */
+    s32 i;
+    s32 first_word;
+    s32 red;
+    s32 green;
+    s32 blue;
+    s32 word_count;
+    s32 prev_color;
+    s32 next_color;
+
+    first_word = D_80118298[((StgAnim *)rec)->script_id * 3];
+    word_count = D_8011829A[((StgAnim *)rec)->script_id * 3];
+    if (D_8011829C[((StgAnim *)rec)->script_id * 3] != 0) {
+        for (i = 0; i < word_count; i++) {
+            prev_color = PS1_P(u16, ((StgAnim *)rec)->prev_image)[i];
+            next_color = PS1_P(u16, ((StgAnim *)rec)->cur_image)[i];
+            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
+            /* matching form: the original makes one final halfword store; the colour is built by two stores to the same halfword (red and green with bit 15, then blue) */
+            ((u16 *)D_800AD168)[first_word + i] = red | ((s32)((u32)green << 5) | ~0x7FFF);
+            ((u16 *)D_800AD168)[first_word + i] = ((u16 *)D_800AD168)[first_word + i] | (s32)((u32)blue << 10);
+        }
+    } else if (((StgAnim *)rec)->ticks_shown == 0) {
+        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
+    }
+}
 
 s32 func_8011193C(StgAnim *a) {
     StgAnimCmd *c;
@@ -763,4 +799,61 @@ void func_80111D60(StgRec *h) {
     ((u8 *)h)[0x1A] = temp_v1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111E3C);
+void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+/* One table per slot, 29 (frame, ticks) pairs; a frame of 0xFF wraps the slot to its first pair. As a pair array the
+   second read of the frame is not hoisted into a register, as in the original (a plain u8 array: 14 to 21 differing lines). */
+typedef struct { u8 frame; u8 ticks; } StgFramePair;
+extern StgFramePair D_80118484[][29];
+extern u8 D_801184F8[];
+extern u8 D_801184FA[];
+extern u8 D_801184FB[];
+extern u8 D_80118500[];
+extern u8 D_80118501[];
+extern u8 D_80118502[];
+extern u8 D_80118503[];
+
+/* Per-frame step of the two animated tiles of this object: each slot counts its ticks down and, at zero, takes the next
+   (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame: frame & 3 selects the
+   column (64 across), frame >> 2 the row (48 down). The slot index i is the byte offset of the slot's frame index (+0x14)
+   and tick counter (+0x16) in the record. */
+void Stg_tile_anim_step(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B) */
+    u8 *slot;
+    u8 next;  /* u8: as u32 or s32, 22 differing lines (512 -> 508 B) */
+    u32 frame16;
+    u32 col;
+    u32 row;
+
+    for (i = 0; i < 2; i++) {
+        slot = (u8 *)arg0 + i;
+        /* PS1-layout: the two slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x16] the tick counter of slot i */
+        if (--slot[0x16] == 0) {
+            next = slot[0x14] + 1; /* PS1-layout */
+            slot[0x14] = next; /* PS1-layout */
+            if (D_80118484[i][next].frame == 0xFF) {
+                slot[0x14] = 0; /* PS1-layout */
+            }
+            slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
+            func_8002DC84(sp18, arg0->f1C, 0, 5);
+            func_8002DD1C(sp10, sp18[2], i);
+            /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
+               sll/srl pair is lost (16 differing lines) */
+            frame16 = D_80118484[i][slot[0x14]].frame << 16; /* PS1-layout */
+            col = frame16 >> 10;
+            row = (frame16 >> 18) * 3 << 4;
+            sp10[0] = D_801184F8[i * 4] + col;
+            sp10[2] = D_801184F9[i * 4] + col;
+            sp10[4] = D_801184FA[i * 4] + col;
+            sp10[6] = D_801184FB[i * 4] + col;
+            sp10[1] = D_80118500[i * 4] + row;
+            sp10[3] = D_80118501[i * 4] + row;
+            sp10[5] = D_80118502[i * 4] + row;
+            sp10[7] = D_80118503[i * 4] + row;
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+        }
+    }
+}

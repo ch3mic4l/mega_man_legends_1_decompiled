@@ -659,7 +659,7 @@ s32 Cd_is_busy(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 void func_8001F158(void);
-void func_8003786C(s32);
+void func_8003786C(u16);
 void func_80111DE4(s32 arg0);
 
 void func_801117A8(StgHdlRec *h) {

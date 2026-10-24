@@ -3276,17 +3276,16 @@ void func_80117720(u8 *arg0) {
     func_80031988(arg0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/st00_func_80117740.c); compiled by make pc-check. Matching
- * stopped at 2 differing lines (the sign shift of i / 12 is scheduled after the andi of the third rand() result; 15 min of the permuter, best
- * score 60 of 3500, or 15 with a register difference). */
 /* Spawns up to 0x18 kind-3 effects (sub-kind 4) around the effect a: f20 is a's about 0x40 lower for the first 12 and about 0x40 higher for the
  * rest, f1C is a's moved by the slot ((i % 12) * 0x40) and a random 0x3F, f1E is a's; f22 and f09 start from the byte table D_8011CDCC. A
- * missing record (the pool is full) skips its slot without drawing any random number. */
+ * missing record (the pool is full) skips its slot without drawing any random number.
+ * MATCHING (m7-farmperm3; was FUNCTIONAL, 5 lines, the farm permuter's form): the third rand() is read into a local before the slot sum; with the call
+ * inside the mask the sign shift of i / 12 is scheduled after the andi (2 differing lines). */
 void func_80117740(StgFx *a) {
     s16 i;
     StgFx *e;
     s32 r;
+    s32 rnd;
     for (i = 0; i < 0x18; i++) {
         e = (StgFx *)func_80031618();
         if (e == NULL) {
@@ -3307,9 +3306,10 @@ void func_80117740(StgFx *a) {
             r = (rand() & 7) + 8;
         }
         e->f0E = r;
+        rnd = rand();
         {
-            s32 t3 = (rand() & 0x3F) - 0x180;
             s32 t4 = (s16)(i % 12) * 64 + 0x40;
+            s32 t3 = (rnd & 0x3F) - 0x180;
             e->f1C = (u16)a->f1C + t4 + t3 - 0x1F;
         }
         e->f1E = a->f1E;
@@ -3323,9 +3323,6 @@ void func_80117740(StgFx *a) {
         e->f0A = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117740);
-#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117904);
 

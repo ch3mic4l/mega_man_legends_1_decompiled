@@ -5,6 +5,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
 #include "ovl/stgsteer.h"
 #include "stgqueue.h"
 #include "psyq/libc.h"
@@ -40,24 +41,24 @@ extern u8 D_8010F2AC[];
 extern u8 D_8010F2EC[];
 extern u8 D_8010F2F0[];
 void func_801002EC(void);
-void func_80100838(void);
-void func_80100840(StgRec *arg0);
-void func_80100894(StgRec *arg0);
-void func_801008E8(StgRec *arg0);
-void func_8010093C(void);
+void func_80100838(TitleCtl *h);
+void func_80100840(TitleCtl *h);
+void func_80100894(TitleCtl *h);
+void func_801008E8(TitleCtl *h);
+void func_8010093C(TitleCtl *h);
 extern u8 D_80110064[];
-void func_80100944(StgRec *arg0);
+void func_80100944(TitleCtl *h);
 extern u8 D_8011008C[];
-void func_80100990(StgRec *arg0);
+void func_80100990(TitleCtl *h);
 extern u8 D_8011006C[];
-void func_801009DC(StgRec *arg0);
-void func_80100A28(StgRec *arg0);
+void func_801009DC(TitleCtl *h);
+void func_80100A28(TitleCtl *h);
 extern u8 D_80110074[];
-void func_80100A44(StgRec *arg0);
+void func_80100A44(TitleCtl *h);
 extern u8 D_8011007C[];
-void func_80100A90(StgRec *arg0);
-s32 func_80100B94(void);
-s32 func_80100BB4(void);
+void func_80100A90(TitleCtl *h);
+s32 func_80100B94(TitleCtl *h);
+s32 func_80100BB4(TitleCtl *h);
 extern u32 D_80110138[];
 void func_80100BD4(StgRec *arg0);
 void func_80100E38(StgHdlRec *arg0);
