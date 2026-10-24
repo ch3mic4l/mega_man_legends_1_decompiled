@@ -2939,15 +2939,19 @@ void func_80116750(StgRec *obj) {
 }
 #undef W
 
-void func_80116A08(StgRec *arg0) {
-    u32 n = arg0->f0B;
-    u32 lo = n << 3;
-    u32 hi = n << 0x13;
-    u32 mid = (n << 0xB) | 0x02000000;
+/* Per-frame step of a stage object that counts down: writes its counter f0B into the three 8-bit fields at bits 3, 11 and
+ * 19 of the word f40 (the middle one with bit 25 set, 0x02000000), then decrements f0B and, when it reaches 0, sets the
+ * state f08 to 9. Argument: obj, the stage object record. No return value. What f40 drives is not known (the fields look like
+ * a colour fade), so the name stays func_. */
+void func_80116A08(StgRec *obj) {
+    u32 level = obj->f0B;
+    u32 low_field = level << 3;
+    u32 high_field = level << 0x13;
+    u32 mid_field = (level << 0xB) | 0x02000000;
 
-    arg0->f40 = hi | mid | lo;
-    if (--arg0->f0B == 0) {
-        arg0->f08 = 9;
+    obj->f40 = high_field | mid_field | low_field;
+    if (--obj->f0B == 0) {
+        obj->f08 = 9;
     }
 }
 
