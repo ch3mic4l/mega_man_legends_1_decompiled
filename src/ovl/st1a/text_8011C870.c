@@ -1601,7 +1601,50 @@ void func_801226E4(StgRec *arg0) {
     func_80122BC8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
+extern s16 D_80133160[5];
+
+void func_80122A24(StgRec *arg0) {
+    StgEffObj *o;
+    s32 i;
+    s32 ang;
+    s32 n;
+    u32 t;
+    u32 g;
+    s32 pad[4]; /* matching form: unused locals, the original frame is 0x10 bytes larger than the C needs */
+
+    if (arg0->f09 == 0) {
+        arg0->state = 0x10;
+        arg0->f09++;
+        if (arg0->pos.y >= -0x1E) {
+            func_8001A050(0x1F6, &arg0->pos);
+            n = 3;
+            ang = ratan2(*D_800B51C4 - arg0->pos.x, *D_800B51C8 - arg0->pos.z);
+            if (D_800C1B6B >= 2) {
+                n = 5;
+            }
+            for (i = 0; i < n; i++) {
+                o = (StgEffObj *)func_80031518();
+                if (o != NULL) {
+                    o->f00 = 1;
+                    o->f02 = 0x32;
+                    o->f03 = 3;
+                    o->dir.vx = rsin(ang + D_80133160[i]);
+                    o->dir.vy = 0;
+                    o->dir.vz = rcos(ang + D_80133160[i]);
+                    o->pos = arg0->pos;
+                }
+            }
+        }
+    } else {
+        arg0->state--;
+        if (arg0->state == 0) {
+            func_800318D8((u8 *)arg0);
+        }
+    }
+    t = (u32)arg0->state << 3;
+    g = (t << 8) | 0x02000000; /* matching form: a separate statement keeps (t << 8) | 0x02000000 paired; written inline cc1 reassociates it as (t | 0x02000000) | (t << 8) */
+    arg0->fB4 = t | g | (t << 16);
+}
 
 void func_80122BC8(StgRec *arg0) {
     /* One call per arm (cc1 merges the tails back): a shared flags local compiles to different argument scheduling. */
