@@ -1027,7 +1027,7 @@ void func_80115CA4(StgRec *r) {
         r->f30C = 0x3C;
         r->f310 = 0;
         PS1_P(StgRec, r->f33C)->f09 = 2;
-        *(u16 *)&PS1_P(StgRec, r->f33C)->state = 0;
+        *(u16 *)((u8 *)PS1_P(StgRec, r->f33C) + 0xA) = 0; /* PS1-layout: state and f0B */
         r->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:
