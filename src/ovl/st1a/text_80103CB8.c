@@ -155,7 +155,33 @@ void func_80104378(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010441C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80104630);
+void func_80104630(StgRec *arg0) {
+    StgMove *temp_s0;
+
+    temp_s0 = PS1_P(StgMove, arg0->f24);
+    switch (arg0->f10) {
+    case 0:
+        arg0->f06 = 0;
+        func_80103B34(0xB, 0, 0, 0, 0U);
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        *PS1_P(u8, arg0->f28) |= 2;
+        temp_s0->pos.y = -0x12C;
+        temp_s0->pos.z = -0x96;
+        ((StgRec *)temp_s0)->f46 = -0x18;
+        temp_s0->pos.x = 0;
+        ((StgRec *)temp_s0)->f44 = 0;
+        ((StgRec *)temp_s0)->f00 |= 2;
+        temp_s0->fix.x = (s32)((u32)temp_s0->pos.x << 16);
+        temp_s0->fix.y = (s32)((u32)temp_s0->pos.y << 16);
+        temp_s0->fix.z = (s32)((u32)temp_s0->pos.z << 16);
+        return;
+    case 0x6E:
+        ((StgRec *)temp_s0)->f44 = -0x18;
+    case 0x50:
+        ((StgRec *)temp_s0)->f46 = 0;
+        return;
+    }
+}
 
 void func_80104740(StgRec *arg0) {
     StgRec *c;
