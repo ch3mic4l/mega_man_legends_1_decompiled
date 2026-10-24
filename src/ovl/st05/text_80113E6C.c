@@ -820,7 +820,6 @@ void func_80114DB8(StgRec *arg0) {
     s32 dz;
     s16 sel; /* stays s16: widening it changes the code (as in func_80114FF4) */
     s8 dir; /* stays s8, as in func_80114FF4 */
-    s32 turn;
 
     sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
     switch (arg0->f0B) {
@@ -925,7 +924,6 @@ void func_801151E8(StgRec *arg0) {
     s32 dz;
     s16 sel; /* stays s16: widening it changes the code (as in func_80114FF4) */
     s8 dir; /* stays s8, as in func_80114FF4 */
-    s32 turn;
 
     sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
     switch (arg0->f0B) {
