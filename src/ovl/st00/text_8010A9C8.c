@@ -1551,7 +1551,13 @@ void func_8010E20C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C70C[arg0->state])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E248);
+void func_8010E248(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->fAC = 0x1C;
+        func_800322A8((u8 *)obj, 0x1C, 0);
+        obj->state++;
+    }
+}
 
 void func_8010E29C(StgRec *arg0) {
     arg0->fAC = 0x1A;
