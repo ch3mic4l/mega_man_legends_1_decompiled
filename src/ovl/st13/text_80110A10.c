@@ -500,32 +500,37 @@ void func_8003346C(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern u32 D_801185D0[];
 
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
+ * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at +0x4E2, runs the state handler
+ * D_801185D0[f08], restarts the animation when fAC changed (func_80032304) or steps it (func_80032538), copies the extension's
+ * halfword +0x38 to scratchpad+0x13C, calls func_8003346C, calls func_8002C8CC with 0x80 when f00 bit 1 is set, and with f00
+ * bit 0 and extension flag 8 fires func_800341BC (0x50) from the extension. The extension word +0x14 is cleared every frame. */
 void func_80111814(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
     u8 *ext;
-    StgMove *m = (StgMove *)arg0;
+    StgMove *m = (StgMove *)obj;
 
-    arg0->fAD = arg0->fAC;
+    obj->fAD = obj->fAC;
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    arg0->f15E = 0x4210;
-    *(u16 *)((u8 *)arg0 + 0x4E2) = rand(); /* PS1-layout */
-    PS1_FN(StgFn, D_801185D0[arg0->f08])(arg0);
-    ext = (u8 *)arg0 + 0x4E0; /* PS1-layout */
-    if (arg0->fAD != (u8)arg0->fAC) {
-        func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x4E2) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
+    ext = (u8 *)obj + 0x4E0; /* PS1-layout */
+    if (obj->fAD != (u8)obj->fAC) {
+        func_80032304((u8 *)obj, (u8)obj->fAC, 0);
     } else {
-        func_80032538(arg0);
+        func_80032538(obj);
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(ext + 0x38); /* PS1-layout */
-    func_8003346C((u8 *)arg0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
-    if ((arg0->f00 & 1) && (*(u16 *)ext & 8)) { /* PS1-layout */
-        *(StgPos *)(ext + 0xC) = *(StgPos *)&arg0->f180[0]; /* PS1-layout */
-        func_800341BC(ext + 0xC /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, ext + 0x14 /* PS1-layout */, *(u16 *)(ext + 8) /* PS1-layout */ | 0x05880000, 0x800000, 0);
+    if ((obj->f00 & 1) && (*(u16 *)ext & 8)) { /* PS1-layout */
+        *(StgPos *)(ext + 0xC) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
+        func_800341BC(ext + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, ext + 0x14 /* PS1-layout */, *(u16 *)(ext + 8) /* PS1-layout */ | 0x05880000, 0x800000, 0);
     }
     *(s32 *)(ext + 0x14) = 0; /* PS1-layout */
 }
