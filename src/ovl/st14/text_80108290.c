@@ -1767,9 +1767,29 @@ void func_8010C35C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C39C);
-
 void func_8010C490(StgRec *arg0);
+/* The same function as st09's func_8010E248 (identical asm: tools/families.py). */
+void func_8010C39C(StgRec *arg0) {
+    s32 var_v0;
+
+    func_8010C490(arg0);
+    if ((s8) arg0->f74 == 0) {
+        if (arg0->f09 == 6) {
+            arg0->f44 = 0x40;
+            var_v0 = -0xE0;
+        } else {
+            arg0->f44 = 0x40;
+            var_v0 = -0xA0;
+        }
+        arg0->f46 = var_v0;
+        do { /* the block keeps the state load below this store (without it cc1 hoists the load: 7 differing lines, 124 vs 128 B) */
+            arg0->f4E = 0x20;
+        } while (0);
+        arg0->state = arg0->state + 1;
+    }
+    func_8010C4B4(arg0);
+}
+
 
 void func_8010C41C(StgRec *arg0) {
     func_8010C490(arg0);
