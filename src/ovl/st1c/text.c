@@ -1447,38 +1447,45 @@ extern u16 D_8010448A[];
 extern u8 D_801044C4[];
 extern u8 D_801044CC[];
 
-void func_801034C8(StgRec *arg0) {
+/* Step handler of a stage object that has a variant number f0C (a row of four halfwords in the tables at D_80104484 and
+ * D_8010448A, stride 8 B). Step f08 0 runs once: sets bits 2 and 4 of f00, takes f03 from D_801044C4[f0C], calls
+ * func_8002F9C4, sets the flag word f40 (0x02800000 for variant 5, 0x800000 otherwise, plus 0x8080), copies the position
+ * f38 from the row and points f10 at D_801044CC, then continues in step 1. Step 1 (every frame) builds the object's matrix at
+ * +0x18 from the row's y rotation (RotMatrixYXZ, then ScaleMatrix by 0x200 on each axis) and, while the player record's f184 holds
+ * this object, calls func_80063BC8 with the position f38 and f0C + 0x3C. Argument: obj, the stage object record. No return
+ * value. The object kind is not known, so the name stays func_. */
+void func_801034C8(StgRec *obj) {
     VECTOR scale;
     SVECTOR rot;
     MATRIX *mtx;
     s32 variant;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f08) {
+    switch (obj->f08) {
     case 0:
-        arg0->f00 |= 6;
-        arg0->f03 = D_801044C4[arg0->f0C];
-        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
-        variant = arg0->f0C;
-        arg0->f40 = ((variant == 5) ? 0x02800000 : 0x800000) | 0x8080;
-        arg0->f38.x = D_80104484[arg0->f0C * 4];
-        arg0->f38.y = D_80104486[arg0->f0C * 4];
-        arg0->f38.z = D_80104488[arg0->f0C * 4];
-        arg0->f10 = PS1_A(D_801044CC);
-        arg0->f08++;
+        obj->f00 |= 6;
+        obj->f03 = D_801044C4[obj->f0C];
+        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+        variant = obj->f0C;
+        obj->f40 = ((variant == 5) ? 0x02800000 : 0x800000) | 0x8080;
+        obj->f38.x = D_80104484[obj->f0C * 4];
+        obj->f38.y = D_80104486[obj->f0C * 4];
+        obj->f38.z = D_80104488[obj->f0C * 4];
+        obj->f10 = PS1_A(D_801044CC);
+        obj->f08++;
         /* fallthrough */
     case 1:
         rot.vx = 0;
-        mtx = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
-        rot.vy = D_8010448A[arg0->f0C * 4];
+        mtx = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
+        rot.vy = D_8010448A[obj->f0C * 4];
         rot.vz = 0;
         RotMatrixYXZ(&rot, mtx);
         scale.vx = 0x200;
         scale.vy = 0x200;
         scale.vz = 0x200;
         ScaleMatrix(mtx, &scale);
-        if (pl->f184 == PS1_A(arg0)) {
-            func_80063BC8((s32)PS1_A(&arg0->f38), 0, 0, arg0->f0C + 0x3C);
+        if (pl->f184 == PS1_A(obj)) {
+            func_80063BC8((s32)PS1_A(&obj->f38), 0, 0, obj->f0C + 0x3C);
         }
         return;
     }
