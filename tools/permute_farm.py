@@ -59,6 +59,7 @@ RUN_RE = re.compile(r"^pf-[0-9a-f]{16}$")
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SIGNED = ("tools/maspsx/maspsx.py", "tools/decomp-permuter/permuter.py")     # always compared with the toolchain folder's copies (see toolchain_manifest for the rest)
 PY_TREES = ("tools/maspsx/maspsx", "tools/maspsx/aspsx", "tools/decomp-permuter/src", "tools/decomp-permuter/perm_pycparser")   # their modules decide the scores too
+DATA_FILES = ("tools/decomp-permuter/default_weights.toml",)   # the only non-.py file either tool reads at run time (src/helpers.py: get_default_randomization_weights)
 CC1_RE = re.compile(r"bin/[A-Za-z0-9._+-]+/cc1\b")
 
 PFJOB = r'''#!/bin/bash
@@ -105,7 +106,7 @@ def toolchain_manifest(root, compile_sh):
     """Sorted tree-relative paths of the files whose bytes decide a score: the two launchers, the maspsx and permuter modules, and the compiler binaries the
     package's compile.sh names (every bin/gcc-*/cc1 when it names none)."""
     root = Path(root)
-    rels = set(SIGNED)
+    rels = set(SIGNED) | set(DATA_FILES)
     for tree in PY_TREES:
         rels.update(str(f.relative_to(root)) for f in (root / tree).rglob("*.py") if f.is_file() and "__pycache__" not in f.parts and "tests" not in f.parts and "test" not in f.parts)
     named = CC1_RE.findall(compile_sh.decode(errors="replace"))

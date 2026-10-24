@@ -147,6 +147,8 @@ class Env:
         (self.tree / "tools/maspsx/maspsx.py").write_text("m\n")
         (self.tool / "tools/decomp-permuter/permuter.py").write_text(FAKE_PERMUTER)
         (self.tree / "tools/decomp-permuter/permuter.py").write_text(FAKE_PERMUTER)
+        for base in (self.tool, self.tree):
+            (base / pf.DATA_FILES[0]).write_text("[mips]\nx = 1\n")
         (self.tool / "bin").mkdir()
         (self.tool / ".venv/bin").mkdir(parents=True)
         (self.tool / ".venv/bin/python").symlink_to(sys.executable)
@@ -260,6 +262,18 @@ def test_toolchain_implementation_drift_is_refused(env, capsys, rel):
     _both(env, rel, "same\n", "other\n")
     assert env.run() == 2
     assert rel in capsys.readouterr().err and env.st()["jobs"] == [] and list(env.runs.iterdir()) == []
+
+
+def test_permuter_default_weights_drift_is_refused(env, capsys):
+    rel = "tools/decomp-permuter/default_weights.toml"
+    _both(env, rel, "[mips]\nx = 1\n", "[mips]\nx = 2\n")
+    assert env.run() == 2
+    assert rel in capsys.readouterr().err and env.st()["jobs"] == [] and list(env.runs.iterdir()) == []
+    (env.tool / rel).unlink()                          # missing on the farm: refused too
+    assert env.run() == 2 and env.st()["jobs"] == []
+    _both(env, rel, "[mips]\nx = 1\n", "[mips]\nx = 1\n")
+    env.cfg(scores=[0])
+    assert env.run() == 0 and len(env.st()["jobs"]) == 1
 
 
 def test_toolchain_file_missing_on_the_farm_is_refused(env, capsys):
