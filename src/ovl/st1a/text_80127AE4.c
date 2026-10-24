@@ -946,7 +946,81 @@ void func_8012A964(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A984);
+u32 *func_8002D464(void);
+/* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
+typedef struct {
+    s16 p[4];
+    s16 d[4];
+    u8 col;
+    u8 shade;
+    u8 pad12[2];
+} St1aSpark;
+PS1_LAYOUT(St1aSpark, 0x14);
+/* The burst table has two words per kind (PS1-layout): the address of the sparks, then their count. */
+extern u32 D_801393A0[];
+extern s32 D_801393A4[];
+extern u8 D_80138F48[];
+extern u8 D_80138F49[];
+extern u8 D_80138F4A[];
+extern u8 D_80138F4B[];
+
+void func_8012A984(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
+    St1aSpark *sp;
+    s32 i;
+    struct { /* the four stepped values live on the stack: the asm stores and reloads them around the call */
+        u16 x; /* narrow: widening it to int changes 28 lines */
+        s16 y; /* narrow: widening it changes 26 lines */
+        s16 z; /* narrow: widening it changes 24 lines */
+        s16 w; /* narrow: widening it changes 22 lines */
+    } q;
+    u32 *pk;
+    s32 r; /* an int: the asm masks it with 0xFF below and a u8 would make that mask vanish */
+    u8 g; /* a u8: the shift below is not preceded by a mask in the asm (widening it changes 4 lines) */
+    s32 r2;
+    s32 g2;
+    u32 gs;
+    u32 g2s;
+    u32 rm;
+    u32 r2m;
+    u32 col;
+
+    switch (arg0->f08) {
+    case 0:
+        arg0->f28 = 0;
+        arg0->f08++;
+        /* fallthrough */
+    case 1:
+        arg0->f28++;
+        sp = PS1_P(St1aSpark, D_801393A0[arg0->f3 * 2]);
+        for (i = 0; i < D_801393A4[arg0->f3 * 2]; i++, sp++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
+            q.x = (u32)(sp->p[0] + sp->d[0] * arg0->f28) >> 4; /* f28 is reread for each product: caching it changes 19 lines and shrinks the function from 604 to 592 bytes */
+            q.y = (u32)(sp->p[1] + sp->d[1] * arg0->f28) >> 4;
+            q.z = (u32)(sp->p[2] + sp->d[2] * arg0->f28) >> 4;
+            q.w = (u32)(sp->p[3] + sp->d[3] * arg0->f28) >> 4;
+            col = sp->col;
+            r = D_80138F48[col * 4];
+            g = D_80138F49[col * 4];
+            r2 = r + D_80138F4A[col * 4];
+            g2 = g + D_80138F4B[col * 4];
+            pk = func_8002D464();
+            gs = (u32)g << 8;
+            rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
+            r2m = r2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */
+            g2s = (u32)(g2 & 0xFF) << 8;
+            pk[1] = 0x2C808080 - sp->shade * 0x80808;
+            pk[2] = q.x | ((u32)q.y << 16);
+            pk[4] = q.z; /* stored before pk[3] and pk[6] last: the order the schedule needs (the m2c order differs in 29 lines) */
+            pk[3] = gs | rm | 0x3E400000;
+            pk[5] = gs | r2m | 0x70000;
+            pk[7] = g2s | rm;
+            pk[8] = 0;
+            pk[9] = g2s | r2m;
+            pk[6] = q.w;
+        }
+        break;
+    }
+}
 
 void func_8012ABE0(StgFx *arg0) {
     switch (arg0->f08) {
