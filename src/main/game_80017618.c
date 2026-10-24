@@ -1927,30 +1927,29 @@ void func_8001B314(void) {
 }
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 13 differing lines (register assignment of the two walking pointers; permuter 6 min found nothing better). */
 /* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
- * otherwise with its sequence number. */
+ * otherwise with its sequence number. Matching form (farm permuter, m7-farmperm4): the slot pointer is copied into `cur` inside the loop and
+ * the empty `do { } while (0)` sits in front of the sequence call; without the copy and the empty block it is 9 differing lines (the scheduler
+ * moves the pointer steps), with the increments written as `seq += 8, i++, voice += 4`. */
 void func_8001B33C(void) {
     s32 i;
     s32 mode;
     s16 *voice = D_80098AF8;
     u8 *seq = D_80098AFC;
 
-    for (i = 0; i < 4; i++, voice += 4, seq += 8) { /* PS1-layout: 8 bytes per slot */
-        if (*voice != -1 && (mode = (s8)seq[-2]) != -1) {
+    for (i = 0; i < 4; seq += 8, i++, voice += 4) { /* PS1-layout: 8 bytes per slot */
+        u8 *cur = seq;
+
+        if (*voice != -1 && (mode = (s8)cur[-2]) != -1) {
             if (mode == 0) {
                 func_80070114(*voice);
             } else {
-                _SsSndPlay_8007013c(*voice, *seq);
+                do { } while (0);
+                _SsSndPlay_8007013c(*voice, *cur);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
-#endif
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
 typedef struct CdRequest {
