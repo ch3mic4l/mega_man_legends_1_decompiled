@@ -3620,10 +3620,65 @@ void func_80120A68(StgRec *arg0) {
     PS1_FN(StgFn, D_80132124[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120AA4);
+extern s32 D_801320A0[];
+extern s32 D_801320CC[];
+extern s32 D_801320F8[];
+void func_80121770(StgRec *, s32);
+s32 func_8004920C(s16 *p);
+
+void func_80120AA4(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    MATRIX *mtx;
+    VECTOR scl;
+
+    /* matching: f0C is read again for each table (cached in a local it changes 17 lines and shrinks the function from 656 to 644 bytes); the store order below
+     * (the table words, then f00, the position and rotation words with the zero stores late, the f08 step last) is the one that compiles to the original schedule */
+    arg0->fCC = D_801320A0[arg0->f0C];
+    arg0->fD0 = D_801320CC[arg0->f0C];
+    arg0->fD4 = D_801320F8[arg0->f0C];
+    arg0->f00 |= 2;
+    arg0->pos.x = (PS1_P(u8, arg0->f0D * 8 + arg0->fD0)[0] - 0x40) << 9;
+    arg0->pos.y = 0;
+    arg0->pos.z = (PS1_P(u8, arg0->f0D * 8 + arg0->fD0)[1] - 0x40) << 9;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+    arg0->f1C = (u32)(s32)arg0->pos.x << 16;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+    arg0->f54 = 0;
+    arg0->f56 = (PS1_P(u8, arg0->f0D * 8 + arg0->fD0)[3] & 0x30) << 6;
+    arg0->f58 = 0;
+    /* the entry byte 3 is read again here (the original reloads it after the stores above) */
+    *((u8 *)arg0 + 0xD9) = (PS1_P(u8, arg0->f0D * 8 + arg0->fD0)[3] & 0x30) >> 4; /* PS1-layout */
+    *((u8 *)arg0 + 0xD8) = *((u8 *)arg0 + 0xD9); /* PS1-layout */
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    m->rot2 = m->rot;
+    m->ang.x = 0;
+    m->ang.y = 0;
+    m->ang.z = 0;
+    m->ang.w = 0;
+    arg0->fDC = PS1_P(u8, arg0->f0D * 8 + arg0->fD0)[2] * 0x10;
+    arg0->fDB = 0;
+    arg0->f78 = 0;
+    arg0->pos.y = func_8004920C((s16 *)&arg0->pos);
+    func_80121770(arg0, 0x100);
+    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+    *(StgPos *)((u8 *)arg0 + 0xAC) = m->pos; /* PS1-layout */
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrix((SVECTOR *)&m->rot, mtx);
+    scl.vx = 0x200;
+    scl.vy = 0x200;
+    scl.vz = 0x200;
+    ScaleMatrix(mtx, &scl);
+    arg0->f03 = PS1_P(u8, arg0->f0D * 8 + arg0->fD0)[4];
+    arg0->fB4 = 0x808080;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0xE8) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0xE6) = 0; /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->f08 += 1;
+}
 
 extern u32 D_80132134[];
-void func_80121770(StgRec *, s32);
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80132134, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (func_8004920C, f20 = pos.y as 16.16),
