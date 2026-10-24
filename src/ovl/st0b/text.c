@@ -162,10 +162,38 @@ void func_8010069C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_801006F0);
-
 void func_8001DF10(void *);
 extern u8 D_80119890[];
+extern u8 D_80119898[];
+
+void func_801006F0(StgRec *arg0) {
+    s32 s = arg0->f04; /* signed local: the original compares with slti, not sltiu; the if chain (no jump table) follows the asm order */
+
+    if (s != 1) {
+        if (s >= 2) {
+            return;
+        }
+        if (s != 0) {
+            return;
+        }
+        if (func_8001DA58(0x27) != 0) {
+            func_8001DF10(func_8001DA58(0x54) != 0 ? D_80119890 : D_80119898);
+            arg0->f04 = 0xFF;
+        } else {
+            func_8001DF10(D_80119890);
+            if (func_8001DA58(0x29) != 0) {
+                arg0->f04 = 0xFF;
+            } else {
+                arg0->f04 = 1;
+            }
+        }
+    } else {
+        if (func_8001DA58(0x29) != 0) {
+            func_8001DDE4(0x27);
+            arg0->f04 = 0xFF;
+        }
+    }
+}
 
 void func_801007BC(StgRec *arg0) {
     if (arg0->f04 == 0) {
@@ -370,7 +398,35 @@ void func_80100D10(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80100D74);
+void func_80100D74(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgFx *fx;
+
+    if (arg0->f10 == 0x1E) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = -0x1068;
+            fx->f1E = -0x1CF;
+            fx->f0D = 0;
+            fx->f20 = -0x15EF;
+        }
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = -0x1068;
+            fx->f1E = -0x1CF;
+            fx->f0D = 0;
+            fx->f20 = -0x1630;
+        }
+    }
+}
 
 extern u8 D_801198FC[];
 

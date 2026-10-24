@@ -1,7 +1,7 @@
 /* DATA-OK: test file, not game data (offsets, flag bits and synthetic values only; the tables are formulas). */
-/* Equivalence test of the FUNCTIONAL `func_80054E54` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_80054E54.s of the matching
+/* Equivalence test of `Moji_cmd_97_choice_select` (MATCHING since m7-lane6big1, written for its FUNCTIONAL C; src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_cmd_97_choice_select.s of the matching
  * build's split, 1,200 bytes): the choice command of a menu window (a MojiCmdFn: the title's Continue and the card screens), on a text slot of D_800BB6B8 (m7-card-t8h).
- * The expectation is the asm read instruction by instruction, written as `model()` below with its registers and labels over a shadow image of the windows, in the
+ * The expectation is the asm read instruction by instruction, written as `choice_model()` below with its registers and labels over a shadow image of the windows, in the
  * asm's load/store order (flags word +0, delay counter s16 +4, the script position +0x6C and the byte target +0x74 (both PS1 addresses), cursor s8 +0x71, count u8 +0x72,
  * the cursor memories +0x79/+0x7A/+0x7B, the pad edge halfword +0xBA, the target-table word +0x44, the halfword +0xC2):
  *   - flags bit 0x1000000 clear (the first call): flags := (flags | 0x1000000) & ~0x8000, cnt := 5, then T = the script byte [+1] (read AFTER those stores: the script
@@ -17,8 +17,8 @@
  *     then with the position loaded again: N = the script byte [cursor signed + 2], [+1] & 0x40: byte +0x79 := cursor, D_800988F4 := D_8009899C; [+1] & 0x20: +0x7A := +0x71;
  *     [+1] & 0x10: +0x7B := +0x71 (each [+1] read again from the position); N = 0xFF: position += count (signed) + 2; else +0xC2 := N, the next script = D_8008CACC[N] or
  *     (+0x44 != 0) +0x44 + the halfword at +0x44 + 2N; +0x48 := +0x6C := it, +0x3E := +0x3C := +0x72 := 0; shade := 0x80, return 1.
- * Three independent views: (1) literal rows (below): each a complete expected image of the windows worked out by hand from the asm (no model); (2) `model()`; (3) the C.
- * The model is checked against every literal row, the C against both; ALL of ps1ram and the scratchpad are compared after every call (sf_diff, whose stray-byte controls go
+ * Three independent views: (1) literal rows (below): each a complete expected image of the windows worked out by hand from the asm (no model); (2) `choice_model()`; (3) the C.
+ * The model is checked against every literal row, the C against both; ALL of ps1ram and the scratchpad are compared after every choice_call (sf_diff, whose stray-byte controls go
  * through the same detection), with collateral-store controls in the slot, the queue and the scratchpad. Flawed models (FLAW_MAX) must each be rejected by the literal rows
  * and by the seeded sweep. The sweep has families: 0 plain (script, byte target, table and queue in their own windows), 1 the byte target over a slot byte or one of the
  * globals, 2 the script position over the slots, 3 the queue write end over the slots and the globals (including over its own variable), 4 the target-table word over the
@@ -93,7 +93,7 @@ static u32 po(u32 a) {
     return a & 0x1FFFFFFFu;
 }
 
-static void add_windows(SfImg *m) {
+static void choice_add_windows(SfImg *m) {
     sf_add(m, SF_REC - 0x20u, 5u * SF_RECLEN + 0x40u);
     sf_add(m, SCR, SCR_LEN);
     sf_add(m, W74, W74_LEN);
@@ -109,7 +109,7 @@ static void add_windows(SfImg *m) {
 }
 
 /* ---- the model: the asm, with its registers, on the image ---- */
-static void sound(SfImg *m, u32 code, int fl) {
+static void choice_sound(SfImg *m, u32 code, int fl) {
     u32 p = sf_ld32(m, A_8938), q;
 
     if (p == kp(A_QEND)) {
@@ -124,13 +124,13 @@ static void sound(SfImg *m, u32 code, int fl) {
     sf_st32(m, A_8938, q + 0x14);
 }
 
-static void set_flag(SfImg *m, u32 r) {
+static void choice_set_flag(SfImg *m, u32 r) {
     u32 v0 = sf_ld32(m, r + O_FLAGS);
 
     sf_st32(m, r + O_FLAGS, v0 | 0x8000u);
 }
 
-static s32 model(SfImg *m, u32 r, int fl) {
+static s32 choice_model(SfImg *m, u32 r, int fl) {
     u32 flags, v0, v1, a0, a1, a2, hba, t = 0, apre = 0;
     s32 st, b71, b72;
 
@@ -155,28 +155,28 @@ static s32 model(SfImg *m, u32 r, int fl) {
         CV(c_first_br[0]);
         if ((t & 0x80u) != 0) {
             CV(c_first_flag);
-            set_flag(m, r);
+            choice_set_flag(m, r);
         }
         v0 = sf_ld8(m, r + (fl == 4 ? O_B7A : O_B79));
         sf_st8(m, r + O_B71, (u8)v0);
     } else if ((t & 0x20u) != 0) {
         CV(c_first_br[1]);
         if ((t & 0x80u) != 0) {
-            set_flag(m, r);
+            choice_set_flag(m, r);
         }
         v0 = sf_ld8(m, r + (fl == 4 ? O_B79 : O_B7A));
         sf_st8(m, r + O_B71, (u8)v0);
     } else if ((t & 0x10u) != 0) {
         CV(c_first_br[2]);
         if ((t & 0x80u) != 0) {
-            set_flag(m, r);
+            choice_set_flag(m, r);
         }
         v0 = sf_ld8(m, r + O_B7B);
         sf_st8(m, r + O_B71, (u8)v0);
     } else {
         CV(c_first_br[3]);
         if ((t & 0x80u) != 0) {
-            set_flag(m, r);
+            choice_set_flag(m, r);
         }
         v0 = sf_ld32(m, r + O_W6C);
         v0 = sf_ld8(m, po(v0) + 1) & 0x3Fu;
@@ -275,7 +275,7 @@ L5506C:
 L55088:
     CV(c_82);
 L55090:
-    sound(m, a0, fl);
+    choice_sound(m, a0, fl);
     v1 = fl == 13 ? 0xFFFF0000u : 0xFFFFFF00u;
     v0 = sf_ld32(m, SF_FLAGS);
     a0 = sf_ld32(m, r + O_W6C);
@@ -423,8 +423,8 @@ static Shared *shm;
 static FILE *errf;
 static const char *const stub_name[5] = {NULL, "func_80060F84", "func_80061064", "func_80061144", "func_80061224"};
 
-static s32 call(u32 r) {
-    return func_80054E54((MojiSlot *)(ps1ram + r));
+static s32 choice_call(u32 r) {
+    return Moji_cmd_97_choice_select((MojiSlot *)(ps1ram + r));
 }
 
 /* the four sorts are C (func_80061224 since m7-userpath58, the others since m7-userpath59; they were asm stubs): in a child their wraps (wraps.c, ft_hook_func_<name>) call these stand-ins,
@@ -443,20 +443,23 @@ SORT_STAND_IN(func_80061224)
 static int stub_id(void) {
     char text[1024];
     size_t n;
-    const char *p;
+    const char *hit;
+    size_t at = 0; /* the offset in text of the line found last (the name follows "pc_missing_func: ", 17 characters on) */
     int lines = 0, id = 0, k;
 
     fflush(errf);
     rewind(errf);
     n = fread(text, 1, sizeof(text) - 1, errf);
     text[n] = 0;
-    for (p = strstr(text, "pc_missing_func:"); p != NULL; p = strstr(p + 1, "pc_missing_func:")) {
+    while ((hit = strstr(text + at, "pc_missing_func:")) != NULL) {
+        at = (size_t)(hit - text);
         lines++;
         for (k = 1; k <= 4; k++) {
-            if (strncmp(p + 17, stub_name[k], strlen(stub_name[k])) == 0) {
+            if (strncmp(text + at + 17, stub_name[k], strlen(stub_name[k])) == 0) {
                 id = k;
             }
         }
+        at++;
     }
     return lines == 0 ? 0 : (lines == 1 && id != 0 ? id : -1);
 }
@@ -470,7 +473,7 @@ static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
     *sid = 0;
     if (!use_child) {
         sf_to_ram(pre);
-        return call(r);
+        return choice_call(r);
     }
     c_forks++;
     fflush(stdout);
@@ -488,7 +491,7 @@ static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
         ft_hook_func_80061144 = func_80061144_stand_in;
         ft_hook_func_80061224 = func_80061224_stand_in;
         sf_to_ram(pre);
-        shm->ret = call(r);
+        shm->ret = choice_call(r);
         memcpy(shm->ram, ps1ram, PS1_RAM_SIZE);
         memcpy(shm->sp, g_scratch, PS1_SCRATCH_SIZE);
         shm->done = 1;
@@ -497,7 +500,7 @@ static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
     waitpid(pid, &status, 0);
     FT_CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0 && shm->done == 1);
     if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0 && shm->done == 1)) {
-        fprintf(stderr, "func_80054E54: the child ended with status 0x%X\n", status);
+        fprintf(stderr, "Moji_cmd_97_choice_select: the child ended with status 0x%X\n", status);
         return 0;
     }
     memcpy(ps1ram, shm->ram, PS1_RAM_SIZE);
@@ -508,7 +511,7 @@ static s32 exec_c(SfImg *pre, u32 r, int use_child, int *sid) {
 }
 
 /* one comparison: the C against the model `fl` on the image; nonzero = a difference (the return value, the callee, any byte of RAM or of the scratchpad) */
-static int mismatch(SfImg *pre, u32 r, int fl, int use_child, u32 *at) {
+static int choice_mismatch(SfImg *pre, u32 r, int fl, int use_child, u32 *at) {
     SfImg fw = *pre;
     s32 ret, rm;
     int sid;
@@ -517,7 +520,7 @@ static int mismatch(SfImg *pre, u32 r, int fl, int use_child, u32 *at) {
     ret = exec_c(pre, r, use_child, &sid);
     sf_quiet = 1;
     sf_oob = 0;
-    rm = model(&fw, r, fl);
+    rm = choice_model(&fw, r, fl);
     sf_quiet = 0;
     d = sf_diff(&fw);
     if (at != NULL) {
@@ -526,16 +529,16 @@ static int mismatch(SfImg *pre, u32 r, int fl, int use_child, u32 *at) {
     return d != 0 || ret != rm || (use_child ? sid != g_callee : g_callee != 0);
 }
 
-static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_80054E54: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+static void choice_report(const char *what, u32 d) {
+    fprintf(stderr, "Moji_cmd_97_choice_select: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
 /* ---- the base image and the literal rows ---- */
-static void base_image(SfImg *m) {
+static void choice_base_image(SfImg *m) {
     u32 i;
 
     sf_reset(m);
-    add_windows(m);
+    choice_add_windows(m);
     memset(m->buf, 0xA5, m->used);
     for (i = 0; i < 0x100u; i++) {
         sf_st8(m, A_BE2F8 - 0x80u + i, (u8)(0xC0u + i - 0x80u)); /* the byte at index idx (-128..127) is 0xC0 + idx */
@@ -581,10 +584,10 @@ static void e32(Row *R, u32 off, u32 v) {
 }
 
 /* a row: the slot, flags, cnt, cursor, count, pad edge, the script bytes at the position */
-static void row_init(Row *R, u32 slot, u32 F, u32 cnt, u32 b71, u32 b72, u32 hba, const u8 *sc, u32 nsc) {
+static void choice_row_init(Row *R, u32 slot, u32 F, u32 cnt, u32 b71, u32 b72, u32 hba, const u8 *sc, u32 nsc) {
     u32 i, r = SF_REC + slot * SF_RECLEN;
 
-    base_image(&R->pre);
+    choice_base_image(&R->pre);
     R->want = R->pre;
     R->r = r;
     R->ret = 0;
@@ -614,7 +617,7 @@ static void row_init(Row *R, u32 slot, u32 F, u32 cnt, u32 b71, u32 b72, u32 hba
 
 static u32 ncalls_sp;
 
-static void row_run(Row *R, const char *name) {
+static void choice_row_run(Row *R, const char *name) {
     u32 r = R->r, d, k, fl;
     int sid, use_child = R->callee != 0 || R->child;
     s32 ret;
@@ -626,10 +629,10 @@ static void row_run(Row *R, const char *name) {
 
         sf_quiet = 1;
         sf_oob = 0;
-        rm = model(&mi, r, 0);
+        rm = choice_model(&mi, r, 0);
         sf_quiet = 0;
         if (sf_oob != 0 || rm != R->ret || g_callee != R->callee || sf_diff_img(&mi, &R->want) != 0) {
-            fprintf(stderr, "func_80054E54: row %s: the model differs from the literal row (oob %u, ret %d/%d, callee %d/%d, at 0x%X)\n", name, sf_oob, rm, R->ret, g_callee,
+            fprintf(stderr, "Moji_cmd_97_choice_select: row %s: the model differs from the literal row (oob %u, ret %d/%d, callee %d/%d, at 0x%X)\n", name, sf_oob, rm, R->ret, g_callee,
                     R->callee, sf_diff_img(&mi, &R->want));
         }
         FT_CHECK(sf_oob == 0 && rm == R->ret && g_callee == R->callee && sf_diff_img(&mi, &R->want) == 0);
@@ -637,11 +640,11 @@ static void row_run(Row *R, const char *name) {
     ret = exec_c(&R->pre, r, use_child, &sid);
     d = sf_diff(&R->want);
     if (d != 0) {
-        report(name, d);
+        choice_report(name, d);
     }
     FT_CHECK(d == 0);
     if (ret != R->ret || (use_child && sid != R->callee)) {
-        fprintf(stderr, "func_80054E54: row %s: returned %d (want %d), callee %d (want %d)\n", name, ret, R->ret, sid, R->callee);
+        fprintf(stderr, "Moji_cmd_97_choice_select: row %s: returned %d (want %d), callee %d (want %d)\n", name, ret, R->ret, sid, R->callee);
     }
     FT_CHECK(ret == R->ret);
     FT_CHECK(!use_child || sid == R->callee);
@@ -661,20 +664,20 @@ static void row_run(Row *R, const char *name) {
         ncalls_sp++;
     }
     for (fl = 1; fl <= FLAW_MAX; fl++) {
-        if (mismatch(&R->pre, r, (int)fl, use_child, NULL)) {
+        if (choice_mismatch(&R->pre, r, (int)fl, use_child, NULL)) {
             lit_detect[fl]++;
         }
     }
 }
 
-static void literal_rows(void) {
+static void choice_literal_rows(void) {
     static Row R;
     static const u8 SC_PLAIN[] = {0xE9, 0x00, 0x05, 0x06, 0x07}; /* a script: type E9, [1] = 0, entries 5, 6, 7 */
     u32 r;
     u32 i;
 
-    /* ---- the first call (flag 0x1000000 clear): the cursor, flag 0x8000, cnt 5 then counted down to 4 ---- */
-    row_init(&R, 0, 0x0040800Fu, 0x0077, 0x00, 0x03, 0, (const u8[]){0xE9, 0x45}, 2);
+    /* ---- the first choice_call (flag 0x1000000 clear): the cursor, flag 0x8000, cnt 5 then counted down to 4 ---- */
+    choice_row_init(&R, 0, 0x0040800Fu, 0x0077, 0x00, 0x03, 0, (const u8[]){0xE9, 0x45}, 2);
     r = R.r;
     /* F' = (F | 0x1000000) & ~0x8000 = 0x0140000F; T = 0x45 has 0x40 (no 0x80): cursor := +0x79 = 0x31; top: | 0x10000000, & ~0x400000 = 0x1100000F */
     e32(&R, r + O_FLAGS, 0x1100000Fu);
@@ -682,50 +685,50 @@ static void literal_rows(void) {
     e8(&R, r + O_B71, 0x31);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "first 0x40");
-    row_init(&R, 1, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0xA5}, 2);
+    choice_row_run(&R, "first 0x40");
+    choice_row_init(&R, 1, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0xA5}, 2);
     r = R.r; /* T = 0xA5: 0x40 clear, 0x20 set, 0x80 set: flag 0x8000, cursor := +0x7A = 0x32; flags 0x01000000 | 0x8000, top | 0x10000000 */
     e32(&R, r + O_FLAGS, 0x11008000u);
     e16(&R, r + O_CNT, 4);
     e8(&R, r + O_B71, 0x32);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "first 0x20 flag");
-    row_init(&R, 2, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0x10}, 2);
+    choice_row_run(&R, "first 0x20 flag");
+    choice_row_init(&R, 2, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0x10}, 2);
     r = R.r; /* T = 0x10: cursor := +0x7B = 0x33, no flag */
     e32(&R, r + O_FLAGS, 0x11000000u);
     e16(&R, r + O_CNT, 4);
     e8(&R, r + O_B71, 0x33);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "first 0x10");
-    row_init(&R, 3, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0x8F}, 2);
+    choice_row_run(&R, "first 0x10");
+    choice_row_init(&R, 3, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0x8F}, 2);
     r = R.r; /* T = 0x8F: none of 0x40/0x20/0x10, 0x80 sets the flag, cursor := [1] & 0x3F = 0x0F */
     e32(&R, r + O_FLAGS, 0x11008000u);
     e16(&R, r + O_CNT, 4);
     e8(&R, r + O_B71, 0x0F);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "first low six bits");
-    row_init(&R, 4, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0xF0}, 2);
+    choice_row_run(&R, "first low six bits");
+    choice_row_init(&R, 4, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0xF0}, 2);
     r = R.r; /* T = 0xF0: 0x40 first (+0x79) with the flag */
     e32(&R, r + O_FLAGS, 0x11008000u);
     e16(&R, r + O_CNT, 4);
     e8(&R, r + O_B71, 0x31);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "first 0xF0");
-    row_init(&R, 0, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0x3F}, 2);
+    choice_row_run(&R, "first 0xF0");
+    choice_row_init(&R, 0, 0, 0, 0x00, 0x03, 0, (const u8[]){0xE9, 0x3F}, 2);
     r = R.r; /* T = 0x3F: 0x20 before 0x10, no 0x80: +0x7A, no flag */
     e32(&R, r + O_FLAGS, 0x11000000u);
     e16(&R, r + O_CNT, 4);
     e8(&R, r + O_B71, 0x32);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "first 0x3F");
+    choice_row_run(&R, "first 0x3F");
     /* the script over the slot: the position is r + 3, so [1] is the low byte of the cnt halfword (+4), read AFTER the store of 5: T = 5 (none of the bits, cursor := 5),
      * where a read before the store would see 0xFF (0x40 and 0x80: +0x79 = 0x31 with the flag) */
-    row_init(&R, 0, 0, 0xFF, 0x00, 0x03, 0, NULL, 0);
+    choice_row_init(&R, 0, 0, 0xFF, 0x00, 0x03, 0, NULL, 0);
     r = R.r;
     su32(&R, r + O_W6C, kp(r + 3));
     e32(&R, r + O_FLAGS, 0x11000000u);
@@ -733,54 +736,54 @@ static void literal_rows(void) {
     e8(&R, r + O_B71, 0x05);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "first, script over the cnt");
+    choice_row_run(&R, "first, script over the cnt");
 
     /* ---- the count down (gate set) ---- */
-    row_init(&R, 0, 0x01000000u, 3, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 3, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     e32(&R, r + O_FLAGS, 0x11000000u);
     e16(&R, r + O_CNT, 2);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "count 3 (a press is not looked at)");
-    row_init(&R, 0, 0x01000000u, 1, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_run(&R, "count 3 (a press is not looked at)");
+    choice_row_init(&R, 0, 0x01000000u, 1, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     e32(&R, r + O_FLAGS, 0x11000000u);
     e16(&R, r + O_CNT, 0);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "count 1");
-    row_init(&R, 0, 0x01000000u, 0x7FFF, 0x01, 0x03, 0, SC_PLAIN, 5);
+    choice_row_run(&R, "count 1");
+    choice_row_init(&R, 0, 0x01000000u, 0x7FFF, 0x01, 0x03, 0, SC_PLAIN, 5);
     r = R.r;
     e32(&R, r + O_FLAGS, 0x11000000u);
     e16(&R, r + O_CNT, 0x7FFE);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "count 0x7FFF");
-    row_init(&R, 0, 0x01000000u, 0xFFFF, 0x01, 0x03, 0, SC_PLAIN, 5);
+    choice_row_run(&R, "count 0x7FFF");
+    choice_row_init(&R, 0, 0x01000000u, 0xFFFF, 0x01, 0x03, 0, SC_PLAIN, 5);
     r = R.r; /* cnt = -1 is not above 0: goes on, no press: nothing but the top's stores */
     e32(&R, r + O_FLAGS, 0x11000000u);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "count -1, no press");
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0, SC_PLAIN, 5);
+    choice_row_run(&R, "count -1, no press");
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0, SC_PLAIN, 5);
     r = R.r;
     e32(&R, r + O_FLAGS, 0x11000000u);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "count 0, no press");
+    choice_row_run(&R, "count 0, no press");
     /* window flag 0x4000, cursor 1 != count 3 - 1, cross pressed, no triangle: returns at once */
-    row_init(&R, 0, 0x01004000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01004000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     e32(&R, r + O_FLAGS, 0x11004000u);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "flag 0x4000, cursor not last, cross: nothing");
+    choice_row_run(&R, "flag 0x4000, cursor not last, cross: nothing");
 
     /* ---- the choice with the plain script (type E9, entries 5, 6, 7): cursor 1, cross, sound 0x82 ----
      * D_80098A58 = 0x10 | 0x40000 = 0x40010, & ~0xFF = 0x40000, | 0x40000000 | cursor; the byte target gets 0xED; cnt := 5; flags := (0x11000000 | 0x400000) & 0xEEFF97FF = 0x00400000;
      * N = [cursor + 2]; the next script D_8008CACC[N] = 0x80100000 + 0x100 N; the first queue record {byte 0, halfword@2 = code, word@4 = 1, word@8 = 0}, the write end + 0x14 */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     R.ret = 1;
     e32(&R, r + O_FLAGS, 0x00400000u);
@@ -799,8 +802,8 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "choice cross, cursor 1");
-    row_init(&R, 1, 0x01000000u, 0, 0x02, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_run(&R, "choice cross, cursor 1");
+    choice_row_init(&R, 1, 0x01000000u, 0, 0x02, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r; /* the last entry (cursor 2 = count - 1): N = [4] = 7; also flag 0x4000 does not stop it */
     R.ret = 1;
     e32(&R, r + O_FLAGS, 0x00400000u);
@@ -819,9 +822,9 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "choice cross, last entry");
+    choice_row_run(&R, "choice cross, last entry");
     /* the same with flag 0x4000 and the cursor on the last entry: the early return does not apply */
-    row_init(&R, 1, 0x01004000u, 0, 0x02, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 1, 0x01004000u, 0, 0x02, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     R.ret = 1;
     e32(&R, r + O_FLAGS, 0x00400000u); /* (0x11004000 | 0x400000) & 0xEEFF97FF: 0x4000 is cleared by the mask */
@@ -840,9 +843,9 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "choice, flag 0x4000, cursor last");
+    choice_row_run(&R, "choice, flag 0x4000, cursor last");
     /* the clear of the low byte of D_80098A58 keeps bits 8..15: pre 0x5A10 -> (0x5A10 | 0x40000) & ~0xFF = 0x45A00, | 0x40000000 | cursor 2 */
-    row_init(&R, 1, 0x01004000u, 0, 0x02, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 1, 0x01004000u, 0, 0x02, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, SF_FLAGS, 0x00005A10u);
     R.ret = 1;
@@ -862,9 +865,9 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "low byte clear keeps bits 8..15");
+    choice_row_run(&R, "low byte clear keeps bits 8..15");
     /* triangle with flag 0x8000 (no cross): sound 0x83, cursor := count - 1 = 2; flags (0x11008000 | 0x400000) & mask = 0x00408000 (0x8000 is kept by the mask) */
-    row_init(&R, 2, 0x01008000u, 0, 0x00, 0x03, 0x1000, SC_PLAIN, 5);
+    choice_row_init(&R, 2, 0x01008000u, 0, 0x00, 0x03, 0x1000, SC_PLAIN, 5);
     r = R.r;
     R.ret = 1;
     e8(&R, r + O_B71, 2);
@@ -884,20 +887,20 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "choice triangle with flag 0x8000");
+    choice_row_run(&R, "choice triangle with flag 0x8000");
     /* triangle without the flag, no cross, no start: nothing */
-    row_init(&R, 2, 0x01000000u, 0, 0x00, 0x03, 0x1000, SC_PLAIN, 5);
+    choice_row_init(&R, 2, 0x01000000u, 0, 0x00, 0x03, 0x1000, SC_PLAIN, 5);
     r = R.r;
     e32(&R, r + O_FLAGS, 0x11000000u);
     e32(&R, SF_FLAGS, 0x40010);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "triangle without the flag: nothing");
+    choice_row_run(&R, "triangle without the flag: nothing");
     /* start, state 4: sound 0x83, cursor := 2; the same with state 3: nothing; cross + start + state 4: 0x83; cross + start + state 3: 0x82 */
     for (i = 0; i < 4; i++) {
         static const u32 HBA[4] = {0x0008, 0x0008, 0x4008, 0x4008};
         static const u32 STATE[4] = {4, 3, 4, 3};
 
-        row_init(&R, 3, 0x01000000u, 0, 0x00, 0x03, HBA[i], SC_PLAIN, 5);
+        choice_row_init(&R, 3, 0x01000000u, 0, 0x00, 0x03, HBA[i], SC_PLAIN, 5);
         r = R.r;
         su8(&R, A_GAME, STATE[i]);
         if (i == 1) {
@@ -926,7 +929,7 @@ static void literal_rows(void) {
             e8(&R, r + O_B72, 0);
             e8(&R, r + O_SHADE, 0x80);
         }
-        row_run(&R, i == 0 ? "start, state 4" : i == 1 ? "start, state 3: nothing" : i == 2 ? "cross + start, state 4" : "cross + start, state 3");
+        choice_row_run(&R, i == 0 ? "start, state 4" : i == 1 ? "start, state 3: nothing" : i == 2 ? "cross + start, state 4" : "cross + start, state 3");
     }
 
     /* ---- the type EA script: cursors 1..4 call the callees (child process), the others nothing ----
@@ -934,7 +937,7 @@ static void literal_rows(void) {
     for (i = 0; i < 7; i++) {
         static const u32 CUR[7] = {1, 2, 3, 4, 6, 0xFF, 0x7F};
 
-        row_init(&R, 0, 0x01000000u, 0, CUR[i], 0x08, 0x4000, (const u8[]){0xEA, 0x00, 0x05, 0x06, 0x07}, 5);
+        choice_row_init(&R, 0, 0x01000000u, 0, CUR[i], 0x08, 0x4000, (const u8[]){0xEA, 0x00, 0x05, 0x06, 0x07}, 5);
         r = R.r;
         R.callee = i < 4 ? (int)i + 1 : 0;
         e32(&R, r + O_FLAGS, 0x11000000u);
@@ -946,13 +949,13 @@ static void literal_rows(void) {
         e32(&R, A_8938, kp(A_QUEUE + 0x14));
         e8(&R, r + O_SHADE, 0x80);
         R.child = 1;
-        row_run(&R, i == 0 ? "EA cursor 1" : i == 1 ? "EA cursor 2" : i == 2 ? "EA cursor 3" : i == 3 ? "EA cursor 4" : i == 4 ? "EA cursor 6" : i == 5 ? "EA cursor -1" : "EA cursor 127");
+        choice_row_run(&R, i == 0 ? "EA cursor 1" : i == 1 ? "EA cursor 2" : i == 2 ? "EA cursor 3" : i == 3 ? "EA cursor 4" : i == 4 ? "EA cursor 6" : i == 5 ? "EA cursor -1" : "EA cursor 127");
     }
     /* EA with cursor 0 and 5 is a choice like the others (the type is not E8): D_80098A58 | 0x40000000 | cursor */
     for (i = 0; i < 2; i++) {
         u32 cur = i == 0 ? 0 : 5;
 
-        row_init(&R, 1, 0x01000000u, 0, cur, 0x08, 0x4000, (const u8[]){0xEA, 0x00, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A}, 8);
+        choice_row_init(&R, 1, 0x01000000u, 0, cur, 0x08, 0x4000, (const u8[]){0xEA, 0x00, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A}, 8);
         r = R.r;
         R.ret = 1;
         R.child = 1;
@@ -972,11 +975,11 @@ static void literal_rows(void) {
         e8(&R, r + O_COLORSET, 0);
         e8(&R, r + O_B72, 0);
         e8(&R, r + O_SHADE, 0x80);
-        row_run(&R, i == 0 ? "EA cursor 0" : "EA cursor 5");
+        choice_row_run(&R, i == 0 ? "EA cursor 0" : "EA cursor 5");
     }
 
     /* ---- the type E8: the byte D_800BE2F8[cursor signed] (0xC0 + cursor) ---- */
-    row_init(&R, 0, 0x01000000u, 0, 0x02, 0x03, 0x4000, (const u8[]){0xE8, 0x00, 0x05, 0x06, 0x07}, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x02, 0x03, 0x4000, (const u8[]){0xE8, 0x00, 0x05, 0x06, 0x07}, 5);
     r = R.r;
     R.ret = 1;
     e32(&R, r + O_FLAGS, 0x00400000u);
@@ -995,9 +998,9 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "E8 cursor 2");
+    choice_row_run(&R, "E8 cursor 2");
     /* cursor -2 (0xFE): the table byte 0xC0 - 2 = 0xBE, N = [-2 + 2] = [0] = 0xE8: entry 0x80100000 + 0x100 * 0xE8; 0xFE is not "the last entry" with count 0x03 */
-    row_init(&R, 0, 0x01000000u, 0, 0xFE, 0x03, 0x4000, (const u8[]){0xE8, 0x00, 0x05, 0x06, 0x07}, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0xFE, 0x03, 0x4000, (const u8[]){0xE8, 0x00, 0x05, 0x06, 0x07}, 5);
     r = R.r;
     R.ret = 1;
     R.child = 0;
@@ -1017,9 +1020,9 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "E8 cursor -2");
+    choice_row_run(&R, "E8 cursor -2");
     /* cursor 0x85 (-123): the E8 table byte at index -123 is 0xC0 - 123 = 0x45; other types OR the UNSIGNED byte 0x85 */
-    row_init(&R, 0, 0x01000000u, 0, 0x85, 0x03, 0x4000, (const u8[]){0xE8, 0x00}, 2);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x85, 0x03, 0x4000, (const u8[]){0xE8, 0x00}, 2);
     r = R.r;
     R.ret = 1;
     su8(&R, P0 - 121, 0x03); /* N = [-123 + 2] */
@@ -1039,8 +1042,8 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "E8 cursor 0x85");
-    row_init(&R, 0, 0x01000000u, 0, 0x85, 0x03, 0x4000, (const u8[]){0xE9, 0x00}, 2);
+    choice_row_run(&R, "E8 cursor 0x85");
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x85, 0x03, 0x4000, (const u8[]){0xE9, 0x00}, 2);
     r = R.r;
     R.ret = 1;
     su8(&R, P0 - 121, 0x03);
@@ -1060,13 +1063,13 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "type E9 cursor 0x85");
+    choice_row_run(&R, "type E9 cursor 0x85");
 
     /* ---- the cursor memories (script [1] bits), next script FF, the target table +0x44 ---- */
     for (i = 0; i < 4; i++) {
         static const u8 B1[4] = {0x70, 0x40, 0x20, 0x10};
 
-        row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, (const u8[]){0xE9, B1[i], 0x05, 0x06, 0x07}, 5);
+        choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, (const u8[]){0xE9, B1[i], 0x05, 0x06, 0x07}, 5);
         r = R.r;
         R.ret = 1;
         e32(&R, r + O_FLAGS, 0x00400000u);
@@ -1095,14 +1098,14 @@ static void literal_rows(void) {
         if ((B1[i] & 0x10) != 0) {
             e8(&R, r + O_B7B, 1);
         }
-        row_run(&R, i == 0 ? "memories 0x70" : i == 1 ? "memory 0x40" : i == 2 ? "memory 0x20" : "memory 0x10");
+        choice_row_run(&R, i == 0 ? "memories 0x70" : i == 1 ? "memory 0x40" : i == 2 ? "memory 0x20" : "memory 0x10");
     }
     /* N = 0xFF: the position moves by count (signed) + 2 only; nothing else of the next-script branch */
     for (i = 0; i < 3; i++) {
         static const u32 CNTB[3] = {0x03, 0xFE, 0x80};
         static const s32 DELTA[3] = {5, 0, -126};
 
-        row_init(&R, 0, 0x01000000u, 0, 0x01, CNTB[i], 0x4000, (const u8[]){0xE9, 0x00, 0x05, 0xFF, 0x07}, 5);
+        choice_row_init(&R, 0, 0x01000000u, 0, 0x01, CNTB[i], 0x4000, (const u8[]){0xE9, 0x00, 0x05, 0xFF, 0x07}, 5);
         r = R.r;
         R.ret = 1;
         e32(&R, r + O_FLAGS, 0x00400000u);
@@ -1116,10 +1119,10 @@ static void literal_rows(void) {
         e32(&R, A_8938, kp(A_QUEUE + 0x14));
         e32(&R, r + O_W6C, kp(P0 + (u32)DELTA[i]));
         e8(&R, r + O_SHADE, 0x80);
-        row_run(&R, i == 0 ? "next FF, count 3" : i == 1 ? "next FF, count -2" : "next FF, count -128");
+        choice_row_run(&R, i == 0 ? "next FF, count 3" : i == 1 ? "next FF, count -2" : "next FF, count -128");
     }
     /* the table +0x44 = TBL + 0x10: N = 6: the halfword at TBL + 0x10 + 12 = TBL + 0x1C is entry 14: 0x100 + 56 = 0x138; the next script = 0x80132000 + 0x10 + 0x138 */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, r + O_W44, kp(TBL + 0x10));
     R.ret = 1;
@@ -1139,11 +1142,11 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "table +0x44");
+    choice_row_run(&R, "table +0x44");
 
     /* ---- the byte target over the slot and the globals: the store of 0xED comes before the loads that follow it ---- */
     /* over the script position's low byte: the position becomes 0x801301ED, where the script is {E9, 0, FF, FF, FF}: N = 0xFF, position := 0x801301ED + 3 + 2 */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, r + O_W74, kp(r + O_W6C));
     su8(&R, SCR + 0x1ED, 0xE9);
@@ -1162,9 +1165,9 @@ static void literal_rows(void) {
     e32(&R, A_8938, kp(A_QUEUE + 0x14));
     e32(&R, r + O_W6C, kp(SCR + 0x1ED + 5));
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "byte target over the position");
+    choice_row_run(&R, "byte target over the position");
     /* over the cursor (+0x71 := 0xED = -19): N = [-19 + 2] = [-17] = 0xFF; D_80098A58 holds the OLD cursor 1 */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, r + O_W74, kp(r + O_B71));
     su8(&R, P0 - 17, 0xFF);
@@ -1180,9 +1183,9 @@ static void literal_rows(void) {
     e32(&R, A_8938, kp(A_QUEUE + 0x14));
     e32(&R, r + O_W6C, kp(P0 + 5));
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "byte target over the cursor");
+    choice_row_run(&R, "byte target over the cursor");
     /* over the flags' low byte: flags are loaded after the store: (0x110000ED | 0x400000) & 0xEEFF97FF = 0x004000ED */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, r + O_W74, kp(r + O_FLAGS));
     R.ret = 1;
@@ -1201,9 +1204,9 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "byte target over the flags");
+    choice_row_run(&R, "byte target over the flags");
     /* over D_80098A58's low byte: it was stored before (0x40040001), the target store follows: 0x400400ED */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, r + O_W74, kp(SF_FLAGS));
     R.ret = 1;
@@ -1222,9 +1225,9 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "byte target over D_80098A58");
+    choice_row_run(&R, "byte target over D_80098A58");
     /* over D_8009899C with the memory bit: the byte is stored first, then copied into D_800988F4 */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, (const u8[]){0xE9, 0x40, 0x05, 0x06, 0x07}, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, (const u8[]){0xE9, 0x40, 0x05, 0x06, 0x07}, 5);
     r = R.r;
     su32(&R, r + O_W74, kp(A_899C));
     R.ret = 1;
@@ -1246,9 +1249,9 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "byte target over D_8009899C");
+    choice_row_run(&R, "byte target over D_8009899C");
     /* over the record's halfword: the sound was written first, then the target store changes its low byte: 0x82 -> 0xED */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, r + O_W74, kp(A_QUEUE + 2));
     R.ret = 1;
@@ -1267,10 +1270,10 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "byte target over the sound record");
+    choice_row_run(&R, "byte target over the sound record");
 
     /* ---- the sound queue: full (the write end is D_800BE6D8): nothing written; the write end over its own variable ---- */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, A_8938, kp(A_QEND));
     R.ret = 1;
@@ -1285,10 +1288,10 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "queue full");
+    choice_row_run(&R, "queue full");
     /* the write end = &D_80098938: the first store (byte 0 := 0) turns the variable into 0x80098900; the write end is loaded again, so the record goes to 0x98900:
      * halfword@2 = 0x82, word@4 = 1, word@8 = 0, the variable := 0x80098914 */
-    row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
+    choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, A_8938, kp(A_8938));
     R.ret = 1;
@@ -1307,20 +1310,20 @@ static void literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    row_run(&R, "write end over its own variable");
+    choice_row_run(&R, "write end over its own variable");
 }
 
 /* ---- the seeded sweep ---- */
-static u32 pick(const u32 *list, u32 n) {
+static u32 choice_pick(const u32 *list, u32 n) {
     return list[sf_rng() % n];
 }
 
-static void gen_case(SfImg *pre, u32 slot, u32 fam) {
+static void choice_gen_case(SfImg *pre, u32 slot, u32 fam) {
     u32 r = SF_REC + slot * SF_RECLEN, i, x, F, P, cnt, b72, b71, hba, p0, p1, k;
     static const u32 P0S[5] = {0xE8, 0xEA, 0xEA, 0xE9, 0};
 
     sf_reset(pre);
-    add_windows(pre);
+    choice_add_windows(pre);
     sf_random(pre);
     x = sf_rng();
     F = sf_rng();
@@ -1367,7 +1370,7 @@ static void gen_case(SfImg *pre, u32 slot, u32 fam) {
         static const u32 SLOTB[] = {0, 1, 2, 3, 4, 5, 0x44, 0x45, 0x46, 0x47, 0x48, 0x6C, 0x6D, 0x6E, 0x6F, 0x71, 0x72, 0x74, 0x75, 0x78, 0x79, 0x7A, 0x7B, 0xBA, 0xBB, 0xC2, 0x3C, 0x3E};
         static const u32 GLOB[] = {SF_FLAGS, SF_FLAGS + 1, SF_FLAGS + 3, A_88F4, A_899C, A_8938, A_8938 + 1, A_8938 + 3, A_GAME, A_QUEUE + 2, A_QUEUE + 4, A_QUEUE + 0x14 + 2};
         x = sf_rng() % 8u;
-        sf_st32(pre, r + O_W74, kp(x == 0 ? r + O_W6C : x == 1 ? r + O_B71 : x < 4 ? r + pick(SLOTB, sizeof(SLOTB) / 4) : x < 6 ? pick(GLOB, sizeof(GLOB) / 4) : r + (sf_rng() % SF_RECLEN)));
+        sf_st32(pre, r + O_W74, kp(x == 0 ? r + O_W6C : x == 1 ? r + O_B71 : x < 4 ? r + choice_pick(SLOTB, sizeof(SLOTB) / 4) : x < 6 ? choice_pick(GLOB, sizeof(GLOB) / 4) : r + (sf_rng() % SF_RECLEN)));
         break;
     }
     case 2:
@@ -1377,7 +1380,7 @@ static void gen_case(SfImg *pre, u32 slot, u32 fam) {
     case 3: {
         static const u32 WE[] = {A_8938, A_8938 - 2, A_8938 - 4, A_8938 - 8, A_8938 - 0x10, SF_FLAGS - 0x10, SF_FLAGS - 4, A_899C - 8, A_88F4 - 8};
         x = sf_rng() % 4u;
-        sf_st32(pre, A_8938, kp(x == 0 ? ((sf_rng() & 1u) ? A_8938 : pick(WE, sizeof(WE) / 4)) : x == 1 ? r + (sf_rng() % 0xB0u) : x == 2 ? r - 0x14u + (sf_rng() % 0x40u) : A_QUEUE + (sf_rng() % 0x1E0u)));
+        sf_st32(pre, A_8938, kp(x == 0 ? ((sf_rng() & 1u) ? A_8938 : choice_pick(WE, sizeof(WE) / 4)) : x == 1 ? r + (sf_rng() % 0xB0u) : x == 2 ? r - 0x14u + (sf_rng() % 0x40u) : A_QUEUE + (sf_rng() % 0x1E0u)));
         break;
     }
     case 4:
@@ -1388,7 +1391,7 @@ static void gen_case(SfImg *pre, u32 slot, u32 fam) {
     }
 }
 
-static u32 sweep(u32 n, int fl) {
+static u32 choice_sweep(u32 n, int fl) {
     u32 i, bad = 0;
 
     for (i = 0; i < n; i++) {
@@ -1398,14 +1401,14 @@ static u32 sweep(u32 n, int fl) {
         s32 rm;
 
         fam = x < 55 ? 0u : x < 70 ? 1u : x < 82 ? 2u : x < 92 ? 3u : 4u;
-        gen_case(&pre, slot, fam);
+        choice_gen_case(&pre, slot, fam);
         r = SF_REC + slot * SF_RECLEN;
         /* the faithful model decides whether the run is valid and whether a callee stub may be reached */
         f = pre;
         sf_quiet = 1;
         sf_oob = 0;
         g_cov = fl == 0;
-        rm = model(&f, r, 0);
+        rm = choice_model(&f, r, 0);
         g_cov = 0;
         (void)rm;
         sf_quiet = 0;
@@ -1416,7 +1419,7 @@ static u32 sweep(u32 n, int fl) {
         }
         if (oob0 != 0) {
             if (fam == 0) {
-                fprintf(stderr, "func_80054E54: a plain case left the windows (fixture error)\n");
+                fprintf(stderr, "Moji_cmd_97_choice_select: a plain case left the windows (fixture error)\n");
                 FT_CHECK(0);
             }
             continue;
@@ -1425,13 +1428,13 @@ static u32 sweep(u32 n, int fl) {
             c_valid[fam]++;
         }
         use_child = callee0 != 0 || fam != 0 || sf_ld8(&pre, po(sf_ld32(&pre, r + O_W6C))) == 0xEAu;
-        if (mismatch(&pre, r, fl, use_child, &d)) {
+        if (choice_mismatch(&pre, r, fl, use_child, &d)) {
             bad++;
             if (fl == 0) {
                 char what[48];
 
                 snprintf(what, sizeof(what), "sweep case %u (family %u, slot %u)", i, fam, slot);
-                report(what, d);
+                choice_report(what, d);
                 FT_CHECK(0);
                 return bad;
             }
@@ -1440,7 +1443,7 @@ static u32 sweep(u32 n, int fl) {
     return bad;
 }
 
-void functest_func_80054E54(void) {
+void functest_Moji_cmd_97_choice_select(void) {
     u32 fl, bad, i;
 
     memset(lit_detect, 0, sizeof(lit_detect));
@@ -1454,18 +1457,18 @@ void functest_func_80054E54(void) {
     {
         static Row R0;
 
-        base_image(&R0.pre);
+        choice_base_image(&R0.pre);
         sf_to_ram(&R0.pre);
         sf_snapshot();
     }
-    literal_rows();
+    choice_literal_rows();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_80054E54: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Moji_cmd_97_choice_select: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
-    FT_CHECK(sweep(6000, 0) == 0);
+    FT_CHECK(choice_sweep(6000, 0) == 0);
     FT_CHECK(c_valid[0] > 2800 && c_valid[1] > 500 && c_valid[2] > 200 && c_valid[3] > 300 && c_valid[4] > 200);
     FT_CHECK(c_first > 800 && c_first_br[0] > 100 && c_first_br[1] > 100 && c_first_br[2] > 100 && c_first_br[3] > 100 && c_first_flag > 100);
     FT_CHECK(c_dec > 500 && c_early > 100 && c_nopress > 100 && c_cross > 300 && c_tri_flag > 50 && c_start4 > 100 && c_start_other > 50 && c_83 > 200 && c_82 > 200);
@@ -1473,19 +1476,19 @@ void functest_func_80054E54(void) {
     FT_CHECK(c_m40 > 100 && c_m20 > 100 && c_m10 > 100 && c_ff > 100 && c_tbl0 > 100 && c_tbl44 > 100 && c_qfull > 20);
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         sf_quiet = 1;
-        bad = sweep(500, (int)fl);
+        bad = choice_sweep(500, (int)fl);
         if (bad == 0) {
-            bad = sweep(4000, (int)fl); /* the flaws only a few cases show (a byte store on the position, the write end, the script byte) */
+            bad = choice_sweep(4000, (int)fl); /* the flaws only a few cases show (a byte store on the position, the write end, the script byte) */
         }
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_80054E54: flaw %u not detected by the sweep\n", fl);
+            fprintf(stderr, "Moji_cmd_97_choice_select: flaw %u not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }
     (void)i;
     fprintf(stderr,
-            "func_80054E54: sweep valid/tried: plain %u/%u, byte target %u/%u, position %u/%u, write end %u/%u, table %u/%u; %u children; first %u dec %u early %u "
+            "Moji_cmd_97_choice_select: sweep valid/tried: plain %u/%u, byte target %u/%u, position %u/%u, write end %u/%u, table %u/%u; %u children; first %u dec %u early %u "
             "83 %u 82 %u EA %u/%u/%u/%u/%u/%u/%u E8 %u other %u FF %u tbl0 %u tbl44 %u qfull %u\n",
             c_valid[0], c_try[0], c_valid[1], c_try[1], c_valid[2], c_try[2], c_valid[3], c_try[3], c_valid[4], c_try[4], c_forks, c_first, c_dec, c_early, c_83, c_82, c_ea[0],
             c_ea[1], c_ea[2], c_ea[3], c_ea[4], c_ea[5], c_ea[6], c_e8, c_other, c_ff, c_tbl0, c_tbl44, c_qfull);

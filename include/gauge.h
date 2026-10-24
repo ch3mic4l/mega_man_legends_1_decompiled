@@ -10,5 +10,6 @@
 extern u16 D_800B5260[]; /* the gauge maximum, a signed halfword (PL_WORK fB0) */
 extern s16 D_800B521E[]; /* the gauge value, the player's life (PL_WORK life) */
 extern u8 D_800C1B8C[];  /* the count shown on the START screen and by modes 5 and 6 of the screen effects */
+extern u8 D_800C1B8D[];  /* the count shown by modes 7 and 8 */
 
 #endif

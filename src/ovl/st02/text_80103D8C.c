@@ -1152,7 +1152,41 @@ void func_80105DF8(StgRec *arg0) {
     func_80105E60(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105E60);
+extern u16 D_80107D78[], D_80107D7A[], D_80107D7C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
+
+/* The same palette step as the other overlays' Stg_anim_palette_step, on this overlay's table. */
+/* The record is viewed through arg0 at each use: a StgAnim *a local copy compiles the argument register differently (12 differing lines). */
+void func_80105E60(StgRec *arg0) {
+    s32 pad[4]; /* unused locals: the original frame is larger */
+    s32 base = D_80107D78[((StgAnim *)arg0)->script_id * 3];
+    s32 fade = D_80107D7C[((StgAnim *)arg0)->script_id * 3];
+    s32 n = D_80107D7A[((StgAnim *)arg0)->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = ((StgAnim *)arg0)->ticks_shown;
+            s32 p = PS1_P(u16, ((StgAnim *)arg0)->prev_image)[i];
+            s32 q = PS1_P(u16, ((StgAnim *)arg0)->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = ((StgAnim *)arg0)->entry_ticks;
+            s32 gs;
+            s32 bs;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            /* the shifts go through s32 locals: a cast in the expression folds ~0x7FFF into an ori (7 differing lines), the plain signed shift is UB on the 64-bit build */
+            gs = (u32)g << 5;
+            bs = (u32)bl << 10;
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | (gs | ~0x7FFF) | bs;
+        }
+        return;
+    }
+    if (((StgAnim *)arg0)->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, ((StgAnim *)arg0)->prev_image), D_800AD168 + base * 2, n / 16);
+    }
+}
 
 s32 func_80106054(StgAnim *a) {
     StgAnimCmd *c;
@@ -1206,7 +1240,7 @@ void func_80106108(StgRec *arg0) {
     func_800319F4((u8 *)arg0);
 }
 
-void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 

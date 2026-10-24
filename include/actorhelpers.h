@@ -75,7 +75,7 @@ s32 func_80039B80(void);
 void func_8005D97C(void);
 void Nearobj_mask_clear(s8);
 void func_80031930(u8 *rec);
-s16 func_8005EBD4(void);
+s32 func_8005EBD4(void);
 void func_8005D4C0(void);
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
@@ -110,9 +110,9 @@ void func_80031824(u8 *rec);
 
 /* Two FUNCTIONAL functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): func_8002CA10 (src/main/game_8002C794.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a
- * record's field: a `void *`); func_8002FBF4 (src/main/game_8002D004.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
+ * record's field: a `void *`); Pool_free_below_entry_area (src/main/game_8002D004.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
  * the parameter is declared and ignored (a call with the extra argument is then well-typed). */
 void func_8002CA10(void *pos, s32 flags8, s32 div64, s32 low12);
-void func_8002FBF4(u8 *unused);
+void Pool_free_below_entry_area(u8 *unused);
 
 #endif

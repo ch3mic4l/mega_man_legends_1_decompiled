@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800325D4` (src/main/actor_anim.c): poses an actor record's fifteen bones from the two frames
+/* Equivalence test of `Actor_pose_build` (MATCHING since m7-lane6big1, FUNCTIONAL before) (src/main/actor_anim.c): poses an actor record's fifteen bones from the two frames
  * func_800329D4 unpacked into the scratchpad. The expectation comes from the original asm of the function and of its callees func_800331A0,
  * func_800333B4 and func_8003340C (their .s files in the matching build's split), read instruction by instruction:
  *
@@ -36,7 +36,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_800325D4(void *rec);
+void Actor_pose_build(void *rec);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrix reads it, and it is zero in the test's RAM until filled */
 extern s32 D_80097CFC;
@@ -59,15 +59,15 @@ static u32 rng(void) {
     return rng_state;
 }
 
-static u32 get32(const u8 *p) {
+static u32 pose_get32(const u8 *p) {
     u32 v;
     memcpy(&v, p, 4);
     return v;
 }
-static void put32(u8 *p, u32 v) {
+static void pose_put32(u8 *p, u32 v) {
     memcpy(p, &v, 4);
 }
-static void put16(u8 *p, u32 v) {
+static void pose_put16(u8 *p, u32 v) {
     u16 h = (u16)v;
     memcpy(p, &h, 2);
 }
@@ -110,6 +110,7 @@ static void bone(Shadow *s, unsigned n, const u8 *rot, const u8 *pos) {
     MATRIX *copy;
     unsigned i;
 
+    /* PS1-layout: the bone vector's halfwords +0, +2, +4 */
     p.vx = (s16)(get16s(pos + 0) << sh);
     p.vy = (s16)(get16s(pos + 2) << sh);
     p.vz = (s16)(get16s(pos + 4) << sh);
@@ -126,7 +127,7 @@ static void bone(Shadow *s, unsigned n, const u8 *rot, const u8 *pos) {
     s->m.t[2] += t.vz;
     for (i = 0; i < 3; i++) {
         s32 q = (s16)(get16s(s->rec + 0x14 + 2 * i) << sh);
-        put16(s->rec + 0x3A8 + 8 * n + 2 * i, (u32)((s32)((u32)s->m.t[i] + (u32)q * 7u + 4u) >> 3));
+        pose_put16(s->rec + 0x3A8 + 8 * n + 2 * i, (u32)((s32)((u32)s->m.t[i] + (u32)q * 7u + 4u) >> 3));
     }
     copy = (MATRIX *)(s->rec + 0x1C8 + 0x20 * n);
     memcpy(copy, &s->m, 0x20);
@@ -153,16 +154,17 @@ static void bone1(Shadow *s, const u8 *p0, const u8 *tab) {
     SVECTOR v;
     VECTOR o;
 
+    /* PS1-layout: the frame's vector +0x10 (bone 1), the record's turn +0xB4 */
     memcpy(rot, p0 + 0x10, 8);
-    put16(rot + 2, get16u(rot + 2) + (u32)(get16s(s->rec + 0xB4) * 5));
+    pose_put16(rot + 2, get16u(rot + 2) + (u32)(get16s(s->rec + 0xB4) * 5));
     bone(s, 1, rot, tab + 8);
     v.vx = 0;
     v.vy = -0x96;
     v.vz = 0;
     ApplyMatrix(&s->m, &v, &o);
-    put16(s->rec + 0x420, (u32)s->m.t[0] + (u32)o.vx);
-    put16(s->rec + 0x422, (u32)s->m.t[1] + (u32)o.vy);
-    put16(s->rec + 0x424, (u32)s->m.t[2] + (u32)o.vz);
+    pose_put16(s->rec + 0x420, (u32)s->m.t[0] + (u32)o.vx);
+    pose_put16(s->rec + 0x422, (u32)s->m.t[1] + (u32)o.vy);
+    pose_put16(s->rec + 0x424, (u32)s->m.t[2] + (u32)o.vz);
 }
 
 /* (1) the sequence as straight code */
@@ -171,6 +173,7 @@ static void model_a(Shadow *s) {
     unsigned mode = get16u(s->rec + 0x106);
     unsigned p0, p3, p4;
 
+    /* PS1-layout: scratchpad offsets of the frame's 8-byte vectors (0x120..0x198) and of the bone-vector table */
     start(s);
     push(s);
     bone(s, 0, sc + 0x128, sc + 0x120);
@@ -195,6 +198,7 @@ static void model_a(Shadow *s) {
     } else {
         p0 = p3 = p4 = 0x120;
     }
+    /* PS1-layout: scratchpad offsets of the frames' 8-byte vectors and of the bone-vector table */
     bone(s, 0, sc + p0 + 8, sc + 0x120);
     push(s);
     bone1(s, sc + p0, tab);
@@ -249,12 +253,12 @@ static void model_b(Shadow *s) {
     }
 }
 
-static void run_case(unsigned mode, unsigned shift, s32 scale) {
+static void pose_run_case(unsigned mode, unsigned shift, s32 scale) {
     u8 *rec = ps1ram + REC_OFF, *tab = ps1ram + TAB_OFF;
     u8 *word = (u8 *)MEMMAP_PTR(POSE_BONES_PTR);
     u8 *stk = (u8 *)MEMMAP_PTR(PS1_A(D_800BC728)) - STK; /* the stack's bytes below its base */
     u8 old_rec[REC_SZ], old_tab[TAB_SZ], old_sc[SC_HI - SC_LO], old_stk[STK];
-    u32 old_word = get32(word), old_top = D_80098A80;
+    u32 old_word = pose_get32(word), old_top = D_80098A80;
     s32 old_scale = D_80097CFC;
     u8 old_shift = g_scratch[0x74];
     Shadow *a = (Shadow *)malloc(sizeof(Shadow)), *b = (Shadow *)malloc(sizeof(Shadow));
@@ -269,19 +273,20 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     for (i = 0; i < REC_SZ; i++)
         rec[i] = (u8)rng();
     for (i = 0; i < TAB_SZ; i += 2)
-        put16(tab + i, (u32)(rng() % 0x600) - 0x300);
+        pose_put16(tab + i, (u32)(rng() % 0x600) - 0x300);
     for (i = SC_LO; i < SC_HI; i++)
         g_scratch[i] = (u8)rng();
     for (i = 0x120; i < 0x1F0; i += 2)
-        put16(g_scratch + i, rng() >> 8); /* any angle */
+        pose_put16(g_scratch + i, rng() >> 8); /* any angle */
     for (i = 0; i < STK; i++)
         stk[i] = (u8)rng();
-    put16(rec + 0x14, (u32)(rng() % 0x400) - 0x200);
-    put16(rec + 0x16, (u32)(rng() % 0x400) - 0x200);
-    put16(rec + 0x18, (u32)(rng() % 0x400) - 0x200);
-    put16(rec + 0xB4, (u32)(rng() % 0x100) - 0x80);
-    put16(rec + 0x106, mode);
-    put32(word, PS1_KSEG0_BASE + TAB_OFF);
+    /* PS1-layout: the record's position halfwords +0x14..+0x18, the turn +0xB4 and the mode +0x106 */
+    pose_put16(rec + 0x14, (u32)(rng() % 0x400) - 0x200);
+    pose_put16(rec + 0x16, (u32)(rng() % 0x400) - 0x200);
+    pose_put16(rec + 0x18, (u32)(rng() % 0x400) - 0x200);
+    pose_put16(rec + 0xB4, (u32)(rng() % 0x100) - 0x80);
+    pose_put16(rec + 0x106, mode); /* PS1-layout */
+    pose_put32(word, PS1_KSEG0_BASE + TAB_OFF);
     g_scratch[0x74] = (u8)shift;
     D_80097CFC = scale;
     D_80098A80 = 0xDEADBEEFu; /* the function sets it */
@@ -295,7 +300,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     a->scale = scale;
     memcpy(b, a, sizeof(*a));
 
-    func_800325D4(rec);
+    Actor_pose_build(rec);
 
     model_a(a);
     model_b(b);
@@ -306,7 +311,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     if (!ok)
         for (i = 0; i < REC_SZ; i++)
             if (a->rec[i] != rec[i]) {
-                fprintf(stderr, "func_800325D4(mode %u, shift %u, scale %d): record +0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, i, rec[i], a->rec[i]);
+                fprintf(stderr, "Actor_pose_build(mode %u, shift %u, scale %d): record +0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, i, rec[i], a->rec[i]);
                 break;
             }
     FT_CHECK(ok);
@@ -314,7 +319,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     if (!ok)
         for (i = SC_LO; i < SC_HI; i++)
             if (a->sc[i] != g_scratch[i]) {
-                fprintf(stderr, "func_800325D4(mode %u, shift %u, scale %d): scratchpad 0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, i, g_scratch[i], a->sc[i]);
+                fprintf(stderr, "Actor_pose_build(mode %u, shift %u, scale %d): scratchpad 0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, i, g_scratch[i], a->sc[i]);
                 break;
             }
     FT_CHECK(ok);
@@ -322,7 +327,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     if (!ok)
         for (i = 0; i < STK; i++)
             if (a->stack[i] != stk[i]) {
-                fprintf(stderr, "func_800325D4(mode %u, shift %u, scale %d): stack byte -0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, STK - i, stk[i],
+                fprintf(stderr, "Actor_pose_build(mode %u, shift %u, scale %d): stack byte -0x%X: got 0x%02X, want 0x%02X\n", mode, shift, scale, STK - i, stk[i],
                         a->stack[i]);
                 break;
             }
@@ -330,13 +335,13 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     FT_CHECK(D_80098A80 == PS1_A(D_800BC728)); /* the top is back at the base, after two levels of pushes */
     FT_CHECK(a->depth == 0 && b->depth == 0);
     FT_CHECK(memcmp(a->rec, b->rec, REC_SZ) == 0 && memcmp(a->sc + SC_LO, b->sc + SC_LO, SC_HI - SC_LO) == 0 && memcmp(a->stack, b->stack, STK) == 0); /* the two models agree */
-    FT_CHECK(memcmp(tab, a->tab, TAB_SZ) == 0 && get32(word) == PS1_KSEG0_BASE + TAB_OFF); /* the table is only read */
+    FT_CHECK(memcmp(tab, a->tab, TAB_SZ) == 0 && pose_get32(word) == PS1_KSEG0_BASE + TAB_OFF); /* the table is only read */
 
     memcpy(rec, old_rec, REC_SZ);
     memcpy(tab, old_tab, TAB_SZ);
     memcpy(g_scratch + SC_LO, old_sc, sizeof(old_sc));
     memcpy(stk, old_stk, STK);
-    put32(word, old_word);
+    pose_put32(word, old_word);
     g_scratch[0x74] = old_shift;
     D_80097CFC = old_scale;
     D_80098A80 = old_top;
@@ -344,7 +349,7 @@ static void run_case(unsigned mode, unsigned shift, s32 scale) {
     free(b);
 }
 
-void functest_func_800325D4(void) {
+void functest_Actor_pose_build(void) {
     static const unsigned modes[] = {0, 1, 2, 3, 4, 5, 0x100, 0x102, 0xFFFF};
     static const s32 scales[] = {0x1000, 0, 1, -0x1000, 0x7FFF, 0x1234, -3};
     unsigned m, sh, k;
@@ -359,8 +364,8 @@ void functest_func_800325D4(void) {
     for (m = 0; m < sizeof(modes) / sizeof(modes[0]); m++)
         for (sh = 0; sh < 5; sh++)
             for (k = 0; k < 7; k++)
-                run_case(modes[m], sh, scales[k]);
+                pose_run_case(modes[m], sh, scales[k]);
     for (k = 0; k < 200; k++)
-        run_case(rng() % 5, rng() % 5, (s32)rng() >> (rng() % 24));
+        pose_run_case(rng() % 5, rng() % 5, (s32)rng() >> (rng() % 24));
     memcpy(D_80092348, old_table, sizeof(old_table));
 }

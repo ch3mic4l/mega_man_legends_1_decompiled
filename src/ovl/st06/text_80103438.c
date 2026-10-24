@@ -20,7 +20,61 @@ void func_80103710(StgRec *arg0) {
     PS1_FN(StgFn, D_801239E8[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_8010374C);
+void Cd_enqueue_6(s32);
+s32 Cd_is_busy(void);
+extern u8 D_801239F4[];
+extern u8 D_80123A30[];
+extern u8 D_80123A80[];
+extern u8 D_80123E70[];
+extern u8 D_80123E80[];
+extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
+
+void func_8010374C(StgRec *arg0) {
+    StgHdlRec *h = (StgHdlRec *)arg0;
+    u8 next; /* u8 as in the original: a u32/s32 local differs in 5 lines */
+
+    switch (arg0->f05) {
+    case 0:
+        func_8001E6C0(0, 0, 0);
+        arg0->state = 0x80;
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        D_800BC7F0 = PS1_A(D_80123A30);
+        h->fA4 = PS1_A(D_80123E70);
+        func_8001EAE8(D_801239F4);
+        D_800BBA90[0] = D_80123EF0[0];
+        *(u16 *)D_800BBAB0 = *(u16 *)(D_80123EF0 + 2);
+        *(u16 *)D_800BBAB2 = *(u16 *)(D_80123EF0 + 4);
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 1:
+        func_80017C30(3);
+        Cd_enqueue_6(0x62);
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 2:
+        if (D_80098A72 == 0 && Cd_is_busy() == 0) {
+            Cd_enqueue_4_id(0x20000007);
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 3:
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_80123A80);
+            next = arg0->f04 + 1; /* read before the fA4 store, as the original does; the plain increment after the stores loads f04 later (3 lines differ) */
+            h->fA4 = PS1_A(D_80123E80);
+            arg0->f05 = 0;
+            arg0->state = arg0->state & 1;
+            arg0->f04 = next;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->state = arg0->state | 1;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 void func_80103904(StgRec *r) {
     u32 var_a0;
@@ -722,7 +776,34 @@ void func_80105070(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_801050EC);
+void func_801050EC(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)h)->f10 == 0x1F) {
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 0x12;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        func_80053A08(0, 0xA);
+    }
+    if (((StgRec *)h)->f10 >= 0x33 && !(D_80098A58 & 0x08000000)) {
+        pl->savedPos.x = 0x269;
+        pl->savedPos.y = -0x301;
+        pl->savedPos.z = 0x382;
+        pl->savedFix.x = 0x02690000;
+        pl->savedFix.y = 0xFCFF0000;
+        pl->savedFix.z = 0x03820000;
+        pl->savedRot.y = 0x800;
+        pl->f448 = 0xC;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.x = 0x1A1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.y = -0x301;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->pos.z = 0x385;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f1C = 0x01A10000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f20 = 0xFCFF0000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f24 = 0x03850000;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f56 = 0x800;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 1;
+        PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
+        func_8001F158();
+    }
+}
 
 /* Per-frame step of a cutscene, the twin of func_80104344 with stage entry 4: sets the player's counter on its first frame,
  * lifts the player's saved position by 5 units each frame and on frame 0x96 files the stage request and moves the handler on. */

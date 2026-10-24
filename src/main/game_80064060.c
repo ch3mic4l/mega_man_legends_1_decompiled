@@ -113,7 +113,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
 #endif
 
 #ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm, not tried for a match: START-L2-CROSS's stop, m7-userpath45); equiv: src/pc/functest/func_8006430C.c */
-extern u8 D_800C1B8D[]; /* the count shown by modes 7 and 8 */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -395,7 +394,23 @@ s32 Card_probe(s32 slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064BB4);
+/* "Present?" for slot 0/1 (channel slot << 4), the twin of Card_probe with other results: _card_info and the software wait: TIMEOUT 0, IOE 1, NEW 2, ERROR -1. */
+s32 func_80064BB4(s32 slot) {
+    s32 r;
+
+    _card_info((u32)slot << 4);
+    r = Card_wait_sw_event();
+    if (r == 1) {
+        return 0;
+    }
+    if (r == 0) {
+        return 1;
+    }
+    if (r == 2) {
+        return 2;
+    }
+    return -1;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-ptrorder.md): the asm copies the
@@ -556,7 +571,23 @@ s32 Card_format(s32 slot) {
     return func_80064A7C(slot) == 1 ? -1 : 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064FF0);
+extern u8 D_8009AB30[], D_8009AB31[]; /* the two-byte buffer written to the card's first sector */
+
+/* Writes the two bytes 0xFF 0xFF (D_8009AB30) to sector 0 of the card in slot 0/1 (channel slot << 4): flushes the hardware events, _new_card, _card_write, hardware wait. Returns 1 when the wait
+ * says IOE (0), else 0. */
+s32 func_80064FF0(s32 slot) {
+    D_8009AB31[0] = 0xFF;
+    D_8009AB30[0] = 0xFF;
+    Card_flush_hw_events();
+    _new_card();
+    /* codegen: one _card_write call per channel; a local channel or slot ? 0x10 : 0 builds it with sll/sltu (4 lines, 108 B) */
+    if (slot == 0) {
+        _card_write(0, 0, D_8009AB30);
+    } else {
+        _card_write(0x10, 0, D_8009AB30);
+    }
+    return Card_wait_hw_event() == 0;
+}
 
 /* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (Save_header_build), the stage
  * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */
@@ -958,7 +989,7 @@ typedef struct {
     s8 state;       /* 0x04 */
     s8 sub;         /* 0x05 */
     s8 step;        /* 0x06 */
-    u8 flag7;       /* 0x07 */
+    s8 flag7;       /* 0x07 */
     u16 edge;       /* 0x08 */
     u16 pad;        /* 0x0A */
     s32 timer;      /* 0x0C */
@@ -1099,24 +1130,23 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066764);
 #endif
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8006689C.c (pc_functest). 84 lines differ (permuter best 2165 against a
- * base of 2170): the original keeps the two copy loops' bases in other registers and shares one exit (sub-state in v1, step and flag cleared by one
- * sh) between its jumps to another sub-state; the source forms tried gave neither. */
 /* Sub-state 1, loading the five slots: step 0 starts the three texts and the wait (0xF, at +0xC), calls func_80067884 and goes on; step 1 counts
  * the wait down and, at 0, loads each slot's file (Card_file_read into the 0x180-byte record, its result one of -1 .. 4) and acts on the result:
  * -1 marks the record (+0x109) 1, 0 fills the slot's 13-byte buffer from the row for its +0x100 and its 8 bytes from the record's +0x101 and clears
  * +0x109, 1 leaves for sub-state 2, 2 (counted; the fifth time sub-state 3) resets the record to the defaults (+0x109 = 2, +0x100 = 0), 4 leaves for
  * sub-state 4, anything else (3) sets the defaults of D_80097FC0 with +0x109 = 3 and the flag at +7; after the five slots, state 2 with all five
  * -1 goes to sub-state 6, else on to step 2; step 2 shows D_8008CB38 and goes on when the flag at +7 is set, else to sub-state 5; step 3 goes to
- * sub-state 5 once D_80098A58 holds bit 19. Returns 0 when it leaves for another sub-state from step 1, else 1. */
-s32 func_8006689C(ScreenWork *w) {
-    s16 i;
-    s16 res;
-    s16 n_missing;
-    s16 n_bad;
+ * sub-state 5 once D_80098A58 holds bit 19. Returns 0 when it leaves for another sub-state from step 1, else 1.
+ * MATCHING (m7-lane6big2): the steps end in `break` to one `return 1` (the asm shares the step++ and sub-state 5 tails), case 5 follows the
+ * default, the chained stores write the record before the slot's buffer, the flag +7 is an s8 (lb). Equivalence test (kept from the FUNCTIONAL
+ * stage): src/pc/functest/Card_load_slots.c. */
+s32 Card_load_slots(ScreenWork *w) {
+    s16 i;         /* the halfwords are the asm's (sll/sra 16 at each step); as s32: 101 differing lines, 1,164 B */
+    s16 res;       /* as s32: 29 lines, 1,212 B */
+    s16 n_missing; /* as s32: 16 lines, 1,212 B */
+    s16 n_bad;     /* as s32: 37 lines, 1,208 B */
     u8 *rec;
-    s16 j;
+    s16 j;         /* as s32: 129 lines, 1,112 B */
 
     switch (w->step) {
     case 0:
@@ -1131,11 +1161,11 @@ s32 func_8006689C(ScreenWork *w) {
         w->timer = 0xF;
         w->step++;
         func_80067884();
-        return 1;
+        break;
     case 1:
         w->timer--;
         if (w->timer != 0) {
-            return 1;
+            break;
         }
         n_bad = 0;
         n_missing = 0;
@@ -1158,69 +1188,65 @@ s32 func_8006689C(ScreenWork *w) {
                 break;
             case 2:
                 w->sub = 2;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 return 0;
             case 3:
                 n_bad++;
                 if (n_bad == 5) {
                     w->sub = 3;
-                    *(s16 *)&w->step = 0; /* PS1-layout */
+                    *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                     return 0;
                 }
                 for (j = 0; j < 13; j++) {
                     PS1_P(u8, D_8008D168[i])[j] = D_80097FAC[j];
                 }
                 for (j = 0; j < 8; j++) {
-                    (rec + j)[0x101] = PS1_P(u8, D_8008D184[i])[j] = D_80097FFC[j];
+                    PS1_P(u8, D_8008D184[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
                 }
                 rec[0x109] = 2;
                 rec[0x100] = 0;
                 break;
-            case 5:
-                w->sub = 4;
-                *(s16 *)&w->step = 0; /* PS1-layout */
-                return 0;
             default:
                 for (j = 0; j < 13; j++) {
                     PS1_P(u8, D_8008D168[i])[j] = D_80097FC0[j];
                 }
                 for (j = 0; j < 8; j++) {
-                    (rec + j)[0x101] = PS1_P(u8, D_8008D184[i])[j] = D_80097FFC[j];
+                    PS1_P(u8, D_8008D184[i])[j] = (rec + j)[0x101] = D_80097FFC[j];
                 }
                 w->flag7 = 1;
                 rec[0x109] = 3;
                 break;
+            case 5:
+                w->sub = 4;
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                return 0;
             }
         }
         if (w->state == 2 && n_missing == 5) {
             w->sub = 6;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
             return 0;
         }
         w->step++;
-        return 1;
+        break;
     case 2:
         if (w->flag7 != 0) {
             func_8005382C(2, D_8008CB38[0], -1);
             w->step++;
         } else {
             w->sub = 5;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
-        return 1;
+        break;
     case 3:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 5;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
-        return 1;
-    default:
-        return 1;
+        break;
     }
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_8006689C);
-#endif
 
 
 /* Sub-state 2, the save screen: step 0 starts the three texts of the screen (the first by the state, the second the one of the slot chosen in

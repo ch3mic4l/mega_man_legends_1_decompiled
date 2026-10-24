@@ -275,7 +275,7 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    normal run: (a) the children inherit the environment, so `ASAN_OPTIONS`/`UBSAN_OPTIONS` are exactly the ones `san_test.py` sets; (b) **no `RLIMIT_AS`**:
    ASan reserves ~14 TiB of address space for its shadow (`ulimit -v` of 4, 16 or 32 GiB each end in `ReserveShadowMemoryRange failed`), so the normal run's 4 GiB
    cap cannot apply; measured instead, a sanitized child peaks at 40-65 MB resident (`func_8003430C` 65 MB, `func_80067174` 57 MB, `func_80051F08` 54 MB,
-   `st05_func_80103B10` 50 MB, `func_80054E54` 40 MB: the five longest-running or largest), so 12 at once is under 1 GB and the CPU, not memory, is the limit
+   `st05_func_80103B10` 50 MB, `func_80054E54` (now `Moji_cmd_97_choice_select`) 40 MB: the five longest-running or largest), so 12 at once is under 1 GB and the CPU, not memory, is the limit
    (`--functest-jobs N` lowers it); (c) a child **fails on any sanitizer report in its output** (`functest_par.py --fail-on`, the pattern `SANITIZER_REPORT`; stderr is
    merged into the child's output) on top of functest_par's rules (exit 0, exactly one PASS line for one function with checks, no FAIL line); (d) the sanitized
    timings live in `build/pc-san/functest-times.json`, never in the normal build's file. A UBSan report halts one child, not the run, so the FAIL line is
@@ -2232,7 +2232,7 @@ The stage rung's third, `func_800323FC` (m7-stage17; the actor record's second a
 count reaches 0, so the C must not translate it earlier (m7-stage17 r1 review); 19,696 checks).
 The stage rung's fourth and fifth (m7-stage18): `func_800329D4` (the pose frame decoder: every animation number 0..255 for the first frame, the four
 flag combinations at +0x170/+0x171, three scratchpad fills, same-slot cases; a 64-bit window on the bit stream and the asm's word masks as two models;
-13,312 checks) and `func_800325D4` (the pose chain with its real callees: the record, scratchpad 0xC0..0x200 and the stack area compared; modes, shift
+13,312 checks) and `Actor_pose_build` (the pose chain with its real callees: the record, scratchpad 0xC0..0x200 and the stack area compared; modes, shift
 bytes and scales at their edges plus 200 random cases; the sine table `D_80092348` filled from a formula through its symbol; the four libgte matrix calls
 run on the HLE in both models, so the HLE itself is `make pc-gtemat`'s to check, not this test's; 3,605 checks).
 
@@ -2474,7 +2474,7 @@ the orders differ only for a record holding the global's own address, invalid on
 bytes of asm, from `func_8003450C`; listed FUNCTIONAL-first by the user, 2026-10-07).
 m7-card-t8 (lane 3, r1-r4): the card screens in C. `func_80013CA0` (the title's Continue object) and nine of the screens' dispatch and sub-state
 functions matched (no test); six FUNCTIONAL with a test each (`docs/pc-card.md`, "T8: the screens in C"): `func_8005382C` (the text starter) 3,775,222 checks,
-`func_80066764` (the card choice) 357,414, `func_8006689C` (the load screen) 3,257,253, `func_80065384` and `func_80065E08` (the save image's checksums) 527 and
+`func_80066764` (the card choice) 357,414, `Card_load_slots` (the load screen) 3,257,253, `func_80065384` and `func_80065E08` (the save image's checksums) 527 and
 9,424, `func_80067174` (the save screen) 4,928,472; 12,328,312 in all. Each compares all of `ps1ram` against its pre-image plus the expected changes, has a
 stray-store control and complete literal-image rows; the checksum tests judge an independent unrolled model and 18 literal images whose words were computed
 by running the original asm on synthetic formula data; `func_80066764` runs both its models from each literal row's pre-image; `func_80067174`'s save row takes

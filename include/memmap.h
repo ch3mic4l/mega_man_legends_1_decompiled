@@ -76,7 +76,7 @@
 #define POSE_TABLE_6A 0x800F1600
 #define POSE_TABLE_6B 0x800F3600
 #define POSE_TABLE_8 0x800E9600
-/* The word at this address holds the PS1 address of the table of 8-byte bone vectors func_800325D4 passes to func_800331A0. */
+/* The word at this address holds the PS1 address of the table of 8-byte bone vectors Actor_pose_build passes to func_800331A0. */
 #define POSE_BONES_PTR 0x800DD600
 
 /* The game's four kernel-thread slots and their stacks, resident in the top of main RAM (docs: src/main/game.c,
@@ -130,7 +130,7 @@
 
 /* The same lookup's table for the wrapper func_8002F9EC, whose only caller found so far is st05's func_8011ADB4 (a stage object whose byte +3 is 1). Name tentative. */
 #define ENTRY_TABLE_ALT 0x80190000
-#define ENTRY_AREA_BELOW 0x8018FFFF /* the last address below the entry area that starts at ENTRY_TABLE_ALT: func_8002FBF4 tests the pointer words of the pool records against it */
+#define ENTRY_AREA_BELOW 0x8018FFFF /* the last address below the entry area that starts at ENTRY_TABLE_ALT: Pool_free_below_entry_area tests the pointer words of the pool records against it */
 
 /* The same lookup's table for the wrapper func_8002FA10, whose only callers are the SUPPORT overlay's weapon-list set-up. Name tentative. */
 #define ENTRY_TABLE_SUPPORT 0x801F2000

@@ -14,6 +14,7 @@
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "objhdr.h"
 #include "stgreq_ids.h"
 #include "ovl/titlectl.h"
 
@@ -133,9 +134,81 @@ void func_8001DFEC(u32 *list, s32 idx) {
     D_800ACD40[slot] = word;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E068);
+/* Walks the mask D_800988E8 (bit 31 - slot; func_8001DFEC sets them) from slot 0 up while it is not empty: for a flagged slot, the actor D_800ACD40[slot] is set to
+ * state 2 (byte 8) and its handler is called, picked from the scratchpad tables 0x58 / 0x5C (by the bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40,
+ * 0x60 and 0xE0 of its animation set (byte +1); class 0x20 with byte +2 = 0x10 is released with func_80031824 instead. The slot's bit is cleared after. */
+void func_8001E068(void) {
+    s32 slot = 0;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E20C);
+    if (D_800988E8 != 0) {
+        do {
+            if (D_800988E8 & ((1U << 31) >> slot)) {
+                ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
+                u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
+                s32 class = func_8002FE74(rec[1]); /* PS1-layout */
+
+                switch (class) {
+                case 0x40:
+                    rec[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                    break;
+                case 0x20:
+                    if (o->kind != 0x10) {
+                        rec[8] = 2; /* PS1-layout */
+                        PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                    } else {
+                        func_80031824(rec);
+                    }
+                    break;
+                case 0x60:
+                    rec[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                    break;
+                case 0xE0:
+                    rec[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                    break;
+                }
+                D_800988E8 &= ~((1U << 31) >> slot);
+            }
+            slot++;
+        } while (D_800988E8 != 0);
+    }
+}
+
+/* The body of func_8001E068's loop for the single slot `slot`: if the slot's bit is set in the mask D_800988E8, the actor D_800ACD40[slot] is dispatched on its animation-set class
+ * (the same tables and the same release of class 0x20 with byte +2 = 0x10 as there) and the bit is cleared. */
+void func_8001E20C(s32 arg0) {
+    s8 slot = arg0; /* the asm narrows the argument to a byte (sll/sra 24) */
+    if (D_800988E8 & ((1U << 31) >> slot)) {
+        ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
+        u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
+
+        switch (func_8002FE74(rec[1])) { /* PS1-layout */
+        case 0x40:
+            rec[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+            break;
+        case 0x20:
+            if (o->kind != 0x10) {
+                rec[8] = 2; /* PS1-layout */
+                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+            } else {
+                func_80031824(rec);
+            }
+            break;
+        case 0x60:
+            rec[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+            break;
+        case 0xE0:
+            rec[8] = 2; /* PS1-layout */
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+            break;
+        }
+        D_800988E8 &= ~((1U << 31) >> slot);
+    }
+}
 
 /* Sets scene flag `which` and clears the other flags 0x2E0..0x2EB. */
 void func_8001E390(u32 which) {
@@ -433,53 +506,69 @@ u8 *func_8001EAE8(u8 *arg0) {
     return act;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001EB98);
+/* Spawns the spawn record `rec` with func_8001EAE8, clears bit 5 of the new actor's byte 6 and restores the table slot of D_800C4C6C that the spawn overwrote (the slot is the record's byte 0).
+ * Returns the actor. The overlays declare it void. */
+u8 *func_8001EB98(u8 *rec) {
+    u32 saved = D_800C4C6C[*rec];
+    u8 *actor = func_8001EAE8(rec);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+    actor[6] &= 0xDF; /* PS1-layout */
+    D_800C4C6C[*rec] = saved;
+    return actor;
+}
+
+extern u8 D_800BC730[]; /* the camera object (PS1-layout); declared the same in func_8001E550's FUNCTIONAL block */
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 void func_8003697C(void);
 void Fog_second_setup(void);
 void Fog_third_setup(void);
 
 #define OW(o) (*(s32 *)(obj + (o)))
-#define SCENE_W(o) (*(u32 *)(D_800C4C48 + (o)))
+#define SCENE_W(o) (*(u32 *)(scene + (o)))
 /* Loads a 3-word vector command (after its head word) into the object's words at a, b and c and steps the script past it. */
-#define LOAD_VEC(a, b, c)             \
-    OW(a) = sc[1];                    \
-    OW(b) = sc[2];                    \
-    sc3 = sc[3]; /* before the step: the script can lie on the word +0xC0, as in the asm */ \
-    PS1_ORDER();                      \
-    *(u32 *)(obj + 0xC0) += 0x10;     \
-    OW(c) = sc3
+#define SCRIPT PS1_P(u32, *(u32 *)(obj + 0xC0))
+#define LOAD_VEC(a, b, c)         \
+    OW(a) = SCRIPT[1];            \
+    OW(b) = SCRIPT[2];            \
+    OW(c) = SCRIPT[3];            \
+    *(u32 *)(obj + 0xC0) += 0x10
 
 /* The camera script player for the object D_800BC730 (PS1-layout; the script pointer is the PS1 address in its word at +0xC0), unless the
  * word D_800BC7F0 points to is -1: runs commands until one blocks. A command is a word whose top byte is the opcode: 0 waits until the scene
  * record's frame word (+0x14) reaches the low 24 bits (an unlisted opcode does nothing and is read again, as in the original); 1 and 2 wait for the scene's bytes +8 / +9 (operand byte) and
  * words +0x18 / +0x1C (operand halfword); 3 and 4 set the object byte +8, 5 and 6 its byte +3; 0x10..0x16 load a 16-byte vector command into
  * the object's position, rate or camera words (0x10 and 0x14 also set byte +3, 0x14 its byte +9); 0x20..0x22 call the fog set-ups; 0xFF stops. Then
- * the three position vectors (+0x10, +0x40, +0x70) are advanced by their rates (+0x20, +0x50, +0x80). */
+ * the three position vectors (+0x10, +0x40, +0x70) are advanced by their rates (+0x20, +0x50, +0x80).
+ * MATCHING (m7-lane6big2): the scene record is held in a pointer local, every read of the script goes through the object's word (the asm
+ * reloads it after each store: case 0, 0x14 and the vector loads), and case 0 comes first (the asm's block order). Equivalence test (kept
+ * from the FUNCTIONAL stage): src/pc/functest/func_8001EC0C.c. */
 void func_8001EC0C(void) {
+    u8 *scene = D_800C4C48;
     u8 *obj = D_800BC730;
     s32 done;
 
     if (PS1_P(s32, D_800BC7F0[0])[0] != -1) {
         done = 0;
         do {
-            u32 *sc = PS1_P(u32, *(u32 *)(obj + 0xC0));
-            u32 w = sc[0];
-            u32 sc3;
+            u32 w = SCRIPT[0];
 
             switch (w >> 24) {
+            case 0:
+                if (SCENE_W(0x14) >= (SCRIPT[0] & ((1u << 24) - 1))) { /* a 24-bit frame count, not a tag address */
+                    *(u32 *)(obj + 0xC0) += 4;
+                } else {
+                    done = 1;
+                }
+                break;
             case 1:
-                if (D_800C4C48[8] == ((w & 0xFF0000) >> 16) && SCENE_W(0x18) == (w & 0xFFFF)) {
+                if (scene[8] == ((w & 0xFF0000) >> 16) && SCENE_W(0x18) == (w & 0xFFFF)) {
                     *(u32 *)(obj + 0xC0) += 4;
                 } else {
                     done = 1;
                 }
                 break;
             case 2:
-                if (D_800C4C48[9] == ((w & 0xFF0000) >> 16) && SCENE_W(0x1C) == (w & 0xFFFF)) {
+                if (scene[9] == ((w & 0xFF0000) >> 16) && SCENE_W(0x1C) == (w & 0xFFFF)) {
                     *(u32 *)(obj + 0xC0) += 4;
                 } else {
                     done = 1;
@@ -516,7 +605,7 @@ void func_8001EC0C(void) {
                 break;
             case 0x14:
                 obj[3] = 1;
-                obj[9] = (w & 0xFF0000) >> 16;
+                obj[9] = (SCRIPT[0] & 0xFF0000) >> 16;
                 LOAD_VEC(0xB0, 0xB4, 0xB8);
                 break;
             case 0x15:
@@ -540,13 +629,6 @@ void func_8001EC0C(void) {
             case 0xFF:
                 done = 1;
                 break;
-            case 0:
-                if (SCENE_W(0x14) >= (w & ((1u << 24) - 1))) { /* a 24-bit frame count, not a tag address */
-                    *(u32 *)(obj + 0xC0) += 4;
-                } else {
-                    done = 1;
-                }
-                break;
             default:
                 break; /* an unlisted opcode neither advances nor stops: the original spins on it */
             }
@@ -565,9 +647,7 @@ void func_8001EC0C(void) {
 #undef OW
 #undef SCENE_W
 #undef LOAD_VEC
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001EC0C);
-#endif
+#undef SCRIPT
 
 /* One step of the scene script player: bumps the four frame counters, and when the current record's frame (the halfword at +2, -1 ends the
  * script) is reached steps to the next 8-byte record, resetting the counters for a new first byte (+8) or second byte (+9) of it. D_800C4CEC

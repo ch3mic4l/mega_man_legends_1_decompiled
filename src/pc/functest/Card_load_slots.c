@@ -1,10 +1,10 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
-/* Equivalence test of the FUNCTIONAL `func_8006689C` (src/main/game_80064060.c): the card screens' sub-state 1, loading the five save slots from the card
+/* Equivalence test of the FUNCTIONAL `Card_load_slots` (src/main/game_80064060.c): the card screens' sub-state 1, loading the five save slots from the card
  * (Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7, timer s32 +0xC). Its callees
  * run for real: the text helpers func_80053A30 / func_8005382C and func_80067884 (which sets the five records up) and the card layer's load, Card_file_read,
  * on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
- * The expectation is the original asm, read instruction by instruction (func_8006689C.s of the matching build's split), written as `model()` below in the asm's
+ * The expectation is the original asm, read instruction by instruction (Card_load_slots.s of the matching build's split), written as `model()` below in the asm's
  * order, a client of the card layer MODEL (cardfix.c: Card_file_read written again from the asm, not from the C) and of the real text helpers:
  *   - step = the SIGNED byte +6: 1 the wait, 0 the start, 2, 3, anything else returns 1 at once;
  *   - step 0: func_80053A30(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from
@@ -30,7 +30,7 @@
 #include "ramimg.h"
 #include <stdlib.h>
 
-s32 func_8006689C(void *w);
+s32 Card_load_slots(void *w);
 
 static Params P;
 static u8 pre_ram[PS1_RAM_SIZE]; /* ps1ram as the world left it, before the first pass: the pre-image of the literal images */
@@ -180,7 +180,7 @@ static void sc(const CfLayer *L, CfObs *o, unsigned arg) {
     build_world(&P);
     memcpy(pre_ram, ps1ram, PS1_RAM_SIZE);
     for (k = 0; k < P.npass; k++) {
-        r = L == &cf_layer_c ? func_8006689C(ps1ram + WORK) : model(L);
+        r = L == &cf_layer_c ? Card_load_slots(ps1ram + WORK) : model(L);
         cf_note(o, r);
         cf_note(o, W8(4));
         cf_note(o, W8(5));
@@ -246,7 +246,7 @@ static int sweep(u32 count) {
         d = run(&p);
         if (d != NULL) {
             if (flaw == 0) {
-                fprintf(stderr, "func_8006689C: case %u (kind %d slot %d state %d step %d): %s\n", i, p.kind, p.slot, p.state, p.step, d);
+                fprintf(stderr, "Card_load_slots: case %u (kind %d slot %d state %d step %d): %s\n", i, p.kind, p.slot, p.state, p.step, d);
                 FT_CHECK(d == NULL);
             }
             bad++;
@@ -361,7 +361,7 @@ static void literal_rows(void) {
         d_good((int)i, i + 1);
     }
     d_work(-1, 2, 0, 0);
-    lit_judge("func_8006689C literal 1");
+    lit_judge("Card_load_slots literal 1");
     FT_CHECK(oc.v[0] == 1 && oc.v[1] == 1 && oc.v[2] == 3 && oc.v[3] == 2 && oc.v[4] == 0);
     /* 2: state 2, all five absent: each +0x109 = 1; sub 6, step and flag cleared, return 0 */
     p = base();
@@ -375,7 +375,7 @@ static void literal_rows(void) {
         ri_set8(REC(i) + 0x109, 1);
     }
     d_work(6, 0, 0, 0);
-    lit_judge("func_8006689C literal 2");
+    lit_judge("Card_load_slots literal 2");
     FT_CHECK(oc.v[0] == 0 && oc.v[1] == 2 && oc.v[2] == 6 && oc.v[3] == 0 && oc.v[4] == 0);
     /* the same with state 1: all absent is not the end: step 2, the flag byte unchanged (1), return 1 */
     p.state = 1;
@@ -384,7 +384,7 @@ static void literal_rows(void) {
         ri_set8(REC(i) + 0x109, 1);
     }
     d_work(-1, 2, 1, 0);
-    lit_judge("func_8006689C literal 2b");
+    lit_judge("Card_load_slots literal 2b");
     FT_CHECK(oc.v[0] == 1 && oc.v[1] == 1 && oc.v[2] == 3 && oc.v[3] == 2 && oc.v[4] == 1);
     /* 3: no card in the slot: the first record gives "no card": sub 2, step and flag cleared, return 0; nothing else (records, buffers) touched */
     p = base();
@@ -392,14 +392,14 @@ static void literal_rows(void) {
     p.slot = 1;
     lit_run(&p);
     d_work(2, 0, 0, 0);
-    lit_judge("func_8006689C literal 3");
+    lit_judge("Card_load_slots literal 3");
     FT_CHECK(oc.v[0] == 0 && oc.v[2] == 2 && oc.v[3] == 0);
     /* 4: an unformatted card: sub 4 */
     p = base();
     p.kind = 2;
     lit_run(&p);
     d_work(4, 0, 0, 0);
-    lit_judge("func_8006689C literal 4");
+    lit_judge("Card_load_slots literal 4");
     FT_CHECK(oc.v[0] == 0 && oc.v[2] == 4 && oc.v[3] == 0);
     /* 5: the third file too short for 0x180 bytes: its record keeps its bytes but gets the defaults of D_80097FC0/D_80097FFC and +0x109 = 3; the flag byte is set;
      * the other four are read */
@@ -414,7 +414,7 @@ static void literal_rows(void) {
         }
     }
     d_work(-1, 2, 1, 0);
-    lit_judge("func_8006689C literal 5");
+    lit_judge("Card_load_slots literal 5");
     FT_CHECK(oc.v[0] == 1 && oc.v[4] == 1 && oc.v[3] == 2);
     /* 6: a full card, all five absent: four times "no room" (the defaults of D_80097FAC, +0x109 2, +0x100 0), the fifth leaves for sub 3 with step and flag cleared */
     p = base();
@@ -427,7 +427,7 @@ static void literal_rows(void) {
         d_default((int)i, 1);
     }
     d_work(3, 0, 0, 0);
-    lit_judge("func_8006689C literal 6");
+    lit_judge("Card_load_slots literal 6");
     FT_CHECK(oc.v[0] == 0 && oc.v[2] == 3 && oc.v[3] == 0 && oc.v[4] == 0);
     /* 7: step 2 with the flag byte set: func_8005382C(2, D_8008CB38, -1) starts text 2 (the record, the flag word 0x80000000 | 0x02000000, slot 4's halfword) and the
      * step becomes 3; clear: sub 5, step and flag cleared, no text */
@@ -439,13 +439,13 @@ static void literal_rows(void) {
     ri_set32(A_FLAGS, 0x82000000u);
     ri_set16(0x000BBA8Au, 0xFF);
     ri_set8(WORK + 6, 3);
-    lit_judge("func_8006689C literal 7");
+    lit_judge("Card_load_slots literal 7");
     FT_CHECK(oc.v[0] == 1 && oc.v[3] == 3 && oc.v[2] == 3 && oc.v[4] == 1);
     p.flag7 = 0;
     lit_run(&p);
     ri_set8(WORK + 5, 5);
     ri_set8(WORK + 6, 0);
-    lit_judge("func_8006689C literal 7b");
+    lit_judge("Card_load_slots literal 7b");
     FT_CHECK(oc.v[0] == 1 && oc.v[2] == 5 && oc.v[3] == 0 && oc.v[4] == 0);
     /* 8: step 3: bit 19 of D_80098A58 clear: nothing at all changes; set: sub 5, step and flag byte cleared */
     p = base();
@@ -453,14 +453,14 @@ static void literal_rows(void) {
     p.flag7 = 1;
     p.flags = 0xFFF7FFFFu;
     lit_run(&p);
-    lit_judge("func_8006689C literal 8");
+    lit_judge("Card_load_slots literal 8");
     FT_CHECK(oc.v[0] == 1 && oc.v[2] == 3 && oc.v[3] == 3 && oc.v[4] == 1);
     p.flags = 0x00080000u;
     lit_run(&p);
     ri_set8(WORK + 5, 5);
     ri_set8(WORK + 6, 0);
     ri_set8(WORK + 7, 0);
-    lit_judge("func_8006689C literal 8b");
+    lit_judge("Card_load_slots literal 8b");
     FT_CHECK(oc.v[0] == 1 && oc.v[2] == 5 && oc.v[3] == 0 && oc.v[4] == 0);
     /* 9: step 0: func_80053A30 clears the five text slots (halfword +0xC2 := 0xFF) and D_80098A58; texts 0 (state 1: D_8008CAEC), 1 (D_8008CAF8[D_80098A48 = 0]), 2
      * (D_8008CB00) are started; the timer := 0xF, step 1; func_80067884 sets the five save records up (Save_header_build: 53 43 11 01, the 0x40 bytes of D_8008FA64,
@@ -482,7 +482,7 @@ static void literal_rows(void) {
     ri_set32(WORK + 0xC, 0xF);
     ri_set8(WORK + 6, 1);
     d_setup_records();
-    lit_judge("func_8006689C literal 9");
+    lit_judge("Card_load_slots literal 9");
     FT_CHECK(oc.v[0] == 1 && oc.v[3] == 1);
     /* 10: the boundaries of the generator: chosen slot 1 and the row bytes 30, 29, 28, 27, 26 (the last rows of the table before another one begins) */
     p = base();
@@ -495,7 +495,7 @@ static void literal_rows(void) {
         d_good((int)i, 30 - i);
     }
     d_work(-1, 2, 0, 0);
-    lit_judge("func_8006689C literal 10");
+    lit_judge("Card_load_slots literal 10");
     FT_CHECK(oc.v[0] == 1 && oc.v[3] == 2);
     /* 11: step 0 with the chosen slot 1: text 1 comes from D_8008CAF8[1]; state 0: text 0 from D_8008CB40 */
     p = base();
@@ -515,10 +515,10 @@ static void literal_rows(void) {
     ri_set32(WORK + 0xC, 0xF);
     ri_set8(WORK + 6, 1);
     d_setup_records();
-    lit_judge("func_8006689C literal 11");
+    lit_judge("Card_load_slots literal 11");
 }
 
-void functest_func_8006689C(void) {
+void functest_Card_load_slots(void) {
     u32 i;
     int bad;
 
@@ -539,7 +539,7 @@ void functest_func_8006689C(void) {
         flaw = i;
         bad = sweep(300);
         if (bad == 0) {
-            fprintf(stderr, "func_8006689C: flaw %u not detected\n", i);
+            fprintf(stderr, "Card_load_slots: flaw %u not detected\n", i);
         }
         FT_CHECK(bad > 0);
     }

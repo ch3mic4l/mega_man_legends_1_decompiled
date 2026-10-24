@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived RAM offsets of the pools and their in-use words, record offsets, pointer-word values and strides of the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8002FBF4` (src/main/game_8002D004.c; m7-card-t9zl): the clean-up of the actor pools. The expectation comes from the original asm
- * (func_8002FBF4.s of the matching build's split), read instruction by instruction: six blocks in this order, each loads the pool's in-use word once before its loop, then for
+/* Equivalence test of `Pool_free_below_entry_area` (MATCHING since m7-lane6big1, written for its FUNCTIONAL C; src/main/game_8002D004.c; m7-card-t9zl): the clean-up of the actor pools. The expectation comes from the original asm
+ * (Pool_free_below_entry_area.s of the matching build's split), read instruction by instruction: six blocks in this order, each loads the pool's in-use word once before its loop, then for
  * n = 0 .. count-1 a record is live when the signed value (word << n) is negative (bit 31 - n, a variable shift) and acts when its pointer word is **at most 0x8018FFFF**
  * (unsigned: `sltu v0, 0x8018FFFF, word`, skip when set); the next record is the previous one plus the stride at the bottom of the loop:
  *
@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002FBF4(u8 *unused);
+void Pool_free_below_entry_area(u8 *unused);
 
 #define KSEG(x) ((u32)PS1_KSEG0_BASE + (x)) /* a PS1 address from its offset */
 #define K1824 1000 /* func_80031824's own hook: not an FTG kind */
@@ -186,7 +186,7 @@ static int ev_equal(const Evs *a, const Evs *b) {
 static void ev_report(const char *what, const Evs *g, const Evs *w) {
     int k;
 
-    fprintf(stderr, "func_8002FBF4(%s): %d calls, want %d (overflow %d/%d)\n", what, g->n, w->n, g->over, w->over);
+    fprintf(stderr, "Pool_free_below_entry_area(%s): %d calls, want %d (overflow %d/%d)\n", what, g->n, w->n, g->over, w->over);
     for (k = 0; k < g->n && k < w->n; k++) {
         if (g->e[k].kind != w->e[k].kind || g->e[k].arg != w->e[k].arg) {
             fprintf(stderr, "  call %d: kind %d arg 0x%llX, want kind %d arg 0x%llX\n", k, g->e[k].kind, (unsigned long long)g->e[k].arg, w->e[k].kind, (unsigned long long)w->e[k].arg);
@@ -200,9 +200,9 @@ static int run_c(const char *what) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
     got.n = 0;
     got.over = 0;
-    func_8002FBF4(NULL); /* the asm takes no argument; the definition's parameter is ignored */
+    Pool_free_below_entry_area(NULL); /* the asm takes no argument; the definition's parameter is ignored */
     if (memcmp(ps1ram, base, PS1_RAM_SIZE) != 0) {
-        fprintf(stderr, "func_8002FBF4(%s): RAM changed\n", what);
+        fprintf(stderr, "Pool_free_below_entry_area(%s): RAM changed\n", what);
         return 0;
     }
     return 1;
@@ -274,7 +274,7 @@ static void case_check(const char *what, int expect_rows) {
     }
 }
 
-void functest_func_8002FBF4(void) {
+void functest_Pool_free_below_entry_area(void) {
     u32 k, p, i, seed = 777;
     int f;
 
@@ -406,7 +406,7 @@ void functest_func_8002FBF4(void) {
 
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rejected[f] == 0) {
-            fprintf(stderr, "func_8002FBF4: flawed model %d was never rejected\n", f);
+            fprintf(stderr, "Pool_free_below_entry_area: flawed model %d was never rejected\n", f);
         }
         FT_CHECK(rejected[f] > 0);
     }

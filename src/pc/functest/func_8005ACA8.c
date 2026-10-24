@@ -14,7 +14,9 @@
  *     quads (+0xA0, +0xA4, +0xA8, +0xAC), then the flat quad +0x98: the quad's tag word := (its top byte) | (the entry's low 24 bits), then the entry := (its top
  *     byte) | (the quad's low 24 bits); the entry is the word at the buffer's +0x70 + 4 * layer; then a DR_MODE from the write pointer (scratchpad 0x70, advanced
  *     0xC), SetDrawMode(p, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL) = tag length 2, word 1 = 0xE1000000 | 0x1F, word 2 = 0, linked the same way; then the flat quad
- *     +0x9C, then a second DR_MODE;
+ *     +0x9C, then a second DR_MODE with the semi-transparency mode 2: SetDrawMode(p, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL), word 1 = 0xE1000000 | 0x5F (the
+ *     asm sets a1 = 2 at 0x8005B2A4, after the first SetDrawMode, and nothing changes it before the second GetTPage; m7-lane6big1 found the C and this test passing
+ *     0 there, flawed model 24);
  *   - the write pointer ends 0xD8 above where it began (0xC0 for the six quads, 0x18 for the two DR_MODEs).
  * Two independent expectations: (1) the literal rows (hand-derived complete images, no model, with the vertices worked out by hand including 16-bit wrap-around, a
  * negative layer, KSEG1 pointers); (2) `model()`, the asm's sequence on a shadow image with the sweep's random fill. Neither calls the C. The model is checked against
@@ -225,10 +227,12 @@ static void verts(SfImg *m, u32 r, int from, int to, int fl, u32 *dbp) {
     }
 }
 
-/* SetDrawMode(s1, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL) as the PC build's HLE leaves it */
-static void set_draw_mode(SfImg *m, u32 s1, int fl) {
+/* SetDrawMode(s1, 0, 0, GetTPage(0, abr, 0x3C0, 0x100), NULL) as the PC build's HLE leaves it: abr 0 for the first DR_MODE, 2 for the `second` (flawed 24 keeps 0) */
+static void dr_mode_fill(SfImg *m, u32 s1, int fl, int second) {
+    u32 abr = (second && fl != 24) ? 2u : 0u;
+
     sf_st8(m, MP_OFF(s1) + 3u, 2u);
-    sf_st32(m, MP_OFF(s1) + 4u, 0xE1000000u | (fl == 6 ? 0x1Eu : 0x1Fu));
+    sf_st32(m, MP_OFF(s1) + 4u, 0xE1000000u | (abr << 5) | (fl == 6 ? 0x1Eu : 0x1Fu));
     sf_st32(m, MP_OFF(s1) + 8u, fl == 7 ? 0x1234u : 0u);
 }
 
@@ -267,7 +271,7 @@ static void model(SfImg *m, u32 r, u32 *sp, int fl) {
     link_slot(m, r, 0x98u, dbp, fl, 0);
     s1 = *sp;
     *sp = s1 + (fl == 10 ? 0x10u : 0xCu);
-    set_draw_mode(m, s1, fl);
+    dr_mode_fill(m, s1, fl, 0);
     link_dr(m, r, s1, &dbp, fl, 0, 0);
     verts(m, r, 40, 48, fl, &dbp);
     if (fl == 13) {
@@ -279,7 +283,7 @@ static void model(SfImg *m, u32 r, u32 *sp, int fl) {
     if (fl == 21) {
         dbp = sf_ld32(m, 0x00098934u); /* flawed: the reload before the second SetDrawMode instead of after it */
     }
-    set_draw_mode(m, s1, fl);
+    dr_mode_fill(m, s1, fl, 1);
     link_dr(m, r, s1, &dbp, fl, fl == 9, 1);
 }
 
@@ -546,7 +550,7 @@ static u32 alias_e_sweep(int fl, u32 *count) {
 }
 
 /* The reload after the second SetDrawMode against a reload before it (flawed model 21; the C mutant `o3`): they differ only if the DR_MODE packet lies over the
- * variable D_80098934, and SetDrawMode then writes the packet's tag byte (+3, the length 2), the code word (0xE100001F) or the zero word over it, so the reload after it
+ * variable D_80098934, and SetDrawMode then writes the packet's tag byte (+3, the length 2), the code word (0xE100005F) or the zero word over it, so the reload after it
  * reads a pointer that is not KSEG0/KSEG1 and the asm's run is not valid (the PC build aborts). The three placements are run on the model of the asm: each must leave
  * the window rule (sf_oob), while flawed 21 stays inside it: that is the whole difference, and it is not a valid run. */
 static void alias_e2(void) {
@@ -995,7 +999,7 @@ static void literal_rows(void) {
         /* the two DR_MODEs */
         for (k = 6; k < 8; k++) {
             sf_st8(&want, A[k] + 3, 2);
-            sf_st32(&want, A[k] + 4, 0xE100001Fu);
+            sf_st32(&want, A[k] + 4, k == 6 ? 0xE100001Fu : 0xE100005Fu);
             sf_st32(&want, A[k] + 8, 0);
         }
         /* the chain: entry -> DR2 -> flat 1 -> DR1 -> flat 0 -> gradient 3 -> 2 -> 1 -> 0 -> the entry's old link; each tag keeps its top byte (its length) */
@@ -1123,7 +1127,7 @@ static void buffer_load_directed(void) {
 
 /* flawed 21 (and the production mutant o3): the reload before the second SetDrawMode instead of after it. The only stores between the two loads are SetDrawMode's three
  * (the length byte +3, the code word +4, the zero word +8) at an ALIGNED packet (a misaligned one is no valid run), so the variable D_80098934 changes only if the packet lies
- * on it, and then it holds 0x02xxxxxx, 0xE100001F or 0, none of which is a KSEG0/KSEG1 pointer: the asm's reload then feeds a bad pointer to the entry address. No valid run
+ * on it, and then it holds 0x02xxxxxx, 0xE100005F or 0, none of which is a KSEG0/KSEG1 pointer: the asm's reload then feeds a bad pointer to the entry address. No valid run
  * separates the two; this audit runs flawed 21 beside the asm's model over every family of this test (alias B, D, E; overlay R, V, D2, S) and the test fails if one does. */
 static void pin_audit_21(void) {
     u32 fam, d;
@@ -1247,4 +1251,12 @@ void functest_func_8005ACA8(void) {
         }
         FT_CHECK(bad > 0);
     }
+    /* flawed 24: the second DR_MODE's texture page with mode 0 (the FUNCTIONAL C before m7-lane6big1) */
+    sf_quiet = 1;
+    bad = sweep(300, 24);
+    sf_quiet = 0;
+    if (bad == 0) {
+        fprintf(stderr, "func_8005ACA8: flaw 24 not detected by the sweep\n");
+    }
+    FT_CHECK(bad > 0);
 }

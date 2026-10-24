@@ -777,7 +777,7 @@ void func_80101C24(StgRec *arg0) {
 }
 
 void Cd_enqueue_6(s32 arg0);
-void func_8002FBF4(u8 *);
+void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 
 void func_80101ED0(StgHdlRec *h) {
@@ -787,7 +787,7 @@ void func_80101ED0(StgHdlRec *h) {
     if (arg0->f10 == 0) {
         D_800B51B8 = 3;
         pl[0] &= 0xFD;
-        func_8002FBF4(pl);
+        Pool_free_below_entry_area(pl);
         Cd_enqueue_6(0x55);
     }
 }

@@ -65,7 +65,21 @@ s32 func_80113548(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113678);
+extern u32 D_80125438[];
+
+void func_80113678(ObjHdr *h) {
+    ((StgRec *)h)->f15E = 0x4210;
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+    }
+    PS1_FN(StgFn, D_80125438[((StgRec *)h)->f03])(((StgRec *)h));
+    /* Matching form: the call is repeated in each arm (a shared kind local puts the li/move in the other order). */
+    if (((StgRec *)h)->f09 != 0) {
+        func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
+    } else {
+        func_80051B68((u8 *)((StgRec *)h), 1, -1, 0);
+    }
+}
 
 void func_8011370C(StgRec *arg0) {
     PS1_FN(StgFn, D_80125418[arg0->f08])(arg0);
@@ -151,7 +165,43 @@ void func_801139B8(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113A1C);
+void func_80113A1C(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f10 = PS1_A(D_80125440);
+    arg0->f158 = 0x01D701D7;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x1D7; /* PS1-layout: a word over f15C and f15E */
+    m->rot.x = 0;
+    m->rot.z = 0;
+    arg0->f78 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    /* matching: m->pos.x/y/z are read twice (fix and pos2); caching them in locals changes 35-60 lines and shrinks 280 -> 276 B */
+    m->fix.x = (s32)((u32)m->pos.x << 16);
+    m->fix.y = (s32)((u32)m->pos.y << 16);
+    m->pos2.y = m->pos.y;
+    arg0->f15E = 0x4210;
+    /* matching: m->pos.z is read twice as well (cached in a local: 35 differing lines, 280 -> 276 B) */
+    m->fix.z = (s32)((u32)m->pos.z << 16);
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    m->fix2.z = m->fix.z;
+    m->pos2.x = m->pos.x;
+    arg0->f48 = 0;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f64 = 0x80;
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80113B34(StgRec *arg0) {
     s16 temp_v0;
