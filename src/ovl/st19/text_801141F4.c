@@ -893,7 +893,35 @@ void func_80115318(void) {}
 
 void func_80115320(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80115328);
+void func_80115328(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 5, 0);
+        arg0->state = 1;
+        break;
+    case 2:
+        func_800322A8((u8 *)arg0, 6, 0);
+        arg0->state = 1;
+        break;
+    case 3:
+        func_800322A8((u8 *)arg0, 7, 0);
+        arg0->state = 1;
+        break;
+    case 4:
+        func_800322A8((u8 *)arg0, 8, 0);
+        arg0->state = 1;
+        break;
+    case 5:
+        func_800322A8((u8 *)arg0, 9, 0);
+        arg0->state = 1;
+        break;
+    case 6:
+        func_800322A8((u8 *)arg0, 10, 0);
+        arg0->state = 1;
+        break;
+    }
+    func_80032488(arg0);
+}
 
 void func_801153D4(void) {}
 
