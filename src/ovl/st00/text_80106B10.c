@@ -415,7 +415,27 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106F48);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801071C0);
+void func_80107488(StgRec *);
+/* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */
+void func_801071C0(u8 *obj) {
+    StgRec *arg0 = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
+    u8 step = arg0->f09;
+    u8 left;
+
+    switch (step) {
+    case 0:
+        arg0->f09 = step + 1;
+    case 1:
+        left = *((u8 *)arg0 + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
+        *((u8 *)arg0 + 0xA) = left; /* PS1-layout */
+        if (left == 0) {
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    func_80107488(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107230);
 
