@@ -858,7 +858,22 @@ void func_8010200C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102134);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010227C);
+extern u8 D_80104CFC[];
+extern u32 D_801098F8;
+extern u8 D_80104D8C[];
+extern u32 D_801098FC;
+/* The same function as st15's func_80100FF0 (identical asm: tools/families.py). */
+void func_8010227C(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, (u8 *)0);
+    /* the wrapper keeps the 0x158 store after the address load: without it cc1 sinks the constant into the lbu delay slot and the function is 112 bytes, not 116 */
+    do {
+        rec->f158 = 0x02000200;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+        D_801098F8 = PS1_A(D_80104CFC);
+    } while (0);
+    D_801098FC = PS1_A(D_80104D8C);
+    rec->f08 += 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801022F0);
 
@@ -985,4 +1000,19 @@ void func_80102818(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102940);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102A88);
+extern u8 D_80105164[];
+extern u32 D_80109910;
+extern u8 D_801051E8[];
+extern u32 D_80109914;
+/* The same function as st15's func_80100FF0 (identical asm: tools/families.py). */
+void func_80102A88(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, (u8 *)0);
+    /* the wrapper keeps the 0x158 store after the address load: without it cc1 sinks the constant into the lbu delay slot and the function is 112 bytes, not 116 */
+    do {
+        rec->f158 = 0x02000200;
+        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+        D_80109910 = PS1_A(D_80105164);
+    } while (0);
+    D_80109914 = PS1_A(D_801051E8);
+    rec->f08 += 1;
+}
