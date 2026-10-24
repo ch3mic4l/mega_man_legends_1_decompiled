@@ -310,7 +310,20 @@ void func_801281F8(ObjHdr *obj) {
     RotMatrixY(0x800, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128310);
+void func_80128310(StgRec *arg0) {
+    arg0->f02 = 0x29;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
+    arg0->f02 = 0x3B; /* stored before f40: with f40 first, cc1 loads f08 ahead of the constant (v0/v1 swapped, 5 lines) */
+    arg0->f40 = 0x808080;
+    arg0->f0C = 0;
+    arg0->f0D = 4;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f08++;
+}
 
 void func_8012838C(StgRec *arg0) {
     PS1_FN(StgFn2, D_801336C0[arg0->f09])(arg0, (s32 *)D_800C4C48);
