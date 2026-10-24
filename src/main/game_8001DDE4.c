@@ -439,8 +439,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001EB98);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 void func_8003697C(void);
-void func_800369C0(void);
-void func_80036A1C(void);
+void Fog_second_setup(void);
+void Fog_third_setup(void);
 
 #define OW(o) (*(s32 *)(obj + (o)))
 #define SCENE_W(o) (*(u32 *)(D_800C4C48 + (o)))
@@ -530,11 +530,11 @@ void func_8001EC0C(void) {
                 *(u32 *)(obj + 0xC0) += 4;
                 break;
             case 0x21:
-                func_800369C0();
+                Fog_second_setup();
                 *(u32 *)(obj + 0xC0) += 4;
                 break;
             case 0x22:
-                func_80036A1C();
+                Fog_third_setup();
                 *(u32 *)(obj + 0xC0) += 4;
                 break;
             case 0xFF:

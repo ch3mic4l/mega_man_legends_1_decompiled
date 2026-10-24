@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8005DC10` (src/main/game_800485E4.c): looks the current stage (Game_stage, two signed bytes) up in the
+/* Equivalence test of `func_8005DC10` (src/main/game_800485E4.c, MATCHING since m7-swfix18): looks the current stage (Game_stage, two signed bytes) up in the
  * stage table D_8008D19C (64 rows of 12 bytes) and, on a hit with a nonzero argument, records it. Title rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_8005DC10.s of the matching build's split):
  *

@@ -150,7 +150,7 @@ get it when they match (the three `proposed` rows). No global or field was named
 |---|---|---|---|
 | `0x80016160` | `Support_screen_state` | func | behaviour: main state 5 (`D_80082114[5]`; `func_800158F0` maps the request byte `Game_work+0x81 == 1` to it): loads the SUPPORT overlay (file 0xCE or 0xCF by stage), starts it (`Support_init`), runs its per-frame step until it answers with a destination, then returns to state 3. The stage objects that write the request byte are nine overlay functions (`docs/pc-card.md` T9p) |
 | `0x801D8130` | `Support_init` | func | behaviour: the SUPPORT overlay's first entry (main calls it once): clears the overlay's 4 KB work area and the 0xA4-byte state block at `D_801DC208` through `func_800177CC` |
-| `0x800181D4` | `Load_screen_begin_step` | func | behaviour: entry 7 of the loading task's step table: after the frame's buffer byte turns non-zero it clears the two display records' offsets and flags, sets three busy flags and builds the loading screen's primitives (`func_800196A0`); sub-state 1 advances the step. Same code as entry 0 `func_800180D4`, which gets the name when it matches |
+| `0x800181D4` | `Load_screen_begin_step` | func | behaviour: entry 7 of the loading task's step table: after the frame's buffer byte turns non-zero it clears the two display records' offsets and flags, sets three busy flags and builds the loading screen's primitives (`func_800196A0`); sub-state 1 advances the step. Same code as entry 0, `Load_screen_begin_step0` (was `func_800180D4`, named in m7-swfix18 when it matched) |
 | `0x80019210` | `Load_screen_bands_close` | func (proposed) | behaviour: entry 5 of the step table: two grey bands (POLY_G4) close from the top and bottom of the screen over 60 frames (`D_80098A6C` counts down), then the fade overlay is turned on and the step advances. FUNCTIONAL, `src/pc/functest/func_80019210.c` |
 | `0x8001840C` | `Load_screen_end_step` | func (proposed) | behaviour: entry 8, the last step: waits for the buffer byte, resets the two display records' offsets and clip flags, clears the busy flags and ends the loading task (`func_80012ECC`). FUNCTIONAL, `src/pc/functest/func_8001840C.c` |
 | `0x8003A744` | `Light_fixed_models` | func (proposed) | behaviour: sets the GTE back colour, light matrix and colour matrix from the lighting globals, then hands every eight-byte item of the six headers at `DRAW_LIST_FIRST` (0x801F6048) to `func_8003A918`; the twin of `func_8003A538` (the stage's list at `D_8013A004`, would be `Light_stage_models`). FUNCTIONAL, `src/pc/functest/func_8003A744.c` |
@@ -1402,3 +1402,54 @@ or has overlay callers that `tools/rename.py` would have to move together with t
 | `st06 0x8010130C` | `func_8010130C` (kept) | func | the title record's first-scene handler (states f05 0 and 1: the request lists reset and the animation set started, then the player placed at the saved position (0, -1, -0x8C) with heading 0x800): which scene of the title it is is not read. It takes the record in `a0` (its one caller `func_801012CC` now passes it). MATCHING (m7-sweep73) |
 | `st06 0x8011320C`, `st06 0x8010ECE8` | `func_8011320C`, `func_8010ECE8` (kept) | func | per-frame step of a record: saves pos/fix/rot as pos2/fix2/rot2, calls the handler `f03` picks from the overlay's table (`D_80125404`, `D_801251F0`), starts the animation `fAC` names or steps it, `func_8002C8CC` with the radius 0x50 / 0x30 when `f00` has bit 2. The two copies differ only in the table and the radius; no honest name for which objects use them. MATCHING (m7-sweep73) |
 | `st13 0x80105088` | `func_80105088` (kept) | func | the per-frame watch of a stage record (the same code as `st00:func_80111810`; types `StgWatch`, `STG_EDGE` in `include/ovl/stgwatch.h`): entries of the record's list whose key is the record's set flags from the pad's edges, the others, when the player is in their box, call the object handlers or set flags. FUNCTIONAL (m7-sweep73) |
+
+### The m7-swfix18 conversions (r1, 2026-10-23): six names, six proposed
+
+Twelve main functions became MATCHING in m7-swfix18 (three with the C unchanged after the m7-swfix17 `[]` ruling, three more found plain by
+measuring every small main block, six with new C; the codegen notes are at each definition and in each commit). All have header comments
+from their FUNCTIONAL days; the conversion put a MATCHING note above each. Six are **renamed** with `tools/rename.py` (symbols file, C,
+functest file and harness names, docs mentions); `make check` stays byte-identical.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800369C0` | `Fog_second_setup` (was `func_800369C0`) | func | behaviour: the second fog set-up, as `Fog_first_setup` (proposed, `0x8003697C`) with the scratchpad's shift byte (0x74) 1 and the two depth limits (0x06, 0x76) 0x680: `SetFogNear` at twice the stored distance `D_800BC81C`, or the distance itself when twice it reaches 0x3333; `func_8001DDE4`'s fog switch is the only caller |
+| `0x80036A1C` | `Fog_third_setup` (was `func_80036A1C`) | func | behaviour: the third, with the shift byte 2, the limits 0x300 and four times the distance; the same caller |
+| `0x8003A3B4` | `Stage_idx_hed_init` (was `func_8003A3B4`) | func | behaviour: for every IDX record (`IdxRecord` at `STAGE_IDX`) with a node, looks the node's address up in the stage's HED records (`HedRecord` at `STAGE_HED`) and on a hit sets the record's halfword `d` from the node's first sublist; then `Light_reset_defaults` and `func_8003A538`. `Stage_main_step` calls it when the stage's sound bank changes (a stage load) |
+| `0x8005DCDC` | `Map_clear_near_bits` (was `func_8005DCDC`) | func | behaviour: while `D_80098004` bit 0 is set, clears the bits of the map bitmap `D_8009882C` for the player's cell and the eight around it (the two offset lists `D_80098038` / `D_80098044`), inside the map's width and height from the stage table's row. What a clear bit means on the map screen is not traced, so the name says what it does to the bits |
+| `0x8001F23C` | `Stage_main_step` (was `func_8001F23C`) | func | behaviour: the stage's per-frame step: its set-up, the sound bank load when the stage's bank changed, the stage's own step from `D_80089714`, the frame counter and the eight-word table of Game_work; `func_8005FBB4`'s stage state runs it |
+| `0x800180D4` | `Load_screen_begin_step0` (was `func_800180D4`) | func | behaviour: entry 0 of the loading task's step table `D_800821BC`, the same code as entry 7 `Load_screen_begin_step` (whose naming row said entry 0 would get the name when it matched) |
+
+Six get a **proposed** name and keep `func_`, because `tools/rename.py --dry-run` reaches `src/ovl/` callers this task may not edit:
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80052528` | `Actor_pools_each` | func (proposed) | behaviour: calls `func_80052644(arg0, slot)` for every slot in use of the four pools (Player_work, `D_8009F108`, `D_800C3580`, `D_8009CF88`, each with its in-use mask). 25 overlay files call it |
+| `0x8001F5E4` | `Sound_settings_sync` | func (proposed) | behaviour: keeps the three sound ids Game_work remembers (`StepWork.sound_last`) in step with the player's three sound settings and queues a changed one with `Cd_enqueue_6`. One overlay file calls it |
+| `0x8003B140` | `Stage_idx_choices_set` | func (proposed) | behaviour: sets or clears the 2-bit choices of the stage's group in `D_800BD3B8` from the IDX records' nodes' flag words. One overlay file calls it |
+| `0x80042238` | `Actor_end_check` | func (proposed) | behaviour: the per-frame check of an actor record that returns 1 (after clearing +0xB4 and keying off voices 0x16/0x17) when the record ends. 85 overlay files call it |
+| `0x80048E6C` | `Record_height_probe` | func (proposed) | behaviour: calls the height probe `func_80048EA4` with the record's position, its stored vector and its two height halfwords. 104 overlay files call it |
+| `0x8005DC10` | `Map_stage_lookup` | func (proposed) | behaviour: looks the current stage (`Game_stage`) up in the map table `D_8008D19C` (rows of 12 bytes, ended by 0xFF) and, on a hit with a nonzero argument, sets `D_80098004` to 3 and records the argument, the row index `D_80098794` and the row's word `D_8009882C` (the map bitmap `Map_clear_near_bits` clears). The stage overlays' `Stg_entry_setup` family calls it |
+
+Fields and locals (no type or order change; `make check` byte-identical): `StepWork` (`src/main/game_8001F23C.c`, Game_work's view there)
+`b50` -> `mode` (the mode byte `Stage_main_step` tests against 5, 6 and 0xF), `s62` -> `frames` (counted up once per `Stage_main_step`), and
+the new fields `sound_bank` (+0x68) and `sound_entry` (+0x6A) of the conversion; `func_80042238` and `func_80048E6C` `arg0` -> `rec`. The other
+locals already read as what they hold (`dist`/`start`, `i`/`j`/`node`, `dx`/`dy`/`w`/`h`/`cx`/`cy`/`ox`/`oy`, `stage`/`entry`/`id`/`snd`/`last`/`mode`,
+`grp`/`g`/`s`/`n`/`bits`/`base`, `slot`/`bits`).
+
+### The m7-swfix19 conversions (r1, 2026-10-23): four names
+
+Main functions that became MATCHING in m7-swfix19 (the codegen notes are at each definition and in each commit). Four are **renamed** with
+`tools/rename.py` (symbols file, C, functest file and harness names, docs mentions; no overlay caller); `make check` stays byte-identical.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80017ED0` | `Fade_task` (was `func_80017ED0`) | func | behaviour: the task (it never returns; a yield each frame) that steps the fade level `hE` of its control record `FadeCtl` (`D_80098A68`) down or up by the rate `hC`, then counts the hold down and ends itself (`func_80012ECC`) |
+| `0x80018050` | `Load_screen_task` (was `func_80018050`) | func | behaviour: the loading task that runs, once per frame, the step routine of `D_800821BC` named by the phase and step bytes; its steps are the `Load_screen_*` functions (`Load_screen_begin_step0`, `Load_screen_begin_step`, ...) |
+| `0x800557B8` | `Moji_cmd_A4_wait_frames` (was `func_800557B8`) | func | behaviour and the message command table: opcode 0xA4 of `D_8008A91C` (its entry `0x8008ABAC`, read from the EXE), just before the camera command 0xA5; it reads a halfword frame count after the opcode and counts it down while flag 0x40000 is set, then steps the parse position by 3 (the functest file moved with it) |
+| `0x800182D4` | `Load_screen_end_step1` (was `func_800182D4`) | func | behaviour and its slot: entry 1 of the loading step table `D_800821BC`; it waits for the buffer byte and `D_80098824`, puts the two display records back (offsets 0x100, flags 1), clears the busy flags and, in sub-step 1, ends the fade task (`func_80012ECC`). A near twin of entry 8 (`func_8001840C`, proposed `Load_screen_end_step`) that also clears `D_80098864`; the index suffix as `Load_screen_begin_step0`'s |
+
+`func_8001FB24` keeps its name: it stores 0x67 or 0x66 in the four halfwords `D_80098208..D_8009820E` by the Game_work byte at +0x52, as
+its unnamed neighbours `func_8001FA94` / `func_8001FB54` set other words of the same table; what the table is has not been traced.
+`func_8001326C` (MATCHING later in the task) keeps its name too: a handler of the state table `D_80080894` that `func_800131FC` runs; which
+state it is has not been traced. Its parameter `arg0` -> `state` (the task's state byte, stepped at the end).
+Locals: `Fade_task` `c` -> `fade`, `Moji_cmd_A4_wait_frames` `arg0` -> `slot` (as its siblings); `Load_screen_task`'s new local is `steps`.

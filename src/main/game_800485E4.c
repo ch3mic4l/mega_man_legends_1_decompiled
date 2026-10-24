@@ -368,21 +368,19 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
 typedef s32 BoxTestFn(s16 *box, s32 type);
 extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not a
- * match candidate: the stored address at +0x78 needs its null test and PS1_P. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
+ * plain cast, so `vec != 0 ? vec : 0` is the word itself and cc1 drops the test: the C is byte for byte the asm (`tools/diff.py
+ * func_80048E6C` with the #ifdef dropped: MATCH). */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
  * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
-s32 func_80048E6C(u8 *arg0) {
-    u32 vec = *(u32 *)(arg0 + 0x78); /* PS1-layout */
+s32 func_80048E6C(u8 *rec) {
+    u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
 
-    return func_80048EA4(arg0 + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(arg0 + 0x16) - *(s16 *)(arg0 + 0x2E), arg0[1]);
+    /* PS1-layout: the record's position halfwords +0x14, the halfwords +0x16 and +0x2E, the byte +1 */
+    return func_80048EA4(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(rec + 0x16) - *(s16 *)(rec + 0x2E), rec[1]);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
-#endif
 
 void func_8004A060(s16 *box, u16 arg1);
 
@@ -4170,10 +4168,9 @@ void func_80052644(s32 arg0, s8 *arg1);
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at D_8009CF88 below), as bytes */
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80052528.c (pc_functest: all four pools, every in-use bit, the callee on records that match and records off by one bit); the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the in-use words declared [] (scalars outside the gp window) (m7-swfix17, `tools/diff.py` with the #ifdef dropped): a MATCHING form since the
- * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"); left FUNCTIONAL only by m7-swfix17's function cap. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the in-use words declared [] (scalars outside the gp
+ * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80052528.c
+ * (all four pools, every in-use bit, the callee on records that match and records off by one bit). */
 /* Calls func_80052644(arg0, slot) for every slot in use of the four pools: Player_work (2 slots of 0x5F4), D_8009F108 (16 of 0x3C0),
  * D_800C3580 (4 of 0x5A4) and D_8009CF88 (32 of 0x10C). */
 void func_80052528(s32 arg0) {
@@ -4210,9 +4207,6 @@ void func_80052528(s32 arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052528);
-#endif
 
 /* If the record rec has its flag byte (+0x76) set and the word at +0xC0 equals key, clears both. */
 void func_80052644(s32 key, s8 *rec) {
@@ -5573,28 +5567,27 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
     return 0;
 }
 
-#ifdef NON_MATCHING
 /* A MojiCmdFn (a timed wait): the first call sets flag 0x01000000 and reads the delay counter from the halfword at the parse position + 1; every call sets flag
  * 0x10000000; while the counter is positive and flag 0x40000 is set it counts down and returns 0; else it clears flags 0x11000000, steps the parse position by 3,
- * zeroes the counter and returns 1. */
-s32 func_800557B8(MojiSlot *arg0) {
-    if ((arg0->flags & 0x1000000) == 0) {
-        arg0->flags |= 0x1000000;
-        arg0->cnt = Moji_read_u16(PS1_P(u8, arg0->w6C + 1));
+ * zeroes the counter and returns 1. Name source: behaviour, and the opcode 0xA4 of the command table D_8008A91C (its entry 0x8008ABAC; m7-swfix19). */
+/* MATCHING (m7-swfix19; was FUNCTIONAL, 7 lines off): the count-down is the last block and the ending block stores the zero count before
+ * it reads the flags again (the store makes cc1 reload them). The FUNCTIONAL order (the count-down first, the zero count stored last) put
+ * the count-down block first and kept the flags in a register: 7 differing lines; the count-down last with the zero count last: 14. */
+s32 Moji_cmd_A4_wait_frames(MojiSlot *slot) {
+    if ((slot->flags & 0x1000000) == 0) {
+        slot->flags |= 0x1000000;
+        slot->cnt = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
     }
-    arg0->flags |= 0x10000000;
-    if (arg0->cnt > 0 && (arg0->flags & 0x40000) != 0) {
-        arg0->cnt--;
-        return 0;
+    slot->flags |= 0x10000000;
+    if (slot->cnt <= 0 || (slot->flags & 0x40000) == 0) {
+        slot->cnt = 0;
+        slot->flags &= 0xEEFFFFFF;
+        slot->w6C += 3;
+        return 1;
     }
-    arg0->flags &= 0xEEFFFFFF;
-    arg0->w6C += 3;
-    arg0->cnt = 0;
-    return 1;
+    slot->cnt--;
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
-#endif
 
 extern s32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
 extern s32 D_800987B0[]; /* the 12-byte request record (see game_8006259C.c); the script command reads its byte +1 */
@@ -8558,17 +8551,20 @@ extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the s
 extern s32 D_8008D1A0[]; /* +4 a word */
 extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005DC10.c (pc_functest: every row, decoys, the 0xFF terminator, signed stage bytes, a zero argument).
- * Matching stopped at 2 differing lines (where the row offset's zero is loaded; permuter 8 min, best score 70). */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): one temporary serves both as the zero test of arg0 and, on a hit, as the copy of the row offset
+ * the word is read at; with the two kept apart cc1 loads the offset's zero before the loop invariants (2 differing lines). From the
+ * permuter's output (20 min); `tools/diff.py func_8005DC10`: MATCH. Native test src/pc/functest/func_8005DC10.c (every row, decoys, the
+ * 0xFF terminator, signed stage bytes, a zero argument). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
 void func_8005DC10(s32 arg0) {
     s32 i;
     s32 off;
     s32 val;
+    s32 tmp; /* the zero test, then the hit row's offset (one temporary: see above) */
 
     D_80098004 = 0;
-    if (arg0 == 0) {
+    tmp = arg0 == 0;
+    if (tmp) {
         return;
     }
     for (i = 0, off = 0; i < 0x40; i++, off += 0xC) {
@@ -8576,7 +8572,8 @@ void func_8005DC10(s32 arg0) {
             return;
         }
         if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
-            val = *(s32 *)((u8 *)D_8008D1A0 + off); /* PS1-layout */
+            tmp = off;
+            val = *(s32 *)((u8 *)D_8008D1A0 + tmp); /* PS1-layout */
             D_80098004 = 3;
             D_8009878C = arg0;
             D_80098794 = i;
@@ -8585,9 +8582,6 @@ void func_8005DC10(s32 arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
-#endif
 
 /* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
 typedef struct {
@@ -8597,54 +8591,58 @@ typedef struct {
     u16 h;
 } RectU16;
 
-void func_8005DCDC(void);
+void Map_clear_near_bits(void);
 void func_8005DE28(void);
 
-/* Runs func_8005DCDC and then func_8005DE28. */
+/* Runs Map_clear_near_bits and then func_8005DE28. */
 void func_8005DCB4(void) {
-    func_8005DCDC();
+    Map_clear_near_bits();
     func_8005DE28();
 }
 
 extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 and +6 (D_8008D1A0's row) */
 extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005DCDC.c (pc_functest: the gate, the cell by floor division, every edge of the map size, the byte and the column bit); the title-rung RAM compare (M7) is pending. Not
- * attempted as MATCHING: the C as written is 66 differing lines, 288 vs 332 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped); the 9-byte stack copies are struct copies.
- * D_80098038/44, D_8008D19E/F and D_800B51C4/C8 are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
+extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
+
+/* one of the two 9-entry offset lists, copied whole (a 9-byte struct copy: the asm's lwl/lwr pairs and the byte) */
+typedef struct {
+    s8 v[9];
+} Offs9;
+PS1_LAYOUT(Offs9, 9);
+
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the two offset lists are struct copies (Offs9), the row's width, height and origin halfwords are read
+ * through the [] field externs indexed by the row (a MATCHING form, the m7-swfix17 ruling), each origin into a local before its subtraction.
+ * The old C (byte loops, a row pointer) was 66 differing lines, 288 vs 332 B (m7-swfix17); the struct copies with the origins subtracted in
+ * place 18 lines, same size (in place, a temporary edit, `tools/diff.py Map_clear_near_bits`). Native test src/pc/functest/Map_clear_near_bits.c. */
 /* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap D_8009882C (row width and height from the stage table's row
  * D_80098794 at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
-void func_8005DCDC(void) {
-    s8 dx[9], dy[9];
-    u8 *row = D_8008D19C + D_80098794 * 12;
-    u8 *bits;
-    u32 w, h, cx, cy, x, y;
-    s32 i;
+void Map_clear_near_bits(void) {
+    Offs9 dx, dy;
+    u32 w, h, x, y;
+    s32 cx, cy, row, i, ox, oy;
 
-    for (i = 0; i < 9; i++) {
-        dx[i] = D_80098038[i];
-        dy[i] = D_80098044[i];
-    }
+    dx = *(Offs9 *)D_80098038;
+    dy = *(Offs9 *)D_80098044;
     if (D_80098004 & 1) {
-        w = row[2];
-        h = row[3];
-        cx = (D_800B51C4[0] - *(s16 *)(row + 8)) >> 9; /* PS1-layout: row +8, +10 are D_8008D1A4/6 */
-        cy = (D_800B51C8[0] - *(s16 *)(row + 10)) >> 9;
-        bits = PS1_P(u8, D_8009882C);
+        row = D_80098794;
+        /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
+        w = D_8008D19E[row * 12];
+        ox = D_8008D1A4[row * 6];
+        cx = (D_800B51C4[0] - ox) >> 9;
+        h = D_8008D19F[row * 12];
+        oy = D_8008D1A6[row * 6];
+        cy = (D_800B51C8[0] - oy) >> 9;
         for (i = 0; i < 9; i++) {
-            x = cx + dx[i];
-            y = cy + dy[i];
+            x = cx + dx.v[i];
+            y = cy + dy.v[i];
             if (x < w && y < h) {
-                bits[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
+                PS1_P(u8, D_8009882C)[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DCDC);
-#endif
 
 extern s32 D_80098014, D_80098018, D_80098034;
 extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
@@ -8691,7 +8689,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
 
 extern s16 Map_pan_x; /* the map view's pan, in pixels, kept within +-0x20 (Map_view_update: the D-pad moves it by 2 a frame) */
 extern s16 Map_pan_y;
-extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
 void Map_backdrop_draw(RectU16 *unused);
 
 /* Centres the map view: clears the pan offsets Map_pan_x and Map_pan_y (the SELECT screen's step 0 calls it, then Map_view_update runs every frame). */

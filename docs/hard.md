@@ -570,10 +570,11 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 - `func_80012BC4` (0xBC): register assignment of the first loop. `func_80012E10` (3 lines): operand order of the `OpenTh` arguments.
   `func_80012C80` (8 lines). The three also store/call code addresses (R4: a native function has no PS1 address; same blocker as `func_80012F78`).
 - `func_800131FC` (0x70): near-match, register assignment and loop shape. `func_8001326C` (9 lines): the original steps the loop through a pointer
-  biased by 0xE.
+  biased by 0xE. **RESOLVED (m7-swfix19): MATCHING**; the bias was ours, not the original's (the length byte stored through the indexed element
+  before the pointer takes its address).
 
 ### Boot-rung FUNCTIONAL functions: `game_8001F23C.c` and `game_80064060.c` (decomp7-r1)
-- `func_8001F23C` (0x18C): 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
+- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
   twice with separate `lui` (ours shares the address; a 0x40-byte struct pad that unshared it in a neighbour did not work here). Permuter best 625 from 793.
 - `func_8001F798` (0x88): loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
   `u8 pad[8]` all missed the frame and the load order.
@@ -979,6 +980,14 @@ Written up in `docs/hard-m7-sweep64.md`.
 ## m7-sweep65 (decomp lane, r1)
 
 Written up in `docs/hard-m7-sweep65.md`.
+
+## m7-swfix18 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix18.md` (same cap).
+
+## m7-swfix19 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix19.md` (same cap), with the `-G0` measurement of `game_80031618.c`.
 
 ## m7-farmhits3 (farmhits lane, r1)
 

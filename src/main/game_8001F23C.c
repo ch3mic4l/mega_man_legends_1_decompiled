@@ -25,29 +25,30 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 23 differing lines (register assignment of bank/stage and a shared address of D_800C1B78, docs/hard.md). */
-/* The part of Game_work (PS1-layout, 0x210 bytes) this routine touches. */
+/* The parts of Game_work (PS1-layout, 0x210 bytes) this file's routines touch (Stage_main_step, func_8001F5E4). */
 typedef struct {
     u8 pad0[0x50];
-    u8 b50;
+    u8 mode;    /* 0x50: Game_work's mode byte (Stage_main_step: modes 5, 6 and 0xF leave b64/b65 alone) */
     u8 pad51[0x11];
-    u16 s62;
+    u16 frames; /* 0x62: counted up once per Stage_main_step */
     u8 b64;
     u8 b65;
-    u8 pad66[0x10E];
+    u8 pad66[0x2];
+    s16 sound_bank;    /* 0x68 */
+    s16 sound_entry;   /* 0x6A */
+    u8 pad6C[0x4];
+    s16 sound_last[3]; /* 0x70: the sound id last queued for each of func_8001F5E4's three settings */
+    u8 pad76[0xFE];
     u32 tbl[16]; /* 0x174 */
     u8 pad1B4[0x5C];
 } StepWork;
 PS1_LAYOUT(StepWork, 0x210);
+extern StepWork D_800C1B10; /* Game_work */
 
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
-extern s16 D_800C1B78[]; /* the loaded sound-bank id */
-extern s16 D_800C1B7A[]; /* the second id */
-extern StepWork D_800C1B10; /* Game_work */
+extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as func_8001F3C8 reads it */
 extern u16 D_800896D4[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 D_80089714[]; /* per stage: PS1 code address of the stage's step */
@@ -55,53 +56,58 @@ void func_8001F740(void);
 void func_80019F94(u16 arg0);
 void func_800177CC(void *first, void *last);
 void func_8001D888(s32 arg0);
-void func_8003A3B4(void);
+void Stage_idx_hed_init(void);
 void func_8003AD14(void);
 void func_8001D928(s32 arg0);
 void func_80017944(void);
 
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the sound-bank ids are Game_work fields (sound_bank, sound_entry), the last bank is read before the
+ * stage's bank table, the table address is read again for the entry's id, the stage variable is the clear loop's counter and the mode byte is
+ * copied into the id variable (the last two from a permuter run). Measured in place (temporary edits, `tools/diff.py Stage_main_step`): the old C
+ * 23 differing lines, 388 vs 396 B; the fields and the table read twice 15 lines, 400 vs 396 B; the last bank read first 4 lines (the loop
+ * counter's register); the loop on the stage variable alone 15 lines (s0/s1 swapped; no declaration order of the five locals changes it);
+ * both: MATCH. */
 /* The stage main step: run the stage's set-up, load its sound bank when it changed, call the stage's step, then count
  * the frame and clear the eight-word table in Game_work. */
-s32 func_8001F23C(void) {
+s32 Stage_main_step(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
-    s16 *bank;
-    s32 id, snd, i;
+    s32 id, snd, last;
+    u8 mode; /* the mode byte, read once for both tests (as s32 or u32: 15 differing lines, formlint) */
     StepWork *w = &D_800C1B10;
 
     func_8001F740();
     func_80019F94(D_800896D4[stage]);
-    bank = PS1_P(s16, D_800893BC[stage]);
-    id = bank[0];
-    if (D_800C1B78[0] != id) {
-        D_800C1B78[0] = id;
+    last = D_800C1B10.sound_bank;
+    id = PS1_P(s16, D_800893BC[stage])[0];
+    if (last != id) {
+        D_800C1B10.sound_bank = id;
         func_800177CC(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
         Cd_enqueue_6(id);
-        snd = bank[entry + 1];
-        D_800C1B7A[0] = snd;
+        snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
+        D_800C1B10.sound_entry = snd;
         if (snd >= 0) {
             Cd_enqueue_6(snd);
         }
         func_8001D888(0);
-        func_8003A3B4();
+        Stage_idx_hed_init();
         func_8003AD14();
     }
     PS1_FN(StepFn, D_80089714[stage])();
     func_8001D928(D_800C1B92[0] & 1);
-    w->s62++;
-    if ((u32)(w->b50 - 5) >= 2 && (s8)w->b50 != 0xF) {
+    w->frames++;
+    mode = w->mode;
+    id = mode;
+    if ((u32)(id - 5) >= 2 && (s8)mode != 0xF) {
         w->b65 = 1;
         w->b64 = 1;
     }
-    for (i = 7; i >= 0; i--) {
-        w->tbl[i] = 0;
+    for (stage = 7; stage >= 0; stage--) {
+        w->tbl[stage] = 0;
     }
     func_80017944();
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F23C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -116,7 +122,7 @@ void Nearobj_state_clear(void);
 void func_800629E0(void);
 void func_800179FC(void);
 
-/* The stage main step of the second kind (as func_8001F23C, without the frame counters): unless D_800C356C is -1 it queues the stage's
+/* The stage main step of the second kind (as Stage_main_step, without the frame counters): unless D_800C356C is -1 it queues the stage's
  * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and
  * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
  * by the mode byte at +0x44E, runs the per-frame calls and returns 0. */
@@ -175,38 +181,34 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F580);
 extern s8 D_800B531A[], D_800B5322[]; /* Player_work bytes (outside the gp window: []) */
 extern u8 D_800B531B[];
 extern s16 D_80089200[], D_80089204[], D_80089208[]; /* sound ids by a Player_work setting */
-extern s16 D_800C1B80[], D_800C1B82[], D_800C1B84[];  /* the id last requested for each of the three */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001F5E4.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * Not matched: an earlier variant stopped at 17 differing lines (212 vs 224 bytes), the C as written is 19 (212 vs 224 bytes) (m7-swfix17, `tools/diff.py` with the #ifdef dropped).
- * Every object is outside the -G32 gp window and declared [], a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the three ids last requested are Game_work fields (StepWork.sound_last, +0x70/+0x72/+0x74), not
+ * objects of their own: cc1 keeps the address of the first in a register (lui/addiu, its load and the store through it) and reaches the
+ * other two by lui each time only when all three are members of the one Game_work record. As three []-declared objects (D_800C1B80/82/84)
+ * the C was 19 differing lines, 212 vs 224 B (cc1 put all three addresses in a register). */
 /* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
  * from 2 on): when the id the setting selects differs from the one last requested, remembers it and queues it with Cd_enqueue_6. */
 void func_8001F5E4(void) {
     s32 id;
 
     id = D_80089200[D_800B531A[0]];
-    if (D_800C1B80[0] != id) {
-        D_800C1B80[0] = id;
+    if (D_800C1B10.sound_last[0] != id) {
+        D_800C1B10.sound_last[0] = id;
         Cd_enqueue_6(id);
     }
-    id = D_80089204[(s8)D_800B531B[0] >> 1];
-    if (D_800C1B82[0] != id) {
-        D_800C1B82[0] = id;
+    id = D_80089204[(s8)D_800B531B[0] >> 1]; /* the setting is a signed byte read as u8 (without the (s8): 11 differing lines, 224 -> 216 B) */
+    if (D_800C1B10.sound_last[1] != id) {
+        D_800C1B10.sound_last[1] = id;
         Cd_enqueue_6(id);
     }
     if (D_800B5322[0] >= 2) {
         id = D_80089208[D_800B5322[0]];
-        if (D_800C1B84[0] != id) {
-            D_800C1B84[0] = id;
+        if (D_800C1B10.sound_last[2] != id) {
+            D_800C1B10.sound_last[2] = id;
             Cd_enqueue_6(id);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F5E4);
-#endif
 
 extern s16 D_800C1B78[]; /* the loaded sound-bank id */
 extern s16 D_800C1B7A[]; /* the second id */
@@ -418,23 +420,24 @@ void func_8001FA94(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
- * match attempt (and 5 min of the permuter) stopped at 6 differing lines: the value is kept in a0 where the original uses v0. */
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 extern u16 D_80098208, D_8009820A, D_8009820C, D_8009820E; /* four consecutive halfwords, set to the same value */
+/* MATCHING (m7-swfix19; was FUNCTIONAL, 6 lines off): each branch stores its own constant four times, and cc1 merges the two tails of stores
+ * into one (the value in v0). One value local stored once (a ?:, if/else or a switch) keeps the value in a0 instead: 6 differing lines. */
 /* Sets the four halfwords to 0x67 while the Game_work byte at +0x52 is 6, else to 0x66. */
 void func_8001FB24(ObjHdr *h) {
-    u16 v = D_800C1B62[0] == 6 ? 0x67 : 0x66;
-
-    D_8009820E = v;
-    D_8009820C = v;
-    D_8009820A = v;
-    D_80098208 = v;
+    if (D_800C1B62[0] == 6) {
+        D_8009820E = 0x67;
+        D_8009820C = 0x67;
+        D_8009820A = 0x67;
+        D_80098208 = 0x67;
+    } else {
+        D_8009820E = 0x66;
+        D_8009820C = 0x66;
+        D_8009820A = 0x66;
+        D_80098208 = 0x66;
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB24);
-#endif
 
 extern s16 D_80098212;
 /* Sets D_80098212 from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..5 gives 0x69, 6 and 7 give 0x6A, anything else (negative, 8 and up) 0x6B. */

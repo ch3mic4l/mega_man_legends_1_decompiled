@@ -1397,32 +1397,29 @@ extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word nam
 void func_8003A538(void);
 void Light_reset_defaults(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not matched: an earlier variant stopped at 19 differing lines (196 vs 204 bytes), the C as written is 24 (196 vs 204 bytes) (m7-swfix17, `tools/diff.py` with the #ifdef dropped).
- * The objects are outside the -G32 gp window and declared [], a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). */
-/* For each of the 0x800 records that holds an object address, looks that address (low 24 bits) up in the 0x200-entry table at D_8013A004;
- * on a hit the record's halfword at +2 is set to the halfword at +2 of the structure the object's pointer at +0x18 names. Then runs
- * Light_reset_defaults and func_8003A538. */
-void func_8003A3B4(void) {
-    s32 i, o, p;
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the records indexed by number at their literal addresses (IdxRecord from STAGE_IDX, HedRecord
+ * from STAGE_HED, include/stagedata.h). cc1 then forms the byte offsets i * 12 and j * 8 as induction variables (the asm's a3 and a1) and
+ * each access as `lui at; addu at,offset,at` (the offset first), as the original does. The byte-offset loops over the []-declared symbols
+ * (D_8015C008 + o) were 24 differing lines, 196 vs 204 B (the symbol puts the base first, and cc1 strength-reduces the first read to a pointer);
+ * the same byte-offset loops over the literal addresses 26 lines, 176 B (in place, temporary edits, `tools/diff.py Stage_idx_hed_init`). */
+/* For each of the 0x800 IDX records whose node word is set, looks that address (low 24 bits) up in the stage's HED records (up to 0x200, a
+ * zero node word ends them); on a hit the IDX record's halfword d (+6) is set to the halfword at +2 of the node's first sublist (sub[0]).
+ * Then runs Light_reset_defaults and func_8003A538. */
+void Stage_idx_hed_init(void) {
+    s32 i, j;
 
-    o = 0;
-    for (i = 0; i < 0x800; i++, o += 0xC) { /* PS1-layout */
-        u32 obj = *(u32 *)(D_8015C008 + o);
-
-        if (obj == 0) {
+    for (i = 0; i < 0x800; i++) {
+        if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node == 0) {
             continue;
         }
-        for (p = 0; p < 0x1000; p += 8) {
-            u32 key = *(u32 *)(D_8013A004 + p);
+        for (j = 0; j < 0x200; j++) {
+            u32 node = ((HedRecord *)MEMMAP_PTR(STAGE_HED))[j].node;
 
-            if (key == 0) {
+            if (node == 0) {
                 break;
             }
-            obj = *(u32 *)(D_8015C008 + o);
-            if ((key & PSX_TAG_ADDR_MASK) == (obj & PSX_TAG_ADDR_MASK)) {
-                *(u16 *)(D_8015C006 + o) = *(u16 *)(PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x18)) + 2);
+            if ((node & PSX_TAG_ADDR_MASK) == (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node & PSX_TAG_ADDR_MASK)) {
+                ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].d = PS1_P(u16, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i].node)->sub[0])[1];
                 break;
             }
         }
@@ -1430,9 +1427,6 @@ void func_8003A3B4(void) {
     Light_reset_defaults();
     func_8003A538();
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A3B4);
-#endif
 
 extern u8 D_80098858, D_80098859[], D_8009885A[], D_8009885C[], D_8009885D[], D_8009885E[], D_80098860[], D_80098861[], D_80098862[];
 extern s16 D_80098870, D_80098872[], D_80098874[], D_80098878[], D_8009887A[], D_8009887C[], D_80098880[], D_80098882[], D_80098884[];
@@ -1705,7 +1699,7 @@ s32 func_8003AC24(s32 arg0);
 s32 func_8003B2D4(s32 arg0, s32 arg1);
 void func_8003B5B4(void);
 
-/* Picks, for each of the 0x800 records of D_8015C008 (see func_8003A3B4; it stops at the first record whose address word is 0), one of four
+/* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0 and 3: none; 1 and 2: sets the record's halfword to 0x64 / 0xC8 and its word
  * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
@@ -1784,18 +1778,19 @@ void func_8003AD14(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B140.c (pc_functest). Not matched: the asm reads the word at the 24-bit address
- * (obj+0x18 & 0xFFFFFF) with no KSEG0 bit (KUSEG, which the PC's address translation refuses), so the C ors PS1_KSEG0_BASE in, one more instruction.
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the flag word is read through PS1_KUSEG_P (include/memmap.h), which is the plain 24-bit address on the PS1 and
+ * the KSEG0 alias on the PC, so the PS1 code has no extra `or`; the IDX records are indexed by number at their literal address (IdxRecord from STAGE_IDX),
+ * which gives the asm's `addu at,offset,at`. The old C (PS1_KSEG0_BASE ored in, byte offsets over the [] symbols D_8015C008/6) was 31 differing lines,
+ * 320 vs 312 B (in place, a temporary edit, `tools/diff.py func_8003B140`). Native test src/pc/functest/func_8003B140.c.
  * The twin of func_8003AD14's walk over the 0x800 records of D_8015C008 (it stops at the first record whose address word is 0), for the stage's
  * group of 2-bit words D_800BD3B8: for each record but the first, the object's flag word (the word at the address stored at the object's +0x18) with a bit in its
- * top nibble leaves the record's 2-bit choice alone unless the record's halfword (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
+ * top nibble leaves the record's 2-bit choice alone unless the record's halfword d (+6) has no bit in 0xFFF, which clears it; a flag word with an empty top nibble sets
  * the choice to 3. The first record's word is 1 during the walk and 0 after a complete one (an early stop leaves the 1). Runs func_8003BC44 first; nothing
  * else runs when the stage's group byte D_80089F04 is negative. */
 void func_8003BC44(void);
 void func_8003B140(void) {
-    s32 grp, g, s, n, o;
-    u32 bits, w;
+    s32 grp, g, s, n;
+    u32 bits;
     u32 *base;
 
     func_8003BC44();
@@ -1803,32 +1798,27 @@ void func_8003B140(void) {
     if (grp < 0) {
         return;
     }
-    *(u32 *)D_8015C008 = 1;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
     base = (u32 *)&D_800BD3B8[grp * 0x80];
     for (g = 0; g < 0x800; g += 16) {
         bits = base[g >> 4];
         for (s = 0; s < 16; s++) {
             n = g + s;
-            o = n * 12; /* PS1-layout */
-            if (*(u32 *)(D_8015C008 + o) == 0) {
+            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].node == 0) {
                 return;
             }
             if (n != 0) {
-                w = *PS1_P(u32, (*(u32 *)(PS1_P(u8, *(u32 *)(D_8015C008 + o)) + 0x18) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
-                if ((w & 0xF0000000) == 0) {
+                if ((*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].node)->sub[0] & PSX_TAG_ADDR_MASK) & 0xF0000000) == 0) {
                     bits |= 3 << (s * 2);
-                } else if ((*(u16 *)(D_8015C006 + o) & 0xFFF) == 0) {
+                } else if ((((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[n].d & 0xFFF) == 0) {
                     bits &= ~(3 << (s * 2));
                 }
             }
         }
         base[g >> 4] = bits;
     }
-    *(u32 *)D_8015C008 = 0;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B140);
-#endif
 
 extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
 
