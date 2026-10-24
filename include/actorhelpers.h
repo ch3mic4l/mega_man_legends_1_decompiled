@@ -75,7 +75,7 @@ s32 func_80039B80(void);
 void func_8005D97C(void);
 void Nearobj_mask_clear(s8);
 void func_80031930(u8 *rec);
-s16 func_8005EBD4(void);
+s32 func_8005EBD4(void);
 void func_8005D4C0(void);
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);

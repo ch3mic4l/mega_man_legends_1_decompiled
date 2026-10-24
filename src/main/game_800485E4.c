@@ -9006,8 +9006,9 @@ s16 func_8005EBC4(void) {
     return D_800BBD94[0];
 }
 
-/* Returns the halfword D_800BBD96. */
-s16 func_8005EBD4(void) {
+/* Returns the halfword D_800BBD96, sign-extended by the lh. Returned as s32: the callers in the asm use v0 as it comes, and an s16 return makes
+ * cc1 sign-extend it again in each C caller. */
+s32 func_8005EBD4(void) {
     return D_800BBD96[0];
 }
 
