@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "psyq/libgte.h"
 #include "ps1ptr.h"
 
@@ -16,7 +17,21 @@ void func_80047318(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047354);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800476A4);
+extern u32 D_8008A718[]; /* per record byte, PS1 code address of its handler */
+extern u8 D_800986D8[];
+
+/* The draw step of a stage effect record (252 bytes): the handler for the state in byte 9 (table D_8008A718 of PS1 code addresses) runs, then func_800341BC appends one near-object record at the position +0x38
+ * with half the scale +0x3E, the kind in byte 1 and the shape D_800986D8; the flag word 0x10000008 is 0x30000000 for the type 6, and the fourth argument is 0xA000 instead of 0xC000 when bit 0x40 of byte 3 is set. */
+void func_800476A4(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A718[rec[9]])(rec); /* PS1-layout */
+    if (rec[3] & 0x40) { /* PS1-layout */
+        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, rec[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+    } else if (rec[3] == 6) { /* PS1-layout */
+        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, rec[1] /* PS1-layout */, D_800986D8, 0x30000000, 0, 0x80); /* PS1-layout */
+    } else {
+        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, rec[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800477A0);
 
