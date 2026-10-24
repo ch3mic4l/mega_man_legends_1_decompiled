@@ -673,7 +673,88 @@ void func_801015D4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_8010162C);
+s32 func_80101BB4(s32 arg0);
+s32 func_80101A78(s32 arg0);
+extern s8 D_8011B604;
+
+void func_8010162C(StgRec *arg0) {
+    u32 p;
+
+    if (arg0->f10 == 0) {
+        p = PS1_A(D_801154CC) + 0x50; /* PS1-layout: the records at D_801154CC + 0x14, + 0x28 and D_8011551C (the data after the block) */
+        func_8001EAE8(PS1_P(u8, p));
+        func_8001EAE8(PS1_P(u8, p - 0x3C));
+        func_8001EAE8(PS1_P(u8, p - 0x28));
+        arg0->f06 = 0;
+    }
+    switch (arg0->f06) {
+    case 0:
+        if (arg0->f10 == 0x14) {
+            D_8011B604 = 0;
+            arg0->f06++;
+        }
+        break;
+    case 1:
+        if (func_80101BB4(0) != 0) {
+            arg0->f06++;
+        }
+        break;
+    case 2: { /* y and c are locals of the arm and the child stores are written out in cases 2 and 5: a shared tail (goto) or function-wide locals change registers (15 differing lines) */
+        s32 y;
+        StgRec *c;
+
+        func_80101BB4(1);
+        if (func_80101A78(0) != 0) {
+            arg0->f06++;
+        }
+        y = (u16)D_8011B5FC - 0x54;
+        c = PS1_P(StgRec, arg0->f28);
+        c->pos.y = y;
+        c->f20 = (u32)y << 16;
+        c = PS1_P(StgRec, arg0->f2C);
+        c->pos.y = y;
+        c->f20 = (u32)y << 16;
+        break;
+    }
+    case 3:
+        func_80101BB4(1);
+        if (arg0->f10 == 0xB4) {
+            arg0->f06++;
+        }
+        break;
+    case 4:
+        func_80101BB4(1);
+        if (arg0->f10 == 0x208) {
+            arg0->f06++;
+        }
+        break;
+    case 5: {
+        s32 y;
+        StgRec *c;
+
+        func_80101BB4(1);
+        if (func_80101A78(1) != 0) {
+            arg0->f06++;
+        }
+        y = (u16)D_8011B5FC; /* (u16): D_8011B5FC is s16 and the original reads it with lhu; without the cast one line differs (formlint) */
+        c = PS1_P(StgRec, arg0->f24);
+        c->pos.y = y;
+        c->f20 = (u32)y << 16;
+        y -= 0x34;
+        c = PS1_P(StgRec, arg0->f28);
+        c->pos.y = y;
+        c->f20 = (u32)y << 16;
+        c = PS1_P(StgRec, arg0->f2C);
+        c->pos.y = y;
+        c->f20 = (u32)y << 16;
+        break;
+    }
+    default:
+        func_80101BB4(1);
+        break;
+    }
+    PS1_P(StgRec, arg0->f34)->f38.y = D_8011B5FC;
+}
 
 void func_8003187C(u8 *rec);
 void func_80031A4C(u8 *rec);
@@ -716,10 +797,8 @@ void func_801017F0(StgRec *arg0) {
     PS1_P(StgRecF3A, ((StgRecF38 *)arg0)->f3C)->f3A = (u16)(PS1_P(StgRecF3A, ((StgRecF38 *)arg0)->f3C)->f3A - 5);
 }
 
-s32 func_80101BB4(s32 arg0);
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-extern s8 D_8011B604;
 
 void func_801018B0(StgRec *arg0) {
     s32 state; /* signed: the original compares with slti; a u8 gives sltiu */
