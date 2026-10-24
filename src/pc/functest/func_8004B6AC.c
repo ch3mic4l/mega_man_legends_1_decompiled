@@ -779,6 +779,20 @@ static const Fx fixtures[] = {
      .ret = 0x1101, .c = {-5, 0x20, 0}, .dd = {8, 0, 0}, .dvis = 1, .d = {3, -4, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
      .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0}, .pk = {CS(0xF2, 0), CS(0xFA, 0x40), CB(0xFF, 2), CS(0xF6, 0x0100)}, .ncall = 5,
      .call = {B6C1, B6C1, B6C2, B6C1, B6C2}},
+    /* the dominant axis on a tie (the row above with y one higher): |dx| == |dy| == 5, dz 0: |dy| < |dx| fails, so y: 0x1000 | 0x100 | 5 */
+    {.name = "tie |dx| == |dy|: the y axis wins (ret 0x1105)", .pos = {0, 0x25, 0, 0x1234}, .dst = {-8, 0x25, 0, 0x5678},
+     .mode = 0, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 2, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0001, 0x0000)}}, {-5, 5, -5, 5, 1, {BP(0x10, 0x50, 0x0002, 0x0000)}}}}},
+     .ret = 0x1105, .c = {-5, 0x20, 0}, .dd = {8, 0, 0}, .dvis = 1, .d = {3, -5, 0}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0}, .pk = {CS(0xF2, 0), CS(0xFA, 0x40), CB(0xFF, 2), CS(0xF6, 0x0100)}, .ncall = 5,
+     .call = {B6C1, B6C1, B6C2, B6C1, B6C2}},
+    /* |dz| == |dy|: the same with the move along z (box B's z edges, the target behind in z): dx 0, |dz| == |dy| == 5: |dy| < |dz| fails, so y: 0x1000 | 0x400 | 5; the probe byte 0xFF ends 8 (the z probe) */
+    {.name = "tie |dz| == |dy|: the y axis wins (ret 0x1405)", .pos = {0, 0x25, 0, 0x1234}, .dst = {0, 0x25, -8, 0x5678},
+     .mode = 0, .w12c = 0x10, .w12e = 0x10, .tile = {2},
+     .rec = {NOREC, {.nbox = 2, .box = {{-5, 5, -5, 5, 1, {BP(0x30, 0x60, 0x0001, 0x0000)}}, {-5, 5, -5, 5, 1, {BP(0x10, 0x50, 0x0002, 0x0000)}}}}},
+     .ret = 0x1405, .c = {0, 0x20, -5}, .dd = {0, 0, 8}, .dvis = 1, .d = {0, -5, 3}, .n = 1, .list = {34}, .fw = 1, .f = {-5, -5, 5, 5},
+     .w = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5}, .pk = {CS(0xF2, 0), CS(0xFA, 0x40), CB(0xFF, 8), CS(0xF6, 0x0100)}, .ncall = 5,
+     .call = {B6C1, B6C1, B6C2, B6C1, B6C2}},
 };
 
 static unsigned fx_fail;

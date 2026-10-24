@@ -112,7 +112,7 @@ void func_800640F0(EffectRec *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
 #endif
 
-#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm, not tried for a match: START-L2-CROSS's stop, m7-userpath45); equiv: src/pc/functest/func_8006430C.c */
+#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/func_8006430C.c */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -124,95 +124,125 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * the texture word or drop the sprite (a dropped one is overwritten by the next): 0 and 13 the flag f (0: the fallback word 0x3C484080 without it, 13: dropped); 1 the three flags together (the
  * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
- * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in func_800640F0). No match was tried (over 1,000 bytes, FUNCTIONAL-first).
+ * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in func_800640F0). The original reads the cell and the mode as one halfword
+ * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count n from one entry to the next (a mode 9..12 that sets none would
+ * test the one before; none does).
  * Proposed name: Fx_grid_draw. */
 void func_8006430C(EffectRec *rec) {
     FxItemEntry *ent = PS1_P(FxItemEntry, rec->word);
     u32 *prim;
     u32 *start;
     u32 buf;
+    u32 n = 0; /* the count or byte a mode tests (kept from the entry before for a mode 9..12 that has none) */
 
     prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     prim[1] = 0xE100000C;
-    setaddr(prim, 0);
-    setlen(prim, 2);
+    PSX_TAG_WORD(prim) = 2 << PSX_TAG_LEN_SHIFT;
     prim[2] = 0;
     catPrim(prim, prim + 10);
     start = prim;
     prim += 10;
     do {
-        u32 cell = ent->cell;
+        s32 cell = ent->cellmode & 0xFF;
+        u32 mode = (s16)ent->cellmode >> 8;
         s32 flag = ent->flag;
-        s32 first, sum, n;
-        u32 tex;
+        s32 first, sum;
 
-        catPrim(prim, prim + 10);
-        setlen(prim, 4);
+        PSX_TAG_WORD(prim) = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(prim + 10);
         prim[1] = 0x64808080;
-        prim[2] = (u32)((s32)(cell % 6) * 0x2C + ent->dx + 0x22) | ((u32)((s32)(cell / 6) * 0x28 + ent->dy + 0x3C) << 16);
+        prim[2] = (u32)(cell % 6 * 0x2C + (ent->dx + 0x22)) | ((u32)(cell / 6 * 0x28 + (ent->dy + 0x3C)) << 16);
         prim[4] = ent->size;
         first = func_8001DA58(flag);
         sum = first + func_8001DA58(flag + 1) + func_8001DA58(flag + 2);
-        switch (ent->mode) {
+        switch (mode) {
         case 0:
         case 13:
             if (first != 0) {
-                tex = ent->tex;
-            } else if (ent->mode == 0) {
-                tex = 0x3C484080;
-            } else {
-                goto skip;
+                prim[3] = ent->tex;
+                prim += 10;
+            } else if (mode == 0) {
+                prim[3] = 0x3C484080;
+                prim += 10;
             }
             break;
         case 1:
-            tex = sum != 0 ? ent->tex : 0x3C484080;
+            if (sum != 0) {
+                prim[3] = ent->tex;
+            } else {
+                prim[3] = 0x3C484080;
+            }
+            prim += 10;
             break;
         case 2:
-            if (sum == 0) goto skip;
-            tex = ent->tex;
+            if (sum != 0) {
+                prim[3] = ent->tex;
+                prim += 10;
+            }
             break;
         case 3:
-            if (sum == 0) goto skip;
-            tex = ent->tex + (sum - 1) * 8;
+            if (sum != 0) {
+                prim[3] = ent->tex + (sum - 1) * 8;
+                prim += 10;
+            }
             break;
         case 4:
-            tex = sum != 0 ? ent->tex + ((sum - 1) << 5) : 0x3C484080;
+            if (sum != 0) {
+                prim[3] = ent->tex + ((sum - 1) << 5);
+            } else {
+                prim[3] = 0x3C484080;
+            }
+            prim += 10;
             break;
         case 5:
         case 7:
-            n = ent->mode == 5 ? D_800C1B8C[0] : D_800C1B8D[0];
-            if (first == 0 || n < 10) goto skip;
-            tex = ent->tex + (n / 10) * 8;
+            if (mode == 5) {
+                n = D_800C1B8C[0];
+            } else {
+                n = D_800C1B8D[0];
+            }
+            if (first != 0 && n >= 10) {
+                prim[3] = ent->tex + n / 10 * 8;
+                prim += 10;
+            }
             break;
         case 6:
         case 8:
-            n = ent->mode == 6 ? D_800C1B8C[0] : D_800C1B8D[0];
-            if (first == 0) goto skip;
-            tex = ent->tex + (n % 10) * 8;
+            if (mode == 6) {
+                n = D_800C1B8C[0];
+            } else {
+                n = D_800C1B8D[0];
+            }
+            if (first != 0) {
+                prim[3] = ent->tex + n % 10 * 8;
+                prim += 10;
+            }
             break;
         case 9:
-            n = D_800B531A[0];
-            goto flagged;
         case 10:
-            n = D_800B531B[0] & 2;
-            goto flagged;
         case 11:
-            n = D_800B531B[0] & 1;
-            goto flagged;
         case 12:
-            n = D_800B531C[0];
-        flagged:
-            if (first == 0 || n == 0) goto skip;
-            tex = ent->tex;
+            switch (mode) {
+            case 9:
+                n = D_800B531A[0];
+                break;
+            case 10:
+                n = D_800B531B[0] & 2;
+                break;
+            case 11:
+                n = D_800B531B[0] & 1;
+                break;
+            case 12:
+                n = D_800B531C[0];
+                break;
+            }
+            if (first != 0 && n != 0) {
+                prim[3] = ent->tex;
+                prim += 10;
+            }
             break;
-        default:
-            goto skip;
         }
-        prim[3] = tex;
-        prim += 10;
-    skip:
         ent++;
-    } while (ent->mode >= 0);
+    } while ((s16)ent->cellmode >= 0);
     buf = D_80098934[0];
     {
         FxDB *db = PS1_P(FxDB, buf);
