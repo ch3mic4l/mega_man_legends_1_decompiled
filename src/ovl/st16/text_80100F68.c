@@ -452,7 +452,65 @@ void func_80101CE8(StgRec *arg0) {
     PS1_FN(StgFn, D_80103C5C[arg0->f09])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101D24);
+void func_80101F34(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80101F5C(void *arg0, StgInitB *arg1, s32 arg2);
+void func_80101F84(void *arg0, StgInitA *arg1, s32 arg2);
+void func_80101FAC(void *arg0, StgInitB *arg1, s32 arg2);
+void func_80101FD4(u8 *rec, void *cur);
+
+void func_80101D24(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgInitA *cur;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    cur = (StgInitA *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    if (arg0->f08 == 0) {
+        func_8002F9C4((u8 *)arg0, 0);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+        arg0->f15E = 0x4210;
+        arg0->f78 = 0;
+        arg0->fAC = 0;
+        arg0->fAD = 0xFF;
+        cur->f02 = 0;
+        cur->f00 = 0;
+        func_80101F34(arg0, cur, 0);
+        func_80101F5C(arg0, (StgInitB *)cur, 0);
+        arg0->f08 = arg0->f08 + 1;
+    }
+    func_80101CE8(arg0);
+    if (D_800C4C50 == 1) {
+        switch (D_800C4C51) { /* a switch, not an if chain: its case 1 compares with the register that held D_800C4C50 (== 1 here) */
+        case 0:
+            switch (cur->f00) {
+            case 0x28:
+                func_80101F5C(arg0, (StgInitB *)cur, 1);
+                func_80101F34(arg0, cur, 1);
+                break;
+            case 0x78:
+                func_80101F5C(arg0, (StgInitB *)cur, 0);
+                break;
+            }
+            break;
+        case 1:
+            switch (cur->f00) {
+            case 0xAA:
+                func_80101FAC(arg0, (StgInitB *)cur, 1);
+                func_80101F84(arg0, cur, 1);
+                break;
+            case 0xDC:
+                func_80101F5C(arg0, (StgInitB *)cur, 0);
+                break;
+            }
+            break;
+        }
+        func_80101FD4((u8 *)arg0, cur);
+        cur->f00 = cur->f00 + 1;
+    }
+}
 
 extern u32 D_80103C3C[];
 void func_80101F34(void *arg0, StgInitA *arg1, s32 arg2) {
