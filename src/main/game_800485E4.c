@@ -8667,11 +8667,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 extern s32 D_800BBDC0[]; /* the words of rows 2..4 (func_8005D7C0 clears them) */
 
 /* Takes a free row of rows 2..4 of the HUD block D_800BBD78 (a row is free while its mode byte is 0; nothing happens when D_80098AF0, the count of rows
- * taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's mode to 3, its bytes +0xD to 1 and +0xC to arg3, its halfwords
- * +0x18 / +0x1A to arg1 / arg2, its word +0x10 to arg4 and its word +0x20 to the address of arg0 (an object). func_8005D7C0 clears the table; what the rows
- * are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as func_8005D7C0 writes it: as D_800BBD78[0].row[i +
- * 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184 against 200 B; m7-swfix24). */
-void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+ * taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's mode to 3, its bytes +0xD to 1 and +0xC to bC, its halfwords
+ * +0x18 / +0x1A to h18 / h1A, its word +0x10 to w10 and its word +0x20 to the address of obj (an object; the callers are the stage overlays' spawn
+ * code). func_8005D7C0 clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as
+ * func_8005D7C0 writes it: as D_800BBD78[0].row[i + 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184
+ * against 200 B; m7-swfix24). */
+void func_8005D620(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
     u32 i;
 
     if ((u32)D_80098AF0 >= 3) {
@@ -8684,14 +8685,14 @@ void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     }
     return;
 found:
-    D_800BBD78[0].row[i + 2].h18 = arg1;
-    D_800BBD78[0].row[i + 2].h1A = arg2;
+    D_800BBD78[0].row[i + 2].h18 = h18;
+    D_800BBD78[0].row[i + 2].h1A = h1A;
     D_80098AF0 += 1;
     D_800BBD78[0].row[i + 2].mode = 3;
     D_800BBD78[0].row[i + 2].bD = 1;
-    D_800BBD78[0].row[i + 2].bC = arg3;
-    D_800BBDC0[i * 9 + 4] = arg4;
-    D_800BBD78[0].row[i + 2].obj = PS1_A(arg0);
+    D_800BBD78[0].row[i + 2].bC = bC;
+    D_800BBDC0[i * 9 + 4] = w10;
+    D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
