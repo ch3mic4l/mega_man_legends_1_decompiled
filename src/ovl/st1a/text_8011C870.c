@@ -1367,7 +1367,73 @@ void func_8012222C(StgRec *arg0) {
     PS1_FN(StgFn, D_80133134[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122268);
+/* The 8-byte record func_80036B00 (src/main/game_800358F0.c) fills: four halfwords, the same type as its definition. */
+typedef struct {
+    s16 w0;
+    s16 w2;
+    s16 w4;
+    u16 w6;
+} CopyRec;
+PS1_LAYOUT(CopyRec, 8);
+void func_80036B00(CopyRec *arg0);
+extern u8 D_8013311C[];
+void func_80122CC8(StgRec *arg0);
+
+void func_80122268(StgRec *arg0) {
+    StgPos *src;
+    StgPos *dst;
+    s32 mode;
+    s32 pad[10]; /* unused frame-size local: the original reserves 0x40 bytes of frame, the C alone gives 0x18 */
+
+    mode = arg0->f03;
+    if (mode == 0xFF) {
+        arg0->f08 = 7;
+        arg0->f0B = 0x80;
+        arg0->fB4 = 0x02808080;
+        arg0->f00 |= 0x26;
+        return;
+    }
+    if (mode == 0xFE) {
+        arg0->f08 = 8;
+        arg0->state = 0;
+        arg0->f0B = 0x10;
+        return;
+    }
+    if (mode == 0xFD) {
+        arg0->f08 = 9;
+        return;
+    }
+    if (mode == 0xFC) {
+        func_80036B00((CopyRec *)&((StgMove *)arg0)->pos2);
+        arg0->f08 = 0xA;
+        return;
+    }
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f78 = PS1_A(D_8013311C);
+    arg0->f00 |= 6;
+    *(Bytes8 *)((u8 *)arg0 + 0xCC) = *(Bytes8 *)((u8 *)arg0 + 0x44); /* PS1-layout */
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    src = (StgPos *)((u8 *)PS1_P(u8, arg0->fD4) + 0x1F8); /* PS1-layout */
+    ((StgMove *)arg0)->pos = *src;
+    dst = (StgPos *)((u8 *)arg0 + 0xAC); /* PS1-layout */
+    dst->x = ((StgMove *)arg0)->pos.x;
+    dst->y = ((StgMove *)arg0)->pos.y;
+    dst->z = ((StgMove *)arg0)->pos.z;
+    arg0->f1C = (u32)(s32)(((StgMove *)arg0)->pos.x) << 16;
+    arg0->f20 = (u32)(s32)(((StgMove *)arg0)->pos.y) << 16;
+    arg0->f24 = (u32)(s32)(((StgMove *)arg0)->pos.z) << 16;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->fB4 = 0x02808080;
+    arg0->fB2 = 0;
+    arg0->f08 = arg0->f08 + 1;
+    arg0->f0B = arg0->f0B + 1;
+    func_80122CC8(arg0);
+    func_8001A050(0x1F4, &((StgMove *)arg0)->pos);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122448);
 
