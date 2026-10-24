@@ -1519,7 +1519,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E0AC);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E144);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E198);
+void func_8010E198(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 0x1A) {
+        arg0->state++;
+    }
+    func_8002FEA4((u8 *)arg0, -0x17, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E1E4);
 
