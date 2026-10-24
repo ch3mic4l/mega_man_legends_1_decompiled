@@ -283,7 +283,7 @@ void func_80102D54(StgRec *arg0) {
     pl = (PL_WORK *)D_800B51B0;
     func_8002EE90(0x1A, 0x80);
     func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = D_801238CC[arg0->f0B];
+    D_800BC7F0 = D_801238CC[arg0->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
     ((StgHdlRec *)arg0)->fA4 = D_801238E0[arg0->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
     *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
     pl->kind = 3;
