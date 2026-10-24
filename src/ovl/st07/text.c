@@ -2185,7 +2185,7 @@ void func_801049F4(StgFx *a) {
     }
 }
 
-void func_80104B34(void *);
+void func_80104B34(StgRec *);
 
 void func_80104AB4(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
@@ -2199,10 +2199,40 @@ void func_80104AB4(StgRec *h) {
     arg0->f38.w = 0;
     arg0->f38.z = 0;
     arg0->f08 = arg0->f08 + 1;
-    func_80104B34(arg0);
+    func_80104B34(h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104B34);
+void func_80104B34(StgRec *arg0) {
+    StgFx *a = (StgFx *)arg0;
+    s32 vx; /* the three halfwords go through int locals: a direct s16 = s16 copy loads them with lhu instead of lh, and their store order is fixed by the match */
+    s32 vy;
+    s32 vz;
+
+    if (a->f09 == 0) {
+        a->f0D = a->f0D + 1;
+        if ((s8)a->f0D == 0x20) {
+            a->f09 = a->f09 + 1;
+        }
+    } else {
+        a->f0D = a->f0D - 1;
+        if ((s8)a->f0D == 0) {
+            a->f08 = a->f08 + 1;
+        }
+    }
+    a->f30 = (s32)((double)(s32)a->f30 - 9830.4);
+    *(s32 *)&a->f38 = (s32)((double)*(s32 *)&a->f38 + 6553.6);
+    a->f38.z = (s32)((double)a->f38.z + 128.0);
+    a->f38.w += 0x89;
+    a->f1C = (s32)(a->f2C + (rsin(a->f38.w) * 0x10)) >> 0x10;
+    vx = *(s16 *)((u8 *)a + 0x36); /* PS1-layout: the high half of the word at +0x34 */
+    vy = a->f38.y;
+    vz = *(s16 *)((u8 *)a + 0x32); /* PS1-layout: the high half of the word at +0x30 */
+    a->f20 = vx;
+    a->f1E = vz;
+    a->f24 = vy;
+    a->f18 = (s8)a->f0D * 0x10101 + 0x2E000000;
+    a->f26 = (s32)((u32)(u16)a->f38.z << 0x10) >> 0x18;
+}
 
 void func_80104CD4(StgRec *h) {
     u8 *arg0 = (u8 *)h;
