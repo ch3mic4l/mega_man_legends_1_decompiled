@@ -806,9 +806,9 @@ void func_80119514(StgRec *arg0) {
                 *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout; stored after f03 and before f0C, the order the scheduler needs for the match */
                 *(u32 *)((u8 *)o + 0xC) = e->f4; /* PS1-layout */
                 *(u8 *)&o->f0C = *(u8 *)&o->f0C | 0x10;
-                o->pos.x = e->f8;
-                o->pos.y = e->fA;
-                o->pos.z = e->fC;
+                ((StgMove *)o)->pos.x = e->f8;
+                ((StgMove *)o)->pos.y = e->fA;
+                ((StgMove *)o)->pos.z = e->fC;
                 o->f1C = (u32)(s32)(s16)e->f8 << 16;
                 o->f20 = (u32)(s32)(s16)e->fA << 16;
                 o->f24 = (u32)(s32)(s16)e->fC << 16;
@@ -840,7 +840,39 @@ void func_80119514(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801196E8);
+extern StgSpawn7 D_80125994[7];
+extern s8 D_8012BAA8;
+
+void func_801196E8(StgRec *arg0) {
+    s32 i;
+    StgSpawn7 *e;
+    StgRec *o;
+
+    D_8012BAA8 = 0;
+    D_8012BAA4 = 0;
+    D_8012BAA0 = 0;
+    for (i = 0; i < 7; i++) {
+        o = PS1_P(StgRec, D_8012BAAC[i]);
+        e = &D_80125994[i];
+        D_8012BAA0 |= 1 << i;
+        *(u32 *)((u8 *)o + 0x08) = 0; /* PS1-layout */ /* one word store over f08..f0B */
+        *(u32 *)((u8 *)o + 0x0C) = e->f4; /* PS1-layout */ /* the flag word f4 of the table entry, stored whole over f0C..f0F */
+        /* e->f8 is read twice (here and for the 16.16 copy below), as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
+        ((StgMove *)o)->pos.x = e->f8;
+        /* e->fA is read twice, as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
+        ((StgMove *)o)->pos.y = e->fA;
+        /* e->fC is read twice, as the original does; caching it in a local changes 10 lines and shrinks the function from 232 to 220 bytes */
+        ((StgMove *)o)->pos.z = e->fC;
+        o->f1C = (s32)((u32)(s32)(s16)e->f8 << 0x10);
+        o->f20 = (s32)((u32)(s32)(s16)e->fA << 0x10);
+        o->f24 = (s32)((u32)(s32)(s16)e->fC << 0x10);
+        o->f54 = 0;
+        o->f56 = e->fE;
+        o->f58 = 0;
+        *(u32 *)((u8 *)o + 0x328) = 0; /* PS1-layout */
+    }
+    arg0->f08 = arg0->f08 + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801197D0);
 
