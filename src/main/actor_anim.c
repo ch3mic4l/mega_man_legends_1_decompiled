@@ -673,16 +673,17 @@ typedef struct {
 } ActAnimColor2;
 PS1_LAYOUT(ActAnimColor2, 0x3C0);
 
-/* The short form of func_80033500: sets the 14 three-byte colours at +0x388 (the lead entry and the 13 after it, four bytes apart) of an actor record to 0x20 each and
- * sets flag 0x40 in the record's byte +6. The lead triple is the one Actor_joint_pose_build scales a flag-0x40 record by (st1d calls this where an actor of that
- * kind is set up). */
-void func_8003354C(u8 *arg0) {
-    ActAnimColor2 *rec = (ActAnimColor2 *)arg0; /* PS1-layout: the callers hand the record as a byte pointer */
-    s32 i;
+/* The short form of func_80033500: sets the 14 byte triples at +0x388 (the lead triple and the 13 after it, four bytes apart) of an actor record to 0x20 each and
+ * sets flag 0x40 in the record's byte +6. By the reading of Actor_joint_pose_build these are the per-axis scale factors (/ 32, so 0x20 = unity) of the root matrix and of
+ * the joints of a flag-0x40 record: the call resets them to unity and turns the flag on. `actor` is the record, handed as a byte pointer by the set-up code of five overlays
+ * (st09, st0e, st13, st14, st1d), where it is the first thing the set-up does. */
+void func_8003354C(u8 *actor) {
+    ActAnimColor2 *rec = (ActAnimColor2 *)actor; /* PS1-layout: the callers hand the record as a byte pointer */
+    s32 joint;
 
     rec->lead.r = rec->lead.g = rec->lead.b = 0x20;
-    for (i = 0; i < 13; i++) {
-        rec->tab[i].r = rec->tab[i].g = rec->tab[i].b = 0x20;
+    for (joint = 0; joint < 13; joint++) {
+        rec->tab[joint].r = rec->tab[joint].g = rec->tab[joint].b = 0x20;
     }
     rec->flags |= 0x40;
 }

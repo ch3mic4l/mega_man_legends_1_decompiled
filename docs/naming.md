@@ -1569,3 +1569,10 @@ MATCHING (the stage 29 stop of the sweep79 walks). Comment written, locals named
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st1d 0x8010B988` | same | func | kept: set-up of a stage 29 actor (hit points from the per-kind record `D_80098844[byte +2]`); the actor is unknown |
+
+### main `func_8003354C` (m7-sweep79, 2026-10-24): name kept
+MATCHING (the stage 29 walks' second stop). Comment written (the 14 byte triples at +0x388 are, by the reading of `Actor_joint_pose_build`, the per-axis scale factors / 32 of the root matrix and the joints of a flag-0x40 record; the function resets them to 0x20 and sets the flag), locals named. The name stays (its sibling `func_80033500`, the +0x540 form, is not named either; which actor classes use which is not traced). Its six overlay callers now pass the record.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x8003354C` | same | func | kept: resets the joint scale triples at +0x388 to unity and sets flag 0x40; an honest name needs the actor classes that call it (st09, st0e, st13, st14, st1d set-ups) |
