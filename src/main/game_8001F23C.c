@@ -234,10 +234,10 @@ void func_8001F6C4(void) {
 typedef void StageFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
-void func_8001F798(s32 stage);
+void Stage_copy_halfwords(s32 stage);
 
 void func_8001F740(void) {
-    func_8001F798(Game_stage[0]);
+    Stage_copy_halfwords(Game_stage[0]);
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
 }
 
@@ -250,7 +250,7 @@ PS1_LAYOUT(StageCopy, 12);
 extern StageCopy D_80089248[]; /* per stage */
 
 /* Copy the stage's list of halfwords from its source to its destination. */
-void func_8001F798(s32 stage) {
+void Stage_copy_halfwords(s32 stage) {
     s32 i;
 
     /* as the asm, the source and destination words are loaded again for every element, before the halfword is read and stored, the count after

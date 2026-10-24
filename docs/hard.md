@@ -576,7 +576,7 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 ### Boot-rung FUNCTIONAL functions: `game_8001F23C.c` and `game_80064060.c` (decomp7-r1)
 - `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
   twice with separate `lui` (ours shares the address; a 0x40-byte struct pad that unshared it in a neighbour did not work here). Permuter best 625 from 793.
-- `func_8001F798` (0x88): loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
+- `Stage_copy_halfwords` (0x88): loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
   `u8 pad[8]` all missed the frame and the load order.
 - `func_80031AA4` (0x148): 94 differing lines. Every access of the target is a full `lui`/`lw` and `lui at`/`sw` pair, nothing shared; with `x[]` arrays cc1
   shares the address and the eight temporaries spill. It looks like a function compiled with plain absolute scalar addressing (the `-G0` behaviour for

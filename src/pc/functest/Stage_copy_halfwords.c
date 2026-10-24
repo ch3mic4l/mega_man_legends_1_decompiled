@@ -1,5 +1,5 @@
-/* Equivalence test of `func_8001F798` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): copies a stage's list of halfwords from its source to its destination.
- * The expectation comes from the original asm, read instruction by instruction (func_8001F798.s of the matching build's split):
+/* Equivalence test of `Stage_copy_halfwords` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): copies a stage's list of halfwords from its source to its destination.
+ * The expectation comes from the original asm, read instruction by instruction (Stage_copy_halfwords.s of the matching build's split):
  *
  *   - the stage's entry is 12 bytes at D_80089248 + 12 * stage (the index times 3, times 4): {count (word), source address, destination address};
  *   - the count is read as a signed word and the copy is skipped when it is zero or negative (blez), so 0, -1 and 0x80000000 copy nothing;
@@ -28,7 +28,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8001F798(s32 stage);
+void Stage_copy_halfwords(s32 stage);
 
 #define TABLE_OFF 0x00089248u /* D_80089248: entries of {count, src, dst} */
 #define STAGES 64u
@@ -107,6 +107,7 @@ static void wire(void) {
         u32 d_o = DST_BASE + k * REGION + ((k & 2) ? 2 : 0);
         entry_src[k] = ((k % 3 == 2) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) + so;   /* every third source is a KSEG1 address */
         entry_dst[k] = ((k % 5 == 4) ? PS1_KSEG1_BASE : PS1_KSEG0_BASE) + d_o;
+        /* PS1-layout: the record's words +4 (source) and +8 (destination), +0 the count */
         memcpy(t + 4, &entry_src[k], 4);
         memcpy(t + 8, &entry_dst[k], 4);
         memcpy(t, &entry_count[k], 4);
@@ -118,7 +119,7 @@ static void wire(void) {
 }
 
 static void report(const char *what, u32 stage, u32 off, u32 got, u32 want) {
-    fprintf(stderr, "func_8001F798(%u): %s: RAM offset 0x%X got 0x%X, want 0x%X\n", stage, what, off, got, want);
+    fprintf(stderr, "Stage_copy_halfwords(%u): %s: RAM offset 0x%X got 0x%X, want 0x%X\n", stage, what, off, got, want);
 }
 
 /* One call of `stage` on the wired state (the caller may have changed entries); `construct`: check the by-construction image too */
@@ -134,7 +135,7 @@ static void run_case(u32 stage, int construct) {
     memcpy(shadow, ps1ram, PS1_RAM_SIZE);
     asm_model(shadow, stage);
 
-    func_8001F798((s32)stage);
+    Stage_copy_halfwords((s32)stage);
 
     for (off = 0; off < PS1_RAM_SIZE; off += 4)
         if (rd32(ps1ram, off) != rd32(shadow, off)) {
@@ -166,7 +167,7 @@ static void run_case(u32 stage, int construct) {
     }
 }
 
-void functest_func_8001F798(void) {
+void functest_Stage_copy_halfwords(void) {
     static const s32 EDGE_COUNT[] = {0, 1, 2, 3, 4, 7, 8, 0x7F, 0x80, 0x81, 0xFF, 0x100, 0x101, 0x17F, 0x180, -1, -2, (s32)(1u << 31), 5};
     u32 k, i;
     u32 stage_a = 5, base;

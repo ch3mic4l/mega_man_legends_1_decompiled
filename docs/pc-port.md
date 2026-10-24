@@ -2184,7 +2184,7 @@ so overlapping ranges, with the asm's loads and stores as a model on a shadow im
 0x200 bytes each, the inner loop's compare before its delay slot gives 16 blocks, the set cleared; every single-bit set and its complement, edge and random
 sets; 474), `func_8001782C` (`dst &= ~src` over 64 words in order: the 100 edge-value pairs, `src == dst` giving zeros, every overlap delta; 1,450),
 `func_800179FC` (the palette darkening: every one of the 65,536 colours at seven levels around both thresholds incl. a negative one, run 1 reading run 0's output,
-the table's stride of 4, random positions; 4,234) and `func_8001F798` (the stage copy: all 64 stages with entries of their own, counts 0 and below and at
+the table's stride of 4, random positions; 4,234) and `Stage_copy_halfwords` (the stage copy: all 64 stages with entries of their own, counts 0 and below and at
 their edges, KSEG1 addresses, odd halfword alignment, the forward smear, the entry's count, source and destination words as the copy's destination (the asm re-reads all three per element: source and destination before the halfword is read and stored, the count after; 159). Round 2 added `func_800176A4` and `func_800177CC` (the 16-byte block copy and the inclusive word clear: counts, overlaps, the pointer compared before its
 delay slot's increment; 415 and 468 checks), `Camera_yaw_distance` (the shorter arc on a circle of 0x1000: all 4096 x 4096 masked pairs with random bits above bit 11,
 the camera word through its symbol's offset; 8,144), `func_80031824` (the pool free: slot = offset / 960 by the multiply-high, every slot 0..31 at three byte
