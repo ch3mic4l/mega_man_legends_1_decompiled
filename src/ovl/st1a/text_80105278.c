@@ -88,34 +88,38 @@ void func_80105278(StgRec *h) {
     }
 }
 
+/* A step of the title controller (called as StgRec * from the table D_80130514; the TitleCtl view): sub 1 runs the callback
+ * (second word of the cb record); sub 0 and 2 run it too, and sub 2 with f08 0xFF goes straight to state 2. Once the flag byte
+ * f0A has bit 1 set and bit 0x80 clear after a callback, func_80017C30 plays 8 and state becomes 2 (sub 0). Sets f0A bit 1
+ * when func_8001DE84 reports an input; ends with func_8010702C, func_8001EC0C and func_8001F070. */
 void func_80105488(StgRec *h) {
-    TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
+    TitleCtl *ctl = (TitleCtl *)h; /* PS1-layout: the title controller record */
     u8 flags; /* a u8 local: as a u32 or an s32, 10 differing lines, size 272 -> 264 B (formlint) */
 
-    switch (arg0->sub) {
+    switch (ctl->sub) {
     case 1:
-        PS1_FN(TitleFn, PS1_P(u32, arg0->cb)[1])(arg0);
+        PS1_FN(TitleFn, PS1_P(u32, ctl->cb)[1])(ctl);
         break;
     case 2:
-        if (arg0->f08 == 0xFF) {
-            arg0->state = 2;
-            arg0->sub = 0;
+        if (ctl->f08 == 0xFF) {
+            ctl->state = 2;
+            ctl->sub = 0;
             break;
         }
         /* fall through */
     case 0:
         /* the callback word is read in both arms: cached in a local, 9 differing lines, size 272 -> 264 B (formlint) */
-        PS1_FN(TitleFn, PS1_P(u32, arg0->cb)[1])(arg0);
-        flags = arg0->f0A;
+        PS1_FN(TitleFn, PS1_P(u32, ctl->cb)[1])(ctl);
+        flags = ctl->f0A;
         if (!(flags & 0x80) && (flags & 1)) {
             func_80017C30(8);
-            arg0->state = 2;
-            arg0->sub = 0;
+            ctl->state = 2;
+            ctl->sub = 0;
         }
         break;
     }
     if (func_8001DE84() != 0) {
-        arg0->f0A |= 1;
+        ctl->f0A |= 1;
     }
     func_8010702C();
     func_8001EC0C();
@@ -757,9 +761,14 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107110);
 
 extern u32 D_801315C0[];
 
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
+ * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at f32A, runs the state handler
+ * D_801315C0[f08], restarts the animation when fAC changed or steps it, calls func_8002C8CC with 0x30 when f00 bit 1 is set,
+ * and with f00 bit 0 and group flag 4 fires func_800341BC (0x50) from the group at +0x328. The group word +0x14 is cleared
+ * every frame. */
 void func_80107338(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    StgGrp328 *s;
+    StgGrp328 *grp;
     obj->fAD = obj->fAC;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -767,7 +776,7 @@ void func_80107338(ObjHdr *h) {
     obj->f15E = 0x4210;
     obj->f32A = rand();
     PS1_FN(StgFn, D_801315C0[obj->f08])(obj);
-    s = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    grp = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (obj->fAD != *(u8 *)&obj->fAC) {
         func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
@@ -776,11 +785,11 @@ void func_80107338(ObjHdr *h) {
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    if ((obj->f00 & 1) && (s->f00 & 4)) {
-        *(SVECTOR *)((u8 *)s + 0xC) = obj->f180[0]; /* PS1-layout */
-        func_800341BC((u8 *)s + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)s + 0x14 /* PS1-layout */, (u16)s->f08 | 0x4880000, 0x800000, 0);
+    if ((obj->f00 & 1) && (grp->f00 & 4)) {
+        *(SVECTOR *)((u8 *)grp + 0xC) = obj->f180[0]; /* PS1-layout */
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, (u16)grp->f08 | 0x4880000, 0x800000, 0);
     }
-    s->f14 = 0;
+    grp->f14 = 0;
 }
 
 void func_801074DC(StgRec *arg0) {

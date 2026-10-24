@@ -805,19 +805,22 @@ extern u8 D_80138EE0[8];
 extern u32 D_80138EF4[];
 extern u8 D_801397DC[];
 
-void func_8012A270(StgRec *arg0) {
+/* Per-frame step of an effect object (kind not shown): runs the state handler D_80138EF4[f09], reads the colour from the byte
+ * table D_80138EE0 (row f0E, column f0D; plus 0x20 when D_800C1B6B is below 2) and fires func_800341BC from the position f38
+ * (radius f38.w / 2, 0xA000, colour | 0x10000000). */
+void func_8012A270(StgRec *obj) {
     u32 color;
-    u8 *tab;
+    u8 *color_tab;
 
-    PS1_FN(StgFn, D_80138EF4[arg0->f09])(arg0);
+    PS1_FN(StgFn, D_80138EF4[obj->f09])(obj);
     if (D_800C1B6B >= 2) {
-        tab = D_80138EE0;
-        color = (tab + (s8)arg0->f0E * 4)[arg0->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
+        color_tab = D_80138EE0;
+        color = (color_tab + (s8)obj->f0E * 4)[obj->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
     } else {
-        tab = D_80138EE0;
-        color = (tab + (s8)arg0->f0E * 4)[arg0->f0D] + 0x20;
+        color_tab = D_80138EE0;
+        color = (color_tab + (s8)obj->f0E * 4)[obj->f0D] + 0x20;
     }
-    func_800341BC((u8 *)arg0 + 0x38 /* PS1-layout */, arg0->f38.w / 2, 0, 0xA000, arg0->f01, D_801397DC, color | 0x10000000, 0, 0x80);
+    func_800341BC((u8 *)obj + 0x38 /* PS1-layout */, obj->f38.w / 2, 0, 0xA000, obj->f01, D_801397DC, color | 0x10000000, 0, 0x80);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A374);

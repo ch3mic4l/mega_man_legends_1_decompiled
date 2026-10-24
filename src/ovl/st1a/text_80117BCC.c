@@ -151,16 +151,19 @@ void func_8011803C(u8 *arg0, StgRec *arg1) {
 extern u32 D_80132BD4[];
 typedef void StgFnRecInt(StgRec *, s32);
 
+/* Handler of the table D_80132C18 (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
+ * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record's address,
+ * then func_80117950, and calls func_8002C8CC with 0x64 and 0x200. */
 void func_80118138(void *h, void *arg1) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
-    u8 *p51 = &D_800C4C51;
+    u8 *stage_idx = &D_800C4C51;
 
-    if (D_80132BD4[*p51] != 0) {
+    if (D_80132BD4[*stage_idx] != 0) {
         m->pos2 = m->pos;
         m->fix2 = m->fix;
         m->rot2 = m->rot;
-        PS1_FN(StgFnRecInt, D_80132BD4[*p51])(arg0, PS1_A(arg1));
+        PS1_FN(StgFnRecInt, D_80132BD4[*stage_idx])(arg0, PS1_A(arg1));
         func_80117950(arg0, PS1_A(arg1));
         func_8002C8CC((u8 *)arg0, 0x64, 0x200, 0);
     }
