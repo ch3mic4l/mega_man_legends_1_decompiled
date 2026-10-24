@@ -3181,7 +3181,40 @@ void func_80108CB4(ObjHdr *h) {
     PS1_FN(StgFn, D_8011052C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80108D30);
+void func_80108D30(StgRec *arg0) {
+    s32 *tail = &arg0->fCC;
+
+    arg0->f88 = 0x3DC8000B;
+    *((u8 *)arg0 + 0x96) = 0xA0; /* PS1-layout: the bytes 0x96 and 0x97 and the halfword 0x98 lie over the words f94 and f98 */
+    *((u8 *)arg0 + 0x97) = 0xC0;
+    *(s16 *)((u8 *)arg0 + 0x98) = 0x18;
+    arg0->f8C = 0x2C808080;
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    *(s32 *)&arg0->f44 = 0; /* PS1-layout: a word over f44 and f46, another over f48 and f4A */
+    *(s32 *)&arg0->f48 = 0;
+    *(s32 *)&arg0->f64 = 0; /* PS1-layout: the word over f64 and f66 */
+    arg0->f70 = 0;
+    *(s32 *)&arg0->f74 = 0; /* PS1-layout: the word 0x74..0x77 */
+    arg0->f00 |= 2;
+    arg0->f08++;
+    if (arg0->f03 != 0) {
+        arg0->f09 = 0;
+    } else {
+        arg0->f09 = 1;
+    }
+    arg0->f44 = -0x28;
+    arg0->f46 = -0x50;
+    arg0->f48 = -0x28;
+    arg0->f4E = 0xC;
+    arg0->f6E = 1;
+    arg0->f78 = 0;
+    *(s16 *)((u8 *)arg0 + 0x90) = arg0->pos.x;
+    *(s16 *)((u8 *)arg0 + 0x92) = arg0->pos.y;
+    *(s16 *)((u8 *)arg0 + 0x94) = arg0->pos.z;
+    tail[2] = 0;
+}
 
 void func_80108E00(StgRec *arg0) {
     u8 *blk;
