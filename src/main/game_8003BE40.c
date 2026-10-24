@@ -788,20 +788,18 @@ void func_8003D124(u8 *rec, s16 idx) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003D6DC.c (pc_functest); not matched (docs/hard-ptrorder.md): 23 differing lines, 216 B against 248 B (cc1 merges the two arms that
- * set 0xD and drops the test of w & held). */
-/* An action handler of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1 and clears the halfword +0xB6 and the byte +0x44D. It picks the turn step (2, 0x20 when the pad word
+/* An action handler of an actor record (PS1-layout): the first time (+0xA clear) steps +0xA to 1 and clears the halfword +0xB6 and the byte +0x44D. It picks the turn step (2, 0x20 when the pad word
  * +0x11C shares a bit with +0x134, else 4, 0x48) and the animation: 0x40 / 0x60 (bit 0x80 of +0x174) when one of the bits 0xC0 of +0x174 is set, else 0 when +0x11C holds both words +0x128 and +0x12A, else 0xD.
- * It starts func_80041DDC(rec, pick, 0, 0) and steps func_80042044 with the turn step. */
+ * It starts func_80041DDC(rec, pick, 0, 0) and steps func_80042044 with the turn step.
+ * One call per animation, as the asm has them: cc1 cross-jumps only their shared `a2`/`a3`/`jal` tail, so each arm keeps its own `a0`/`a1` set-up (the two arms
+ * for 0xD included, which the asm keeps apart behind the held & w test). One `pick` local and one call: 25 differing lines, 216 against 248 B. */
 void func_8003D6DC(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+    u16 held = *(u16 *)(rec + 0x11C); /* a halfword (as s32 or u32: 1 differing line) */
     u32 a;
     s32 b;
-    u8 pick;
 
     if (rec[0xA] == 0) {
-        rec[0xA] = 1;
+        rec[0xA]++;
         *(s16 *)(rec + 0xB6) = 0;
         rec[0x44D] = 0;
     }
@@ -813,27 +811,25 @@ void func_8003D6DC(u8 *rec) {
         b = 0x48;
     }
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
-        u16 w = *(u16 *)(rec + 0x128);
+        u16 w = *(u16 *)(rec + 0x128); /* a halfword (as s32 or u32: 9 differing lines) */
         u32 both = w | *(u16 *)(rec + 0x12A);
 
-        if ((held & both) == both) {
-            pick = 0;
-        } else if (w & held) {
-            pick = 0xD;
+        if ((held & both) != both) {
+            if (held & w) {
+                func_80041DDC(rec, 0xD, 0, 0);
+            } else {
+                func_80041DDC(rec, 0xD, 0, 0);
+            }
         } else {
-            pick = 0xD; /* the asm has two branches for the same result */
+            func_80041DDC(rec, 0, 0, 0);
         }
     } else if ((*(s8 *)(rec + 0x174) & 0x80) != 0) {
-        pick = 0x60;
+        func_80041DDC(rec, 0x60, 0, 0);
     } else {
-        pick = 0x40;
+        func_80041DDC(rec, 0x40, 0, 0);
     }
-    func_80041DDC(rec, pick, 0, 0);
     func_80042044(rec, a, b);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D6DC);
-#endif
 
 /* A turn action of an actor record (like func_8003D960 an action run by func_8003C88C; the play path reaches it with R2, LEFT, CIRCLE), PS1-layout. Phase 0 (byte +0xA) picks the turn by the signed byte
  * +0x112: 1 gives the step -0x80 and the wanted button word +0x12C, 2 gives +0x100 and +0x126, 3 gives +0x80 and +0x12E (any other value leaves the step and the word as they were) and goes on to phase 1.
