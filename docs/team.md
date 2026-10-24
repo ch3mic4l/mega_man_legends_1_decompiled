@@ -643,10 +643,9 @@ are someone else's job:
 - **No PC test suites.** Never run `make pc-test`, `make pc-test-quick`, `make pc-san-test`, their `-farm` forms or a mutation run. The
   orchestrator runs the full suites on every merge before it pushes. Where one finding needs evidence, run that one test
   (`build/pc/pc_functest --only NAME`, or one hand mutant of it) and nothing more.
-- **No builds of your own.** The orchestrator builds the review tree with `tools/ci_local.sh` (or the runner, `tools/ci_remote.sh`)
-  before dispatching and puts the verdict line (`make check`, hygiene and, where it matters, `pc-check`) in the brief: cite it, do not
-  rerun it. Run `make check` / `make pc-check` yourself only when the brief gives no verdict line, and then as
-  `tools/ci_remote.sh --rev <head> --steps pc-check --wait 3600` (one verdict line) rather than locally.
+- **No builds of your own.** The orchestrator builds the review tree with `tools/ci_local.sh --steps pc-check --keep` before
+  dispatching and puts the verdict line (`make check`, hygiene, `pc-check`) in the brief: cite it, do not rerun it. Run `make check` /
+  `make pc-check` yourself only when the brief gives no verdict line (`nice`, at most 4 jobs, output through `| tail`).
 - Keep command output short (`| tail`, `| grep`), and do not page through build logs.
 
 The orchestrator, for its part: no Codex review for a fix that touches only comments or docs (it checks those with the lints itself
@@ -654,6 +653,10 @@ and says so at the merge); other small fixes are batched into the lane's next re
 code still gets a Codex review.
 
 ## Remote check runner (`tools/ci_remote.sh`)
+
+**Not used directly since 2026-10-24 (user):** chris-compiler is now the farm node `chris-box` (16 threads, 58 GB; farm guide section 14), and
+every heavy run goes through the farm: final tests are `make pc-test-farm` and `make pc-san-test-farm`; builds and `make check` stay in the
+lane's own tree. The text below describes the script, kept for when the user asks for it again.
 
 The user's 24-thread box on the LAN (`chris-compiler`, `config/runners.yaml`) runs the reproducibility check so that a review or a
 merge does not use the local CPU. **Reviewers and the orchestrator may use it in place of `tools/ci_local.sh`**:
