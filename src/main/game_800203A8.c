@@ -3336,18 +3336,18 @@ void func_80029A38(void) {
 
     for (i = 0; i < 0x10; i++) {
         u8 *slot = D_800BFB20 + i * 0x10C; /* PS1-layout */
-        s32 f = (s8)slot[0]; /* codegen: the flag byte read signed (lb), as the original; unsigned: 1 differing line */
+        s32 flag = (s8)slot[0]; /* codegen: the flag byte read signed (lb), as the original; unsigned: 1 differing line */
 
-        if (f & slot[6] & 2) {
-            PS1_FN(SlotFn, D_800898D0[(f & 0x1C) >> 2])(slot + 0x88, f);
+        if (flag & slot[6] & 2) {
+            PS1_FN(SlotFn, D_800898D0[(flag & 0x1C) >> 2])(slot + 0x88, flag);
         }
     }
     for (i = 0; i < 0x20; i++) {
         u8 *slot = D_8009CF88 + i * 0x10C; /* PS1-layout */
-        s32 f = (s8)slot[0]; /* codegen: read signed (lb), as above */
+        s32 flag = (s8)slot[0]; /* codegen: read signed (lb), as above */
 
-        if (f & slot[6] & 2) {
-            PS1_FN(SlotFn, D_800898D0[(f & 0x1C) >> 2])(slot + 0x88, f);
+        if (flag & slot[6] & 2) {
+            PS1_FN(SlotFn, D_800898D0[(flag & 0x1C) >> 2])(slot + 0x88, flag);
         }
     }
 }
