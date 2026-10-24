@@ -302,7 +302,42 @@ void func_80102498(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80102A24);
+void Cd_enqueue_2(s32, s32, s32);
+void func_8001E390(u32);
+void func_80039820(void);
+void func_80042314(u8 *);
+extern u8 D_800A395C;
+
+void func_80102A24(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        D_800B526D |= 0x10;
+        if (*(u8 *)&D_80118514 != 0) { /* unsigned byte view: the plain s8 read compiles to lb, the original is lbu */
+            PL_WORK *pl = (PL_WORK *)D_800B51B0;
+            pl->savedPos.x = -0x514;
+            pl->savedPos.z = 0x692;
+            pl->savedFix.x = -0x05140000;
+            pl->savedFix.z = 0x06920000;
+            func_80031824((u8 *)PS1_P(StgRec, arg0->f24));
+            func_80031824((u8 *)PS1_P(StgRec, arg0->f28));
+        }
+        D_800B55F2 = 0x400;
+        arg0->f05++;
+        return;
+    case 1:
+        Cd_enqueue_2(0, 1, 0);
+        func_8001DCD0(0x549);
+        func_8001DA8C(0x37);
+        func_8001E3F0(0x18);
+        func_8001E390(0x2E8);
+        func_80042314(D_800B51B0);
+        D_800A395C = 1;
+        D_800B51BA += 1;
+        func_80039820();
+        arg0->f00 = 0;
+        return;
+    }
+}
 
 extern u32 D_8011330C[];
 
