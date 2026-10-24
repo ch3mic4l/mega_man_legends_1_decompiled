@@ -1189,7 +1189,7 @@ void func_80107FF4(StgRec *r) {
             D_80111D80[0] = r->pos;
             D_80111D68[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
-            func_8002FFC4(&D_80111D80[0].x, (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c);
+            func_8002FFC4((s16 *)&D_80111D80[0], (s32 *)D_80111D68, r->f56, D_8010CB24[var][i].a, D_8010CB24[var][i].b, D_8010CB24[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
             *(u16 *)(p + 0x1C) = D_80111D80[0].x; /* PS1-layout: the position written back */
             *(u16 *)(p + 0x1E) = D_80111D80[0].y; /* PS1-layout */
             i++; /* between the second and third store, as in the original */
@@ -1276,7 +1276,7 @@ void func_801085EC(StgRec *arg0) {
     VECTOR scale;
     s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
 
-    *(St04Quad *)((u8 *)arg0 + 0x34) = *(St04Quad *)&arg0->f1C; /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
+    *(St04Quad *)((u8 *)arg0 + 0x34) = *(St04Quad *)((u8 *)arg0 + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     func_801088BC(arg0);
     if (arg0->state != 0) {

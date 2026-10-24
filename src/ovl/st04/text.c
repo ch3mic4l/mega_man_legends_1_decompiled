@@ -2028,7 +2028,7 @@ void func_80104BA8(StgRec *obj) {
     obj->f15E = 0x4210;
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0; /* PS1-layout */
-    pos = *(StgPos32 *)&obj->f1C; /* PS1-layout: never read; the original copies it to the stack, kept for the match */
+    pos = *(StgPos32 *)((u8 *)obj + 0x1C); /* PS1-layout: never read; the original copies it to the stack, kept for the match */
     *(s16 *)(sub + 0xC) = -0xDFC; /* PS1-layout */
     *(s16 *)(sub + 0x10) = 0xB90; /* PS1-layout */
     *(s16 *)(sub + 0xE) = 0; /* PS1-layout */
