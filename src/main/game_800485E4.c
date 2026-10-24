@@ -863,8 +863,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
                 if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
                     s32 cnt = *(s32 *)(ent + 0xC);
 
-                    /* PS1-layout: a part is 8 bytes: +0 and +2 the two heights, +4 the type, +6 the flag halfword */
-                    do {
+                    do { /* a part is 8 bytes: +0 and +2 the two heights, +4 the type, +6 the flag halfword */
                         u16 param = *(u16 *)(part + 6);
 
                         if (!(param & (flip ^ 0x8000))) {
@@ -872,7 +871,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
 
                             box[4] = org[1] + *(u16 *)(part + 0);
                             box[5] = org[1] + *(u16 *)(part + 2);
-                            func_8004A060(box, *(u16 *)(part + 4));
+                            func_8004A060(box, *(u16 *)(part + 4)); /* PS1-layout */
                             c2 = SP16(0xC2);
                             if (box[4] < c2 && c2 < box[5]) {
                                 return (tile & 0xFFFF) | ((param & 0xF) << 16);
