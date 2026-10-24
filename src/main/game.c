@@ -1099,7 +1099,6 @@ void func_80013E0C(u8 *obj) {
     func_80062368();
 }
 
-extern s16 D_80098A72[];
 /* Once the fade-in countdown D_80098A72 is 0: on to the next step of the object (the step is the byte at +1). */
 void func_80013F60(u8 *obj) {
     if (D_80098A72[0] == 0) {
