@@ -4338,7 +4338,40 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E83C);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EB10);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EB98);
+extern u32 D_8011850C[];
+
+void func_8010EB98(StgRec *arg0) {
+    u8 *c;
+    s32 r, g, b;
+    s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
+
+    PS1_FN(StgFn, D_8011850C[arg0->state])(arg0);
+    hold = *(s8 *)&arg0->f387;
+    if (hold == 0) {
+        /* PS1-layout: c[0..2] are the record's bytes 0x64..0x66 (colour channels) */
+        c = (u8 *)arg0 + 0x64; /* PS1-layout */
+        r = c[0] & 0x1F; /* PS1-layout */
+        g = c[1] & 0x1F; /* PS1-layout */
+        b = c[2] & 0x1F; /* PS1-layout */
+        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+        c[0] -= 4; /* PS1-layout */
+        c[1] -= 4; /* PS1-layout */
+        if ((s8)c[0] < 0) { /* PS1-layout */
+            c[0] = 0; /* PS1-layout */
+            c[1] = 0; /* PS1-layout */
+            arg0->f15E |= 0x8000;
+        }
+        if ((s16)arg0->f15E & 0x8000) {
+            c[2] -= 1; /* PS1-layout */
+            if ((s8)c[2] < 0) { /* PS1-layout */
+                c[2] = 0; /* PS1-layout */
+            }
+        }
+    } else {
+        arg0->f387 = hold - 1;
+        arg0->f15E = 0x4210;
+    }
+}
 
 void func_8010EC98(StgRec *arg0) {
     u8 *temp_s1;
