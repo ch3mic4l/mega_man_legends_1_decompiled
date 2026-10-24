@@ -801,7 +801,24 @@ void func_8012A0DC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A118);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A270);
+extern u8 D_80138EE0[8];
+extern u32 D_80138EF4[];
+extern u8 D_801397DC[];
+
+void func_8012A270(StgRec *arg0) {
+    u32 color;
+    u8 *tab;
+
+    PS1_FN(StgFn, D_80138EF4[arg0->f09])(arg0);
+    if (D_800C1B6B >= 2) {
+        tab = D_80138EE0;
+        color = (tab + (s8)arg0->f0E * 4)[arg0->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
+    } else {
+        tab = D_80138EE0;
+        color = (tab + (s8)arg0->f0E * 4)[arg0->f0D] + 0x20;
+    }
+    func_800341BC((u8 *)arg0 + 0x38 /* PS1-layout */, arg0->f38.w / 2, 0, 0xA000, arg0->f01, D_801397DC, color | 0x10000000, 0, 0x80);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A374);
 
