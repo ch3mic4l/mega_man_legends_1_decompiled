@@ -328,5 +328,7 @@ void func_8010C968(StgRec *, s32);
 void func_8010CC24(StgRec *, u32);
 void func_8010D9F8(s32, s32, s32, void *);
 s32 func_8010ECB0(void *, void *);
+extern u16 D_800B55EA;
+extern s32 D_800B55DC;
 
 #endif

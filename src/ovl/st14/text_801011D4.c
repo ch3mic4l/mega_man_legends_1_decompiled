@@ -606,7 +606,69 @@ void func_801023E4(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80102718);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801028D8);
+void func_80042314(u8 *);
+extern u16 D_800B55EA;
+extern s32 D_800B55DC;
+extern u8 D_800B526D;
+extern s16 D_800B5206[];
+/*
+ * A ramp step of a stage object (st13; the same code as st0e's func_8010A798 and st14's func_801028D8): the position's y (f38.y) moves by the signed step f0E each frame
+ * toward the limit in f2C. Stages 0xE, 0x14 and 0x13 also move the player's counter (Player_work +0x43A, mirrored shifted up 16 into +0x42C); the other stages move
+ * the globals D_800B55EA / D_800B55DC instead. On reaching the limit the player is released (func_80042314, the 0x40 flag of +0xBD or D_800B526D), the state clears and
+ * the sound 0x177 plays at the object. Once the game is past the first phase (f05 high nibble set) the step only runs while the heading D_800B5206 is 0x7FF and ends by
+ * distance (0x460) instead of at the limit, remembering the position in D_800C1CAA.
+ * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword at +0x3A (the named f38.y lets cc1 hoist
+ * the D_800B55EA load above the store; the halfword view keeps the original's order).
+ * The same function as st13's func_80106408 (identical asm: tools/families.py). */
+void func_801028D8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 *p2c = &arg0->f2C;
+    s32 d;
+
+    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+        arg0->f38.y += (s8)arg0->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
+        *(s32 *)((u8 *)pl + 0x42C) = (*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)arg0->f0E) << 16;
+        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) {
+            func_80042314((u8 *)pl);
+            pl->fBD &= 0xBF;
+            *(s16 *)((u8 *)arg0 + 0x3A) = *p2c;
+            arg0->f09 = 0;
+            arg0->state = 0;
+            func_8001A050(0x177, &arg0->f38);
+        }
+    } else if (!(arg0->f05 & 0xF0)) {
+        *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
+        D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
+        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) {
+            func_80042314((u8 *)pl);
+            arg0->f09 = 0;
+            D_800B526D &= 0xBF;
+            arg0->state = 0;
+            arg0->f05 = (arg0->f05 & 0xF0) | 1;
+            func_8001A050(0x177, &arg0->f38);
+            if (arg0->f0B == 0) {
+                D_800C1CA6 = 0;
+                return;
+            }
+            D_800C1CA8 = 0;
+        }
+    } else {
+        if (D_800B5206[0] == 0x7FF) {
+            *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* (s8) needed: without it 22 lines differ, 676 -> 668 B */
+            D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
+        }
+        d = *(s16 *)((u8 *)arg0 + 0x3A) - (s32)arg0->f2C;
+        if ((d < 0 ? -d : d) >= 0x460) {
+            func_80042314((u8 *)pl);
+            arg0->f09 = 0;
+            D_800B526D &= 0xBF;
+            arg0->state = 0;
+            D_800C1CAA = *(u16 *)((u8 *)arg0 + 0x3A);
+            arg0->f05 = (arg0->f05 & 0xF0) | 1;
+            func_8001A050(0x177, &arg0->f38);
+        }
+    }
+}
 
 /* The request record at D_800C3558 (PS1-layout, the same bytes as st0d's St0dReq). */
 typedef struct {
@@ -664,7 +726,6 @@ void func_80102B7C(StgRec *arg0) {
 }
 
 extern s16 D_80098A72[];
-void func_80042314(u8 *);
 void func_80102D04(StgRec *arg0) {
     if (D_800C356C == 2 && D_80098A72[0] == 0) {
         D_800C356C += 1;
@@ -849,7 +910,6 @@ void func_8010343C(StgRec *arg0) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-extern s16 D_800B5206[];
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
  * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with func_80031DCC (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with func_8003AC9C(func_80048D08(2, offset), key) at a side offset chosen by
@@ -1071,7 +1131,6 @@ void Stg_obj_init_child(u8 *obj_raw) {
 }
 
 void func_80053A30(void);
-extern u8 D_800B526D;
 void func_80103B10(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
     StgPos sp28;
