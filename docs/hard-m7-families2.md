@@ -30,3 +30,10 @@ then restored with `git checkout`). Nothing from these attempts is committed.
   shape as shl_08's `ShlTrailLine`). The target leaves a0..a3 in their argument home slots (`sw a0..a3` at entry, `lw` at the use) and
   uses only s0-s2; every C form tried keeps the arguments in s1-s6 (frame 0x30 vs 0x20, 256 vs 248 B, 42 differing lines, score 3228) and
   hoists `(a3 << 16)` ahead of the later `rand` calls. The permuter (8 min) best was 1460. Left as ASM.
+- **252 B x 2, st0e `func_80100BAC` / st14 `func_8010E0B0`.** The record initialiser (flags, `f54`/`f56`/`f58`, a word at 0x158 and one at
+  0x15C, 0x18 brightness halfwords every 8 bytes from 0x186, a bit in 0x22E, `func_8002F9C4`, `func_800322A8`, `func_80101090(rec, rec + 0x500, 0)`,
+  six bytes in 0x10B..0x14F, `state = 0`, `f0D++`). With `StgRec *temp_s1 = (StgRec *)((u8 *)arg0 + 0x500)` at the top (the address lives in s1
+  as in the target), the word store at 0x15C and the raw-offset PS1-layout views the best form is 13 differing lines, 244 vs 252 B (score 740):
+  cc1 turns the `f03 == 0 ? 0xC00 : 0x800` choice into `li a1,0x800; bnez; li a1,0xC00` where the target has a real branch pair
+  (`j; li v0,0xC00 / li v0,0x800`) with the `f56` store after the join. `f58 = 0` stored in both arms gives 248 B (score 335); the
+  permuter's score-160 variant stores `f58` in the else arm only (not equivalent, rejected). Left as ASM.
