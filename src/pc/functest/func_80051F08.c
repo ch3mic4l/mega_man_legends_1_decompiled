@@ -3,7 +3,7 @@
  * expectation comes from the original asm, read instruction by instruction (func_80051F08.s of the matching build's split):
  *
  *   - fp = (s8)t[0x74] is kept for the end; func_800536B0(obj, v1, v2, arg) (the production C, run for real) sets the two vectors from the object record; func_8004B3C0 (+0x78 word of the target, a vector address or 0) writes the three
- *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe func_80052674(t, o, v1, flag, flip) decides the branch;
+ *     scratchpad words 0x124..0x12C; the flip is (func_8002FE74(t[1]) == 0) << 15; the probe Contact_probe_floor(t, o, v1, flag, flip) decides the branch;
  *   - probe 0: nothing held (byte +0x76 zero) or held by another id (+0xC0 != obj2) returns 0; else the object's displacement (halfwords o+0x44/46/48, sign-extended) is turned by
  *     RotMatrixYXZ of the relative angles (flag 0: o+0x54.. minus t+0x54.., plus t+0x114.. for a class-zero target (t[1] == 0); flag 1: only for t[1] == 0, the angles t+0x114..) and
  *     func_800301A8 (matrix, the displacement, a zero vector), added into t+0x44, t+0x48 and t+0x46 (less 0x200 when the mode byte +0x74 is 0), +0x76 and +0xC0 cleared, result 0x4000;
@@ -14,7 +14,7 @@
  *     probe runs again: nonzero: if D_80098AC4 - 0x40000 < t+0x20 < D_80098AC4 + 0x200000 and t[0x74] == 0: +0x20 = D_80098AC4, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
  *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
  *
- * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for func_80052674, func_800534E0, func_80052B04, RotMatrixYXZ and
+ * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, func_800534E0, func_80052B04, RotMatrixYXZ and
  * func_800301A8, the generic hook for func_80030150; test doubles of pc_functest only). func_8004B3C0 and func_8002FE74 run for real: the first one's effect is read on the
  * scratchpad (the doubles' snapshots see the words, so its position in the order is observed), the second is a pure function. A double logs one record at entry: its arguments (a
  * PS1 address as the word, a stack array as a role number: the array the first helper that defines it received, so a call with the wrong array shows), a snapshot of the target
@@ -466,7 +466,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 }
 
 static void install(void) {
-    ft_hook_func_80052674 = d_probe;
+    ft_hook_Contact_probe_floor = d_probe;
     ft_hook_func_800534E0 = d_pre;
     ft_hook_func_80052B04 = d_move;
     ft_hook_RotMatrixYXZ = d_rot;
@@ -474,7 +474,7 @@ static void install(void) {
     ft_gen_hook = gen;
 }
 static void uninstall(void) {
-    ft_hook_func_80052674 = NULL;
+    ft_hook_Contact_probe_floor = NULL;
     ft_hook_func_800534E0 = NULL;
     ft_hook_func_80052B04 = NULL;
     ft_hook_RotMatrixYXZ = NULL;
@@ -1451,7 +1451,7 @@ void functest_func_80051F08(void) {
         memcpy(base_ram + i, &w, 4);
     }
     sweep(6000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_80052674 == NULL && ft_hook_func_800534E0 == NULL && ft_hook_func_80052B04 == NULL &&
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_Contact_probe_floor == NULL && ft_hook_func_800534E0 == NULL && ft_hook_func_80052B04 == NULL &&
              ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL);
     printf("func_80051F08: %d cases (%d literal rows); %d stray-byte controls; %d input-restore controls (%d rows); flawed models rejected:", ncases, nlit, ncontrols, nctl, nctl_rows);
     for (i = F_NO_3C0; i < F_NFLAW; i++) {

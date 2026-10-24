@@ -15,7 +15,7 @@
 #include "rec16.h"
 
 
-extern u32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
+extern s32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
 extern EffectRec Screen_fx_slot[];
 extern u32 D_8008DD64[]; /* per kind: PS1 code address of the handler */
 
