@@ -125,7 +125,67 @@ void func_80107E8C(StgRec *arg0) {
 
 void func_80107F1C(StgHdlRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80107F24);
+void func_8001D648(u32);
+
+/* The record's 0x428 block as this handler sets it up (PS1-layout: offsets in the comments): a position as 16.16 words, the same as halfwords, three more halfwords and a mode byte. */
+typedef struct {
+    u8 pad0[0x428];
+    StgPos32 fix;   /* 0x428 */
+    StgPos pos;     /* 0x438 */
+    s16 f440[3];    /* 0x440 */
+    u8 pad446[0x2];
+    u8 mode;        /* 0x448 */
+} StgBlock428;
+PS1_LAYOUT(StgBlock428, 0x44C);
+
+void func_80107F24(StgRec *arg0) {
+    u8 *scene = D_800C4C48;
+    u8 step; /* narrow local: widening it to s32/u32 changes 9 lines */
+
+    switch (arg0->f0D) {
+    case 0:
+        /* the incremented step is read first and stored after the fix words: written as arg0->f0D = (u8)arg0->f0D + 1 at the end, the lbu moves down among the stores (8 lines differ) */
+        step = arg0->f0D + 1;
+        ((StgBlock428 *)arg0)->pos.x = 0x206;
+        ((StgBlock428 *)arg0)->pos.y = -0x301;
+        ((StgBlock428 *)arg0)->pos.z = 0x90F;
+        ((StgBlock428 *)arg0)->mode = 0x30;
+        ((StgBlock428 *)arg0)->f440[0] = 0;
+        ((StgBlock428 *)arg0)->f440[1] = 0;
+        ((StgBlock428 *)arg0)->f440[2] = 0;
+        *(u32 *)((u8 *)arg0 + 0x184) = 0; /* PS1-layout */
+        ((StgBlock428 *)arg0)->fix.x = (u32)(s32)((StgBlock428 *)arg0)->pos.x << 16;
+        ((StgBlock428 *)arg0)->fix.y = (u32)(s32)((StgBlock428 *)arg0)->pos.y << 16;
+        ((StgBlock428 *)arg0)->fix.z = (u32)(s32)((StgBlock428 *)arg0)->pos.z << 16;
+        arg0->f0D = step;
+        break;
+    case 1:
+        if (scene[9] == 1) {
+            arg0->f0D = (u8)arg0->f0D + 1;
+        }
+        break;
+    case 2:
+        func_80053A08(0, 0x13);
+        ((StgBlock428 *)arg0)->mode = 0x32;
+        arg0->f0D = (u8)arg0->f0D + 1;
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001D648(0x70003);
+            arg0->f0E = 0xA;
+            arg0->f0D = (u8)arg0->f0D + 1;
+        }
+        break;
+    case 4:
+        /* f0E is stored and read back, not cached in a local: caching it changes 10 lines and shrinks the function from 336 to 328 bytes */
+        arg0->f0E = arg0->f0E - 1;
+        if ((u32)arg0->f0E << 24 == 0) {
+            func_8001F158();
+            arg0->f0D = (u8)arg0->f0D + 1;
+        }
+        break;
+    }
+}
 
 extern u32 D_80124954[];
 
