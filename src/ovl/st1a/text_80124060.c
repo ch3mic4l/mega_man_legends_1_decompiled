@@ -865,7 +865,30 @@ void func_8012742C(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012748C);
+void func_8012748C(StgRec *arg0) {
+    StgRec *temp_v0;
+    u16 x; /* narrow: s32/u32 changes 2 lines (halfword sum kept as in the original) */
+    u16 z; /* narrow: s32/u32 changes 1 line */
+
+    temp_v0 = (StgRec *)func_80031734();
+    if (temp_v0 != NULL) {
+        ((ObjHdr *)temp_v0)->flag = 1;
+        ((ObjHdr *)temp_v0)->kind = 0x36;
+        temp_v0->f03 = 5;
+        /* f38.x is read in each arm: caching it in a local changes 11 lines and shrinks the function from 144 to 128 bytes */
+        if (arg0->f03 != 4) {
+            x = arg0->f38.x + 0x300;
+        } else {
+            x = arg0->f38.x + 0x200;
+        }
+        temp_v0->f38.x = x;
+        temp_v0->f38.y = arg0->f38.y;
+        z = arg0->f38.z; /* read before the f44 word store, as the original does */
+        *(u32 *)((u8 *)temp_v0 + 0x44) = PS1_A(arg0); /* PS1-layout: a word over f44 and f46 */
+        temp_v0->f38.z = z;
+        *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(temp_v0); /* PS1-layout: a word over f44 and f46 */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012751C);
 
