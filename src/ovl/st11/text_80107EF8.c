@@ -145,7 +145,94 @@ void func_80107638(StgRec *arg0, StgFx *arg1);
 void func_80107678(StgRec *arg0, StgFx *arg1);
 extern u32 D_8010E138[];
 void func_80107EBC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80107EF8);
+typedef struct {
+    s8 x;
+    s8 y;
+    s8 z;
+} StgV3b;
+
+extern StgV3b D_8010006C;
+extern StgV3b D_80100070;
+
+void func_80107EF8(StgRec *arg0) {
+    StgFx *fx = (StgFx *)arg0; /* the record is a pool slot the table hands to its handlers as a StgRec */
+    u8 tab[2][8]; /* two 8-byte rows of 3 bytes each, copied from the rodata tables, indexed by f0C */
+
+    fx->kind |= 2;
+    switch (fx->f3) {
+    case 0:
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f24 = 0x30;
+        fx->f08 = 1;
+        fx->f18 = 0x2E808080;
+        fx->f0B = 3;
+        break;
+    case 1:
+        /* the store order is the one that matches (f14's constant and the f0C load schedule differently in source order) */
+        fx->f24 = 1;
+        fx->f08 = 2;
+        fx->f14 = 0x3D48000E;
+        fx->f09 = 1;
+        fx->f22 = 0x40;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store over f0A/f0B */
+        fx->f23 = 0x20;
+        switch ((s8)fx->f0C) {
+        case 0:
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
+            break;
+        case 1:
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
+            break;
+        case 2:
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
+            break;
+        }
+        break;
+    case 2:
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f18 = 0x2E000080;
+        fx->f08 = 3;
+        fx->f26 = 0x10;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store over f0A/f0B */
+        fx->f24 = 0x28;
+        fx->f09 = fx->f3; /* f3 is read again, not cached: caching it in a local changes 12 lines */
+        break;
+    case 3:
+        fx->f14 = 0x3D48002E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x60;
+        fx->f08 = 4;
+        fx->f09 = 0xC;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store over f0A/f0B */
+        fx->f18 = 0x2E808080;
+        fx->f26 = 0;
+        *(StgV3b *)tab[0] = D_8010006C;
+        *(StgV3b *)tab[1] = D_80100070;
+        fx->f24 = tab[0][(s8)fx->f0C];
+        fx->f0C = tab[1][(s8)fx->f0C];
+        fx->kind |= 0x20;
+        break;
+    case 4:
+        fx->f14 = 0x3D08000E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f09 = 0;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store over f0A/f0B */
+        fx->f26 = 0;
+        fx->f24 = 0x28;
+        fx->kind |= 0x20;
+        break;
+    }
+}
 
 void func_80108188(StgRec *arg0) {
     arg0->f0B--;
