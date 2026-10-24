@@ -92,13 +92,20 @@ def load_exceptions(text):
 
 
 def excused(name, here, there, exceptions):
-    """The reason when the pair of files (`here` judged, `there` the other) is listed for the global `name`, else None. A listed file matches a
-    path that ends with it (the swarm's call knows file names only)."""
-    ends = lambda f, lst: any(f == x or x.endswith("/" + f) or f.endswith("/" + x) for x in lst)
+    """The reason when the pair of files (`here` judged, `there` the other) is listed for the global `name`, else None. Both are repo-relative
+    identities (`repo_ident`) and match a listed file exactly: a same-named file of an unlisted overlay is not excused; an unknown identity (None) never is."""
     for names, files, reason in exceptions or []:
-        if name in names and here and ends(here, files) and ends(there, files):
+        if name in names and here in files and there in files:
             return reason
     return None
+
+
+def repo_ident(path):
+    """The repo-relative identity of a file ('src/ovl/st12/text.c'): the path from its last `src` directory on, else None (a scratch file)."""
+    parts = Path(path).resolve().parts
+    if "src" not in parts:
+        return None
+    return "/".join(parts[len(parts) - 1 - parts[::-1].index("src"):])
 
 
 def conflicts(old, new, theirs_files, funcs_only=False, names=None, here=None, exceptions=None):
@@ -187,13 +194,14 @@ def main():
             print("usage: xdeclcheck.py --range A B", file=sys.stderr)
             return 2
         return main_range(args[1], args[2])
-    if len(args) != 3 or args[0].startswith("--"):
-        print("usage: xdeclcheck.py --range A B | xdeclcheck.py ORIG NEW OTHERDIR", file=sys.stderr)
+    if len(args) not in (3, 4) or args[0].startswith("--"):
+        print("usage: xdeclcheck.py --range A B | xdeclcheck.py ORIG NEW OTHERDIR [TARGET]", file=sys.stderr)
         return 2
     orig, new, other = Path(args[0]).read_text(errors="replace"), Path(args[1]).read_text(errors="replace"), Path(args[2])
     cfg = Path(__file__).resolve().parent.parent / CONFIG
-    lines = conflicts(orig, new, [(p.name, p.read_text(errors="replace")) for p in sorted(other.glob("*.c"))],
-                      here=Path(args[1]).name, exceptions=load_exceptions(cfg.read_text() if cfg.exists() else ""))
+    here = args[3] if len(args) == 4 else repo_ident(args[1])          # TARGET: the repo path a scratch NEW stands for; none known: nothing is excused
+    lines = conflicts(orig, new, [(repo_ident(p) or p.name, p.read_text(errors="replace")) for p in sorted(other.glob("*.c"))],
+                      here=here, exceptions=load_exceptions(cfg.read_text() if cfg.exists() else ""))
     for l in lines:
         print(l)
     return 1 if any(not l.startswith("XDECL-OK") for l in lines) else 0
