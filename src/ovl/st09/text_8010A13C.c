@@ -2266,7 +2266,41 @@ void Stg_push_step(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F3A0);
+extern u32 D_8011E144[];
+
+void func_8010F3A0(StgRec *arg0) {
+    s32 res;
+
+    if (arg0->f03 != 0) {
+        if (*(u32 *)((u8 *)arg0 + 0x368) & 0x38000000) { /* PS1-layout: word over f368/f36A */
+            func_8001A050(0xA3, &arg0->pos);
+        }
+        if (*(u32 *)((u8 *)arg0 + 0x378) & 0x38000000) { /* PS1-layout: word over f378/f37A */
+            func_8001A050(0xA3, &arg0->pos);
+        }
+        goto dispatch; /* shared dispatch tail: the sound branch and the res > 0 branch both skip the state changes */
+    }
+    res = func_8010FA68(arg0);
+    if (res != 0) {
+        if (res < 0) {
+            arg0->f08 = 4;
+            arg0->f09 = 0;
+            arg0->fAC = 9;
+            arg0->sub.f4 = 0;
+            arg0->sub.flags &= 0xFFFD;
+            return;
+        }
+        goto dispatch;
+    }
+    /* tests bit 7 of the result as a sign (sll 24, bgez); "& 0x80" compiles to andi/beqz instead */
+    if ((s32)((u32)func_8010F8E8(arg0) << 24) < 0) {
+        arg0->f08 = 5;
+        arg0->f09 = 0;
+        return;
+    }
+dispatch:
+    PS1_FN(StgFn, D_8011E144[arg0->f09])(arg0);
+}
 
 void func_8010F4A4(StgRec *arg0) {
     if (arg0->f03 != 0) {
