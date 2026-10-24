@@ -1425,11 +1425,11 @@ s32 func_80065E08(void);
  * bit 19; step 10 counts down and loads (Card_file_read, then on 0 the checksums of func_80065E08): 0 is the text and step 11, 1 and 4 leave for
  * sub-states 2 and 4 (and return 0), -1, 3 (a read error or a bad checksum) and the rest show the failure text, step 4; step 11 sets state 3 and bit 0
  * of D_800C1B92 on bit 31. Returns 1 otherwise. (The load switch lists 3 beside -1: five labels give the jump table the asm has.) */
-s32 func_80067174(ScreenWork *w) {
+s32 Card_slot_save_load(ScreenWork *w) {
     u8 *rec;
     s16 j; /* the halfwords are the asm's (sll/sra 16 at each step); as s32: 132 differing lines, 1,512 B against 1,576 */
-    s16 r; /* a halfword result: the +1 of the switch before the sll/sra; as s32: 64 differing lines, 1,548 B */
-    u32 f;
+    s16 result; /* a halfword result: the +1 of the switch before the sll/sra; as s32: 64 differing lines, 1,548 B */
+    u32 sel;
 
     switch (w->step) {
     case 0:
@@ -1445,16 +1445,16 @@ s32 func_80067174(ScreenWork *w) {
         w->step++;
         break;
     case 1:
-        f = D_80098A58[0];
-        if (f & 0x60000000) {
-            D_80098A04 = f;
-            if ((f & 0xFF) == 5) {
+        sel = D_80098A58[0];
+        if (sel & 0x60000000) {
+            D_80098A04 = sel;
+            if ((sel & 0xFF) == 5) {
                 w->sub = 0;
                 *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 func_8001A008(0x83, 1, 0);
                 break;
             }
-            rec = D_800BAF38 + (f & 0xFF) * 0x180;
+            rec = D_800BAF38 + (sel & 0xFF) * 0x180;
             if ((w->state == 2 && rec[0x109] == 0) || (w->state == 1 && rec[0x109] < 3)) {
                 for (j = 0; j < 13; j++) {
                     PS1_P(u8, D_8008D168[5])[j] = D_8008CE94[rec[0x100]][j];
@@ -1487,9 +1487,9 @@ s32 func_80067174(ScreenWork *w) {
         }
         break;
     case 2:
-        f = D_80098A58[0];
-        if (f & 0x40000000) {
-            if ((f & 0xFF) != 0) {
+        sel = D_80098A58[0];
+        if (sel & 0x40000000) {
+            if ((sel & 0xFF) != 0) {
                 w->sub = 5;
                 *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
             } else {
@@ -1520,8 +1520,8 @@ s32 func_80067174(ScreenWork *w) {
             Save_image_build();
             func_80065384();
             rec = Cd_sector_ring;
-            r = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), rec, 0x1F00);
-            switch (r) {
+            result = Card_file_write(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), rec, 0x1F00);
+            switch (result) {
             case 0:
                 for (j = 0; j < 13; j++) {
                     PS1_P(u8, D_8008D168[5])[j] = D_8008CE94[rec[0x100]][j];
@@ -1561,11 +1561,11 @@ s32 func_80067174(ScreenWork *w) {
     case 10:
         w->timer--;
         if (w->timer == 0) {
-            r = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
-            if (r == 0) {
-                r = func_80065E08();
+            result = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
+            if (result == 0) {
+                result = func_80065E08();
             }
-            switch (r) {
+            switch (result) {
             case 0:
                 w->step++;
                 func_8005382C(3, D_8008CB54[0], -1);

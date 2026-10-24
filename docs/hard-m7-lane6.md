@@ -68,7 +68,7 @@ case shape and order, `func_80020BB4` and `func_8002A6E8` have no switch.
 
 Range base `42bbbda9` (the merge of master at `c6681526`); figures are `tools/diff.py FUNC --nonmatching`. Before the pick, addendum 1 (the review's
 P1 on `func_8005C2B8`): the HUD block's six records as one real array `Hud.rec[6]` (`26e2d7d4`; 140 / 2,745 -> 136 / 2,305, functest PASS, 3 hand
-mutants killed). `func_80067174` was skipped: coder2's tree was running its functest.
+mutants killed). `func_80067174` (now `Card_slot_save_load`) was skipped: coder2's tree was running its functest.
 
 | function | size | lines | state |
 |---|---|---|---|

@@ -1,11 +1,11 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
-/* Equivalence test of `func_80067174` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
+/* Equivalence test of `Card_slot_save_load` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
  * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers func_80053A30 / func_8005382C, the sound call func_8001A008 (a queue write), the
  * save-data packer Save_image_build, the checksums func_80065384 / func_80065E08 (their own tests: func_80065384.c, func_80065E08.c) and the card layer's
  * present?, save and load on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
- * The expectation is the original asm, read instruction by instruction (func_80067174.s of the matching build's split), written as `model()` below in the asm's order,
+ * The expectation is the original asm, read instruction by instruction (Card_slot_save_load.s of the matching build's split), written as `model()` below in the asm's order,
  * a client of the card layer MODEL (cardfix.c) and of the real helpers (the checksum model of savesum.h stands in for func_80065384 / func_80065E08):
  *   - step = the SIGNED byte +6, unsigned < 12 tested first (the jump table; 5..9 and the rest return 1 at once);
  *   - step 0: func_80053A30(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from D_8008CB20;
@@ -47,7 +47,7 @@
 #include "ramimg.h"
 #include <stdlib.h>
 
-s32 func_80067174(void *w);
+s32 Card_slot_save_load(void *w);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void Save_image_build(void);
 
@@ -320,7 +320,7 @@ static void sc(const CfLayer *L, CfObs *o, unsigned arg) {
     ps1ram[A_G1B92] = (u8)(0x80 | (P.seed & 0x3Eu));
     memcpy(pre_ram, ps1ram, PS1_RAM_SIZE);
     for (k = 0; k < P.npass; k++) {
-        r = L == &cf_layer_c ? func_80067174(ps1ram + WORK) : model(L);
+        r = L == &cf_layer_c ? Card_slot_save_load(ps1ram + WORK) : model(L);
         if (R32(A_SNDQ) == (u32)PS1_KSEG0_BASE + SNDQ_END) {
             c_sndfull++;
         }
@@ -407,7 +407,7 @@ static int sweep(u32 count) {
         d = run(&p);
         if (d != NULL) {
             if (flaw == 0) {
-                fprintf(stderr, "func_80067174: case %u (kind %d slot %d state %d step %d): %s\n", i, p.kind, p.slot, p.state, p.step, d);
+                fprintf(stderr, "Card_slot_save_load: case %u (kind %d slot %d state %d step %d): %s\n", i, p.kind, p.slot, p.state, p.step, d);
                 FT_CHECK(d == NULL);
             }
             bad++;
@@ -541,7 +541,7 @@ static void exp_packed(void) {
     Save_image_build();
     h = fnv32(ps1ram + SS_RING, 0x1F00);
     if (h != PK_HASH) {
-        fprintf(stderr, "func_80067174: the packed ring's hash is 0x%08X, the literal checksum words were made for 0x%08X: regenerate PK_*\n", h, PK_HASH);
+        fprintf(stderr, "Card_slot_save_load: the packed ring's hash is 0x%08X, the literal checksum words were made for 0x%08X: regenerate PK_*\n", h, PK_HASH);
     }
     FT_CHECK(h == PK_HASH);
     ri_copy(SS_RING, ps1ram + SS_RING, 0x1F00);
@@ -584,7 +584,7 @@ static void literal_rows(void) {
     l_text_end();
     ri_set32(WORK + 0x10, 0x1E);
     ri_set8(WORK + 6, 1);
-    lit_judge("func_80067174 literal 1");
+    lit_judge("Card_slot_save_load literal 1");
     FT_CHECK(oc.v[0] == 1);
     /* 1b: state 2 and the chosen slot 1: text 0 from D_8008CB40, text 1 from D_8008CAF8[1] */
     p.state = 2;
@@ -600,7 +600,7 @@ static void literal_rows(void) {
     l_text_end();
     ri_set32(WORK + 0x10, 0x1E);
     ri_set8(WORK + 6, 1);
-    lit_judge("func_80067174 literal 1b");
+    lit_judge("Card_slot_save_load literal 1b");
     /* 2: step 1, state 1, flags bit 30 and the choice c with the record's +0x109 below 3: D_80098A04 := c, the selected buffers from record c, the byte before them from
      * D_8008D029[c], texts 2 (D_8008CB24) and 3 (D_8008CB28), step 2, the sound 0x82; rows c = 2 (row byte 7, +0x109 2) and the last record c = 4 (+0x109 = 0) */
     for (k = 0; k < 2; k++) {
@@ -626,7 +626,7 @@ static void literal_rows(void) {
         l_text_end();
         ri_set8(WORK + 6, 2);
         l_sound(0x82);
-        lit_judge("func_80067174 literal 2");
+        lit_judge("Card_slot_save_load literal 2");
         FT_CHECK(oc.v[0] == 1);
     }
     /* 3: state 2 with +0x109 = 2: refused (state 2 needs 0): the sound 0x83 and D_80098A04 := 2 only; with +0x109 = 0: taken (texts 2 and 3 from D_8008CB24, D_8008CB4C);
@@ -657,7 +657,7 @@ static void literal_rows(void) {
         } else {
             l_sound(0x83);
         }
-        lit_judge("func_80067174 literal 3");
+        lit_judge("Card_slot_save_load literal 3");
         FT_CHECK(oc.v[0] == 1);
     }
     /* 4: the choice 5 (back): D_80098A04 := 5, sub 0, step and flag byte cleared, the sound 0x83 */
@@ -671,7 +671,7 @@ static void literal_rows(void) {
     ri_set8(WORK + 6, 0);
     ri_set8(WORK + 7, 0);
     l_sound(0x83);
-    lit_judge("func_80067174 literal 4");
+    lit_judge("Card_slot_save_load literal 4");
     FT_CHECK(oc.v[0] == 1);
     /* 4b: the same with the sound queue full (the pointer at its end): the call returns at once, nothing is queued */
     p.sndq = 1;
@@ -680,7 +680,7 @@ static void literal_rows(void) {
     ri_set8(WORK + 5, 0);
     ri_set8(WORK + 6, 0);
     ri_set8(WORK + 7, 0);
-    lit_judge("func_80067174 literal 4b");
+    lit_judge("Card_slot_save_load literal 4b");
     /* 5: step 1 without a choice: the wait 9 counts down to 8; at 0 it is -1 then 0x1E again and a card that is there leaves the screen where it is; no card: sub 2, step
      * and flag byte cleared */
     p = lit();
@@ -689,18 +689,18 @@ static void literal_rows(void) {
     p.flags = 0;
     lit_run(&p);
     ri_set32(WORK + 0x10, 8);
-    lit_judge("func_80067174 literal 5");
+    lit_judge("Card_slot_save_load literal 5");
     p.wait = 0;
     lit_run(&p);
     ri_set32(WORK + 0x10, 0x1E);
-    lit_judge("func_80067174 literal 5b");
+    lit_judge("Card_slot_save_load literal 5b");
     p.kind = 3;
     lit_run(&p);
     ri_set32(WORK + 0x10, 0x1E);
     ri_set8(WORK + 5, 2);
     ri_set8(WORK + 6, 0);
     ri_set8(WORK + 7, 0);
-    lit_judge("func_80067174 literal 5c");
+    lit_judge("Card_slot_save_load literal 5c");
     FT_CHECK(oc.v[0] == 1);
     /* 6: step 2: a nonzero choice: sub 5 again, step and flag cleared; choice 0 in state 1: text 3 from D_8008CB2C, step 3, timer 0xF; in state 2: D_8008CB50, step 10 */
     p = lit();
@@ -710,7 +710,7 @@ static void literal_rows(void) {
     lit_run(&p);
     ri_set8(WORK + 6, 0);
     ri_set8(WORK + 7, 0);
-    lit_judge("func_80067174 literal 6");
+    lit_judge("Card_slot_save_load literal 6");
     for (k = 0; k < 2; k++) {
         p.state = k == 0 ? 1 : 2;
         p.flags = 0x40000000u;
@@ -720,14 +720,14 @@ static void literal_rows(void) {
         l_text_end();
         ri_set8(WORK + 6, k == 0 ? 3 : 10);
         ri_set32(WORK + 0xC, 0xF);
-        lit_judge("func_80067174 literal 6b");
+        lit_judge("Card_slot_save_load literal 6b");
     }
     /* 6c: step 2 without bit 30: the wait and the poll as in step 1 (the wait 9 -> 8) */
     p.flags = 0;
     p.state = 1;
     lit_run(&p);
     ri_set32(WORK + 0x10, 8);
-    lit_judge("func_80067174 literal 6c");
+    lit_judge("Card_slot_save_load literal 6c");
     /* 7: step 3, the timer 1, a fresh card, the chosen file DASH01: the packer fills the ring (exp_packed: its effects plus the 28 checksum words), the save writes the
      * ring to the file DASH01 of the card, the selected buffers come from the ring's row byte and 8 bytes, step 4, text 3 from D_8008CB30, return 1 */
     p = lit();
@@ -746,7 +746,7 @@ static void literal_rows(void) {
     l_text(3, 0x8CB30u);
     l_text_end();
     ri_set8(WORK + 6, 4);
-    lit_judge("func_80067174 literal 7");
+    lit_judge("Card_slot_save_load literal 7");
     FT_CHECK(oc.v[0] == 1);
     {
         McdEntry e;
@@ -761,7 +761,7 @@ static void literal_rows(void) {
     p.timer = 3;
     lit_run(&p);
     ri_set32(WORK + 0xC, 2);
-    lit_judge("func_80067174 literal 7b");
+    lit_judge("Card_slot_save_load literal 7b");
     /* 7c: the same packed ring, but the card is unformatted (sub 4) or absent (sub 2): step and flag byte cleared, return 0 */
     p.timer = 1;
     for (k = 0; k < 2; k++) {
@@ -772,7 +772,7 @@ static void literal_rows(void) {
         ri_set8(WORK + 5, k == 0 ? 4 : 2);
         ri_set8(WORK + 6, 0);
         ri_set8(WORK + 7, 0);
-        lit_judge("func_80067174 literal 7c");
+        lit_judge("Card_slot_save_load literal 7c");
         FT_CHECK(oc.v[0] == 0);
     }
     /* 8: step 10, the timer 1, the file DASH01 holds the literal valid image (the first of savesum.h's literal images, from the original asm): the load puts the 0x1F00 bytes in the
@@ -804,7 +804,7 @@ static void literal_rows(void) {
         l_text(3, k == 0 ? 0x8CB54u : 0x8CB58u);
         l_text_end();
         ri_set8(WORK + 6, k == 0 ? 11 : 4);
-        lit_judge("func_80067174 literal 8");
+        lit_judge("Card_slot_save_load literal 8");
         FT_CHECK(oc.v[0] == 1);
     }
     /* 8b: the file absent, or too short for the load, or a good file of other bytes (a record, not a save image: the verify gives 3): the default path, text 3 from
@@ -833,7 +833,7 @@ static void literal_rows(void) {
         l_text(3, 0x8CB58u);
         l_text_end();
         ri_set8(WORK + 6, 4);
-        lit_judge("func_80067174 literal 8b");
+        lit_judge("Card_slot_save_load literal 8b");
         FT_CHECK(oc.v[0] == 1);
     }
     /* 8c: step 10 with no card (sub 2) and an unformatted card (sub 4): step and flag byte cleared, return 0, the ring unchanged; the timer 3: counted down only */
@@ -851,20 +851,20 @@ static void literal_rows(void) {
             ri_set8(WORK + 6, 0);
             ri_set8(WORK + 7, 0);
         }
-        lit_judge("func_80067174 literal 8c");
+        lit_judge("Card_slot_save_load literal 8c");
     }
     /* 9: step 4: bit 19 clear: nothing; set: sub 0, step and flag byte cleared */
     p = lit();
     p.step = 4;
     p.flags = 0;
     lit_run(&p);
-    lit_judge("func_80067174 literal 9");
+    lit_judge("Card_slot_save_load literal 9");
     p.flags = 0x80000u;
     lit_run(&p);
     ri_set8(WORK + 5, 0);
     ri_set8(WORK + 6, 0);
     ri_set8(WORK + 7, 0);
-    lit_judge("func_80067174 literal 9b");
+    lit_judge("Card_slot_save_load literal 9b");
     /* 10: step 11: bit 31 set: state 3 and bit 0 of D_800C1B92 (the byte starts as 0x80 | (seed & 0x3E) = 0x8C for the seed 77); clear: nothing */
     p = lit();
     p.step = 11;
@@ -874,10 +874,10 @@ static void literal_rows(void) {
     FT_CHECK(ri_pre[A_G1B92] == want);
     ri_set8(WORK + 4, 3);
     ri_set8(A_G1B92, (u8)(want | 1));
-    lit_judge("func_80067174 literal 10");
+    lit_judge("Card_slot_save_load literal 10");
     p.flags = 0;
     lit_run(&p);
-    lit_judge("func_80067174 literal 10b");
+    lit_judge("Card_slot_save_load literal 10b");
     /* 11: steps 5..9 and 12, a negative step and 127 return 1 and change nothing at all */
     for (k = 0; k < 8; k++) {
         static const s32 STEPS[8] = {5, 6, 7, 8, 9, 12, -1, 127};
@@ -885,12 +885,12 @@ static void literal_rows(void) {
         p = lit();
         p.step = STEPS[k];
         lit_run(&p);
-        lit_judge("func_80067174 literal 11");
+        lit_judge("Card_slot_save_load literal 11");
         FT_CHECK(oc.v[0] == 1);
     }
 }
 
-void functest_func_80067174(void) {
+void functest_Card_slot_save_load(void) {
     u32 i;
     int bad;
 
@@ -917,7 +917,7 @@ void functest_func_80067174(void) {
         flaw = i;
         bad = sweep(2500);
         if (bad == 0) {
-            fprintf(stderr, "func_80067174: flaw %u not detected\n", i);
+            fprintf(stderr, "Card_slot_save_load: flaw %u not detected\n", i);
         }
         FT_CHECK(bad > 0);
     }

@@ -205,3 +205,4 @@ Pool_free_below_entry_area = 0x8002FBF4; // type:func
 Card_load_slots = 0x8006689C; // type:func
 Actor_turn_heading = 0x8003F188; // type:func
 Load_screen_end_step = 0x8001840C; // type:func
+Card_slot_save_load = 0x80067174; // type:func
