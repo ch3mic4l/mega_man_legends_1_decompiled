@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits, table addresses and expected values derived by hand from the asm. */
-/* Equivalence test of `func_8004174C` (MATCHING since m7-swfix20; src/main/game_8003BE40.c): the hit reaction of an object record `rec` (the damage word at +0x188, the
- * hit direction vector at +0x190, health at +0x6E). The asm is func_8004174C.s of the matching build's split. In words (n = D_800C4C48, f = the word at
+/* Equivalence test of `Player_hit_react` (MATCHING since m7-swfix20; src/main/game_8003BE40.c): the hit reaction of an object record `rec` (the damage word at +0x188, the
+ * hit direction vector at +0x190, health at +0x6E). The asm is Player_hit_react.s of the matching build's split. In words (n = D_800C4C48, f = the word at
  * +0x188, D = f & 0xFFFFFF in the asm's own mask, 24 bits, L = 0x1000000):
  *
  *   - n != 0: return, nothing is stored.
@@ -55,7 +55,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8004174C(u8 *rec);
+void Player_hit_react(u8 *rec);
 s32 func_8005D8C4(s32 arg0);
 s32 func_8005D938(void);
 void func_8005D98C(void);
@@ -100,7 +100,7 @@ static u8 *ip(Img *m, u32 phys, u32 len) {
             return m->b + off + (phys - seg[s].base);
         off += seg[s].len;
     }
-    fprintf(stderr, "func_8004174C test: 0x%X..+%u is outside the windows\n", phys, len);
+    fprintf(stderr, "Player_hit_react test: 0x%X..+%u is outside the windows\n", phys, len);
     functest_check(0, "address inside the windows", __FILE__, __LINE__);
     return m->b;
 }
@@ -770,25 +770,25 @@ static void run_row(const Row *r) {
     take(&ms);
     put(&start);
     psyq_srand(seed_for(r->rbit));
-    func_8004174C(PS1_P(u8, K(rec)));
+    Player_hit_react(PS1_P(u8, K(rec)));
     take(&cs);
     want = start;
     for (k = 0; k < 16 && r->want[k].len != 0; k++)
         set(&want, pt_addr(&r->want[k], rec), r->want[k].len, r->want[k].val);
     if ((d = same(&cs, &ms)) != NULL) {
-        REPORT("func_8004174C %s: C differs from the model: %s\n", r->name, d);
+        REPORT("Player_hit_react %s: C differs from the model: %s\n", r->name, d);
         fails++;
     }
     if ((d = same(&cs, &want)) != NULL) {
-        REPORT("func_8004174C %s: C differs from the literal image: %s\n", r->name, d);
+        REPORT("Player_hit_react %s: C differs from the literal image: %s\n", r->name, d);
         fails++;
     }
     if ((d = same(&ms, &want)) != NULL) {
-        REPORT("func_8004174C %s: model differs from the literal image: %s\n", r->name, d);
+        REPORT("Player_hit_react %s: model differs from the literal image: %s\n", r->name, d);
         fails++;
     }
     if (same(&cs, &ms) == NULL && !collateral_ok(&want, &cs, &ms)) {
-        REPORT("func_8004174C %s: the collateral-store control was not rejected\n", r->name);
+        REPORT("Player_hit_react %s: the collateral-store control was not rejected\n", r->name);
         fails++;
     }
 }
@@ -888,7 +888,7 @@ static void gen(Img *m, int *layout, u32 *seed) {
     }
 }
 
-void functest_func_8004174C(void) {
+void functest_Player_hit_react(void) {
     static Img start, ms, cs;
     static const char *const flaw_name[] = {"", "multiplier loaded unsigned", "final rec[0x71] read before the state-helper calls", "rec[0x73] hoisted before the calls", "ratan2 arguments swapped"};
     int i, k, layout;
@@ -912,7 +912,7 @@ void functest_func_8004174C(void) {
         quiet = 0;
         flaw = 0;
         if (fails <= before)
-            fprintf(stderr, "func_8004174C: the flawed model (%s) was not reported by the literal rows\n", flaw_name[k]);
+            fprintf(stderr, "Player_hit_react: the flawed model (%s) was not reported by the literal rows\n", flaw_name[k]);
         FT_CHECK(fails > before);
         fails = before;
     }
@@ -927,22 +927,22 @@ void functest_func_8004174C(void) {
         take(&ms);
         put(&start);
         psyq_srand(seed);
-        func_8004174C(PS1_P(u8, K(rec_of(layout))));
+        Player_hit_react(PS1_P(u8, K(rec_of(layout))));
         take(&cs);
         if (layout)
             layoutB++;
         if (same(&cs, &ms) != NULL) {
-            fprintf(stderr, "func_8004174C random case %d (place %c): C differs from the model: %s\n", k, layout ? 'B' : 'A', same(&cs, &ms));
+            fprintf(stderr, "Player_hit_react random case %d (place %c): C differs from the model: %s\n", k, layout ? 'B' : 'A', same(&cs, &ms));
             fails++;
         }
     }
     cov[C_LAYOUT_B] = layoutB;
     for (k = 0; k < NCOV; k++)
-        printf("%s%s %u", k ? ", " : "func_8004174C coverage: ", cov_name[k], cov[k]);
+        printf("%s%s %u", k ? ", " : "Player_hit_react coverage: ", cov_name[k], cov[k]);
     printf("; catan calls %u (nonzero %u)\n", catan_calls, catan_nonzero);
     for (k = 0; k < NCOV; k++) {
         if (cov[k] < 150) {
-            fprintf(stderr, "func_8004174C: path %s reached only %u times\n", cov_name[k], cov[k]);
+            fprintf(stderr, "Player_hit_react: path %s reached only %u times\n", cov_name[k], cov[k]);
             fails++;
         }
     }

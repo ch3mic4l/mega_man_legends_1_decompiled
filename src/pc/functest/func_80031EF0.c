@@ -17,7 +17,7 @@
  * "real": the literal rows, the four-bearing sweep, half of the random calls, run over the real `catan` HLE) or returns a scripted bearing (the cases "scripted": any t in
  * 0..0xFFF, so that every distance is aimed exactly). The literal rows pin the real bearing by hand (table zero: dz > 0: 0x800; dz < 0: 0; dz == 0: 0xC00 for dx >= 0,
  * 0x400 below). The real callee reads its arctangent words (D_80092B64) from ps1ram, zero in the test: the literal rows run with the table left at zero (catan is 0 for every
- * input), the sweep and the random calls with the words written from the formula as func_8004174C's test does; the words are restored afterwards.
+ * input), the sweep and the random calls with the words written from the formula as Player_hit_react's test does; the words are restored afterwards.
  *
  * No write: all of PS1 RAM and the whole scratchpad are compared byte for byte before and after the call for the literal rows, every sweep call and one random call in 32; the
  * other calls compare the 0x108 bytes around the records only (a conditional stray store is reached by the rows and the sweeps, which take every branch). The check is shown

@@ -103,6 +103,6 @@ test of `x`, that the source really had).
 ### For the next round
 
 In-place gaps (bulk, every block of a file dropped at once) of the pool's next functions: `func_80052674` 30 lines (score 785),
-`func_8004AC8C` 31 (1645), `func_8002CB18` 33, `func_8004174C` 33, `func_8005382C` 34,
+`func_8004AC8C` 31 (1645), `func_8002CB18` 33, `Player_hit_react` 33, `func_8005382C` 34,
 `func_800598C8` 34, `func_8005C8A4` 35, `func_8001A968` 36, `func_8003A744` 36, `func_80040B68` 36 (score 336). `game_800203A8.c` and
 `game_80064060.c` did not build with every block dropped at once, so their blocks were not measured this way.

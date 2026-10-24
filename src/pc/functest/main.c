@@ -195,7 +195,7 @@ static const struct {
     {"func_80035724", functest_func_80035724},
     {"func_8003545C", functest_func_8003545C},
     {"func_80031598", functest_func_80031598},
-    {"func_8004174C", functest_func_8004174C},
+    {"Player_hit_react", functest_Player_hit_react},
     {"func_800411DC", functest_func_800411DC},
     {"func_800414F0", functest_func_800414F0},
     {"func_8003B140", functest_func_8003B140},

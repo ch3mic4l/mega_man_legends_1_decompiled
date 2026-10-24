@@ -470,13 +470,13 @@ void func_8003C7B0(void *rec) {
 typedef void RecFn(u8 *rec);
 extern u32 D_80089FA4[], D_80089FF8[]; /* per action byte (+9): PS1 code address of the handler run before / after the collision update */
 s32 func_8004AF28(SVECTOR *pos);
-void func_8004174C(u8 *rec);
+void Player_hit_react(u8 *rec);
 void func_80051BAC(u8 *rec);
 
 /* The per-frame step of a player record: saves the position (+0x14..+0x2B to +0x2C..+0x43) and the pair +0x54 to +0x5C, copies +0xAC to +0xAD, +0x6E to
  * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears bit 8 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
- * +0x449 zero and +0x110 zero: and func_8004174C runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
+ * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
  * +0x174 bits 6 and 7 select func_80042734 (0x80) or func_800426F8; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
  * D_80089FA4[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
  * (func_80041DDC) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets. */
@@ -513,7 +513,7 @@ void func_8003C88C(u8 *rec) {
         r = *(s8 *)(rec + 0x110);
         if (r == 0) {
             rec[6] |= 3;
-            func_8004174C(rec);
+            Player_hit_react(rec);
         } else if (r > 0) {
             t = rec[0x111] - 1;
             rec[0x111] = t;
@@ -2969,9 +2969,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800414F0);
 #endif
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 26 differing lines): the asm's forms, each measured in place: the amount re-tested through the
- * flags word (`flags & 0xFFFFFF`, not `dmg`, keeps the original's second test of it), `v` an s8 and `h` an s16 (narrow locals take the
- * frame's 16 bytes the old `s32 pad[4]` stood for), the health re-read after its store, the heading as s16 (`+= r - 0x80`). Equivalence
- * test src/pc/functest/func_8004174C.c (kept). */
+ * flags word (`flags & 0xFFFFFF`, not `dmg`, keeps the original's second test of it), `quad` an s8 and `life` an s16 (narrow locals take the
+ * frame's 16 bytes the old `s32 pad[4]` stood for), the life re-read after its store, the heading as s16 (`+= jitter - 0x80`). Equivalence
+ * test src/pc/functest/Player_hit_react.c (kept). */
 extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute addressing */
 s32 func_8005D8C4(s32 arg0);
 s32 func_8005D938(void);
@@ -2979,22 +2979,32 @@ void func_8005D98C(void);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 void func_80041A44(u8 *rec, u32 flags);
 
-void func_8004174C(u8 *rec) {
+/* The player's reaction to a hit, run by its per-frame step func_8003C88C when the bytes +0x449 and +0x110 are both 0. The record's word +0x188
+ * holds the hit: its low 24 bits the damage, bit 24 a hit that counts with no damage (and runs func_8005D8C4 with it), bit 30 a call of
+ * func_8005D98C. Nothing happens while the first byte of Scene_work (D_800C4C48) is set. Without a hit, the counter +0x73 drops by 4 (to no
+ * less than 0) unless the action (+9) is 0xB or 0xC. With one, the damage loses (damage * s8 +0x16C) / 4 but stays at least 1. The byte +0x71
+ * (0 = not set yet) gets the quadrant, 1..4, of the hit's direction (the position block at +0x190 against the position +0x14 by func_80031198,
+ * or ratan2 of the vector itself) relative to the heading +0x56 plus +0x116; quadrants 2 and 4 step the 2-bit byte +0x112 and +0x116 by a quarter
+ * turn either way. When func_8005D8C4 or func_8005D938 report the hit, the life +0x6E drops by the damage (reaching 0 from above runs
+ * func_8005D98C) and the counter +0x73 rises by it: past (s8 +0x16A + 1) * 16 the action becomes 0xC (phase 1), else func_80041A44 picks the
+ * reaction; otherwise func_80041A44 runs after func_8005D8C4 (life left) or func_8005D98C. Last the heading moves by -0x80 or +0x80 at random
+ * and byte +0xB is set when the quadrant is 1. */
+void Player_hit_react(u8 *rec) {
     u32 flags;
     s32 dmg;
-    s8 v; /* codegen: s8 (as s32: 14 differing lines; the asm tests the byte and keeps a copy for the 0x7F test) */
+    s8 quad; /* codegen: s8 (as s32: 14 differing lines; the asm tests the byte and keeps a copy for the 0x7F test) */
     s32 ang;
-    u8 *p;
-    u8 t; /* codegen: u8 (as u32 or s32: 11 differing lines, 764 vs 760 B) */
-    s32 r;
-    s16 h; /* codegen: s16 (as s32: 13 differing lines); the narrow locals also give the frame its 16 bytes of locals */
+    u8 *src;
+    u8 count; /* codegen: u8 (as u32 or s32: 11 differing lines, 764 vs 760 B) */
+    s32 jitter;
+    s16 life; /* codegen: s16 (as s32: 13 differing lines); the narrow locals also give the frame its 16 bytes of locals */
 
     if (D_800C4C48[0] != 0) {
         return;
     }
     flags = *(u32 *)(rec + 0x188);
     dmg = flags & ((1 << 24) - 1); /* the low 24 bits: the damage amount (not an ordering-table link mask) */
-    p = rec + 0x190;
+    src = rec + 0x190; /* PS1-layout */
     if (dmg == 0 && (flags & 0x1000000) == 0) {
         goto small;
     }
@@ -3004,16 +3014,16 @@ void func_8004174C(u8 *rec) {
             dmg = 1;
         }
     }
-    v = *(s8 *)(rec + 0x71);
-    if (v <= 0) {
-        if (v == 0) {
-            if (*(s16 *)(p + 6) != 0) {
-                ang = func_80031198((SVECTOR *)p, (SVECTOR *)(rec + 0x14));
+    quad = *(s8 *)(rec + 0x71); /* PS1-layout */
+    if (quad <= 0) {
+        if (quad == 0) {
+            if (*(s16 *)(src + 6) != 0) { /* PS1-layout */
+                ang = func_80031198((SVECTOR *)src, (SVECTOR *)(rec + 0x14)); /* PS1-layout */
             } else {
-                ang = ratan2(*(s16 *)p, *(s16 *)(p + 4)) + 0x800;
+                ang = ratan2(*(s16 *)src, *(s16 *)(src + 4)) + 0x800; /* PS1-layout */
             }
             rec[0x71] = ((u32)(((ang - *(s16 *)(rec + 0x56)) + *(s16 *)(rec + 0x116) + 0x200) & 0xFFF) >> 10) + 1;
-        } else if ((v & 0x7F) == 1) {
+        } else if ((quad & 0x7F) == 1) {
             *(u16 *)(rec + 0x116) += 0x800;
         }
         switch (rec[0x71] & 0x7F) {
@@ -3036,19 +3046,19 @@ void func_8004174C(u8 *rec) {
         func_8005D98C();
     }
     if (func_8005D8C4(0) != 0 || func_8005D938() != 0) {
-        h = *(s16 *)(rec + 0x6E);
-        if (h > 0) {
-            *(s16 *)(rec + 0x6E) = h - dmg; /* PS1-layout */
+        life = *(s16 *)(rec + 0x6E); /* PS1-layout */
+        if (life > 0) {
+            *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
             if (*(s16 *)(rec + 0x6E) <= 0) { /* PS1-layout */
                 *(s16 *)(rec + 0x6E) = 0;
                 func_8005D98C();
             }
         } else {
-            *(s16 *)(rec + 0x6E) = h - dmg;
+            *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
         }
-        t = rec[0x73] + dmg;
-        rec[0x73] = t;
-        if ((s8)t > ((*(s8 *)(rec + 0x16A) + 1) << 4)) { /* PS1-layout */
+        count = rec[0x73] + dmg; /* PS1-layout */
+        rec[0x73] = count; /* PS1-layout */
+        if ((s8)count > ((*(s8 *)(rec + 0x16A) + 1) << 4)) { /* PS1-layout */
             rec[9] = 0xC;
             rec[0xA] = 1;
         } else {
@@ -3062,8 +3072,8 @@ void func_8004174C(u8 *rec) {
         }
         func_80041A44(rec, flags);
     }
-    r = rand() & 0x100;
-    *(s16 *)(rec + 0x56) += r - 0x80; /* PS1-layout */
+    jitter = rand() & 0x100;
+    *(s16 *)(rec + 0x56) += jitter - 0x80; /* PS1-layout */
     if ((rec[0x71] & 0x7F) == 1) {
         rec[0xB] = 1;
     } else {
@@ -3072,9 +3082,9 @@ void func_8004174C(u8 *rec) {
     return;
 small:
     if ((u8)(rec[9] - 0xB) >= 2) {
-        t = rec[0x73] - 4;
-        rec[0x73] = t;
-        if ((s8)t < 0) {
+        count = rec[0x73] - 4; /* PS1-layout */
+        rec[0x73] = count; /* PS1-layout */
+        if ((s8)count < 0) {
             rec[0x73] = 0;
         }
     }
