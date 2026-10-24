@@ -41,7 +41,33 @@ void func_80117BCC(u8 *arg0, StgRec *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80117C8C);
+void func_80117C8C(StgRec *arg0, StgRec *arg1) {
+    switch (arg0->f09) {
+    case 0:
+        func_80117930(arg1, 1);
+        func_80117910(arg1, 1);
+        func_800322A8((u8 *)arg0, 0x12, 0);
+        arg0->f09++;
+        break;
+    case 1:
+    case 3:
+        func_80032488(arg0);
+        break;
+    case 2:
+        arg0->f56 = 0;
+        func_800322A8((u8 *)arg0, 0x13, 0);
+        arg0->f09++;
+        break;
+    }
+    switch (D_800C4C58) {
+    case 0x32:
+        func_80117930(arg1, 4);
+        break;
+    case 0x78:
+        func_80117930(arg1, 1);
+        break;
+    }
+}
 
 void func_80117D98(StgRec *arg0, StgRec *arg1) {
     switch (arg0->f09) {
