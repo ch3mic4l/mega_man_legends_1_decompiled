@@ -292,8 +292,6 @@ void func_80104C9C(StgRec *arg0) {
 
 extern u32 D_8010DBF8[];
 
-typedef void StgFnU16(StgRec *, u16 *);
-
 void func_80104F40(StgRec *arg0, s32 *arg1) {
     StgMove *m = (StgMove *)arg0;
     VECTOR sp10;
@@ -303,7 +301,7 @@ void func_80104F40(StgRec *arg0, s32 *arg1) {
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFnU16, D_8010DBF8[arg0->f08])(arg0, (u16 *)arg1);
+    PS1_FN(StgFn2, D_8010DBF8[arg0->f08])(arg0, arg1);
     temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
     ScaleMatrix(temp_s1, &sp10);
@@ -312,12 +310,13 @@ void func_80104F40(StgRec *arg0, s32 *arg1) {
 
 extern s16 D_800BBCF8[];
 
-void func_80105058(StgRec *arg0, u16 *arg1) {
+void func_80105058(StgRec *arg0, s32 *arg1) {
+    /* the table's StgFn2 passes the sub-record as s32 *; its halfwords are read through casts (a local u16 * copy adds a move) */
     if (((StgRec *)arg0)->f0C == 0) {
-        ((StgMove *)arg0)->pos.y = (s16) (arg1[1] + ((D_800BBCF8[arg1[0] & 0x3F] * 5) >> 12));
-        arg1[0] = arg1[0] + 1;
+        ((StgMove *)arg0)->pos.y = (s16) (((u16 *)arg1)[1] + ((D_800BBCF8[((u16 *)arg1)[0] & 0x3F] * 5) >> 12));
+        ((u16 *)arg1)[0] = ((u16 *)arg1)[0] + 1;
     } else {
-        ((StgMove *)arg0)->pos.y = (s16) arg1[1];
+        ((StgMove *)arg0)->pos.y = (s16) ((u16 *)arg1)[1];
     }
     ((StgMove *)arg0)->fix.x = (u32) ((StgMove *)arg0)->pos.x << 0x10;
     ((StgMove *)arg0)->fix.y = (u32) ((StgMove *)arg0)->pos.y << 0x10;

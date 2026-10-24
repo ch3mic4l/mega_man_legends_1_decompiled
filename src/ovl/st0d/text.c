@@ -1528,8 +1528,9 @@ void func_80103DB0(StgRec *arg0, s32 *arg1) {
 extern s8 Game_stage[];
 void func_8002F9EC(u8 *, u8 *);
 /* The same function as st0b's func_80111A9C (identical asm: tools/families.py). */
-void func_80103EDC(StgRec *arg0, u16 *arg1) {
+void func_80103EDC(StgRec *arg0, s32 *arg1) {
     StgFx *fx;
+    u16 *halves = (u16 *)arg1; /* the table's StgFn2 passes the record's sub-record as s32 *; its first two halfwords are used here */
 
     arg0->f00 |= 6;
     if (Game_stage[0] == 0xD) {
@@ -1539,8 +1540,8 @@ void func_80103EDC(StgRec *arg0, u16 *arg1) {
     }
     arg0->fB4 = 0x808080;
     arg0->f10 = 0;
-    arg1[0] = 0;
-    arg1[1] = arg0->pos.y;
+    halves[0] = 0;
+    halves[1] = arg0->pos.y;
     arg0->f44 = 0;
     arg0->f46 = 0;
     arg0->f48 = 0;
