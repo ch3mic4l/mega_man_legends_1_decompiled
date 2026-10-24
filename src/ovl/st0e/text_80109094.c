@@ -819,7 +819,24 @@ void func_8010B7A0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
+extern u32 D_8011068C[];
+
+void func_8010B810(StgFx *arg0) {
+    SVECTOR rot;
+    VECTOR scale;
+    MATRIX *m;
+
+    m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: the matrix over f18..f34 */
+    PS1_FN(StgFnU8, D_8011068C[arg0->f08])((u8 *)arg0);
+    rot.vx = 0;
+    rot.vy = 0x400;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, m);
+    scale.vx = 0x1000;
+    scale.vy = arg0->f2C;
+    scale.vz = 0x1000;
+    ScaleMatrix(m, &scale);
+}
 
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
@@ -828,7 +845,8 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
  * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
  * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
-void Stg_obj_init_child(StgRec *obj) {
+void Stg_obj_init_child(u8 *obj_raw) {
+    StgRec *obj = (StgRec *)obj_raw;
     u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
     StgRec *child;
 
