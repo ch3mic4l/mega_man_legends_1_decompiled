@@ -477,7 +477,7 @@ void func_80101034(StgRec *arg0) {
     }
 }
 
-void func_80101110(void) {}
+void func_80101110(StgRec *arg0) {}
 
 
 void func_80101118(StgRec *arg0) {
@@ -504,9 +504,9 @@ void func_80101118(StgRec *arg0) {
     }
 }
 
-void func_801011BC(void) {}
+void func_801011BC(StgRec *arg0) {}
 
-void func_801011C4(void) {}
+void func_801011C4(StgRec *arg0) {}
 
 extern u8 D_8010C874;
 extern u8 D_8010C89C;
@@ -755,7 +755,7 @@ void func_80101A60(StgRec *arg0) {
     }
 }
 
-void func_80101BE0(void) {}
+void func_80101BE0(StgRec *arg0) {}
 
 extern s32 D_8010CF74;
 void func_80101E04(s8 arg0);
@@ -1757,7 +1757,8 @@ void func_80104A48(StgRec *obj, s32 *swing) {
 extern s8 Game_stage[];
 void func_8002F9EC(u8 *, u8 *);
 extern u8 D_8010DC08[];
-void func_80104BE0(StgRec *arg0, s16 *arg1) {
+void func_80104BE0(StgRec *arg0, s32 *h) {
+    s16 *arg1 = (s16 *)h;
     arg0->f00 |= 6;
     if (Game_stage[0] == 0xD) {
         func_8002F9EC((u8 *)arg0, NULL);
