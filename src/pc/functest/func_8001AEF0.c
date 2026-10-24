@@ -443,7 +443,7 @@ static void mx_run(void) {
 
     to_ram(&before);
     got.n = 0;
-    ft_hook_sndmix = hook;
+    ft_hook_sndmix = mx_hook;
     func_8001AEF0();
     ft_hook_sndmix = NULL;
     from_ram(&after);
