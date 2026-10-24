@@ -506,7 +506,7 @@ void func_80105218(ObjHdr *h) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80105308(StgRec *arg0, s32 arg1) {
+void func_80105308(StgRec *arg0) {
     s16 temp_v0;
 
     arg0->f54 = 0;
@@ -547,7 +547,7 @@ void func_80105408(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_8010563C(StgRec *arg0);
-void func_80105460(StgRec *arg0, s32 arg1) {
+void func_80105460(StgRec *arg0) {
     s32 temp_v0;
     s8 temp_v1_2;
     u8 temp_a0;
@@ -577,8 +577,8 @@ reset_state:
     func_80105560(arg0);
 }
 
-void func_80105540(u8 *arg0) {
-    func_80031824(arg0);
+void func_80105540(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 extern u16 D_801093A4[];
@@ -713,6 +713,6 @@ void func_801057F4(StgRec *arg0) {
     }
 }
 
-void func_80105974(u8 *arg0) {
-    func_80031824(arg0);
+void func_80105974(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
