@@ -1995,7 +1995,57 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110BA0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110D24);
+/* The part of the record from 0xBC on that func_80114EE0 works on: a flag halfword, the phase timer, the scale vector at 0xF4. */
+typedef struct {
+    u16 flags;      /* 0x00 (record 0xBC) */
+    u8 pad2[0x2];
+    u16 timer;      /* 0x04 (record 0xC0) */
+    u8 pad6[0x2];
+    u8 f08;         /* 0x08 (record 0xC4) */
+    u8 pad9[0x2F];
+    VECTOR scale;   /* 0x38 (record 0xF4) */
+} Stg114Scale;
+PS1_LAYOUT(Stg114Scale, 0x48);
+/* The same function as st09's func_80114EE0 (identical asm: tools/families.py). */
+void func_80110D24(StgRec *arg0) {
+    Stg114Scale *p = (Stg114Scale *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        p->timer = 0xA;
+        p->f08 = 0;
+        p->scale.vx = 0x1000;
+        p->scale.vy = 0x1000;
+        p->scale.vz = 0x1000;
+        /* fall through */
+    case 1:
+        if ((s16)--p->timer >= 0) {
+            p->scale.vy += 0x199;
+            break;
+        }
+        arg0->state = 2;
+        p->timer = 0x1E;
+        p->scale.vy = 0x2000;
+        /* fall through */
+    case 2:
+        if ((s16)--p->timer >= 0) {
+            break;
+        }
+        arg0->state = 3;
+        p->timer = 0xF;
+        /* fall through */
+    case 3:
+        if ((s16)--p->timer < 0) {
+            p->scale.vy = 0x1000;
+            p->flags |= 1;
+        } else {
+            p->scale.vy -= 0x111;
+        }
+        break;
+    }
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &p->scale); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110E58);
 
