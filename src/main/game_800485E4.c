@@ -6133,7 +6133,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056820);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056D10);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800570B0);
+/* A MojiCmdFn, the conditional text request [cmd, choice, slot_no, entry]: when the choice byte of D_80098A58 (its low byte, the answer of a window) equals the byte after the command, starts the message
+ * in slot_no (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 4. Returns 1. */
+s32 func_800570B0(MojiSlot *slot) {
+    u8 *script = PS1_P(u8, slot->w6C);
+    u8 slot_no = script[2];
+    u8 entry = script[3];
+    u8 choice = script[1];
+    u32 text;
+
+    slot->w6C += 4;
+    if (*(u8 *)&D_80098A58 == choice) { /* PS1-layout: the low byte of the word */
+        text = slot->w44;
+        if (text != 0) {
+            func_8005382C((s8)slot_no, text, entry);
+        } else {
+            func_8005382C((s8)slot_no, D_8008CACC[entry], 0xFF);
+        }
+    }
+    return 1;
+}
 
 /* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
 s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
@@ -6158,7 +6177,27 @@ void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
     Moji_write_number(0, slot->w40, slot->draw);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057184);
+/* A MojiCmdFn, the variable-conditional text request [cmd, variable, value, slot_no, entry]: when the game variable entry (byte at +1) of D_8008D0D4 equals the byte at +2, starts the message in slot_no
+ * (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 5. Returns 1. */
+s32 func_80057184(MojiSlot *slot) {
+    u8 *script = PS1_P(u8, slot->w6C);
+    u8 variable = script[1];
+    u8 value = script[2];
+    u8 slot_no = script[3]; /* PS1-layout */
+    u8 entry = script[4]; /* PS1-layout */
+    u32 text;
+
+    slot->w6C += 5;
+    if (*PS1_P(u8, D_8008D0D4[variable]) == value) {
+        text = slot->w44;
+        if (text != 0) {
+            func_8005382C((s8)slot_no, text, entry);
+        } else {
+            func_8005382C((s8)slot_no, D_8008CACC[entry], 0xFF);
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005721C);
 
@@ -6279,7 +6318,18 @@ void func_800579D8(MojiSlot *slot) {
     Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A24);
+/* A MojiCmdFn: pushes the parse position + 1 on the slot's second stack (index hC0), requests sound 0x500 | D_80098830 and jumps the parse position to the entry of the table D_8008CBA4 that
+ * D_80098830 selects (the twin of Moji_draw_C1_call on the draw side). Returns 1. */
+s32 func_80057A24(MojiSlot *slot) {
+    slot->stack2[slot->hC0++] = slot->w6C + 1;
+#ifdef VERSION_PC
+    func_8001DA8C(D_80098830 | 0x500);
+#else
+    ((char (*)(u32))func_8001DA8C)(D_80098830 | 0x500); /* codegen: a call typed as returning a char schedules the return value's load into the table read's delay slot (4 lines, 116 B with the void prototype) */
+#endif
+    slot->w6C = D_8008CBA4[D_80098830];
+    return 1;
+}
 
 /* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
 void Moji_draw_C7_call(MojiSlot *slot) {
