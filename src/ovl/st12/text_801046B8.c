@@ -512,6 +512,7 @@ void func_801051A0(StgRec *r) {
 }
 
 extern u32 D_80109394[];
+void func_8002C8CC(u8 *, s32, s32, s32);
 
 /* Matching form: the casts of the ObjHdr at each use (an `StgRec *arg0 = (StgRec *)h` local takes a second saved register: 12 differing lines, 252 vs 240 B). */
 void func_80105218(ObjHdr *h) {
@@ -652,7 +653,6 @@ void func_8010563C(StgRec *arg0) {
 }
 
 extern u32 D_801093B4[];
-void func_8002C8CC(u8 *, s32, s32, s32);
 
 void func_80105690(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
