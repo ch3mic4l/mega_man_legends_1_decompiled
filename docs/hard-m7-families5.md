@@ -30,3 +30,10 @@ the nibbles of the kind byte swapped, the z position from the tile's y; (st1a): 
 `st1a:func_80125840` (the 756 B GTE step the brief names for stage 26) is not the stop any more: it is MATCHING on this tree since m7-families1 (`docs/hard-m7-families3.md`); the sweep logs of 74/75 were taken before that merge.
 
 Stages 14 and 26 after the two commits (same command): stage 14 stops at `st0e:func_80109094` (248 B, ASM, in no family: `tools/families.py` lists no copy), stage 26 at `st1a:func_8012748C` (144 B, ASM, in no family).
+
+### 3. The 1,216 B stage-record watch (the 7-member family): the three ASM copies FUNCTIONAL
+
+`st0e:func_8010918C`, `st14:func_801012CC` and `st1a:func_80124158` had the asm of `st00:func_80111810` (verbatim symbol shape: the data symbols differ only by one shift per unit). They take the FUNCTIONAL body of `st09:func_801179AC`
+with their own six data symbols (the pad copies and the pair array), and `st00_func_80111810` runs them as its fifth, sixth and seventh units (shifts 0x11814 and 0xC28C below, 0x17270 above st00's; the shift is a wrapping `u32`).
+The earlier units are unchanged; 322 checks pass in all. This family still does not match as plain C (st00 `docs/hard.md`: 98 to 117 differing lines), so the copies stay FUNCTIONAL.
+Hand mutants (15, five per copy), all caught: the class 0x40 `prev` read from class 0x20's copy, the empty-list test `!= 0xFF` -> `!= 0`, the box test's z read from x, the target stride 24 -> 20, the last pad copy dropped.
