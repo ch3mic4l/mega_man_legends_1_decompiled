@@ -5983,36 +5983,27 @@ void func_800563A8(MojiSlot *slot) {
 }
 
 /* A text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data
- * with the entry (the byte at +2 plus the signed byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71] with no entry (0xFF). Steps the draw position by 3. Proposed name: Moji_draw_text_request.
- * FUNCTIONAL: 7 lines off, register numbering of the second branch (the original keeps the draw pointer in v0 and the signed byte in a1; src/pc/functest/func_800564C8.c). */
-#ifdef NON_MATCHING
+ * with the entry (the byte at +2 plus the signed byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71] with no entry (0xFF). Steps the draw position by 3. Proposed name: Moji_draw_text_request. */
 void func_800564C8(MojiSlot *slot) {
     u8 *cmd;
-    u8 *cmd2;
     u32 text;
     s32 entry;
-    u8 num;
+    s32 num;
 
     text = slot->w44;
     if (text != 0) {
         cmd = PS1_P(u8, slot->draw);
-        num = cmd[1];
-        entry = cmd[2];
-        entry += (u8)slot->b71;
+        num = cmd[1]; /* PS1-layout */
+        entry = cmd[2]; /* PS1-layout */
+        entry += (u8)slot->b71; /* the byte read unsigned in this branch: without the cast 1 differing line (lb) */
         entry &= 0xFF;
+        func_8005382C(num, text, entry);
     } else {
-        text = slot->draw;
-        cmd2 = PS1_P(u8, text);
-        num = cmd2[1];
-        text = D_8008CACC[cmd2[2] + slot->b71];
-        do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
+        /* one call per branch (cc1 merges the two), the draw word read again for each byte: a cached pointer takes other registers */
+        func_8005382C(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + slot->b71], 0xFF); /* PS1-layout */
     }
-    func_8005382C(num, text, entry);
     slot->draw += 3;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800564C8);
-#endif
 
 /* A MojiDrawFn of opcode 0xDE (draw table slot 0x8008AE3C), a text-script command (3 bytes: the command, a slot, an index), the answer-list twin of func_800564C8 (START-CROSS path): starts the text of the slot named by the byte at +1 (func_8005382C) with the
  * index (the byte at +2) plus the answer D_800BE2F8[b71 + D_8009899C]: when the slot's message data word (+0x44) is set, that data with the sum as the entry (a byte); else the text D_8008CACC[the sum, the
