@@ -619,7 +619,31 @@ void func_8010117C(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801011C4);
+void func_801011C4(StgHdlRec *h) {
+    StgRec *a;
+    StgRec *c;
+
+    if (((StgRec *)h)->f10 == 0) {
+        a = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        a->f09 = 1;
+        a->state = 0;
+        a->f00 |= 2;
+    }
+    if (((StgRec *)h)->f10 == 0xA) {
+        c = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address word at +0x38 of the record */
+        c->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x3C) {
+        c = PS1_P(StgRec, ((StgRec *)h)->f40);
+        c->f09 = 4;
+        c->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0x41) {
+        c = PS1_P(StgRec, ((StgRec *)h)->f34);
+        c->f09 = 1;
+        c->state = 0;
+    }
+}
 
 void func_80101258(StgHdlRec *h) {
     StgFx *fx;
