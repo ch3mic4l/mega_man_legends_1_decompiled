@@ -137,6 +137,7 @@ No renames: the six functions are message commands and START-screen cell draws w
 | `0x80061A2C` | same | func (FUNCTIONAL) | kept: the L2+START step's cell draw; test `src/pc/functest/func_80061A2C.c` |
 | `0x80058EA0` | same | func (FUNCTIONAL) | kept: a message command (`MojiCmdFn`) that sets flags 0x402800 and clears the window's bit of the pad word; test `src/pc/functest/func_80058EA0.c` |
 | `0x80058788` | same | func (FUNCTIONAL) | kept: its sibling with the flags 0x400800 and no byte store; test `src/pc/functest/func_80058788.c` |
+| `0x8001DCD0` | same | func | kept for now (m7-swfix21, MATCHING): clears scene flag `arg0` (bit `0x80 >> (n & 7)` of `Sce_flag[n >> 3]`) and, for 0x500..0x51F, removes its entry from the lists `D_800B5604` / `D_800B5600`. Proposed `Sce_flag_clear`, to go in one `[sym]` commit with its siblings `func_8001DA58` (test; TCRF's `Sce_flag_test`?) and `func_8001DA8C` (set): `tools/rename.py` for this one alone touched 95 files, most of them overlays other lanes work in, so it waits for the orchestrator. Its locals are already named (`flag`, `i`) |
 | `0x800594CC` | same | func | kept: a message command that calls the text a list answer picks (`D_8008CCA4`); the opcode is not read |
 
 Parameters and locals (MATCH kept, `make check` identical): `func_80061A2C` / `func_80061C50` `value` -> `width` (the quad's width; the sprite tests it against 0x58 / 0x28 / 0x46). Types of the two draws: `Ft4H` / `SprtW` (a POLY_FT4 with the texture coordinates as halfwords, a SPRT with the texture word and size as words), local to `src/main/game_8005ECE0.c`.
@@ -1492,7 +1493,7 @@ Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comm
 | `0x8003DC5C` | same | func | kept (m7-lane6big2, MATCHING): the second scripted action of a player record by its phase byte +0xA, the sibling of `func_8003DA34` (stick steps, a turn in place in phase 6 by the facing byte +0x112, animations 0x14, 0x15, 0x17, 0x2A..0x2D, 0x3B); which action it is (the animations are not identified) is not read |
 | `0x8003F97C` | same | func | kept (m7-lane6big2, MATCHING): the walk / stand step of an actor record (word 2 of the action table `D_80089FF8`) by the facing byte +0x112: the held buttons against the facing's masks start `func_80040B68` and the action starters in the facing's order; which actor kind the table serves is not read |
 
-### The m7-swfix21 conversions (r1, 2026-10-24): two names, three kept
+### The m7-swfix21 conversions (r1, 2026-10-24): two names, four kept
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
