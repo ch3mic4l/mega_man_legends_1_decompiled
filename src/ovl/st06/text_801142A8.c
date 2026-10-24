@@ -418,7 +418,30 @@ void func_80115764(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80125568[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801157A0);
+void func_801157A0(StgFx *h) {
+    StgRec *r = (StgRec *)h;
+
+    if (r->f08 == 0) {
+        r->f00 |= 2;
+        func_8002F9C4((u8 *)r, 0);
+        r->f158 = 0x04000400;
+        *(u32 *)((u8 *)r + 0x15C) = 0x400; /* PS1-layout: a word over f15C and f15E */
+        r->f15E = 0x4210;
+        r->f56 = 0x8C0;
+        func_800322A8((u8 *)r, 3, 0);
+        r->f08 = r->f08 + 1;
+    }
+    /* the store is repeated in each arm: a ?: or one shared local takes v1 instead of v0 */
+    if ((D_800C4C58 & 7) >= 4) {
+        r->fFC = 0xB;
+    } else {
+        r->fFC = 1;
+    }
+    *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
+    *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)&r->f1C; /* PS1-layout */
+    *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
+    func_80032488((u8 *)r);
+}
 
 extern u32 D_8012556C[];
 
