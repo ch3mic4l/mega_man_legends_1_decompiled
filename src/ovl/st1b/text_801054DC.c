@@ -382,7 +382,7 @@ void func_8010603C(StgRec *arg0) {
     arg0->f158 = 0x02000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
     func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08 = arg0->f08 + 1;
 }
 
 void func_801060AC(StgRec *arg0) {
@@ -425,7 +425,13 @@ void func_801061E4(ObjHdr *h) {
     func_8010617C((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_80106228);
+void func_80106228(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80106284(StgRec *arg0) {
     if (arg0->state == 0) {
