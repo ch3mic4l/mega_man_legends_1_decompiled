@@ -702,7 +702,22 @@ void func_80116520(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80116570);
+void func_80116570(StgRec *arg0) {
+    StgTabRec *tab;
+
+    tab = (StgTabRec *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    if (arg0->state == 0) {
+        func_800322A8((u8 *)arg0, 9, 0);
+        func_80116A8C(arg0, tab, 0xF);
+        arg0->state++;
+    }
+    if (D_800C4C58 == 0x4B) {
+        arg0->f0D++;
+    }
+    if (D_800C4C58 == 0x5C) {
+        func_80116A8C(arg0, tab, 0x11);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011661C);
 
