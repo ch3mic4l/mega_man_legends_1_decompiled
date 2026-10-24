@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, row offsets and field values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8005D620` (src/main/game_800485E4.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (the rows
+/* Equivalence test of `func_8005D620` (MATCHING since m7-swfix24) (src/main/game_800485E4.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (the rows
  * 2..4 of the HUD records). The expectation comes from the original asm (func_8005D620.s of the matching build's split), read instruction by instruction:
  *
  *   - if D_80098AF0 (a word) is not below 3 as an unsigned number (so also a negative one), nothing happens;
