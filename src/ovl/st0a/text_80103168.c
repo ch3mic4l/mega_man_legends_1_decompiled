@@ -906,7 +906,52 @@ void func_801043F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104740);
+void func_80104740(StgRec *arg0) {
+    StgRec *tgt;
+    u16 yaw; /* u16 as the lhu: widening it to u32/s32 changes 1 line (formlint) */
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 0x25;
+        tgt = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x368)); /* PS1-layout */
+        yaw = tgt->f56; /* read before the stores below and stored last: the original's order */
+        arg0->f110 = 7; /* before the flag update: the original's store order */
+        arg0->f328 &= 0xFFF7;
+        arg0->f32C = 4;
+        arg0->f56 = (yaw + 0x800) & 0xFFF;
+        func_8001A050(0xDA, &arg0->pos);
+        break;
+    case 1:
+        arg0->f32C--;
+        if ((s16)arg0->f32C < 0) {
+            arg0->fAC = 0x26;
+            arg0->state++;
+            if (arg0->f328 & 0x20) { /* read again, not cached: caching f328 in a local changes 18 lines and grows the function from 460 to 464 bytes (formlint) */
+                PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x364))->f08 = 0; /* PS1-layout */
+                PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x364) /* PS1-layout */)->f64 = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x368) /* PS1-layout */)->f56; /* PS1-layout */
+                PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x364))->f9C = 0x20; /* PS1-layout */
+                PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x364))->fA0 = 4; /* PS1-layout */
+            }
+        }
+        break;
+    case 2:
+        arg0->f32E--;
+        if ((s16)arg0->f32E < 0) {
+            arg0->state++;
+            if (arg0->f328 & 0x20) { /* read again, not cached: caching f328 in a local changes 18 lines and grows the function from 460 to 464 bytes (formlint) */
+                func_800318D8((u8 *)PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x364))); /* PS1-layout */
+                arg0->f328 &= 0xFFDF;
+                PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x368))->f0F |= 4; /* PS1-layout */
+            }
+        }
+        func_8002FEA4((u8 *)arg0, -0xB0, 0, 0);
+        break;
+    case 3:
+        arg0->f328 |= 9;
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x368))->f0F |= 2; /* PS1-layout */
+        break;
+    }
+}
 
 s32 func_8010490C(u8 *arg0) {
     u32 w = ((StgRec *)arg0)->f33C;
