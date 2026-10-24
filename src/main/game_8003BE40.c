@@ -1222,8 +1222,93 @@ void func_8003E068(u8 *rec, s16 idx) {
  * +0x46 each frame (a fall) and, on the animation end, goes to phase 3 (animation 0x1C) or, with +0x74 clear, lands (phase 4, animation 0x1B); phase 3 adds 0x30 too and goes to phase 4 (animation 0x1B) when +0x74 is clear, or, on the animation end, starts animation 0x12 and sets +9 to 7 and the phase to 5;
  * phase 4, once +0xA6 is 1, gives +0x48 a value of +-0xC0 by the side, requests sound 0x93 and sets the byte +9 to 8 and the phase to 6. The play path reaches it by CROSS with R1 held.
  * It reads as a leap with a landing, but which action slot it is is not seen: the name stays. */
-void func_8003E224(u8 *rec);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
+void func_8003E224(u8 *rec) {
+    int one;      /* the animation call's last argument, kept in a local like the original */
+    s32 anim_end;
+
+    switch (rec[0xA]) { /* PS1-layout */
+    case 0:
+        *(s8 *)(rec + 0x110) = -1; /* PS1-layout */
+        if (*(s8 *)(rec + 0xA7) != -1) { /* PS1-layout */
+            return;
+        }
+        rec[0x74] = 1; /* PS1-layout */
+        *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+        *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+        rec[0xA] += 1; /* PS1-layout */
+        if (rec[0xB] != 0) { /* PS1-layout */
+            *(s16 *)(rec + 0x48) = -0x200; /* PS1-layout */
+            func_80041DDC(rec, 0x18, 0, 1);
+        } else {
+            *(s16 *)(rec + 0x48) = 0x200; /* PS1-layout */
+            func_80041DDC(rec, 0x19, 0, 1);
+        }
+        func_8001A008(0x92, 0, 0);
+        return;
+    case 1:
+        anim_end = *(s8 *)(rec + 0xA7); /* PS1-layout */
+        if (anim_end == -1) {
+            *(s16 *)(rec + 0x44) = 0x200; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = -0x80; /* PS1-layout */
+            *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+            rec[0xA] += 1; /* PS1-layout */
+            if (rec[0xB] != 0) { /* PS1-layout */
+                rec[0x112] = 3; /* PS1-layout */
+                *(s16 *)(rec + 0x116) = -0x400; /* PS1-layout */
+            } else {
+                rec[0x112] = 1; /* PS1-layout */
+                *(s16 *)(rec + 0x116) = 0x400; /* PS1-layout */
+            }
+            one = 1;
+            func_80041DDC(rec, 0x1A, 0, one);
+        }
+        rec[0x74] = 1; /* PS1-layout */
+        break;
+    case 2:
+        *(u16 *)(rec + 0x46) += 0x30; /* PS1-layout */
+        if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
+            rec[0x110] = 0; /* PS1-layout */
+            if (*(s8 *)(rec + 0x74) != 0) { /* PS1-layout */
+                rec[0xA] += 1; /* PS1-layout */
+                func_80041DDC(rec, 0x1C, 0, 1);
+            } else {
+                *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+                rec[0xA] += 2; /* PS1-layout */
+                func_80041DDC(rec, 0x1B, 0, 1);
+            }
+        } else {
+            rec[0x74] = 1; /* PS1-layout */
+        }
+        break;
+    case 3:
+        *(u16 *)(rec + 0x46) += 0x30; /* PS1-layout */
+        if (*(s8 *)(rec + 0x74) == 0) { /* PS1-layout */
+            rec[0xA] += 1; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+            func_80041DDC(rec, 0x1B, rec[0xA4], 1); /* PS1-layout */
+        } else if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
+            func_80041DDC(rec, 0x12, 0, 1);
+            rec[9] = 7; /* PS1-layout */
+            rec[0xA] = 5; /* PS1-layout */
+        }
+        break;
+    case 4:
+        if (*(s8 *)(rec + 0xA6) == 1) { /* PS1-layout */
+            if (rec[0xB] != 0) { /* PS1-layout */
+                *(s16 *)(rec + 0x48) = 0xC0; /* PS1-layout */
+            } else {
+                *(s16 *)(rec + 0x48) = -0xC0; /* PS1-layout */
+            }
+            func_8001A008(0x93, 0, 0);
+            rec[9] = 8; /* PS1-layout */
+            rec[0xA] = 6; /* PS1-layout */
+            return;
+        }
+        break;
+    }
+    /* PS1-layout: halfwords +0x44, +0x46 and +0x48 */
+    func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
