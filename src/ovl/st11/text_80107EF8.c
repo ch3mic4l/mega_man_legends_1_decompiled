@@ -326,7 +326,62 @@ void func_8010881C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80108888);
+/* The fade record func_80108888 steps (PS1-layout, 0x48 bytes; offsets in the comments): a MATRIX at +0x18 and the PS1 address of a vertex table at +0x44. */
+typedef struct {
+    u8 pad00[8];
+    u8 f08;
+    u8 pad09[2];
+    u8 f0B;
+    s8 f0C;
+    u8 pad0D[0xB];
+    u32 f18, f1C, f20, f24, f28;
+    u8 pad2C[0x44 - 0x2C];
+    u32 f44;
+} St11Fade;
+PS1_LAYOUT(St11Fade, 0x48);
+extern u8 D_8010E168[];
+extern u8 D_8010E169[];
+extern u8 D_8010E16A[];
+extern u8 D_8010E16B[];
+
+/* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps. */
+void func_80108888(StgRec *arg0) {
+    s32 i;
+    s32 k;
+    s32 off;
+    u8 *q;
+    MATRIX *mat;
+    s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
+
+    if (((St11Fade *)arg0)->f0B < 0x18U) {
+        ((St11Fade *)arg0)->f0B++;
+        /* matching form: the identity matrix is initialized word by word (ordinary MATRIX component stores change lines) */
+        ((St11Fade *)arg0)->f1C = 0;
+        ((St11Fade *)arg0)->f24 = 0;
+        ((St11Fade *)arg0)->f18 = 0x1000;
+        ((St11Fade *)arg0)->f20 = 0x1000;
+        ((St11Fade *)arg0)->f28 = 0x1000;
+        *(s16 *)&((St11Fade *)arg0)->f20 = (s32)((u32)((St11Fade *)arg0)->f0B << 12) / 24;
+        mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)((St11Fade *)arg0)->f0C << 10), mat);
+        i = 0;
+        k = 0;
+        off = 0;
+        do {
+            /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
+            q = PS1_P(u8, ((St11Fade *)arg0)->f44) + off;
+            q[1] = q[1] - D_8010E168[k];
+            i++;
+            q[3] = q[3] - D_8010E169[k];
+            off += 0xC;
+            q[5] = q[5] - D_8010E16A[k];
+            q[7] = q[7] - D_8010E16B[k];
+            k += 4;
+        } while (i < 4);
+        return;
+    }
+    ((St11Fade *)arg0)->f08 = 1;
+}
 
 void func_801089AC(void) {}
 
