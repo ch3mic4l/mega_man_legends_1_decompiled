@@ -61,7 +61,55 @@ void func_80112BB0(StgFx *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80112BB0", func_80112D3C);
+void func_8001D974(void);
+
+void func_80112D3C(StgFx *h) {
+    s8 i; /* narrow loop index: an s32 i changes 33 lines and shrinks the function from 404 to 384 bytes (the asm shifts it by 24 each pass) */
+    s32 hits;
+
+    switch (h->f09) {
+    case 0:
+        if (func_8001DA58(D_801155A0[D_800C1B61[0]]) == 0) {
+            h->f09 = h->f09 + 1;
+            return;
+        }
+        h->f08 = 1;
+        return;
+    case 1:
+        if (func_8001DA58(D_801155A0[D_800C1B61[0]]) != 0) {
+            h->f09 = h->f09 + 1;
+            return;
+        }
+        break;
+    case 2:
+        if (D_80098A58 & 0x08000000) {
+            return;
+        }
+        h->f09 = h->f09 + 1;
+        return;
+    case 3:
+        i = 0; /* i is set before hits (the original loads s0 before s1); with i = 0 in the for header the registers swap */
+        hits = 0;
+        for (; i < 3; i++) {
+            if (func_8001DA58(D_801155A0[3 + i]) != 0) {
+                hits++;
+            }
+        }
+        func_80053A08(4, hits + 3);
+        if (hits == 3) {
+            func_8001DA8C(0x2B);
+            func_8001D974();
+        }
+        h->f09 = h->f09 + 1;
+        return;
+    case 4:
+        if (!(D_80098A58 & 0x800000)) {
+            h->f08 = 1;
+            return;
+        }
+        break;
+    }
+}
 
 void func_80112ED0(StgFx *h) {
     if (((StgRec *)h)->f09 == 0) {
