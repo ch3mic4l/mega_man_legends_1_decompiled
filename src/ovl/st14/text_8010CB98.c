@@ -16,6 +16,7 @@
 #include "playerpos.h"
 #include "stgmove.h"
 #include "bearing.h"
+#include "psyq/libgpu.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(u8 *);
 void func_8010F888(StgRec *arg0);
@@ -2347,7 +2348,92 @@ void func_8011284C(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80112868);
+extern u32 D_80098934[];
+
+/* The display buffer D_80098934 points at, up to the ordering-table entry at 0x88 that this function links its packets into (PS1-layout). */
+typedef struct {
+    u8 pad0[0x88];
+    P_TAG ot;
+} StgDispBuf88;
+PS1_LAYOUT(StgDispBuf88, 0x8C);
+
+/* One row (0xC bytes) of the table at D_801161B0: the source rectangle corner of the two strips (x, y of the big one, x, y of the small one), the
+ * scroll step and the scene flag that enables the row. */
+typedef struct {
+    u16 x0, y0;
+    u16 x1, y1;
+    u8 step;
+    u8 pad9;
+    u16 flag;
+} StgScrollRow;
+PS1_LAYOUT(StgScrollRow, 0xC);
+
+extern StgScrollRow D_801161B0[];
+
+/* Takes the next DR_MOVE packet off the primitive buffer whose cursor is the scratchpad word at 0x70. A statement expression because the original
+ * copies the packet pointer out of the load into its own register (a plain `p = ...; cursor = p + 1;` compiles 16 bytes smaller and allocates the
+ * registers differently); the cursor is read through the scratchpad address each time, not through a pointer variable (26 differing lines otherwise). */
+#define STG_TAKE_DR_MOVE() \
+    ({ \
+        DR_MOVE *q = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70))); \
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(q + 1); \
+        q; \
+    })
+
+void func_80112868(StgRec *arg0) {
+    RECT rect;
+    DR_MOVE *p;
+    s32 off;
+    StgDispBuf88 *db;
+    s32 n;
+
+    n = arg0->f03;
+    off = arg0->state;
+    if (func_8001DA58(D_801161B0[n].flag) != 0) {
+        if (arg0->f0C != 2) {
+            p = STG_TAKE_DR_MOVE();
+            rect.x = D_801161B0[n].x0;
+            rect.y = D_801161B0[n].y0 + off;
+            rect.w = 0x10;
+            rect.h = 0x40 - off;
+            SetDrawMove(p, &rect, (s16)D_801161B0[n].x0, (s16)D_801161B0[n].y0 - 0x40);
+            db = PS1_P(StgDispBuf88, D_80098934[0]);
+            addPrim(&db->ot, p);
+            if (off != 0) {
+                p = STG_TAKE_DR_MOVE();
+                rect.y = D_801161B0[n].y0;
+                rect.h = off;
+                SetDrawMove(p, &rect, (s16)D_801161B0[n].x0, (s16)D_801161B0[n].y0 - off);
+                db = PS1_P(StgDispBuf88, D_80098934[0]);
+                addPrim(&db->ot, p);
+            }
+        }
+        off = off >> 1;
+        if (arg0->f0C != 1) {
+            p = STG_TAKE_DR_MOVE();
+            rect.x = D_801161B0[n].x1;
+            rect.y = D_801161B0[n].y1 + off;
+            rect.w = 8;
+            rect.h = 0x20 - off;
+            SetDrawMove(p, &rect, (s16)D_801161B0[n].x1, (s16)D_801161B0[n].y1 - 0x20);
+            db = PS1_P(StgDispBuf88, D_80098934[0]);
+            addPrim(&db->ot, p);
+            if (off != 0) {
+                p = STG_TAKE_DR_MOVE();
+                rect.y = D_801161B0[n].y1;
+                rect.h = off;
+                SetDrawMove(p, &rect, (s16)D_801161B0[n].x1, (s16)D_801161B0[n].y1 - off);
+                db = PS1_P(StgDispBuf88, D_80098934[0]);
+                addPrim(&db->ot, p);
+            }
+        }
+        if (arg0->f0B != 0) {
+            arg0->state = (arg0->state + D_801161B0[n].step) & 0x3F;
+        } else {
+            arg0->state = (arg0->state - D_801161B0[n].step) & 0x3F;
+        }
+    }
+}
 
 extern u32 D_801161F4[];
 
