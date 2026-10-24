@@ -59,7 +59,7 @@ score 0 only with the swap block inside a `do { } while (0)`: a device.
 Written as a `for` loop with `arg1++; arg0++;` at the end of the body it is 6 lines (score 38), the counter and the second pointer in
 `s2` / `s1` swapped; with `i` unsigned or `int`, `+= 1` steps, or a `while` loop the same or worse (8 to 13).
 
-### `func_800564C8` (`game_800485E4.c`): 9 differing lines, unchanged
+### `Moji_draw_D6_text_request` (`game_800485E4.c`): 9 differing lines, unchanged
 
 Its sibling `Moji_draw_DE_list_text_request` matches only with `do { entry = 0xFF; } while (0)`. That form without the device, with the
 pointer shared as in the sibling and the `0xFF` store in each of four positions, is 17 lines.
@@ -115,7 +115,7 @@ queued and not run.
 ### Not tried
 
 - `func_800133D8`: its stores need non-$gp addressing, which waits for D1's file-boundary decision (its comment).
-- `func_800566CC`, `func_800411DC`, `func_80046A0C`: register-allocation gaps that earlier tasks have already worked through with the permuter
+- `Moji_draw_E5_short_list_text_request`, `func_800411DC`, `func_80046A0C`: register-allocation gaps that earlier tasks have already worked through with the permuter
   (their comments); nothing new to try.
 - `func_8005382C`: its 11-line form needs `D_80098824` declared `[]`, which lane 4 is doing (m7-lane4f).
 - The `game_80031618.c` functions: the file's `-G0` question is not settled.

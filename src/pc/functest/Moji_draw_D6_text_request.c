@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800566CC` (src/main/game_800485E4.c, 172 bytes, a message window's text-request draw command that picks its entry from the 3-byte list D_800B5600, m7-userpath58): one MojiSlot
- * (include/mojislot.h) whose draw position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is func_800566CC.s of the matching build's split, in the order of its accesses (b = the slot):
+/* Equivalence test of `Moji_draw_D6_text_request` (MATCHING since m7-swfix22; src/main/game_800485E4.c, 144 bytes, a message window's text-request draw command, m7-userpath32): one MojiSlot (include/mojislot.h) whose draw
+ * position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is Moji_draw_D6_text_request.s of the matching build's split, in the order of its accesses (b = the slot):
  *
- *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 as a SIGNED byte, the list byte l = D_800B5600[that] (unsigned); entry = (pos[2] + l - 1) & 0xFF; num = pos[1]; text = the word +0x44;
- *     else: pos = the word +0x14; the same signed byte and list byte; num = pos[1]; text = the word D_8008CAC8[pos[2] + l] (a 32-bit word table, the index 0..510); entry = 0xFF;
+ *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 (unsigned); entry = (pos[2] + that) & 0xFF; num = pos[1]; text = the word +0x44;
+ *     else: pos = the word +0x14; the byte +0x71 as a SIGNED byte; num = pos[1]; text = the word D_8008CACC[pos[2] + that] (a 32-bit word table, the index may be negative or above 255); entry = 0xFF;
  *   - func_8005382C(num, text, entry), the text starter: num the unsigned byte, text and entry as computed;
  *   - then the word +0x14 is read AGAIN (the call may have moved it) and stored + 3.
  *
@@ -12,8 +12,8 @@
  * +0x14 word to a scripted value (a C that kept the draw position over the call would store the old position + 3).
  *
  * Expectations: (1) the literal rows `rows`: the whole RAM and scratchpad after the call = the entry image plus the row's one store (the draw position), the call log literal, and the far-store
- * controls (RAM +0x1F0010, scratchpad +0x1F00) rejected; (2) `model()` against the C on seeded random cases (both branches, every entry byte, the signed byte +0x71 from -128 to 127 and a list byte of every value, a text
- * table index from 0 to 510, a hook that moves or keeps the draw position): images, call logs and the images at the call equal; (3) the flawed models F_* (each reads or tests the way a careless reading of the asm
+ * controls (RAM +0x1F0010, scratchpad +0x1F00) rejected; (2) `model()` against the C on seeded random cases (both branches, every entry byte, the signed byte +0x71 from -128 to 127, a text
+ * table index from -128 to 382, a hook that moves or keeps the draw position): images, call logs and the images at the call equal; (3) the flawed models F_* (each reads or tests the way a careless reading of the asm
  * would), each differing from the C on at least three runs. */
 #include "chain.h"
 #include "fullmem.h"
@@ -23,10 +23,9 @@
 #include "wraps.h"
 
 /* the function is the handler at D_8008AE1C of the draw table: the one handler type MojiDrawFn */
-_Static_assert(FT_SAME_TYPE(func_800566CC, MojiDrawFn), "func_800566CC vs MojiDrawFn");
+_Static_assert(FT_SAME_TYPE(Moji_draw_D6_text_request, MojiDrawFn), "Moji_draw_D6_text_request vs MojiDrawFn");
 
-#define OFF_CACC 0x0008CAC8u /* D_8008CAC8 */
-#define OFF_LIST 0x000B5600u /* D_800B5600, the 3-byte list (indexed by a signed byte here) */
+#define OFF_CACC 0x0008CACCu /* D_8008CACC */
 #define ROW_SLOT 0x00130000u
 #define ROW_CMD 0x00140000u
 
@@ -36,15 +35,14 @@ enum {
     F_NONE,
     F_NUM_SIGNED,    /* num as a signed byte */
     F_NUM_FROM_2,    /* num = pos[2] */
-    F_LIST_UNSIGNED, /* the list index is the unsigned byte +0x71 (the asm reads it signed) */
+    F_B71_SIGNED_A,  /* the first branch adds the signed byte (the mask hides it: equal, not counted) */
+    F_B71_UNSIGNED,  /* the second branch adds the unsigned byte */
     F_NO_MASK,       /* entry not masked to a byte */
-    F_ENTRY_RAW,     /* entry = pos[2] (no list byte) */
-    F_NO_MINUS1,     /* the first branch's entry without the - 1 */
+    F_ENTRY_RAW,     /* entry = pos[2] */
     F_ENTRY_FE,      /* second branch entry 0xFE */
     F_TEXT_SELF,     /* second branch: text = the index (no table) */
-    F_TEXT_NO_LIST,  /* second branch: index = pos[2] */
+    F_TEXT_NO_B71,   /* second branch: index = pos[2] */
     F_TEXT_BYTE1,    /* second branch: index from pos[1] */
-    F_TEXT_MINUS1,   /* second branch: index - 1 */
     F_TEST_INV,      /* branches swapped */
     F_TEST_EQ,       /* +0x44 == 1 as the test */
     F_W44_TEXT_ADD,  /* first branch: text = +0x44 + 1 */
@@ -64,7 +62,6 @@ typedef struct {
     u32 w44;             /* the +0x44 word */
     u32 b71;             /* the byte +0x71 */
     u32 c1, c2;          /* the command bytes [1], [2] */
-    u32 lst;             /* the list byte D_800B5600[(s8)b71] */
     int hook_move;       /* the double moves the +0x14 word to hook_to */
     u32 hook_to;         /* a PS1 address */
     int idx_set;         /* the table word at the index is set to idx_val (else the pattern's) */
@@ -84,7 +81,7 @@ static int snapmode; /* 0 none, 1 save the image at the call, 2 compare with it 
 static unsigned entry_bad, n_entry_checks;
 static FmImg im_base, im_entry, im_c, im_m, im_want, im_call, im_now, saved;
 static unsigned fx_fail, rej[F_NFLAW], flawruns[F_NFLAW], n_far, n_far_ok, n_cases, n_bad;
-static unsigned st_w44, st_wrap, st_idx_big, st_move, st_big_num, st_neg_b71;
+static unsigned st_w44, st_idx_neg, st_idx_big, st_move, st_big_num;
 
 static u32 rd32(u32 off) {
     u32 v;
@@ -111,7 +108,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
         n_entry_checks++;
         if (!fm_equal(&im_now, &im_call)) {
             if (entry_bad == 0)
-                (void)fm_cmp("func_800566CC", "the image at the call", &im_call, &im_now);
+                (void)fm_cmp("Moji_draw_D6_text_request", "the image at the call", &im_call, &im_now);
             entry_bad++;
         }
     }
@@ -124,21 +121,20 @@ static long long hook(int kind, long long a, long long b, long long c) {
 static void model(void) {
     u32 s = cur.slot, w44 = rd32(s + 0x44), pos, text, num, entry, draw;
     int first = FL(F_TEST_INV) ? w44 == 0 : FL(F_TEST_EQ) ? w44 == 1 : w44 != 0;
-    u32 lidx = FL(F_LIST_UNSIGNED) ? (u32)ps1ram[s + 0x71] : (u32)(s32)(s8)ps1ram[s + 0x71];
-    u32 l = ps1ram[OFF_LIST + lidx];
 
     pos = rd32(s + 0x14) & 0x1FFFFFu;
     if (first) {
-        entry = FL(F_ENTRY_RAW) ? ps1ram[pos + 2] : (ps1ram[pos + 2] + l - (FL(F_NO_MINUS1) ? 0u : 1u));
+        u32 b71 = FL(F_B71_SIGNED_A) ? (u32)(s32)(s8)ps1ram[s + 0x71] : (u32)ps1ram[s + 0x71];
+
+        entry = FL(F_ENTRY_RAW) ? ps1ram[pos + 2] : (ps1ram[pos + 2] + b71);
         if (!FL(F_NO_MASK))
             entry &= 0xFF;
         num = FL(F_NUM_FROM_2) ? ps1ram[pos + 2] : ps1ram[pos + 1];
         text = FL(F_W44_TEXT_ADD) ? w44 + 1 : w44;
     } else {
-        s32 idx = (s32)(FL(F_TEXT_BYTE1) ? ps1ram[pos + 1] : ps1ram[pos + 2]) + (FL(F_TEXT_NO_LIST) ? 0 : (s32)l);
+        s32 b71 = FL(F_B71_UNSIGNED) ? (s32)ps1ram[s + 0x71] : (s32)(s8)ps1ram[s + 0x71];
+        s32 idx = (s32)(FL(F_TEXT_BYTE1) ? ps1ram[pos + 1] : ps1ram[pos + 2]) + (FL(F_TEXT_NO_B71) ? 0 : b71);
 
-        if (FL(F_TEXT_MINUS1))
-            idx -= 1;
         if (FL(F_IDX_U8))
             idx &= 0xFF;
         num = FL(F_NUM_FROM_2) ? ps1ram[pos + 2] : ps1ram[pos + 1];
@@ -167,7 +163,6 @@ static void setup(const Case *c) {
     ps1ram[c->slot + 0x71] = (u8)c->b71;
     ps1ram[c->cmd + 1] = (u8)c->c1;
     ps1ram[c->cmd + 2] = (u8)c->c2;
-    ps1ram[OFF_LIST + (u32)(s32)(s8)c->b71] = (u8)c->lst;
 }
 
 static int same_log(const Log *a, const Log *b) {
@@ -183,14 +178,13 @@ typedef struct {
 } Row;
 
 static const Row rows[] = {
-    {"+0x44 set: that text, the entry plus the list byte less 1", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0x05, 3, 0x10, 0x10, 0, 0, 0, 0}, 0, 0, {1, {3}, {PS1(0x00101234u)}, {0x1F}}, PS1(ROW_CMD + 3)},
-    {"+0x44 set: the entry wraps at 0x100, the list index is negative", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0xFB, 7, 0xFE, 0x03, 0, 0, 0, 0}, 0, 0, {1, {7}, {PS1(0x00101234u)}, {0x00}}, PS1(ROW_CMD + 3)},
-    {"+0x44 set: entry 0 and list byte 0 give 0xFF", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0x00, 5, 0x00, 0x00, 0, 0, 0, 0}, 0, 0, {1, {5}, {PS1(0x00101234u)}, {0xFF}}, PS1(ROW_CMD + 3)},
-    {"+0x44 clear: the table word, entry 0xFF", {ROW_SLOT, ROW_CMD, 0, 0x03, 2, 4, 0x04, 0, 0, 0, 0}, 8, PS1(0x00100200u), {1, {2}, {PS1(0x00100200u)}, {0xFF}}, PS1(ROW_CMD + 3)},
-    {"+0x44 clear: the list index is negative", {ROW_SLOT, ROW_CMD, 0, 0xFE, 2, 2, 0x07, 0, 0, 0, 0}, 9, PS1(0x00100300u), {1, {2}, {PS1(0x00100300u)}, {0xFF}}, PS1(ROW_CMD + 3)},
-    {"+0x44 clear: an index above 255", {ROW_SLOT, ROW_CMD, 0, 0x7F, 4, 0xFF, 0xFF, 0, 0, 0, 0}, 510, PS1(0x00100400u), {1, {4}, {PS1(0x00100400u)}, {0xFF}}, PS1(ROW_CMD + 3)},
-    {"the slot byte 0xFF is passed as 255", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0, 0xFF, 1, 1, 0, 0, 0, 0}, 0, 0, {1, {255}, {PS1(0x00101234u)}, {1}}, PS1(ROW_CMD + 3)},
-    {"the call moves the draw position: the new one + 3", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0, 1, 1, 1, 1, PS1(0x00150000u), 0, 0}, 0, 0, {1, {1}, {PS1(0x00101234u)}, {1}}, PS1(0x00150003u)},
+    {"+0x44 set: that text, the entry plus the byte", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0x05, 3, 0x10, 0, 0, 0, 0}, 0, 0, {1, {3}, {PS1(0x00101234u)}, {0x15}}, PS1(ROW_CMD + 3)},
+    {"+0x44 set: the entry wraps at 0x100", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0xFB, 7, 0xFE, 0, 0, 0, 0}, 0, 0, {1, {7}, {PS1(0x00101234u)}, {0xF9}}, PS1(ROW_CMD + 3)},
+    {"+0x44 clear: the table word, entry 0xFF", {ROW_SLOT, ROW_CMD, 0, 0x03, 2, 4, 0, 0, 0, 0}, 7, PS1(0x00100200u), {1, {2}, {PS1(0x00100200u)}, {0xFF}}, PS1(ROW_CMD + 3)},
+    {"+0x44 clear: the signed byte is negative", {ROW_SLOT, ROW_CMD, 0, 0xFE, 2, 4, 0, 0, 0, 0}, 2, PS1(0x00100300u), {1, {2}, {PS1(0x00100300u)}, {0xFF}}, PS1(ROW_CMD + 3)},
+    {"+0x44 clear: an index above 255", {ROW_SLOT, ROW_CMD, 0, 0x7F, 4, 0xFF, 0, 0, 0, 0}, 382, PS1(0x00100400u), {1, {4}, {PS1(0x00100400u)}, {0xFF}}, PS1(ROW_CMD + 3)},
+    {"the slot byte 0xFF is passed as 255", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0, 0xFF, 1, 0, 0, 0, 0}, 0, 0, {1, {255}, {PS1(0x00101234u)}, {1}}, PS1(ROW_CMD + 3)},
+    {"the call moves the draw position: the new one + 3", {ROW_SLOT, ROW_CMD, PS1(0x00101234u), 0, 1, 1, 1, PS1(0x00150000u), 0, 0}, 0, 0, {1, {1}, {PS1(0x00101234u)}, {1}}, PS1(0x00150003u)},
 };
 
 static void put32(FmImg *im, u32 off, u32 v) {
@@ -219,7 +213,7 @@ static int row_run(const Row *r, unsigned idx) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    func_800566CC(PS1_P(MojiSlot, PS1(c.slot)));
+    Moji_draw_D6_text_request(PS1_P(MojiSlot, PS1(c.slot)));
     snapmode = 0;
     ft_gen_hook = NULL;
     fm_save(&im_c);
@@ -231,7 +225,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && same_log(&lg, &r->want) && same_log(&log_m, &r->want) && entry_bad == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_800566CC: row %u (%s) failed (calls %u: num %d text 0x%X entry 0x%X)\n", idx + 1, r->name, lg.n, lg.num[0], lg.text[0], lg.entry[0]);
+        fprintf(stderr, "Moji_draw_D6_text_request: row %u (%s) failed (calls %u: num %d text 0x%X entry 0x%X)\n", idx + 1, r->name, lg.n, lg.num[0], lg.text[0], lg.entry[0]);
     }
     FT_CHECK(ok);
     n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
@@ -245,27 +239,22 @@ static void gen_case(Case *c) {
     c->cmd = 0x2000u + (rng() % (0x1E0000u - 8));
     if (c->cmd + 4 > c->slot && c->cmd < c->slot + 0xC4)
         c->cmd += 0x400;
-    if (c->slot + 0xC4 > OFF_CACC && c->slot < OFF_CACC + 4 * 520)
+    if (c->slot + 0xC4 > OFF_CACC && c->slot < OFF_CACC + 4 * 400)
         c->slot += 0x800;
-    if (c->cmd + 4 > OFF_CACC && c->cmd < OFF_CACC + 4 * 520)
+    if (c->cmd + 4 > OFF_CACC - 4 * 128 && c->cmd < OFF_CACC + 4 * 400)
         c->cmd += 0x800;
-    if (c->slot + 0xC4 > OFF_LIST - 0x100 && c->slot < OFF_LIST + 0x100)
-        c->slot += 0x400;
-    if (c->cmd + 4 > OFF_LIST - 0x100 && c->cmd < OFF_LIST + 0x100)
-        c->cmd += 0x400;
     c->w44 = rng() % 2 ? 0 : (rng() % 4 == 0 ? 1u : PS1(rng() & 0x1FFFFCu));
     c->b71 = rng() % 3 == 0 ? (rng() % 2 ? 0xFFu : 0x80u) : rng() & 0xFF;
     c->c1 = rng() % 4 == 0 ? (rng() % 2 ? 0xFFu : 0x80u) : rng() % 8;
     c->c2 = rng() & 0xFF;
-    c->lst = rng() % 4 == 0 ? (rng() % 2 ? 0xFFu : 0u) : rng() & 0xFF;
     if (rng() % 3 == 0) {
-        /* a sum above 255 (a large entry byte and list byte) or the entry 0 with the list byte 0 (the first branch: -1) */
+        /* a table index above 255 (a large entry byte, a positive offset) or below 0 (a small one, a negative offset) */
         if (rng() % 2) {
             c->c2 = 0x80 + rng() % 0x80;
-            c->lst = 0x80 + rng() % 0x80;
+            c->b71 = 0x40 + rng() % 0x40;
         } else {
-            c->c2 = 0;
-            c->lst = 0;
+            c->c2 = rng() % 0x40;
+            c->b71 = 0x80 + rng() % 0x80;
         }
     }
     c->hook_move = rng() % 2;
@@ -291,13 +280,13 @@ static void run_case(void) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    func_800566CC(PS1_P(MojiSlot, PS1(c.slot)));
+    Moji_draw_D6_text_request(PS1_P(MojiSlot, PS1(c.slot)));
     snapmode = 0;
     ft_gen_hook = NULL;
     fm_save(&im_c);
     ok = fm_equal(&im_c, &im_m) && same_log(&lg, &log_m) && lg.n == 1;
     if (!ok) {
-        fprintf(stderr, "func_800566CC: random case %u (w44 0x%X b71 0x%X c1 0x%X c2 0x%X): the C and the model differ (calls %u/%u)\n", n_cases, c.w44, c.b71, c.c1, c.c2, lg.n, log_m.n);
+        fprintf(stderr, "Moji_draw_D6_text_request: random case %u (w44 0x%X b71 0x%X c1 0x%X c2 0x%X): the C and the model differ (calls %u/%u)\n", n_cases, c.w44, c.b71, c.c1, c.c2, lg.n, log_m.n);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -305,12 +294,11 @@ static void run_case(void) {
     st_w44 += c.w44 != 0;
     st_move += c.hook_move;
     st_big_num += c.c1 >= 0x80;
-    idx = (long)c.c2 + (long)c.lst;
-    st_neg_b71 += c.b71 >= 0x80;
-    if (c.w44 == 0)
+    idx = (long)c.c2 + (long)(s8)c.b71;
+    if (c.w44 == 0) {
+        st_idx_neg += idx < 0;
         st_idx_big += idx > 255;
-    else
-        st_wrap += idx - 1 < 0 || idx - 1 > 255;
+    }
     if (n_cases % 8 == 0) {
         fm_copy(&im_want, &im_m);
         n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
@@ -333,7 +321,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_800566CC(void) {
+void functest_Moji_draw_D6_text_request(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -344,20 +332,22 @@ void functest_func_800566CC(void) {
         row_run(&rows[i], i);
     FT_CHECK(fx_fail == 0);
     FT_CHECK(n_far == 2 * nrows && n_far_ok == n_far);
-    ch_seed(0x566CCu);
+    ch_seed(0x564C8u);
     for (i = 0; i < 3000; i++)
         run_case();
     if (getenv("FT_COUNTS") != NULL)
-        fprintf(stderr, "800566CC counts: cases %u w44 %u move %u big_num %u wrap %u idx_big %u neg_b71 %u entry checks %u\n", n_cases, st_w44, st_move, st_big_num, st_wrap, st_idx_big, st_neg_b71, n_entry_checks);
+        fprintf(stderr, "800564C8 counts: cases %u w44 %u move %u big_num %u idx_neg %u idx_big %u entry checks %u\n", n_cases, st_w44, st_move, st_big_num, st_idx_neg, st_idx_big, n_entry_checks);
     FT_CHECK(n_bad == 0 && entry_bad == 0);
-    FT_CHECK(st_w44 > 1000 && st_move > 1000 && st_big_num > 300 && st_wrap > 150 && st_idx_big > 150 && st_neg_b71 > 600);
+    FT_CHECK(st_w44 > 1000 && st_move > 1000 && st_big_num > 300 && st_idx_neg > 300 && st_idx_big > 200);
     FT_CHECK(n_far > 100 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
+        if (f == F_B71_SIGNED_A)
+            continue; /* equal by construction: the entry is masked to a byte */
         if (rej[f] < 3)
-            fprintf(stderr, "func_800566CC: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Moji_draw_D6_text_request: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_800566CC: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Moji_draw_D6_text_request: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

@@ -18,5 +18,5 @@ are in the git log (`FUNCTIONAL -> MATCHING`, m7-farmperm3); this file keeps the
 - **`main:func_800123FC`** (the VSync callback, 40 B): the volatile count needs two `lui` loads (`%hi` per access) and the permuter's best (score 15) reaches
   it only by indexing the array with a local that holds 1 and adding that local: `Frame_vsync_count[new_var2] += new_var2`, a different expression. Known problem
   (see the "func_800123FC problem" in `docs/hard.md`); left FUNCTIONAL.
-- **`main:func_800566CC`**: 17 differing lines in the NON_MATCHING build (11 with the `new_var` alias of the permuter's best, 10 in the plain form): only the register of the
+- **`main:Moji_draw_E5_short_list_text_request`**: 17 differing lines in the NON_MATCHING build (11 with the `new_var` alias of the permuter's best, 10 in the plain form): only the register of the
   draw pointer in the first branch (`v1` in the original, `a1` here). The farm's best (score 15) does not reach 0.
