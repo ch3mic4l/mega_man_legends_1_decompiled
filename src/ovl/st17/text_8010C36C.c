@@ -769,7 +769,90 @@ void func_8010D534(StgRec *arg0, StgSubTail *arg1) {
     arg0->f24 = (u32)arg0->pos.z << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D6EC);
+/* The part of the second record the function reads (PS1-layout): a flag halfword at 0x14, a halfword with a 3-bit field at 0x16, a timer
+ * halfword at 0x18, a base halfword at 0x1C, three byte counters at 0x13C..0x13E, a flag byte at 0x140 and a word at 0x144. */
+typedef struct {
+    u8 pad0[0x14];
+    u16 f14;        /* 0x14 */
+    u16 f16;        /* 0x16 */
+    s16 f18;        /* 0x18 */
+    u16 pad1A;
+    u16 f1C;        /* 0x1C */
+    u8 pad1E[0x11E];
+    u8 f13C;        /* 0x13C */
+    u8 f13D;        /* 0x13D */
+    u8 f13E;        /* 0x13E */
+    u8 pad13F;
+    u8 f140;        /* 0x140 */
+    u8 pad141[3];
+    s32 f144;       /* 0x144 */
+} StgCounters;
+PS1_LAYOUT(StgCounters, 0x148);
+
+extern s16 D_800BBCF8[];
+void func_8010ECD4(StgRec *arg0, StgCounters *arg1);
+void func_8010EE0C(StgRec *arg0, StgRec *arg1, s32 arg2);
+
+void func_8010D6EC(StgRec *arg0, StgSubTail *arg1) {
+    StgCounters *ctr = (StgCounters *)arg1; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
+    s32 sel = -1;
+    s32 y;
+    s32 flags;
+    u16 base; /* narrow: the base is read into a halfword local first so the stores to +0x18 and +0x1C come after both loads (widening it to s32 changes 1 line) */
+
+    if (arg0->state == 0) {
+        ctr->f144 = 0;
+        if (arg0->f09 == 7) {
+            ctr->f13C += 1;
+        } else {
+            ctr->f13D += 1;
+        }
+        base = arg0->pos.y;
+        flags = ctr->f14;
+        ctr->f18 = 0;
+        ctr->f1C = base;
+        if (flags & 0x40) {
+            ctr->f14 = flags | 1;
+            return;
+        }
+        arg0->state += 1;
+    }
+    if (ctr->f18 < 0xC0) {
+        switch (ctr->f18) {
+        case 0x74:
+        case 0x14:
+            sel = 0;
+            break;
+        case 0x88:
+        case 0x28:
+            sel = 1;
+            break;
+        case 0x3C:
+        case 0x9C:
+            sel = 2;
+            break;
+        }
+        ctr->f18 = ctr->f18 + 1;
+    } else {
+        ctr->f18 = 0;
+        func_8010ECD4(arg0, ctr);
+    }
+    if (sel != -1) {
+        func_8010EE0C(arg0, (StgRec *)ctr, sel);
+    }
+    if (ctr->f18 == 0xC0) {
+        if (!(ctr->f140 & 4) && (ctr->f144 != 0)) {
+            ctr->f140 |= 4;
+        }
+    }
+    if ((ctr->f14 & 0x40) && !(ctr->f18 & 0x3F)) {
+        ctr->f18 = 0;
+        ctr->f14 |= 1;
+    }
+    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 0x10;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D908);
 
@@ -799,7 +882,6 @@ typedef struct {
     u8 pad141[0x3];
 } StgFxHold;
 PS1_LAYOUT(StgFxHold, 0x144);
-extern s16 D_800BBCF8[];
 void func_8010EA58(StgRec *arg0, s32 *arg1);
 void func_8010F0D8(StgRec *arg0, StgFxPair *arg1);
 void func_800318D8(u8 *);
@@ -1027,7 +1109,7 @@ void func_8010E924(StgRec *arg0, StgSubTail *arg1) {
             arg0->f50 = 1;
             break;
         }
-        arg1->f18 = (u16)arg1->f18 + 1;
+        arg1->f18 = arg1->f18 + 1;
         return;
     }
     arg1->f18 = 0;
@@ -1119,18 +1201,6 @@ void func_8010EBC0(StgRec *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     }
 }
 
-/* The part of the second record the function reads (PS1-layout): a flag halfword at 0x14, a halfword with a 3-bit field at 0x16 and three
- * byte counters at 0x13C..0x13E. */
-typedef struct {
-    u8 pad0[0x14];
-    u16 f14;        /* 0x14 */
-    u16 f16;        /* 0x16 */
-    u8 pad18[0x124];
-    u8 f13C;        /* 0x13C */
-    u8 f13D;        /* 0x13D */
-    u8 f13E;        /* 0x13E */
-} StgCounters;
-PS1_LAYOUT(StgCounters, 0x140);
 
 void func_8010ECD4(StgRec *arg0, StgCounters *arg1) {
     /* the counter comparisons are written as "a <= b" (the not-less arm first): that is the load and branch order of the original */
