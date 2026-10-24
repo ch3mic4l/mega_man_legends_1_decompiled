@@ -678,11 +678,38 @@ void func_8010A6D0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8010B68C(StgRec *);
+
+void func_8010A7E4(StgRec *arg0) {
+    s32 i;
+    s32 dmg;
+    s32 mask;
+
+    if (arg0->f09 != 3) {
+        /* The 24-bit mask sits in a local so cc1 keeps it in a0 across the loop; the plain constant puts the loop counter there (2 lines off), and for/do-while forms add an s1 for 0x7FFF (26 lines off). */
+        mask = (1u << 24) - 1; /* the low 24 bits of the entry */
+        i = 0;
+next_entry: /* goto form: loop back while the entry is empty; the structured loops compile differently */
+        dmg = *(u32 *)(D_80122AC8 + i) & mask;
+        i += 8;
+        if (dmg == 0) {
+            if (i < 0x40) {
+                goto next_entry;
+            }
+        } else {
+            arg0->f6E = (u16)arg0->f6E - dmg;
+            func_8001A008(0xA0, 0, 0);
+            arg0->f15E = 0x7FFF;
+            if (arg0->f6E <= 0) {
+                func_8010B68C(arg0);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
