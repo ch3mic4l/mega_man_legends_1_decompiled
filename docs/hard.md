@@ -576,7 +576,7 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 ### Boot-rung FUNCTIONAL functions: `game_8001F23C.c` and `game_80064060.c` (decomp7-r1)
 - `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
   twice with separate `lui` (ours shares the address; a 0x40-byte struct pad that unshared it in a neighbour did not work here). Permuter best 625 from 793.
-- `Stage_copy_halfwords` (0x88): loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
+- `Stage_copy_halfwords` (was `func_8001F798`, 0x88): **RESOLVED, MATCHING since m7-swfix23** (every access as `D_80089248[stage].field`, docs/hard-m7-swfix23.md). Was: loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
   `u8 pad[8]` all missed the frame and the load order.
 - `func_80031AA4` (0x148): 94 differing lines. Every access of the target is a full `lui`/`lw` and `lui at`/`sw` pair, nothing shared; with `x[]` arrays cc1
   shares the address and the eight temporaries spill. It looks like a function compiled with plain absolute scalar addressing (the `-G0` behaviour for
@@ -1002,6 +1002,12 @@ forms that bring `func_8001DA8C` (14 lines), `func_8001B33C` (6), `func_80013578
 
 Written up in `docs/hard-m7-swfix22.md`, with the per-arm call form that cc1 cross-jumps (three text-request functions, and
 `Moji_draw_E3_scenario_text_request`'s device measured away) and `func_8001DA8C`'s match that holds the constant 0x80 in a local.
+
+## m7-swfix23 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix23.md`: eleven main functions MATCHING (the record reached as `T[i].field` or through its symbol, a
+`switch` for an if-chain, signed byte loads), five closer, `func_8001DA8C` left FUNCTIONAL, and the typed-pool lead for
+`func_8002E7A8` (it matches with the pools as record arrays and the counters as `[]`, a ruling and struct work).
 
 ## m7-farmhits3 (farmhits lane, r1)
 
