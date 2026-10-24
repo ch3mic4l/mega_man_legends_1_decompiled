@@ -897,13 +897,65 @@ void func_8012C29C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C344);
-
 void func_8001E3F0(s32 which);
-void func_8005C218(s32 value);
 void func_8005C24C(s32 value);
-extern u8 D_80137A0C[];
 extern u8 D_80138018;
+void func_8012B948(StgRec *);
+/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
+typedef struct {
+    u32 count;
+    u8 f04[0x2C];
+} StgCountRec;
+PS1_LAYOUT(StgCountRec, 0x30);
+extern StgCountRec D_800C1BA0[];
+
+/* Sequence step of the st05 record like func_8012C6A0 (state f0B, entry index f0F as a signed byte) with message 0x35: state 0 waits for func_80042238, sets the
+ * record up, starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, else requests message 2 (after
+ * func_8005C24C(index * 3 + D_80138018)) once the window (D_80098A58 bit 0x08000000) is free; state 2 requests message index + 3; state 3 waits for the window and
+ * sound slot 0, then func_8012B8FC resets the record. The request and the advance of f0B are written in every arm (cc1 merges the tails). */
+void func_8012C344(StgRec *arg0) {
+    u32 n;
+
+    switch (arg0->f0B) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8012B948(arg0);
+            func_8001E3F0(7);
+            func_80053A08(0, 0x35);
+            n = D_800C1BA0[(s8)arg0->f0F].count;
+            if (n < 3) {
+                D_800C1BA0[(s8)arg0->f0F].count = n + 1;
+            }
+            arg0->f0B += 1;
+        }
+        break;
+    case 1:
+        if (D_80138018 < 3U) {
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8005C24C((s8)arg0->f0F * 3 + D_80138018);
+                func_80053A08(0, 2);
+                arg0->f0B += 1;
+            }
+        } else {
+            arg0->f0B = 3;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, (s8)arg0->f0F + 3);
+            arg0->f0B += 1;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
+            func_8012B8FC(arg0);
+        }
+        break;
+    }
+}
+
+void func_8005C218(s32 value);
+extern u8 D_80137A0C[];
 
 void func_8012C4F4(StgRec *arg0) {
     switch (arg0->f0B) {
@@ -941,15 +993,6 @@ void func_8012C4F4(StgRec *arg0) {
         break;
     }
 }
-
-void func_8012B948(StgRec *);
-/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
-typedef struct {
-    u32 count;
-    u8 f04[0x2C];
-} StgCountRec;
-PS1_LAYOUT(StgCountRec, 0x30);
-extern StgCountRec D_800C1BA0[];
 
 /* Sequence step of the st05 record like func_8012C830 (state f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets the record up
  * (func_8012B948), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
