@@ -7924,10 +7924,10 @@ extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] ke
  * original keeps it in a saved register and reaches +0x171 from it at the store, not from a separate address), `step` an s32 (an s16
  * re-narrows it), and the store's index shifted (`<< 3`: `* 8` swaps the operands of its addu, 1 differing line). Equivalence test
  * src/pc/functest/func_8005C8A4.c (kept). */
-/* Menu repeat step for the actor record arg0 (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
+/* Menu repeat step for the actor record rec (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
  * must be 1) has a nonzero step from func_80037604, the counter advances and, at its limit (0x11, or 0 when the record's byte +0x4F5 is 7),
  * restarts and stores the step in the record's halfword at +0x4FA. */
-void func_8005C8A4(u8 *arg0) {
+void func_8005C8A4(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
     s32 limit;
@@ -7944,9 +7944,9 @@ void func_8005C8A4(u8 *arg0) {
         } else if (step <= 0) {
             return;
         }
-        arg0[0xF]++;
-        if (arg0[0xF] >= limit) {
-            arg0[0xF] = 0;
+        rec[0xF]++;
+        if (rec[0xF] >= limit) {
+            rec[0xF] = 0;
             *(s16 *)((u8 *)pl + ((u32)(s32)pl->f171 << 3) + 0x4FA) = step; /* PS1-layout: per-player halfwords 8 apart */
         }
     }
