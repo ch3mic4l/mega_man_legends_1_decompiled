@@ -914,36 +914,28 @@ void func_800194C4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800196A0.c (pc_functest: all 20 packets, the strips, the narrow last strip, the second row, the untouched bytes). Same
- * code size as the original; the match attempt stops at register allocation (39 differing lines, only register names). */
-extern POLY_FT4 D_80098E70[]; /* two sets of ten textured quads, their texture pages 0..4 twice */
+extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, their texture pages 0..4 twice */
 
 /* Fills in the texture coordinates and pages of the two sets of ten quads at D_80098E70: quad i of a set shows the 0x40 x 0x78 strip i % 5
- * of a 5-strip picture (the last strip is 0x3F wide), the second five at v 0x77 down; the rest of each packet is left alone. */
+ * of a 5-strip picture (the last strip is 0x3F wide), the second five at v 0x77 down; the rest of each packet is left alone. codegen: the
+ * quads are indexed as [set][i]; the asm's address steps of 0x190 and 0x28 are cc1's strength reduction of that index. */
 void func_800196A0(void) {
+    s32 set;
+    s32 i;
     s32 strip;
-    s32 a2;
-    s32 a3;
-    s32 t0;
-    s32 t1;
-    s8 v;
-    s8 w;
+    s32 v;
+    s32 w;
     POLY_FT4 *p;
 
-    t1 = 0;
-    t0 = 0;
-    do {
-        a2 = 0;
-        a3 = 0;
-        do {
-            p = (POLY_FT4 *)((u8 *)D_80098E70 + (t0 + a3)); /* PS1-layout: ten 0x28-byte packets per set */
+    for (set = 0; set < 2; set++) {
+        for (i = 0; i < 10; i++) {
+            p = &D_80098E70[set][i];
             v = 0;
-            if (a2 < 5) {
-                strip = a2;
+            if (i < 5) {
+                strip = i;
             } else {
                 v = 0x77;
-                strip = a2 - 5;
+                strip = i - 5;
             }
             p->tpage = strip;
             if (strip == 4) {
@@ -966,16 +958,9 @@ void func_800196A0(void) {
                 p->u3 = 0x40;
             }
             p->v3 = w;
-            a2 += 1;
-            a3 += 0x28;
-        } while (a2 < 10);
-        t1 += 1;
-        t0 += 0x190;
-    } while (t1 < 2);
+        }
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800196A0);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
 

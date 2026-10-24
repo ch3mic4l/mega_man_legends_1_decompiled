@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800196A0` (src/main/game_80017618.c): fills in the texture coordinates and texture pages of the two sets of
+/* Equivalence test of `func_800196A0` (MATCHING since m7-swfix20; src/main/game_80017618.c): fills in the texture coordinates and texture pages of the two sets of
  * ten textured quads (POLY_FT4, 0x28 bytes each) at D_80098E70. Stage-load rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_800196A0.s of the matching build's split):
  *
