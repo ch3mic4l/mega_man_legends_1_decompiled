@@ -56,6 +56,7 @@ _Static_assert(FT_SAME_TYPE(func_80018BB8, ModeFn), "func_80018BB8 is a step of 
 #define DB_WIN (DB + 0x60u)
 #define DB_WIN_LEN 0x30u
 #define OT 0x78u /* the entry's offset in the display buffer */
+#define WHITE (0xFFu * 0x010101u) /* the outer corners' colour word (r = g = b = 0xFF, the code byte 0) */
 #define OFF_SINTAB 0x00092348u /* D_80092348: the library's quarter-wave table (1,025 halfwords) that the PC's rsin / rcos read from ps1ram */
 
 static u8 shadow[PS1_RAM_SIZE];
@@ -152,8 +153,8 @@ static void asm_model(u8 *img, u8 buf) {
                 wr32(img, q + 0x00, 0x08000000u);
                 wr32(img, q + 0x04, 0x3A000000u);
                 wr32(img, q + 0x0C, 0);
-                wr32(img, q + 0x14, 0xFFFFFFu);
-                wr32(img, q + 0x1C, 0xFFFFFFu);
+                wr32(img, q + 0x14, WHITE);
+                wr32(img, q + 0x1C, WHITE);
             }
             set_draw_mode(img, OFF_DR + 0xC * k);
         }
@@ -259,10 +260,10 @@ static void model_rows(void) {
     FT_CHECK(rd16s(shadow, q + 0x20) == -105 + 0xA0 && rd16s(shadow, q + 0x22) == ((0x7FF * 105) >> 11) + 0x78);
     FT_CHECK(rd32(shadow, OFF_BUSY) == 0 && shadow[OFF_CNT] == 0x0F && shadow[OFF_SUB] == 1);
     /* the entry ends at the draw-mode packet of buffer 1, which links quad 31 of row 1 */
-    FT_CHECK((rd32(shadow, e) & 0xFFFFFFu) == ((OFF_DR + 12) & 0xFFFFFFu) && (rd32(shadow, e) >> 24) == 0x12);
-    FT_CHECK((rd32(shadow, OFF_DR + 12) & 0xFFFFFFu) == ((OFF_RING + ROW + 31 * QUAD) & 0xFFFFFFu));
+    FT_CHECK(tag_link(rd32(shadow, e)) == tag_link(PS1_KSEG0_BASE + OFF_DR + 12) && (rd32(shadow, e) >> 24) == 0x12);
+    FT_CHECK(tag_link(rd32(shadow, OFF_DR + 12)) == tag_link(PS1_KSEG0_BASE + OFF_RING + ROW + 31 * QUAD));
     /* quad 0 takes the old link */
-    FT_CHECK((rd32(shadow, OFF_RING + ROW) & 0xFFFFFFu) == 0x345678u);
+    FT_CHECK(tag_link(rd32(shadow, OFF_RING + ROW)) == tag_link(0x12345678u));
 
     /* frame 1 at counter 1: set to 5, sub-state 2 */
     setup(1, 1, 0, PS1_KSEG0_BASE + DB, 0, 2);
@@ -297,8 +298,8 @@ static void model_rows(void) {
     FT_CHECK(rd16s(shadow, OFF_TAB + 32) == 0 && rd16s(shadow, OFF_TAB + 34) == 4096 && rd16s(shadow, OFF_TAB) == 4096 && rd16s(shadow, OFF_TAB + 2) == 0);
     FT_CHECK(rd16s(shadow, OFF_TAB + 4) == 4 * 0x380 && rd16s(shadow, OFF_TAB + 6) == 4 * 0x80); /* entry 1: rcos(0x80) = rsin(0x480) = table[0x380] */
     q = OFF_RING + ROW + 5 * QUAD;
-    FT_CHECK(rd32(shadow, q) == 0x08000000u && rd32(shadow, q + 4) == 0x3A000000u && rd32(shadow, q + 12) == 0 && rd32(shadow, q + 20) == 0xFFFFFFu &&
-             rd32(shadow, q + 28) == 0xFFFFFFu && rd32(shadow, q + 8) == rd32(ps1ram, q + 8));
+    FT_CHECK(rd32(shadow, q) == 0x08000000u && rd32(shadow, q + 4) == 0x3A000000u && rd32(shadow, q + 12) == 0 && rd32(shadow, q + 20) == WHITE &&
+             rd32(shadow, q + 28) == WHITE && rd32(shadow, q + 8) == rd32(ps1ram, q + 8));
     FT_CHECK(shadow[OFF_CNT] == 0x3C && shadow[OFF_SUB] == 1 && rd32(shadow, OFF_DR + 16) == 0xE1000740u);
 
     /* sub-states 3 and 0x80: nothing */
