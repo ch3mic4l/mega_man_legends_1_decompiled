@@ -1176,86 +1176,8 @@ void func_8011272C(StgRec *arg0, StgFx *arg1);
  * func_80030150 for both positions), ends after 0x96 frames or on a hit (state 3) and saves its rounded position at 0x90..0x94 (y raised by 0x10). The matching form keeps
  * the gotos (the spawn block sits before the step body), an unused 0x18-byte frame local and the permuter's empty loop. */
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
-void func_80111C3C(StgRec *obj) {
-    u32 fl;
-    u8 c;
-    StgFx *spawned;
-    s32 pad[6]; /* unused: the original frame is 0x18 bytes larger */
-
-    fl = obj->f9C;
-    if (fl & 0x20000000) {
-        s16 *rot = &((PL_WORK *)D_800B51B0)->rot.y;
-
-        obj->f44 = (-rsin(*rot) * 0x20) >> 4;
-        obj->f46 = -0x1000;
-        obj->f48 = (-rcos(*rot) * 0x20) >> 4;
-        obj->state = 1;
-        obj->f9C = 0;
-        goto step;
-    }
-    if (obj->state != 0) {
-        if (!(fl & 0x1C000000)) {
-            goto step;
-        }
-        goto spawn;
-    }
-    if (fl & 0x1A000000) {
-        goto spawn;
-    }
-step:
-    obj->f9C = 0;
-    if (obj->f03 & 1) {
-        goto clear;
-    }
-    if (obj->f7C == 0) {
-        goto body;
-    }
-spawn:
-    obj->f9C = 0;
-    spawned = (StgFx *)func_80031618();
-    if (spawned != NULL) {
-        func_8011272C(obj, spawned);
-    }
-    obj->f00 = 0;
-    func_800318D8((u8 *)obj);
-    return;
-clear:
-    obj->f7C = 0;
-body:
-    obj->f34 = obj->f1C;
-    *(u32 *)((u8 *)obj + 0x38) = obj->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)obj + 0x3C) = obj->f24; /* PS1-layout */
-    obj->f40 = obj->f28;
-    do {
-    } while (0); /* from the permuter: it moves the load of the colour constant behind the position copy */
-    *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout: the copy of the position at +0x2C */
-    FX(obj)->f8C = 0x2C808080;
-    if (obj->f03 & 0x80) {
-        FX(obj)->f96 = D_80116518[(s8)obj->f0F * 2];
-        FX(obj)->f97 = D_8011651A[(s8)obj->f0F * 2];
-    } else {
-        FX(obj)->f96 = D_80116500[(s8)obj->f0F * 2];
-        FX(obj)->f97 = D_80116502[(s8)obj->f0F * 2];
-    }
-    func_80112638(obj);
-    func_80030150((s32 *)((u8 *)obj + 0x34) /* PS1-layout */, (s16 *)((u8 *)obj + 0x2C)); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)obj + 0x1C), (s16 *)&obj->pos); /* PS1-layout */
-    if ((s16)func_8011239C(obj) != 0) {
-        obj->f08 = 3;
-        obj->f0D = 0;
-    }
-    c = obj->f0C;
-    if (c >= 0x96) {
-        obj->f08 = 3;
-        obj->f0D = 0;
-    } else {
-        obj->f0C = c + 1;
-    }
-    FX(obj)->f90 = obj->pos.x;
-    *((u8 *)obj + 0x76) = 0; /* PS1-layout */
-    FX(obj)->f92 = obj->pos.y - 0x10;
-    FX(obj)->f94 = obj->pos.z;
-}
+void func_80111C3C(StgRec *obj);
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111C3C);
 #undef FX
 
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
