@@ -971,7 +971,41 @@ void func_8010BE04(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BE24);
+void func_8010BE24(StgRec *arg0) {
+    if (func_8001DA58(*(u16 *)((u8 *)arg0 + 0x34) /* PS1-layout */) == 0) {
+        if (arg0->state != 0) {
+            if (arg0->f0B == 0) {
+                arg0->f40 = 0x2C808080;
+                arg0->state = 0;
+                arg0->f0B = 0x80;
+            } else {
+                arg0->f0B = arg0->f0B - 1;
+            }
+        } else if (arg0->f0B == 0) {
+            /* matching form: f05 is re-read in each test (the original reloads it); caching it in a local changes 17 lines */
+            if (arg0->f05 == 0) {
+                arg0->f40 = 0x2C108010;
+            } else if (arg0->f05 == 1) {
+                arg0->f40 = 0x2C108080;
+            } else {
+                arg0->f40 = 0x2C101080;
+            }
+            arg0->state = 1;
+            arg0->f0B = 2;
+        } else {
+            arg0->f0B = arg0->f0B - 1;
+        }
+    } else {
+        arg0->f09 = 1;
+        if (arg0->f05 == 0) {
+            arg0->f40 = 0x2C108010;
+        } else if (arg0->f05 == 1) {
+            arg0->f40 = 0x2C108080;
+        } else {
+            arg0->f40 = 0x2C101080;
+        }
+    }
+}
 
 void func_8010BF34(StgRec *arg0) {
     if (func_8001DA58(*(u16 *)&arg0->f34) == 0) {
