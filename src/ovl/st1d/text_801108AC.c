@@ -15,7 +15,50 @@
 #include "psyq/libgpu.h"
 #include "gte.h"
 #include "ovl/st1d_decls.h"
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801108AC);
+void func_801109A4(void *);
+extern u32 D_80114F30[];
+extern u8 D_8011A6D8[];
+extern u8 D_8011A6D9;
+
+void func_801108AC(StgRec *arg0) {
+    u32 first;
+
+    /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
+    arg0->f00 = 1;
+    *(s8 *)((u8 *)arg0 + 0x1D) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x1C) = -1; /* PS1-layout */
+    /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
+    first = PS1_P(u32, D_80114F30[Game_stage[0]])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x14) = first; /* PS1-layout */
+    *(s8 *)D_8011A6D8 = -1;
+    D_8011A6D9 = 0xFF;
+    switch (Game_stage[0]) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9: /* cases 9 and 14 keep separate identical bodies: grouping the labels changes the switch code and table */
+        func_8001DCD0(0x610);
+        break;
+    case 14:
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_801109A4(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
 
@@ -66,7 +109,6 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_8011A6D8[];
 void func_80110E64(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
