@@ -679,7 +679,23 @@ void func_80101844(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101930);
+u8 *func_80031518(void);
+
+StgRec *func_80101930(u32 *arg0, s16 arg1, s16 arg2, s8 arg3) {
+    StgRec *r = (StgRec *)func_80031518();
+
+    if (r != NULL) {
+        r->f02 = 0x38;
+        r->f03 = arg3;
+        r->f00 |= 1;
+        r->fCC = arg0[0];
+        r->fD4 = arg0[1]; /* fixed store order: stored before fDC/fDE/fE0 to match; in record order the halfword stores move above the lw of arg0[1] (6 lines differ) */
+        r->fDC = 0;
+        r->fDE = arg1;
+        r->fE0 = arg2;
+    }
+    return r;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801019C0);
 
