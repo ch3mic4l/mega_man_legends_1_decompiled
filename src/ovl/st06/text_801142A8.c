@@ -387,7 +387,21 @@ void func_80115764(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801157A0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801158B8);
+extern u32 D_8012556C[];
+
+void func_801158B8(ObjHdr *h) {
+    ((StgRec *)h)->f15E = 0x4210;
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+    }
+    PS1_FN(StgFn, D_8012556C[((StgRec *)h)->f08])(((StgRec *)h));
+    /* the call sits in both arms: one call with a selected a1 (s32 local) moves the a0 copy out of the branch delay slot (4 lines differ) */
+    if (((StgRec *)h)->f09 != 0) {
+        func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
+    } else {
+        func_80051B68((u8 *)((StgRec *)h), 1, -1, 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011594C);
 
