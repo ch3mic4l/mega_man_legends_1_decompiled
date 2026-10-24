@@ -1192,7 +1192,88 @@ void func_8012748C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012751C);
+void func_8012751C(StgRec *arg0) {
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 num;
+    s32 den;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 scr_a_x;
+    s32 scr_b_x;
+
+    s32 reach = 0x200;
+
+    if (arg0->f03 != 4) {
+        reach = 0x300;
+    }
+    edge.vx = reach;
+    edge.vy = 0;
+    edge.vz = 0;
+    ((s32 *)&rot)[0] = 0x1000;
+    ((s32 *)&rot)[1] = 0;
+    ((s32 *)&rot)[2] = 0x1000;
+    ((s32 *)&rot)[3] = 0;
+    ((s32 *)&rot)[4] = 0x1000;
+    RotMatrixY((arg0->f0D != 0) << 11, &rot);
+    ApplyMatrix(&rot, &edge, &edge_off);
+    edge_off.vx += arg0->f38.x;
+    edge.vx = edge_off.vx;
+    edge_off.vy += arg0->f38.y;
+    edge.vy = edge_off.vy;
+    edge_off.vz += arg0->f38.z;
+    edge.vz = edge_off.vz;
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+    gte_lwc2(0, D_800B51C4, 0);
+    gte_lwc2(1, D_800B51C4, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    gte_swc2(25, &view_a, 0);
+    gte_swc2(26, &view_a, 4);
+    gte_swc2(27, &view_a, 8);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(14, &scr_a, 0);
+    gte_lwc2(0, &edge, 0);
+    gte_lwc2(1, &edge, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    gte_swc2(25, &view_b, 0);
+    gte_swc2(26, &view_b, 4);
+    gte_swc2(27, &view_b, 8);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(14, &scr_b, 0);
+    gte_lwc2(0, &arg0->f38, 0);
+    gte_lwc2(1, &arg0->f38, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    gte_swc2(25, &view_c, 0);
+    gte_swc2(26, &view_c, 4);
+    gte_swc2(27, &view_c, 8);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(14, &scr_c, 0);
+    view_c_x = view_c.vx;
+    view_b_x = view_b.vx;
+    if (view_c_x != view_b_x) {
+        /* matching form: view_b.vz is read twice, not cached; caching it changes 2 listing lines */
+        num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+        den = (s32)((u32)view_c_x - (u32)view_b_x);
+        if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+            scr_a_x = scr_a.vx;
+            scr_b_x = scr_b.vx;
+            /* matching form: scr_c.vx is read twice, not cached; caching it changes 10 listing lines (680 -> 672 B) */
+            if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                arg0->f40 = 0x2404040;
+                return;
+            }
+        }
+    }
+    arg0->f40 = 0x808080;
+}
 
 void func_801277C4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
