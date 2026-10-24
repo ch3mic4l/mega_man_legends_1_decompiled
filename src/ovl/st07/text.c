@@ -2321,7 +2321,43 @@ void func_80104FCC(StgRec *arg0) {
     func_80105034(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80105034);
+extern u16 D_80106E60[];
+extern u16 D_80106E62[];
+extern u16 D_80106E64[];
+extern u8 D_800AD168[]; /* main's image-word table */
+void func_800176DC(void *, void *, s32);
+
+void func_80105034(StgRec *arg0) {
+    s32 k = arg0->f03 * 3;
+    s32 base = D_80106E60[k];
+    s32 count = D_80106E62[k];
+    s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
+    s32 i;
+    s32 c0, c1;
+    s32 duration;
+    s32 r, g, b;
+
+    if (D_80106E64[k] != 0) {
+        if (count != 0) {
+            i = 0;
+            do {
+                c0 = PS1_P(u16, ((StgAnim *)arg0)->prev_image)[i];
+                c1 = PS1_P(u16, ((StgAnim *)arg0)->cur_image)[i];
+                duration = arg0->f0C;
+                /* f0D is read again in each channel term: caching it changes 42 lines and the size from 500 to 496 B */
+                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / duration);
+                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / duration);
+                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / duration);
+                ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)b << 10); /* the (s32) keeps the -0x8000 constant signed (an unsigned or folds into ori) */
+                i++;
+            } while (i < count);
+        }
+    } else {
+        if (arg0->f0D == 0) {
+            func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+        }
+    }
+}
 
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80105228(StgAnim *a) {
