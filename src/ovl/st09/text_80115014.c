@@ -702,7 +702,7 @@ extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 void func_80116800(StgRec *arg0) {
     s16 temp_v0;
-    u16 temp_v0_2;
+    u32 temp_v0_2;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
     if (func_801164BC(arg0) == 0) {

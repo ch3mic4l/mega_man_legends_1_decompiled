@@ -384,7 +384,7 @@ s32 func_8010ABFC(StgRec *arg0) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        f56 = (u16)arg0->f56;
+        f56 = arg0->f56;
         *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
         *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */

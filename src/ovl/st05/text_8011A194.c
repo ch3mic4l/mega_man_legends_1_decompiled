@@ -673,7 +673,7 @@ void func_8011A87C(StgRec *arg0) {
     arg0->f09 = 0;
     func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
     arg0->f0D = 0;
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08 = arg0->f08 + 1;
 }
 
 void func_8011A988(StgRec *arg0) {
@@ -5456,9 +5456,9 @@ void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;
-    u16 x;
-    u16 y;
-    u16 z;
+    u32 x;
+    u32 y;
+    u32 z;
 
     r->fC4 = 0;
     *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
@@ -5620,6 +5620,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42. */
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
+    u8 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -5634,13 +5635,14 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
         *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
         /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
          * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
-        if (rec->f03 == 0x40) {
+        kind = rec->f03;
+        if (kind == 0x40) {
             fx->f40 = (rec->f64 + 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
-        } else if (rec->f03 == 0x41) {
+        } else if (kind == 0x41) {
             fx->f40 = (rec->f64 - 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
-        } else if (rec->f03 == 0x42) {
+        } else if (kind == 0x42) {
             fx->f40 = 0xFFFF;
             fx->f3 = mode + 0x10;
         } else {

@@ -4999,7 +4999,7 @@ s32 func_8011043C(StgRec *arg0) {
         u32 left;
         /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
         arg0->f354.w = (u16)arg0->f354.w + step;
-        arg0->fB2 = (u16)arg0->f6E;
+        arg0->fB2 = arg0->f6E;
         left = (u16)arg0->f6E - step;
         arg0->f6E = left;
         if ((s16)left < 0) {

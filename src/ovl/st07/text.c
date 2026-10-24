@@ -1360,7 +1360,7 @@ void func_80103194(StgRec *arg0) {
 }
 
 void func_801031F0(StgRec *arg0) {
-    s16 dur;
+    s32 dur;
     s16 cnt;
 
     dur = PS1_P(s16, D_80108C10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */

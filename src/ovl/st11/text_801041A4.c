@@ -411,7 +411,7 @@ void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
 void func_80104DB4(u8 *h) {
-    u8 kind; /* the kind byte f03, read once */
+    u32 kind; /* the kind byte f03, read once */
     StgRec *arg0 = (StgRec *)h;
     StgTalkSub *sub;
     s32 heightRaw;
@@ -1323,7 +1323,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
 void func_80107DBC(StgRec *rec, s32 mode) {
-    u8 kind; /* the kind byte f03, read once */
+    u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

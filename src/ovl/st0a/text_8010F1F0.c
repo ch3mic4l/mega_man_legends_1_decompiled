@@ -1657,7 +1657,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
 void func_80113888(StgRec *rec, s32 mode) {
-    u8 kind; /* the kind byte f03, read once */
+    u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();

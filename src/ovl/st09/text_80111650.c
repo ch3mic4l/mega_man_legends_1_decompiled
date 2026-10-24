@@ -453,7 +453,7 @@ PS1_LAYOUT(Stg4E0View, 0x44);
 
 void func_801127A4(StgRec *arg0) {
     PL_WORK *pl;
-    u8 st = arg0->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
+    u32 st = arg0->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
     s16 *r1; /* the rectangle's address is formed in each test (matching: it is also the base of the table address stored below) */
     s16 *r2;
     s32 dx; /* both offsets are computed before the first test (matching order) */
@@ -511,9 +511,9 @@ s32 func_80112918(StgRec *arg0) {
     StgSeq4E0 *t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
     u32 w;
     s32 dmg;
-    s16 nhp;
+    s32 nhp;
     s32 lim;
-    s16 id;
+    s32 id;
 
     w = t->f14;
     dmg = w & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */

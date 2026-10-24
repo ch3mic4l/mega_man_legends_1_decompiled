@@ -2168,7 +2168,7 @@ void func_80106380(StgRec *arg0, s32 arg1) {
         if (temp_v0 & 0xFFFF0000) {
             arg0->f56 = (temp_v0 + 0x800) & 0xFFF;
         } else {
-            arg0->f56 = (s16) temp_v0;
+            arg0->f56 = temp_v0;
         }
         arg0->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         arg0->f46 = -0x300;
