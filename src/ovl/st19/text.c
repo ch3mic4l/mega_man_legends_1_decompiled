@@ -2544,4 +2544,49 @@ void func_801076E8(StgRec *arg0) {
     PS1_FN(StgFn, D_80117EBC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107724);
+void func_80107DD4(void *);
+extern s8 D_800C1B88[]; /* an array: its address stays in a register for the byte and the word read */
+extern u8 D_80117BF6[];
+extern u8 D_80117C94[];
+extern u8 D_80117EB0[];
+extern s8 D_8011F494;
+
+void func_80107724(StgRec *arg0) {
+    StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout; taken before the first call, as the original keeps it in a saved register */
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    *(u8 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout */
+    arg0->f35E = 0;
+    *(u32 *)((u8 *)arg0 + 0x360) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x35D) = 1; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x37C) = 0x4800000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x388) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x38C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x358) = PS1_A(D_80117BF6); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x354) = PS1_A(D_80117C94 + arg0->f03 * 0x38); /* PS1-layout */
+    if (D_800C1B88[0] != 0 && (*(u32 *)D_800C1B88 & 0xFFFF00) == 0x31900) {
+        D_8011F494 = 1;
+    }
+    *(StgPos *)sub = arg0->pos; /* PS1-layout */
+    sub->f8 = arg0->f56;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f44 = 0;
+    arg0->f48 = 0;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f78 = PS1_A(D_80117EB0);
+    arg0->f10 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->fAC = 0;
+    arg0->f08++;
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_80107DD4(arg0);
+}
