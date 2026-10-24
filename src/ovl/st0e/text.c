@@ -79,7 +79,43 @@ void func_8010031C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010FF04[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100370);
+void func_8001E460(s32 a, s32 b, s32 c);
+extern s16 D_800C1CA4[];
+
+void func_80100370(StgRec *arg0) {
+    if (func_8001DA58(0x7B0) != 0) {
+        func_8001DDE4(0);
+        return;
+    }
+    switch (arg0->f04) {
+    case 0:
+        D_800C1CA4[0] = 0;
+        arg0->f04 = 1;
+        break;
+    case 1:
+        if (func_8001DA58(0x43) == 0) {
+            func_8001E460(3, 1, 0);
+            arg0->f04 = 2;
+        } else {
+            arg0->f04 = 3;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0x43) != 0) {
+            func_8001E460(3, 0, 0);
+            arg0->f04 = 3;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x1E) != 0) {
+            func_8001DDE4(0x19);
+            arg0->f04 = 0xFF;
+        }
+        break;
+    case 0xFF: /* the finished state: an empty arm kept so the compare tree takes the original shape (without it the tree is rooted at 1 and 22 lines differ) */
+        break;
+    }
+}
 
 void func_80100474(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
