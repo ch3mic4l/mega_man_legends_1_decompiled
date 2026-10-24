@@ -451,7 +451,25 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80126328);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801263A8);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012642C);
+void func_8012642C(void *h, void *arg1) {
+    StgRec *arg0 = (StgRec *)h;
+    VECTOR sp10;
+
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    sp10.vx = 0x1000;
+    sp10.vy = 0x1000;
+    sp10.vz = 0x1000;
+    sp10.pad = 0;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
+    RotMatrixY((u32)(s32)arg0->f0C << 6, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+}
 
 void func_801264AC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
