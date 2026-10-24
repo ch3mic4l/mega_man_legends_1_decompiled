@@ -375,7 +375,70 @@ void func_80100A14(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100A90);
+void func_80100A90(StgRec *arg0) {
+    StgRec *p;
+    StgRec *q; /* a second pointer for the last object: with `p` reused the original's v1/a0 allocation is not reproduced (6 lines differ) */
+    s32 mask; /* the clear mask as an int variable: `& ~2` on the byte folds to `andi 0xFD`, the original loads -3 into a register once and reuses it */
+
+    if (arg0->f10 == 0) {
+        func_8010033C(1);
+        mask = ~2;
+        {
+            u8 *c = PS1_P(u8, arg0->f34);
+            *c = *c & mask;
+        }
+        {
+            u8 *c = PS1_P(u8, *(u32 *)&arg0->f38);
+            *c = *c & mask;
+        }
+        {
+            u8 *c = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x3C) /* PS1-layout */);
+            *c = *c & mask;
+        }
+        {
+            u8 *c = PS1_P(u8, arg0->f40);
+            *c = *c & mask;
+        }
+        {
+            u8 *c = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x48) /* PS1-layout */);
+            *c = *c & mask;
+        }
+        {
+            u8 *c = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x4C) /* PS1-layout */);
+            *c = *c & mask;
+        }
+        {
+            u8 *c = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            *c = *c & mask;
+        }
+        {
+            u8 *c = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x50) /* PS1-layout */);
+            *c = *c & mask;
+        }
+        {
+            u8 *c = PS1_P(u8, arg0->f24);
+            *c = *c & mask;
+        }
+        p = PS1_P(StgRec, arg0->f28); /* read again here, not cached from the first block: caching arg0->f28 changes 31 lines and shrinks the function from 412 to 404 bytes */
+        p->f09 = 3;
+        p->state = 0;
+        p->f1C = 0xFFA10000;
+        p->f00 |= 2;
+        p->f20 = 0xFFA40000;
+        p = PS1_P(StgRec, arg0->f2C);
+        p->f09 = 1;
+        p->state = 0;
+        p->f00 |= 2;
+        q = PS1_P(StgRec, arg0->f30);
+        q->f09 = 2;
+        q->state = 0;
+        q->f00 |= 2;
+    }
+    if (arg0->f10 == 0x78) {
+        p = PS1_P(StgRec, arg0->f28);
+        p->state = 3;
+    }
+}
 
 void func_80100C2C(StgRec *arg0) {
     StgRec *temp_v1;
