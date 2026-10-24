@@ -102,7 +102,7 @@ static void buffers(const u8 *rec) {
     u8 *b8 = native(R32(A_B8 + 4 * 5));
 
     for (j = 0; j < (flaw == 6 ? 12u : 13u); j++) {
-        b13[j] = ps1ram[A_ROWS + 13u * rec[0x100] + j];
+        b13[j] = ps1ram[A_ROWS + 13u * rec[0x100] + j]; /* PS1-layout */
     }
     for (j = 0; j < 8; j++) {
         b8[j] = rec[0x101 + j];
@@ -168,13 +168,13 @@ static s32 model(const CfLayer *L) {
             }
             rec = ps1ram + REC(0) + 0x180u * c;
             if ((s8)W8(4) == 2) {
-                if (rec[0x109] != (flaw == 4 ? 1 : 0)) {
+                if (rec[0x109] != (flaw == 4 ? 1 : 0)) { /* PS1-layout */
                     c_badrec++;
                     sound(0x83);
                     return 1;
                 }
             } else if ((s8)W8(4) == 1) {
-                if ((u32)rec[0x109] >= (flaw == 5 ? 2u : 3u)) {
+                if ((u32)rec[0x109] >= (flaw == 5 ? 2u : 3u)) { /* PS1-layout */
                     c_badrec++;
                     sound(0x83);
                     return 1;
@@ -484,7 +484,7 @@ static void l_buffers(const u8 *rec, int pre_byte, u32 sel) {
     u32 k;
 
     for (k = 0; k < 13; k++) {
-        ri_set8(B13SEL + 2 + k, ri_pre[A_ROWS + 13u * rec[0x100] + k]);
+        ri_set8(B13SEL + 2 + k, ri_pre[A_ROWS + 13u * rec[0x100] + k]); /* PS1-layout */
     }
     for (k = 0; k < 8; k++) {
         ri_set8(B8SEL + k, rec[0x101 + k]);
