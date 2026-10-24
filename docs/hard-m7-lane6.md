@@ -103,3 +103,29 @@ commits in the last two days).
 Skipped: `func_80034EB8` (hand-written GTE asm), the `game_800203A8.c` functions (swfix's file today), `func_800329D4` (its scratchpad symbols
 block a C form), `func_80038894` and `func_8001BB4C` (no functest; one per function would not fit the round), `func_800346AC` (lane6big5's attempts
 do not converge), `func_8004441C` (claimed by the decomp lane), `func_8004BDC8` (9,532 B, out of a round's reach).
+
+## m7-lane6big7 (r1)
+
+Range base `b60aafbd` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Picks: the largest scores among
+main's FUNCTIONALs that no lane claims. `game_800203A8.c` is no longer skipped: swfix's last change there (`func_80023C08`, MATCHING) is in master, and this
+range merges cleanly with master's tip.
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_80025900` | 2,412 B | 597 -> 174 (score 45,990 -> 6,735; 2,600 -> 2,416 B) | FUNCTIONAL, improved (`d2c9bf7e`, `3798a7cd`, `3a397df2`, `3f07447f`); **bug fix**: the old C dropped a back face on flag bit 25, the asm tests bit 24 (`sll v0, s1, 7; bltz` after the 0x1C0 test); functest 9 -> 19 checks, the bit-25 test fails the new row |
+| `func_80024F30` | 2,072 B | 543 -> 174 (score 41,424 -> 5,840; 2,292 -> 2,068 B) | FUNCTIONAL, improved (`2e150250`, `3f07447f`), with a new link-path functest (`src/pc/functest/func_80024F30.c`, 10 checks; four mutations fail it: the chained tag with the head's word, bit 25 for 24, bit 30 inverted, no PC guard) |
+| `func_80023EA8` | 1,988 B | 470 -> 185 (score 34,859 -> 6,796; 2,016 -> 1,992 B) | FUNCTIONAL, improved (`5096015b`); functest PASS (24,310 checks), the near-threshold mutation fails 2 |
+
+The three are one family (a model block's faces, POLY_FT4 from scratchpad 0x70 into the table at 0x3C) and now share one form: flag bits as sign tests of
+shifts (`FL_BIT`, the asm's `sll; bltz`), the five stack words as separate scalars (func_80025900: 13,596 -> 9,776), the block from 0x100 as `QuadWork`
+through one base (the asm's s0), the corner words through a pointer one past the flag word, the size test's skews computed first, the tag `9 << 24` in a local.
+The corner and origin shifts go through `SHL` (a u32 shift: a negative corner byte shifted with `<<` is undefined); its `& 31` is left out (func_80023EA8
+6,796 against 7,486 with it).
+
+Residue, measured in func_80025900's drafts (in place there): the asm's LWC2 has no memory clobber where `include/gte.h`'s has one (6,191 -> 5,929 without it;
+not taken: gte.h is shared), its SZ0..SZ3 stores use four address registers built first, and the 0xFFFFFF link mask sits in s6 (a mask local fails the PC's
+C6 lint). The PC guard on a chained first face (`head < 2`) costs one word (head == 0: 6,440 at 2,412 B).
+
+Skipped: `func_80021B14` and `func_8002235C` (their C is a forwarder to the shared `Tile_faces`, so `--nonmatching` compares 32 B against 1,740 / 1,848: the
+score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `func_8002A160`, `func_80022A94` (hand-written GTE
+asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `func_80028F90` (no functest; one per function would not fit the time left).
