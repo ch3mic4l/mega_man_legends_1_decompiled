@@ -821,12 +821,12 @@ void func_80107334(StgRec *arg0) {
             m = PS1_P(u8, *(u32 *)(g + 0x4C)); /* PS1-layout */
             *(P8 *)(m + 0x2C) = *(P8 *)(row + 0xC); /* PS1-layout */
             *(P8 *)(m + 0x14) = *(P8 *)(m + 0x2C); /* PS1-layout */
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x1C) /* PS1-layout */ = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x34) /* PS1-layout */ = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x14) /* PS1-layout */ << 16;
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x20) /* PS1-layout */ = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x38) /* PS1-layout */ = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x16) /* PS1-layout */ << 16;
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x24) /* PS1-layout */ = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x3C) /* PS1-layout */ = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x18) /* PS1-layout */ << 16;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x54) /* PS1-layout */ = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x5C) /* PS1-layout */ = 0;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x56) /* PS1-layout */ = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x5E) /* PS1-layout */ = row[7] << 4;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x58) /* PS1-layout */ = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x60) /* PS1-layout */ = 0;
+            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x1C) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x34) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x14) << 16;
+            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x20) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x38) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x16) << 16;
+            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x24) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x3C) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x18) << 16;
+            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x54) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x5C) = 0;
+            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x56) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x5E) = row[7] << 4;
+            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x58) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C) /* PS1-layout */) + 0x60) = 0;
             PS1_P(u8, *(u32 *)(g + 0x4C))[0xD] = ((u8 *)arg0)[1]; /* PS1-layout */
         } else {
             func_80031824((u8 *)arg0);
