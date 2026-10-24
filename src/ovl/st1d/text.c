@@ -1050,7 +1050,82 @@ void func_80102B08(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102B54);
+/* PS1-layout: the group at 0x3E0 as func_80102B54 uses it: the start position of the effect at +0x38, the frame counter at +0x4C and the flag byte at +0x52. */
+typedef struct {
+    u8 pad00[0x38];
+    StgPos f38;     /* 0x38 */
+    u8 pad40[0xC];
+    s16 f4C;        /* 0x4C */
+    u8 pad4E[0x4];
+    u8 f52;         /* 0x52 */
+    u8 pad53;
+} St1dFxGrp;
+PS1_LAYOUT(St1dFxGrp, 0x54);
+
+void func_8005D6E8(StgRec *);
+extern s16 D_80098A72;
+
+/* PS1-layout: 10-byte rows of D_80114B50 (8 of them, picked by the low three bits of the flag at +0x432): a vector index, a byte and the 8-byte position the effect starts at. */
+typedef struct {
+    u8 idx;     /* 0x00 */
+    u8 pad1;
+    StgPos pos; /* 0x02 */
+} St1dFxRow;
+PS1_LAYOUT(St1dFxRow, 0xA);
+extern St1dFxRow D_80114B50[8];
+
+void func_80102B54(StgRec *h) {
+    St1dFxGrp *sub = (St1dFxGrp *)((u8 *)h + 0x3E0); /* PS1-layout */
+    StgFx *fx;
+    u32 idx;
+    u8 k; /* matching form: a narrow local for the position copy's row index, the byte's own read is not; widening it changes 24 lines and shrinks the function from 520 to 508 bytes */
+
+    switch (h->state) {
+    case 0:
+        if (sub->f4C != 0) {
+            if (!(sub->f4C & 3)) {
+                idx = D_80114B50[sub->f52 & 7].idx;
+                k = sub->f52 & 7;
+                sub->f38 = D_80114B50[k].pos;
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x40;
+                    fx->f0D = sub->f52 & 3;
+                    fx->f38.x = h->f180[idx].vx + sub->f38.x;
+                    fx->f38.y = h->f180[idx].vy + sub->f38.y;
+                    fx->f38.z = h->f180[idx].vz + sub->f38.z;
+                }
+            }
+        } else {
+            h->state = h->state + 1;
+        }
+        sub->f4C = (u16)sub->f4C - 1;
+        return;
+    case 1:
+        func_8005D6E8(h);
+        func_80017C30(0xE);
+        h->state = h->state + 1;
+        return;
+    case 2:
+        if (D_80098A72 == 0) {
+            u8 next = h->state + 1; /* matching form: the state is read and incremented before the flag byte is cleared; the plain order loads the flag byte first (4 lines); widening next to u32/s32 changes 4 lines */
+            h->f00 = h->f00 & 0xFD;
+            h->state = next;
+        }
+        return;
+    case 3:
+        func_80017C30(6);
+        h->state = h->state + 1;
+        return;
+    case 4:
+        if (D_80098A72 == 0) {
+            h->f08 = 2;
+        }
+        break;
+    }
+}
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
