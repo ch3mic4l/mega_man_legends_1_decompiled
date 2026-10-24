@@ -214,27 +214,31 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
 
 extern u32 D_80115AFC[];
 
-void func_801086C8(StgRec *arg0, s32 *arg1) { /* a StgFn2 handler: the second argument is not used */
+/* State handler of a stage object (StgFn2; the second argument is not used): copies fAC to fAD, sets f15E to 0x4210; unless
+ * f08 is 0 it sets bit 1 of the group word f308 from func_8003648C on +0x328; runs D_80115AFC[f08]; state 0 calls
+ * func_80051B68 (1, -1, 0x01000000), the others fire func_800341BC from the group at +0x308 (radius from +0x16, colour word
+ * +0x04); steps the animation when fAC is unchanged; the group word +0x18 is cleared every frame. */
+void func_801086C8(StgRec *obj, s32 *arg1) { /* a StgFn2 handler: the second argument is not used */
     u8 *grp;
 
-    arg0->fAD = arg0->fAC;
-    grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group at 0x308 */
-    arg0->f15E = 0x4210;
-    if (arg0->f08 != 0) {
-        if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) { /* PS1-layout */
-            arg0->f308 = arg0->f308 | 1;
+    obj->fAD = obj->fAC;
+    grp = (u8 *)obj + 0x308; /* PS1-layout: the group at 0x308 */
+    obj->f15E = 0x4210;
+    if (obj->f08 != 0) {
+        if (func_8003648C((u8 *)obj + 0x328, (u8 *)obj) != 0) { /* PS1-layout */
+            obj->f308 = obj->f308 | 1;
         } else {
-            arg0->f308 = arg0->f308 & 0xFFFE;
+            obj->f308 = obj->f308 & 0xFFFE;
         }
     }
-    PS1_FN(StgFn, D_80115AFC[arg0->f08])(arg0);
-    if (arg0->f08 == 0) {
-        func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
+    PS1_FN(StgFn, D_80115AFC[obj->f08])(obj);
+    if (obj->f08 == 0) {
+        func_80051B68((u8 *)obj, 1, -1, 0x01000000);
     } else {
-        func_800341BC(grp + 8 /* PS1-layout */, *(s16 *)(grp + 0x16) /* PS1-layout */, 0, 0x8000, arg0->f01, grp + 0x18 /* PS1-layout */, *(s32 *)(grp + 4) /* PS1-layout */, 0, 0);
+        func_800341BC(grp + 8 /* PS1-layout */, *(s16 *)(grp + 0x16) /* PS1-layout */, 0, 0x8000, obj->f01, grp + 0x18 /* PS1-layout */, *(s32 *)(grp + 4) /* PS1-layout */, 0, 0);
     }
-    if (arg0->fAD == (u8)arg0->fAC) { /* fAC is signed; the original compares it as unsigned (lbu) */
-        func_80032488(arg0);
+    if (obj->fAD == (u8)obj->fAC) { /* fAC is signed; the original compares it as unsigned (lbu) */
+        func_80032488(obj);
     }
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
 }
@@ -820,27 +824,31 @@ void func_80109B0C(u8 *h) {
 
 extern u32 D_80115B68[];
 
-void func_80109BC8(StgRec *arg0) {
-    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
-    s32 r, g, b;
+/* Colour-fade step of a stage object: runs the state handler D_80115B68[state]; while f03 is 2 it packs the three 5-bit colour
+ * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
+ * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
+ * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
+void func_80109BC8(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    s32 red, green, blue;
 
-    PS1_FN(StgFn, D_80115B68[arg0->state])(arg0);
-    if (arg0->f03 == 2) {
-        r = c[0] & 0x1F; /* PS1-layout */
-        g = c[1] & 0x1F; /* PS1-layout */
-        b = c[2] & 0x1F; /* PS1-layout */
-        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c[0] -= 4; /* PS1-layout */
-        c[1] -= 4; /* PS1-layout */
-        if ((s8)c[0] < 0) { /* PS1-layout */
-            c[0] = 0; /* PS1-layout */
-            c[1] = 0; /* PS1-layout */
-            arg0->f15E |= 0x8000;
+    PS1_FN(StgFn, D_80115B68[obj->state])(obj);
+    if (obj->f03 == 2) {
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] -= 4; /* PS1-layout */
+        chan[1] -= 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
         }
-        if ((s16)arg0->f15E & 0x8000) {
-            c[2]--; /* PS1-layout */
-            if ((s8)c[2] < 0) { /* PS1-layout */
-                c[2] = 0; /* PS1-layout */
+        if ((s16)obj->f15E & 0x8000) {
+            chan[2]--; /* PS1-layout */
+            if ((s8)chan[2] < 0) { /* PS1-layout */
+                chan[2] = 0; /* PS1-layout */
             }
         }
     }
@@ -1336,36 +1344,39 @@ void func_8010B214(StgRec *arg0) {
 
 extern u32 D_80115BC0[];
 
-void func_8010B29C(StgRec *arg0) {
-    u8 *c;
-    s32 r, g, b;
+/* Colour-fade step of a stage object (as func_80109BC8): runs D_80115BC0[state]; while the byte f387 is non-zero it only
+ * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
+ * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
+void func_8010B29C(StgRec *obj) {
+    u8 *chan;
+    s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
 
-    PS1_FN(StgFn, D_80115BC0[arg0->state])(arg0);
-    hold = *(s8 *)&arg0->f387;
+    PS1_FN(StgFn, D_80115BC0[obj->state])(obj);
+    hold = *(s8 *)&obj->f387;
     if (hold == 0) {
         /* PS1-layout: c[0..2] are the record's bytes 0x64..0x66 (colour channels) */
-        c = (u8 *)arg0 + 0x64; /* PS1-layout */
-        r = c[0] & 0x1F; /* PS1-layout */
-        g = c[1] & 0x1F; /* PS1-layout */
-        b = c[2] & 0x1F; /* PS1-layout */
-        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c[0] -= 4; /* PS1-layout */
-        c[1] -= 4; /* PS1-layout */
-        if ((s8)c[0] < 0) { /* PS1-layout */
-            c[0] = 0; /* PS1-layout */
-            c[1] = 0; /* PS1-layout */
-            arg0->f15E |= 0x8000;
+        chan = (u8 *)obj + 0x64; /* PS1-layout */
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] -= 4; /* PS1-layout */
+        chan[1] -= 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
         }
-        if ((s16)arg0->f15E & 0x8000) {
-            c[2] -= 1; /* PS1-layout */
-            if ((s8)c[2] < 0) { /* PS1-layout */
-                c[2] = 0; /* PS1-layout */
+        if ((s16)obj->f15E & 0x8000) {
+            chan[2] -= 1; /* PS1-layout */
+            if ((s8)chan[2] < 0) { /* PS1-layout */
+                chan[2] = 0; /* PS1-layout */
             }
         }
     } else {
-        arg0->f387 = hold - 1;
-        arg0->f15E = 0x4210;
+        obj->f387 = hold - 1;
+        obj->f15E = 0x4210;
     }
 }
 

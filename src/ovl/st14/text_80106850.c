@@ -553,38 +553,41 @@ void func_801079B0(StgRec *arg0) {
 
 extern u8 D_80115AE8[];
 
-s32 func_80107B60(StgRec *r) {
+/* Picks the next move of a stage object (returns 1): the running sum of D_80115AE8[0..3] is compared with a random nibble
+ * (f32A & 0xF) to pick a move 0..3; sets f09 to 2 and f66 to 0, 0x10 or -0x10 for moves 0, 1 and 2, f09 0 for move 3, and
+ * clears the state/f0B halfword. */
+s32 func_80107B60(StgRec *obj) {
     s16 sum; /* a halfword sum: as an s32, 9 differing lines, size 204 -> 192 B (formlint) */
-    s16 i; /* a halfword index: as an s32, 19 differing lines, size 204 -> 176 B (formlint) */
-    s32 mask;
+    s16 move; /* a halfword index: as an s32, 19 differing lines, size 204 -> 176 B (formlint) */
+    s32 roll;
 
     sum = 0;
-    mask = r->f32A & 0xF;
-    i = 0;
+    roll = obj->f32A & 0xF;
+    move = 0;
     while (1) {
-        sum += D_80115AE8[i];
-        if (mask < sum) {
+        sum += D_80115AE8[move];
+        if (roll < sum) {
             break;
         }
-        i++;
-        if (i >= 4) {
+        move++;
+        if (move >= 4) {
             break;
         }
     }
-    r->f09 = 2;
-    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-    switch (i) {
+    obj->f09 = 2;
+    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    switch (move) {
     case 0:
-        r->f66 = 0;
+        obj->f66 = 0;
         break;
     case 1:
-        r->f66 = 0x10;
+        obj->f66 = 0x10;
         break;
     case 2:
-        r->f66 = -0x10;
+        obj->f66 = -0x10;
         break;
     default:
-        r->f09 = 0;
+        obj->f09 = 0;
         break;
     }
     return 1;

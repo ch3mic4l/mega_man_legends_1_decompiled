@@ -38,15 +38,18 @@ s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-void func_80100EF0(StgRec *arg0) {
-    if (arg0->f08 == 0xFF) {
-        arg0->f05 = 0;
-        arg0->f04 += 1;
+/* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it moves to the
+ * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when func_8001DE84 reports an input
+ * or state is 1. Ends with func_8001EC0C and func_8001F070. */
+void func_80100EF0(StgRec *ctl) {
+    if (ctl->f08 == 0xFF) {
+        ctl->f05 = 0;
+        ctl->f04 += 1;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])((StgHdlRec *)arg0);
-        if (func_8001DE84() != 0 || arg0->state == 1) {
-            arg0->f05 = 0;
-            arg0->f04 += 1;
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])((StgHdlRec *)ctl);
+        if (func_8001DE84() != 0 || ctl->state == 1) {
+            ctl->f05 = 0;
+            ctl->f04 += 1;
         }
     }
     func_8001EC0C();

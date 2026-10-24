@@ -233,25 +233,29 @@ void func_80100784(StgRec *arg0) {
     }
 }
 
-void func_8010098C(StgRec *arg0) {
-    if (arg0->f08 == 0xFF) {
+/* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
+ * func_80017C30 with 0xA and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
+ * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),
+ * plays func_80017C30 with 8 and moves to the next phase. Ends with func_8001EC0C and func_8001F070. */
+void func_8010098C(StgRec *ctl) {
+    if (ctl->f08 == 0xFF) {
         func_80017C30(0xA);
-        arg0->f05 = 0;
-        arg0->f04 = arg0->f04 + 1;
+        ctl->f05 = 0;
+        ctl->f04 = ctl->f04 + 1;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])((StgHdlRec *)arg0);
-        if (arg0->state == 3) {
-            PS1_P(StgRec, arg0->f28)->f08 = 2;
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])((StgHdlRec *)ctl);
+        if (ctl->state == 3) {
+            PS1_P(StgRec, ctl->f28)->f08 = 2;
             func_80017C30(8);
-            arg0->f05 = 0;
-            arg0->f04 = arg0->f04 + 1;
+            ctl->f05 = 0;
+            ctl->f04 = ctl->f04 + 1;
         } else if (func_8001DE84() != 0) {
-            if (arg0->state & 2) {
-                PS1_P(StgRec, arg0->f28)->f08 = 2;
+            if (ctl->state & 2) {
+                PS1_P(StgRec, ctl->f28)->f08 = 2;
             }
             func_80017C30(8);
-            arg0->f05 = 0;
-            arg0->f04 = arg0->f04 + 1;
+            ctl->f05 = 0;
+            ctl->f04 = ctl->f04 + 1;
         }
     }
     func_8001EC0C();
