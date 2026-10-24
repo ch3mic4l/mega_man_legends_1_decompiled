@@ -794,12 +794,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
  * One call per animation, as the asm has them: cc1 cross-jumps only their shared `a2`/`a3`/`jal` tail, so each arm keeps its own `a0`/`a1` set-up (the two arms
  * for 0xD included, which the asm keeps apart behind the held & w test). One `pick` local and one call: 25 differing lines, 216 against 248 B. */
 void func_8003D6DC(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C); /* a halfword (as s32 or u32: 1 differing line) */
+    /* a halfword (as s32 or u32: 1 differing line) */
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
     u32 a;
     s32 b;
 
     if (rec[0xA] == 0) {
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
         *(s16 *)(rec + 0xB6) = 0;
         rec[0x44D] = 0;
     }
@@ -811,7 +812,8 @@ void func_8003D6DC(u8 *rec) {
         b = 0x48;
     }
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
-        u16 w = *(u16 *)(rec + 0x128); /* a halfword (as s32 or u32: 9 differing lines) */
+        /* a halfword (as s32 or u32: 9 differing lines) */
+        u16 w = *(u16 *)(rec + 0x128); /* PS1-layout */
         u32 both = w | *(u16 *)(rec + 0x12A);
 
         if ((held & both) != both) {
