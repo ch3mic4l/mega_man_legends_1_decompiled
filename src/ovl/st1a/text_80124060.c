@@ -22,10 +22,52 @@
 #include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
 #include "gamehelpers.h"
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124060);
-
 extern u8 D_8013975C[];
 extern u8 D_8013975D;
+extern u32 D_801331B4[];
+void func_80124158(StgRec *);
+
+/* Game_stage seen as a member of a one-byte record (PS1-layout), as in st09's func_801178B4 (the same function): a member access is reloaded after the stores below,
+ * a plain read of the scalar is kept in a register from the first use */
+typedef struct { s8 v; } Stage1;
+PS1_LAYOUT(Stage1, 1);
+
+void func_80124060(StgRec *arg0) {
+    /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
+    arg0->f00 = 1;
+    *((s8 *)arg0 + 0x1D) = -1;
+    *((s8 *)arg0 + 0x1C) = -1;
+    *(u32 *)&arg0->pos = PS1_P(u32, D_801331B4[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout: the word 0x18..0x1B */
+    *(s8 *)D_8013975C = -1;
+    D_8013975D = 0xFF;
+    switch (((Stage1 *)&Game_stage)->v) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9:
+        func_8001DCD0(0x610);
+        break;
+    case 14: /* a separate arm: the merged case 9/14 label changes lines and shrinks the function by 8 bytes */
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_80124158(arg0);
+}
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its seventh unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
