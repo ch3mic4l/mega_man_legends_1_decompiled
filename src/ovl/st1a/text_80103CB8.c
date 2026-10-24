@@ -210,7 +210,37 @@ void func_80104740(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_801047D0);
+extern u8 D_8012FFA0[];
+
+void func_801047D0(StgRec *arg0) {
+    s16 pos[3];
+    s32 idx;
+
+    switch (arg0->f06) {
+    case 0:
+        func_80031A4C(PS1_P(u8, arg0->f28));
+        func_80031824(PS1_P(u8, arg0->f24));
+        func_8001EAE8(D_8012FFA0);
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    case 1:
+        if (arg0->f10 < 0x96) {
+            pos[0] = -0xF9;
+            pos[1] = -1;
+            pos[2] = -0x12;
+            idx = func_80048C60(pos);
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].a -= 2;
+            pos[0] = 0xF9;
+            pos[1] = -1;
+            pos[2] = -0x12;
+            idx = func_80048C60(pos);
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].a += 2;
+            return;
+        }
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    }
+}
 
 void func_801048F8(StgRec *arg0) {
     s32 sel = arg0->f10;
