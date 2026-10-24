@@ -421,7 +421,7 @@ void func_8011594C(StgRec *arg0) {
     arg0->f09 = 0;
     func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
     arg0->f0D = 0;
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08 = arg0->f08 + 1;
 }
 
 void func_80115A58(StgRec *arg0) {

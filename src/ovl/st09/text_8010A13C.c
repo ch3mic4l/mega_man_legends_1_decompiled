@@ -1893,11 +1893,11 @@ void func_8010EA34(StgRec *arg0) {
     PS1_FN(StgFn, D_8011E110[arg0->f09])(arg0);
     temp_v0 = arg0->sub.f4;
     if (temp_v0 != 0) {
-        arg0->sub.f4 = (s16) (temp_v0 - 1);
+        arg0->sub.f4 = temp_v0 - 1;
     }
     temp_v0_2 = arg0->f350;
     if (temp_v0_2 != 0) {
-        arg0->f350 = (s16) (temp_v0_2 - 1);
+        arg0->f350 = temp_v0_2 - 1;
     }
 }
 
@@ -2002,7 +2002,7 @@ s8 func_8010FA68(StgRec *);
 extern u32 D_8011E128[];
 
 void func_8010EDD4(StgRec *arg0) {
-    s8 temp_v0;
+    s32 temp_v0;
 
     temp_v0 = func_8010FA68(arg0);
     if (temp_v0 != 0) {
@@ -2371,7 +2371,7 @@ s32 func_8010F8E8(StgRec *arg0) {
         u32 left;
         /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
         arg0->f354.w = (u16)arg0->f354.w + step;
-        arg0->fB2 = (u16)arg0->f6E;
+        arg0->fB2 = arg0->f6E;
         left = (u16)arg0->f6E - step;
         arg0->f6E = left;
         if ((s16)left < 0) {

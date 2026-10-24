@@ -562,7 +562,7 @@ s32 func_801075D0(StgRec *arg0) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        f56 = (u16)arg0->f56;
+        f56 = arg0->f56;
         *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
         *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
@@ -888,7 +888,7 @@ extern s16 D_8011C14A;
 /* The same function as st09's func_801127A4 (identical asm: tools/families.py). */
 void func_8010A2D4(StgRec *arg0) {
     PL_WORK *pl;
-    u8 st = arg0->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
+    u32 st = arg0->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
     s16 *r1; /* the rectangle's address is formed in each test (matching: it is also the base of the table address stored below) */
     s16 *r2;
     s32 dx; /* both offsets are computed before the first test (matching order) */
@@ -1050,9 +1050,9 @@ s32 func_8010A448(StgRec *arg0) {
     StgSeq4E0 *t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
     u32 w;
     s32 dmg;
-    s16 nhp;
+    s32 nhp;
     s32 lim;
-    s16 id;
+    s32 id;
 
     w = t->f14;
     dmg = w & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */

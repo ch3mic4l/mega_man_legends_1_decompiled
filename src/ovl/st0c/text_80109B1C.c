@@ -526,6 +526,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
  * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
 void func_8010ACA4(StgRec *rec, s32 mode) {
+    u8 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -540,13 +541,14 @@ void func_8010ACA4(StgRec *rec, s32 mode) {
         *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
         /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
          * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
-        if (rec->f03 == 0x40) {
+        kind = rec->f03;
+        if (kind == 0x40) {
             fx->f40 = (rec->f64 + 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
-        } else if (rec->f03 == 0x41) {
+        } else if (kind == 0x41) {
             fx->f40 = (rec->f64 - 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
-        } else if (rec->f03 == 0x42) {
+        } else if (kind == 0x42) {
             fx->f40 = 0xFFFF;
             fx->f3 = mode + 0x10;
         } else {

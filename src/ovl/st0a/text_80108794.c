@@ -653,6 +653,7 @@ void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
 void func_801094F8(u8 *h) {
+    u8 kind; /* the kind byte f03, read once */
     StgRec *arg0 = (StgRec *)h;
     StgTalkSub *sub;
     s32 heightRaw;
@@ -682,8 +683,9 @@ void func_801094F8(u8 *h) {
     sub->f48 = 0;
     sub->f49 = 0;
     sub->f40 = 0;
-    if (arg0->f03 != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
-        if (arg0->f03 == 1) {
+    kind = arg0->f03;
+    if (kind != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
+        if (kind == 1) {
             arg0->f44 = 0xA0;
         }
     }

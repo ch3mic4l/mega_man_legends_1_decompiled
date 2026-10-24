@@ -487,7 +487,7 @@ void func_80116104(StgRec *arg0, s32 arg1) {
         if (temp_v0 & 0xFFFF0000) {
             arg0->f56 = (temp_v0 + 0x800) & 0xFFF;
         } else {
-            arg0->f56 = (s16) temp_v0;
+            arg0->f56 = temp_v0;
         }
         arg0->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         arg0->f46 = -0x300;
@@ -567,7 +567,7 @@ void func_801163F0(StgRec *arg0) {
 
     if (func_801164BC(arg0) == 0) {
         cnt = *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */;
-        cnt = (u16)(cnt - 1);
+        cnt = cnt - 1;
         *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */ = cnt;
         if (cnt == 0) {
             func_8011600C(arg0);
@@ -575,11 +575,11 @@ void func_801163F0(StgRec *arg0) {
         }
         if ((rand() & 0xF) >= 0xA) {
             if (*(s8 *)((u8 *)arg0 + 0xCD) /* PS1-layout */ != 0) {
-                arg0->f56 = (s16)(arg0->f56 + 0x40);
+                arg0->f56 = arg0->f56 + 0x40;
             } else {
-                arg0->f56 = (s16)(arg0->f56 - 0x40);
+                arg0->f56 = arg0->f56 - 0x40;
             }
-            arg0->f56 = (s16)(arg0->f56 & 0xFFF);
+            arg0->f56 = arg0->f56 & 0xFFF;
         }
         func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
         func_801160BC(arg0);
@@ -716,7 +716,7 @@ void func_80116800(StgRec *arg0) {
         }
         temp_v0_2 = *(u16 *)((u8 *)arg0 + 0xD2); /* PS1-layout */
         if (temp_v0_2 != 0) {
-            temp_v0_2 = (u16) (temp_v0_2 - 1);
+            temp_v0_2 = temp_v0_2 - 1;
             *(u16 *)((u8 *)arg0 + 0xD2) = temp_v0_2; /* PS1-layout */
             func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
             if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
