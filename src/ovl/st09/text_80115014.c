@@ -357,7 +357,46 @@ void func_80115898(ObjHdr *h) {
     *(u32 *)((u8 *)(StgRec *)h + 0xBC) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801158E4);
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_80115A0C(StgRec *arg0);
+void func_801158E4(StgRec *arg0) {
+    VECTOR scale;
+    u8 sp20;
+    MATRIX *mat;
+
+    sp20 = 0;
+    arg0->f00 |= 6;
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)&arg0->pos; /* PS1-layout: the 8 bytes at 0xAC */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(s32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
+    arg0->f70 = 0;
+    *(s32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout: word at 0x74 */
+    func_8002F9C4((u8 *)arg0, &sp20);
+    mat = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout: the matrix from 0x8C */
+    arg0->f6E = 0x400;
+    arg0->fB4 = 0x808080;
+    arg0->f08 = 1;
+    *(s16 *)((u8 *)arg0 + 0xCC) = 0; /* PS1-layout: halfword at 0xCC */
+    *(s16 *)((u8 *)arg0 + 0xD8) = 0; /* PS1-layout: halfword at 0xD8 */
+    arg0->f78 = 0;
+    arg0->f09 = 0;
+    *(s16 *)((u8 *)arg0 + 0x0A) = 0; /* PS1-layout: state and f0B together */
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: word over fBC and fBE (one sw in the original) */
+    *(s16 *)((u8 *)arg0 + 0xD0) = arg0->f0C; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0xD2) = arg0->f0D; /* PS1-layout */
+    /* the narrow (s8) cast is kept: the plain form (no cast) drops the sll/sra 24 sign extension of f0E and changes 10 lines, shrinking the function from 296 to 288 bytes */
+    *(s16 *)((u8 *)arg0 + 0xD4) = (s8)arg0->f0E; /* PS1-layout */
+    /* the narrow (s8) cast is kept: the plain form (no cast) drops the sll/sra 24 sign extension of f0F and changes 12 lines, shrinking the function from 296 to 288 bytes */
+    *(s16 *)((u8 *)arg0 + 0xD6) = (s8)arg0->f0F; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0xDA) = arg0->f56; /* PS1-layout: halfword at 0xDA */
+    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), mat); /* PS1-layout: the rotation, 3 halfwords from 0x54 */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(mat, &scale);
+    func_80115A0C(arg0);
+}
 
 extern u32 D_8011E310[];
 extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
@@ -405,8 +444,6 @@ void func_80115D78(StgRec *arg0) {
     PS1_FN(StgFn, D_8011E314[arg0->f08])(arg0);
 }
 
-void func_8002F9C4(u8 *, u8 *);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8011E320[];
 void func_8011600C(StgRec *);

@@ -963,11 +963,86 @@ void func_80117938(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117A74);
+u8 *func_80031498(void);
+
+void func_80117A74(void) {
+    StgRec *r;
+
+    r = (StgRec *)func_80031498();
+    if (r != NULL) {
+        r->f02 = 0xC;
+        r->pos.x = -0x200;
+        r->pos.y = -1;
+        r->pos.z = -0x1600;
+        r->f56 = 0xC00;
+        r->f00 = 1;
+        r->f04 = 1;
+        r->f03 = 0;
+        r->f1C = (s32)((u32)r->pos.x << 0x10);
+        r->f20 = (u32)r->pos.y << 0x10;
+        r->f24 = (u32)r->pos.z << 0x10;
+        r->f0C = PS1_P(u8, D_80120364)[1];
+        r->f0F = 1; /* store order kept for the match: with f0F before f0C cc1 hoists the store and the pointer lands in a0 */
+        D_80120368 = PS1_A(r);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117B14);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117C50);
+u8 *func_80031418(void);
+extern u8 D_8011C314[];
+extern u8 D_8011C315[]; /* the original addresses each byte of the 4-byte rows as its own symbol (a lui each); one base would share the address */
+extern u8 D_8011C316[];
+typedef struct StgSpawnEnt {
+    s32 f0;
+    u8 f4;
+    u8 f5;
+    u8 f6;
+    u8 f7;
+} StgSpawnEnt;
+PS1_LAYOUT(StgSpawnEnt, 8);
+extern StgSpawnEnt D_8011C334[];
+extern u32 D_8012036C[];
+
+void func_80117C50(StgRec *arg0, s32 arg1, s32 arg2, u8 *arg3) {
+    u8 *rec;
+    StgSpawnEnt *e;
+
+    rec = func_80031418();
+    if (rec != NULL) {
+        rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4, 0xC.. and the word at 0x308 */
+        /* PS1-layout: arg3 is an 8-byte table entry, the halfwords at +0, +2, +4 and +6 go to pos.x, pos.y, pos.z and rot.y */
+        ((StgMove *)rec)->pos.x = *(u16 *)(arg3 + 0);
+        ((StgMove *)rec)->pos.y = *(u16 *)(arg3 + 2);
+        ((StgMove *)rec)->pos.z = *(u16 *)(arg3 + 4);
+        ((StgMove *)rec)->fix.x = (u32)((StgMove *)rec)->pos.x << 16;
+        ((StgMove *)rec)->fix.y = (u32)((StgMove *)rec)->pos.y << 16;
+        ((StgMove *)rec)->fix.z = (u32)((StgMove *)rec)->pos.z << 16;
+        ((StgMove *)rec)->rot.z = 0; /* store order kept for the match: rot.z before rot.x (the swap changes 2 lines) */
+        ((StgMove *)rec)->rot.x = 0;
+        ((StgMove *)rec)->rot.y = *(u16 *)(arg3 + 6);
+        if (arg1 == 0x2C) {
+            D_8012036C[arg2] = PS1_A(rec);
+            rec[2] = 0x2C; /* PS1-layout */
+            e = &D_8011C334[arg2];
+            rec[4] = 0; /* PS1-layout */
+            rec[3] = e->f0; /* PS1-layout */
+            rec[0xC] = e->f4; /* PS1-layout */
+            rec[0xD] = e->f5; /* PS1-layout */
+            rec[0xE] = e->f6; /* PS1-layout */
+            rec[0xF] = e->f7; /* PS1-layout */
+        } else {
+            D_801203D4[arg2] = PS1_A(rec);
+            rec[2] = 0x32; /* PS1-layout */
+            rec[3] = 0; /* PS1-layout */
+            rec[4] = 2; /* PS1-layout */
+            rec[0xC] = D_8011C314[arg2 * 4]; /* PS1-layout */
+            rec[0xD] = D_8011C315[arg2 * 4]; /* PS1-layout */
+            rec[0xE] = D_8011C316[arg2 * 4]; /* PS1-layout */
+        }
+        *(u32 *)(rec + 0x308) = PS1_A(arg0); /* PS1-layout */
+    }
+}
 
 
 void func_80117DD8(StgRec *arg0) {
@@ -985,7 +1060,31 @@ s32 func_80117DFC(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117E2C);
+void func_80117E2C(StgRec *arg0) {
+    s32 kind; /* signed: the original compares with slti, a u8 gives sltiu */
+
+    kind = arg0->f0B;
+    if (kind != 1) {
+        if (kind >= 2) {
+            return;
+        }
+        if (kind != 0) {
+            return;
+        }
+        if ((u32)arg0->f1C < 0x3CU) {
+            arg0->f1C = arg0->f1C + 1;
+            return;
+        }
+        func_8001D854(0x10U);
+        arg0->f1C = 0;
+        arg0->f0B += 1;
+        return;
+    }
+    if (D_80098788 == 0) {
+        func_8001A008(0x2A, 0, 0);
+        arg0->f0B += 1;
+    }
+}
 
 extern u32 D_8011C404[];
 
@@ -1083,7 +1182,49 @@ void func_80118594(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801185D4);
+extern u32 D_8011C42C[];
+
+void func_801185D4(ObjHdr *arg0) {
+    VECTOR scale;
+    s32 pad1[2]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses (8 bytes between scale and m, 0x40 above m) */
+    MATRIX m;
+    s32 pad2[16];
+    MATRIX *mat;
+
+    if (((StgRec *)arg0)->f08 == 0) {
+        ((StgRec *)arg0)->f00 |= 4;
+        func_8002F9C4((u8 *)arg0, &((StgRec *)arg0)->f03);
+        *(s16 *)((u8 *)arg0 + 0x10) = 0; /* PS1-layout */
+        ((StgRec *)arg0)->f40 = 0x808080;
+        ((StgRec *)arg0)->f08 = ((StgRec *)arg0)->f08 + 1;
+    }
+    PS1_FN(StgFn, D_8011C42C[((StgRec *)arg0)->f03])((StgRec *)arg0);
+    mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: matrix view at +0x18 (8 words) */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    ((StgRec *)arg0)->f1C = 0;
+    ((StgRec *)arg0)->f20 = 0x1000;
+    ((StgRec *)arg0)->f24 = 0;
+    ((StgRec *)arg0)->f28 = 0x1000;
+    ((StgRec *)arg0)->f2C = 0;
+    ((StgRec *)arg0)->f30 = 0;
+    ((StgRec *)arg0)->f34 = 0;
+    /* matching form: the scale is stored z, y, x (the original's store order) */
+    scale.vz = 0x1000;
+    scale.vy = 0x1000;
+    scale.vx = 0x1000;
+    ScaleMatrix(mat, &scale);
+    /* matching form: the matrix is initialised with word stores in this order (halfword stores, padding included, change the code) */
+    *(s32 *)&m = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x10) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0xC) = 0; /* PS1-layout */
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
+    RotMatrixZ(*(s16 *)((u8 *)arg0 + 0xC), &m); /* PS1-layout */
+    MulMatrix(mat, &m);
+}
 
 extern s8 Game_stage[];
 void func_801186E8(s32 arg0) {

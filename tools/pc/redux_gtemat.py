@@ -796,11 +796,11 @@ def vector_for_idx(idx):
 
 @builder("VectorNormal", "VectorNormalS")
 def build_vnorm(fn, count, rng):
-    """No vector whose wrapped sum of squares is 0 (the original does not return) or reaches 2**31 (an overflow trap)."""
+    """No vector whose wrapped sum of squares reaches 2**31 (an overflow trap); a zero sum returns (0, 0, 0) and 0, and is planned."""
     def ok(v):
-        return 0 < wrapped_sum(v) < 1 << 31
+        return 0 <= wrapped_sum(v) < 1 << 31
 
-    vecs = [(1, 0, 0), (0, 0, 1), (3, 4, 0), (1, 1, 1), (100, 200, 300), (-100, 200, -300), (0x1000, 0, 0), (5, 0, 0), (32767, 32767, 1), (32767, 32767, 0),
+    vecs = [(0, 0, 0), (0x10000, 0x20000, 0), (1, 0, 0), (0, 0, 1), (3, 4, 0), (1, 1, 1), (100, 200, 300), (-100, 200, -300), (0x1000, 0, 0), (5, 0, 0), (32767, 32767, 1), (32767, 32767, 0),
             (-32768, 0, 0), (46340, 0, 0), (0, 0, -32768), (0x10001, 0, 0), (-0x10001, 0x20002, 0x30003), (38624, 16281, -15134), (0x7FFFFFFF, 1, 2)]
     vecs += [vector_for_idx(i) for i in range(64, 256)]
     vecs += [(-a, b, -c) for a, b, c in (vector_for_idx(i) for i in range(64, 256, 5))]

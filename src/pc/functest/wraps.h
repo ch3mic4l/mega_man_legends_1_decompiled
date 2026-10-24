@@ -49,7 +49,7 @@ extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
-typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (func_80054E54's test) */
+typedef void FtPlSort(u8 *p);                      /* func_80061224 and its three siblings (Moji_cmd_97_choice_select's test) */
 extern FtPlSort *ft_hook_func_80061224;
 extern FtPlSort *ft_hook_func_80060F84;
 extern FtPlSort *ft_hook_func_80061064;
@@ -172,7 +172,7 @@ enum {
     FTG_N
 };
 
-/* func_8002FBF4.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
+/* Pool_free_below_entry_area.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
  * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, func_80052528's address as given). NULL (every other test) calls the production function. */
 typedef void FtPoolHook(int kind, long long a);
 extern FtPoolHook *ft_hook_pool;
@@ -296,5 +296,15 @@ enum { FTT_B360 = 1, FTT_B540, FTT_B8B0, FTT_BA58 };
  * the primitive address and returns the one after the digits it "drew"; NULL (every other test) calls the production function. */
 typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
 extern FtNumDraw *ft_hook_func_80062028;
+
+/* func_8001AEF0.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own game_80017618.c,
+ * so `ld --wrap` reaches them: FUNCTEST_FIXED_WRAPS), all through one recording hook, which replaces the stub while it is set; NULL outside that test.
+ * The arguments as the callee receives them (16-bit ones sign-extended); CdMix gives its four bytes in a..d (the PS1 address of the record is ft_sndmix_atv). */
+typedef void FtSndMix(int kind, s32 a, s32 b, s32 c, s32 d);
+enum {
+    FTS_MVOL = 1, FTS_SERIALVOL, FTS_CDMIX, FTS_MONO, FTS_STEREO, FTS_70634, FTS_70694, FTS_70974, FTS_RESERVED, FTS_RVTYPE, FTS_RVON, FTS_RVDEPTH, FTS_RVOL
+};
+extern FtSndMix *ft_hook_sndmix;
+extern u32 ft_sndmix_atv;
 
 #endif

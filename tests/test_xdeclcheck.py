@@ -123,6 +123,23 @@ def test_range_new_file_is_compared_with_its_siblings(repo):
     assert rc == 1 and "text_3.c: XDECL D_80100004" in out
 
 
+def test_range_renamed_file_judges_only_what_changed(repo):
+    d, git, sha = repo
+    (d / "src/ovl/st99/text_3.c").write_text("static void helper(u32 x);\nextern s32 D_80100004;\n")
+    (d / "src/ovl/st99/text_4.c").write_text("static void helper(const char *s);\n")       # file-local, another file's own helper
+    git("add", "-A")
+    git("commit", "-qm", "b")
+    a = sha()
+    git("mv", "src/ovl/st99/text_3.c", "src/ovl/st99/named.c")
+    git("commit", "-qm", "c")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 0 and out == ""                                                   # a rename alone adds no declaration
+    (d / "src/ovl/st99/named.c").write_text("static void helper(u32 x);\nextern u16 D_80100004;\n")
+    git("commit", "-qam", "d")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 1 and "named.c: XDECL D_80100004" in out and "helper" not in out
+
+
 def test_range_reads_git_not_the_working_tree(repo):
     d, git, sha = repo
     a = sha()

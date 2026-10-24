@@ -184,7 +184,7 @@ void func_8010ADCC(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *obj;
     u8 *src;
-    s16 v;
+    s32 v;
 
     arg0->f54 = 0;
     arg0->f58 = 0;
@@ -199,7 +199,7 @@ void func_8010ADCC(u8 *h) {
     obj = func_80036294(arg0->f0D);
     src = obj + ((u32)arg0->f03 << 5); /* PS1-layout: obj is the record at the pointer func_80036294 returns; its 0x20-byte rows start at +0x208 */
     arg0->f160 = *(MATRIX *)(src + 0x208); /* PS1-layout */
-    func_80033598((u8 *)arg0, (MATRIX *)(obj + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
+    Actor_joint_pose_build((u8 *)arg0, (MATRIX *)(obj + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 6; /* PS1-layout: byte +8 of the translated per-kind record */
@@ -236,7 +236,7 @@ void func_8010AF10(u8 *h) {
     StgRec *o1;
     u8 *o2;
     s32 d;
-    s16 d2;
+    s16 d2; /* a halfword (as s32: 15 differing lines, 1,692 B against 1,700) */
     s32 id;
     StgPos *at;
 
@@ -327,11 +327,11 @@ void func_8010AF10(u8 *h) {
     if (arg0->f09 != 2) {
         func_80032538(arg0);
         arg0->f160 = *(MATRIX *)(o2 + ((u32)arg0->f03 << 5) + 0x208); /* PS1-layout */
-        func_80033598((u8 *)arg0, (MATRIX *)(o2 + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
+        Actor_joint_pose_build((u8 *)arg0, (MATRIX *)(o2 + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
         if ((s8)o1->f0C & 0x80) {
             func_80032538(arg0);
             arg0->f160 = *(MATRIX *)(o2 + ((u32)arg0->f03 << 5) + 0x208); /* PS1-layout */
-            func_80033598((u8 *)arg0, (MATRIX *)(o2 + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
+            Actor_joint_pose_build((u8 *)arg0, (MATRIX *)(o2 + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
         }
         /* the three halfword stores come before the three fixed-point words, in each of the four blocks (the other order schedules differently) */
         s4->pos[0] = arg0->f180[0].vx;
@@ -369,7 +369,7 @@ void func_8010AF10(u8 *h) {
         return;
     }
     func_80032538(arg0);
-    func_80033598((u8 *)arg0, &arg0->f160);
+    Actor_joint_pose_build((u8 *)arg0, &arg0->f160);
 }
 
 void func_8010B5B4(u8 *arg0) {

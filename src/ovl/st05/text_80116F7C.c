@@ -80,7 +80,7 @@ u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
-void func_8002FBF4(u8 *);
+void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 void func_80101ED0(StgHdlRec *h);
 typedef struct {
@@ -439,7 +439,60 @@ void func_80116B70(StgRec *arg0);
 void func_80116CD0(u8 *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80116F7C);
+s32 func_801171D0(StgRec *);
+extern u8 D_800987B5;
+
+void func_80117130(StgRec *arg0);
+s32 func_80117300(void);
+
+void func_80116F7C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    switch (arg0->f08) {
+    case 0:
+        func_80117130(arg0);
+        arg0->f08 = arg0->f08 + 1;
+        break;
+    case 1:
+        if (func_801171D0(arg0) != 0) {
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if ((s16)turn == 0) {
+            if (func_8003A13C() == 0) {
+                func_80063BC8((s32)PS1_A(&arg0->pos), 3, 0, func_80117300());
+                func_800322A8((u8 *)arg0, 8, 0);
+                arg0->f09 = 0;
+                arg0->f08 = arg0->f08 + 1;
+            }
+        }
+        break;
+    case 3:
+        if (D_800987B0 == 0) {
+            Camera_move_end_scene_restore();
+            if (D_800987B5 == 0x48) {
+                func_8001DCD0(0x546U);
+                func_8001DCD0(0x235U);
+                func_8001DA8C(0x213U);
+                arg0->f08 = 0xA;
+            }
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD = pl->fBD & 0xBF;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+        }
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0U);
+}
 
 extern s32 D_80131824[3];
 
@@ -640,7 +693,45 @@ void func_801176C0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011777C);
+extern SVECTOR D_80131860[1];
+extern s16 D_80131864;
+
+void func_8011777C(StgRec *r) {
+    s32 dx;
+    s32 dz;
+
+    switch (r->state) {
+    case 0:
+        r->state++;
+        r->fAC = 0x12;
+        r->f36C = 0x10;
+        break;
+    case 1:
+        r->f36C = r->f36C - 1;
+        /* f36C is reread for the test, not cached in a local: the local changes 3 lines */
+        if ((s16)r->f36C < 0) {
+            r->fAC = 1;
+            r->f44 = 0x38;
+            r->f64 = 0x20;
+            r->state++;
+        }
+        break;
+    case 2:
+        if (r->fA6 != 0) {
+            func_8001A008(0x111, 0, 0);
+        }
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, D_80131860, r->f56, r->f64)) & 0xFFF;
+        func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
+        dx = r->pos.x - D_80131860[0].vx;
+        dz = r->pos.z - D_80131864;
+        if (dx * dx + dz * dz < 0x800) {
+            r->fAC = 0;
+            r->f44 = 0;
+            r->state++;
+        }
+        break;
+    }
+}
 
 extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f08 */
 
@@ -661,11 +752,64 @@ void func_801178EC(ObjHdr *h) {
     func_80051B68((u8 *)h, 3, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801179D4);
+extern u8 D_801318C0[12];
+extern u8 D_801318CC[];
+extern u32 D_8013808C;
+extern s32 D_80131894[];
+
+void func_801179D4(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f78 = (s32)PS1_A(D_801318CC);
+    arg0->f10 = (s32)PS1_A(D_801318C0);
+    arg0->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f158 = 0x02000200;
+    arg0->f56 = 0x400;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f0D = 0;
+    arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
+    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+    arg0->f0E = D_80131894[0];
+    func_800322A8((u8 *)arg0, *PS1_P(s32, PS1_A(D_80131894) + (arg0->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
+    D_8013808C = PS1_A(arg0);
+    arg0->f08 = arg0->f08 + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117AD8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117CFC);
+void func_80117CFC(StgRec *arg0) {
+    func_80032488(arg0);
+    arg0->f0E = arg0->f0E + 1;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    /* f46 is reread, not cached in a local: the local changes 7 lines (the f46 store comes earlier) */
+    arg0->pos.y = arg0->pos.y + arg0->f46;
+    if ((s8)arg0->f0E == 8) {
+        func_8001A050(0x171, &arg0->pos);
+    }
+    if ((s8)arg0->f0E == D_80131894[arg0->f0D * 2]) {
+        arg0->f0D = 0;
+        arg0->f0E = 0;
+        func_800322A8((u8 *)arg0, *PS1_P(s32, PS1_A(D_80131894) + (arg0->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
+        arg0->f08 = arg0->f08 - 1;
+    }
+    if ((s8)arg0->f0E == 3) {
+        arg0->f46 = -0x24;
+        arg0->f4E = 8;
+    } else if ((s8)arg0->f0E == 11) {
+        arg0->f46 = 0;
+        arg0->f4E = 0;
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117DFC);
 
@@ -701,7 +845,48 @@ void func_80117FC4(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011822C);
+extern s32 D_80131890[];
+u32 func_80118D74(StgPos *arg0, StgPos *arg1);
+extern s32 D_80138098;
+extern s32 D_801380AC;
+
+/* Stage object that tracks the player: while the player is more than 0x80 away it flags the object, starts animation D_80131890 and faces
+ * away (heading + 0x800). Later, with the func_8003A13C condition, it keeps turning toward the player's bearing, or adds the step fB4 to the
+ * heading when the bearing is more than 0x82 off; once within 0x80 it pushes the player's saved position by (D_80138098, D_801380AC) << 8. */
+void func_8011822C(StgRec *r) {
+    PL_WORK *pl;
+
+    pl = (PL_WORK *)D_800B51B0;
+    if (func_8003A13C() == 0 && func_80118D74(&pl->pos, &r->pos) >= 0x80) {
+        r->f09 = r->f09 + 1;
+        D_800B55F8 = 0x82;
+        r->f0F = 0;
+        func_800322A8((u8 *)r, D_80131890[0], 0);
+        D_800B55F2 = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
+        r->f56 = D_800B55F2 - 0x800;
+        return;
+    }
+    if (func_8003A13C() != 0) {
+        if (r->f56 - func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos) < 0) {
+            if (((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos) - r->f56) & 0xFFF) < 0x83) {
+                goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
+            }
+        } else if (((r->f56 - func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos)) & 0xFFF) < 0x83) {
+            goto track;
+        }
+        r->f56 = *(u16 *)&r->f56 + *(u16 *)&r->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
+    } else {
+track:
+        r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos);
+    }
+    if (func_80118D74(&pl->pos, &r->pos) < 0x80) {
+        pl->savedFix.x += (s32)((u32)D_80138098 << 8);
+        pl->savedFix.z += (s32)((u32)D_801380AC << 8);
+        func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+        pl->f448 = 0xD;
+        pl->savedRot.y = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
+    }
+}
 
 void func_801183FC(StgRec *arg0) {
     u8 temp_v0;
@@ -717,7 +902,68 @@ void func_801183FC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118460);
+/* Timed state machine of a stage object: after the counter f0F passes 0xAA it counts f0E up and acts on the state f0C. State 0 integrates the
+ * vertical velocity f46/f4E into the height and, at count 0x13, switches to state 1 with animation 2; at count 3 it sets the launch velocity, at
+ * count 11 it lands the object on the height func_80048E6C finds. States 1 and 2 wait 12 counts, then enter states 2 and 3 (state 1 also sets the
+ * sound D_800B55F8); state 3 waits 6 counts, plays animation 0 as state 4 and steps the sub-state f09. */
+void func_80118460(StgRec *r) {
+    u32 f;
+    s32 e;
+
+    f = r->f0F;
+    r->f0F = f + 1;
+    if (f >= 0xAA) {
+        e = r->f0E + 1;
+        r->f0E = e;
+        switch (*(s8 *)&r->f0C) {
+        case 0:
+            /* f46 is stored and read back (not a cached local): a local for it changes 6 lines */
+            r->f46 = r->f46 + r->f4E;
+            r->pos.y = r->pos.y + r->f46;
+            if (*(s8 *)&r->f0E == 0x13) {
+                r->f0D = 2;
+                r->f0C = 1;
+                r->f0E = 0;
+                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            }
+            if (*(s8 *)&r->f0E == 3) {
+                r->f46 = -0x24;
+                r->f4E = 8;
+            } else if (*(s8 *)&r->f0E == 11) {
+                r->f46 = 0;
+                r->f4E = 0;
+                r->pos.y = func_80048E6C((u8 *)r);
+            }
+            break;
+        case 1:
+            if ((s8)e == 0xC) {
+                D_800B55F8 = 0x83;
+                r->f0D = 2;
+                r->f0C = 2;
+                r->f0E = 0;
+                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            }
+            break;
+        case 2:
+            if ((s8)e == 0xC) {
+                r->f0D = 3;
+                r->f0C = 3;
+                r->f0E = 0;
+                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+            }
+            break;
+        case 3:
+            if ((s8)e == 6) {
+                r->f0D = 0;
+                r->f0C = 4;
+                r->f0E = 0;
+                func_800322A8((u8 *)r, D_80131890[r->f0D * 2], 0);
+                r->f09 = r->f09 + 1;
+            }
+            break;
+        }
+    }
+}
 
 void func_80118640(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
@@ -729,7 +975,6 @@ void func_80118640(StgRec *arg0) {
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 D_800C4C49;
-extern s32 D_80131894[];
 
 void func_80118684(StgRec *arg0) {
     if (func_8003A13C() == 0) {
@@ -749,8 +994,6 @@ void func_801186FC(StgRec *arg0) {
     PS1_FN(StgFn, D_801318D8[arg0->f09])(arg0);
 }
 
-extern s32 D_80131890;
-
 /* Sub-state 0 of the object: places it at the fixed position (0x790, 0x105F), refreshes the halfword position from the fixed one, sets
  * a heading of 0x800, flags it and starts animation D_80131890; afterwards it just plays the animation. */
 void func_80118748(StgRec *arg0) {
@@ -765,7 +1008,7 @@ void func_80118748(StgRec *arg0) {
         arg0->f0F = 0;
         arg0->f00 |= 2;
         arg0->f09 = next;
-        func_800322A8((u8 *)arg0, D_80131890, 0);
+        func_800322A8((u8 *)arg0, D_80131890[0], 0);
         return;
     }
     func_80032488(arg0);

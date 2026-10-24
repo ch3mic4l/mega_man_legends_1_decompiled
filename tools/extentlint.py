@@ -1996,7 +1996,7 @@ def lint(orig, new, funcs=None, overlay=True):
 
     # 6. an array indexed past its declared extent, and a pointer run one past the end and dereferenced
     extents = {}
-    for m in re.finditer(r"^\s*(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(D_[0-9A-Fa-f]+)\s*\[\s*(0x[0-9A-Fa-f]+|\d+)\s*\]\s*;", new, re.M):
+    for m in re.finditer(r"^\s*(?:extern\s+)?(?!return\b)[A-Za-z_][\w\s\*]*?\b(D_[0-9A-Fa-f]+)\s*\[\s*(0x[0-9A-Fa-f]+|\d+)\s*\]\s*;", new, re.M):  # not `return D_x[0];`
         extents[m.group(1)] = int(m.group(2), 0)
     for fn, b in nbodies.items():
         for d, n in extents.items():

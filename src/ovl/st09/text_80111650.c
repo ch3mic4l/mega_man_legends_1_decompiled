@@ -423,9 +423,219 @@ void func_80111DC0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801120A8);
+s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_8011243C);
+/* The sub-record at 0x4E0 of the actors func_801120A8 and func_8011243C step (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a halfword set
+ * at the end, and the addresses of two linked objects (StgRec) and a halfword after them. */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u8 pad02[0x2];
+    u16 f04;        /* 0x04 */
+    u16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    u8 pad0A[0x2A];
+    u32 f34;        /* 0x34, address of an object (a StgRec) */
+    u32 f38;        /* 0x38, address of an object (a StgRec) */
+    u16 f3C;        /* 0x3C (the type is padded to 0x40) */
+} StgSeqDoor;
+PS1_LAYOUT(StgSeqDoor, 0x40);
+
+void func_801120A8(StgRec *arg0) {
+    StgSeqDoor *seq;
+    PL_WORK *pl;
+
+    seq = (StgSeqDoor *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 6;
+        seq->f04 = 0x32;
+        seq->f08 = 0;
+        seq->f00 &= 0xFFFB;
+        func_8001A050(0xC3, &arg0->pos);
+    case 1:
+        seq->f04 = seq->f04 - 1;
+        if ((s16)seq->f04 < 0) {
+            arg0->state = 2;
+            arg0->fAC = arg0->fAC + 1;
+            seq->f04 = 0x14;
+            /* falls through: state 1 ends by running state 2's code */
+        } else {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
+                arg0->state = 4;
+                arg0->fAC = 9;
+                seq->f04 = 0xB;
+                break;
+            }
+            if ((s16)seq->f04 == 8) {
+                StgRec *obj;
+
+                obj = PS1_P(StgRec, seq->f34);
+                if (!(obj->f0E & 1)) {
+                    obj->f09 = 4;
+                }
+                obj = PS1_P(StgRec, seq->f38);
+                if (!(obj->f0E & 1)) {
+                    obj->f09 = 4;
+                }
+                ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
+                ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
+                func_8001A050(0xC4, &arg0->pos);
+            }
+            break;
+        }
+    case 2:
+        if ((s16)seq->f04 != 0) { /* (s16): the original tests the countdown with lh; without the cast it is lhu (1 differing line) */
+            goto count_down; /* the countdown step is shared by states 2 and 3 */
+        }
+        if ((PS1_P(StgRec, seq->f34)->f0E & 5) && (PS1_P(StgRec, seq->f38)->f0E & 5)) {
+            arg0->state = 3;
+            arg0->fAC = arg0->fAC + 1;
+            seq->f04 = 0xA;
+            *(s8 *)&PS1_P(StgRec, seq->f34)->f0E &= ~4; /* s8 view of the byte: with u8 the mask folds into andi 0xFB, the original loads -5 into a register */
+            *(s8 *)&PS1_P(StgRec, seq->f38)->f0E &= ~4;
+            /* falls through: state 2 ends by running state 3's code */
+        } else {
+            if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
+                goto count_down;
+            }
+            break;
+        }
+    case 3:
+        if ((s16)seq->f04 != 0) {
+            goto count_down;
+        }
+        if ((PS1_P(StgRec, seq->f34)->f0E & 3) && (PS1_P(StgRec, seq->f38)->f0E & 3)) {
+            arg0->state = 4;
+            arg0->fAC = arg0->fAC + 1;
+            seq->f04 = 0xB;
+            *(s8 *)&PS1_P(StgRec, seq->f34)->f0E &= ~2; /* s8 view of the byte, as above (the original loads -3 into a register) */
+            *(s8 *)&PS1_P(StgRec, seq->f38)->f0E &= ~2;
+            /* falls through: state 3 ends by running state 4's code */
+        } else {
+            if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
+count_down:
+                seq->f04 = seq->f04 - 1;
+                break;
+            }
+            PS1_P(StgRec, seq->f34)->f0E |= 8;
+            PS1_P(StgRec, seq->f38)->f0E |= 8;
+            break;
+        }
+    case 4:
+        seq->f04 = seq->f04 - 1;
+        if ((s16)seq->f04 < 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x80, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) != 0) {
+                arg0->f09 = 2;
+            } else {
+                arg0->f09 = 3;
+                arg0->f0D = 2;
+            }
+            ((StgStateHw *)arg0)->state_f0B = 0; /* the state byte and the byte after it cleared as one halfword */
+            seq->f06 = 0x3C;
+            seq->f00 |= 4;
+        }
+        break;
+    }
+}
+
+void func_8011243C(StgRec *arg0) {
+    StgSeqDoor *seq;
+    PL_WORK *pl;
+
+    seq = (StgSeqDoor *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 6;
+        seq->f04 = 0x32;
+        seq->f08 = 0;
+        seq->f00 &= 0xFFFB;
+        func_8001A050(0xC3, &arg0->pos);
+    case 1:
+        seq->f04 = seq->f04 - 1;
+        if ((s16)seq->f04 < 0) {
+            arg0->state = 2;
+            arg0->fAC = arg0->fAC + 1;
+            seq->f04 = 0x14;
+            /* falls through: state 1 ends by running state 2's code */
+        } else {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
+                arg0->state = 4;
+                arg0->fAC = 9;
+                seq->f04 = 0xB;
+                break;
+            }
+            if ((s16)seq->f04 == 8) {
+                StgRec *obj;
+
+                obj = PS1_P(StgRec, seq->f34);
+                if (!(obj->f0E & 1)) {
+                    obj->f09 = 4;
+                }
+                obj = PS1_P(StgRec, seq->f38);
+                if (!(obj->f0E & 1)) {
+                    obj->f09 = 4;
+                }
+                ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
+                ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
+                func_8001A050(0xC4, &arg0->pos);
+            }
+            break;
+        }
+    case 2:
+        if ((s16)seq->f04 != 0) { /* (s16): the original tests the countdown with lh; without the cast it is lhu (1 differing line) */
+            goto count_down; /* the countdown step is shared by states 2 and 3 */
+        }
+        if ((PS1_P(StgRec, seq->f34)->f0E & 5) && (PS1_P(StgRec, seq->f38)->f0E & 5)) {
+            arg0->state = 3;
+            arg0->fAC = arg0->fAC + 1;
+            seq->f04 = 0xA;
+            *(s8 *)&PS1_P(StgRec, seq->f34)->f0E &= ~4; /* s8 view of the byte: with u8 the mask folds into andi 0xFB, the original loads -5 into a register */
+            *(s8 *)&PS1_P(StgRec, seq->f38)->f0E &= ~4;
+            /* falls through: state 2 ends by running state 3's code */
+        } else {
+            if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
+                goto count_down;
+            }
+            break;
+        }
+    case 3:
+        if ((s16)seq->f04 != 0) {
+            goto count_down;
+        }
+        if ((PS1_P(StgRec, seq->f34)->f0E & 3) && (PS1_P(StgRec, seq->f38)->f0E & 3)) {
+            arg0->state = 4;
+            arg0->fAC = arg0->fAC + 1;
+            seq->f04 = 0xB;
+            *(s8 *)&PS1_P(StgRec, seq->f34)->f0E &= ~2; /* s8 view of the byte, as above (the original loads -3 into a register) */
+            *(s8 *)&PS1_P(StgRec, seq->f38)->f0E &= ~2;
+            /* falls through: state 3 ends by running state 4's code */
+        } else {
+            if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
+count_down:
+                seq->f04 = seq->f04 - 1;
+                break;
+            }
+            PS1_P(StgRec, seq->f34)->f0E |= 8;
+            PS1_P(StgRec, seq->f38)->f0E |= 8;
+            break;
+        }
+    case 4:
+        seq->f04 = seq->f04 - 1;
+        if ((s16)seq->f04 < 0) {
+            arg0->f09 = 0xA;
+            arg0->f0D = 8;
+            ((StgStateHw *)arg0)->state_f0B = 0; /* the state byte and the byte after it cleared as one halfword */
+            seq->f06 = 0x3C;
+            seq->f3C = 0x78;
+            seq->f00 |= 4;
+        }
+        break;
+    }
+}
 
 extern s16 D_8011E238[];
 extern s16 D_8011E23A;
@@ -570,7 +780,35 @@ s32 func_80112918(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112B5C);
+void func_80051BAC(u8 *);
+extern u32 D_8011E2A8[];
+
+void func_80112B5C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u16 sp28[4]; /* the 8-byte position source func_800341BC reads: x, y, z and one unwritten halfword */
+
+    PS1_FN(StgFn, D_8011E2A8[arg0->f08])(arg0);
+    if (!(arg0->f03 & 1)) {
+        arg0->f0F++;
+    }
+    if (*(s8 *)&arg0->f0F == 6) {
+        arg0->f0F = 0;
+    }
+    sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
+    sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
+    sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
+    PS1_RESIDUE(sp28[3]);
+    if (!(arg0->f03 & 1)) {
+        /* the call is repeated in each arm: one call with a shared mode local compiles differently */
+        if (arg0->state != 0) {
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+        } else {
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+        }
+        func_80051BAC((u8 *)arg0);
+    }
+    func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112C84);
 
@@ -647,7 +885,38 @@ hit:
     *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801130F0);
+void func_801130F0(StgRec *arg0) {
+    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+    u32 x, y, z;
+    u8 *fx;
+
+    x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->pos.x = x;
+    *(u16 *)((u8 *)arg0 + 0x90) = x; /* PS1-layout */
+    arg0->pos.y = y;
+    *(u16 *)((u8 *)arg0 + 0x92) = y; /* PS1-layout */
+    arg0->pos.z = z;
+    *(u16 *)((u8 *)arg0 + 0x94) = z; /* PS1-layout */
+    /* f0F is read again for each lookup: caching it in a local changes 44 lines and grows the function from 268 to 276 bytes */
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_8011E290[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011E292[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_8011E278[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011E27A[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    fx = func_80031618();
+    if (fx != 0) {
+        func_8011396C(arg0, (StgFx *)fx);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
 
 void func_801131FC(StgRec *arg0) {
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
@@ -727,7 +996,30 @@ hit:
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113490);
+void func_80113490(StgRec *arg0) {
+    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f7C = 0;
+    *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    /* f0F is read again for each lookup: caching it in a local changes 31 lines and grows the function from 332 to 336 bytes */
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_8011E290[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011E292[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_8011E278[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011E27A[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    arg0->f00 |= 2;
+}
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);

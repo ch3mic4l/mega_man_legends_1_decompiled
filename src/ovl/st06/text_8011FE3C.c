@@ -218,7 +218,42 @@ void func_801203D4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_8012047C);
+extern u32 D_8012B874[];
+
+void func_8012047C(StgRec *arg0) {
+    VECTOR scale;
+    MATRIX *temp_s0;
+    u32 temp_a1;
+    s32 fx;
+    s32 fy;
+    s32 fz;
+
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    /* matching form: the four words of fix (and f28) are loaded into locals before any of the four stores, as the original does; a direct copy interleaves the loads and stores */
+    fx = ((StgMove *)arg0)->fix.x;
+    fy = ((StgMove *)arg0)->fix.y;
+    fz = ((StgMove *)arg0)->fix.z;
+    temp_a1 = arg0->f28;
+    ((StgMove *)arg0)->fix2.x = fx;
+    ((StgMove *)arg0)->fix2.y = fy;
+    ((StgMove *)arg0)->fix2.z = fz;
+    arg0->f40 = temp_a1;
+    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    PS1_FN(StgFn, D_8012B874[arg0->f08])(arg0);
+    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s0, &scale);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    if (arg0->f00 & 1) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x20000008U);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    }
+}
 
 /* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
 void func_801205C4(StgRec *arg0) {
@@ -334,7 +369,30 @@ void func_801208EC(StgRec *arg0) {
     MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120968);
+void func_80120968(StgRec *arg0) {
+    MATRIX sp10;
+    StgRec *parent;
+    StgSaved06 *saved;
+    u32 flags;
+
+    parent = PS1_P(StgRec, arg0->fB8);
+    flags = parent->f2C8.f14;
+    saved = &parent->f2C8; /* matching form: the original keeps parent + 0x2C8 in a register; indexing parent->f2C8.f10 directly changes 5 lines (lw 0x2d8 off the parent) */
+    if ((flags >> 1) == arg0->f03) {
+        if (flags & 1) {
+            arg0->f8C = 0x200;
+            arg0->f90 = 0;
+            arg0->f94 = 0x200;
+            arg0->f98 = 0;
+            arg0->f9C = 0x200;
+            RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
+            MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+        }
+    }
+    if (!(saved->f10 & (1 << arg0->f03))) {
+        func_800318D8((u8 *)arg0);
+    }
+}
 
 void func_80120A0C(u8 *arg0) {
     func_800318D8(arg0);
@@ -353,7 +411,62 @@ void func_80120A2C(StgFx *arg0, s16 arg1) {
     ScaleMatrix(temp_s0, &scale);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120AAC);
+extern s16 D_8012B91C[];
+extern s16 D_8012B91E[];
+
+void func_80120AAC(ObjHdr *h) {
+    StgRec *r = (StgRec *)h;
+
+    switch (r->f08) {
+    case 0:
+        r->f0C = 0;
+        r->f0D = 0;
+        *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64/f66 */
+        r->f54 = 0;
+        r->f58 = 0;
+        *(u32 *)((u8 *)r + 0x64) = 0; /* PS1-layout: a word over f64/f66, stored twice as the original does */
+        r->f70 = 0;
+        *(u32 *)((u8 *)r + 0x74) = 0; /* PS1-layout */
+        r->fB4 = 0x808080;
+        r->f00 |= 6;
+        func_80120A2C((StgFx *)r, 0x200);
+        r->f02 = 4;
+        r->f03 = 8;
+        func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout: the byte pair at 0x03 */
+        r->f02 = 0x29;
+        r->f08 = r->f08 + 1;
+        return;
+    case 1:
+        if (r->f0D == 0) {
+            s32 dir = r->f56;
+            if (dir == 0x800) {
+                if (r->pos.z >= D_8012B91C[r->f0C * 2]) {
+                    r->f0D = 8;
+                }
+            } else if (dir == 0x400) {
+                if (D_8012B91C[r->f0C * 2] >= r->pos.x) {
+                    r->f0D = 8;
+                }
+            }
+            if (r->f0D == 8) {
+                if (D_8012B91E[r->f0C * 2] == 0) {
+                    func_800318D8((u8 *)r);
+                    return;
+                }
+                r->f0C = r->f0C + 1;
+            }
+        } else {
+            s32 prev = r->f0C - 1;
+            r->f56 += D_8012B91E[prev * 2];
+            r->f0D--;
+        }
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        r->pos.y = func_80048E6C((u8 *)r);
+        r->f20 = (u32)r->pos.y << 16;
+        func_80120A2C((StgFx *)r, 0x200);
+        return;
+    }
+}
 
 void func_80120C9C(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {

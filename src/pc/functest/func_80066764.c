@@ -27,7 +27,7 @@
  * seeded sweep; path counters; flawed-model controls. Bounds of the fixtures: a work block address other than D_80098910 is not tested (the screens always get
  * that one); the state takes the six listed values and the step the seven listed, not every byte; the full 256-choice sweep runs with bit 30 set and the other
  * flag-word bits clear (the seeded sweep varies the other bits); only choices 0 and 1 select a card here (the byte D_80098A48), so the selected-record and
- * card-operation paths of the chosen card belong to func_8006689C's test; the queue starts empty (running texts are set per case, the queue is not varied).
+ * card-operation paths of the chosen card belong to Card_load_slots's test; the queue starts empty (running texts are set per case, the queue is not varied).
  * The flag byte +7, the timer and the wait counter are carried through untouched on every path (the random block shows a store). */
 #include "functest.h"
 #include "ramimg.h"

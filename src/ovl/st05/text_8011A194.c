@@ -84,7 +84,7 @@ u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
-void func_8002FBF4(u8 *);
+void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 void func_80101ED0(StgHdlRec *h);
 typedef struct {
@@ -6771,7 +6771,77 @@ void func_80129A90(StgRec *arg0) {
     PS1_FN(StgFn, D_80137744[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129ACC);
+typedef struct {
+    s16 count;
+    s16 pad[3];
+} StgCountEnt; /* 8-byte table entry, count first */
+PS1_LAYOUT(StgCountEnt, 8);
+extern StgCountEnt D_801376EC[];
+extern u32 D_80137FC8[];
+/* The 32-slot record pool (0x10C bytes a slot) starting at D_8009CF88. */
+extern u8 D_8009CF88[];
+void func_80129ACC(StgRec *arg0) {
+    s16 i; /* a halfword counter: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes */
+    StgRec *p;
+    u8 *gw = PS1_P(u8, PS1_A(&D_800C1B10)); /* PS1-layout: the original holds the Game_work address in a register from the start, for the byte at +0x51 */
+
+    switch (*(s8 *)&Game_stage) {
+    case 5:
+        if (D_800C1B62[0] == 0) {
+            arg0->f03 = 0;
+        } else if (D_800C1B62[0] == 1) {
+            arg0->f03 = 1;
+        } else if (D_800C1B62[0] < 8) {
+            arg0->f03 = 2;
+        } else {
+            arg0->f03 = 3;
+        }
+        break;
+    case 6:
+        if (D_800C1B62[0] == 0) {
+            arg0->f03 = 4;
+        } else if (D_800C1B62[0] < 6) {
+            arg0->f03 = 5;
+        } else if (D_800C1B62[0] < 8) {
+            arg0->f03 = 6;
+        } else {
+            arg0->f03 = 7;
+        }
+        break;
+    case 8:
+        if (D_800C1B62[0] < 8) {
+            arg0->f03 = 8;
+        } else {
+            arg0->f03 = 9;
+        }
+        break;
+    case 0x19:
+        arg0->f03 = 0xA;
+        break;
+    default:
+        arg0->f03 = 0xFF;
+        break;
+    }
+    if (*(s8 *)(gw + 0x51) != 0) { /* PS1-layout: Game_work +0x51 */
+        arg0->f03 = 0xFF;
+    }
+    if (arg0->f03 == 0xFF) {
+        func_80031A4C((u8 *)arg0);
+        return;
+    }
+    for (i = 0; i < D_801376EC[arg0->f03].count; i++) {
+        p = (StgRec *)func_80031518();
+        if (p != NULL) {
+            p->f00 = 5;
+            p->f02 = 4;
+            p->f0C = arg0->f03;
+            p->f0D = i;
+            *((u8 *)arg0 + 0x14 + i) = (u32)((u8 *)p - D_8009CF88) / 0x10C; /* PS1-layout */
+            D_80137FC8[i] = PS1_A(p);
+        }
+    }
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80129DD4(u8 *);
 void func_80129E84(StgRec *);
@@ -6783,13 +6853,6 @@ void func_80129CE4(StgRec *arg0) {
     func_8012A778(arg0);
 }
 
-typedef struct {
-    s16 count;
-    s16 pad[3];
-} StgCountEnt; /* 8-byte table entry, count first */
-PS1_LAYOUT(StgCountEnt, 8);
-extern StgCountEnt D_801376EC[];
-extern u32 D_80137FC8[];
 
 void func_80129D1C(StgRec *arg0) {
     s16 i;
@@ -6827,8 +6890,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A3A8);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A5E0);
 
-/* The 32-slot record pool (0x10C bytes a slot) starting at D_8009CF88. */
-extern u8 D_8009CF88[];
 
 void func_8012A83C(StgRec *);
 
