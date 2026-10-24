@@ -768,7 +768,41 @@ StgRec *func_80101930(u32 *arg0, s16 arg1, s16 arg2, s8 arg3) {
     return r;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801019C0);
+void func_801019C0(ObjHdr *h) {
+    VECTOR scale;
+    s32 c;
+
+    if (((StgRec *)h)->f08 == 0) {
+        ((StgRec *)h)->f00 |= 6;
+        func_8002F9C4((u8 *)h, (u8 *)h + 3); /* PS1-layout */
+        ((StgRec *)h)->fB4 = 0x808080;
+        ((StgRec *)h)->f09++;
+    }
+    ((StgRec *)h)->fDC += ((StgRec *)h)->fE0;
+    ((StgRec *)h)->f1C = ((u32)((StgRec *)h)->fCC << 16) + (((StgRec *)h)->fDC * rsin(((StgRec *)h)->fDE) * 16);
+    c = rcos(((StgRec *)h)->fDE);
+    ((StgRec *)h)->f90 = 0;
+    ((StgRec *)h)->f98 = 0;
+    ((StgRec *)h)->fA0 = 0;
+    *(u32 *)((u8 *)h + 0xA4) = 0; /* PS1-layout: a word over fA4..fA7 */
+    ((StgRec *)h)->fA8 = 0;
+    ((StgRec *)h)->f20 = (u32)((StgRec *)h)->fD0 << 16;
+    ((StgRec *)h)->pos.y = *(u16 *)((u8 *)h + 0x22); /* PS1-layout: upper half of f20 */
+    ((StgRec *)h)->fAE = ((StgRec *)h)->pos.y;
+    ((StgRec *)h)->f24 = ((u32)((StgRec *)h)->fD4 << 16) + (((StgRec *)h)->fDC * c * 16);
+    ((StgRec *)h)->f8C = 0x1000;
+    ((StgRec *)h)->f94 = 0x1000;
+    ((StgRec *)h)->f9C = 0x1000;
+    ((StgRec *)h)->pos.x = *(u16 *)((u8 *)h + 0x1E); /* PS1-layout: upper half of f1C */
+    *(u16 *)((u8 *)h + 0xAC) = ((StgRec *)h)->pos.x; /* PS1-layout */
+    ((StgRec *)h)->pos.z = *(u16 *)((u8 *)h + 0x26); /* PS1-layout: upper half of f24 */
+    ((StgRec *)h)->fB0 = ((StgRec *)h)->pos.z;
+    /* matching: stored z, y, x */
+    scale.vz = 0x1000;
+    scale.vy = 0x1000;
+    scale.vx = 0x1000;
+    ScaleMatrix((MATRIX *)((u8 *)h + 0x8C), &scale); /* PS1-layout */
+}
 
 void func_80101AF0(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, 0);
