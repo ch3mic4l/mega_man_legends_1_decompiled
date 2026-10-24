@@ -1178,7 +1178,41 @@ void func_8012788C(StgRec *arg0) {
     arg0->f0D = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801278C0);
+void func_801278C0(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s8 i; /* narrow counter: the original sign-extends it each pass; an s32 changes 8 lines and shrinks the function from 296 to 284 bytes */
+    StgFx *fx;
+
+    if (func_8001DA58(0x57) != 0 || func_8001DA58(0x58) != 0 || func_8001DA58(0x6C) != 0) {
+        arg0->f08 = 2;
+        return;
+    }
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    arg0->f02 = 0x16;
+    arg0->f03 = 0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 passed as a byte pointer */
+    arg0->f02 = 0x37;
+    arg0->f03 = 2;
+    arg0->f40 = 0x2808080;
+    func_801280DC(arg0);
+    i = 0;
+    do {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x18;
+            fx->f3 = 1;
+            fx->f0C = arg0->f01;
+        }
+        i++;
+    } while (i < 0xC);
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 void func_801279E8(StgRec *arg0) {
     arg0->f02 = 0x16;
