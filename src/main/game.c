@@ -471,20 +471,16 @@ void func_80012C80(void) {
 }
 #undef SLOT_NOW
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready. */
+/* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready.
+ * MATCHING (m7-farmperm3, a farm permuter best of score 30): the slot address is computed again at each of the four uses (a local holding it is 13 differing lines). */
+#define SLOT_AT(i) ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + (i))
 void func_80012E10(s32 idx, void (*fn)(void)) {
-    ThreadSlot *slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx;
-
     EnterCriticalSection();
-    slot->handle = OpenTh(fn, slot->sp, slot->gp);
+    SLOT_AT(idx)->handle = OpenTh(fn, SLOT_AT(idx)->sp, SLOT_AT(idx)->gp);
     ExitCriticalSection();
-    slot->state = 2;
+    SLOT_AT(idx)->state = 2;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012E10);
-#endif
+#undef SLOT_AT
 
 /* Hands `val` to the scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
 void func_80012E98(s16 val) {
