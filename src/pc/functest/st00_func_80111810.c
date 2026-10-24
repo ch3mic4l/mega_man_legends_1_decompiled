@@ -1,6 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool addresses, flag numbers, pad words and expected images derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111810` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80111810): the per-frame
- * watch of a stage record. The asm is func_80111810.s of the matching build's split (1,216 bytes). What it does, from the asm:
+/* Equivalence test of the FUNCTIONAL `func_80111810` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80111810) and of `func_80105088` of
+ * st13 (src/ovl/st13/text_80104F90.c, st13__func_80105088; the same asm under masking of the relocations, its data 0x9850 below st00's: run_unit runs the whole test once for
+ * each, g_shift being the difference; the text below names st00's addresses): the per-frame watch of a stage record. The asm is func_80111810.s of the matching build's split (1,216 bytes). What it does, from the asm:
  *
  *   - the record R (the argument): the word +0x14 is the address E of a list of 12-byte entries, the halfword -1 at +0 of an entry ends it; the signed byte +0x1C is R's key.
  *     Each entry has the halfword +2 (its key), the signed bytes +4 and +5 (x, z), the bytes +6 and +7 (w, h) and the word +8 (the address of 24-byte target records, whose
@@ -47,6 +48,7 @@
 #include <unistd.h>
 
 void st00__func_80111810(StgRec *rec);
+void st13__func_80105088(StgRec *rec);
 s32 func_8002FE74(u32 arg0);
 void func_8001DA8C(u32 n);
 
@@ -63,7 +65,7 @@ void func_8001DA8C(u32 n);
 #define TGA_BASE 0xB0u
 #define FLG_OFF 0x000BE378u
 #define FLG_LEN 0xA0u
-#define PAD_OFF 0x001224D0u /* the pad copies (0xC..0x1B) and the pair array (0x1C..) */
+#define PAD_OFF (0x001224D0u - g_shift) /* the pad copies (0xC..0x1B) and the pair array (0x1C..) */
 #define PAD_LEN 0x50u
 #define PL_OFF 0x000B51C4u
 #define PL_LEN 0x10u
@@ -71,10 +73,13 @@ void func_8001DA8C(u32 n);
 #define TB_OFF 0x001F4000u /* the handler tables: table t at +0x50 * t, its sub-tables at +0x10 + 0x10 * kind */
 #define TB_LEN 0x100u
 
-#define CODE_ARR 0x001224ECu /* D_801224EC: slot of pair j at +2j, its code at +1+2j */
+#define CODE_ARR (0x001224ECu - g_shift) /* D_801224EC: slot of pair j at +2j, its code at +1+2j */
 
 static const u32 curoff[4] = {0x000987E8u, 0x00098B20u, 0x000987CCu, 0x000989CCu};   /* classes 0x20, 0x40, 0x60, 0xE0 */
-static const u32 prevoff[4] = {0x001224E0u, 0x001224DCu, 0x001224E4u, 0x001224E8u};
+static u32 g_shift;                /* the unit's data lies g_shift below st00's (st13: 0x9850): every address the function reads is st00's minus it */
+static void (*g_fn)(StgRec *);     /* the unit'"'"'s function */
+static const char *g_unit;
+static u32 prevoff[4]; /* set per unit by set_unit */
 static const u32 spoff[4] = {0x58u, 0x5Cu, 0x60u, 0x6Cu};
 static const u32 poolbase[4] = {0x0009F108u, 0x000C3580u, 0x0009CF88u, 0x000BF118u};
 static const u32 poolstride[4] = {0x3C0u, 0x5A4u, 0x10Cu, 0x50u};
@@ -396,8 +401,8 @@ loop:
         if (g_count) cnt.b_key_m1++;
         goto setw;
     }
-    v0 = L8((PS1_KSEG0_BASE + 0x1224ED));
-    s1 = (PS1_KSEG0_BASE + 0x1224EC);
+    v0 = L8((PS1_KSEG0_BASE + 0x1224EDu - g_shift));
+    s1 = (PS1_KSEG0_BASE + 0x1224ECu - g_shift);
     if (v0 == s6) {
         if (g_count) cnt.b_ff++;
         goto setw;
@@ -427,7 +432,7 @@ b20:
     a0 = L8(s0);
     v0 = ps1_from_host(func_80036294((u8)a0));
     v1 = L32((PS1_KSEG0_BASE + 0x987E8));
-    a0 = L32((PS1_KSEG0_BASE + 0x1224E0));
+    a0 = L32((PS1_KSEG0_BASE + 0x1224E0u - g_shift));
     a1 = L8(s0);
     v1 = v1 ^ a0;
     v1 = v1 & a0;
@@ -456,7 +461,7 @@ b40:
     a0 = L8(s0);
     v0 = ps1_from_host(func_80036294((u8)a0));
     v1 = L32(g_wrong == 13 ? (PS1_KSEG0_BASE + 0x987CC) : (PS1_KSEG0_BASE + 0x98B20));
-    a0 = L32((PS1_KSEG0_BASE + 0x1224DC));
+    a0 = L32((PS1_KSEG0_BASE + 0x1224DCu - g_shift));
     a1 = L8(s0);
     v1 = v1 ^ a0;
     v1 = v1 & a0;
@@ -481,7 +486,7 @@ b60:
     a0 = L8(s0);
     v0 = ps1_from_host(func_80036294((u8)a0));
     v1 = L32((PS1_KSEG0_BASE + 0x987CC));
-    a0 = L32((PS1_KSEG0_BASE + 0x1224E4));
+    a0 = L32((PS1_KSEG0_BASE + 0x1224E4u - g_shift));
     a1 = L8(s0);
     v1 = v1 ^ a0;
     v1 = v1 & a0;
@@ -501,7 +506,7 @@ be0:
     a0 = L8(s0);
     v0 = ps1_from_host(func_80036294((u8)a0));
     v1 = L32((PS1_KSEG0_BASE + 0x989CC));
-    a0 = L32((PS1_KSEG0_BASE + 0x1224E8));
+    a0 = L32((PS1_KSEG0_BASE + 0x1224E8u - g_shift));
     a1 = L8(s0);
     v1 = v1 ^ a0;
     v1 = v1 & a0;
@@ -554,8 +559,8 @@ setw:
     goto next;
 brA:
     if (g_count) cnt.branch_a++;
-    v0 = L8((PS1_KSEG0_BASE + 0x1224ED));
-    s1 = (PS1_KSEG0_BASE + 0x1224EC);
+    v0 = L8((PS1_KSEG0_BASE + 0x1224EDu - g_shift));
+    s1 = (PS1_KSEG0_BASE + 0x1224ECu - g_shift);
     first_s1 = s1;
     if (v0 == s6) {
         if (g_count) cnt.a_ff++;
@@ -579,22 +584,22 @@ aloop:
     goto ac38;
 a20:
     v0 = L32((PS1_KSEG0_BASE + 0x987E8));
-    v1 = L32((PS1_KSEG0_BASE + 0x1224E0));
+    v1 = L32((PS1_KSEG0_BASE + 0x1224E0u - g_shift));
     ci = 0;
     goto abec;
 a40:
     v0 = L32((PS1_KSEG0_BASE + 0x98B20));
-    v1 = L32((PS1_KSEG0_BASE + 0x1224DC));
+    v1 = L32((PS1_KSEG0_BASE + 0x1224DCu - g_shift));
     ci = 1;
     goto abec;
 a60:
     v0 = L32((PS1_KSEG0_BASE + 0x987CC));
-    v1 = L32((PS1_KSEG0_BASE + 0x1224E4));
+    v1 = L32((PS1_KSEG0_BASE + 0x1224E4u - g_shift));
     ci = 2;
     goto abec;
 ae0:
     v0 = L32((PS1_KSEG0_BASE + 0x989CC));
-    v1 = L32((PS1_KSEG0_BASE + 0x1224E8));
+    v1 = L32((PS1_KSEG0_BASE + 0x1224E8u - g_shift));
     ci = 3;
 abec:
     a0 = L8(s0);
@@ -639,10 +644,10 @@ fin:
         a0 = stale[2];
         a1 = stale[3];
     }
-    S32((PS1_KSEG0_BASE + 0x1224E0), v0);
-    S32((PS1_KSEG0_BASE + 0x1224DC), v1);
-    S32((PS1_KSEG0_BASE + 0x1224E4), a0);
-    S32((PS1_KSEG0_BASE + 0x1224E8), a1);
+    S32((PS1_KSEG0_BASE + 0x1224E0u - g_shift), v0);
+    S32((PS1_KSEG0_BASE + 0x1224DCu - g_shift), v1);
+    S32((PS1_KSEG0_BASE + 0x1224E4u - g_shift), a0);
+    S32((PS1_KSEG0_BASE + 0x1224E8u - g_shift), a1);
 }
 
 /* ---- the literal rows ---- */
@@ -695,7 +700,7 @@ static void run_case(const Case *c, const char *what, const Lit *lit, Img *out_c
     memcpy(lm, g_log, sizeof(lm));
     nm = g_ncall;
     setup(c);
-    st00__func_80111810((StgRec *)(ps1ram + REC_OFF));
+    g_fn((StgRec *)(ps1ram + REC_OFF));
     snap(&cc);
     memcpy(lc, g_log, sizeof(lc));
     nc = g_ncall;
@@ -1006,7 +1011,7 @@ static void build_rows(void) {
     c->okind[0][5] = 1;
     c->osub[0][5] = 2;
     c->hm[0][1][2] = 5;
-    c->pk[0] = (Poke){.at = 1, .w = 1, .type = 0, .off = 0x1224EFu, .val = 0xFF};
+    c->pk[0] = (Poke){.at = 1, .w = 1, .type = 0, .off = 0x1224EFu - g_shift, .val = 0xFF};
     c->pk[1] = (Poke){.at = 1, .w = 4, .type = 2, .off = 0x987E8u, .val = 0xCAFEF00Du};
     l->p[l->np++] = (Patch)SET8(IO(obj[0][5], 8), 2);
     l->p[l->np++] = (Patch)SET8(IO(pad, 0x1F), 0xFF);
@@ -1072,14 +1077,14 @@ static void gen_poke(Case *c, Poke *p) {
     case 0:
         if (c->npair == 0) { p->at = 0; return; }
         j = rng() % c->npair;
-        p->off = 0x1224EDu + 2 * j;
+        p->off = 0x1224EDu - g_shift + 2 * j;
         p->w = 1;
         p->val = (rng() % 5 < 3) ? 0xFF : (u32)((rng() & 1) ? rnd(0x20, 0x3F) : rnd(0xE0, 0xFE));
         break;
     case 1:
         if (c->npair == 0) { p->at = 0; return; }
         j = rng() % c->npair;
-        p->off = 0x1224ECu + 2 * j;
+        p->off = 0x1224ECu - g_shift + 2 * j;
         p->w = 1;
         p->val = (u8)rnd(-7, 7);
         break;
@@ -1247,7 +1252,7 @@ static void model_controls(void) {
             dup2(saved, 2);
         }
         if (fx_fail == before)
-            fprintf(stderr, "st00 func_80111810: the wrong model %d is not rejected by any row or sweep case\n", w);
+            fprintf(stderr, "%s: the wrong model %d is not rejected by any row or sweep case\n", g_unit, w);
         FT_CHECK(fx_fail > before);
         fx_fail = before;
         if (saved >= 0 && nul >= 0)
@@ -1264,13 +1269,19 @@ static void model_controls(void) {
         close(nul);
 }
 
-void functest_st00_func_80111810(void) {
-    static Img saved, c_img, m_img, want;
+/* One unit: st00's func_80111810 (g_shift 0) or st13's func_80105088 (the same asm, its data 0x9850 lower). */
+static void run_unit(const char *unit, void (*fn)(StgRec *), u32 shift) {
+    static const u32 prev0[4] = {0x001224E0u, 0x001224DCu, 0x001224E4u, 0x001224E8u};
+    static Img c_img, m_img, want;
     u32 i;
     unsigned fails0;
 
-    pc_r4_install(&r4_t);
-    snap(&saved);
+    g_unit = unit;
+    g_fn = fn;
+    g_shift = shift;
+    for (i = 0; i < 4; i++)
+        prevoff[i] = prev0[i] - shift;
+    rng_state = 0x111810u + shift;
     build_rows();
     fx_fail = 0;
     run_rows();
@@ -1298,11 +1309,11 @@ void functest_st00_func_80111810(void) {
     FT_CHECK(fx_fail == fails0);
     if (getenv("FT_COUNTS") != NULL) {
         fprintf(stderr,
-                "st00 func_80111810: n %u empty %u A %u Aff %u Bin %u Bx %u Bz %u Bm1 %u Bff %u edgeA %u %u %u %u notifyB %u %u %u %u handler %u %u %u %u skip %u w1 %u multi %u negslot %u negpos %u keyff %u alias %u\n",
-                cnt.n, cnt.empty, cnt.branch_a, cnt.a_ff, cnt.b_in, cnt.b_out_x, cnt.b_out_z, cnt.b_key_m1, cnt.b_ff, cnt.edge_a[0], cnt.edge_a[1], cnt.edge_a[2], cnt.edge_a[3], cnt.notify_b[0],
+                "%s: n %u empty %u A %u Aff %u Bin %u Bx %u Bz %u Bm1 %u Bff %u edgeA %u %u %u %u notifyB %u %u %u %u handler %u %u %u %u skip %u w1 %u multi %u negslot %u negpos %u keyff %u alias %u\n",
+                g_unit, cnt.n, cnt.empty, cnt.branch_a, cnt.a_ff, cnt.b_in, cnt.b_out_x, cnt.b_out_z, cnt.b_key_m1, cnt.b_ff, cnt.edge_a[0], cnt.edge_a[1], cnt.edge_a[2], cnt.edge_a[3], cnt.notify_b[0],
                 cnt.notify_b[1], cnt.notify_b[2], cnt.notify_b[3], cnt.handler[0], cnt.handler[1], cnt.handler[2], cnt.handler[3], cnt.skip, cnt.w1, cnt.multi, cnt.neg_slot, cnt.neg_pos,
                 cnt.key_ff, cnt.alias);
-        fprintf(stderr, "st00 func_80111810: handlers %u %u %u %u %u %u %u %u pokes %u %u %u %u %u %u %u %u %u %u\n", h_calls[0], h_calls[1], h_calls[2], h_calls[3], h_calls[4], h_calls[5],
+        fprintf(stderr, "%s: handlers %u %u %u %u %u %u %u %u pokes %u %u %u %u %u %u %u %u %u %u\n", g_unit, h_calls[0], h_calls[1], h_calls[2], h_calls[3], h_calls[4], h_calls[5],
                 h_calls[6], h_calls[7], poke_hit[0], poke_hit[1], poke_hit[2], poke_hit[3], poke_hit[4], poke_hit[5], poke_hit[6], poke_hit[7], poke_hit[8], poke_hit[9]);
     }
     FT_CHECK(cnt.empty > 150 && cnt.branch_a > 150 && cnt.a_ff > 150 && cnt.b_in > 150 && cnt.b_out_x > 150 && cnt.b_out_z > 150 && cnt.b_key_m1 > 150 && cnt.b_ff > 150);
@@ -1313,6 +1324,16 @@ void functest_st00_func_80111810(void) {
         FT_CHECK(h_calls[i] > 150);
     for (i = 0; i < 10; i++)
         FT_CHECK(poke_hit[i] > 150);
+}
+
+void functest_st00_func_80111810(void) {
+    static Img saved;
+
+    pc_r4_install(&r4_t);
+    snap(&saved);
+    run_unit("st00 func_80111810", st00__func_80111810, 0);
+    put(&saved);
+    run_unit("st13 func_80105088", st13__func_80105088, 0x9850u);
     put(&saved);
     pc_r4_install(NULL);
 }
