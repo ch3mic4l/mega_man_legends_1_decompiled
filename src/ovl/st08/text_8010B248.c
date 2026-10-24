@@ -1257,7 +1257,6 @@ void func_8010D4B0(StgRec *arg0) {
 s32 func_8005382C(s32, u32, s32);
 void func_80043340(s32, s32);
 void func_8010DFE8(u8 arg0, u8 arg1);
-extern s32 D_8008CACC[];
 extern u32 D_8008CE00;
 extern u32 D_8008CE04;
 extern u32 D_8008CE08;
