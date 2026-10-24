@@ -581,7 +581,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107B48);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107D04);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107F00);
+/* The same function as st09's func_801103D0 (identical asm: tools/families.py). */
+void func_80107F00(StgRec *arg0) {
+    func_8003187C((u8 *)arg0);
+    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x514))); /* PS1-layout */
+    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x518))); /* PS1-layout */
+}
 
 /* The sub-record at 0x4E0 and the two words after it, as func_8010FBB8 keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
  * at 0x14 (0x4F4) and the word func_800341BC reads and writes after it). */
