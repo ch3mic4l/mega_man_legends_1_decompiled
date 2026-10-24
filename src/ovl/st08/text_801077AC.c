@@ -377,7 +377,38 @@ void func_80107AE4(StgRec *arg0) {
     arg0->state = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80107B80);
+extern u32 D_80113AFC[];
+
+/* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B (formlint-style probe). */
+void func_80107B80(ObjHdr *h) {
+    StgMove *m = (StgMove *)h;
+    u32 temp_a1;
+    u8 temp_v0; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
+    s32 fx;
+    s32 fy;
+    s32 fz;
+
+    m->pos2 = m->pos;
+    fx = m->fix.x;
+    fy = m->fix.y;
+    fz = m->fix.z;
+    temp_a1 = ((StgRec *)h)->f28;
+    m->fix2.x = fx;
+    m->fix2.y = fy;
+    m->fix2.z = fz;
+    ((StgRec *)h)->f40 = temp_a1;
+    m->rot2 = m->rot;
+    PS1_FN(StgFnPA, D_80113AFC[((StgRec *)h)->f08])((StgRec *)h, temp_a1);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+    }
+    temp_v0 = ((StgRec *)h)->f0B;
+    if (temp_v0 != 0) {
+        func_80032488((StgRec *)h);
+        return;
+    }
+    ((StgRec *)h)->f0B = temp_v0 + 1;
+}
 
 void func_80107C70(StgRec *arg0, s32 arg1) {
     s16 temp_v0;
