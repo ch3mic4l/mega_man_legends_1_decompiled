@@ -518,61 +518,52 @@ void func_80044C58(u8 *rec) {
     PS1_FN(StgFxFn, D_8008A258[rec[8]])((StgFx *)rec); /* PS1-layout: byte 8 of the record; the handlers take a StgFx */
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by pc_functest (func_80044C94); the boot-rung RAM
- * compare (M7) is pending. Not matched: the asm tests f3 against 1, then below 2, 2 and 3 in that order (the other jump forms the compiler produces for
- * the same cases differ by 30+ lines after hand forms and about one minute of the permuter, stopped by hand, best score 1505).
+/* MATCHING (m7-swfix20; was FUNCTIONAL, 38 differing lines in place, 216 vs 200 B): the three bytes are rows of four (the data has 3,3,3,3 /
+ * 4,4,4,4 / 8,8,8,4), declared as arrays: as scalars cc1 hoists their loads above the store of f24 (a scalar and a struct field never alias in
+ * its rules), the original loads after it. Then the case 0 / default block first (it gives the asm's case tree, 1 then below 2, 2, 3, and its
+ * shared tails), f14 before f18, kind before f06. Equivalence test src/pc/functest/func_80044C94.c (kept).
  * Sets up an effect record (a StgFx; f14 gets the same word func_80117740 writes, f18 another): f06 |= 0x20, kind |= 2, f22 = 0x20, f23 = 0, and
  * by f3 (0, 1, 2, 3, other) the f24 halfword (0xD, 0x20, 0x40, 0x80, 0xD), f3 (0, 1, 2, 0, 0) and f0B from one of the three bytes D_80097DE4/E8/EC
  * (E8 for 1, EC for 2, E4 otherwise); then f0A = 0 and f08 steps. */
-extern u8 D_80097DE4, D_80097DE8, D_80097DEC;
+extern u8 D_80097DE4[4], D_80097DE8[4], D_80097DEC[4]; /* rows of four bytes, read at [0] */
 
 void func_80044C94(StgFx *fx) {
-    u8 reload;
-
+    fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E404040;
     fx->f22 = 0x20;
-    fx->f14 = 0x3D48002E;
     fx->f23 = 0;
-    fx->f06 |= 0x20;
     fx->kind |= 2;
-    /* the data byte is read before the store of f3 (as the asm: the record can lie on D_80097DE4 / E8 / EC) */
+    fx->f06 |= 0x20;
     switch (fx->f3) {
+    case 0:
+    default:
+        fx->f24 = 0xD;
+        fx->f0B = D_80097DE4[0];
+        PS1_ORDER(); /* the PC build keeps the original's order: the byte read before the store of f3 */
+        fx->f3 = 0;
+        break;
     case 1:
         fx->f24 = 0x20;
-        reload = D_80097DE8;
+        fx->f0B = D_80097DE8[0];
         PS1_ORDER();
         fx->f3 = 1;
-        fx->f0B = reload;
         break;
     case 2:
         fx->f24 = 0x40;
-        reload = D_80097DEC;
+        fx->f0B = D_80097DEC[0];
         PS1_ORDER();
         fx->f3 = 2;
-        fx->f0B = reload;
         break;
     case 3:
         fx->f24 = 0x80;
-        reload = D_80097DE4;
+        fx->f0B = D_80097DE4[0];
         PS1_ORDER();
         fx->f3 = 0;
-        fx->f0B = reload;
-        break;
-    default:
-        fx->f24 = 0xD;
-        reload = D_80097DE4;
-        PS1_ORDER();
-        fx->f3 = 0;
-        fx->f0B = reload;
         break;
     }
     fx->f0A = 0;
     fx->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044C94);
-#endif
 
 extern u8 D_80097DE5[]; /* f0B reload per f3, a byte every 4 */
 
