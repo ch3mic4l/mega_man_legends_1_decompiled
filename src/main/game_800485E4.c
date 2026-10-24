@@ -4706,8 +4706,8 @@ void func_80053AA4(s32 slot) {
 
 extern u16 D_800C0C26[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
- * attempted for a match (decomp7 time box). The message windows, once a frame: for each active record, run the text script (a byte below
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,972 of 1,980 bytes, register choice apart;
+ * docs/hard-m7-lane6.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 typedef struct {
@@ -4724,19 +4724,22 @@ extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
 extern s32 D_80098824[];
 s32 func_8001D878(void);
 
-/* link a primitive into layer `layer` of the current DispBuf's ordering table */
-#define MOJI_LINK(layer, p) addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[layer], p)
+/* link a primitive into layer `layer` of the current DispBuf's ordering table, through the function's local `db` (the buffer's address
+ * read once per link) */
+#define MOJI_LINK(layer, p) (db = PS1_P(MojiDB, D_80098934[0]), addPrim(&db->ot[layer], p))
+
+/* the next free primitive (scratchpad 0x70) and the display buffer's number (scratchpad 0) */
+#define MOJI_NEXT (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+#define MOJI_BUF (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)))
 
 void func_80053B40(void) {
     MojiSlot *r;
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    u8 *buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    MojiDB *db;
     DR_AREA *area;
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
     u8 cmd;
-    s32 idx;
 
     if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
         return;
@@ -4744,12 +4747,8 @@ void func_80053B40(void) {
     D_80098A58 &= 0x3043FFFF;
     D_80098B2C = 0;
     for (r = D_800BB6B8; r < D_800BB6B8 + 5; r++) {
-        idx = r - D_800BB6B8;
-        if ((s32)r->flags >= 0) {
-            D_80098A58 &= ~(0x10000 >> r->idx);
-        } else {
-            D_80098A58 |= 1u << 31;
-            D_80098A58 |= 0x8000000 >> idx;
+        if ((s32)r->flags < 0) {
+            D_80098A58 = (D_80098A58 | (1u << 31)) | (0x8000000 >> (r - D_800BB6B8));
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
                 r->hB8 = D_800C0C26[0];
                 r->hBA = D_800C0C2A[0];
@@ -4757,23 +4756,14 @@ void func_80053B40(void) {
                 r->hB8 = 0;
                 r->hBA = 0;
             }
-            if (!(r->flags & 0x8000000) && (r->hB8 & 0x1000) && (r->flags & 0x40000)) {
-                if (func_8001D878()) {
-                    r->flags &= ~0x40000;
-                    Cd_enqueue_2(0, 1, 0);
-                }
+            if (!(r->flags & 0x8000000) && (r->hB8 & 0x1000) && (r->flags & 0x40000) && func_8001D878()) {
+                r->flags &= ~0x40000;
+                Cd_enqueue_2(0, 1, 0);
             }
             for (;;) {
-                for (;;) {
-                    cmd = *PS1_P(u8, r->w6C);
-                    if (cmd >= 0x84) {
-                        if (PS1_FN(MojiCmdFn, D_8008A91C[cmd])(r) != 0) {
-                            continue;
-                        }
-                        break;
-                    }
-                    r->cnt--;
-                    if (r->cnt <= 0) {
+                cmd = *PS1_P(u8, r->w6C);
+                if (cmd < 0x84) {
+                    if (--r->cnt <= 0) {
                         if (!(r->flags & 0x8000000) && (r->hB8 & 0x1000) && !(r->flags & 0x40000)) {
                             r->cnt = r->speed >> 1;
                         } else {
@@ -4787,19 +4777,21 @@ void func_80053B40(void) {
                             r->flags |= 0x40000000;
                         }
                     }
-                    if (r->cnt != 0) {
-                        break;
+                    if (r->cnt == 0) {
+                        r->flags |= 0x40000000;
+                        continue;
                     }
-                    r->flags |= 0x40000000;
+                } else if (PS1_FN(MojiCmdFn, D_8008A91C[cmd])(r) != 0) {
+                    continue;
                 }
                 if (r->speed != 0 || (r->flags & 0x10000000)) {
                     break;
                 }
             }
             /* the clip rectangle of the whole screen, then the glyphs of this stretch */
-            area = PS1_P(DR_AREA, *prim_ptr);
-            *prim_ptr = PS1_A(area + 1);
-            SetDrawArea(area, &D_80097F50[*buf]);
+            area = PS1_P(DR_AREA, MOJI_NEXT);
+            MOJI_NEXT = PS1_A(area + 1);
+            SetDrawArea(area, &D_80097F50[MOJI_BUF]);
             MOJI_LINK(r->layer, area);
             r->shade = 0x80;
             r->draw = r->w48;
@@ -4812,8 +4804,9 @@ void func_80053B40(void) {
                 cmd = *PS1_P(u8, r->draw);
                 if (cmd < 0x84) {
                     if (!(r->flags & 0x100000)) {
-                        spr = PS1_P(SPRT, *prim_ptr);
-                        *prim_ptr = PS1_A(spr + 1);
+                        /* a 12x12 glyph cell of the font page; the text byte is read again for each use */
+                        spr = PS1_P(SPRT, MOJI_NEXT);
+                        MOJI_NEXT = PS1_A(spr + 1);
                         ((u8 *)spr)[3] = 4;
                         spr->code = 0x64;
                         spr->r0 = r->shade;
@@ -4824,10 +4817,10 @@ void func_80053B40(void) {
                         spr->w = 12;
                         spr->h = 12;
                         spr->clut = D_80097F30[r->color];
-                        spr->u0 = (cmd % 21) * 12;
-                        spr->v0 = (cmd / 21) * 12;
+                        spr->u0 = (*PS1_P(u8, r->draw) % 21) * 12;
+                        spr->v0 = (*PS1_P(u8, r->draw) / 21) * 12;
                         MOJI_LINK(r->layer, spr);
-                        r->cx += D_8008AE7C[cmd];
+                        r->cx += D_8008AE7C[*PS1_P(u8, r->draw)];
                     }
                     r->draw++;
                 } else {
@@ -4835,25 +4828,27 @@ void func_80053B40(void) {
                 }
             }
             /* the window's own clip rectangle for what the handlers draw after this */
-            area = PS1_P(DR_AREA, *prim_ptr);
+            area = PS1_P(DR_AREA, MOJI_NEXT);
             rect.x = r->x;
-            rect.y = r->y + ((u32)*buf << 8);
+            rect.y = r->y + (MOJI_BUF << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
-            *prim_ptr = PS1_A(area + 1);
+            MOJI_NEXT = PS1_A(area + 1);
             SetDrawArea(area, &rect);
             MOJI_LINK(r->layer, area);
             if (r->flags & 0x4000000) {
                 PS1_FN(MojiDrawFn, D_8008AAE4[r->endIdx])(r);
             }
+        } else {
+            D_80098A58 &= ~(0x10000 >> r->idx);
         }
         if (r != &D_800BB6B8[4]) {
-            D_80098B2C |= (u32)(s32)r->b71 << (idx * 8);
+            D_80098B2C |= (u32)(s32)r->b71 << ((r - D_800BB6B8) * 8);
         }
         r->flags &= 0xAF7FFFFF;
     }
-    mode = PS1_P(DR_MODE, *prim_ptr);
-    *prim_ptr = PS1_A(mode + 1);
+    mode = PS1_P(DR_MODE, MOJI_NEXT);
+    MOJI_NEXT = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
     MOJI_LINK(3, mode);
     D_80098960++;
