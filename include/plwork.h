@@ -77,7 +77,8 @@ typedef struct {
     u8 pad16C[0x4];
     s8 f170;        /* 0x170 */
     s8 f171;        /* 0x171 */
-    u8 pad172[0x2];
+    u8 f172;        /* 0x172, copied to f170 by func_8001F3C8 */
+    u8 f173;        /* 0x173, copied to f171 by func_8001F3C8 */
     s8 f174;        /* 0x174, signed: bits 0xC0 tested */
     u8 pad175[0x3];
     s8 f178;        /* 0x178 */
@@ -97,7 +98,8 @@ typedef struct {
     u8 f449;        /* 0x449 */
     u8 pad44A[0x4];
     u8 f44E;        /* 0x44E */
-    u8 pad44F[0xAD];
+    s8 f44F;        /* 0x44F, signed (read with lb) */
+    u8 pad450[0xAC];
     s8 f4FC;        /* 0x4FC, signed: indexes tables (D_80097DAC, D_80097DCC) */
     s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by func_80061320 */
     s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
@@ -153,6 +155,8 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f169) == 0x169, plwork_off_f169);
 STATIC_ASSERT(STG_OFF(PL_WORK, f16B) == 0x16B, plwork_off_f16B);
 STATIC_ASSERT(STG_OFF(PL_WORK, f170) == 0x170, plwork_off_f170);
 STATIC_ASSERT(STG_OFF(PL_WORK, f171) == 0x171, plwork_off_f171);
+STATIC_ASSERT(STG_OFF(PL_WORK, f172) == 0x172, plwork_off_f172);
+STATIC_ASSERT(STG_OFF(PL_WORK, f173) == 0x173, plwork_off_f173);
 STATIC_ASSERT(STG_OFF(PL_WORK, f184) == 0x184, plwork_off_f184);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3AA) == 0x3AA, plwork_off_f3AA);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3EA) == 0x3EA, plwork_off_f3EA);
@@ -165,6 +169,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f174) == 0x174, plwork_off_f174);
 STATIC_ASSERT(STG_OFF(PL_WORK, f178) == 0x178, plwork_off_f178);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3C8) == 0x3C8, plwork_off_f3C8);
 STATIC_ASSERT(STG_OFF(PL_WORK, f44E) == 0x44E, plwork_off_f44E);
+STATIC_ASSERT(STG_OFF(PL_WORK, f44F) == 0x44F, plwork_off_f44F);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4FC) == 0x4FC, plwork_off_f4FC);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4FE) == 0x4FE, plwork_off_f4FE);
 #endif
