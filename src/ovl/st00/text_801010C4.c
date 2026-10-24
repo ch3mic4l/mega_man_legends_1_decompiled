@@ -518,7 +518,13 @@ void func_80101D88(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DAC);
+void func_80101DAC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        /* c->obj is re-read for each store, as in the original; caching it in a local changes 6 lines and shrinks the function from 48 to 40 bytes */
+        PS1_P(StgRec, c->obj)->f09 = 1;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 void func_80101DDC(TitleCtl *c) {
 
