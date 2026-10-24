@@ -175,7 +175,7 @@ FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/ga
                     ("src/main/game_800203A8.c", "func_80024E94", "real"),
                     # func_80062028 (the number drawer, FUNCTIONAL, with its own test), called by func_80061E0C in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_func_80062028)
                     ("src/main/game_8005ECE0.c", "func_80062028", "real"),
-                    # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by func_800564C8 in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
+                    # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
                     # overlay's step (support_Support_roll_talk_step.c, the same hook)
                     ("src/main/game_800485E4.c", "func_8005382C", "real"),
                     # func_80060248, func_80060EC0, func_80061840 and func_800602A4 (MATCHING), called by func_80060618 in its own unit (that test records the calls: wraps.c, FTG_60248, FTG_60EC0, FTG_61840, FTG_602A4)
@@ -267,7 +267,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_80031618", "rcos", "rsin",
                       # func_800598C8's test (src/pc/functest/func_800598C8.c): the argument-less routine it calls after the list swap (the other callees are above)
                       "func_80061320",
-                      # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of func_800564C8 (m7-userpath32) and of the SUPPORT test's callers)
+                      # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ

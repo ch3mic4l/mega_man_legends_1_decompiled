@@ -207,3 +207,5 @@ Actor_turn_heading = 0x8003F188; // type:func
 Load_screen_end_step = 0x8001840C; // type:func
 Card_slot_save_load = 0x80067174; // type:func
 Save_image_check = 0x80065E08; // type:func
+Moji_draw_D6_text_request = 0x800564C8; // type:func
+Moji_draw_E5_short_list_text_request = 0x800566CC; // type:func

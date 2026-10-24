@@ -8,7 +8,8 @@
 #               absent or empty and outside this repo
 #   --keep      keep the worktree after a pass (it is always kept after a failure or interrupt)
 #   --pc        also run the native PC port's checks (opt-in, after hygiene): make pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib
-#   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-test,pc-san-test,pc-cd,pc-xa,pc-data,pc-gtelib
+#   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-test,pc-san-test,pc-test-farm,
+#               pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (the two -farm steps run the function tests on the compute farm; `all` leaves them out)
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
 
@@ -38,7 +39,8 @@ Options:
   --keep      keep the worktree after a pass (a failed or interrupted run always keeps it)
   --pc        also run the PC port's checks (see above); adds the PC build's time (SDL3 is the long part) and ~1 GB
   --steps LIST  the PC checks to add: `base` (none, the default), `all` (the same as --pc) or a comma list of
-              pc-check,pc-test,pc-san-test,pc-cd,pc-xa,pc-data,pc-gtelib (run in that order, whatever the order given;
+              pc-check,pc-test,pc-san-test,pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (run in that order,
+              whatever the order given; the -farm steps send the function tests to the compute farm and are not in `all`;
               the base steps always run). tools/ci_remote.sh passes its --steps through
   --help      this text
 
@@ -58,7 +60,7 @@ die() {
   exit 2
 }
 
-# set_steps LIST: PC_STEPS = the checks of PC_ALL named in LIST (`base` none, `all` every one), in PC_ALL's order
+# set_steps LIST: PC_STEPS = the checks of PC_ALL named in LIST (`base` none, `all` every local one), in PC_ALL's order
 set_steps() {
   local want="," item s
   PC_STEPS=()
@@ -67,7 +69,7 @@ set_steps() {
   for item in "${items[@]}"; do
     case "$item" in
       base) ;;
-      all) for s in "${PC_ALL[@]}"; do want="$want$s,"; done ;;
+      all) for s in "${PC_LOCAL[@]}"; do want="$want$s,"; done ;;
       *)
         [[ " ${PC_ALL[*]} " == *" $item "* ]] || die "unknown step '$item' (base, all or: ${PC_ALL[*]})"
         want="$want$item," ;;
@@ -85,14 +87,15 @@ cd "$ROOT"
 REV=HEAD
 DIR=""
 KEEP=0
-PC_ALL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)
+PC_ALL=(pc-check pc-test pc-san-test pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib)
+PC_LOCAL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)   # `all` / --pc: the function tests run here, not on the farm
 PC_STEPS=()    # the PC checks to run, in PC_ALL's order
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --rev) [[ $# -ge 2 ]] || die "--rev needs an argument"; REV="$2"; shift 2 ;;
     --dir) [[ $# -ge 2 ]] || die "--dir needs an argument"; DIR="$2"; shift 2 ;;
     --keep) KEEP=1; shift ;;
-    --pc) PC_STEPS=("${PC_ALL[@]}"); shift ;;
+    --pc) PC_STEPS=("${PC_LOCAL[@]}"); shift ;;
     --steps) [[ $# -ge 2 ]] || die "--steps needs an argument"; set_steps "$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "unknown argument: $1" ;;
