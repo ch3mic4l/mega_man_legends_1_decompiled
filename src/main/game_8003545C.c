@@ -103,6 +103,8 @@ typedef struct {
     u32 w[8];
 } Words32; /* aligned 32-byte copy unit */
 
+/* Builds the view matrix of the player slot `slot` (records 0x5F4 bytes apart) for the heading `yaw`: the rotation is the transpose of the slot's turn (its own angle plus the base 0x800, and -yaw),
+ * the translation is the slot's position (y raised by 0x96) negated and rotated by it. Writes the 32-byte matrix to `out` and returns it. */
 MATRIX *func_800355F0(MATRIX *out, s32 slot, s32 yaw) {
     SVECTOR rot;
     VECTOR pos;

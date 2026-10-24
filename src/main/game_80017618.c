@@ -170,6 +170,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017860);
 
 void func_800176A4(void *src, void *dst, s32 count);
 
+/* The matching twin of func_80017734: for each of the 32 bits of the page set D_80098868 (low bit first) that is set, copies page n of 0x200 bytes of D_800AD168 to the same offset 0x4000 bytes on
+ * (func_800176A4, 0x20 units); the set is shifted out, so it ends 0. */
 void func_8001786C(void) {
     s32 i;
 
@@ -999,6 +1001,7 @@ typedef struct {
 
 extern Pt16 D_8008214C[], D_80099190[]; /* the 18 source points and the rotated copies */
 
+/* Rotates the 18 points of D_8008214C around the centre (cx, cy) by `angle` (4096 per turn) and scales them by `scale` (16.16 fixed point), writing the results to D_80099190. */
 void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale) {
     s32 i;
     s32 dx;

@@ -804,6 +804,7 @@ typedef struct {
     u32 w[8];
 } Words32; /* aligned 32-byte copy unit: a whole MATRIX rotation part and translation */
 
+/* Composes a pose: copies `src` to the scratch matrix POSE_MAT, moves its translation by `offs` rotated by it, then turns it by the rotation `rot` (RotMatrix, MulMatrix) and copies the result to `dst`. */
 void func_80033D80(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
     VECTOR moved;
     MATRIX rotm;

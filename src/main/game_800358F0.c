@@ -438,6 +438,8 @@ typedef struct {
     u8 b[0x28];
 } Bytes40; /* byte-aligned: copied with a run-time alignment check */
 
+/* Sets the fog from the record at D_800BC818: the far colour (its first three bytes) and the near distance (its halfword +4, far 0x180), and copies the 0x28-byte record (starting 0x20 before D_800BC818)
+ * to D_8009A350. */
 void func_80036B40(void) {
     SetFarColor(D_800BC818[0], D_800BC819[0], D_800BC81A[0]);
     SetFogNear(D_800BC81C[0], 0x180);

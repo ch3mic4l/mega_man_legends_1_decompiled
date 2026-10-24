@@ -464,6 +464,8 @@ void func_8005F608(u32 *state_word) {
     }
 }
 
+/* A choice handler (the twin of func_8005F608) for a setting toggle: step 0 asks func_8001DA58 about the entry's flag; when it is set, shows the message 0x3F or 0x3E according to bit 1 of D_800B531B and
+ * flips that bit, else plays the sound 0x83; step 1 waits for the bit 0x08000000 of D_80098A58 to clear and then ends the handler (state 2, step 0). */
 void func_8005F9E8(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:

@@ -5561,6 +5561,8 @@ s32 Moji_cmd_9C_sce_flag_branch(MojiSlot *slot) {
     return 1;
 }
 
+/* A MojiCmdFn, the scrolling-window step: on first entry sets flag 0x01000000, reads the tick count at +1 and steps the line count (b3B); each call sets flag 0x10000000 and counts down; once the count is below 0
+ * and the scroll for the lines (12 each) has run out it clears the answer indexes and flags and moves the parse position by 3, else moves the line offset (lineh) back by the step b3A. Returns 0 (stay). */
 s32 func_800554E4(MojiSlot *slot) {
     s32 total;
     s32 cnt;
@@ -6018,6 +6020,8 @@ s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
 
 extern u8 D_800987F8, D_80098850, D_80098830;
 
+/* A MojiCmdFn: picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index b71] (plus 0x20 when D_80098850 is set); with flag 0x2000 it then calls func_8005382C with the byte after the
+ * command and a text pointer (the slot's text table entry, or D_8008CACC's) or the entry number, and steps the draw position by 3. No result. */
 void func_800563A8(MojiSlot *slot) {
     u32 text;
 
@@ -6263,6 +6267,8 @@ s32 func_8005721C(MojiSlot *slot) {
     return 1;
 }
 
+/* A MojiCmdFn, the shop purchase for the item D_80098930: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and func_80061320 follow; otherwise the price is taken and the item takes
+ * effect: 0x23 raises the life gauge maximum by 0x10 and charges it, 0x24 sets the counts D_800C1B8C/8D to 3, 0x25 raises both by one; then sound 0x500 | item. Steps the parse position. Returns 1. */
 s32 func_800572C8(MojiSlot *slot) {
     s32 max;
     s32 count;
@@ -6349,7 +6355,8 @@ void func_8005753C(MojiSlot *slot) {
 
 extern u16 D_8008FD7C[]; /* the second price table (D_80098850 set) */
 
-/* The index below may reach D_800BE2F7, the byte before the answer list D_800BE2F8 (the slot's signed byte +0x73 is negative then). */
+/* A MojiDrawFn: writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table D_8008FD3C (D_8008FD7C when D_80098850 is
+ * set); with the flag 0x2EE the price is a quarter. Steps the draw position. The index may reach D_800BE2F7, the byte before the answer list, hence the signed byte. */
 void func_80057574(MojiSlot *slot) {
     if (func_8001DA58(0x2EE) != 0) {
         if (D_80098850 == 0) {
@@ -6415,6 +6422,9 @@ s32 func_80057744(MojiSlot *slot) {
 
 extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
 
+/* A MojiCmdFn, a three-way jump [cmd, a, b, c] on two tests of func_8004327C (the Zenny check): with the count difference D_800C1B8D - D_800C1B8C (times 10, negated) passing (result 0) the entry is
+ * a; else c when the fade level D_800C1B70 is at least 0x80 and func_8004327C(-1) passes, else b. Entry 0xFF skips the command (4 bytes); any other entry is stored in the halfword +0xC2 and the
+ * parse position jumps to that message text (the slot's table +0x44 or D_8008CACC), resetting the colours. Returns 1. */
 s32 func_800577FC(MojiSlot *slot) {
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (20 differing lines, 296 -> 288 B) */
     s32 text_base, text_pos;
@@ -7291,6 +7301,8 @@ extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second li
 extern s32 D_8008AF00[], D_800C1B38[];
 extern u8 D_800C1B7B[];
 
+/* A MojiCmdFn: [cmd, answer index]. With n = the answer D_800BE2F8[index], writes at the position +7 a number: n below 4 the difference weight D_8008AF00[n] - D_800C1B38[n]; else
+ * D_8008AF00[n] times the byte and minus the word that run downwards from D_800C1B7B. Then pushes the parse position + 2 on the second stack (hC0) and jumps to the entry D_8008CE5C[n]. Returns 1. */
 s32 func_80059D20(MojiSlot *slot) {
     s32 pos = slot->w6C;
     s32 answer = PS1_P(u8, pos)[1];
