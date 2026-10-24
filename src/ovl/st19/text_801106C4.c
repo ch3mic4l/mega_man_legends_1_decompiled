@@ -1269,7 +1269,45 @@ void func_80112544(StgHdlRec *h) {
     func_80111EFC();
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801125AC);
+void func_801125AC(StgHdlRec *h) {
+    StgRec *e;
+
+    if (((StgRec *)h)->f10 == 0xA) {
+        func_80111E84(1);
+        func_80111EC0(0);
+    }
+    if (((StgRec *)h)->f10 == 0x19) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 8;
+        e->state = 0;
+    }
+    if (((StgRec *)h)->f10 == 0xAA) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 8;
+        e->state = 2;
+    }
+    if (((StgRec *)h)->f10 == 0xB6) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f10C = 0x14;
+        *((u8 *)e + 0x118) = 0x15; /* PS1-layout */
+    }
+    if (((StgRec *)h)->f10 == 0xDC) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f10C = 5;
+        *((u8 *)e + 0x118) = 8; /* PS1-layout */
+    }
+    if (((StgRec *)h)->f10 == 0x15E) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 8;
+        e->state = 3;
+    }
+    if (((StgRec *)h)->f10 == 0x1B8) {
+        e = PS1_P(StgRec, ((StgRec *)h)->f28);
+        e->f09 = 8;
+        e->state = 4;
+    }
+    func_80111EFC();
+}
 
 void func_801126CC(StgHdlRec *h) {
     StgRec *temp_a1;
