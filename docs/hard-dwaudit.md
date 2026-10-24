@@ -107,9 +107,25 @@ Lane column: the files a running lane's worktree changes against its merge base 
   dispatcher passes the native pointer.
 - **P2 2** (tablecheck base d84f2928 against head, 18 units): no finding of the base is new except one left on
   purpose: st11 `func_80100578` returns `s32` through the void-typed `D_80109944` (a `void` return drops its
-  `return 0` and changes 2 lines; the PS1 bytes pin the `s32` return). The caller ignores the value and the
-  x86-64 call is harmless, but it is a return-type-only mismatch, kept honest here. st1a `func_801058F8` was made
+  `return 0` and changes 2 lines; the PS1 bytes pin the `s32` return). Resolved in the re-review (addendum 2): the PC
+  build calls a `void (StgRec *)` typed twin that calls it and drops the result (`docs/pc-port.md`, "Typed twins"),
+  st11 is back to the base's 12 tablecheck findings. st1a `func_801058F8` was made
   `void` (`MATCH`, the tail call is the same code), so it is not a residual.
 - **P2 3**: `func_801019EC` (st12), `func_80126328` and `func_801263A8` (st1a) were compare chains with a dead last
   test. As honest switches with an explicit state-2 arm (`func_801019EC`: `case 2` and `default` both return) they
   match; the plain two-case switches differed by 14, 7 and 7 lines, the chains minus the dead test by 5, 3 and 3.
+
+## Result (step 2)
+
+69 code sites in 40-odd functions (72 table rows with the three that are not code):
+
+| outcome | sites | functions |
+|---|---|---|
+| left for a running lane (the file is in that lane's worktree diff) | 62 | coder3 46 sites, coder6 3, coder3+coder6 3, coder5+coder6 4, coder4+coder5+coder6 6 |
+| back to `INCLUDE_ASM` (no form of the C matched without the device) | 6 | `func_801066A0`, `func_80103ECC` (st1a), `func_80109F1C`, `func_8010A224` (st03), `func_80111B1C` (st19, 2 sites) |
+| FUNCTIONAL body, device dropped | 1 | `func_80060618` (main; the 16-line form was closer to the asm, FUNCTIONAL needs equivalence only) |
+
+No site could be made honest by a plain rewrite within the time box: the local permuter (10-12 min each, `-j16`) reached no zero on `func_801066A0` (best 170) or
+`func_80103ECC` (best 110); a "zero" for `func_8010A224` was the permuter's own re-inserted `do { } while (0)`. `volatile s8 D_800987B0` for the family gave 6 lines.
+The shift census gained 16 acknowledged sites in st1a `text_80105278.c.o` (`func_801066A0` is asm again).
+
