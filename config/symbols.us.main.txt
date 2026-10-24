@@ -189,3 +189,6 @@ Stage_idx_hed_init = 0x8003A3B4; // type:func
 Map_clear_near_bits = 0x8005DCDC; // type:func
 Stage_main_step = 0x8001F23C; // type:func
 Load_screen_begin_step0 = 0x800180D4; // type:func
+Fade_task = 0x80017ED0; // type:func
+Load_screen_task = 0x80018050; // type:func
+Moji_cmd_A4_wait_frames = 0x800557B8; // type:func

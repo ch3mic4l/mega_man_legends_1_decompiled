@@ -1354,3 +1354,18 @@ Fields and locals (no type or order change; `make check` byte-identical): `StepW
 the new fields `sound_bank` (+0x68) and `sound_entry` (+0x6A) of the conversion; `func_80042238` and `func_80048E6C` `arg0` -> `rec`. The other
 locals already read as what they hold (`dist`/`start`, `i`/`j`/`node`, `dx`/`dy`/`w`/`h`/`cx`/`cy`/`ox`/`oy`, `stage`/`entry`/`id`/`snd`/`last`/`mode`,
 `grp`/`g`/`s`/`n`/`bits`/`base`, `slot`/`bits`).
+
+### The m7-swfix19 conversions (r1, 2026-10-23): three names
+
+Main functions that became MATCHING in m7-swfix19 (the codegen notes are at each definition and in each commit). Three are **renamed** with
+`tools/rename.py` (symbols file, C, functest file and harness names, docs mentions; no overlay caller); `make check` stays byte-identical.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80017ED0` | `Fade_task` (was `func_80017ED0`) | func | behaviour: the task (it never returns; a yield each frame) that steps the fade level `hE` of its control record `FadeCtl` (`D_80098A68`) down or up by the rate `hC`, then counts the hold down and ends itself (`func_80012ECC`) |
+| `0x80018050` | `Load_screen_task` (was `func_80018050`) | func | behaviour: the loading task that runs, once per frame, the step routine of `D_800821BC` named by the phase and step bytes; its steps are the `Load_screen_*` functions (`Load_screen_begin_step0`, `Load_screen_begin_step`, ...) |
+| `0x800557B8` | `Moji_cmd_A4_wait_frames` (was `func_800557B8`) | func | behaviour and the message command table: opcode 0xA4 of `D_8008A91C` (its entry `0x8008ABAC`, read from the EXE), just before the camera command 0xA5; it reads a halfword frame count after the opcode and counts it down while flag 0x40000 is set, then steps the parse position by 3 (the functest file moved with it) |
+
+`func_8001FB24` keeps its name: it stores 0x67 or 0x66 in the four halfwords `D_80098208..D_8009820E` by the Game_work byte at +0x52, as
+its unnamed neighbours `func_8001FA94` / `func_8001FB54` set other words of the same table; what the table is has not been traced.
+Locals: `Fade_task` `c` -> `fade`, `Moji_cmd_A4_wait_frames` `arg0` -> `slot` (as its siblings); `Load_screen_task`'s new local is `steps`.

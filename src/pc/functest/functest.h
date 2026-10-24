@@ -267,7 +267,7 @@ void functest_func_8003F97C(void);
 void functest_func_80049C54(void);
 void functest_func_80049470(void);
 void functest_func_8005A874(void);
-void functest_func_800557B8(void);
+void functest_Moji_cmd_A4_wait_frames(void);
 void functest_func_800545C8(void);
 void functest_func_80065AA8(void);
 void functest_func_8001E4C4(void);

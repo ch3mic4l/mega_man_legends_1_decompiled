@@ -5548,23 +5548,23 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
 
 /* A MojiCmdFn (a timed wait): the first call sets flag 0x01000000 and reads the delay counter from the halfword at the parse position + 1; every call sets flag
  * 0x10000000; while the counter is positive and flag 0x40000 is set it counts down and returns 0; else it clears flags 0x11000000, steps the parse position by 3,
- * zeroes the counter and returns 1. */
+ * zeroes the counter and returns 1. Name source: behaviour, and the opcode 0xA4 of the command table D_8008A91C (its entry 0x8008ABAC; m7-swfix19). */
 /* MATCHING (m7-swfix19; was FUNCTIONAL, 7 lines off): the count-down is the last block and the ending block stores the zero count before
  * it reads the flags again (the store makes cc1 reload them). The FUNCTIONAL order (the count-down first, the zero count stored last) put
  * the count-down block first and kept the flags in a register: 7 differing lines; the count-down last with the zero count last: 14. */
-s32 func_800557B8(MojiSlot *arg0) {
-    if ((arg0->flags & 0x1000000) == 0) {
-        arg0->flags |= 0x1000000;
-        arg0->cnt = Moji_read_u16(PS1_P(u8, arg0->w6C + 1));
+s32 Moji_cmd_A4_wait_frames(MojiSlot *slot) {
+    if ((slot->flags & 0x1000000) == 0) {
+        slot->flags |= 0x1000000;
+        slot->cnt = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
     }
-    arg0->flags |= 0x10000000;
-    if (arg0->cnt <= 0 || (arg0->flags & 0x40000) == 0) {
-        arg0->cnt = 0;
-        arg0->flags &= 0xEEFFFFFF;
-        arg0->w6C += 3;
+    slot->flags |= 0x10000000;
+    if (slot->cnt <= 0 || (slot->flags & 0x40000) == 0) {
+        slot->cnt = 0;
+        slot->flags &= 0xEEFFFFFF;
+        slot->w6C += 3;
         return 1;
     }
-    arg0->cnt--;
+    slot->cnt--;
     return 0;
 }
 

@@ -320,11 +320,11 @@ and the runtime and the programs build with `-Wall -Wextra -Werror`, so the norm
 
 **Result (M7 `m7-sangame`): the game under the sanitizers, two findings in two files, one defect class.** `build/pc-san/pc_game` stopped at once on UBSan's
 `object-size` check at `game_800155A4.c:121`; after that one was fixed a scratch tree with `-fsanitize-recover=undefined` (one run lists every site on
-the path) showed the rest: 23 sites, all in one function, `func_80017ED0`. Nothing from ASan, nothing else on either path.
+the path) showed the rest: 23 sites, all in one function, `Fade_task`. Nothing from ASan, nothing else on either path.
 - `src/main/game_800155A4.c:121` `func_800155A4`: `*(s32 *)state = 0;` with `state = &D_800C1B10` declared `s8` ("store to address ... with insufficient space for an
   object of type 's8'"). Cause: the file declared Game_work's first byte only while a `GameRec` of 0x210 bytes is
   its own type (a declaration too small; class (c)). Fix: `extern GameRec D_800C1B10;`, `state->state`; `func_800155A4` and `func_80016BF4` (which reads the byte as `D_800C1B10.state`) still MATCH.
-- `src/main/game_80017618.c:409-437` `func_80017ED0` (the fade task, FUNCTIONAL, 23 sites): `(FadeCtl *)&D_80098A68` with `D_80098A68` declared `s8`, and the same
+- `src/main/game_80017618.c:409-437` `Fade_task` (the fade task, FUNCTIONAL, 23 sites): `(FadeCtl *)&D_80098A68` with `D_80098A68` declared `s8`, and the same
   bytes also reached as `D_80098A69` (+1), `D_80098A72` (hA) and `D_80098A76` (hE). Same class. Fix: `FadeCtl` moved up and declared as the symbol's type
   (`extern FadeCtl D_80098A68;`, its first byte `kind`), the fade task uses `c->mode`/`c->hA`/`c->hE` for those (one object instead of overlapping
   declarations); `func_80017E94` (matching) reads `D_80098A68.kind` and still MATCHes.
@@ -1292,7 +1292,7 @@ the smoke sees the menu flag (the dwell run is below):
 @f2316 stage @f2668, the stage 300 vsyncs later): every rung has the same counts as above. The 56 functions the dwell executes (196,162
 entries) were all entered before it, so **the title screen and the New Game menu are one milestone in code terms: the menu adds exactly one asm
 function to the title screen, `func_8001456C` (1,364 bytes), the one the menu's single flag frame already shows.** The four asm functions
-that appear after the CROSS with the title overlay still loaded (`func_80018050` 132, `Load_screen_begin_step0` 256, `func_800194C4` 476,
+that appear after the CROSS with the title overlay still loaded (`Load_screen_task` 132, `Load_screen_begin_step0` 256, `func_800194C4` 476,
 `func_800196A0` 192 bytes) belong to the stage load. The first stage adds 75 functions (70 asm, 27,568 bytes), 43 of them in `st00`.
 Inside the one phase STAGE one function differs between the two runs (asm 83 / C 16 without the dwell, 84 / 15 with): that phase is the stage
 load, whose timing the dwell moves; the rungs are the same.
@@ -1385,7 +1385,7 @@ an error (the abort names the accepted values). `make pc-game` forces `MML_PC_MI
   second stop line (a stub that returned), is a FAIL. A timeout, or SIGINT/SIGTERM/SIGHUP to the runner, stops the program's whole process group
   (SIGTERM, SIGKILL 2 s later, also when the leader already exited) and the runner exits 128+n.
 
-[M] Today (`make pc-game`): `pc-game: stopped at pc_missing_func: func_8001B89C (0x8001B89C, 688 bytes asm)`. The boot rung and the title's 14 st01 functions run as C (the overlay lookup of "Overlays" serves them). The stop before it, `CloseTh` on the running thread (`func_80012ECC`, a task ending itself, called from the fade task `func_80017ED0`), is fixed in the kernel HLE ("Kernel and events"); the one before that was the HLE's stop for `ratan2(0, 0)`, which the original does not have: it returns 0 there ("libgte set-up and libsys").
+[M] Today (`make pc-game`): `pc-game: stopped at pc_missing_func: func_8001B89C (0x8001B89C, 688 bytes asm)`. The boot rung and the title's 14 st01 functions run as C (the overlay lookup of "Overlays" serves them). The stop before it, `CloseTh` on the running thread (`func_80012ECC`, a task ending itself, called from the fade task `Fade_task`), is fixed in the kernel HLE ("Kernel and events"); the one before that was the HLE's stop for `ratan2(0, 0)`, which the original does not have: it returns 0 there ("libgte set-up and libsys").
 
 **`closure.py --report [--log FILE]`.** [S] Per rung of the function-coverage JSON (default `build/pc/fncov/default.json`, from
 `tools/pc/redux_fncov.py --json`): the main game functions the rung enters, how many are C (any tier; how many FUNCTIONAL), how many are stubs
@@ -2517,7 +2517,7 @@ collision probe in `game_800485E4.c`, which the two lanes now share by function)
 
 m7-userpath14 (decomp lane, r1-r2): six functions of `game_800485E4.c` (the file is shared with lane 3 by function). FUNCTIONAL with their own
 tests: `main:func_80049C54` (1,036 bytes, the collision probe that stopped the play path; 4,642 checks), `func_8005A874` (772 bytes; 138,764 checks, the
-selected mutation set of 75, 70 rejected, 5 argued equivalent), `func_800557B8` (65,712 checks, 28 of 28 mutants rejected) and `func_800545C8` (96,313
+selected mutation set of 75, 70 rejected, 5 argued equivalent), `Moji_cmd_A4_wait_frames` (65,712 checks, 28 of 28 mutants rejected) and `func_800545C8` (96,313
 checks, 37 of 37); `func_80053A08` and `Moji_cmd_8F_cd_load` matched. The play path now stops at `func_8005ACA8` (lane 3's, FUNCTIONAL on `lane3`, not yet
 merged); the user and scripted paths reach 40,000 passes.
 

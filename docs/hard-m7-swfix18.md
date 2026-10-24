@@ -78,7 +78,7 @@ Measured in place, the `#ifdef` dropped and the C unchanged (`tools/diff.py FUNC
 | `func_8001782C` | `game_80017618.c` | 8 lines (75) |
 | `func_80031D5C` | `game_80031618.c` | 8 lines (105) |
 | `func_80039E50` | `game_80037534.c` | 8 lines (140) |
-| `func_800557B8` | `game_800485E4.c` | 7 lines (380) |
+| `Moji_cmd_A4_wait_frames` | `game_800485E4.c` | 7 lines (380) |
 
-Not measured by the bulk script (it needs a fresh `ninja` between them, or the body did not parse): `func_800123FC`, `func_80018050`,
+Not measured by the bulk script (it needs a fresh `ninja` between them, or the body did not parse): `func_800123FC`, `Load_screen_task`,
 `func_8002C8CC`, `func_8005B5D8`, `func_80065E08`, `func_80012E10`, `func_800318D8`, `func_800319F4`.
