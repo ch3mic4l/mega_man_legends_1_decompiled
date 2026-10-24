@@ -718,7 +718,59 @@ void func_8010B6C8(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B8CC);
+/* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u16 f02;        /* 0x02 */
+    s16 timer;      /* 0x04 */
+    u16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    u8 pad0A[0xA];
+    u32 f14;        /* 0x14 */
+    u8 pad18[0x20];
+    u16 f38;        /* 0x38 */
+    u16 f3A;        /* 0x3A */
+    u16 f3C;        /* 0x3C */
+    s16 ground;     /* 0x3E */
+} StgLiftSub;
+PS1_LAYOUT(StgLiftSub, 0x40);
+/* The same function as st13's func_80112A54 (identical asm: tools/families.py). */
+void func_8010B8CC(StgRec *arg0) {
+    StgLiftSub *sub;
+
+    sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xE;
+        sub->timer = 3;
+        sub->f08 = 0;
+        sub->flags &= 0xFFFB;
+        /* fall through */
+    case 1:
+        sub->timer--;
+        if (sub->timer < 0) {
+            arg0->state = 2;
+            arg0->fAC = 0x10;
+            sub->timer = 0x11;
+    case 2:
+            sub->timer--;
+            if (sub->timer < 0) {
+                if (arg0->f6E > 0) {
+                    arg0->state = 3;
+                    arg0->fAC = 0x13;
+                    sub->timer = 0x13;
+                }
+    case 3:
+                sub->timer--;
+                if (sub->timer < 0) {
+                    sub->flags |= 5;
+                }
+            }
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B9DC);
 
