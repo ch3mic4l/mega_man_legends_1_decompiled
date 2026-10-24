@@ -1742,7 +1742,45 @@ void func_8010E278(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E384);
+extern u32 D_80114E94[];
+
+void func_8010E384(StgRec *arg0) {
+    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
+    s8 v; /* s8: s32 changes 10 lines and shrinks the function from 272 to 268 B */
+    u32 t;
+
+    PS1_FN(StgFn, D_80114E94[*((u8 *)arg0 + 0xA)])(arg0); /* PS1-layout */
+    if (arg0->f03 == 2) {
+        v = *(s8 *)&arg0->f387;
+        if (v == 0) {
+            /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); as u32/s32 locals b0 changes 12 lines and b1 13 lines (the loads are scheduled differently) */
+            u8 b0 = c[0] & 0x1F; /* PS1-layout */
+            u8 b1 = c[1] & 0x1F; /* PS1-layout */
+            u8 b2 = c[2] & 0x1F; /* PS1-layout: u8 (u32 or s32 changes 4 lines) */
+            u8 n; /* u8: u32 or s32 changes 17 lines */
+
+            arg0->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+            n = c[2] + 1; /* PS1-layout */
+            c[2] = n; /* PS1-layout */
+            t = arg0->f15E | (-0x8000);
+            arg0->f15E = t;
+            if ((s8)c[2] >= 0x10) { /* PS1-layout */
+                arg0->f15E = t & 0x7FFF;
+                c[2] = 0x10; /* PS1-layout */
+                if ((s8)c[0] != 0x10) { /* PS1-layout */
+                    c[0] = c[0] + 4; /* PS1-layout */
+                    c[1] = c[1] + 4; /* PS1-layout */
+                }
+            }
+        } else {
+            arg0->f387 = v - 1;
+            *(s16 *)&arg0->f15E = -0x8000;
+            c[2] = 0; /* PS1-layout */
+            c[1] = 0; /* PS1-layout */
+            c[0] = 0; /* PS1-layout */
+        }
+    }
+}
 
 void func_8010E494(StgRec *arg0) {
     arg0->fAC = 0;
