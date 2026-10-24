@@ -643,7 +643,45 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118B1C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118DAC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118E10);
+/* The same function as st09's func_80116F08 (identical asm: tools/families.py). */
+void func_80118E10(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
+    s32 mode;
+
+    mode = arg0->f09; /* s32 local: the original compares signed (slti), a u8 field gives sltiu */
+    if (mode != 1) {
+        if (mode >= 2) {
+            return;
+        }
+        if (mode != 0) {
+            return;
+        }
+        arg0->f09 = 1;
+        switch (*(s8 *)&arg0->f0C) {
+        case 0:
+            arg0->f18 = 0x2E000080;
+            arg0->f26 = 8;
+            break;
+        case 1:
+            arg0->f18 = 0x2E008000;
+            arg0->f26 = 0x800;
+            break;
+        case 2:
+            arg0->f18 = 0x2E008080;
+            arg0->f26 = 0x808;
+            break;
+        }
+    }
+    temp = arg0->f24;
+    if (temp >= 0x20) {
+        arg0->f09 = 2;
+        arg0->f24 = 0;
+        return;
+    }
+    arg0->f24 = temp + 6;
+    arg0->f18 += arg0->f26;
+}
 
 void func_80118EF4(StgFx *arg0) {
     if (arg0->f24 <= 0) {
