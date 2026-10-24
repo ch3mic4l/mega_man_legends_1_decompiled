@@ -641,7 +641,16 @@ void func_80118520(StgRec *arg0);
 void func_80118AA0(ObjHdr *h);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118B1C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118DAC);
+/* The same function as st09's func_80116EA4 (identical asm: tools/families.py). */
+void func_80118DAC(StgRec *arg0) {
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    *(s32 *)((u8 *)arg0 + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
+}
 
 /* The same function as st09's func_80116F08 (identical asm: tools/families.py). */
 void func_80118E10(StgRec *h) {
