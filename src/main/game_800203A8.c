@@ -2430,6 +2430,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
+#define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
 
 /* Draws the quad faces of one 8-byte entry of the tile map (the entry as in func_80025874: a colour list word and a face list word, whose top bits are the
  * shift / the clut word index and the face count; the clut / tpage word comes from the table func_80025874 filled at scratchpad 0x1C8). The cell origin is the three
@@ -2443,8 +2444,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
  * ordering table at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it). */
 void func_80025900(u8 *arg0) {
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
-    u32 w1 = *(u32 *)(arg0 + 4);
-    u32 w0 = *(u32 *)arg0;
+    u32 w1 = ((u32 *)arg0)[1];
+    u32 w0 = ((u32 *)arg0)[0];
     u32 n = w1 >> 24;
     s32 *rec = PS1_KUSEG_P(s32, w1 & PSX_TAG_ADDR_MASK) + 1;
     u32 *col = PS1_KUSEG_P(u32, w0 & PSX_TAG_ADDR_MASK);
@@ -2466,24 +2467,24 @@ void func_80025900(u8 *arg0) {
     x = *(s16 *)SPAD(0x140) << scale;
     y = *(s16 *)SPAD(0x142) << scale;
     z = *(s16 *)SPAD(0x144) << scale;
-    while (n != 0) { /* the flag tests are shifts: (fl << k) < 0 is bit 31 - k */
+    while (n != 0) {
         fl = rec[-1];
         n--;
-        if (((fl << 3) < 0) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
             goto next;
         }
         z1 = rec[0];
-        wk->v[0][0] = ((z1 << 24 >> 24) << sh) + x;
-        wk->v[0][1] = y - (((z1 >> 8) & 0xFF) << sh);
-        wk->v[0][2] = ((z1 << 8 >> 24) << sh) + z;
-        wk->v[1][0] = ((z1 >> 24) << sh) + x;
+        wk->v[0][0] = (SB(z1, 0) << sh) + x;
+        wk->v[0][1] = y - (UB(z1, 1) << sh);
+        wk->v[0][2] = (SB(z1, 2) << sh) + z;
+        wk->v[1][0] = (SB(z1, 3) << sh) + x;
         z1 = rec[1];
-        wk->v[1][1] = y - ((u8)z1 << sh);
-        wk->v[1][2] = ((z1 << 16 >> 24) << sh) + z;
-        wk->v[2][0] = ((z1 << 8 >> 24) << sh) + x;
-        wk->v[2][1] = y - (((u32)z1 >> 24) << sh);
+        wk->v[1][1] = y - ((u32)(u8)z1 << sh);
+        wk->v[1][2] = (SB(z1, 1) << sh) + z;
+        wk->v[2][0] = (SB(z1, 2) << sh) + x;
+        wk->v[2][1] = y - (UB(z1, 3) << sh);
         z1 = rec[2];
-        wk->v[2][2] = ((z1 << 24 >> 24) << sh) + z;
+        wk->v[2][2] = (SB(z1, 0) << sh) + z;
         gte_lwc2(0, wk->v[0], 0);
         gte_lwc2(1, wk->v[0], 4);
         gte_lwc2(2, wk->v[0], 8);
@@ -2492,9 +2493,9 @@ void func_80025900(u8 *arg0) {
         gte_lwc2(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = ((z1 << 16 >> 24) << sh) + x;
-        wk->v[3][1] = y - (((z1 >> 16) & 0xFF) << sh);
-        wk->v[3][2] = ((z1 >> 24) << sh) + z;
+        wk->v[3][0] = (SB(z1, 1) << sh) + x;
+        wk->v[3][1] = y - (UB(z1, 2) << sh);
+        wk->v[3][2] = (SB(z1, 3) << sh) + z;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
@@ -2502,7 +2503,7 @@ void func_80025900(u8 *arg0) {
         if (opz == 0) {
             goto cull;
         }
-        if (opz < 0 && ((fl << 1) < 0)) {
+        if (opz < 0 && FL_BIT(fl, 30)) {
             opz = -opz;
         }
         p = PS1_P(u32, SW(0x70));
@@ -2554,43 +2555,43 @@ void func_80025900(u8 *arg0) {
             far = f2;
         }
         if (fl < 0) {
-            if (!((fl << 4) < 0)) {
+            if (!FL_BIT(fl, 27)) {
                 z0 = far;
             }
         } else {
             if (far < 0xC1) {
                 goto cull;
             }
-            if ((fl << 4) < 0) {
+            if FL_BIT(fl, 27) {
                 z0 = far - 0x10;
             } else {
                 z0 = (far + ((z0 + z1 + z2 + z3) >> 2)) >> 1;
             }
         }
-        if (!((fl << 3) < 0)) {
+        if (!FL_BIT(fl, 28)) {
             gte_lwc2(6, &wk->code, 0);
             gte_ld_wait();
             gte_dpcs();
             wk->fog = *((u8 *)SPAD(0x100) + ((z0 >> fogsh) & 0x1F)) << 16;
             gte_swc2(22, &wk->code, 0);
         }
-        if (fl < 0 && ((fl << 4) < 0)) {
+        if (fl < 0 && FL_BIT(fl, 27)) {
             z0 = 0x3E80;
         }
         z2 = col[0];
         z3 = col[1];
         if (opz < 0) {
-            if (!((s32)SW(0x1C0) < near) || ((fl << 7) < 0)) {
+            if (!((s32)SW(0x1C0) < near) || FL_BIT(fl, 24)) {
                 goto cull;
             }
             opz = -opz;
-            if (!((fl << 1) < 0)) {
+            if (!FL_BIT(fl, 30)) {
                 wk->code = 0x2C010101;
                 z0 = far;
                 goto draw;
             }
         }
-        if (((fl << 2) < 0) && near >= 0x181) {
+        if (FL_BIT(fl, 29) && near >= 0x181) {
             goto draw;
         }
         if (fl > 0 && far < (s32)SW(0x1C0)) {
@@ -2650,7 +2651,7 @@ void func_80025900(u8 *arg0) {
                 goto draw;
             }
         }
-        if ((fl << 3) < 0) {
+        if FL_BIT(fl, 28) {
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -2658,7 +2659,7 @@ void func_80025900(u8 *arg0) {
         wk->uv[0] = z2;
         wk->uv[1] = z3;
         p = PS1_P(u32, func_8002466C());
-        if (!((fl << 3) < 0)) {
+        if (!FL_BIT(fl, 28)) {
             head = PS1_A(p);
         }
         goto next;
@@ -2666,7 +2667,7 @@ void func_80025900(u8 *arg0) {
         p[5] = ((u32)z2 >> 16) | wk->tpage;
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
-        if ((fl << 3) < 0) {
+        if FL_BIT(fl, 28) {
             u32 *hp = PS1_P(u32, head);
 
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
@@ -2678,14 +2679,14 @@ void func_80025900(u8 *arg0) {
             PSX_TAG_WORD(slot) = PSX_LINK(p);
         }
         p[3] = (z2 & 0xFFFF) | wk->clut | wk->fog;
-        if (!((fl << 3) < 0)) {
+        if (!FL_BIT(fl, 28)) {
             head = PS1_A(p);
         }
         p[1] = wk->code;
         SW(0x70) += 0x28;
         goto next;
     cull:
-        if (!((fl << 3) < 0)) {
+        if (!FL_BIT(fl, 28)) {
             head = 0;
         }
     next:
@@ -2693,6 +2694,7 @@ void func_80025900(u8 *arg0) {
         col += 2;
     }
 }
+#undef FL_BIT
 #undef UB
 #undef SB
 #undef SW
