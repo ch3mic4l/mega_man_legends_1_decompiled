@@ -1757,12 +1757,12 @@ void func_80111430(StgRec *r) {
     if (r->f44 < 0) {
         r->f44 = 0;
     }
-    func_8002FFC4(&r->pos, &r->f1C, r->f66, r->f44, 0, 0);
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     if (func_8004B414((u8 *)r) == 0) {
         h = func_80048E6C((u8 *)r);
         d = h - r->fDE;
         if (d >= 0 ? d >= 0xB : -d >= 0xB) {
-            if ((d << 16) >= 0) {
+            if ((s32)((u32)(s32)d << 16) >= 0) {
                 ((s16 *)sub)[9] += 0xA;
             } else {
                 ((s16 *)sub)[9] -= 0xA;
@@ -1771,7 +1771,7 @@ void func_80111430(StgRec *r) {
             ((s16 *)sub)[9] = h;
         }
         r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
-        func_80030150(&r->f1C, &r->pos);
+        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
     }
 }
 
