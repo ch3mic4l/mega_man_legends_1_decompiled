@@ -561,17 +561,17 @@ void func_80100D9C(StgHdlRec *h) {
         a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
         a->f09 = 8;
         a->state = 0;
-        *(s16 *)&D_800BBAB0 = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
+        *PS1_P(s16, PS1_A(&D_800BBAB0)) = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
         D_800BBB20 = -0x168;
         D_800BBB90 = -0x168;
         D_800BBBC8 = -0x168;
         D_800BBC00 = -0x168;
         rec0 = &D_800BBA90; /* a pointer: the plain `D_800BBA90 |= 3` does not take the address into a register as the original does */
         *rec0 |= 3;
-        *(&D_800BBA90 + 0x70) |= 3; /* PS1-layout: byte 0 of title records 2, 4, 5 and 6, 0x38-byte stride; reached through the D_800BBB00[] arrays the address is shared in a register, not as the original */
-        *(&D_800BBA90 + 0xE0) |= 3;
-        *(&D_800BBA90 + 0x118) |= 3;
-        *(&D_800BBA90 + 0x150) |= 3;
+        *PS1_P(u8, PS1_A(&D_800BBA90) + 0x70) |= 3; /* PS1-layout: byte 0 of title records 2, 4, 5 and 6, 0x38-byte stride; reached through the D_800BBB00[] arrays the address is shared in a register, not as the original */
+        *PS1_P(u8, PS1_A(&D_800BBA90) + 0xE0) |= 3; /* PS1-layout */
+        *PS1_P(u8, PS1_A(&D_800BBA90) + 0x118) |= 3; /* PS1-layout */
+        *PS1_P(u8, PS1_A(&D_800BBA90) + 0x150) |= 3; /* PS1-layout */
     }
 }
 
@@ -884,17 +884,17 @@ void func_801016DC(StgHdlRec *h) {
         a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
         a->f09 = 1;
         a->state = 0;
-        *(s16 *)&D_800BBAB0 = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
+        *PS1_P(s16, PS1_A(&D_800BBAB0)) = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
         D_800BBB20 = -0x168;
         D_800BBB90 = -0x168;
         D_800BBBC8 = -0x168;
         D_800BBC00 = -0x168;
         rec0 = &D_800BBA90; /* a pointer: the plain `D_800BBA90 |= 3` does not take the address into a register as the original does */
         *rec0 |= 3;
-        *(&D_800BBA90 + 0x70) |= 3; /* PS1-layout: byte 0 of title records 2, 4, 5 and 6, 0x38-byte stride; reached through the D_800BBB00[] arrays the address is shared in a register, not as the original */
-        *(&D_800BBA90 + 0xE0) |= 3;
-        *(&D_800BBA90 + 0x118) |= 3;
-        *(&D_800BBA90 + 0x150) |= 3;
+        *PS1_P(u8, PS1_A(&D_800BBA90) + 0x70) |= 3; /* PS1-layout: byte 0 of title records 2, 4, 5 and 6, 0x38-byte stride; reached through the D_800BBB00[] arrays the address is shared in a register, not as the original */
+        *PS1_P(u8, PS1_A(&D_800BBA90) + 0xE0) |= 3; /* PS1-layout */
+        *PS1_P(u8, PS1_A(&D_800BBA90) + 0x118) |= 3; /* PS1-layout */
+        *PS1_P(u8, PS1_A(&D_800BBA90) + 0x150) |= 3; /* PS1-layout */
     }
 }
 
