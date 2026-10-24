@@ -77,7 +77,8 @@ void func_8001DA8C(u32 n);
 
 static const u32 curoff[4] = {0x000987E8u, 0x00098B20u, 0x000987CCu, 0x000989CCu};   /* classes 0x20, 0x40, 0x60, 0xE0 */
 static u32 g_shift;                /* the unit's data lies g_shift below st00's (st13: 0x9850): every address the function reads is st00's minus it */
-static void (*g_unit_fn)(StgRec *);     /* the unit's function */
+typedef void UnitFn(StgRec *);
+static UnitFn *g_unit_fn;     /* the unit's function */
 static const char *g_unit;
 static u32 prevoff[4]; /* set per unit by set_unit */
 static const u32 spoff[4] = {0x58u, 0x5Cu, 0x60u, 0x6Cu};
@@ -1270,7 +1271,7 @@ static void model_controls(void) {
 }
 
 /* One unit: st00's func_80111810 (g_shift 0) or st13's func_80105088 (the same asm, its data 0x9850 lower). */
-static void run_unit(const char *unit, void (*fn)(StgRec *), u32 shift) {
+static void run_unit(const char *unit, UnitFn *fn, u32 shift) {
     static const u32 prev0[4] = {0x001224E0u, 0x001224DCu, 0x001224E4u, 0x001224E8u};
     static Img c_img, m_img, want;
     u32 i;
