@@ -1084,7 +1084,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A94C);
 
 extern u8 D_801140A8[];
 extern u8 D_801140B4[];
-void func_8010ABAC(u8 *);
+void func_8010ABAC(StgRec *);
 void func_8010AA94(StgRec *arg0) {
     s32 sp10[3];
 
@@ -1117,10 +1117,55 @@ void func_8010AA94(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_8010ABAC((u8 *)arg0);
+    func_8010ABAC(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010ABAC);
+void func_8010B7E0(StgRec *arg0);
+extern s16 D_800B521E;
+extern u16 D_800B5260;
+extern u32 D_80114010[];
+extern u8 D_801140A4[];
+
+void func_8010ABAC(StgRec *arg0) {
+    PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
+    u8 *cc = (u8 *)arg0 + 0xCC; /* PS1-layout */
+    u8 next;
+
+    pl = (PL_WORK *)D_800B51B0;
+    if (arg0->f0C == 0) {
+        func_8010B7E0(arg0);
+        PS1_FN(StgFn, D_80114010[arg0->f09])(arg0);
+        /* the life and its maximum are read through their own symbols (absolute lui loads, not off the player base in s2): pl->life / pl->fB0 change the code; fF0 is used as a byte here */
+        if (*(u8 *)&arg0->fF0 == 0 && D_800B521E < (s16)D_800B5260 / 2 && !(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x15);
+            *(u8 *)&arg0->fF0 = 1;
+        }
+        if (cc[0x25] != 0 && pl->f71 >= 0) { /* PS1-layout */
+            cc[0x25] = 0; /* PS1-layout */
+        }
+        /* f71 is read again here as in the original: a cached local changes 6 lines and shrinks the function from 456 to 444 bytes (formlint) */
+        if (pl->f71 < 0) {
+            if (cc[0x25] == 0 && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
+                func_80053A08(0, D_801140A4[cc[0x26]]); /* PS1-layout */
+                next = cc[0x26]; /* PS1-layout */
+                cc[0x25] = 1; /* PS1-layout */
+                if (next != 2) {
+                    cc[0x26] = next + 1; /* PS1-layout */
+                }
+            }
+        }
+        if (pl->f184 == PS1_A(arg0)) {
+            pl->f184 = 0;
+            if (!(D_80098A58 & 0x08000000)) {
+                pl->fBD |= 0x40;
+                func_80042238((u8 *)pl);
+                func_80053A08(0, 0x13);
+                arg0->f08 = 3;
+                arg0->f09 = 0;
+            }
+        }
+    }
+}
 
 void func_8010AD74(u8 *arg0) {
     func_800318D8(arg0);
