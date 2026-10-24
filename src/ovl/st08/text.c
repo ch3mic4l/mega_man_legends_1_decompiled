@@ -803,7 +803,46 @@ void func_80102158(StgRec *h) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801021D8);
+void func_8003697C(void);
+void func_80039820(void);
+void func_80042314(u8 *);
+extern u8 D_800A395C;
+
+void func_801021D8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 state; /* narrow local kept: widening it to u32 changes 12 lines and shrinks the function from 328 to 308 B, to s32 changes 10 lines (324 B) */
+
+    state = arg0->f05;
+    switch (state) {
+    case 0:
+        arg0->f05 = state + 1;
+        break;
+    case 1:
+        if (D_80098A72 == 0) {
+            func_8003697C();
+            func_80042314((u8 *)pl);
+            D_800A395C = 1;
+            func_80039820();
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 2:
+        D_800C356C = 2; /* stored first (store order kept for the match): after D_800C3562 the li of 2 into a1 lands later than in the original */
+        D_800C356E[0] = 8;
+        D_800C356F[0] = 1;
+        D_800C3560 = -0x100;
+        D_800C3562 = -1;
+        D_800C3564 = 0x80;
+        D_800C356A = 0;
+        D_800C356D = 0;
+        *(u8 *)&D_800C3571 = 0xFF;
+        D_800C3570 = 2;
+        pl->f00 |= 3;
+        func_8001DA8C(0x22E);
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 void func_80102320(StgRec *arg0) {}
 
