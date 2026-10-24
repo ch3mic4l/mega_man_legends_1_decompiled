@@ -30,3 +30,35 @@ st1e `func_8010227C`, `func_80102A88`), `52b362bf` + `05f7d346` (88 B family: st
   it in place (`move a3,a1; sll a1; sra a1`) and stores the raw copy; every plain form (`s32 d = target - cur;`, an `s32 t = target` local) extends into a
   fresh register: 84 vs 88 B, 8 differing lines (score 140). The st0a sources themselves are still the swarm's MATCHING with the one-pass loop
   (`67701b90`-era swarm wave); they are not family copies and are left for the orchestrator's ruling.
+
+## Match-class families tried in families3 that stay ASM
+
+Figures as above (plain `tools/diff.py`, measured in place, restored afterwards; the permuter is `tools/permute_farm.py`, 8 cores, the time in brackets).
+
+- **424 B x 8, st05 `func_80123878`** (with st06 `func_8011FC94`, st08 `func_8010B0A0`, st0c `func_80109974`, st12 `func_80106F28`, st19 `func_8010B64C`, st1b
+  `func_8010A380`; st03 skipped). m2c's goto form with `void func_80123A20(StgRec *)` declared ahead: 61 differing lines, 408 vs 424 B. Permuter (20 min)
+  best 2005, nothing that is plain C. Left as ASM.
+- **396 B x 3, st05 `func_80121314`** (st06 `func_8011CA58`, st08 `func_80109FBC`). A direction-dependent step of `f1C`/`f24` by `sign * cos << 13` /
+  `sin << 13` (`sign` from bit 4 of the table byte at `fCC + fDA * 8 + 2`), `func_80030150` on the result and `f56` from the sub block. The best
+  form (an `if`/`else if` chain on `dir`, `temp_a0 = sinv << 0xD`): 20 differing lines, 392 vs 396 B (score 665): the target keeps `sinv << 0xD` in one
+  register and loads `f24` before `f1C` in the `dir == 0` arm. Permuter (12 min) best 395, and only with a `do { } while (0)` around the first five
+  statements plus an `s8` copy of `sign`. Left as ASM.
+- **340 B x 5, st09 `func_8010C4A4`** (st0e `func_80103CDC`, st13 `func_8010DEF4`, st14 `func_8010A5F8`, st1d `func_80109C28`). The same colour-fade shape as the
+  236 B family of families2 followed by `fA7 == -1` and the 0xC4 block flags. Best form: 25 differing lines, 336 vs 340 B (score 524). The permuter's
+  score-310 variant needs `do { } while (0)` around the `f03 != 2` arm and a statement-expression temporary; not accepted. Left as ASM.
+- **316 B x 4, st0a `func_8010AC9C`** (st0c `func_80107C1C`, st10 `func_80107940`, st11 `func_80106558`). 3 differing lines (score 65) in the word stores over
+  adjacent halfwords; the permuter (10 min) found nothing better than the start. Left as ASM.
+- **308 B x 3, st05 `func_80121770`** (st06 `func_8011CEB4`, st08 `func_8010A418`). The terrain probe: a position copy in a `u16 sp[3]` on the stack, two
+  `func_8004920C` calls half a step apart, `f54 += sign * 3 * (h2 - h1)`, then a damping step by `f4C`. Best form (a `short bits`, `3 * (...)`): 19
+  differing lines, 292 vs 308 B (score 665): the target shares one `jal func_8004920C` after the arms (the `addiu a0,sp,0x10` sits in each arm) and
+  sign-extends the new result before the old. A pointer local for the probe made it worse (29 lines). Permuter (15 min) best 535, with a `do { } while (0)`.
+  Left as ASM.
+- **304 B x 2, st00 `func_80108C18`** (st09 `func_801110E8`). The two-phase turn handler (`/ 12` of the angle to the player, absolute value into `f66`; then
+  the counter at 0x4E4 counts down, flag at 0x4E0, `f56` turn by `func_80031BEC`, sound 0xC8 on `fA4 & 1`). With `PL_WORK *pl` declared after the group pointer and
+  `s32 turn = (s16)(... / 12)` the best form is 2 differing lines (score 20): the two halfword stores at 0x4E4 and 0x4E8 come out in the opposite order
+  (the target stores 0x4E4 first). Storing 0x4E4 first sinks the 0x4E8 store into the `bgez` delay slot (300 vs 304 B, 3 lines); a `?:` for the absolute value,
+  a `u16` store type and a constant local do not change that. Permuter (8 min): nothing better. Left as ASM.
+- **300 B x 3, st09 `func_8010D5C0`** (st14 `func_8010B714`, st1a `func_8010D7E8`). The object initialiser (`f158..f15C` halfwords 0x200, `f15E = 0x4210`, `func_8002F9C4`, `func_80036478(rec + 0x348, 4, -0x60)`,
+  `f78 = &D_x`, `fB0`/`f6E` from `D_80098844[f02][8] * 16`, the four zero words at 0x358/0x35C/0x368/0x36C, `f37C`/`f37E`, a word at 0x378 from `[0xB] | 0x01000000`). 11 differing
+  lines (score 255): the four zero stores must land between the `fB2` store and the second `D_80098844` lookup's `sll`; cc1 puts them either ahead of the
+  second lookup (12 lines) or after the `lui 0x100` (11 lines). Permuter (10 min) best 240 (a chained `a = b = 0`). Left as ASM.
