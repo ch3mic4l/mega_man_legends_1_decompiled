@@ -1450,7 +1450,7 @@ s32 func_80067174(ScreenWork *w) {
             D_80098A04 = f;
             if ((f & 0xFF) == 5) {
                 w->sub = 0;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 func_8001A008(0x83, 1, 0);
                 break;
             }
@@ -1482,7 +1482,7 @@ s32 func_80067174(ScreenWork *w) {
             w->wait = 0x1E;
             if (Card_probe(D_80098A48) == 0) {
                 w->sub = 2;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
             }
         }
         break;
@@ -1491,7 +1491,7 @@ s32 func_80067174(ScreenWork *w) {
         if (f & 0x40000000) {
             if ((f & 0xFF) != 0) {
                 w->sub = 5;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
             } else {
                 if (w->state == 1) {
                     func_8005382C(3, D_8008CB2C[0], -1);
@@ -1510,7 +1510,7 @@ s32 func_80067174(ScreenWork *w) {
             w->wait = 0x1E;
             if (Card_probe(D_80098A48) == 0) {
                 w->sub = 2;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
             }
         }
         break;
@@ -1534,15 +1534,15 @@ s32 func_80067174(ScreenWork *w) {
                 break;
             case 1:
                 w->sub = 2;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 return 0;
             case 2:
                 w->sub = 3;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 return 0;
             case 4:
                 w->sub = 4;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 return 0;
             case -1:
             default:
@@ -1555,7 +1555,7 @@ s32 func_80067174(ScreenWork *w) {
     case 4:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
         break;
     case 10:
@@ -1572,7 +1572,7 @@ s32 func_80067174(ScreenWork *w) {
                 break;
             case 1:
                 w->sub = 2;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 return 0;
             case -1:
             case 3:
@@ -1582,7 +1582,7 @@ s32 func_80067174(ScreenWork *w) {
                 break;
             case 4:
                 w->sub = 4;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 return 0;
             }
         }
@@ -1615,7 +1615,7 @@ s32 func_8006779C(ScreenWork *w) {
     case 1:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
         break;
     }
