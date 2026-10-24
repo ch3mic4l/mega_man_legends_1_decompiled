@@ -117,7 +117,7 @@ Lane column: the files a running lane's worktree changes against its merge base 
 
 ## Result (step 2)
 
-69 code sites in 40-odd functions (72 table rows with the three that are not code):
+69 code sites in 68 functions (72 table rows with the three that are not code):
 
 | outcome | sites | functions |
 |---|---|---|
