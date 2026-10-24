@@ -2550,9 +2550,39 @@ void func_80113C84(StgRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113EC8);
-
 void func_80114060(StgFx *, s32, s32);
+
+void func_80113EC8(StgRec *rec) {
+    StgFx *arg0 = (StgFx *)rec;
+    s32 dy;
+    s32 step;
+    s32 life;
+    s32 n;
+    s32 m;
+    s32 color;
+
+    arg0->f1C = (u16)arg0->f1C + (rcos(0) * 0xA >> 0xC);
+    dy = rsin(0) * 0xA >> 0xC;
+    step = arg0->f0D;
+    step = step + 1;
+    life = (u8)arg0->f0F; /* the original loads f0F zero-extended (lbu), as func_80113FBC */
+    life = life + 1;
+    arg0->f20 = (u16)arg0->f20 + dy;
+    arg0->f0E = arg0->f0E - 1;
+    n = (s8)arg0->f0E; /* the original sign-extends the counter (sll/sra 24) before scaling; without the cast it differs by 3 lines and the function shrinks from 244 to 240 bytes */
+    m = n * 0xC;
+    /* term order kept: other orders of the same sum put the constant on a different term or swap the shifts (2 to 17 differing lines) */
+    color = 0x2E000000 + (n * 0xC0000) + (n * 0xC00) + m;
+    arg0->f18 = color;
+    arg0->f0D = step;
+    arg0->f0F = life;
+    arg0->f24 = (u16)arg0->f24 + 8;
+    func_80114060(arg0, color, m);
+    if ((s8)arg0->f0E == 0) {
+        arg0->f08 = 3;
+        arg0->kind &= 0xFD;
+    }
+}
 
 void func_80113FBC(StgRec *rec) {
     StgFx *fx = (StgFx *)rec;
