@@ -220,7 +220,6 @@ void func_801178B4(StgRec *arg0) {
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[];
 extern u32 D_8011E9D0, D_8011E9D4, D_8011E9D8, D_8011E9DC;
-void func_8001DA8C(u32);
 
 /* The same function as st00's func_80111810, st13's func_80105088 and st1d's func_801109A4 (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_8011E9E0
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8011E9E1, which is 0xFF for an empty list):
@@ -995,10 +994,10 @@ void func_80119694(StgRec *door) {
     door->f08 = 0;
 }
 
+extern u8 D_800C1B8E[];
 #ifdef NON_MATCHING
 extern StgSpawnMap D_8011E55C[];
 extern u16 D_8011E5AC[];
-extern u8 D_800C1B8E[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 167 to 181 differing lines against 924 B
  * (docs/hard-m7-sweep71.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
@@ -1278,7 +1277,6 @@ void func_8011A070(StgRec *door) {
 #ifdef NON_MATCHING
 extern StgSpawnMap D_8011E7C4[];
 extern u16 D_8011E904[];
-extern u8 D_800C1B8E[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). Same asm as st13 func_80108B70 under masking of the relocations (932 B); the best hand form of that
  * body is 167 to 181 differing lines (docs/hard-m7-sweep71.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
