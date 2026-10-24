@@ -4904,7 +4904,7 @@ void func_80053B40(void) {
             /* the window's own clip rectangle for what the handlers draw after this */
             area = PS1_P(DR_AREA, *prim_ptr);
             rect.x = r->x;
-            rect.y = r->y + (*buf << 8);
+            rect.y = r->y + ((u32)*buf << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
             *prim_ptr = PS1_A(area + 1);
@@ -4915,7 +4915,7 @@ void func_80053B40(void) {
             }
         }
         if (r != &D_800BB6B8[4]) {
-            D_80098B2C |= r->b71 << (idx * 8);
+            D_80098B2C |= (u32)(s32)r->b71 << (idx * 8);
         }
         r->flags &= 0xAF7FFFFF;
     }
