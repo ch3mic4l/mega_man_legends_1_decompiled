@@ -302,7 +302,84 @@ void func_80100BD4(StgRec *arg0) {
     PS1_FN(StgFn, D_80110138[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80100C10);
+void func_8001F1DC(void);
+void func_8001E6C0(s32, s32, s32);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+extern s8 D_800B51B8;
+extern u8 D_800B51B9;
+extern s8 D_800B5257;
+extern u8 D_800B526D;
+extern s32 D_800B55D8;
+extern s32 D_800B55DC;
+extern s32 D_800B55E0;
+extern s16 D_800B55F0;
+extern s16 D_800B55F2;
+extern s16 D_800B55F4;
+extern u8 D_800B55F8;
+extern u8 D_800A395C;
+extern u32 D_800BC7F0;
+extern u32 D_80098A58;
+extern u8 D_8011013C[];
+extern u8 D_8011014C[];
+
+void func_80100C10(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f06) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            func_8001F1DC();
+            func_8001E6C0(0, 0, 0);
+            D_800BC7F0 = PS1_A(D_8011014C);
+            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_8011013C); /* PS1-layout */
+            D_800B51B8 = 3;
+            D_800B51B9 = 1;
+            D_800B55D8 = (s32)((u32)0xFF << 0x18); /* a colour word (r=0xFF in the top byte), not an OT link mask */
+            D_800B55DC = 0xFFFF0000;
+            D_800B55E0 = 0xFEDD0000;
+            D_800B526D |= 0x10;
+            func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
+            D_800B55F2 = 0x800;
+            D_800B55F0 = 0;
+            D_800B55F4 = 0;
+            D_800B55F8 = 0x30;
+            *(s32 *)((u8 *)arg0 + 0xC) = 0xA; /* PS1-layout: word store over f0C..f0F */
+            arg0->f06++;
+            func_80053A08(1, 0);
+        }
+        break;
+    case 1:
+        if ((*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ -= 1) < 0) {
+            D_800B55F8 = 0x32;
+            arg0->f06++;
+        }
+        if ((s32)D_80098A58 >= 0) {
+            D_800A395C = 1;
+            arg0->f00 = 0;
+            func_80042314((u8 *)pl);
+        }
+        break;
+    case 2:
+        if (D_800B5257 < 0) {
+            *(s32 *)((u8 *)arg0 + 0xC) = (rand() & 0x1F) + 0x10; /* PS1-layout: word store over f0C..f0F */
+            arg0->f06--;
+        }
+        if ((s32)D_80098A58 >= 0) {
+            D_800A395C = 1;
+            arg0->f00 = 0;
+            func_80042314((u8 *)pl);
+        }
+        break;
+    }
+    if (arg0->f06 != 0) {
+        u8 *tab = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xA4) /* PS1-layout */);
+
+        if (tab[0] != 0xFF) { /* PS1-layout: the table at 0xA4 is a record (byte 0, handler word at +4) */
+            PS1_FN(StgFn, *(u32 *)(tab + 4) /* PS1-layout */)(arg0);
+        }
+    }
+}
 
 void func_80100E38(StgHdlRec *arg0) {
     func_8001EC0C();
@@ -315,7 +392,6 @@ void func_8001F158(void);
 void func_800318D8(u8 *);
 extern s16 D_80098A72;
 extern u32 D_800C4C6C[]; /* main's table of actor addresses */
-extern u32 D_80098A58;
 
 void func_80100E68(StgRec *h) {
     PL_WORK *arg0 = (PL_WORK *)h; /* the record is the player: the table's type is StgRec */
@@ -398,9 +474,7 @@ void func_80101068(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
 }
 
-void func_8001E6C0(s32, s32, s32);
 extern s32 D_800B51BC;
-extern u32 D_800BC7F0;
 extern u8 D_80110174[];
 extern u8 D_801101A0[];
 extern u8 D_801101C8[];
@@ -432,10 +506,7 @@ void Cd_enqueue_2(s32, s32, s32);
 s32 func_8001DE84(void);
 void func_80039820(void);
 void func_8003A264(void);
-s32 func_80042238(u8 *);
-void func_80042314(u8 *);
 void func_80053AA4(s32);
-extern u8 D_800A395C;
 
 void func_801011B8(StgRec *r) {
     switch (r->f04) {
@@ -1734,7 +1805,6 @@ void func_801044AC(StgRec *arg0) {
     PS1_FN(StgFn, D_8011463C[arg0->sub.cnt])(arg0);
 }
 
-extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
