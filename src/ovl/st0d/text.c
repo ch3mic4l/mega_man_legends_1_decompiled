@@ -1165,10 +1165,40 @@ void func_80102AD4(StgRec *arg0, s32 *arg1, u8 *arg2) {
     PS1_FN(StgFn3, D_8010D5E0[arg0->f08])(arg0, (s32 *)D_800C4C48, arg2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102B14);
-
 void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801036B8(void *arg0, StgInitB *arg1, s32 arg2);
+
+/* The record seen as its 18 eight-byte vectors from 0x180 (StgRec's f180 holds 11; the rest runs into the 0x210 entries): PS1-layout. */
+typedef struct {
+    u8 pad0[0x180];
+    SVECTOR v[18]; /* 0x180 */
+} Stg18Vec;
+PS1_LAYOUT(Stg18Vec, 0x210);
+
+void func_80102B14(StgRec *arg0, s32 *arg1, u8 *h) {
+    StgInitA *arg2 = (StgInitA *)h;
+    s8 i; /* s8 counter: the original shifts it by 24 each pass; an s32 changes 16 lines and shrinks the function from 236 to 212 bytes */
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x2000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f15E = 0;
+    for (i = 0; i < 0x12; i++) {
+        ((Stg18Vec *)arg0)->v[i].pad = 0x4210;
+    }
+    *(u16 *)((u8 *)arg0 + 0x216) = 0x4210; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x21E) = -0x3DF0; /* PS1-layout */
+    arg0->fAC = 1;
+    arg0->f78 = 0;
+    arg0->fAD = 0xFF;
+    arg2->f02 = 0;
+    arg2->f00 = 0;
+    func_80103690(arg0, arg2, 0);
+    func_801036B8(arg0, (StgInitB *)arg2, 0);
+    arg0->f09 = 0;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80102C00(StgRec *arg0, s32 *arg1, u8 *h) {
     StgRec *sc = (StgRec *)arg1;
