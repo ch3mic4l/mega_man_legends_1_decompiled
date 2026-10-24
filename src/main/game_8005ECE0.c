@@ -842,7 +842,7 @@ void func_800605DC(void) {
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
  * player bytes +0x44F and +0x170), no answer runs func_80060EC0; 3 is the choice list (D_80098B2D picks the entry, func_8001DA58 asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
- * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 16 differing lines of the asm (score 135) after the structure variants and permuter runs (docs/hard-ptrorder.md,
+ * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 46 differing lines of the asm (1,260 B; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
 extern u8 D_80098B2D;
 
@@ -865,23 +865,21 @@ s32 func_80060618(u32 *state_word) {
             return 0;
         }
         Cd_enqueue_7_file(0x16);
-        do { /* artificial: the one-iteration loop is a form that moves the layout of the case nearer the asm; without it the C is 1,260 bytes and 46 lines off (score 343) against 16 (135) */
-            if (player[0x170] != 0) {
-                func_8005382C(0, START_TEXT, 0x5C);
-            } else {
-                func_8005382C(0, START_TEXT, 0x5D);
+        if (player[0x170] != 0) {
+            func_8005382C(0, START_TEXT, 0x5C);
+        } else {
+            func_8005382C(0, START_TEXT, 0x5D);
+        }
+        if ((D_80098A58 & 0x04000000) == 0) {
+            func_8005382C(1, START_TEXT, 0x2F);
+            if (player[0x172] == 0) {
+                Screen_fx_start(0, 0x2001C);
             }
-            if ((D_80098A58 & 0x04000000) == 0) {
-                func_8005382C(1, START_TEXT, 0x2F);
-                if (player[0x172] == 0) {
-                    Screen_fx_start(0, 0x2001C);
-                }
-                Screen_fx_start(1, 0x20009);
-                Screen_fx_start(2, 0x20017);
-                Screen_fx_start(3, 0x20008);
-                func_80061840(state_word, 0);
-            }
-        } while (0);
+            Screen_fx_start(1, 0x20009);
+            Screen_fx_start(2, 0x20017);
+            Screen_fx_start(3, 0x20008);
+            func_80061840(state_word, 0);
+        }
         func_800602A4(state_word, 1);
         ST(1)++;
         break;

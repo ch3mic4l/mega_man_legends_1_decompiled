@@ -36,8 +36,8 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st1a/text_80117BCC.c:186` | `func_80118270` | MATCHING | four steps (`func_80117910`, `func_80117930`, `func_800322A8`, `f08 += 1`) | yes | 0 → 9 | coder3 | left for coder3 |
 | `ovl/st1a/text_80107D68.c:1230` | `func_8010B8D8` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st1a/text_80107D68.c:1293` | `func_8010BBE0` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st1a/text_80105278.c:624` | `func_801066A0` | MATCHING | the flag-mask update and the player record's init stores (20 lines) | yes | 0 → 2 | - | open |
-| `ovl/st1a/text_80103CB8.c:45` | `func_80103ECC` | MATCHING | the fog/colour word stores `D_800B55DC..` (11 lines) | yes | 0 → 7 | - | open |
+| `ovl/st1a/text_80105278.c:624` | `func_801066A0` | MATCHING | the flag-mask update and the player record's init stores (20 lines) | yes | 0 → 2 | - | back to `INCLUDE_ASM` (without the device 2 lines; permuter, 12 min local: best score 170, no zero) |
+| `ovl/st1a/text_80103CB8.c:45` | `func_80103ECC` | MATCHING | the fog/colour word stores `D_800B55DC..` (11 lines) | yes | 0 → 7 | - | back to `INCLUDE_ASM` (without the device 7-8 lines; permuter, 10 min local: best score 110, no zero) |
 | `ovl/st04/text.c:1817` | `func_801044F4` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st04/text.c:1882` | `func_801047FC` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st07/text.c:174` | `func_8010036C` | MATCHING | one `u16` copy inside the copy loop (nested in a real `do` loop) | yes | 0 → 20 | coder3 | left for coder3 |
@@ -45,8 +45,8 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st11/text.c:1518` | `func_80103C94` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st1b/text_801022D4.c:931` | `func_8010487C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st1b/text_801022D4.c:994` | `func_80104B84` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st19/text_801106C4.c:775` | `func_80111B1C` | MATCHING | two blocks: `D_800C3570`/`D_800C3560` stores; the `D_800C3564` store | yes | 0 → 19 | - | open |
-| `ovl/st19/text_801106C4.c:780` | `func_80111B1C` | MATCHING | two blocks: `D_800C3570`/`D_800C3560` stores; the `D_800C3564` store | yes | 0 → 4 | - | open |
+| `ovl/st19/text_801106C4.c:775` | `func_80111B1C` | MATCHING | two blocks: `D_800C3570`/`D_800C3560` stores; the `D_800C3564` store | yes | 0 → 19 | - | back to `INCLUDE_ASM` (without the devices 19 and 4 lines) |
+| `ovl/st19/text_801106C4.c:780` | `func_80111B1C` | MATCHING | two blocks: `D_800C3570`/`D_800C3560` stores; the `D_800C3564` store | yes | 0 → 4 | - | back to `INCLUDE_ASM` (same function as the row above) |
 | `ovl/st19/text.c:113` | `Stg_entry_setup` | MATCHING | nothing: an empty `do {} while (0);` after a `break;` (dead code in the switch) | yes | 0 → 15 (436→440 B) | coder3 | left for coder3 |
 | `ovl/st19/text.c:1250` | `func_8010320C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st19/text.c:1315` | `func_80103514` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
@@ -76,8 +76,8 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st17/text_8011552C.c:1232` | `func_80117AA4` | MATCHING | five stores (`D_80122B6B..70`) | yes | 0 → 10 | coder3 | left for coder3 |
 | `ovl/st12/text_801018E8.c:1063` | `func_80103EA0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st12/text_801018E8.c:1128` | `func_801041A8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st03/text_801048E0.c:2390` | `func_80109F1C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | - | open |
-| `ovl/st03/text_801048E0.c:2456` | `func_8010A224` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | - | open |
+| `ovl/st03/text_801048E0.c:2390` | `func_80109F1C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | - | back to `INCLUDE_ASM` (without the device 11 lines) |
+| `ovl/st03/text_801048E0.c:2456` | `func_8010A224` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | - | back to `INCLUDE_ASM` (without the device 5-7 lines; a permuter "zero" was its own re-inserted `do {} while (0)`; `volatile s8 D_800987B0` gave 6) |
 | `ovl/st1c/text.c:1021` | `func_80102780` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st1c/text.c:1086` | `func_80102A88` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st06/text_80107B94.c:1415` | `func_8010B6E0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
@@ -99,7 +99,7 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `main/game_800485E4.c:6079` | `Moji_draw_E3_scenario_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
 | `main/game_800485E4.c:6109` | `func_800566CC` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 14 → 17 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
 | `main/game_800485E4.c:8759` | `func_8005D8C4` | MATCHING | a state test with two early returns | yes | 0 → 8 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_8005ECE0.c:884` | `func_80060618` | FUNCTIONAL C | the body of case 1 (17 lines) | yes | 16 → 46 (1256→1260 B) | - | open |
+| `main/game_8005ECE0.c:884` | `func_80060618` | FUNCTIONAL C | the body of case 1 (17 lines) | yes | 16 → 46 (1256→1260 B) | - | device dropped; stays FUNCTIONAL (C only needs equivalence; functest `func_80060618`) |
 
 ## Review m7-farmhits5 (addendum 1)
 
@@ -112,4 +112,4 @@ Lane column: the files a running lane's worktree changes against its merge base 
   `void` (`MATCH`, the tail call is the same code), so it is not a residual.
 - **P2 3**: `func_801019EC` (st12), `func_80126328` and `func_801263A8` (st1a) were compare chains with a dead last
   test. As honest switches with an explicit state-2 arm (`func_801019EC`: `case 2` and `default` both return) they
-  match; the plain two-case switches differed by 7, 7 and 14 lines, the chains minus the dead test by 5, 3 and 3.
+  match; the plain two-case switches differed by 14, 7 and 7 lines, the chains minus the dead test by 5, 3 and 3.
