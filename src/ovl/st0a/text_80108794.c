@@ -619,13 +619,96 @@ void func_80109448(ObjHdr *h) {
     *(u32 *)((u8 *)arg0 + 0x2F0) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801094F8);
+typedef struct {
+    u8 pad00[8];
+    u32 f08;      /* 0x08 */
+    u32 f0C;      /* 0x0C */
+    u8 pad10[0x18];
+    s16 f28;      /* 0x28 */
+    s16 f2A;      /* 0x2A */
+    s16 f2C;      /* 0x2C */
+    u8 pad2E[0x12];
+    s16 f40;      /* 0x40 */
+    s16 f42;      /* 0x42 */
+    s16 f44;      /* 0x44 */
+    u8 pad46[2];
+    u8 f48;       /* 0x48 */
+    u8 f49;       /* 0x49 */
+    u8 f4A;       /* 0x4A */
+    u8 pad4B[3];
+    u8 f4E;       /* 0x4E */
+    u8 pad4F;
+    u8 f50;       /* 0x50 */
+    u8 pad51[2];
+    u8 f53;       /* 0x53 */
+    u8 f54;       /* 0x54 */
+    u8 pad55[3];
+} StgTalkSub;
+PS1_LAYOUT(StgTalkSub, 0x58);
+extern s8 Game_stage[];
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u8 D_80116188[];
+void func_80032304(u8 *, s32, s32);
+void func_8003346C(u8 *);
+/* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+void func_801094F8(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTalkSub *sub;
+    s32 heightRaw;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    sub = (StgTalkSub *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
+    if (*(u16 *)Game_stage == 0xA) {
+        func_8002F9EC((u8 *)arg0, NULL);
+    } else {
+        func_8002F9C4((u8 *)arg0, NULL);
+    }
+    arg0->f158 = 0x03000300;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
+    sub->f4A = 8;
+    sub->f28 = 2;
+    sub->f2A = 9;
+    sub->f44 = 0;
+    sub->f08 = 0;
+    sub->f0C = 0;
+    sub->f2C = 4;
+    sub->f50 = 0;
+    sub->f53 = 0;
+    sub->f54 = 0;
+    sub->f4E = 0;
+    sub->f48 = 0;
+    sub->f49 = 0;
+    sub->f40 = 0;
+    if (arg0->f03 != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
+        if (arg0->f03 == 1) {
+            arg0->f44 = 0xA0;
+        }
+    }
+    sub->f42 = 0;
+    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    heightRaw = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[8]; /* PS1-layout */
+    arg0->fAC = 0;
+    arg0->f08 = 1;
+    arg0->f15E = 0x4210;
+    arg0->fAD = 0;
+    arg0->f09 = 0;
+    arg0->f74 = 0;
+    arg0->f78 = (s32)PS1_A(D_80116188);
+    heightRaw = heightRaw * 0x10;
+    arg0->f6E = heightRaw;
+    arg0->fB0 = heightRaw;
+    arg0->fB2 = heightRaw;
+    func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* the unsigned byte reloaded after the store */
+    func_8003346C((u8 *)arg0);
+}
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8003346C(u8 *);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_801161A0[];
 
