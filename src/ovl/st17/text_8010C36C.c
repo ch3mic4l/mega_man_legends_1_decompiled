@@ -1582,16 +1582,72 @@ void func_8010FAE0(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C0E0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010FB1C);
+extern u8 D_8011BF8C[];
+extern u8 D_8011BF8E[];
+extern u8 D_8011BF90[];
+extern u8 D_8011BF9C[];
+extern u8 D_8011BFA8[];
+extern u8 D_8011BFAC[];
+extern u32 D_8011C0C0[];
+void func_80110434(StgRec *);
+
+void func_8010FB1C(StgRec *arg0) {
+    SVECTOR dir;
+    VECTOR norm;
+    VECTOR rotated;
+    s32 speed;
+    s32 pad[8]; /* unused frame-size local: the original frame is 0x20 bytes larger */
+    *(u32 *)((u8 *)arg0 + 0xC8) = (arg0->fC4 = (arg0->fC0 = (*(u32 *)((u8 *)arg0 + 0xBC) = 0))); /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f78 = PS1_A(D_8011BF9C + arg0->f03 * 0x2C);
+    dir.vx = 0;
+    dir.vy = 0;
+    dir.vz = -0x1000;
+    ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &dir, &rotated); /* PS1-layout */
+    VectorNormal(&rotated, &norm);
+    dir.vx = norm.vx;
+    dir.vy = norm.vy;
+    dir.vz = norm.vz;
+    *(SVECTOR *)((u8 *)arg0 + 0xCC) = dir; /* PS1-layout */
+    arg0->f6E = *(u16 *)(D_8011BF8E + arg0->f03 * 0x2C);
+    speed = arg0->f6E;
+    /* dir.vx is re-read from the stack at each use: caching it in a local changes 21 lines (936 -> 932 B) */
+    arg0->f44 = (dir.vx * speed) >> 4;
+    /* same for dir.vy: caching it changes 26 lines */
+    arg0->f46 = (dir.vy * speed) >> 4;
+    /* same for dir.vz: caching it changes 29 lines */
+    arg0->f48 = (dir.vz * speed) >> 4;
+    speed = *(s16 *)(D_8011BF90 + arg0->f03 * 0x2C);
+    arg0->f4C = (dir.vx * speed) >> 4;
+    arg0->f4E = (dir.vy * speed) >> 4;
+    arg0->f50 = (dir.vz * speed) >> 4;
+    arg0->f02 = D_8011BF8C[arg0->f03 * 0x2C];
+    func_8002F9C4((u8 *)arg0, (D_8011BF9C + arg0->f03 * 0x2C) - 0xF);
+    *(u16 *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
+    arg0->f02 = 0;
+    arg0->fAE = ((StgMove *)arg0)->pos.y;
+    arg0->fB0 = ((StgMove *)arg0)->pos.z;
+    arg0->f1C = (u32)((StgMove *)arg0)->pos.x << 0x10;
+    arg0->f20 = (u32)((StgMove *)arg0)->pos.y << 0x10;
+    arg0->f24 = (u32)((StgMove *)arg0)->pos.z << 0x10;
+    *(VECTOR *)((u8 *)arg0 + 0x34) = *(VECTOR *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    *(StgPos *)((u8 *)arg0 + 0xD4) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    arg0->fB4 = 0x808080;
+    arg0->f08 = arg0->f08 + 1;
+    arg0->f0B = D_8011BFAC[arg0->f03 * 0x2C];
+    func_80110434(arg0);
+    PS1_FN(StgFn, D_8011C0C0[D_8011BFA8[arg0->f03 * 0x2C]])(arg0);
+}
 
 void func_801105F8(u8 *);
 void func_801104DC(StgRec *);
-void func_80110434(StgRec *);
-extern u8 D_8011BF90[];
 extern u8 D_8011BF92[];
 extern u8 D_8011BF94[];
 extern u8 D_8011BF98[];
-extern u8 D_8011BFA8[];
 extern u8 D_8011BFAE[];
 extern u8 D_8011BFB0[];
 extern u32 D_8011C0C8[];
