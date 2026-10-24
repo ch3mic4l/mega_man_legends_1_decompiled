@@ -774,7 +774,79 @@ void func_801013F0(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101430);
+s32 func_8003B2D4(s32, s32);
+s32 func_8001DE84(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+
+void func_80101430(TitleCtl *c) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (c->state) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->fBD |= 0x10;
+            pl->f00 &= 0xFC;
+            Cd_enqueue_4_id(0x20000008);
+            c->state++;
+        }
+        break;
+    case 1:
+        if (func_8001D878() != 0) {
+            c->f0C = 0x19;
+            c->state++;
+        }
+        break;
+    case 2:
+        c->f0C--;
+        if (c->f0C == 0) {
+            func_80017C30(2);
+            c->state++;
+        }
+        break;
+    case 3:
+        func_8010136C(c);
+        c->state++;
+        /* fallthrough */
+    case 4:
+        if (D_80098A72 == 0) {
+            if (*PS1_P(u8, c->cb) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
+                c->state++;
+            }
+        }
+        /* fallthrough */
+    case 5:
+        func_801013F0((StgHdlRec *)c);
+        func_8001EC0C();
+        func_8001F070();
+        if (c->state == 5 && D_80098A72 == 0) {
+            D_800C356C = 2;
+            D_800C356E[0] = 6;
+            /* the store is repeated in each arm: the ?: form keeps the constant 2 of D_800C356C in a saved register for D_800C3570 (588 B against 584) */
+            if (func_8003B2D4(6, 0x205) == 3) {
+                D_800C356F[0] = 1;
+            } else {
+                D_800C356F[0] = 4;
+            }
+            D_800C3564 = -0x1C2;
+            D_800C356A = 0x800;
+            D_800C3571 = 0xFF;
+            D_800C3560 = 0;
+            D_800C3562 = 0;
+            D_800C356D[0] = 0;
+            D_800C3570 = 2;
+            c->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            pl->f00 |= 1;
+            func_80042314((u8 *)pl);
+            func_8001DA8C(0x19);
+        }
+        break;
+    }
+}
 
 void func_80101678(s32 arg0) {
     D_800C356C = -1;
@@ -1039,10 +1111,6 @@ void func_80101DE0(StgHdlRec *arg0) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
     }
 }
-
-s32 func_8001DE84(void);
-s32 func_80042238(u8 *);
-void func_80042314(u8 *);
 
 void func_80101E20(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
