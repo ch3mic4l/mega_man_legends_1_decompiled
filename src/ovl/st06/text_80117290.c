@@ -965,7 +965,69 @@ void func_80119EC0(StgRec *arg0) {
     PS1_FN(StgFn, D_80125A5C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119EFC);
+void func_80119EFC(StgRec *arg0) {
+    s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes */
+    StgRec *slot;
+    s8 *gw = &D_800C1B10; /* local base pointer kept for the match: reading D_800C1B10 + 0x51 directly builds 4 bytes short (25 differing lines), the original loads the address into a0 first */
+
+    switch (*Game_stage) {
+    case 5:
+        if (D_800C1B62 == 0) {
+            arg0->f03 = 0;
+        } else if (D_800C1B62 == 1) {
+            arg0->f03 = 1;
+        } else if (D_800C1B62 < 8) {
+            arg0->f03 = 2;
+        } else {
+            arg0->f03 = 3;
+        }
+        break;
+    case 6:
+        if (D_800C1B62 == 0) {
+            arg0->f03 = 4;
+        } else if (D_800C1B62 < 6) {
+            arg0->f03 = 5;
+        } else if (D_800C1B62 < 8) {
+            arg0->f03 = 6;
+        } else {
+            arg0->f03 = 7;
+        }
+        break;
+    case 8:
+        if (D_800C1B62 < 8) {
+            arg0->f03 = 8;
+        } else {
+            arg0->f03 = 9;
+        }
+        break;
+    case 0x19:
+        arg0->f03 = 0xA;
+        break;
+    default:
+        arg0->f03 = 0xFF;
+        break;
+    }
+    if (gw[0x51] /* PS1-layout: Game_work entry point */ != 0) {
+        arg0->f03 = 0xFF;
+    }
+    if (arg0->f03 == 0xFF) {
+        func_80031A4C((u8 *)arg0);
+        return;
+    }
+    for (i = 0; i < D_80125A04[arg0->f03][0]; i++) {
+        slot = (StgRec *)func_80031518();
+        if (slot == NULL) {
+            continue;
+        }
+        slot->f00 = 5;
+        slot->f02 = 4;
+        slot->f0C = arg0->f03;
+        slot->f0D = i;
+        *((u8 *)arg0 + 0x14 + i) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        D_8012BAC8[i] = PS1_A(slot);
+    }
+    arg0->f08++;
+}
 
 void func_8011A114(StgRec *arg0) {
     func_8011A204(arg0);
