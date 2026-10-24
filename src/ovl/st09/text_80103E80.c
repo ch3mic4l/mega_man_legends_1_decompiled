@@ -402,7 +402,7 @@ void func_80104A70(StgRec *arg0) {
             *(u32 *)(s + 0x3C) = PS1_A(D_8011DE8C);
             *(u16 *)(s + 4) = D_8011DE8C[0];
         }
-        if (arg0->f6E <= 0) {
+        if (*(s16 *)((u8 *)arg0 + 0x6E) <= 0) {
             *(u16 *)s &= 0xFFFB;
         }
     case 1:
