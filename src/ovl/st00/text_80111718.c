@@ -3498,7 +3498,19 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117D14);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117D80);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117F94);
+void func_80117D14(StgFx *);
+void func_80117D80(StgFx *);
+/* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
+void func_80117F94(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        if (arg0->f08 == 0) {
+            func_80117D14((StgFx *)arg0);
+        }
+        func_80117D80((StgFx *)arg0);
+        return;
+    }
+    func_80117CCC(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117FF8);
 
@@ -3591,7 +3603,17 @@ void func_801182C0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801184B4);
+/* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
+void func_801184B4(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        if (arg0->f08 == 0) {
+            func_801182AC((u8 *)arg0);
+        }
+        func_801182C0(arg0);
+        return;
+    }
+    func_80118264(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118518);
 
