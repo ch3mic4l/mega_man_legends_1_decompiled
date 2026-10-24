@@ -325,7 +325,7 @@ void func_80100C10(StgRec *arg0) {
             *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_8011013C); /* PS1-layout */
             pl->kind = 3;
             pl->f09 = 1;
-            pl->savedFix.x = (s32)((u32)0xFF << 0x18); /* a colour word (r=0xFF in the top byte), not an OT link mask */
+            pl->savedFix.x = -0x1000000; /* the saved 16.16 X coordinate: -0x100 */
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0xFEDD0000;
             pl->fBD |= 0x10;
