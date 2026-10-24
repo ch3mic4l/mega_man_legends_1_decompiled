@@ -245,6 +245,7 @@ void func_8010A574(StgRec *arg0, s32 arg1) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A68C);
 
 void func_8010AAB4(StgRec *);
+s32 func_8010ABFC(StgRec *);
 void func_8010A7EC(u8 *obj) {
     StgRec *arg0 = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     u8 step = arg0->f09;
@@ -265,7 +266,42 @@ void func_8010A7EC(u8 *obj) {
     func_8010AAB4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A85C);
+void func_8010A85C(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
+    u16 *pad;
+
+    pad = &arg0->f308; /* the original forms this address before the switch (addiu a0,s0,0x308); reading arg0->f308 in the case compiles lhu 0x308(s0) instead */
+    switch (arg0->f09) {
+    case 0:
+        if (*pad & 1) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 1:
+    case 3:
+    case 5:
+        /* the & 0xFF mask is the original's (andi v0,v0,0xff after the call); without it 10 lines differ and the function shrinks from 220 to 216 bytes */
+        if (func_8010ABFC(arg0) & 0xFF) {
+            arg0->state = 4;
+            arg0->f09 += 1;
+        }
+        break;
+    case 2:
+    case 4:
+    case 6:
+        arg0->state -= 1;
+        if (arg0->state == 0) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 7:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0x1E;
+        break;
+    }
+    func_8010AAB4(arg0);
+}
 
 void func_80047148(void *, void *);
 
