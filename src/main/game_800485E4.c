@@ -6137,9 +6137,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056D10);
  * in slot_no (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 4. Returns 1. */
 s32 func_800570B0(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
-    u8 slot_no = script[2];
-    u8 entry = script[3];
-    u8 choice = script[1];
+    u32 slot_no = script[2];
+    u32 entry = script[3];
+    u32 choice = script[1];
     u32 text;
 
     slot->w6C += 4;
@@ -6181,10 +6181,10 @@ void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
  * (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 5. Returns 1. */
 s32 func_80057184(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
-    u8 variable = script[1]; /* PS1-layout */
-    u8 value = script[2]; /* PS1-layout */
-    u8 slot_no = script[3]; /* PS1-layout */
-    u8 entry = script[4]; /* PS1-layout */
+    u32 variable = script[1]; /* PS1-layout */
+    u32 value = script[2]; /* PS1-layout */
+    u32 slot_no = script[3]; /* PS1-layout */
+    u32 entry = script[4]; /* PS1-layout */
     u32 text;
 
     slot->w6C += 5;
