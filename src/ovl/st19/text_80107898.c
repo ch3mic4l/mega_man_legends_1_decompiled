@@ -670,7 +670,33 @@ void func_80108D18(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108DB4);
+extern StgPos D_80117EF0;
+
+s32 func_80108DB4(StgRec *arg0) {
+    StgPos p;
+    s32 hit;
+
+    hit = 0;
+    p.x = ((StgMove *)arg0)->pos.x;
+    p.z = ((StgMove *)arg0)->pos2.z;
+    PS1_RESIDUE(p.y); /* the call copies all of p; y and w are stack residue on the PS1 */
+    PS1_RESIDUE(p.w);
+    /* the mask is needed: func_80108CAC is declared s32, the original tests only its low byte (without the mask 7 lines differ) */
+    if (func_80108CAC(D_80117EF0, p, 0xAA, 0xFA) & 0xFF) {
+        hit = 1;
+        ((StgMove *)arg0)->pos.x = ((StgMove *)arg0)->pos2.x;
+        ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix2.x;
+    }
+    p.x = ((StgMove *)arg0)->pos2.x;
+    p.z = ((StgMove *)arg0)->pos.z;
+    /* the mask is needed: without it 1 line differs and the function shrinks from 364 to 360 bytes */
+    if (func_80108CAC(D_80117EF0, p, 0xAA, 0xFA) & 0xFF) {
+        ((StgMove *)arg0)->pos.z = ((StgMove *)arg0)->pos2.z;
+        ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix2.z;
+        hit |= 2;
+    }
+    return hit & 0xFF; /* the mask is needed: without it 2 lines differ (the original returns the low byte of hit) */
+}
 
 extern u32 D_8011804C[];
 
