@@ -418,7 +418,49 @@ void func_80102BD0(StgRec *arg0) {
     func_80102D90(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80102D90);
+extern u32 D_80113318[];
+extern u32 D_80113880[];
+u8 func_801054FC(StgRec *, s32, s32);
+void func_80105354(StgRec *arg0);
+void func_80051B68(u8 *, s32, s32, u32);
+
+void func_80102D90(StgRec *arg0) {
+    u32 *ent = D_80113318 + arg0->f02 * 3;
+    StgSub *sub;
+    s32 hit = func_801054FC(arg0, 0, arg0->f368);
+
+    sub = &arg0->sub; /* set between the call and the test: with the pointer taken inside the block the compiler sinks it below the flag load (the plain form differs by 11 lines, 452 vs 444 bytes) */
+    if (hit) {
+        arg0->fAD = *(u8 *)&arg0->fAC; /* fAC is a signed byte in StgRec; the original reads it with lbu (the plain read loads it with lb) */
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        if (sub->flags & 2) {
+            func_80105354(arg0);
+        }
+        PS1_FN(StgFn, D_80113880[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            s32 y = func_80048E6C((u8 *)arg0);
+
+            arg0->pos.y = y;
+            ((StgMove *)arg0)->fix.y = (u32)(s32)y << 0x10;
+        }
+        if (arg0->fAD != *(u8 *)&arg0->fAC) {
+            func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, ent[0], ent[1], ent[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_80102F4C(u8 *arg0) {
     func_80031824(arg0);
@@ -530,7 +572,6 @@ void func_801031A4(StgRec *arg0) {
     }
 }
 
-u8 func_801054FC(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -626,7 +667,6 @@ void func_80103658(StgRec *arg0) {
     }
 }
 
-u8 func_801054FC(StgRec *, s32, s32);
 s32 func_8010546C(u8);
 void func_80103714(StgRec *arg0) {
     if (--arg0->f350 == 0) {
@@ -812,7 +852,6 @@ void func_80103D04(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)delta) & 0xFFF;
 }
 
-u8 func_801054FC(StgRec *, s32, s32);
 void func_80103DAC(StgRec *arg0) {
     if (--arg0->f350 == 0) {
         if (func_801054FC(arg0, 0x40, 0x64)) {
@@ -1823,7 +1862,6 @@ void func_80106910(StgRec *actor, u32 arg1) {
     *(u32 *)sub = 0;
 }
 
-void func_80051B68(u8 *, s32, s32, u32);
 void func_8010683C(StgRec *arg0);
 s32 func_80107050(StgRec *);
 
