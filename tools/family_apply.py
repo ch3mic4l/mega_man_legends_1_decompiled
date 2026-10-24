@@ -195,7 +195,14 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     mapping[src["name"]] = tgt["name"]
     full = dict(mapping)                                  # includes the symbols both spell the same: their declarations are checked too
     mapping = {a: b for a, b in mapping.items() if a != b}
-    mblocks = {n: b for n, b in macro_blocks(stext).items() if re.search(r"\b%s\b" % re.escape(n), body)}
+    allmacros = macro_blocks(stext)
+    mblocks = {n: b for n, b in allmacros.items() if re.search(r"\b%s\b" % re.escape(n), body)}
+    while True:                                           # a macro used only inside another copied macro comes along: to a fixed point
+        text = re.sub(r"/\*.*?\*/", "", "".join(mblocks.values()), flags=re.S)
+        more = {n: b for n, b in allmacros.items() if n not in mblocks and re.search(r"\b%s\b" % re.escape(n), text)}
+        if not more:
+            break
+        mblocks.update(more)
     code = re.sub(r"/\*.*?\*/", "", body + "".join(mblocks.values()), flags=re.S)           # a symbol named only in a comment is not a reference; the macros the body uses count
     for s in sorted(set(SYMBOL_LIKE.findall(code)) - set(ssyms) - set(src["syms"]) - {src["name"]}):
         warns.append(f"UNMAPPED {s}: the source names it but its asm sequence does not")

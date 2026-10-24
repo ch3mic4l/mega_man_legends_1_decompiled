@@ -132,6 +132,23 @@ def test_plan_copy_renames_and_declares_what_a_copied_macro_uses(tmp_path):
     assert "#define VALUE D_80100000" not in out and "extern s32 D_80200008;" in out and out.index("extern s32 D_80200008;") < out.index("return VALUE")
 
 
+def test_plan_copy_copies_a_macro_used_only_inside_another_copied_macro(tmp_path):
+    """review P2 2 (m7-families2): `#define INNER D_80100000`, `#define OUTER INNER`, a body using OUTER only: both come along, INNER's symbol is renamed and declared."""
+    src, tgt = make_tree(tmp_path)
+    s = tmp_path / "src/ovl/st90/text.c"
+    s.write_text(s.read_text().replace("s32 func_80100010(s32 a) {", "#define INNER D_80100000\n#define OUTER INNER\ns32 func_80100010(s32 a) {").replace(
+        "return D_80100000 + a", "return OUTER + a"))
+    t = tmp_path / "src/ovl/st91/text.c"
+    t.write_text('#include "common.h"\n\nINCLUDE_ASM("asm/us/ovl/st91/nonmatchings/text", func_80200010);\n')
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert sorted(n for n, _ in p["macros"]) == ["INNER", "OUTER"]
+    assert "#define INNER D_80200008" in "".join(b for _, b in p["macros"]) and "#define OUTER INNER" in "".join(b for _, b in p["macros"])
+    assert "extern s32 D_80200008;" in p["add"] and not [w for w in p["warns"] if "D_80" in w]
+    fa.write_copy(p)
+    out = t.read_text()
+    assert "D_80100000" not in out and out.index("extern s32 D_80200008;") < out.index("return OUTER")
+
+
 def test_plan_copy_moves_a_declaration_below_the_copy_instead_of_duplicating_it(tmp_path):
     """review P2 4 (m7-families1): the copy's file already declares the symbol further down: one declaration, moved above the copy."""
     src, tgt = make_tree(tmp_path)
