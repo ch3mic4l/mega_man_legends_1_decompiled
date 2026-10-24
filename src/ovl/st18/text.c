@@ -799,7 +799,33 @@ void func_80101C08(ObjHdr *obj) {
     MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
+void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void func_800319F4(u8 *arg0);
+extern u8 D_801027F4[];
+
+/* An object-loop handler (D_80101E78): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_80101CE8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 sp10[6]; /* the callee fills a 24-byte record; the frame is 8 bytes larger than the C gives otherwise */
+    s32 tick;
+    s32 row;
+
+    /* tick/row cache the stored counters: rereading arg0->f0C / f0D after the stores changes 4 differing lines */
+    arg0->f0C = arg0->f0C + 1;
+    tick = arg0->f0C;
+    if (tick == 4) {
+        arg0->f0C = 0;
+        arg0->f0D = arg0->f0D + 1;
+        row = arg0->f0D;
+        if (row == tick) {
+            func_800319F4((u8 *)arg0);
+            return;
+        }
+    }
+    func_8002DC84(sp10, arg0->f1C, 0, 5);
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)(D_801027F4 + arg0->f0D * 8));
+}
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
