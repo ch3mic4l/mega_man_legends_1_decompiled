@@ -989,7 +989,60 @@ void func_80117A74(void) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117B14);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117C50);
+u8 *func_80031418(void);
+extern u8 D_8011C314[];
+extern u8 D_8011C315[]; /* the original addresses each byte of the 4-byte rows as its own symbol (a lui each); one base would share the address */
+extern u8 D_8011C316[];
+typedef struct StgSpawnEnt {
+    s32 f0;
+    u8 f4;
+    u8 f5;
+    u8 f6;
+    u8 f7;
+} StgSpawnEnt;
+PS1_LAYOUT(StgSpawnEnt, 8);
+extern StgSpawnEnt D_8011C334[];
+extern u32 D_8012036C[];
+
+void func_80117C50(StgRec *arg0, s32 arg1, s32 arg2, u8 *arg3) {
+    u8 *rec;
+    StgSpawnEnt *e;
+
+    rec = func_80031418();
+    if (rec != NULL) {
+        rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4, 0xC.. and the word at 0x308 */
+        /* PS1-layout: arg3 is an 8-byte table entry, the halfwords at +0, +2, +4 and +6 go to pos.x, pos.y, pos.z and rot.y */
+        ((StgMove *)rec)->pos.x = *(u16 *)(arg3 + 0);
+        ((StgMove *)rec)->pos.y = *(u16 *)(arg3 + 2);
+        ((StgMove *)rec)->pos.z = *(u16 *)(arg3 + 4);
+        ((StgMove *)rec)->fix.x = (u32)((StgMove *)rec)->pos.x << 16;
+        ((StgMove *)rec)->fix.y = (u32)((StgMove *)rec)->pos.y << 16;
+        ((StgMove *)rec)->fix.z = (u32)((StgMove *)rec)->pos.z << 16;
+        ((StgMove *)rec)->rot.z = 0; /* store order kept for the match: rot.z before rot.x (the swap changes 2 lines) */
+        ((StgMove *)rec)->rot.x = 0;
+        ((StgMove *)rec)->rot.y = *(u16 *)(arg3 + 6);
+        if (arg1 == 0x2C) {
+            D_8012036C[arg2] = PS1_A(rec);
+            rec[2] = 0x2C; /* PS1-layout */
+            e = &D_8011C334[arg2];
+            rec[4] = 0; /* PS1-layout */
+            rec[3] = e->f0; /* PS1-layout */
+            rec[0xC] = e->f4; /* PS1-layout */
+            rec[0xD] = e->f5; /* PS1-layout */
+            rec[0xE] = e->f6; /* PS1-layout */
+            rec[0xF] = e->f7; /* PS1-layout */
+        } else {
+            D_801203D4[arg2] = PS1_A(rec);
+            rec[2] = 0x32; /* PS1-layout */
+            rec[3] = 0; /* PS1-layout */
+            rec[4] = 2; /* PS1-layout */
+            rec[0xC] = D_8011C314[arg2 * 4]; /* PS1-layout */
+            rec[0xD] = D_8011C315[arg2 * 4]; /* PS1-layout */
+            rec[0xE] = D_8011C316[arg2 * 4]; /* PS1-layout */
+        }
+        *(u32 *)(rec + 0x308) = PS1_A(arg0); /* PS1-layout */
+    }
+}
 
 
 void func_80117DD8(StgRec *arg0) {
