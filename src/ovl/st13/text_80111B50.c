@@ -1075,7 +1075,30 @@ void func_80114040(ObjHdr *o) {
     PS1_FN(StgFn, PS1_P(u32, D_80118ABC[r->f03])[r->f08])(r);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80114088);
+extern u32 D_801189DC[];
+extern u32 D_80118A98[];
+s32 func_8003AC24(s32 arg0);
+
+void func_80114088(StgRec *arg0) {
+    s32 temp_v0;
+
+    temp_v0 = func_8003AC24(D_801189DC[arg0->f03]);
+    arg0->f20 = temp_v0;
+    if (temp_v0 == 0) {
+        func_800319F4((u8 *)arg0);
+        return;
+    }
+    if (arg0->f03 == 0) {
+        arg0->f0C = 0;
+    } else if (arg0->f03 == 2) {
+        arg0->f0C = 3;
+    } else {
+        arg0->f0C = 1;
+    }
+    arg0->f0D = 0;
+    arg0->f0E = *PS1_P(u8, D_80118A98[arg0->f0C]);
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80114138(StgRec *arg0) {
     if (func_8001DA58(0x60DU) != 0) {
