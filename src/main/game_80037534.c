@@ -1637,30 +1637,23 @@ void func_8003A918(u8 *item) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A918);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003AC24.c). Matching stopped; this source differs by 15 lines
- * (C 108 bytes, original 120; an earlier variant reached 13 lines and 116 bytes, the permuter's best score 165 in 27 minutes, and was not kept): the asm
- * tests the first node, then sets up the walk, and keeps the byte offset in one register beside the record pointer in another; cc1 reduces the node loads
- * to a second pointer or hoists the walk's set-up above the first test. */
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key arg0: the first record whose key word equals it, going on
- * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none. */
+ * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none.
+ * MATCHING (m7-farmperm3, a farm permuter best of score 10; the functest src/pc/functest/func_8003AC24.c stays): the table is addressed from the literal at each of the three uses,
+ * not through a pointer local (15 differing lines). */
 s32 func_8003AC24(s32 arg0) {
-    HedRecord *h = (HedRecord *)MEMMAP_PTR(STAGE_HED);
     u32 i;
 
-    for (i = 0; h[i].node != 0; i++) {
+    for (i = 0; ((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].node != 0; i++) {
         if (i >= 0x800) {
             return 0;
         }
-        if ((s32)h[i].key == arg0) {
-            return (s32)h[i].node;
+        if ((s32)((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].key == arg0) {
+            return (s32)((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].node;
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC24);
-#endif
 
 /* Replaces the address word of record `slot` of the IDX records (12 bytes each from STAGE_IDX, the node word at +8: D_8015C008) with the node
  * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.

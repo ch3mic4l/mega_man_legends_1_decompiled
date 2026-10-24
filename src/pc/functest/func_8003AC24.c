@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table offsets, record indices, key and node words and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8003AC24` (src/main/game_80037534.c): the lookup of a key in the stage's HED table (0x8013A000, records of a key word
+/* Equivalence test of the MATCHING `func_8003AC24` (src/main/game_80037534.c): the lookup of a key in the stage's HED table (0x8013A000, records of a key word
  * and a node word, `include/stagedata.h`). The asm is func_8003AC24.s of the matching build's split. In words:
  *
  *   - the node word of record 0 (D_8013A004) is loaded first: 0 returns 0 (the key is not looked at);
