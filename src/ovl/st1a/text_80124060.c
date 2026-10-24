@@ -368,7 +368,40 @@ void func_80124F4C(StgFx *h, void *h1, void *h2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125048);
+void func_80125048(StgFx *arg0, void *arg1, void *arg2) {
+    StgRec *other = (StgRec *)arg1;
+    u16 *v = (u16 *)arg2;
+    s32 t;
+
+    switch (arg0->f09) {
+    case 0:
+        if (other->f09 == 5 && other->f10 == 8) {
+            func_801255CC((StgRec *)arg0);
+            arg0->f09 += 1;
+        }
+        break;
+    case 1:
+        v[1] -= 0x400;
+        if ((s16)v[1] == 0x800) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 2:
+        if (other->f09 == 6 && other->f10 == 0x1E) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 3:
+        t = v[1] - 0x80;
+        v[1] = t;
+        if (((u32)t << 16) == 0) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125144);
 
