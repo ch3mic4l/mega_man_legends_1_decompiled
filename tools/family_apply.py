@@ -70,15 +70,15 @@ def collect_text(path: Path, root: Path = ROOT, seen=None) -> str:
     return "\n".join(out)
 
 
-def collect_pieces(path: Path, root: Path = ROOT, seen=None) -> list:
-    """[(path, text)] of the file and the repository headers it includes, recursively."""
+def collect_pieces(path: Path, root: Path = ROOT, seen=None, limit=None) -> list:
+    """[(path, text)] of the file and the repository headers it includes, recursively; `limit`: only the includes in the file's first `limit` characters."""
     seen = set() if seen is None else seen
     if path in seen or not path.is_file():
         return []
     seen.add(path)
     text = path.read_text(errors="replace")
     out = [(path, text)]
-    for inc in INCLUDE.findall(text):
+    for inc in INCLUDE.findall(text if limit is None else text[:limit]):
         for base in (root / "include", path.parent):
             if (base / inc).is_file():
                 out += collect_pieces(base / inc, root, seen)
@@ -214,7 +214,7 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     spieces = collect_pieces(sfile, root)
     ssrc = "\n".join(t for _, t in spieces)
     # what the copy's unit declares *above* the copy (a declaration further down the file is no use to it): the headers whole, the file up to the line
-    tsrc = "\n".join(t if pp != tfile else t[:line.start()] for pp, t in collect_pieces(tfile, root))
+    tsrc = "\n".join(t if pp != tfile else t[:line.start()] for pp, t in collect_pieces(tfile, root, limit=line.start()))
     tclean = tsrc
     add, incs = [], []
     # types the source's own file defines (not a header) and the body uses, unless the copy's unit has the name already
@@ -262,7 +262,7 @@ def write_copy(p: dict):
         new = "".join(b.rstrip("\n") + "\n" for _, b in p["types"]) + new
     ttext = ttext[:p["line"].start()] + new + ttext[p["line"].end():]
     if p["incs"]:
-        last = list(re.finditer(r'^#include\s+"[^"]+"\n', ttext, re.M))[-1]
+        last = [m for m in re.finditer(r'^#include\s+"[^"]+"\n', ttext, re.M) if m.end() <= p["line"].start()][-1]
         ttext = ttext[:last.end()] + "".join(f'#include "{i}"\n' for i in p["incs"]) + ttext[last.end():]
     p["tfile"].write_text(ttext)
     if p["add"] and p["hdr"]:
