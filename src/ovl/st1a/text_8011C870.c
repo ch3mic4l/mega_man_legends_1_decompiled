@@ -1684,7 +1684,36 @@ void func_80123154(ObjHdr *h) {
     arg0->fD0 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801231A0);
+extern u8 D_8013318C[];
+
+void func_80123260(StgRec *part);
+
+void func_801231A0(StgRec *arg0) {
+    s32 owner88;
+
+    arg0->fF0 = PS1_A(func_80036294(arg0->f0C));
+    *(s32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f00 = arg0->f00 | 0x26;
+    /* read here and stored last: reading it in the final store changes the schedule (38 differing lines) */
+    owner88 = *(s32 *)(PS1_P(u8, arg0->fF0) + 0x88); /* PS1-layout */
+    arg0->fB2 = arg0->f0D;
+    arg0->fBC = 0x50;
+    arg0->fF4 = 0x1000;
+    arg0->fF8 = 0x1000;
+    *(s32 *)((u8 *)arg0 + 0xFC) = 0x1000; /* PS1-layout */
+    arg0->f6E = 0x400;
+    arg0->f78 = PS1_A(D_8013318C);
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    arg0->fD0 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->fB4 = 0x808080;
+    arg0->f88 = owner88;
+    func_80123260(arg0);
+}
 
 extern u32 D_8013317C[];
 
