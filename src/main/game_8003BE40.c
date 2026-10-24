@@ -755,7 +755,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
 /* PS1-layout */
 void func_8003D124(u8 *rec, s16 idx) {
     u8 *row = rec + idx * 8;
-    u16 held = *(u16 *)(rec + 0x11C);
+    u16 held = *(u16 *)(rec + 0x11C); /* u16: u32 or s32 is 10 differing lines */
     s32 mask = *(u16 *)(row + 0x148); /* PS1-layout */
     s32 sel = *(u16 *)(row + 0x14A); /* PS1-layout */
     s32 both = held & mask;
@@ -928,8 +928,8 @@ void func_8003E068(u8 *rec, s16 idx);
  * table has seven entries; without it the range test is `sltiu 6`), and phase 2's sum stored and kept in one expression, h = (*(s16 *)(rec + 0x46) = ... + 0x30). */
 /* PS1-layout */
 void func_8003DA34(u8 *rec) {
-    u16 mask = *(u16 *)(rec + 0x11C);
-    s16 h;
+    u16 mask = *(u16 *)(rec + 0x11C); /* u16: u32 or s32 here is 2 differing lines (the halfword load against the extra mask) */
+    s16 h; /* s16: s32 is 31 differing lines (the sign-extension of the stored sum) */
 
     switch (rec[0xA]) {
     case 0:
@@ -962,7 +962,7 @@ void func_8003DA34(u8 *rec) {
     case 2:
         func_8003E068(rec, *(s8 *)(rec + 0x112));
         if (mask & *(u16 *)(rec + 0x138)) {
-            h = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30);
+            h = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
             if (h >= 0) {
                 func_80041DDC(rec, 0x12, 0, 1);
                 rec[0xA] = rec[0xA] + 2;

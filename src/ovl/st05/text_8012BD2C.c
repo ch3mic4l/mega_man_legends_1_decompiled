@@ -1152,15 +1152,17 @@ extern u16 D_80137CF8[];
 void func_8012D61C(StgRec *arg0) {
     StgAnim *a = (StgAnim *)arg0;
     s32 start, count, i;
-    u16 to, from;
+    s32 to, from;
+    s32 script;
     s32 r0, g0, b0, gmask, to_g, ticks, len, bshift;
     s32 pad[4];
 
-    start = D_80137CF4[a->script_id * 3];
-    count = D_80137CF6[a->script_id * 3];
-    if (D_80137CF8[a->script_id * 3] != 0) {
+    script = a->script_id * 3;
+    start = D_80137CF4[script];
+    count = D_80137CF6[script];
+    if (D_80137CF8[script] != 0) {
         for (i = 0; i < count; i++) {
-            ticks = a->ticks_shown;
+            ticks = a->ticks_shown; /* read per word: a local for the whole loop is 43 differing lines */
             from = PS1_P(u16, a->prev_image)[i];
             to = PS1_P(u16, a->cur_image)[i];
             r0 = from & 0x1F;
