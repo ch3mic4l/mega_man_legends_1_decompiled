@@ -22,7 +22,7 @@ typedef struct {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8010BCC8(u8 *);
+void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -171,7 +171,8 @@ void func_801059D4(StgRec *arg0) {
     }
 }
 
-void func_80105D20(u8 *arg0) {
+void func_80105D20(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

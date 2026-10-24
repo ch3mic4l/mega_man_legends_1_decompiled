@@ -66,9 +66,9 @@ s32 Moji_cmd_97_choice_select(MojiSlot *arg0);
 
 /* The message command that patches the 8 bytes after itself with one of three templates (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/func_8005851C.c, which asserts it against MojiCmdFn). */
 s32 func_8005851C(MojiSlot *slot);
-/* A message command of the START-CROSS path (a MojiCmdFn of src/main/game_800485E4.c, FUNCTIONAL; test src/pc/functest/func_80058EA0.c). */
+/* A message command of the START-CROSS path (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/func_80058EA0.c). */
 s32 func_80058EA0(MojiSlot *slot);
-/* The sibling without the byte store (START-DOWN path; FUNCTIONAL, test src/pc/functest/func_80058788.c). */
+/* The sibling without the byte store (START-DOWN path; MATCHING, test src/pc/functest/func_80058788.c). */
 s32 func_80058788(MojiSlot *slot);
 /* The draw handler of opcode 0xDD, the list-scrolling answer cursor (START-CROSS path; FUNCTIONAL, test src/pc/functest/func_80058F18.c). */
 void func_80058F18(MojiSlot *slot);
@@ -79,11 +79,11 @@ void func_8005B85C(MojiSlot *slot);
 /* The window frame's flash, the draw handler D_8008AAC0[10] of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_8005B5D8.c). */
 void func_8005B5D8(MojiSlot *slot);
 
-/* The text-request draw command of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/func_800564C8.c). */
-void func_800564C8(MojiSlot *slot);
+/* The text-request draw command (opcode 0xD6) of src/main/game_800485E4.c (MATCHING, test src/pc/functest/Moji_draw_D6_text_request.c). */
+void Moji_draw_D6_text_request(MojiSlot *slot);
 
-/* The index-list twin of that command (FUNCTIONAL, test src/pc/functest/func_800566CC.c). */
-void func_800566CC(MojiSlot *slot);
+/* The index-list twin of that command (opcode 0xE5; MATCHING, test src/pc/functest/Moji_draw_E5_short_list_text_request.c). */
+void Moji_draw_E5_short_list_text_request(MojiSlot *slot);
 
 /* The two-way answer command with a list swap, a MojiCmdFn (the table slot 0x8008ACAC; FUNCTIONAL, test src/pc/functest/func_800598C8.c). */
 s32 func_800598C8(MojiSlot *slot);

@@ -162,3 +162,21 @@ def test_range_renamed_file_with_changed_function_is_judged(repo):
     assert subprocess.run(["git", "diff", "--name-status", a, sha()], cwd=d, capture_output=True, text=True).stdout.startswith("R")
     rc, out, _ = run("--range", a, sha(), cwd=d)
     assert rc == 1 and "LINT src/ovl/st99/text_9.c: Lint_probe" in out
+
+
+EMPTY_BODY_COMMENT = (
+    "typedef struct { s32 vx, vy, vz, pad; } VECTOR;\n"
+    "void f(StgRec *arg0) {} /* called through a table; the parameter is unused */\n"
+    "\n"
+    "extern VECTOR D_8011E4FC[1];\n"
+    "\n"
+    "void g(void) {\n"
+    "    h(D_8011E4FC[0].vx);\n"
+    "}\n"
+)
+
+
+def test_empty_function_with_a_trailing_comment_does_not_swallow_the_next_declaration():
+    # the BODY regex took `{} /* ... */` for an unclosed brace and ran on to the next `^}`, so the `[1]` declaration below counted as an access in f
+    assert lint(EMPTY_BODY_COMMENT) == []
+    assert lint(EMPTY_BODY_COMMENT.replace("/* called", "// called").replace(" */", "")) == []

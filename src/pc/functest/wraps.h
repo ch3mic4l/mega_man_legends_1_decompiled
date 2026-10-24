@@ -117,7 +117,7 @@ enum {
     FTG_ST03_AB0, FTG_ST03_BA0,
     /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
     FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
-    /* func_8001840C.c (a stage-load step that ends its thread): the thread's end */
+    /* Load_screen_end_step.c (a stage-load step that ends its thread): the thread's end */
     FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918,
     /* func_80023728.c (the scene set-up): the model block it runs last (C in its own translation unit, a FUNCTEST_DOUBLES entry: FTG_D) */
     FTG_24E94,
@@ -169,6 +169,8 @@ enum {
     FTG_ENQ4ID,
     /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
     FTG_61320,
+    /* func_8005C2B8.c (the HUD's per-frame step): the seven update and draw routines of its records, C in its own unit (FTG_D) */
+    FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
     FTG_N
 };
 
@@ -258,7 +260,7 @@ typedef void FtObsPre(int fn, long long a[4]);
 typedef void FtObsPost(int fn);
 extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
-extern int ft_skip_func_80041DDC; /* nonzero: func_80041DDC runs only the observers (func_8003F188's and func_8003D6DC's tests) */
+extern int ft_skip_func_80041DDC; /* nonzero: func_80041DDC runs only the observers (Actor_turn_heading's and func_8003D6DC's tests) */
 extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observers (func_8003D6DC's test) */
 /* func_80042154 (src/main/game_8003BE40.c): when set, func_80042094's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);

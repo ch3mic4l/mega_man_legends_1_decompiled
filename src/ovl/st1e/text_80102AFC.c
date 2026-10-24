@@ -9,6 +9,7 @@
 #include "stgmove.h"
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
+#include "ovl/titlectl.h"
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_801098F0;
 extern s16 D_801098F4;
@@ -58,7 +59,7 @@ u8 *func_800316BC(void);
 extern u8 D_8010444C[];
 extern u8 D_8010487C[];
 extern u8 D_8010496C[];
-void func_80101078(void);
+void func_80101078(TitleCtl *);
 void func_80101118(StgHdlRec *arg0);
 void func_80101AF0(StgRec *arg0);
 void func_80101B54(StgRec *arg0);

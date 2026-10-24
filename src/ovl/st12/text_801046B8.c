@@ -43,8 +43,8 @@ extern u32 D_80108B68[];
 void func_801012B8(StgRec *arg0);
 void func_801018D0(void);
 void func_801018D8(void);
-void func_801018E0(void);
-void func_801019E4(void);
+void func_801018E0(StgRec *arg0);
+void func_801019E4(StgRec *arg0);
 extern u32 D_80109140[];
 void func_80101B08(StgRec *arg0);
 void func_80101EC0(u8 *arg0);
@@ -511,8 +511,8 @@ void func_801051A0(StgRec *r) {
     }
 }
 
-extern u32 D_80109394[];
 void func_8002C8CC(u8 *, s32, s32, s32);
+extern u32 D_80109394[];
 
 /* The per-frame step of a stage object of this overlay with a one-step delay (`obj` is its record; run through the object table, caller not traced): it keeps the
  * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109394[byte +8] on it, calls func_8002C8CC (0xC, 0x200) when
@@ -520,8 +520,6 @@ void func_8002C8CC(u8 *, s32, s32, s32);
  * The states are not decoded, so the function keeps its address name.
  * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local takes a second saved register: 12 differing lines, 252 vs 240 B). */
 void func_80105218(ObjHdr *obj) {
-    u8 started; /* the byte +0xB: 0 on the first step */
-
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
@@ -529,24 +527,23 @@ void func_80105218(ObjHdr *obj) {
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
-    started = ((StgRec *)obj)->f0B;
-    if (started != 0) {
-        func_80032488(obj);
+    if (((StgRec *)obj)->f0B != 0) {
+        func_80032488((StgRec *)obj);
         return;
     }
-    ((StgRec *)obj)->f0B = started + 1;
+    ((StgRec *)obj)->f0B++;
 }
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80105308(StgRec *arg0) {
-    s32 temp_v0;
+    s16 temp_v0;
 
     arg0->f54 = 0;
     arg0->f56 = 0;
     arg0->f58 = 0;
     arg0->f64 = 0x80;
     arg0->f00 |= 2;
-    arg0->f66 = (rand() & 0xF) - 8;
+    arg0->f66 = (s16) ((rand() & 0xF) - 8);
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x01800180;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x180; /* PS1-layout */
@@ -562,7 +559,7 @@ void func_80105308(StgRec *arg0) {
     arg0->f44 = 0x10;
     arg0->f46 = 0;
     arg0->f48 = 0;
-    *(s16 *)((u8 *)arg0 + 0x34C) = (rand() & 0x7F) | 1; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34C) = (s16) ((rand() & 0x7F) | 1); /* PS1-layout */
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f08 = 1;
     arg0->f0B = 0;
@@ -581,8 +578,8 @@ s32 func_800302E4(u8 *, u8 *);
 void func_8010563C(StgRec *arg0);
 void func_80105460(StgRec *arg0) {
     s32 temp_v0;
-    s32 temp_v1_2;
-    u8 temp_a0; /* a byte: as a word the switch and the increment change (7 listing lines) */
+    s8 temp_v1_2;
+    u8 temp_a0;
 
     temp_v0 = func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x364 /* PS1-layout */) >> 7;
     *(s32 *)((u8 *)arg0 + 0x350) = temp_v0; /* PS1-layout */
@@ -609,8 +606,9 @@ reset_state:
     func_80105560(arg0);
 }
 
-void func_80105540(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+void func_80105540(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_80031824(arg0);
 }
 
 extern u16 D_801093A4[];
@@ -656,38 +654,45 @@ void func_8010563C(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
+/* The tail block of the record from +0x348 as this handler keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's f354
+ * and the position at +0x35C). */
+typedef struct {
+    u8 pad0[0xC];
+    s32 fC;         /* 0x0C (StgRec f354) */
+    u8 pad10[0x4];
+    StgPos pos;     /* 0x14 */
+} StgTail690;
+STATIC_ASSERT(sizeof(StgTail690) == 0x1C, stgtail690_size);
 extern u32 D_801093B4[];
 
-/* The per-frame step of a stage object of this overlay (`obj` is its record; run through the object table, caller not
- * traced): it keeps the previous motion block (pos2 = pos, fix2 = fix, rot2 = rot) and the animation byte (fAD = fAC), runs the state handler
- * D_801093B4[byte +8], steps the animation (func_80032488) from the second step on (the first sets the byte +0xB to 1), calls func_8002C8CC (0x30, 0x200)
- * when the record's flag 2 is set and, in every state but 7, func_80051B68 (2, -1). In state 1 it copies its position to the tail group's position
- * halfwords at +0x14 and takes 0x1E off the one at +0x16; it always clears the group's word at +0xC. The states are not decoded, so the
- * function keeps its address name. */
-void func_80105690(ObjHdr *obj) {
-    StgRec *rec = (StgRec *)obj;
-    StgSubTail *tail;
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation, copies fAC to fAD, runs the state handler D_801093B4[f08]; the first frame only sets f0B to 1, later
+ * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
+ * In state 1 it copies the position into the tail at +0x348 and lowers its y by 0x1E; the tail word fC is cleared every frame. */
+void func_80105690(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    StgTail690 *tail;
 
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = rec->fAC;
-    PS1_FN(StgFn, D_801093B4[rec->f08])(rec);
-    tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */
-    if (rec->f0B != 0) {
-        func_80032488(rec);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->fAD = obj->fAC;
+    PS1_FN(StgFn, D_801093B4[obj->f08])(obj);
+    tail = (StgTail690 *)((u8 *)obj + 0x348); /* PS1-layout */
+    if (obj->f0B != 0) {
+        func_80032488(obj);
     } else {
-        rec->f0B = rec->f0B + 1;
+        obj->f0B++;
     }
-    if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    if (rec->f08 != 7) {
-        func_80051B68((u8 *)rec, 2, -1, 0);
+    if (obj->f08 != 7) {
+        func_80051B68((u8 *)obj, 2, -1, 0);
     }
-    if (rec->f08 == 1) {
-        *(StgPos *)((u8 *)tail + 0x14) = rec->pos; /* PS1-layout: f14..f1A as one position */
-        tail->f16 = tail->f16 - 0x1E;
+    if (obj->f08 == 1) {
+        tail->pos = obj->pos;
+        tail->pos.y -= 0x1E;
     }
     tail->fC = 0;
 }
@@ -755,6 +760,7 @@ void func_801057F4(StgRec *rec) {
     }
 }
 
-void func_80105974(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+void func_80105974(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_80031824(arg0);
 }

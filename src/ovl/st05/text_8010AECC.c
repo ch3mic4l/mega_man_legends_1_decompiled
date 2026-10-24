@@ -904,7 +904,7 @@ void func_8010C1F4(StgRec *arg0) {
     func_8010C37C(arg0);
 }
 
-void func_8010D1A8(StgRec *);
+s32 func_8010D1A8(StgRec *);
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 /* Per-frame step of a stage object with the flag group at +0x348 (the tail: flags, a countdown at +0xA, the shadow position at +0xC, the link at +0x14):

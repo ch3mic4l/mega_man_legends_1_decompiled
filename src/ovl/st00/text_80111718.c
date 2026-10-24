@@ -3004,11 +3004,17 @@ void func_80116B28(StgRec *arg0) {
     func_80116A9C(arg0);
 }
 
-void func_80116B5C(u8 *arg0) {
+void func_80116B5C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116B7C);
+extern u32 D_8011CD54[];
+
+/* State dispatcher of a stage object: calls the handler D_8011CD54[f08] with the object. */
+void func_80116B7C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011CD54[obj->f08])(obj);
+}
 
 /* The same function as st02's func_801042A0 (identical asm: tools/families.py). */
 void func_80116BB8(StgRec *arg0) {
@@ -3671,7 +3677,64 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118648);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011877C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118814);
+/* Step of a drifting stage object (kind not shown): sets f00 bit 2 in state 0, counts the byte f0E down and frees the object
+ * (func_80031988) when it reaches 0; adds 0xFFFEFEFF to the word at +0x18 and 1 to the halfword at +0x24; when f03 is not 0 it
+ * moves f28/f2C/f30 by a vector (0, 0, reach) turned by the angles f38.x and f38.y, where reach is the word at +0x34 of the
+ * object the address at +0x3C points to; copies the halfwords at +0x2A, +0x2E and +0x32 to +0x1C, +0x1E and +0x20. */
+void func_80118814(StgRec *obj) {
+    s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
+    VECTOR step;
+    VECTOR out;
+    s32 life;
+    u16 age; /* a u16 local: as a u32 or an s32, 14 differing lines (formlint) */
+    s32 w;
+    s32 reach;
+    s32 x;
+    s32 y;
+    s32 z;
+    u32 rx; /* the pitch angle, read before the matrix is set up (RotMatrixX takes an unsigned) */
+
+    if (obj->f08 == 0) {
+        obj->f00 |= 2;
+    }
+    life = obj->f0E - 1;
+    obj->f0E = life;
+    if ((s8)life == 0) {
+        func_80031988((u8 *)obj);
+        return;
+    }
+    age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout */
+    w = *(s32 *)((u8 *)obj + 0x18) + 0xFFFEFEFF; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x18) = w; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x24) = age; /* PS1-layout */
+    if (obj->f03 != 0) {
+        step.vx = 0;
+        step.vy = 0;
+        reach = *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x3C)) + 0x34); /* PS1-layout */
+        rot[1] = 0;
+        rot[2] = 0x1000;
+        rot[3] = 0;
+        rot[4] = 0x1000;
+        rot[5] = 0;
+        rot[6] = 0;
+        rot[7] = 0;
+        step.vz = reach;
+        rx = obj->f38.x;
+        rot[0] = 0x1000;
+        RotMatrixX(rx, (MATRIX *)rot);
+        RotMatrixY(obj->f38.y, (MATRIX *)rot);
+        ApplyMatrixLV((MATRIX *)rot, &step, &out);
+        obj->f28 += out.vx;
+        obj->f2C += out.vy;
+        obj->f30 += out.vz;
+    }
+    x = *(s16 *)((u8 *)obj + 0x2A); /* PS1-layout */
+    y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
+    z = *(s16 *)((u8 *)obj + 0x32); /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x1C) = x; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x1E) = y; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x20) = z; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118960);
 

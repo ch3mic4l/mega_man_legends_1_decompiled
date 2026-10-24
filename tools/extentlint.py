@@ -838,7 +838,7 @@ def pw_hits(fn, b, pw):
             flag(None if base is None or off is None else base + off, at, re.sub(r"\s+", " ", text) + f"  [{var} = D_800B51B0]")
     return hits
 
-BODY = re.compile(r"^[A-Za-z][^;{}\n]*\b(?!(?:if|for|while|switch|return|sizeof|else|do)\b)([A-Za-z_]\w*)\([^;{}]*\)\s*\{(?:[^\n]*\}[ \t]*$|.*?^\})", re.M | re.S)
+BODY = re.compile(r"^[A-Za-z][^;{}\n]*\b(?!(?:if|for|while|switch|return|sizeof|else|do)\b)([A-Za-z_]\w*)\([^;{}]*\)\s*\{(?:[^\n]*\}[ \t]*(?:/\*[^\n]*?\*/[ \t]*|//[^\n]*)?$|.*?^\})", re.M | re.S)
 
 
 # ---- run 10 (m7-swarm10-fix r1): byte-offset views of a record through a byte pointer (check 8, broadened) ----
