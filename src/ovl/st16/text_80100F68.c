@@ -43,7 +43,31 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801010D4);
+extern u32 D_80103B04[];
+
+void func_801010D4(ObjHdr *h) {
+    switch (((StgRec *)h)->f08) {
+    case 0:
+        ((StgRec *)h)->f00 |= 2;
+        func_8002F9C4((u8 *)h, NULL);
+        ((StgRec *)h)->f158 = 0x02000200;
+        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E (f15E is set below); the original writes a word */
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->f10 = 0;
+        ((StgRec *)h)->f15E = 0x4210;
+        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+        break;
+    case 1:
+        break;
+    case 2:
+        ((StgRec *)h)->pos.y = *(u16 *)((u8 *)h + 0xE); /* PS1-layout: the halfword over f0E and f0F */
+        PS1_FN(StgFn, D_80103B04[((StgRec *)h)->f09])((StgRec *)h);
+        break;
+    default:
+        break;
+    }
+    func_800322A8((u8 *)h, 0, 0);
+}
 
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
