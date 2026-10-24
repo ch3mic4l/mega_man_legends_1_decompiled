@@ -7989,8 +7989,23 @@ typedef struct {
     u8 pad4[4];
 } HudRec;
 PS1_LAYOUT(HudRec, 0x24);
+/* The same 0x24 bytes as the rows that func_8005D620 takes (2..4) and func_8005D844 sets up (5) write them. */
 typedef struct {
+    s8 mode;      /* 0x00: 0 free, 3 taken */
+    u8 pad1[0xB];
+    u8 bC;        /* 0x0C */
+    u8 bD;        /* 0x0D */
+    u8 pad2[2];
+    s32 w10;      /* 0x10 */
+    u8 pad3[4];
+    s16 h18, h1A; /* 0x18, 0x1A */
+    u8 pad4[4];
+    u32 obj;      /* 0x20: the PS1 address of the row's object */
+} HudRow;
+PS1_LAYOUT(HudRow, 0x24);
+typedef union {
     HudRec rec[6]; /* 0, 1, the three rows 2..4, 5 */
+    HudRow row[6]; /* the same records as rows */
 } Hud;
 PS1_LAYOUT(Hud, 0xD8);
 extern Hud D_800BBD78[]; /* one block; an incomplete array keeps the absolute addressing and passes it as an address */
