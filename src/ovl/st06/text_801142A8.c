@@ -448,7 +448,20 @@ void func_801152B0(StgRec *arg0) {
     func_80032488((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115330);
+void func_80115330(StgRec *arg0) {
+    StgRec *src = PS1_P(StgRec, D_800C4C6C[0]);
+
+    arg0->f1C = src->f1C;
+    arg0->f24 = src->f24;
+    arg0->f0F = arg0->f0F ^ 1; /* f0F is read again by the test below: caching it in a local is 16 differing lines, size 128 -> 132 B (formlint) */
+    if (arg0->f0F & 1) {
+        arg0->f1C = arg0->f1C + 0xFFF80000;
+    } else {
+        arg0->f1C = arg0->f1C + 0x80000;
+    }
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+    func_80032488((u8 *)arg0);
+}
 
 void func_801153B0(StgRec *r) {
     u8 step; /* narrow: widening it to u32/s32 changes 8 lines and shrinks the function from 308 to 300 bytes */
