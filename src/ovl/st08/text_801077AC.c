@@ -571,7 +571,51 @@ void func_80108040(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108180);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_800C4C6C[];
+extern u32 D_800C4C70;
+extern u8 D_80113B1C[];
+
+void func_80108180(StgRec *arg0) {
+    u8 *b = (u8 *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 temp_v0;
+    u8 idx; /* byte local: widening it to u32/s32 changes 11 lines and shrinks the function from 368 to 364 bytes (formlint) */
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        if (func_8001DA58(0x36U) != 0) {
+            func_80063BC8((s32)PS1_A(&((StgMove *)arg0)->pos), 0, 0, 0x1A);
+            return;
+        }
+        if (func_8001DA58(0x549U) != 0) {
+            func_8001DDE4(0x57);
+            D_800C4C6C[0] = PS1_A(arg0);
+            D_800C4C70 = PS1_A(func_80107FF8());
+            arg0->f09 = 2;
+            return;
+        }
+        pl->fBD |= 0x40;
+        arg0->f09 = arg0->f09 + 1;
+        return;
+    }
+    temp_v0 = b[0x359]; /* PS1-layout */
+    if (temp_v0 == 0) {
+        idx = b[0x35A] + 1; /* PS1-layout */
+        b[0x35A] = idx; /* PS1-layout */
+        if (D_80113B1C[idx * 2] == 0xFF) {
+            b[0x35A] = 0; /* PS1-layout */
+        }
+        /* `<< 1` here, not `* 2`: the product form makes cc1 hoist the table base and grow the frame by 8 bytes. D_80113B1D is
+         * element 1 of the pair table D_80113B1C (PS1-layout): the second byte of the entry, read at the same even index. */
+        b[0x358] = D_80113B1C[b[0x35A] << 1]; /* PS1-layout */
+        b[0x359] = D_80113B1D[b[0x35A] * 2]; /* PS1-layout */
+        func_800322A8((u8 *)arg0, b[0x358], 0); /* PS1-layout */
+    } else {
+        b[0x359] = temp_v0 - 1; /* PS1-layout */
+        func_80032488(arg0);
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0U);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_801082F0);
 
@@ -910,7 +954,6 @@ void func_80109710(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010974C);
 
 void func_8010A418(StgRec *, s32);
-void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80113FD4[];
 
 void func_801099DC(StgRec *arg0) {
