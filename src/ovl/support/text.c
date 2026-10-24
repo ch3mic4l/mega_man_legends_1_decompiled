@@ -2052,4 +2052,36 @@ void func_801DBC5C(s32 arg0) {
 }
 
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DBD78);
+extern s8 D_800B5321;
+extern s8 D_800B5323;
+
+void func_801DBD78(void) {
+    u8 *step = &D_801DC209;
+    u8 current = *step; /* narrow local kept: widening it to u32 changes 20 lines and shrinks the function from 280 to 264 bytes, to s32 9 lines, 280 to 276 bytes */
+
+    switch (current) {
+    case 0:
+        func_8005382C(0, SUPPORT_TEXT, 0x1E);
+        *step += 1;
+        break;
+    case 1:
+        if (D_80098A58 >= 0) {
+    case 2:
+            *step = current + 1;
+        }
+        break;
+    case 3:
+        func_801DBC5C(8);
+        D_800B5322[0] = 0xB;
+        D_800B5320 = 0xB;
+        D_800B5323 = 1;
+        D_800B5321 = 1;
+        D_800B55FE = 1;
+        D_800B55FF = 1;
+        func_8001F5E4();
+        func_80037594();
+        *(s32 *)D_801DC208 = 2; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+    func_801D8490();
+}
