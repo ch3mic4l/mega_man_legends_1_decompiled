@@ -268,40 +268,42 @@ void func_8001F820(ObjHdr *h) {
 }
 
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8001F828.c (pc_functest). The match attempt (45 min plus 12 min of the
- * permuter, docs/hard-ptrorder.md) stopped at 18 differing lines and 172 of 180 bytes: the original lays the 0x32 stores and the three arms (0x36, 0x34, 0x35,
- * the last shared by the negative values and by 6 and up) out in a different order. */
 extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* four consecutive halfwords of the table the stage's object reads */
 /* Picks the table values by the Game_work byte at +0x52 (signed): 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
- * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35. */
+ * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35.
+ * A switch, as its sibling func_8001FA94 (an if-chain lays the arms out in another order: 18 differing lines). */
 void func_8001F828(void) {
-    s16 v;
-
-    if (D_800C1B62[0] == 1) {
-        D_800981BC = 0x32;
-        v = 0x36;
-    } else if (D_800C1B62[0] < 2) {
-        if (D_800C1B62[0] == 0) {
-            D_800981BC = func_8001DA58(0xC) != 0 ? 0x32 : 0x31;
-            return;
+    switch (D_800C1B62[0]) {
+    case 0:
+        if (func_8001DA58(0xC) != 0) {
+            D_800981BC = 0x32;
+        } else {
+            D_800981BC = 0x31;
         }
+        break;
+    case 1:
         D_800981BC = 0x32;
-        v = 0x35;
-    } else if (D_800C1B62[0] < 6) {
+        D_800981C2 = 0x36;
+        D_800981C0 = 0x36;
+        D_800981BE = 0x36;
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
         D_800981BC = 0x32;
-        v = 0x34;
-    } else {
+        D_800981C2 = 0x34;
+        D_800981C0 = 0x34;
+        D_800981BE = 0x34;
+        break;
+    default:
         D_800981BC = 0x32;
-        v = 0x35;
+        D_800981C2 = 0x35;
+        D_800981C0 = 0x35;
+        D_800981BE = 0x35;
+        break;
     }
-    D_800981C2 = v;
-    D_800981C0 = v;
-    D_800981BE = v;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F828);
-#endif
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game_8001F23C", D_800102B0);
 

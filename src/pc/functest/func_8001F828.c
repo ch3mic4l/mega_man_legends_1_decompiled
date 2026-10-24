@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8001F828` (src/main/game_8001F23C.c): picks the table values of a stage's object by the signed
+/* Equivalence test of `func_8001F828` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): picks the table values of a stage's object by the signed
  * Game_work byte at +0x52 (`D_800C1B62`). The expectation comes from the original asm, read instruction by instruction (func_8001F828.s of the
  * matching build's split):
  *
