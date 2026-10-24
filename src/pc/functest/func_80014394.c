@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80014394` (src/main/game.c): draws two grey textured quads (POLY_FT4) from the primitive buffer into the second
+/* Equivalence test of the (now MATCHING) `func_80014394` (src/main/game.c): draws two grey textured quads (POLY_FT4) from the primitive buffer into the second
  * small-OT entry of the display buffer being filled. Not in `build/pc/fncov/default.json` (that run stops short of it); the PC run reaches it through func_800136B8 (the title demo, docs/pc-port.md). The libgpu calls it makes (GetTPage, GetClut, AddPrim)
  * run as the PC build's HLE. The expectation comes from the original asm, read instruction by instruction (func_80014394.s of the matching build's split):
  *

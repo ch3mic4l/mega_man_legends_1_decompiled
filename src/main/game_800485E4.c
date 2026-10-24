@@ -8162,13 +8162,11 @@ void func_8005CEFC(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D0FC);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005D298.c (pc_functest: every POLY_FT4 field, the size override, the 8-bit texture sums, the OT link and the advanced primitive pointer; its KSEG1 form comes back as KSEG0).
- * Matched byte for byte only through the unsized-extern read of the display-buffer pointer (D_80098934[0], a scalar word), which the []
- * ruling does not allow as a new MATCHING body. */
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
  * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
- * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
+ * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size.
+ * MATCHING (m7-farmperm3; was FUNCTIONAL): the display buffer pointer is read through the unsized extern D_80098934[] (an object outside the
+ * -G32 gp window, reached through lui), the form docs/compiler.md ("Extern redeclaration") prescribes. */
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
@@ -8216,9 +8214,6 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     disp = D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
-#endif
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. The reads of the texture page before the sums and of the display buffer pointer after the vertex stores are the order the permuter found. */

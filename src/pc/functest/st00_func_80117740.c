@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80117740` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80117740):
+/* Equivalence test of `func_80117740` of the st00 overlay (MATCHING since m7-farmperm3) (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80117740):
  * the effect burst that `func_801175C4` runs every fourth call. The expectation comes from the original asm, read instruction by instruction
  * (func_80117740.s of the matching build's split):
  *
