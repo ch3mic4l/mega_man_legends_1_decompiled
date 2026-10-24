@@ -954,8 +954,8 @@ void func_80045750(u8 *rec) {
         *(u16 *)(rec + 0x3A) = dst.y; /* PS1-layout */
         *(u16 *)(rec + 0x3C) = dst.z; /* PS1-layout */
         if (hit & 0x1000) {
-            *(u16 *)(rec + 0x3E) = (s32)(*(u16 *)(rec + 0x3E) << 16) >> 17; /* PS1-layout */
-            if (((s32)(*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) { /* PS1-layout */
+            *(u16 *)(rec + 0x3E) = (s32)((u32)*(u16 *)(rec + 0x3E) << 16) >> 17; /* PS1-layout */
+            if (((s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) { /* PS1-layout */
                 rec[0xB] = 1; /* PS1-layout */
                 scale = *(u16 *)(rec + 0x3E); /* PS1-layout */
                 *(u16 *)(rec + 0x2E) = 0; /* PS1-layout */
@@ -971,7 +971,7 @@ void func_80045750(u8 *rec) {
                 *(u16 *)(rec + 0x18) = scale; /* PS1-layout */
                 RotMatrixY(*(s16 *)(rec + 0xC) /* PS1-layout */, (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
             }
-            *(u16 *)(rec + 0x2E) = (s32)(*(u16 *)(rec + 0x2E) << 16) >> 17; /* PS1-layout */
+            *(u16 *)(rec + 0x2E) = (s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17; /* PS1-layout */
         }
         func_8004AC8C((SVECTOR *)(rec + 0x2C), hit); /* PS1-layout */
     }
