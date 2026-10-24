@@ -2703,16 +2703,18 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 
-/* A full-screen tile (TILE, 0x10 bytes) of grey level arg0 << 5, and the draw-mode word (DR_MODE) at +0x28, both linked
- * into the display buffer's ordering-table head (0x74) with addPrim. */
-void func_80114250(u8 arg0) {
+/* A full-screen tile (TILE, 0x10 bytes) of grey level shade << 5, and the draw-mode word (DR_MODE) at +0x28, both linked
+ * into the display buffer's ordering-table head (0x74) with addPrim. Argument: shade, the grey level in steps of 32
+ * (grey = shade << 5, stored in all three colour bytes). Scratchpad word 0x70 is the primitive pointer: it is advanced by 0x28
+ * for the two primitives. No return value. The caller's purpose is not read here, so the name stays func_. */
+void func_80114250(u8 shade) {
     TILE *tile;
     DR_MODE *dm;
     StgDB *db;
     u8 *base;
-    s32 lvl;
+    s32 grey;
 
-    lvl = arg0 << 5;
+    grey = shade << 5;
     tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     setlen(tile, 3);
     tile->code = 0x60;
@@ -2720,7 +2722,7 @@ void func_80114250(u8 arg0) {
     tile->y0 = 0;
     tile->x0 = 0;
     tile->h = 0xF0;
-    tile->b0 = tile->g0 = tile->r0 = lvl; /* chained: setRGB0(tile, lvl, lvl, lvl) is 12 differing lines */
+    tile->b0 = tile->g0 = tile->r0 = grey; /* chained: setRGB0(tile, grey, grey, grey) is 12 differing lines */
     tile->code |= 2;
     base = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     dm = (DR_MODE *)(base + 0x28); /* PS1-layout */
