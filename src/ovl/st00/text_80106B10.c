@@ -438,7 +438,54 @@ void func_80106F48(StgRec *arg0) {
     *(u32 *)(s + 0x18) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
+extern u32 D_8008CE74;
+
+void func_80107060(u8 *arg0) { /* typed over bytes as the row D_8011C028 calls it */
+    StgRec *obj = (StgRec *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *grp = (u8 *)obj + 0x308; /* PS1-layout */
+
+    switch (obj->f09) {
+    case 0:
+        func_80106974(obj);
+        func_800322A8((u8 *)obj, 0, 0);
+        obj->f09 = obj->f09 + 1;
+        break;
+    case 1:
+        if (pl->f184 != PS1_A(obj)) {
+            break;
+        }
+        if (func_801073F0((u8 *)obj) & 0xFF) { /* a byte answer: without the mask, 11 differing lines and 348 B instead of 352 (tools/formlint.py) */
+            obj->f09 = obj->f09 + 1;
+        } else {
+            pl->f184 = 0;
+        }
+        break;
+    case 2:
+        obj->f09 = obj->f09 + 1;
+        break;
+    case 3:
+        func_8005382C(4, D_8008CE74, -1);
+        func_800322A8((u8 *)obj, 1, 0);
+        func_8001A050(0x103, &((StgMove *)obj)->pos);
+        obj->f09 = obj->f09 + 1;
+        /* fallthrough */
+    case 4:
+        pl->f184 = 0;
+        obj->state = 1;
+        obj->f09 = obj->f09 + 1;
+        break;
+    case 5:
+        obj->state--;
+        if (obj->state == 0) {
+            obj->f08 = 1;
+            obj->f09 = 0;
+            obj->state = 0x2D;
+            *(u32 *)(grp + 4) = 0x048C0002; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801071C0);
 
