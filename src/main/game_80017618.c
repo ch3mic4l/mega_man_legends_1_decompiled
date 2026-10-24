@@ -400,11 +400,11 @@ void func_80017E94(void) {
     PS1_FN(ModeFn, D_80082140[D_80098A68.kind])();
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_80098A69;
 void func_80012E98(s32 arg0);
 
+/* MATCHING (m7-swfix19; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py func_80017ED0` with the #ifdef dropped:
+ * MATCH). */
 
 /* The fade task (never returns): sets the fade colour D_80098A76 from the sign of the fade-in count, then yields every frame while it steps
  * the level hE by the rate hC: mode 0 down to 0, mode 1 up to 0xFF (each then loads the next rate from the scratchpad byte 1 and goes to mode 2),
@@ -412,7 +412,7 @@ void func_80012E98(s32 arg0);
 void func_80017ED0(void) {
     FadeCtl *c = &D_80098A68;
 
-    if (c->hA > 0) {
+    if (c->hA > 0) { /* codegen: c->hA is read again for the mode-2 test; one local for both reads: 29 differing lines, 384 -> 396 B */
         c->mode = 0;
         c->hE = 0xFF;
     } else {
@@ -447,16 +447,13 @@ void func_80017ED0(void) {
                 c->hA = 0;
                 func_80012ECC();
             } else {
-                c->hC = (s16)c->hC - 1;
+                c->hC = c->hC - 1;
             }
             break;
         }
         func_80012E98(1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017ED0);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Never
