@@ -784,7 +784,37 @@ void func_80111564(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111634);
+void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+
+void func_80111634(StgHdlRec *h) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (((StgRec *)h)->f10) {
+    case 0:
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
+        func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
+        D_800B55EC = -0xD02;
+        D_800B55F8 = 1;
+        D_800B55E0 = (s32)((u32)D_800B55E8 << 16);
+        func_80111B1C(2, 0);
+        break;
+    case 0x50:
+        D_800B55F8 = 0x30;
+        break;
+    case 0x55:
+        func_80017C30(0xE);
+        break;
+    }
+    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
+    /* PS1-layout: f10 read as a plain word, not a StgRec member: as a member cc1 hoists the load above the D_800BC7D4 store (3 instructions fewer) */
+    if (*(s32 *)((u8 *)h + 0x10) > 0x50 && !(rand() & 7)) {
+        func_8001A008(0xA1, 0, 0);
+    }
+    if (((StgRec *)h)->f10 < 0x64) {
+        pl->savedPos.z += 0x18;
+        pl->savedFix.z = (s32)((u32)pl->savedPos.z << 16);
+    }
+}
 
 s32 Cd_is_busy(void);
 void Cd_enqueue_2(s32, s32, s32);
