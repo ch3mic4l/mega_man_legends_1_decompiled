@@ -20,8 +20,6 @@
 #include "ovl/st1a_decls.h"
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80113460);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80113E04);
-
 /* The message cursor record of this handler (PS1-layout): the animation id to start at +2 and a flag byte at +0x12. */
 typedef struct {
     u8 pad0[0x2];
@@ -31,6 +29,30 @@ typedef struct {
     u8 pad13;
 } StgMsgCur;
 PS1_LAYOUT(StgMsgCur, 0x14);
+
+void func_80113E04(StgRec *arg0, void *arg1, void *arg2_) {
+    StgMsgCur *arg2 = (StgMsgCur *)arg2_;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; the halfword store of f15E below overlaps it, as the original has it */
+    arg0->f15E = 0x4210;
+    arg0->fAC = 0x1A;
+    arg0->fAD = 0xFF;
+    arg0->f78 = 0;
+    arg2->f12 = 1;
+    arg2->f02 = 0;
+    arg0->f108 = 0x14;
+    arg0->f114 = 0x15;
+    func_80114478(arg0, (StgInitA *)arg2, 0xB);
+    func_801144A0(arg0, (StgInitB *)arg2, 0xC);
+    func_801144C8((u8 *)arg0, arg2);
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f08 = arg0->f08 + 1;
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, arg2->f02);
+}
 
 void func_80113EE8(StgRec *arg0, void *arg1, void *arg2_) {
     StgMsgCur *arg2 = (StgMsgCur *)arg2_;
