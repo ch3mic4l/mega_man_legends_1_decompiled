@@ -248,7 +248,6 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_8011A6D8[];
 void func_80110E64(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -462,7 +461,7 @@ void func_8011174C(ObjHdr *obj) {
                 ((StgRec *)obj)->f40 = 0x2404040;
             }
         } else {
-            d = (D_800B5206[0] & 0xFFF) - (turn << 10);
+            d = (D_800B5206[0] & 0xFFF) - (s32)((u32)turn << 10);
             if (d < 0)
                 d = -d;
             if (d < 0x3AC) {
@@ -587,18 +586,18 @@ void func_80111AF0(StgRec *obj) {
 
     /* PS1-layout: the matrix words at 0x18..0x28 of the record and the word f44 */
     *(s32 *)((u8 *)obj + 0x18) = 0x1000;
-    *(s32 *)((u8 *)obj + 0x20) = 0x1000;
-    *(s32 *)((u8 *)obj + 0x28) = 0x1000;
+    *(s32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
     obj->f1C = 0;
     obj->f24 = 0;
-    *(s16 *)((u8 *)obj + 0x18) = obj->f0B << 8;
+    *(s16 *)((u8 *)obj + 0x18) = (u32)obj->f0B << 8; /* PS1-layout */
     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18));
     obj->f0B = obj->f0B - 1;
     if (obj->f0B == 0) {
         func_8001B2F0(0x10);
         obj->f08 = obj->f08 + 1;
         obj->f00 = obj->f00 & 0xFD;
-        off = *(s32 *)((u8 *)obj + 0x44) * 12;
+        off = *(s32 *)((u8 *)obj + 0x44) * 12; /* PS1-layout */
         IDX_TILE_NODE(off) = obj->f30;
     }
 }

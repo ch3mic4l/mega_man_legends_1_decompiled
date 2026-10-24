@@ -32,11 +32,11 @@ void func_8001B2F0(s16 voice);
 #define O_IDX8 0x0015C008u /* D_8015C008: the node words of the 12-byte tile records */
 #define NCASE 400
 
-static u32 rd8(u32 off) { return ps1ram[off]; }
-static u32 rd32(u32 off) { u32 v; memcpy(&v, ps1ram + off, 4); return v; }
-static void wr8(u32 off, u32 v) { ps1ram[off] = (u8)v; }
-static void wr16(u32 off, u32 v) { ps1ram[off] = (u8)v; ps1ram[off + 1] = (u8)(v >> 8); }
-static void wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
+static u32 af0_rd8(u32 off) { return ps1ram[off]; }
+static u32 af0_rd32(u32 off) { u32 v; memcpy(&v, ps1ram + off, 4); return v; }
+static void af0_wr8(u32 off, u32 v) { ps1ram[off] = (u8)v; }
+static void af0_wr16(u32 off, u32 v) { ps1ram[off] = (u8)v; ps1ram[off + 1] = (u8)(v >> 8); }
+static void af0_wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
 
 static u8 *snap, *img_c, *img_m;
 static u8 snap_scr[PS1_SCRATCH_SIZE], scr_c[PS1_SCRATCH_SIZE], scr_m[PS1_SCRATCH_SIZE];
@@ -60,38 +60,38 @@ enum {
 #define NFLAW (F_NLAST - 1)
 
 /* the asm on a register copy over the image */
-static void model(unsigned flaw) {
+static void af0_model(unsigned flaw) {
     u32 r = O_REC;
     s32 a0;
     u32 v0;
 
-    wr32(r + 0x18, 0x1000);
-    wr32(r + 0x20, 0x1000);
-    wr32(r + 0x28, 0x1000);
+    af0_wr32(r + 0x18, 0x1000);
+    af0_wr32(r + 0x20, 0x1000);
+    af0_wr32(r + 0x28, 0x1000);
     if (flaw != F_KEEP1C)
-        wr32(r + 0x1C, 0);
-    wr32(r + 0x24, 0);
-    a0 = (flaw == F_ANGLEU) ? (s32)rd8(r + 0xC) : (s32)(s8)rd8(r + 0xC);
-    v0 = rd8(r + 0xB);
-    wr16(r + 0x18, v0 << 8);
+        af0_wr32(r + 0x1C, 0);
+    af0_wr32(r + 0x24, 0);
+    a0 = (flaw == F_ANGLEU) ? (s32)af0_rd8(r + 0xC) : (s32)(s8)af0_rd8(r + 0xC);
+    v0 = af0_rd8(r + 0xB);
+    af0_wr16(r + 0x18, v0 << 8);
     RotMatrixY((s32)((u32)a0 << (flaw == F_ANGLE9 ? 9 : 10)), (MATRIX *)(ps1ram + r + 0x18));
-    v0 = rd8(r + 0xB);
+    v0 = af0_rd8(r + 0xB);
     if (flaw != F_NODELAY)
         v0 = v0 - 1;
-    wr8(r + 0xB, v0);
+    af0_wr8(r + 0xB, v0);
     if (flaw == F_SHNEW)
-        wr16(r + 0x18, (rd8(r + 0xB) << 8));
+        af0_wr16(r + 0x18, (af0_rd8(r + 0xB) << 8));
     if (flaw == F_FIRE1 ? ((v0 & 0xFF) == 1) : ((v0 & 0xFF) == 0)) {
-        u32 cell = rd32(r + 0x44);
+        u32 cell = af0_rd32(r + 0x44);
 
         func_8001B2F0(0x10);
-        wr8(r + 8, rd8(r + 8) + (flaw == F_STATE2 ? 2 : 1));
-        wr8(r + 0, rd8(r + 0) & (flaw == F_MASKFE ? 0xFE : 0xFD));
-        wr32(O_IDX8 + cell * (flaw == F_STRIDE8 ? 8 : 12), rd32(r + (flaw == F_SRC2C ? 0x2C : 0x30)));
+        af0_wr8(r + 8, af0_rd8(r + 8) + (flaw == F_STATE2 ? 2 : 1));
+        af0_wr8(r + 0, af0_rd8(r + 0) & (flaw == F_MASKFE ? 0xFE : 0xFD));
+        af0_wr32(O_IDX8 + cell * (flaw == F_STRIDE8 ? 8 : 12), af0_rd32(r + (flaw == F_SRC2C ? 0x2C : 0x30)));
     }
 }
 
-static int same_run(const char *what, unsigned seen[NFLAW + 1]) {
+static int af0_same_run(const char *what, unsigned seen[NFLAW + 1]) {
     int ok = 1;
     unsigned f;
     PcSndRecord kc, km;
@@ -106,7 +106,7 @@ static int same_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
     memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
     pc_snd_reset();
-    model(F_NONE);
+    af0_model(F_NONE);
     km = *pc_snd_record(PC_SND_SsUtKeyOffV);
     memcpy(img_m, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_m, g_scratch, PS1_SCRATCH_SIZE);
@@ -126,7 +126,7 @@ static int same_run(const char *what, unsigned seen[NFLAW + 1]) {
     for (f = 1; f <= NFLAW; f++) {
         memcpy(ps1ram, snap, PS1_RAM_SIZE);
         memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
-        model(f);
+        af0_model(f);
         if (memcmp(ps1ram, img_m, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, scr_m, PS1_SCRATCH_SIZE) != 0)
             seen[f]++;
     }
@@ -136,31 +136,31 @@ static int same_run(const char *what, unsigned seen[NFLAW + 1]) {
 }
 
 static unsigned long long rng_s;
-static u32 rnd(void) {
+static u32 af0_rnd(void) {
     rng_s = rng_s * 6364136223846793005ull + 1442695040888963407ull;
     return (u32)(rng_s >> 33);
 }
 
 /* a seeded case: the whole image patterned (so every byte of the record and the tile table is a known random value), the byte +0xB mostly small so that the countdown ends often,
  * the cell index up to 1,000 */
-static void gen(u32 seed) {
+static void af0_gen(u32 seed) {
     u32 k;
 
     rng_s = seed;
     for (k = 0; k < PS1_RAM_SIZE; k++)
         ps1ram[k] = (u8)(pat_ram[k] ^ (u8)seed);
     for (k = 0; k < 0x50; k++)
-        ps1ram[O_REC + k] = (u8)rnd();
-    switch (rnd() % 4) {
-    case 0: wr8(O_REC + 0xB, 1); break;
-    case 1: wr8(O_REC + 0xB, rnd() % 4); break;
+        ps1ram[O_REC + k] = (u8)af0_rnd();
+    switch (af0_rnd() % 4) {
+    case 0: af0_wr8(O_REC + 0xB, 1); break;
+    case 1: af0_wr8(O_REC + 0xB, af0_rnd() % 4); break;
     default: break;
     }
-    wr32(O_REC + 0x44, rnd() % 1000);
-    if (rnd() % 3 == 0)
-        wr8(O_REC + 0xC, 0x80 | (rnd() % 0x80)); /* a negative turn */
+    af0_wr32(O_REC + 0x44, af0_rnd() % 1000);
+    if (af0_rnd() % 3 == 0)
+        af0_wr8(O_REC + 0xC, 0x80 | (af0_rnd() % 0x80)); /* a negative turn */
     for (k = 0; k < 6; k++)
-        ps1ram[O_REC + 0x50 + k] = (u8)rnd();
+        ps1ram[O_REC + 0x50 + k] = (u8)af0_rnd();
 }
 
 /* the rows: a record that fires, written as numbers */
@@ -173,21 +173,21 @@ static int lits(void) {
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     for (k = 0; k < 0x50; k++)
         ps1ram[O_REC + k] = (u8)(0xA0 + k);
-    wr8(O_REC + 0, 0xFF);
-    wr8(O_REC + 8, 3);
-    wr8(O_REC + 0xB, 1);
-    wr8(O_REC + 0xC, 0x0C);
-    wr32(O_REC + 0x30, (PS1_KSEG0_BASE + 0x00123456u));
-    wr32(O_REC + 0x44, 2);
-    wr32(O_IDX8 + 24, 0);
+    af0_wr8(O_REC + 0, 0xFF);
+    af0_wr8(O_REC + 8, 3);
+    af0_wr8(O_REC + 0xB, 1);
+    af0_wr8(O_REC + 0xC, 0x0C);
+    af0_wr32(O_REC + 0x30, (PS1_KSEG0_BASE + 0x00123456u));
+    af0_wr32(O_REC + 0x44, 2);
+    af0_wr32(O_IDX8 + 24, 0);
     pc_snd_reset();
     st1d__func_80111AF0(ps1ram + O_REC);
     if (pc_snd_record(PC_SND_SsUtKeyOffV)->calls != 1 || pc_snd_record(PC_SND_SsUtKeyOffV)->arg[0] != 0x10) {
         fprintf(stderr, "st1d func_80111AF0: literal (fires): the sound 0x10 is not played once\n");
         ok = 0;
     }
-    if (rd8(O_REC + 0xB) != 0 || rd8(O_REC + 8) != 4 || rd8(O_REC + 0) != 0xFD || rd32(O_IDX8 + 24) != (PS1_KSEG0_BASE + 0x00123456u)) {
-        fprintf(stderr, "st1d func_80111AF0: literal (fires): +B %02X +8 %02X +0 %02X node word %08X\n", rd8(O_REC + 0xB), rd8(O_REC + 8), rd8(O_REC + 0), rd32(O_IDX8 + 24));
+    if (af0_rd8(O_REC + 0xB) != 0 || af0_rd8(O_REC + 8) != 4 || af0_rd8(O_REC + 0) != 0xFD || af0_rd32(O_IDX8 + 24) != (PS1_KSEG0_BASE + 0x00123456u)) {
+        fprintf(stderr, "st1d func_80111AF0: literal (fires): +B %02X +8 %02X +0 %02X node word %08X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0), af0_rd32(O_IDX8 + 24));
         ok = 0;
     }
     memset(&ref, 0, sizeof ref);
@@ -204,28 +204,28 @@ static int lits(void) {
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
     for (k = 0; k < 0x50; k++)
         ps1ram[O_REC + k] = (u8)(0xA0 + k);
-    wr8(O_REC + 0xB, 3);
-    wr32(O_REC + 0x44, 2);
-    wr32(O_IDX8 + 24, 0);
+    af0_wr8(O_REC + 0xB, 3);
+    af0_wr32(O_REC + 0x44, 2);
+    af0_wr32(O_IDX8 + 24, 0);
     pc_snd_reset();
     st1d__func_80111AF0(ps1ram + O_REC);
     if (pc_snd_record(PC_SND_SsUtKeyOffV)->calls != 0) {
         fprintf(stderr, "st1d func_80111AF0: literal (counts): a sound is played\n");
         ok = 0;
     }
-    if (rd8(O_REC + 0xB) != 2 || rd8(O_REC + 8) != 0xA8 || rd8(O_REC + 0) != 0xA0 || rd32(O_IDX8 + 24) != 0) {
-        fprintf(stderr, "st1d func_80111AF0: literal (counts): +B %02X +8 %02X +0 %02X\n", rd8(O_REC + 0xB), rd8(O_REC + 8), rd8(O_REC + 0));
+    if (af0_rd8(O_REC + 0xB) != 2 || af0_rd8(O_REC + 8) != 0xA8 || af0_rd8(O_REC + 0) != 0xA0 || af0_rd32(O_IDX8 + 24) != 0) {
+        fprintf(stderr, "st1d func_80111AF0: literal (counts): +B %02X +8 %02X +0 %02X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0));
         ok = 0;
     }
     /* byte +B = 0: wraps to 0xFF, nothing fires */
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
     for (k = 0; k < 0x50; k++)
         ps1ram[O_REC + k] = (u8)(0xA0 + k);
-    wr8(O_REC + 0xB, 0);
-    wr32(O_REC + 0x44, 2);
+    af0_wr8(O_REC + 0xB, 0);
+    af0_wr32(O_REC + 0x44, 2);
     st1d__func_80111AF0(ps1ram + O_REC);
-    if (rd8(O_REC + 0xB) != 0xFF || rd8(O_REC + 8) != 0xA8 || rd8(O_REC + 0) != 0xA0) {
-        fprintf(stderr, "st1d func_80111AF0: literal (wraps): +B %02X +8 %02X +0 %02X\n", rd8(O_REC + 0xB), rd8(O_REC + 8), rd8(O_REC + 0));
+    if (af0_rd8(O_REC + 0xB) != 0xFF || af0_rd8(O_REC + 8) != 0xA8 || af0_rd8(O_REC + 0) != 0xA0) {
+        fprintf(stderr, "st1d func_80111AF0: literal (wraps): +B %02X +8 %02X +0 %02X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0));
         ok = 0;
     }
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
@@ -250,9 +250,9 @@ void functest_st1d_func_80111AF0(void) {
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     FT_CHECK(lits());
     for (i = 0; i < NCASE; i++) {
-        gen(9000u + i);
+        af0_gen(9000u + i);
         snprintf(what, sizeof what, "case %u", i);
-        FT_CHECK(same_run(what, seen));
+        FT_CHECK(af0_same_run(what, seen));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)

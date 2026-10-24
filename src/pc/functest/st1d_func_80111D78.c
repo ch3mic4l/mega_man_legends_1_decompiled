@@ -57,12 +57,12 @@ void func_8001DCD0(u32 n);
 #define NODES 4
 #define MAXLOG 64
 
-static u32 rd8(u32 off) { return ps1ram[off]; }
-static u32 rd16(u32 off) { return (u32)ps1ram[off] | ((u32)ps1ram[off + 1] << 8); }
-static u32 rd32(u32 off) { u32 v; memcpy(&v, ps1ram + off, 4); return v; }
-static void wr8(u32 off, u32 v) { ps1ram[off] = (u8)v; }
-static void wr16(u32 off, u32 v) { ps1ram[off] = (u8)v; ps1ram[off + 1] = (u8)(v >> 8); }
-static void wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
+static u32 d78_rd8(u32 off) { return ps1ram[off]; }
+static u32 d78_rd16(u32 off) { return (u32)ps1ram[off] | ((u32)ps1ram[off + 1] << 8); }
+static u32 d78_rd32(u32 off) { u32 v; memcpy(&v, ps1ram + off, 4); return v; }
+static void d78_wr8(u32 off, u32 v) { ps1ram[off] = (u8)v; }
+static void d78_wr16(u32 off, u32 v) { ps1ram[off] = (u8)v; ps1ram[off + 1] = (u8)(v >> 8); }
+static void d78_wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
 static u32 ps(u32 addr) { return addr & 0x1FFFFFu; } /* a PS1 RAM address as an offset */
 
 /* the double of func_8003AC24 */
@@ -107,14 +107,14 @@ enum {
 #define NFLAW (F_NLAST - 1)
 
 /* the asm on a register copy over the image */
-static void model(unsigned flaw) {
+static void d78_model(unsigned flaw) {
     u32 s5 = 0, e, found = 0;
     u8 d[2] = {0, 0};
     s32 x0, y0, x1, y1, x, y;
 
-    for (e = O_MAP; rd8(e) != 0xFFu; e += 8) {
-        if ((s32)(s8)rd8(O_STAGE) == (s32)rd8(e) && (s32)(s8)rd8(O_STAGE + 1) == (s32)rd8(e + 1)) {
-            s5 = rd32(e + 4);
+    for (e = O_MAP; d78_rd8(e) != 0xFFu; e += 8) {
+        if ((s32)(s8)d78_rd8(O_STAGE) == (s32)d78_rd8(e) && (s32)(s8)d78_rd8(O_STAGE + 1) == (s32)d78_rd8(e + 1)) {
+            s5 = d78_rd32(e + 4);
             found = 1;
             break;
         }
@@ -136,30 +136,30 @@ static void model(unsigned flaw) {
 
             memcpy(&base, g_scratch + 0x48, 4);
             idx = (flaw == F_TRANSPOSE) ? (u32)((x - x0) * (s32)width + (y - y0)) : (u32)((y - y0) * (s32)width + (x - x0));
-            cell = (s16)rd16(ps(base + 2u * idx));
+            cell = (s16)d78_rd16(ps(base + 2u * idx));
             if (cell < 0 || (cell == 0 && flaw != F_CELLZERO))
                 continue;
             off = (u32)cell * 12u;
-            node0 = rd32(ps(A(O_IDX + 8u) + off));
-            key0 = rd32(ps(node0));
-            wr32(O_KEY, key0);
+            node0 = d78_rd32(ps(A(O_IDX + 8u) + off));
+            key0 = d78_rd32(ps(node0));
+            d78_wr32(O_KEY, key0);
             for (grp = 0; grp < 2; grp++) {
                 u32 row = s5 + (flaw == F_G1ROW0 ? 0u : 0x10u * grp), w0, key, s7, p;
                 int j, nobj = (flaw == F_ONEOBJ) ? 1 : 2;
 
                 if (d[grp] != 0 && flaw != F_NODONE)
                     continue;
-                w0 = rd32(ps(row));
-                key = (grp == 1 && flaw != F_KEY0) ? rd32(O_KEY) : (grp == 1 ? key0 : rd32(O_KEY));
-                if (w0 != key && rd32(ps(row + 4)) != key)
+                w0 = d78_rd32(ps(row));
+                key = (grp == 1 && flaw != F_KEY0) ? d78_rd32(O_KEY) : (grp == 1 ? key0 : d78_rd32(O_KEY));
+                if (w0 != key && d78_rd32(ps(row + 4)) != key)
                     continue;
-                s7 = (flaw == F_MATCHKEY) ? (rd32(ps(row + 4)) == key) : (w0 == key);
+                s7 = (flaw == F_MATCHKEY) ? (d78_rd32(ps(row + 4)) == key) : (w0 == key);
                 for (j = 0, p = row; j < nobj; j++, p += 0x20) {
                     u32 o, rec;
 
                     if ((s7 & 0xFFu) && flaw != F_NORETARGET) {
-                        wr32(O_KEY, rd32(ps(p)));
-                        wr32(ps(A(O_IDX + 8u) + off), (u32)func_8003AC24((s32)rd32(ps(p + 4))));
+                        d78_wr32(O_KEY, d78_rd32(ps(p)));
+                        d78_wr32(ps(A(O_IDX + 8u) + off), (u32)func_8003AC24((s32)d78_rd32(ps(p + 4))));
                     }
                     if (flaw == F_DONEALWAYS)
                         d[grp] = 1;
@@ -168,24 +168,24 @@ static void model(unsigned flaw) {
                         continue;
                     rec = (u32)(o - (u32)(uintptr_t)ps1ram);
                     d[grp] = 1;
-                    wr8(rec + 0, 5);
-                    wr8(rec + 2, 0x35);
-                    wr8(rec + 3, (flaw == F_F03SWAP) ? (j == 0 ? 2u : 0u) : (j == 0 ? 0u : 2u));
-                    wr8(rec + 0xD, rd8(ps(p + (flaw == F_KINDSWAP ? 0xEu : 0xFu))));
+                    d78_wr8(rec + 0, 5);
+                    d78_wr8(rec + 2, 0x35);
+                    d78_wr8(rec + 3, (flaw == F_F03SWAP) ? (j == 0 ? 2u : 0u) : (j == 0 ? 0u : 2u));
+                    d78_wr8(rec + 0xD, d78_rd8(ps(p + (flaw == F_KINDSWAP ? 0xEu : 0xFu))));
                     func_8002F9C4(ps1ram + rec, ps1ram + rec + (flaw == F_ENTRYF03 ? 3u : 0xDu));
-                    wr32(rec + 0x18, 0x1000);
-                    wr32(rec + 0x1C, 0);
-                    wr32(rec + 0x20, 0x1000);
-                    wr32(rec + 0x24, 0);
-                    wr32(rec + 0x28, 0x1000);
-                    wr8(rec + 0xC, rd8(ps(p + (flaw == F_KINDSWAP ? 0xFu : 0xEu))));
-                    wr16(rec + 0x38, rd16(ps(A(O_IDX) + off)) + rd16(ps(p + 8)));
-                    wr16(rec + 0x3C, (flaw == F_ZFROMY ? rd16(ps(A(O_IDX + 2u) + off)) : rd16(ps(A(O_IDX + 4u) + off))) + rd16(ps(p + 0xC)));
-                    wr16(rec + 0x3A, rd16(ps(A(O_IDX + 2u) + off)) + (flaw == F_YFROMROW ? rd16(ps(p + 0xA)) : 0u));
-                    RotMatrixY((s32)((u32)(s32)(s8)rd8(rec + 0xC) << 10), (MATRIX *)(ps1ram + rec + 0x18));
-                    wr32(rec + 0x44, flaw == F_CELLOFF ? off : (u32)cell);
-                    wr32(rec + 0x2C, flaw == F_NODE0 ? node0 : rd32(ps(A(O_IDX + 8u) + off)));
-                    wr32(rec + 0x30, (u32)func_8003AC24((s32)rd32(ps(p))));
+                    d78_wr32(rec + 0x18, 0x1000);
+                    d78_wr32(rec + 0x1C, 0);
+                    d78_wr32(rec + 0x20, 0x1000);
+                    d78_wr32(rec + 0x24, 0);
+                    d78_wr32(rec + 0x28, 0x1000);
+                    d78_wr8(rec + 0xC, d78_rd8(ps(p + (flaw == F_KINDSWAP ? 0xFu : 0xEu))));
+                    d78_wr16(rec + 0x38, d78_rd16(ps(A(O_IDX) + off)) + d78_rd16(ps(p + 8)));
+                    d78_wr16(rec + 0x3C, (flaw == F_ZFROMY ? d78_rd16(ps(A(O_IDX + 2u) + off)) : d78_rd16(ps(A(O_IDX + 4u) + off))) + d78_rd16(ps(p + 0xC)));
+                    d78_wr16(rec + 0x3A, d78_rd16(ps(A(O_IDX + 2u) + off)) + (flaw == F_YFROMROW ? d78_rd16(ps(p + 0xA)) : 0u));
+                    RotMatrixY((s32)((u32)(s32)(s8)d78_rd8(rec + 0xC) << 10), (MATRIX *)(ps1ram + rec + 0x18));
+                    d78_wr32(rec + 0x44, flaw == F_CELLOFF ? off : (u32)cell);
+                    d78_wr32(rec + 0x2C, flaw == F_NODE0 ? node0 : d78_rd32(ps(A(O_IDX + 8u) + off)));
+                    d78_wr32(rec + 0x30, (u32)func_8003AC24((s32)d78_rd32(ps(p))));
                 }
             }
         }
@@ -211,72 +211,72 @@ static void common(void) {
     for (k = 0; k < PS1_SCRATCH_SIZE; k++)
         g_scratch[k] = (u8)(k * 29u + 3u);
     for (k = 0; k < 32; k++)
-        wr8(O_POOL + 0x50u * k + 1, 0x10);
+        d78_wr8(O_POOL + 0x50u * k + 1, 0x10);
     for (k = 0; k < 64; k++)
-        wr8(O_SCE + k, 0xFF);
-    wr32(O_ENT, 256);
+        d78_wr8(O_SCE + k, 0xFF);
+    d78_wr32(O_ENT, 256);
     for (k = 0; k < 256; k++) {
-        wr8(O_ENT + 4u + 16u * k, 0x10);
-        wr8(O_ENT + 5u + 16u * k, 0x35);
-        wr8(O_ENT + 6u + 16u * k, k);
-        wr8(O_ENT + 7u + 16u * k, 0);
-        wr32(O_ENT + 8u + 16u * k, A(0x00100010u + 0x10u * k));
-        wr32(O_ENT + 12u + 16u * k, A(0x00110000u));
-        wr32(O_ENT + 16u + 16u * k, 0);
+        d78_wr8(O_ENT + 4u + 16u * k, 0x10);
+        d78_wr8(O_ENT + 5u + 16u * k, 0x35);
+        d78_wr8(O_ENT + 6u + 16u * k, k);
+        d78_wr8(O_ENT + 7u + 16u * k, 0);
+        d78_wr32(O_ENT + 8u + 16u * k, A(0x00100010u + 0x10u * k));
+        d78_wr32(O_ENT + 12u + 16u * k, A(0x00110000u));
+        d78_wr32(O_ENT + 16u + 16u * k, 0);
     }
 }
 
 /* a random case */
-static void gen(unsigned seed) {
+static void d78_gen(unsigned seed) {
     Rng r = {seed * 2654435761u + 12345u};
     u32 k, i, ne, hit;
     static const u32 used_pick[5] = {0u, 0xFFFFFFFFu, 0xFFFFFFFEu, 0xFFFFFFFCu, 0x7FFFFFFFu};
     unsigned w, x0, y0, x1, y1, base_off;
 
     common();
-    wr8(O_STAGE, rn(&r) % 0x15u);
-    wr8(O_STAGE + 1, rn(&r) % 6u);
+    d78_wr8(O_STAGE, rn(&r) % 0x15u);
+    d78_wr8(O_STAGE + 1, rn(&r) % 6u);
     ne = rn(&r) % 4u;
     hit = (rn(&r) % 5u) ? rn(&r) % (ne ? ne : 1) : 99u;
     for (i = 0; i < ne; i++) {
         u32 st = rn(&r) % 0x15u, en = rn(&r) % 6u;
 
         if (i == hit) {
-            st = rd8(O_STAGE);
-            en = rd8(O_STAGE + 1);
+            st = d78_rd8(O_STAGE);
+            en = d78_rd8(O_STAGE + 1);
         } else if ((rn(&r) & 3u) == 0) {
-            st = rd8(O_STAGE);
+            st = d78_rd8(O_STAGE);
         }
-        wr8(O_MAP + 8u * i, st);
-        wr8(O_MAP + 8u * i + 1, en);
-        wr32(O_MAP + 8u * i + 4, A(O_ROWS + 0x100u * i));
+        d78_wr8(O_MAP + 8u * i, st);
+        d78_wr8(O_MAP + 8u * i + 1, en);
+        d78_wr32(O_MAP + 8u * i + 4, A(O_ROWS + 0x100u * i));
     }
-    wr8(O_MAP + 8u * ne, 0xFF);
-    wr8(O_MAP + 8u * ne + 1, rn(&r));
-    wr32(O_MAP + 8u * ne + 4, A(O_ROWS + 0x100u * ne));
+    d78_wr8(O_MAP + 8u * ne, 0xFF);
+    d78_wr8(O_MAP + 8u * ne + 1, rn(&r));
+    d78_wr32(O_MAP + 8u * ne + 4, A(O_ROWS + 0x100u * ne));
     for (i = 0; i <= ne; i++) { /* the four rows of each entry's list (also the terminator's: a wrong stop shows) */
         for (k = 0; k < 4; k++) {
             u32 at = O_ROWS + 0x100u * i + 0x10u * k;
             u32 head = (rn(&r) % 3u) ? KEYS[rn(&r) % NODES] : (rn(&r) & 0x1FFFFFu) | 1u;
             u32 key = (rn(&r) % 3u) ? KEYS[rn(&r) % NODES] : rn(&r);
 
-            wr32(at, head);
-            wr32(at + 4, key);
-            wr16(at + 8, rn(&r));
-            wr16(at + 0xA, rn(&r));
-            wr16(at + 0xC, rn(&r));
-            wr8(at + 0xE, rn(&r));
-            wr8(at + 0xF, rn(&r));
+            d78_wr32(at, head);
+            d78_wr32(at + 4, key);
+            d78_wr16(at + 8, rn(&r));
+            d78_wr16(at + 0xA, rn(&r));
+            d78_wr16(at + 0xC, rn(&r));
+            d78_wr8(at + 0xE, rn(&r));
+            d78_wr8(at + 0xF, rn(&r));
         }
     }
     for (k = 0; k < NODES; k++)
-        wr32(O_NODE + 0x10u * k, KEYS[k]);
+        d78_wr32(O_NODE + 0x10u * k, KEYS[k]);
     for (k = 0; k <= NCELL; k++) {
-        wr16(O_IDX + 12u * k, rn(&r));
-        wr16(O_IDX + 12u * k + 2, rn(&r));
-        wr16(O_IDX + 12u * k + 4, rn(&r));
-        wr16(O_IDX + 12u * k + 6, rn(&r));
-        wr32(O_IDX + 12u * k + 8, A(O_NODE + 0x10u * (rn(&r) % NODES)));
+        d78_wr16(O_IDX + 12u * k, rn(&r));
+        d78_wr16(O_IDX + 12u * k + 2, rn(&r));
+        d78_wr16(O_IDX + 12u * k + 4, rn(&r));
+        d78_wr16(O_IDX + 12u * k + 6, rn(&r));
+        d78_wr32(O_IDX + 12u * k + 8, A(O_NODE + 0x10u * (rn(&r) % NODES)));
     }
     x0 = rn(&r) % 4u;
     y0 = rn(&r) % 4u;
@@ -298,13 +298,13 @@ static void gen(unsigned seed) {
     for (k = 0; k < 80; k++) {
         s32 c = (rn(&r) % 4u) ? (s32)(1 + rn(&r) % NCELL) : (s32)(rn(&r) % 3u) - 2;
 
-        wr16(O_TILES + base_off + 2u * k, (u32)c);
+        d78_wr16(O_TILES + base_off + 2u * k, (u32)c);
     }
     k = rn(&r) % 7u;
-    wr32(O_USED, k < 5 ? used_pick[k] : (k == 5 ? (rn(&r) << 8) | rn(&r) : 0u));
+    d78_wr32(O_USED, k < 5 ? used_pick[k] : (k == 5 ? (rn(&r) << 8) | rn(&r) : 0u));
 }
 
-static int same_run(const char *what, unsigned seen[NFLAW + 1], int census) {
+static int d78_same_run(const char *what, unsigned seen[NFLAW + 1], int census) {
     s32 keys_m[MAXLOG], keys_c[MAXLOG];
     int n_m, n_c, ok = 1;
     unsigned f;
@@ -320,7 +320,7 @@ static int same_run(const char *what, unsigned seen[NFLAW + 1], int census) {
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
     memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
     lk_n = 0;
-    model(F_NONE);
+    d78_model(F_NONE);
     memcpy(img_m, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_m, g_scratch, PS1_SCRATCH_SIZE);
     n_m = lk_n;
@@ -339,7 +339,7 @@ static int same_run(const char *what, unsigned seen[NFLAW + 1], int census) {
             memcpy(ps1ram, snap, PS1_RAM_SIZE);
             memcpy(g_scratch, snap_scr, PS1_SCRATCH_SIZE);
             lk_n = 0;
-            model(f);
+            d78_model(f);
             if (memcmp(ps1ram, img_m, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, scr_m, PS1_SCRATCH_SIZE) != 0 || lk_n != n_m || memcmp(lk_keys, keys_m, sizeof keys_m) != 0)
                 seen[f]++;
         }
@@ -364,37 +364,37 @@ static int lits(void) {
     s32 want_nodes[6];
 
     common();
-    wr8(O_STAGE, 3);
-    wr8(O_STAGE + 1, 1);
-    wr8(O_MAP + 0, 2); wr8(O_MAP + 1, 1); wr32(O_MAP + 4, A(O_ROWS));
-    wr8(O_MAP + 8, 3); wr8(O_MAP + 9, 0); wr32(O_MAP + 12, A(O_ROWS));
-    wr8(O_MAP + 16, 3); wr8(O_MAP + 17, 1); wr32(O_MAP + 20, A(rows));
-    wr8(O_MAP + 24, 0xFF);
+    d78_wr8(O_STAGE, 3);
+    d78_wr8(O_STAGE + 1, 1);
+    d78_wr8(O_MAP + 0, 2); d78_wr8(O_MAP + 1, 1); d78_wr32(O_MAP + 4, A(O_ROWS));
+    d78_wr8(O_MAP + 8, 3); d78_wr8(O_MAP + 9, 0); d78_wr32(O_MAP + 12, A(O_ROWS));
+    d78_wr8(O_MAP + 16, 3); d78_wr8(O_MAP + 17, 1); d78_wr32(O_MAP + 20, A(rows));
+    d78_wr8(O_MAP + 24, 0xFF);
     /* the decoy list: rows that would spawn if it were read */
     for (k = 0; k < 4; k++) {
-        wr32(O_ROWS + 0x10 * k, KEYS[1]);
-        wr32(O_ROWS + 0x10 * k + 4, KEYS[1]);
-        wr8(O_ROWS + 0x10 * k + 0xE, 0x77);
-        wr8(O_ROWS + 0x10 * k + 0xF, 0x77);
+        d78_wr32(O_ROWS + 0x10 * k, KEYS[1]);
+        d78_wr32(O_ROWS + 0x10 * k + 4, KEYS[1]);
+        d78_wr8(O_ROWS + 0x10 * k + 0xE, 0x77);
+        d78_wr8(O_ROWS + 0x10 * k + 0xF, 0x77);
     }
     for (k = 0; k < NODES; k++)
-        wr32(O_NODE + 0x10u * k, KEYS[k]);
+        d78_wr32(O_NODE + 0x10u * k, KEYS[k]);
     heads[0] = 0xA0A0u; keys[0] = KEYS[1];
     heads[1] = KEYS[1]; keys[1] = KEYS[2];
     heads[2] = 0xC2C2u; keys[2] = 0;
     heads[3] = 0xD3D3u; keys[3] = KEYS[3];
     for (k = 0; k < 4; k++) {
         at = rows + 0x10 * k;
-        wr32(at, heads[k]);
-        wr32(at + 4, keys[k]);
+        d78_wr32(at, heads[k]);
+        d78_wr32(at + 4, keys[k]);
     }
-    wr16(rows + 8, 0x10); wr16(rows + 10, 0x20); wr16(rows + 12, 0x30); wr8(rows + 14, 0x03); wr8(rows + 15, 0x11);
-    wr16(rows + 0x18, 1); wr16(rows + 0x1A, 2); wr16(rows + 0x1C, 3); wr8(rows + 0x1E, 0xF3); wr8(rows + 0x1F, 0x22);
-    wr16(rows + 0x28, 0x20); wr16(rows + 0x2A, 0x21); wr16(rows + 0x2C, 0x40); wr8(rows + 0x2E, 0x05); wr8(rows + 0x2F, 0x33);
-    wr16(rows + 0x38, 2); wr16(rows + 0x3A, 3); wr16(rows + 0x3C, 4); wr8(rows + 0x3E, 0x7F); wr8(rows + 0x3F, 0x44);
+    d78_wr16(rows + 8, 0x10); d78_wr16(rows + 10, 0x20); d78_wr16(rows + 12, 0x30); d78_wr8(rows + 14, 0x03); d78_wr8(rows + 15, 0x11);
+    d78_wr16(rows + 0x18, 1); d78_wr16(rows + 0x1A, 2); d78_wr16(rows + 0x1C, 3); d78_wr8(rows + 0x1E, 0xF3); d78_wr8(rows + 0x1F, 0x22);
+    d78_wr16(rows + 0x28, 0x20); d78_wr16(rows + 0x2A, 0x21); d78_wr16(rows + 0x2C, 0x40); d78_wr8(rows + 0x2E, 0x05); d78_wr8(rows + 0x2F, 0x33);
+    d78_wr16(rows + 0x38, 2); d78_wr16(rows + 0x3A, 3); d78_wr16(rows + 0x3C, 4); d78_wr8(rows + 0x3E, 0x7F); d78_wr8(rows + 0x3F, 0x44);
     /* the tile records 2 and 3 */
-    wr16(O_IDX + 24, 0x100); wr16(O_IDX + 26, 0x200); wr16(O_IDX + 28, 0x300); wr32(O_IDX + 32, A(O_NODE + 0x10));
-    wr16(O_IDX + 36, 0x1000); wr16(O_IDX + 38, 0x2000); wr16(O_IDX + 40, 0x3000); wr32(O_IDX + 44, A(O_NODE + 0x20));
+    d78_wr16(O_IDX + 24, 0x100); d78_wr16(O_IDX + 26, 0x200); d78_wr16(O_IDX + 28, 0x300); d78_wr32(O_IDX + 32, A(O_NODE + 0x10));
+    d78_wr16(O_IDX + 36, 0x1000); d78_wr16(O_IDX + 38, 0x2000); d78_wr16(O_IDX + 40, 0x3000); d78_wr32(O_IDX + 44, A(O_NODE + 0x20));
     g_scratch[0x40] = 2; g_scratch[0x41] = 1; g_scratch[0x42] = 4; g_scratch[0x43] = 3; g_scratch[0x44] = 5; g_scratch[0x45] = 0;
     {
         u32 mp = A(O_TILES);
@@ -402,11 +402,11 @@ static int lits(void) {
         memcpy(g_scratch + 0x48, &mp, 4);
     }
     for (k = 0; k < 8; k++)
-        wr16(O_TILES + 2u * k, 0);
-    wr16(O_TILES + 0, 2);
-    wr16(O_TILES + 10, 0xFFFF);
-    wr16(O_TILES + 12, 3);
-    wr32(O_USED, 0);
+        d78_wr16(O_TILES + 2u * k, 0);
+    d78_wr16(O_TILES + 0, 2);
+    d78_wr16(O_TILES + 10, 0xFFFF);
+    d78_wr16(O_TILES + 12, 3);
+    d78_wr32(O_USED, 0);
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     lk_n = 0;
     st1d__func_80111D78();
@@ -430,22 +430,22 @@ static int lits(void) {
         node_at[3] = (u32)want_nodes[4];
         for (i = 0; i < 4; i++) {
             rec = O_POOL + 0x50u * i;
-            if (!(rd8(rec) == 5 && rd8(rec + 1) == 0x10 && rd8(rec + 2) == 0x35 && rd8(rec + 3) == f03_of[i] && rd8(rec + 0xC) == k0[i] && rd8(rec + 0xD) == k1[i])) {
-                fprintf(stderr, "st1d func_80111D78: literal object %d: header bytes %02X %02X %02X %02X +C %02X +D %02X\n", i, rd8(rec), rd8(rec + 1), rd8(rec + 2), rd8(rec + 3), rd8(rec + 0xC), rd8(rec + 0xD));
+            if (!(d78_rd8(rec) == 5 && d78_rd8(rec + 1) == 0x10 && d78_rd8(rec + 2) == 0x35 && d78_rd8(rec + 3) == f03_of[i] && d78_rd8(rec + 0xC) == k0[i] && d78_rd8(rec + 0xD) == k1[i])) {
+                fprintf(stderr, "st1d func_80111D78: literal object %d: header bytes %02X %02X %02X %02X +C %02X +D %02X\n", i, d78_rd8(rec), d78_rd8(rec + 1), d78_rd8(rec + 2), d78_rd8(rec + 3), d78_rd8(rec + 0xC), d78_rd8(rec + 0xD));
                 ok = 0;
             }
-            if (rd16(rec + 0x38) != ((0x100u + dx[i]) & 0xFFFFu) || rd16(rec + 0x3A) != 0x200u || rd16(rec + 0x3C) != ((0x300u + dz[i]) & 0xFFFFu)) {
-                fprintf(stderr, "st1d func_80111D78: literal object %d: position %04X %04X %04X\n", i, rd16(rec + 0x38), rd16(rec + 0x3A), rd16(rec + 0x3C));
+            if (d78_rd16(rec + 0x38) != ((0x100u + dx[i]) & 0xFFFFu) || d78_rd16(rec + 0x3A) != 0x200u || d78_rd16(rec + 0x3C) != ((0x300u + dz[i]) & 0xFFFFu)) {
+                fprintf(stderr, "st1d func_80111D78: literal object %d: position %04X %04X %04X\n", i, d78_rd16(rec + 0x38), d78_rd16(rec + 0x3A), d78_rd16(rec + 0x3C));
                 ok = 0;
             }
-            if (rd32(rec + 0x44) != 2 || rd32(rec + 0x2C) != node_at[i] || rd32(rec + 0x30) != (u32)want_nodes[i < 2 ? i : (i == 2 ? 3 : 5)]) {
-                fprintf(stderr, "st1d func_80111D78: literal object %d: cell %u node %08X lookup %08X\n", i, rd32(rec + 0x44), rd32(rec + 0x2C), rd32(rec + 0x30));
+            if (d78_rd32(rec + 0x44) != 2 || d78_rd32(rec + 0x2C) != node_at[i] || d78_rd32(rec + 0x30) != (u32)want_nodes[i < 2 ? i : (i == 2 ? 3 : 5)]) {
+                fprintf(stderr, "st1d func_80111D78: literal object %d: cell %u node %08X lookup %08X\n", i, d78_rd32(rec + 0x44), d78_rd32(rec + 0x2C), d78_rd32(rec + 0x30));
                 ok = 0;
             }
             /* the entry hit: the word at +0x88 is the entry for the byte at +0xD (f0D = k1), its f03 not looked at; +0x88 lies past the 0x50-byte record, in the next one (whose position the next object
              * then writes): only the last object's word is intact */
-            if (i == 3 && rd32(rec + 0x88) != A(0x00100010u + 0x10u * k1[i])) {
-                fprintf(stderr, "st1d func_80111D78: literal object %d: the entry word at +0x88 is %08X\n", i, rd32(rec + 0x88));
+            if (i == 3 && d78_rd32(rec + 0x88) != A(0x00100010u + 0x10u * k1[i])) {
+                fprintf(stderr, "st1d func_80111D78: literal object %d: the entry word at +0x88 is %08X\n", i, d78_rd32(rec + 0x88));
                 ok = 0;
             }
             {
@@ -465,12 +465,12 @@ static int lits(void) {
         }
     }
     /* the tile record 2's node word at the end: the retarget of R3 (lookup 4), and D_8011A758 = R3.head, then tile (3,2) set it to its node's key (KEYS[2]) */
-    if (rd32(O_IDX + 32) != node_after || rd32(O_KEY) != KEYS[2] || lk_n != 6) {
-        fprintf(stderr, "st1d func_80111D78: literal: node word %08X (want %08X), D_8011A758 %08X, %d lookups (want 6)\n", rd32(O_IDX + 32), node_after, rd32(O_KEY), lk_n);
+    if (d78_rd32(O_IDX + 32) != node_after || d78_rd32(O_KEY) != KEYS[2] || lk_n != 6) {
+        fprintf(stderr, "st1d func_80111D78: literal: node word %08X (want %08X), D_8011A758 %08X, %d lookups (want 6)\n", d78_rd32(O_IDX + 32), node_after, d78_rd32(O_KEY), lk_n);
         ok = 0;
     }
-    if (rd32(O_USED) != 0xF0000000u) {
-        fprintf(stderr, "st1d func_80111D78: literal: in-use word %08X (want F0000000)\n", rd32(O_USED));
+    if (d78_rd32(O_USED) != 0xF0000000u) {
+        fprintf(stderr, "st1d func_80111D78: literal: in-use word %08X (want F0000000)\n", d78_rd32(O_USED));
         ok = 0;
     }
     /* func_8001DCD0(0x5F) cleared one scenario bit, and nothing else outside the pool, the in-use word, the key word, the tile record 2's node word and the scenario flags changed */
@@ -520,9 +520,9 @@ void functest_st1d_func_80111D78(void) {
 
     FT_CHECK(lits());
     for (i = 0; i < NCASE; i++) {
-        gen(7000u + i);
+        d78_gen(7000u + i);
         snprintf(what, sizeof what, "case %u", i);
-        FT_CHECK(same_run(what, seen, 1));
+        FT_CHECK(d78_same_run(what, seen, 1));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
