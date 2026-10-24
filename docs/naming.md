@@ -1467,3 +1467,6 @@ Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comm
 
 ### m7-lane4e r1 (2026-10-24): names kept
 Three main functions converted to MATCHING (`func_8001E068`, `func_8001E20C`, `func_80042B58`) got their comments and readable locals in the conversion commits; **none is renamed**. The first two are the per-slot dispatch of the actors in the mask `D_800988E8` (class tables in the scratchpad), the third the actor-record step with the animation select; the subsystem is not settled and no Capcom name is attested, so `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
+### m7-lane4f r1 (2026-10-24): names kept
+Three main functions converted to MATCHING (`func_80013E0C`, `func_8006854C`, `func_80068DAC`) got their comments and readable locals in the conversion commits; **none is renamed**: the three are step handlers and a bit-field helper of record layouts only partly known (`StateRec`/`StateSub` fields are still offsets), so a name would claim more than the code shows.
