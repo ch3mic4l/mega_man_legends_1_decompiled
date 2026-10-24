@@ -377,7 +377,31 @@ void func_80103858(StgRec *arg0) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801038E4);
+extern u8 D_80105BE0[];
+
+void func_801038E4(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    s32 k;
+
+    func_8002DC84(sp18, arg0->f1C, 0, 4);
+    func_8002DD1C(sp10, sp18[2], 0);
+    /* arg0->f0C is re-read from memory, as the original does; caching it in a local changes 10 lines */
+    arg0->f0C = (u8)arg0->f0C + 1;
+    if (arg0->f0C == D_80105BE0[arg0->f0D * 2 + 1]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 0xE) {
+            arg0->f0D = 0;
+        }
+    }
+    k = D_80105BE0[arg0->f0D * 2] * 0x30;
+    sp10[0] = k + 1;
+    sp10[2] = k + 0x2E;
+    sp10[4] = k + 1;
+    sp10[6] = k + 0x2E;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801039C4);
 
