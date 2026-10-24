@@ -1448,7 +1448,92 @@ INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", D_801000A4);
 
 INCLUDE_RODATA("asm/us/ovl/st14/nonmatchings/text_801011D4", D_801000A8);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104F18);
+extern u8 D_801000A4[4];
+extern u8 D_801000A8[4];
+typedef struct {
+    u8 b[3];
+} StgTri;
+
+void func_80104F18(StgRec *arg0) {
+    StgFx *fx = (StgFx *)arg0;      /* the dispatcher's table (D_8011BCBC) calls it with a StgRec *; the record is an effect */
+    StgTri lut_a;
+    StgTri lut_b;
+
+    fx->kind |= 2;
+    /* f3 is read again in case 2, not cached: the cached form differs in 12 lines */
+    switch (fx->f3) {
+    case 0:
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f24 = 0x30;
+        fx->f08 = 1;
+        fx->f18 = 0x2E808080;
+        fx->f0B = 3;
+        return;
+    case 1:
+        fx->f24 = 1;
+        fx->f08 = 2;
+        fx->f09 = 1;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: f0A and f0B cleared by one halfword store */
+        fx->f14 = 0x3D48000E; /* after the other stores: first, the f0C load below is scheduled ahead of the constant */
+        switch ((s8)fx->f0C) {
+        case 0:
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
+            return;
+        case 1:
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
+            return;
+        case 2:
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
+            return;
+        }
+        break;
+    case 2:
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f26 = 0x10;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: f0A and f0B cleared by one halfword store */
+        fx->f24 = 0x28;
+        fx->f09 = fx->f3;
+        return;
+    case 3:
+        fx->f14 = 0x3D48002E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x60;
+        fx->f08 = 4;
+        fx->f09 = 0xC;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: f0A and f0B cleared by one halfword store */
+        fx->f18 = 0x2E808080;
+        fx->f26 = 0;
+        lut_a = *(StgTri *)D_801000A4;
+        lut_b = *(StgTri *)D_801000A8;
+        fx->f24 = lut_a.b[(s8)fx->f0C];
+        fx->f0C = lut_b.b[(s8)fx->f0C];
+        fx->kind |= 0x20;
+        return;
+    case 4:
+        fx->f14 = 0x3D08000E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f09 = 0;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: f0A and f0B cleared by one halfword store */
+        fx->f26 = 0;
+        fx->f24 = 0x28;
+        fx->kind |= 0x20;
+        break;
+    }
+}
 
 void func_801051A8(StgRec *arg0) {
     arg0->f0B--;
