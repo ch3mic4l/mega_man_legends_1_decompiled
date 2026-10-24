@@ -2124,7 +2124,20 @@ s32 func_80105360(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_801053EC);
+extern u32 D_8011467C[];
+
+void func_801053EC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    PS1_FN(StgFn, D_8011467C[arg0->f03])(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 extern u8 D_8011468C[];
 
