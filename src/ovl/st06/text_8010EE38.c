@@ -164,7 +164,61 @@ void func_8010F53C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F618);
+void func_80110498(StgRec *);
+
+void func_8010F618(StgRec *arg0) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
+    s32 hit;
+
+    switch (arg0->f0D) {
+    case 0:
+        arg0->fAC = 1;
+        break;
+    case 1:
+        arg0->fAC = 1;
+        switch (arg0->state) {
+        case 0:
+            arg0->f44 = 0x80;
+            func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+            if (arg0->pos.x < 0) {
+                arg0->f330 = 0x80;
+                arg0->state = arg0->state + 1;
+            }
+            break;
+        case 1:
+            arg0->f56 = (arg0->f56 + 0x10) & 0xFFF;
+            *(u8 *)((u8 *)arg0 + 0x365) = 1; /* PS1-layout */
+            /* matching: f330 is reread for the shift test (sll); caching it in a local changes 13 lines and shrinks the function from 464 to 460 bytes */
+            arg0->f330 = arg0->f330 - 1;
+            if (((u32)arg0->f330 << 16) == 0) {
+                arg0->state = arg0->state + 1;
+            }
+            break;
+        case 2:
+            arg0->f44 = 0x80;
+            func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+            break;
+        }
+        if ((s16)grp->f0A == 0x3E8) {
+            arg0->f00 &= 0xFD;
+        }
+        break;
+    case 2:
+        func_80110498(arg0);
+        hit = arg0->f332;
+        if (hit == 0 || hit == 0x578) {
+            arg0->f00 &= 0xFD;
+        }
+        if ((s16)grp->f0A == 0x3E8) {
+            arg0->f00 |= 2;
+        }
+        break;
+    case 3:
+        arg0->f00 &= 0xFD;
+        break;
+    }
+    grp->f0A = grp->f0A + 1;
+}
 
 void func_8010F7E8(StgRec *arg0) {
     if (arg0->f32C & 2) {
