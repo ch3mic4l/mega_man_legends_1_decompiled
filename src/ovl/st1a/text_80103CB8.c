@@ -292,7 +292,44 @@ void func_80104A80(StgRec *arg0) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[temp_v1_2].a -= 3;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80104BAC);
+extern u8 D_8012FF64[];
+extern u8 D_8012FFB4[];
+extern u8 D_80130000[];
+
+void func_80104BAC(StgRec *h) {
+    TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->sub) {
+    case 0:
+        D_800B5320 = 0;
+        pl->f00 &= 0xFD;
+        func_8002EE90(0x7E, 0x80);
+        func_8001E6C0(0, 0, 0);
+        func_80103B34(0xF, 0, 0, 0, 0U);
+        D_800BC7F0 = PS1_A(D_8012FFB4);
+        arg0->cb = PS1_A(D_80130000);
+        arg0->f0C = 0;
+        func_8001EAE8(D_8012FF64);
+        arg0->sub++;
+        break;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            arg0->sub++;
+        }
+        break;
+    case 2:
+        D_80139710 = 0;
+        Cd_enqueue_4_id(0x20010021U);
+        arg0->sub = 0;
+        arg0->f06 = 0;
+        h->f07 = 0;
+        arg0->state++;
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80104CE8);
 
