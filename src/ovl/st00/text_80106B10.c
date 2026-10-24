@@ -419,7 +419,20 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801071C0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107230);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010730C);
+/* The same function as st09's func_8010A938 (identical asm: tools/families.py). */
+void func_8010730C(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
+    StgFx *fx = (StgFx *)func_80031618();
+
+    if (fx != 0) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0;
+        fx->f38 = *(StgPos *)((u8 *)arg0 + 0x310); /* PS1-layout */
+        func_80047148(arg0, &arg0->pos);
+        func_80031824((u8 *)arg0);
+    }
+}
 
 void func_80107384(u8 *arg0) {
     func_80031824(arg0);
