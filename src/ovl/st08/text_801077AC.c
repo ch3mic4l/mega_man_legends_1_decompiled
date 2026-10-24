@@ -607,7 +607,37 @@ void func_8010859C(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108608);
+extern u32 D_80113B48[];
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_80108608(ObjHdr *h) {
+    StgSubTail *sub;
+    u8 temp_v0; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    PS1_FN(StgFn, D_80113B48[((StgRec *)h)->f08])((StgRec *)h);
+    temp_v0 = ((StgRec *)h)->f0B;
+    sub = (StgSubTail *)((u8 *)h + 0x348); /* PS1-layout */
+    if (temp_v0 != 0) {
+        func_80032488((StgRec *)h);
+    } else {
+        ((StgRec *)h)->f0B = temp_v0 + 1;
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)h)->f08 != 7) {
+        func_80051B68((u8 *)h, 2, -1, 0U);
+    }
+    if (((StgRec *)h)->f08 == 1) {
+        *(StgPos *)((u8 *)sub + 0x14) = ((StgMove *)h)->pos; /* PS1-layout */
+        sub->f16 -= 0x1E;
+    }
+    *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010876C);
 
