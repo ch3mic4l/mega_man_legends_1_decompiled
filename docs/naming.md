@@ -1531,6 +1531,9 @@ Three main functions converted to MATCHING (`func_80013E0C`, `func_8006854C`, `f
 | `0x80058EA0` | same | func | kept (m7-swfix21, MATCHING): a message command (a `MojiCmdFn` of the START-CROSS path): sets the window's flags 0x402800, steps the position counter `b72` and the parse position `w6C` by 5, stores 0xFF in the marked entry `D_80098851` and clears the window's bit (0x20000 << window number) of `D_80098B30`. Which opcode and command this is is not identified, so no name. Its one local is the parameter `slot`, already named |
 | `0x80058788` | same | func | kept (m7-swfix21, MATCHING): the sibling of `func_80058EA0` without the byte store (START-DOWN path; flags 0x400800). Not identified either; the parameter `slot` is already named |
 
+### m7-lane4g r1 (2026-10-24): names kept
+Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
 ### The m7-swfix22 conversions (r1, 2026-10-24)
 
 | Address | Name | Kind | Source |
@@ -1553,5 +1556,3 @@ Kept (m7-swfix23, MATCHING; comments and readable locals already there, no hones
 `func_8003C2D8`, `func_8003C07C`, `func_80048A40`, `func_80065AA8`, `func_8001F3C8`, `func_800179FC`, `func_8001F828` (a per-stage table setter, as its
 unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
-### m7-lane4g r1 (2026-10-24): names kept
-Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.

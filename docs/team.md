@@ -599,7 +599,7 @@ report (the review's brief names the commit range).
    it idle. The pane gets a fresh session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are
    checked), one prompt that names the brief, the report path and the exact `servbot` commands the worker may run, and the dispatcher reads the pane
    back to see the prompt landed.
-3. The worker works. For a long run it starts the job (a farm job, a `tools/ci_remote.sh` run as `job launch --kind command --type runner ...`, or a
+3. The worker works. For a long run it starts the job (its final tests as `job launch --kind command --type farmtest ...`, a farm job, or a
    local process), records it with `servbot job add ... --task ID`, and **parks** its task: `servbot park ID --job J`. The pane is free again.
 4. `servbot watch` (zero-token: ssh `farm ls --json`, the runner's exit file via `tools/servbot_ci_remote_check.sh`, a local pid) marks the job done or
    failed when it finishes; the parked task becomes `ready` with a raised priority, and the dispatcher resumes **the same task** on the lane that ran
@@ -622,6 +622,22 @@ report (the review's brief names the commit range).
 - A dead holder (a pane that crashed with its task `running`): `servbot release ID --orchestrator` (back to the queue) or `servbot fail ID`.
 - Another project adds its own queue with `servbot queue add NAME --config FILE`; panes belong to one queue each.
 
+**Parking on the final tests (user 2026-10-24: lanes work on their next task while their tests run; every task goes through the queue).**
+A coder never waits on `make pc-test-farm` / `make pc-san-test-farm` in its pane. When every commit of the task is in and the per-function lints
+and `make check` / `make pc-check` / `make hygiene` have their results:
+1. Write the report with everything except the final-test lines and the `STATUS:` line (a resumed task starts in a fresh session and reads it), and
+   a line `Tested: <full sha of HEAD>`.
+2. `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --task ID` (prints `jN`; `tools/servbot_farmtest.sh` builds
+   that commit in a clean tree of its own, at most two such builds on this machine at once, and sends the function tests to the farm), then
+   `servbot park ID --job jN`, reply one line in the pane and stop. The dispatcher gives the pane its next queued task.
+3. The next task may run in the same worktree meanwhile: never reset, amend or rebase the tested commits.
+4. When the job ends, the watcher puts the task back as `ready` (ahead of new tasks) and it resumes in this lane with the result line (PASS, or the
+   failing step and the log folder). PASS: add the final-test lines (from the logs' `pc-test-farm.log` / `pc-san-test-farm.log` summary lines)
+   and `STATUS: DONE`, then `servbot done ID --report PATH`. FAIL: read the logs, fix in new commits on top of whatever the lane has committed since
+   (list the fix commits in the report), then launch and park again.
+The orchestrator queues each lane's next task before the current one ends, so a parked lane always has work, and adds review tasks to the
+queue (`--tier codex`) once their build verdict is in.
+
 **What a coder runs at the end of its task:** the checks its brief lists, then its report, then `servbot done ID --report PATH` (or `park`), then one
 line in the pane with the report path. It never adds tasks; if it finds more work it says so in the report and the orchestrator adds the task.
 
@@ -643,10 +659,9 @@ are someone else's job:
 - **No PC test suites.** Never run `make pc-test`, `make pc-test-quick`, `make pc-san-test`, their `-farm` forms or a mutation run. The
   orchestrator runs the full suites on every merge before it pushes. Where one finding needs evidence, run that one test
   (`build/pc/pc_functest --only NAME`, or one hand mutant of it) and nothing more.
-- **No builds of your own.** The orchestrator builds the review tree with `tools/ci_local.sh` (or the runner, `tools/ci_remote.sh`)
-  before dispatching and puts the verdict line (`make check`, hygiene and, where it matters, `pc-check`) in the brief: cite it, do not
-  rerun it. Run `make check` / `make pc-check` yourself only when the brief gives no verdict line, and then as
-  `tools/ci_remote.sh --rev <head> --steps pc-check --wait 3600` (one verdict line) rather than locally.
+- **No builds of your own.** The orchestrator builds the review tree with `tools/ci_local.sh --steps pc-check --keep` before
+  dispatching and puts the verdict line (`make check`, hygiene, `pc-check`) in the brief: cite it, do not rerun it. Run `make check` /
+  `make pc-check` yourself only when the brief gives no verdict line (`nice`, at most 4 jobs, output through `| tail`).
 - Keep command output short (`| tail`, `| grep`), and do not page through build logs.
 
 The orchestrator, for its part: no Codex review for a fix that touches only comments or docs (it checks those with the lints itself
@@ -654,6 +669,10 @@ and says so at the merge); other small fixes are batched into the lane's next re
 code still gets a Codex review.
 
 ## Remote check runner (`tools/ci_remote.sh`)
+
+**Not used directly since 2026-10-24 (user):** chris-compiler is now the farm node `chris-box` (22 threads, 58 GB; farm guide section 14), and
+every heavy run goes through the farm: final tests are `make pc-test-farm` and `make pc-san-test-farm`; builds and `make check` stay in the
+lane's own tree. The text below describes the script, kept for when the user asks for it again.
 
 The user's 24-thread box on the LAN (`chris-compiler`, `config/runners.yaml`) runs the reproducibility check so that a review or a
 merge does not use the local CPU. **Reviewers and the orchestrator may use it in place of `tools/ci_local.sh`**:

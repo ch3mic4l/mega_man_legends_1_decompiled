@@ -23,6 +23,10 @@
  *                               ptr, the start of a rotation matrix and its translation, serves both)
  *   gte_ctc2_tv(ptr)            CTC2 of control registers 5..7 (the translation) from the three words at ptr (a vector of its own), in
  *                               the original's order: three loads into $12..$14, then the three ctc2
+ *   gte_mtc2_sxy3(x0, x1, x2)   MTC2 of SXY0..SXY2 (data registers 12..14) from three values in one statement, written in the original's
+ *                               order 12, 14, 13: the three values are in registers before the first move (cc1 loads them together)
+ *   gte_mtc2_sz3(z1, z2, z3)    the same for SZ1..SZ3 (data registers 17..19), in order
+ *   gte_mtc2_sz4(z0, z1, z2, z3) the same for SZ0..SZ3 (data registers 16..19), in order
  *   gte_ld_wait()               the two-instruction spacing between a LWC2 (or MTC2) and the command that reads that register
  *                               (psx-spx, "GTE Load Delay Slots"): two nops on the PS1, nothing on the PC and for m2c
  *   gte_cmd(imm25)              any COP2 command: imm25 = GTE_IMM(fake, op, sf, mx, v, cv, lm)
@@ -74,6 +78,12 @@
 #define gte_ctc2_tv(ptr) \
     __asm__ volatile("lw $12, 0(%0)\n\tlw $13, 4(%0)\n\tlw $14, 8(%0)\n\tctc2 $12, $5\n\tctc2 $13, $6\n\tctc2 $14, $7" \
                      : : "r"(ptr) : "$12", "$13", "$14", "memory")
+#define gte_mtc2_sxy3(x0, x1, x2) \
+    __asm__ volatile("mtc2 %0, $12\n\tmtc2 %2, $14\n\tmtc2 %1, $13" : : "r"(x0), "r"(x1), "r"(x2))
+#define gte_mtc2_sz3(z1, z2, z3) \
+    __asm__ volatile("mtc2 %0, $17\n\tmtc2 %1, $18\n\tmtc2 %2, $19" : : "r"(z1), "r"(z2), "r"(z3))
+#define gte_mtc2_sz4(z0, z1, z2, z3) \
+    __asm__ volatile("mtc2 %0, $16\n\tmtc2 %1, $17\n\tmtc2 %2, $18\n\tmtc2 %3, $19" : : "r"(z0), "r"(z1), "r"(z2), "r"(z3))
 #define gte_ld_wait() __asm__ volatile("nop\n\tnop")
 
 #elif defined(VERSION_PC)
@@ -85,6 +95,18 @@ void pc_gte_ctc2(u32 n, u32 value);
 void pc_gte_lwc2(u32 n, const void *addr);
 void pc_gte_swc2(u32 n, void *addr);
 void pc_gte_cmd(u32 word);
+/* the multi-register moves: every value is evaluated before the first write, as on the PS1 */
+static inline void pc_gte_mtc2_3(u32 na, u32 a, u32 nb, u32 b, u32 nc, u32 c) {
+    pc_gte_mtc2(na, a);
+    pc_gte_mtc2(nb, b);
+    pc_gte_mtc2(nc, c);
+}
+static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
+    pc_gte_mtc2(16, a);
+    pc_gte_mtc2(17, b);
+    pc_gte_mtc2(18, c);
+    pc_gte_mtc2(19, d);
+}
 
 #define gte_mtc2(n, val) pc_gte_mtc2((n), (u32)(val))
 #define gte_ctc2(n, val) pc_gte_ctc2((n), (u32)(val))
@@ -95,6 +117,9 @@ void pc_gte_cmd(u32 word);
 #define gte_lwc2(n, ptr, off) pc_gte_lwc2((n), (const void *)((const u8 *)(ptr) + (off)))
 #define gte_swc2(n, ptr, off) pc_gte_swc2((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) pc_gte_cmd((u32)(imm25))
+#define gte_mtc2_sxy3(x0, x1, x2) pc_gte_mtc2_3(12, (u32)(x0), 14, (u32)(x2), 13, (u32)(x1))
+#define gte_mtc2_sz3(z1, z2, z3) pc_gte_mtc2_3(17, (u32)(z1), 18, (u32)(z2), 19, (u32)(z3))
+#define gte_mtc2_sz4(z0, z1, z2, z3) pc_gte_mtc2_4((u32)(z0), (u32)(z1), (u32)(z2), (u32)(z3))
 #define gte_ld_wait() ((void)0)                 /* the model has no load delay */
 #define gte_ctc2_rt(ptr) \
     do { \
@@ -121,6 +146,8 @@ void gte_ctc2_(s32 n, u32 value);
 void gte_lwc2_(s32 n, const void *addr);
 void gte_swc2_(s32 n, void *addr);
 void gte_cmd_(u32 imm25);
+void gte_mtc2_3_(s32 na, u32 a, s32 nb, u32 b, s32 nc, u32 c);
+void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 
 #define gte_mtc2(n, val) gte_mtc2_((n), (u32)(val))
 #define gte_ctc2(n, val) gte_ctc2_((n), (u32)(val))
@@ -131,6 +158,9 @@ void gte_cmd_(u32 imm25);
 #define gte_lwc2(n, ptr, off) gte_lwc2_((n), (const void *)((const u8 *)(ptr) + (off)))
 #define gte_swc2(n, ptr, off) gte_swc2_((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) gte_cmd_((u32)(imm25))
+#define gte_mtc2_sxy3(x0, x1, x2) gte_mtc2_3_(12, (u32)(x0), 14, (u32)(x2), 13, (u32)(x1))
+#define gte_mtc2_sz3(z1, z2, z3) gte_mtc2_3_(17, (u32)(z1), 18, (u32)(z2), 19, (u32)(z3))
+#define gte_mtc2_sz4(z0, z1, z2, z3) gte_mtc2_4_((u32)(z0), (u32)(z1), (u32)(z2), (u32)(z3))
 #define gte_ld_wait() ((void)0)
 #define gte_ctc2_rt(ptr) \
     do { \

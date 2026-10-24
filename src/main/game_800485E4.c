@@ -1532,7 +1532,7 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (func_8004B1E0 lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1549,6 +1549,8 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 #define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+
+#define B6_ABS(x) ((x) < 0 ? -(x) : (x))
 
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     u16 org[3];
@@ -1592,7 +1594,8 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                     moved = 0;
                     if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
                         s32 top = -((tile & 0x1F00) >> 1);
-                        s32 lim = top - 1 - SPAD16S(0x12E);
+                        s32 top1 = top - 1; /* kept apart: cc1 folds (top - 1) - h into top - (h + 1) */
+                        s32 lim = top1 - SPAD16S(0x12E);
                         s32 y = SPAD16S(0xC2);
 
                         if (lim < y) {
@@ -1607,7 +1610,8 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                             break;
                         }
                         if (tile & 0x6000) {
-                            lim = top - ((tile & 0x6000) >> 13) * 0x180 + 1 - SPAD16S(0x12C);
+                            lim = top - ((tile & 0x6000) >> 13) * 0x180 + 1;
+                            lim -= SPAD16S(0x12C);
                             if (y < lim) {
                                 SPAD16(0x106) = 0;
                                 SPAD16(0x108) = 0;
@@ -1620,7 +1624,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                     }
                 } else {
                     u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-                    u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+                    u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout: the record's list at +8, the masked address read through KUSEG, as the asm */
 
                     if (*(u16 *)(rec + 6) & 0xFFF) {
                         ent = PS1_P(u8, *(u32 *)(ent + 4));
@@ -1632,14 +1636,16 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                     org[2] = *(u16 *)(rec + 4);
                     if (*(u32 *)(ent + 8) != 0) {
                         do {
-                            u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
-                            u16 type = *(u16 *)(part + 4);
+                            u8 *part;
+                            u16 type;
                             s32 res;
 
                             box[0] = org[0] + *(u16 *)(ent + 0);
                             box[1] = org[0] + *(u16 *)(ent + 2);
                             box[2] = org[2] + *(u16 *)(ent + 4);
                             box[3] = org[2] + *(u16 *)(ent + 6);
+                            part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: the box entry's part list at +8 */
+                            type = *(u16 *)(part + 4); /* PS1-layout: a part record's type at +4 */
                             if (type >= 0x100) {
                                 moved = 0;
                             } else {
@@ -1678,9 +1684,9 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
         }
     adjust:
         {
+            u16 x = SPAD16(0xC0) + SPAD16(0x106);
             u16 w100 = SPAD16(0x100), w102 = SPAD16(0x102), w104 = SPAD16(0x104);
             u16 w10C = SPAD16(0x10C), w10E = SPAD16(0x10E), w110 = SPAD16(0x110);
-            u16 x = SPAD16(0xC0) + SPAD16(0x106);
 
             SPAD16(0x100) = 0;
             SPAD16(0x102) = 0;
@@ -1708,22 +1714,13 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     if (dx == 0 && dz == 0 && dy == 0) {
         return 0;
     }
-    {
-        s32 adx = dx < 0 ? -dx : dx;
-        s32 adz = dz < 0 ? -dz : dz;
-        s32 ady = dy < 0 ? -dy : dy;
-
-        if (adz < adx) {
-            if (ady < adx) {
-                ret = dx > 0 ? 1 : 2;
-            } else {
-                ret = dy > 0 ? 5 : 6;
-            }
-        } else if (ady < adz) {
-            ret = dz > 0 ? 3 : 4;
-        } else {
-            ret = dy > 0 ? 5 : 6;
-        }
+    /* the dominant axis */
+    if (B6_ABS(dx) > B6_ABS(dz) && B6_ABS(dx) > B6_ABS(dy)) {
+        ret = dx > 0 ? 1 : 2;
+    } else if (B6_ABS(dz) > B6_ABS(dy)) {
+        ret = dz > 0 ? 3 : 4;
+    } else {
+        ret = dy > 0 ? 5 : 6;
     }
     if (dx != 0) {
         ret |= dx > 0 ? 0x100 : 0x200;
@@ -1740,6 +1737,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
 #undef SPAD16
 #undef SPAD16S
 #undef SPAD8
+#undef B6_ABS
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
 #endif
@@ -4698,8 +4696,8 @@ void func_80053AA4(s32 slot) {
 
 extern u16 D_800C0C26[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
- * attempted for a match (decomp7 time box). The message windows, once a frame: for each active record, run the text script (a byte below
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
+ * docs/hard-m7-lane6.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 typedef struct {
@@ -4716,19 +4714,24 @@ extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
 extern s32 D_80098824[];
 s32 func_8001D878(void);
 
-/* link a primitive into layer `layer` of the current DispBuf's ordering table */
-#define MOJI_LINK(layer, p) addPrim(&PS1_P(MojiDB, D_80098934[0])->ot[layer], p)
+/* link a primitive into layer `layer` of the current DispBuf's ordering table, through the function's local `db` (the buffer's address
+ * read once per link) */
+#define MOJI_LINK(layer, p) (db = PS1_P(MojiDB, D_80098934[0]), addPrim(&db->ot[layer], p))
+
+/* the next free primitive (scratchpad 0x70) and the display buffer's number (scratchpad 0) */
+#define MOJI_NEXT (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+#define MOJI_BUF (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)))
 
 void func_80053B40(void) {
     MojiSlot *r;
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    u8 *buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    MojiDB *db;
     DR_AREA *area;
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
+    RECT *clip; /* the whole-screen clip rectangle of this display buffer */
+    u32 *next; /* the scratchpad word of the next free primitive */
     u8 cmd;
-    s32 idx;
 
     if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
         return;
@@ -4736,12 +4739,9 @@ void func_80053B40(void) {
     D_80098A58 &= 0x3043FFFF;
     D_80098B2C = 0;
     for (r = D_800BB6B8; r < D_800BB6B8 + 5; r++) {
-        idx = r - D_800BB6B8;
-        if ((s32)r->flags >= 0) {
-            D_80098A58 &= ~(0x10000 >> r->idx);
-        } else {
+        if ((s32)r->flags < 0) {
             D_80098A58 |= 1u << 31;
-            D_80098A58 |= 0x8000000 >> idx;
+            D_80098A58 |= 0x8000000 >> (r - D_800BB6B8);
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
                 r->hB8 = D_800C0C26[0];
                 r->hBA = D_800C0C2A[0];
@@ -4749,23 +4749,14 @@ void func_80053B40(void) {
                 r->hB8 = 0;
                 r->hBA = 0;
             }
-            if (!(r->flags & 0x8000000) && (r->hB8 & 0x1000) && (r->flags & 0x40000)) {
-                if (func_8001D878()) {
-                    r->flags &= ~0x40000;
-                    Cd_enqueue_2(0, 1, 0);
-                }
+            if (!(r->flags & 0x8000000) && (r->hB8 & 0x1000) && (r->flags & 0x40000) && func_8001D878()) {
+                r->flags &= ~0x40000;
+                Cd_enqueue_2(0, 1, 0);
             }
             for (;;) {
-                for (;;) {
-                    cmd = *PS1_P(u8, r->w6C);
-                    if (cmd >= 0x84) {
-                        if (PS1_FN(MojiCmdFn, D_8008A91C[cmd])(r) != 0) {
-                            continue;
-                        }
-                        break;
-                    }
-                    r->cnt--;
-                    if (r->cnt <= 0) {
+                cmd = *PS1_P(u8, r->w6C);
+                if (cmd < 0x84) {
+                    if (--r->cnt <= 0) {
                         if (!(r->flags & 0x8000000) && (r->hB8 & 0x1000) && !(r->flags & 0x40000)) {
                             r->cnt = r->speed >> 1;
                         } else {
@@ -4779,19 +4770,23 @@ void func_80053B40(void) {
                             r->flags |= 0x40000000;
                         }
                     }
-                    if (r->cnt != 0) {
-                        break;
+                    if (r->cnt == 0) {
+                        r->flags |= 0x40000000;
+                        continue;
                     }
-                    r->flags |= 0x40000000;
+                } else if (PS1_FN(MojiCmdFn, D_8008A91C[cmd])(r) != 0) {
+                    continue;
                 }
                 if (r->speed != 0 || (r->flags & 0x10000000)) {
                     break;
                 }
             }
             /* the clip rectangle of the whole screen, then the glyphs of this stretch */
-            area = PS1_P(DR_AREA, *prim_ptr);
-            *prim_ptr = PS1_A(area + 1);
-            SetDrawArea(area, &D_80097F50[*buf]);
+            next = &MOJI_NEXT;
+            area = PS1_P(DR_AREA, *next);
+            clip = &D_80097F50[MOJI_BUF];
+            *next = PS1_A(area + 1);
+            SetDrawArea(area, clip);
             MOJI_LINK(r->layer, area);
             r->shade = 0x80;
             r->draw = r->w48;
@@ -4804,8 +4799,10 @@ void func_80053B40(void) {
                 cmd = *PS1_P(u8, r->draw);
                 if (cmd < 0x84) {
                     if (!(r->flags & 0x100000)) {
-                        spr = PS1_P(SPRT, *prim_ptr);
-                        *prim_ptr = PS1_A(spr + 1);
+                        /* a 12x12 glyph cell of the font page; the text byte is read again for each use */
+                        next = &MOJI_NEXT;
+                        spr = PS1_P(SPRT, *next);
+                        *next = PS1_A(spr + 1);
                         ((u8 *)spr)[3] = 4;
                         spr->code = 0x64;
                         spr->r0 = r->shade;
@@ -4816,10 +4813,10 @@ void func_80053B40(void) {
                         spr->w = 12;
                         spr->h = 12;
                         spr->clut = D_80097F30[r->color];
-                        spr->u0 = (cmd % 21) * 12;
-                        spr->v0 = (cmd / 21) * 12;
+                        spr->u0 = (*PS1_P(u8, r->draw) % 21) * 12;
+                        spr->v0 = (*PS1_P(u8, r->draw) / 21) * 12;
                         MOJI_LINK(r->layer, spr);
-                        r->cx += D_8008AE7C[cmd];
+                        r->cx += D_8008AE7C[*PS1_P(u8, r->draw)];
                     }
                     r->draw++;
                 } else {
@@ -4827,25 +4824,28 @@ void func_80053B40(void) {
                 }
             }
             /* the window's own clip rectangle for what the handlers draw after this */
-            area = PS1_P(DR_AREA, *prim_ptr);
+            next = &MOJI_NEXT;
+            area = PS1_P(DR_AREA, *next);
             rect.x = r->x;
-            rect.y = r->y + ((u32)*buf << 8);
+            rect.y = r->y + (MOJI_BUF << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
-            *prim_ptr = PS1_A(area + 1);
+            *next = PS1_A(area + 1);
             SetDrawArea(area, &rect);
             MOJI_LINK(r->layer, area);
             if (r->flags & 0x4000000) {
                 PS1_FN(MojiDrawFn, D_8008AAE4[r->endIdx])(r);
             }
+        } else {
+            D_80098A58 &= ~(0x10000 >> r->idx);
         }
         if (r != &D_800BB6B8[4]) {
-            D_80098B2C |= (u32)(s32)r->b71 << (idx * 8);
+            D_80098B2C |= (u32)(s32)r->b71 << ((r - D_800BB6B8) * 8);
         }
         r->flags &= 0xAF7FFFFF;
     }
-    mode = PS1_P(DR_MODE, *prim_ptr);
-    *prim_ptr = PS1_A(mode + 1);
+    mode = PS1_P(DR_MODE, MOJI_NEXT);
+    MOJI_NEXT = PS1_A(mode + 1);
     SetDrawMode(mode, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
     MOJI_LINK(3, mode);
     D_80098960++;
