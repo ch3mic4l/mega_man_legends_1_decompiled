@@ -259,7 +259,39 @@ void func_801113A4(void) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801113A4);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_8011174C);
+void func_80111D78(void);
+
+/* A stage object's per-frame step (the dispatch type StgFn). Script number f03 = 1: func_80111D78 runs and the object is handed to func_80031A4C (freed).
+ * Otherwise the handler D_80115000[f08] runs, then the colour word f40 is set: 0x2404040 when the player's heading D_800B5206 (12 bits) is within 0x3AC of f0C quarter
+ * turns (f0C << 10; for f0C = 0 the test is the same window about 0 as func_80111300's), else 0x808080. */
+void func_8011174C(ObjHdr *obj) {
+    s32 d;
+    s32 turn;
+
+    if (((StgRec *)obj)->f03 == 1) {
+        func_80111D78();
+        func_80031A4C((u8 *)obj);
+    } else {
+        PS1_FN(StgFn, D_80115000[((StgRec *)obj)->f08])((StgRec *)obj);
+        turn = ((StgRec *)obj)->f0C;
+        if (turn == 0) {
+            if ((u32)((u16)D_800B5206[0] - 0x3AC) < 0x8A9) { /* the plain form without the (u16) differs in 1 line (formlint) */
+                ((StgRec *)obj)->f40 = 0x808080;
+            } else {
+                ((StgRec *)obj)->f40 = 0x2404040;
+            }
+        } else {
+            d = (D_800B5206[0] & 0xFFF) - (turn << 10);
+            if (d < 0)
+                d = -d;
+            if (d < 0x3AC) {
+                ((StgRec *)obj)->f40 = 0x2404040;
+            } else {
+                ((StgRec *)obj)->f40 = 0x808080;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111830);
 

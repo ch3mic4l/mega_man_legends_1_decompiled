@@ -241,6 +241,7 @@ extern u8 D_8011525A[];
 extern u8 D_8011525C[];
 extern u8 D_8011525E[];
 extern u8 D_80115260[];
+extern u32 D_80115000[];
 extern u32 D_801152A0[];
 extern u32 D_8011557C[];
 extern u32 D_80115584[];
