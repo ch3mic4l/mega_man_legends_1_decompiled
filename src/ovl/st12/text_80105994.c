@@ -477,14 +477,14 @@ void func_80106BFC(u8 *arg0) {
 }
 
 void func_80017C30(u32);
-extern s16 D_800C3560;
-extern s16 D_800C3562;
-extern s16 D_800C3564;
-extern s16 D_800C356A;
-extern u8 D_800C3571;
+extern s16 D_800C3560[];
+extern s16 D_800C3562[];
+extern s16 D_800C3564[];
+extern s16 D_800C356A[];
+extern u8 D_800C3571[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
-extern u8 D_800C3570;
+extern s8 D_800C3570[];
 extern s16 D_80098A72;
 void func_80042314(u8 *);
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */
@@ -500,13 +500,13 @@ void func_80106C1C(StgRec *arg0) {
             D_800C356C = 1;
             D_800C356E[0] = 3;
             D_800C356F[0] = 1;
-            D_800C3560 = -0xCA0;
-            D_800C3562 = -1;
-            D_800C3564 = 0x600;
-            D_800C356A = 0xC00;
-            D_800C3571 = 0xFF;
+            D_800C3560[0] = -0xCA0;
+            D_800C3562[0] = -1;
+            D_800C3564[0] = 0x600;
+            D_800C356A[0] = 0xC00;
+            D_800C3571[0] = 0xFF;
             D_800C356D[0] = 0;
-            D_800C3570 = 2;
+            D_800C3570[0] = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
             arg0->f09 = arg0->f09 + 1;

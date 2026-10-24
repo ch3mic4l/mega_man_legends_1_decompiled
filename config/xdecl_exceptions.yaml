@@ -11,3 +11,10 @@ exceptions:
     reason: >-
       the pools' in-use words: the -G0 unit (game_800485E4.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
       units with scalar u32 ($gp-relative); docs/hard.md ("pool-free pair", func_8002FBF4) and docs/hard-ptrorder.md
+  - globals: [D_800C356C]
+    files:
+      - src/ovl/st12/text.c
+      - src/ovl/st12/text_80105994.c
+    reason: >-
+      text.c only stores to it (the unsized-array form matches those stores); in text_80105994.c func_80106C1C does `D_800C356C += 1` after a
+      compare, which matches only as the scalar (the array form keeps the address in a register across the call: 304 vs 308 B, 9 differing lines)
