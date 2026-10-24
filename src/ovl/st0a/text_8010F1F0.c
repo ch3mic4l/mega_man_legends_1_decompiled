@@ -1426,10 +1426,70 @@ void func_801127FC(StgRec *arg0) {
     func_8001A050(0x1AF, &arg0->pos);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112AC8);
-
 extern u8 D_80116558[];
 extern u8 D_80116559[];
+
+void func_80112AC8(StgRec *arg0) {
+    StgFx *fx;
+    s32 hit;
+    u32 st;
+    s32 var;
+    s8 cnt; /* narrow: a s32 local changes 11 lines and shrinks the function from 604 to 600 bytes */
+    s8 dec; /* narrow, as cnt: a s32 local changes 10 lines and shrinks it from 604 to 600 bytes */
+
+    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
+    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
+    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
+    ((StgMove *)arg0)->fix2.w = ((StgMove *)arg0)->fix.w;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->f0B = arg0->f0B - 1;
+    if (arg0->f0B == 0) { /* the byte is read back from the record: a cached local changes 9 lines and shrinks the function from 604 to 596 bytes */
+        func_800318D8((u8 *)arg0);
+    } else {
+        st = arg0->state;
+        if (st == 6) {
+            var = 0;
+        } else {
+            var = st + 2;
+        }
+        arg0->state = var;
+        /* f96, f97, f9A in this store order: f9A before f97 does not match */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f96 = D_80116558[var & 0xFF]; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f97 = D_80116559[arg0->state]; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f9A = (((StgFxView *)((u8 *)arg0 + 0x8C))->f9A + 8) & 0x3F; /* PS1-layout */
+        arg0->f1C += (u32)(s32)(arg0->f44 + arg0->f4C) << 16;
+        arg0->f20 += (u32)(s32)arg0->f46 << 16;
+        arg0->f24 += (u32)(s32)(arg0->f48 + arg0->f50) << 16;
+        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        cnt = arg0->f0E;
+        if (cnt == 0 || (dec = cnt - 1, arg0->f0E = dec, ((u32)(s32)dec << 24) == 0)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0xF;
+                fx->f3 = 4;
+                fx->f0C = 0;
+                fx->f1C = ((StgFxView *)((u8 *)arg0 + 0x8C))->f90; /* PS1-layout */
+                fx->f1E = ((StgFxView *)((u8 *)arg0 + 0x8C))->f92; /* PS1-layout */
+                fx->f20 = ((StgFxView *)((u8 *)arg0 + 0x8C))->f94; /* PS1-layout */
+                arg0->f0E = 2;
+            }
+        }
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f90 = arg0->pos.x; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f92 = arg0->pos.y; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f94 = arg0->pos.z; /* PS1-layout */
+    }
+    hit = func_80049C24((u8 *)arg0);
+    if (hit != 0 || (arg0->f9C & 0x02000000)) {
+        arg0->f08 = 4;
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f96 = 0; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f97 = 0x40; /* PS1-layout */
+    } else if (arg0->f00 & 1) {
+        func_800341BC((u8 *)&arg0->pos, ((StgFxView *)((u8 *)arg0 + 0x8C /* PS1-layout */))->f98 + 0x10, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, arg0->f0D | 0x08000000, 0, 0x80);
+    }
+    arg0->f9C = 0;
+}
+
 
 void func_80112D24(StgRec *arg0) {
     StgFx *fx;
