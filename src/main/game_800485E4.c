@@ -7295,7 +7295,56 @@ s32 func_800598C8(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800598C8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059B44);
+extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
+extern u8 D_800C1B76[], D_800C1B77[];
+
+/* Builds the byte list D_800BE2F8 of the entries a menu page offers: 0, 1, 2, 3 for the flags 0x23D..0x240 (func_8001DA58) while the words D_800C1B38 / 3C / 40 / 44 are not
+ * 500 / 200 / 250 / 200, then 5 when D_800C1B76 * 150 differs from D_800C1B48 and 4 when D_800C1B77 * 180 differs from D_800C1B4C, and 6 last. Then (PS1-layout, arg0 the menu record) the
+ * record's cursor +0xC2 is the count of the table list +0x6C (its byte 1) plus 6 less the entries found, its +0x3C / +0x3E / +0x72 are cleared and +0x48 / +0x6C become the table +0x44 entry
+ * picked by that cursor (a halfword offset from the table). Returns 1. */
+s32 func_80059B44(u8 *arg0) {
+    s32 n = 0;
+    s32 left;
+    u32 tab;
+    u32 ent;
+
+    if (func_8001DA58(0x23D) != 0 && D_800C1B38[0] != 0x1F4) {
+        D_800BE2F8[0] = 0;
+        n = 1;
+    }
+    if (func_8001DA58(0x23E) != 0 && D_800C1B3C[0] != 0xC8) {
+        D_800BE2F8[n] = 1;
+        n++;
+    }
+    if (func_8001DA58(0x23F) != 0 && D_800C1B40[0] != 0xFA) {
+        D_800BE2F8[n] = 2;
+        n++;
+    }
+    if (func_8001DA58(0x240) != 0 && D_800C1B44[0] != 0xC8) {
+        D_800BE2F8[n] = 3;
+        n++;
+    }
+    if (D_800C1B76[0] * 0x96 != D_800C1B48[0]) {
+        D_800BE2F8[n] = 5;
+        n++;
+    }
+    if (D_800C1B77[0] * 0xB4 != D_800C1B4C[0]) {
+        D_800BE2F8[n] = 4;
+        n++;
+    }
+    D_800BE2F8[n] = 6;
+    left = PS1_P(u8, *(u32 *)(arg0 + 0x6C))[1] + 6; /* PS1-layout */
+    left -= n;
+    /* codegen: the cast is needed: without it 4 differing lines, 476 -> 468 B */
+    *(s16 *)(arg0 + 0xC2) = (u8)left; /* PS1-layout */
+    tab = *(u32 *)(arg0 + 0x44); /* PS1-layout */
+    ent = *(u16 *)(PS1_P(u8, tab) + (u8)left * 2); /* PS1-layout */
+    arg0[0x3E] = 0; /* PS1-layout */
+    arg0[0x3C] = 0; /* PS1-layout */
+    arg0[0x72] = 0; /* PS1-layout */
+    *(u32 *)(arg0 + 0x6C) = *(u32 *)(arg0 + 0x48) = tab + ent; /* PS1-layout */
+    return 1;
+}
 
 extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second list; the first is D_8008CE10) */
 extern s32 D_8008AF00[], D_800C1B38[];
