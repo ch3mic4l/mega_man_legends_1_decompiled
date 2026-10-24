@@ -570,6 +570,13 @@ void func_8010CFC4(StgRec *h) {
 }
 
 extern u8 D_80130B88[4]; /* the four f180 indexes the shower below takes its positions from */
+/* Damage handler of a stage enemy (returns 1). The hit word at +0x35C holds the damage in its low 24 bits and the kind of hit
+ * in its top bits (0x38000000: struck by the player's attack). The damage comes off the hit points f6E (the old value goes to
+ * fB2); at zero or below the object spawns four effect records at the part positions listed in D_80130B88, enters state 3 and
+ * clears the tail flags 0xC. While tail flag 8 is set the damage is totalled in the tail's fA; when the total reaches the
+ * limit read through D_80098844 (or the hit carries 0x20000000) the object turns by func_80031F84's result and picks f09 1 or
+ * 2. Plays the sounds 0xA0, 0xA2 and 0xA3; sets the colour halfword f15E to 0x7FFF (a flash). Its callers are the enemy's
+ * state handlers (not read yet). */
 s32 func_8010D1A8(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
