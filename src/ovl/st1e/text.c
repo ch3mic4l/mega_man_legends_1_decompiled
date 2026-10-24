@@ -1,6 +1,8 @@
 #include "common.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
+#include "ovl/titlectl.h"
+#include "plwork.h"
 #include "stgreq_ids.h"
 #include "objhdr.h"
 #include "actoranim.h"
@@ -502,7 +504,7 @@ extern u8 D_8010444C[];
 extern u8 D_8010487C[];
 extern u8 D_8010496C[];
 
-void func_80101078(void) {
+void func_80101078(TitleCtl *arg0) { /* the argument is not used; the one caller passes the controller */
     u8 *var_s0;
     s32 var_s1;
     u8 *temp_v0;
@@ -531,7 +533,68 @@ void func_80101118(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101158);
+void Cd_enqueue_2(s32, s32, s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+
+void func_80101158(TitleCtl *ctl) {
+    switch (ctl->state) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            Cd_enqueue_4_id(0x2000001D);
+            ctl->state++;
+        }
+        return;
+    case 1:
+        if (func_8001D878() != 0) {
+            ctl->f0C = 0x1E;
+            ctl->state++;
+        }
+        return;
+    case 2:
+        if (--ctl->f0C == 0) {
+            func_80017C30(2);
+            ctl->state++;
+        }
+        return;
+    case 3:
+        func_80101078(ctl);
+        ctl->state++;
+        /* fall through */
+    case 4:
+        if (D_80098A72 == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
+            func_80017C30(0xB);
+            ctl->state++;
+        }
+        /* fall through */
+    case 5:
+        func_80101118((StgHdlRec *)ctl);
+        func_8001EC0C();
+        func_8001F070();
+        if (ctl->state == 5 && D_80098A72 == 0) {
+            D_800C356C = 2;
+            D_800C356E[0] = 0x15;
+            D_800C356F[0] = 0;
+            D_800C3560 = 0;
+            D_800C3562 = 0;
+            D_800C3564 = 0;
+            D_800C356A = 0;
+            D_800C356D = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 0xFF;
+            ctl->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314(D_800B51B0);
+        }
+        return;
+    default:
+        return;
+    }
+}
 
 void func_80101350(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
