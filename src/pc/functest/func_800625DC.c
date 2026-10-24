@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, sound and CD ids, pad masks and the expected values derived by hand from the asm. */
-/* Equivalence test of `func_8006259C` (MATCHING since m7-swfix23) and the FUNCTIONAL `func_800625DC` (src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/islandmap.h). The expectation
- * comes from the original asm (func_8006259C.s, func_800625DC.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of `Island_map_reset` (MATCHING since m7-swfix23) and the FUNCTIONAL `func_800625DC` (src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/islandmap.h). The expectation
+ * comes from the original asm (Island_map_reset.s, func_800625DC.s of the matching build's split), read instruction by instruction:
  *
- *   - func_8006259C (64 B): lb D_800C1B62 (the game byte b52); a word 0 to D_800987F0; a word 0 to D_800987F4; then a byte to D_800987F4: 0 when the byte is below 9 (slti, signed), else 1.
+ *   - Island_map_reset (64 B): lb D_800C1B62 (the game byte b52); a word 0 to D_800987F0; a word 0 to D_800987F4; then a byte to D_800987F4: 0 when the byte is below 9 (slti, signed), else 1.
  *     So the eight bytes D_800987F0..F7 are 0 except byte +4, the mode. Nothing is called.
  *   - func_800625DC (508 B): lb the step D_800987F0 and lhu the pad D_800C0C2A, both at entry. Step 1 -> the step-1 arm; a step below 2 that is not 0 (negative) -> returns 0; step 2 -> the step-2 arm;
  *     every other step (3 .. 0x7F) returns 0. Nothing is stored for those.
@@ -37,7 +37,7 @@
 /* the rows list the fields they set (the others are zero) */
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 
-_Static_assert(FT_SAME_TYPE(func_8006259C, void (void)), "func_8006259C takes nothing and returns nothing");
+_Static_assert(FT_SAME_TYPE(Island_map_reset, void (void)), "Island_map_reset takes nothing and returns nothing");
 _Static_assert(FT_SAME_TYPE(func_800625DC, s32 (void)), "func_800625DC takes nothing and returns int");
 _Static_assert(FT_SAME_TYPE(func_80062880, void (void)), "func_80062880 (include/islandmap.h)");
 _Static_assert(FT_SAME_TYPE(Island_map_draw, void (void)), "Island_map_draw (include/islandmap.h)");
@@ -146,7 +146,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     return ev_record(kind, a, b, c);
 }
 
-/* the asm of func_8006259C */
+/* the asm of Island_map_reset */
 static void model_259C(void) {
     s32 stage = (s8)rd8(STG);
 
@@ -304,7 +304,7 @@ static void run_one(const Case *c, int which, int is_model, Out *out) {
         out->ret = which == 0 ? (model_259C(), 0) : model_25DC();
     } else {
         ft_gen_hook = gen;
-        out->ret = which == 0 ? (func_8006259C(), 0) : func_800625DC();
+        out->ret = which == 0 ? (Island_map_reset(), 0) : func_800625DC();
         ft_gen_hook = NULL;
     }
     out->log = *cur;
@@ -368,7 +368,7 @@ typedef struct {
 } Want;
 typedef struct {
     const char *name;
-    int fn;    /* 0 func_8006259C, 1 func_800625DC */
+    int fn;    /* 0 Island_map_reset, 1 func_800625DC */
     Case in;
     s32 ret;
     u8 menu[8]; /* the eight bytes after */
@@ -385,7 +385,7 @@ typedef struct {
     { NAME, 1, { { 0, 0, 0, 0, MODE, CUR, 0, 0 }, PAD, 0, 0, 1, 0, 0, 0, 0 }, RET, { STEPAFTER, 0, 0, 0, MODE, CURAFTER, 0, 0 }, NEV, { __VA_ARGS__ } }
 
 static const Row rows[] = {
-    /* func_8006259C: the byte b52 against 9, signed; all eight bytes cleared first (the menu starts full of 0x55 + the guards) */
+    /* Island_map_reset: the byte b52 against 9, signed; all eight bytes cleared first (the menu starts full of 0x55 + the guards) */
     {"259C stage 0", 0, { { 1, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55 }, 0, 0, 0, 1, 0, 0, 0, 0 }, 0, { 0, 0, 0, 0, 0, 0, 0, 0 }, NOEV},
     {"259C stage 8", 0, { { 1, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55 }, 0, 8, 0, 1, 0, 0, 0, 0 }, 0, { 0, 0, 0, 0, 0, 0, 0, 0 }, NOEV},
     {"259C stage 9", 0, { { 1, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55 }, 0, 9, 0, 1, 0, 0, 0, 0 }, 0, { 0, 0, 0, 0, 1, 0, 0, 0 }, NOEV},

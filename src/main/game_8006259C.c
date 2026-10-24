@@ -26,7 +26,7 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
  * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). The two words are cleared one by one (cc1 addresses the struct's first word gp-relative and
  * the word at +4 by an absolute lui, as the asm has it; one struct assignment shares an address register: 56 B against 64 B) and the mode is stored in each arm of the test (one store
  * of a conditional value: 13 differing lines, 48 B; the stage byte in a local: 10 lines, 72 B). Tested with src/pc/functest/func_800625DC.c. */
-void func_8006259C(void) {
+void Island_map_reset(void) {
     *(s32 *)&D_800987F0.step = 0; /* PS1-layout: the step and its three spare bytes as one word */
     *(s32 *)&D_800987F0.mode = 0; /* PS1-layout: the mode, the cursor and the spare bytes as one word */
     if (D_800C1B62[0] < 9) {
@@ -46,7 +46,7 @@ extern s16 D_8008DB2C[]; /* the same for the three-page mode */
  * wrapping to page 0 after the last (3 pages when the mode is above 0, else 2), L1 or LEFT (0x480, none of 0x4828) to the previous one, wrapping to the last when it goes below 0, both with sound 0x82 and on to
  * step 1; both groups together or neither do nothing. Step 1 queues the CD file of the new page (D_8008DB28 for mode 0, D_8008DB2C otherwise) and goes to step 2, which waits for the CD to be idle and clears the
  * step (the page picture is redrawn by step 0). Any other step returns 0 and does nothing.
- * FUNCTIONAL: the original keeps &D_800987F0 in a register but reaches the cursor and the mode by an absolute lui per access (see func_8006259C); equiv: src/pc/functest/func_800625DC.c. */
+ * FUNCTIONAL: the original keeps &D_800987F0 in a register but reaches the cursor and the mode by an absolute lui per access (see Island_map_reset); equiv: src/pc/functest/func_800625DC.c. */
 s32 func_800625DC(void) {
     s8 step = D_800987F0.step;
     u16 pad = D_800C0C2A[0];

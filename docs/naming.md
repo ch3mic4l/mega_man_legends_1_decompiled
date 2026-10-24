@@ -958,7 +958,7 @@ Main state 8 (`func_8001663C`, entered with SELECT in play when the map flag `D_
 |---|---|---|---|
 | `main 0x800627D8` | `Island_map_draw` | func | behaviour: queues the island picture (a flat-grey textured quad over x 0x20..0x11F, y 0..0xF0) into the display buffer's ordering table; called every frame by `func_800625DC` step 0. MATCHING, renamed with the four steps ("Renaming a symbol") |
 | `main 0x80062880` | `func_80062880`, proposed `Island_map_marker_draw` | func | proposed, behaviour: queues the 16 x 16 blinking marker (the frame from the scratchpad halfword at +2) at the point `D_8008DB34` gives for the index the game stage selects. FUNCTIONAL (`src/pc/functest/func_80062880.c`), renamed when it matches |
-| `main 0x8006259C` | `func_8006259C`, proposed `Island_map_reset` | func | proposed, behaviour: clears the screen's state words and sets the mode (two pages below `b52` 9, three otherwise). FUNCTIONAL (`func_800625DC.c`) |
+| `main 0x8006259C` | `Island_map_reset` (was `func_8006259C`; renamed in m7-swfix23) | func | behaviour: clears the screen's state words and sets the mode (two pages below `b52` 9, three otherwise). FUNCTIONAL (`func_800625DC.c`) |
 | `main 0x800625DC` | `func_800625DC`, proposed `Island_map_step` | func | proposed, behaviour: step machine: step 0 draws and reads the pad (TRIANGLE / START / SELECT leave with sound 0x83; CROSS / R1 / RIGHT and L1 / LEFT turn the page with sound 0x82), step 1 queues the page's CD file, step 2 waits for the CD. FUNCTIONAL (`func_800625DC.c`) |
 | type `IslandMap` (`include/islandmap.h`, was `SelectMenu`) | `IslandMap` | type | behaviour: the screen's state at `D_800987F0` / `D_800987F4`: `step`, `mode`, `cursor` (the page shown), a spare byte; the fields keep their names (their meaning is the page counter, one comment each) |
 
@@ -1537,6 +1537,12 @@ Three main functions converted to MATCHING (`func_80013E0C`, `func_8006854C`, `f
 |---|---|---|---|
 | `0x800566CC` | `Moji_draw_E5_short_list_text_request` (was `func_800566CC`) | func | behaviour (m7-swfix22, MATCHING): MojiDrawFn of opcode 0xE5 (slot 0x8008AE58: (0x8008AE58 − 0x8008AAC4) / 4 = 0xE5, read from `build/us/main.elf`'s data): starts the text of the slot named by the command's byte 1 with `func_8005382C`, the index being the command's byte 2 plus the entry of the 3-byte scenario-flag list `D_800B5600` picked by the signed byte +0x71 (with the message data word +0x44: that data with the sum less 1 as the entry; else the text `D_8008CAC8[sum]` with no entry); steps the draw position by 3. "short_list" for the 3-byte list, against `Moji_draw_E3_scenario_text_request`, which reads the 0x20-byte list `D_800B5604`; renamed with `tools/rename.py` (the functest moved with it). Locals `cmd`, `text`, `entry`, `num` already had role names |
 | `0x800564C8` | `Moji_draw_D6_text_request` (was `func_800564C8`) | func | m7-swfix22, MATCHING: see the row at the top of this file |
+
+### The m7-swfix23 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8006259C` | `Island_map_reset` (was `func_8006259C`) | func | behaviour (m7-swfix23, MATCHING; the name proposed above since m7-userpath49): main state 8's reset of the island map screen, step 1 of `func_8001663C`: clears the two state words `D_800987F0` / +4 and sets the mode, 0 (two pages) when the game byte `b52` (`D_800C1B62`) is below 9, else 1 (three). Renamed with `tools/rename.py`; no locals |
 
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
