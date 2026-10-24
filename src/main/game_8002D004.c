@@ -27,20 +27,22 @@
 
 void func_8002D0D0(u8 *block, u32 offset);
 
-/* Offsets the two shift blocks by arg1 and arg2: each value x is split into x / 6 (rows of 0x33 << 8) and x % 6 (columns of 0x2A). arg0 is unused. */
-void func_8002D004(s32 arg0, u32 arg1, u32 arg2) {
-    u32 q, r;
+/* Offsets the two shift blocks by the cells cell_a and cell_b (the actor's signed bytes +0x168 and +0x169 in func_8003C4EC): a cell is a place in
+ * a grid six columns wide, its row (cell / 6) giving 0x33 << 8 of the offset and its column (cell % 6) 0x2A. rec, the caller's actor record, is
+ * not used. */
+void func_8002D004(s32 rec, u32 cell_a, u32 cell_b) {
+    u32 row, col;
 
-    q = arg1 / 6;
-    r = arg1 % 6;
-    q *= 0x33;
-    r *= 0x2A;
-    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_A), q << 8 | r);
-    q = arg2 / 6;
-    r = arg2 % 6;
-    q *= 0x33;
-    r *= 0x2A;
-    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), q << 8 | r);
+    row = cell_a / 6;
+    col = cell_a % 6;
+    row *= 0x33;
+    col *= 0x2A;
+    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_A), row << 8 | col);
+    row = cell_b / 6;
+    col = cell_b % 6;
+    row *= 0x33;
+    col *= 0x2A;
+    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), row << 8 | col);
 }
 
 #ifdef NON_MATCHING
