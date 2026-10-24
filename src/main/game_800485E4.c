@@ -3354,7 +3354,12 @@ PS1_LAYOUT(Stg_ent, 0x18);
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80050C2C.c. Near-match:
+ * 231 differing lines, same size (score 1065; it was 524 lines, 2176 vs 2256 bytes, score 28936; most of the lines are the jump table's .rodata
+ * offsets in the nonmatching link, which move with other files' tables: 980 earlier the same day). What is left is register allocation only: the type
+ * lives in s3 here and in s4 in the original, so its every use differs by a register name, and case 3's loop has a0 and a1 swapped (the entry pointer
+ * and the hit's z). Not moved by where the type is read (four forms), q's type (four), case 3's tests (five forms) or the locals' order (41 orders);
+ * the farm permuter (20 min, 8 cores, 38329 iterations) got 180 against its base 235 only inside a `do { } while (0)`, which is not kept. */
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble */
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
@@ -3364,6 +3369,10 @@ s32 func_800519E4(Stg_ent *ent);
 s32 func_80051A78(Stg_ent *ent);
 void func_8001F6C4(void);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+
+typedef struct {
+    s16 v[4];
+} Stg_quad; /* the four halfwords of a position (x, y, z, angle), copied as one */
 
 /* The actor record's trigger test: func_800514FC looks the record's position up in the stage's trigger data and fills the hit (type and parameter in
  * its last two halfwords); then by type: 1 and 8 and 2/4/5/6 and 3 search the scratchpad list (0x50) for the entry at the hit's position and fill
@@ -3375,10 +3384,8 @@ u16 func_80050C2C(u8 *rec) {
     Stg_hit h;
     u8 *gate; /* rec, or 0 when the record's high nibble of +1 is set: the gate is skipped then */
     Stg_ent *ent;
-    u16 type;
+    u32 type;
     u16 par;
-    s32 a1;
-    s32 a3;
 
     if (func_800514FC(rec, *(u32 *)(rec + 0x78), &h) == 0) {
         return 0;
@@ -3395,56 +3402,46 @@ u16 func_80050C2C(u8 *rec) {
     switch (type) {
     case 1:
         if (gate == NULL) {
-            return type;
+            break;
         }
-        ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)));
-        for (; ent->flags != -1; ent++) {
+        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
-                D_800C3558[0].mode = -1;
-                D_800C3558[0].dst[0] = ent->dst[0] + *(u16 *)(rec + 0x14) - ent->pos[0];
-                D_800C3558[0].dst[1] = *(u16 *)(rec + 0x16);
-                D_800C3558[0].dst[2] = ent->dst[2] + *(u16 *)(rec + 0x18) - ent->pos[2];
-                D_800C3558[0].ang = *(u16 *)(rec + 0x56);
-                D_800C3558[0].b16 = ent->b6;
-                D_800C3558[0].b15 = 0;
-                D_800C3558[0].b17 = ent->b7;
-                return type;
+                goto shift;
             }
         }
-        return type;
+        break;
     case 2:
     case 4:
     case 5:
     case 6:
         if (func_80051970(gate) == 0) {
-            return type;
+            break;
         }
         for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2] &&
                 (((h.pos[3] - ent->pos[3]) + 0x200) & 0xFFF) < 0x401) {
-                if (func_800519E4(ent) != 0 || func_80051A78(ent) != 0) {
-                    return type;
-                }
-                goto request;
-            }
-        }
-        return type;
-    case 8:
-        if (func_80051970(gate) == 0) {
-            return type;
-        }
-        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
-            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
                 if (func_800519E4(ent) != 0) {
-                    return type;
+                    break;
                 }
-                goto request;
+                if (func_80051A78(ent) != 0) {
+                    break;
+                }
+                D_800C3558[0].mode = 2;
+                *(Stg_quad *)D_800C3558[0].dst = *(Stg_quad *)ent->dst;
+                D_800C3558[0].ang = ent->dst[3];
+                D_800C3558[0].b16 = ent->b6;
+                D_800C3558[0].b17 = ent->b7;
+                D_800C3558[0].b15 = 0;
+                D_800C3558[0].b19 = 0x15;
+                D_800C3558[0].b18 = 2;
+                func_8001F6C4();
+                break;
             }
         }
-        return type;
+        break;
     case 3:
         if (func_80051970(gate) == 0) {
-            return type;
+            break;
         }
         for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
             s32 q;
@@ -3469,98 +3466,86 @@ u16 func_80050C2C(u8 *rec) {
                 continue;
             }
             if (func_800519E4(ent) != 0) {
-                return type;
+                break;
             }
-            if ((ent->flags & 0x8000) == 0) {
-                func_8001DA8C(0x7B1);
-                return type;
+            if (ent->flags & 0x8000) {
+                goto transfer;
             }
-            D_800C3558[0].pos[0] = h.pos[0];
-            D_800C3558[0].pos[1] = h.pos[1];
-            D_800C3558[0].pos[2] = h.pos[2];
-            D_800C3558[0].pos[3] = h.pos[3];
-            D_800C3558[0].dst[0] = ent->dst[0];
-            D_800C3558[0].dst[1] = ent->dst[1];
-            D_800C3558[0].dst[2] = ent->dst[2];
-            D_800C3558[0].dst[3] = ent->dst[3];
-            D_800C3558[0].h10 = ent->pos[3];
-            D_800C3558[0].ang = ent->dst[3];
-            D_800C3558[0].b16 = ent->b6;
-            D_800C3558[0].b19 = 0xA;
-            D_800C3558[0].b15 = 0;
-            D_800C3558[0].b18 = 2;
-            D_800C3558[0].b17 = ent->b7;
-            func_8002EE90(0x56, 5);
-            func_8001DA8C(0x7B0);
-            func_8001F6C4();
-            return type;
+            func_8001DA8C(0x7B1);
+            break;
         }
-        return type;
+        break;
+    case 8:
+        if (func_80051970(gate) == 0) {
+            break;
+        }
+        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+            if (h.pos[0] == ent->pos[0] && h.pos[1] == ent->pos[1] && h.pos[2] == ent->pos[2]) {
+                if (func_800519E4(ent) != 0) {
+                    break;
+                }
+                D_800C3558[0].mode = 2;
+                *(Stg_quad *)D_800C3558[0].dst = *(Stg_quad *)ent->dst;
+                D_800C3558[0].ang = ent->dst[3];
+                D_800C3558[0].b16 = ent->b6;
+                D_800C3558[0].b17 = ent->b7;
+                D_800C3558[0].b15 = 0;
+                D_800C3558[0].b19 = 0x15;
+                D_800C3558[0].b18 = 2;
+                func_8001F6C4();
+                break;
+            }
+        }
+        break;
     case 0x10:
         if (*(s8 *)(rec + 0x74) == 0 && func_8001DA58(0x60F) != 0) {
             *(u16 *)(rec + 0x14) += 8;
             *(s32 *)(rec + 0x1C) += 0x80000;
         }
-        return type;
+        break;
     case 0x20: case 0x21: case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x2A: case 0x2B:
     case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: case 0x39: case 0x3A:
     case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40: case 0x41: case 0x42: case 0x43: case 0x45: case 0x46:
     case 0x47: case 0x48: case 0x49: case 0x55:
         if (func_80051970(gate) != 0) {
-            a1 = 0;
-            a3 = D_8008AA58[type] + (par & 0xF);
-            goto call;
+            func_80063BC8(0, 0, 0, D_8008AA58[type] + (par & 0xF));
         }
-        return type;
+        break;
     case 0x61: case 0x62: case 0x63: case 0x64:
         if (func_80051970(gate) != 0) {
-            a1 = 0x10;
-            a3 = D_8008AA58[type] + (par & 0xF);
-            goto call;
+            func_80063BC8(0, 0x10, 0, D_8008AA58[type] + (par & 0xF));
         }
-        return type;
+        break;
     case 0x2C:
     case 0x2D:
         if (func_80051970(gate) != 0) {
-            a1 = 0;
-            a3 = D_8008AA6C[par & 0xF];
-            goto call;
+            func_80063BC8(0, 0, 0, D_8008AA6C[par & 0xF]);
         }
-        return type;
+        break;
     case 0x2F:
         if (func_80051970(gate) != 0) {
-            a1 = 0;
-            a3 = D_8008AA44[par & 0xF];
-            goto call;
+            func_80063BC8(0, 0, 0, D_8008AA44[par & 0xF]);
         }
-        return type;
+        break;
     case 0x38:
         if (func_80051970(gate) != 0) {
-            a1 = 0;
-            a3 = D_8008AA60[par & 0xF];
-            goto call;
+            func_80063BC8(0, 0, 0, D_8008AA60[par & 0xF]);
         }
-        return type;
+        break;
     case 0x3B:
         if (func_80051970(gate) != 0) {
-            a1 = 0;
-            a3 = D_8008AA68[par & 0xF];
-            goto call;
+            func_80063BC8(0, 0, 0, D_8008AA68[par & 0xF]);
         }
-        return type;
+        break;
     case 0x44:
         if (func_80051970(gate) != 0) {
-            a1 = 0;
-            a3 = D_8008AA50[par & 0xF];
-            goto call;
+            func_80063BC8(0, 0, 0, D_8008AA50[par & 0xF]);
         }
-        return type;
+        break;
     case 0x50:
         if (func_80051970(gate) != 0) {
             if ((par & 0xFF) == 0) {
-                a1 = 0;
-                a3 = 6;
-                goto call;
+                func_80063BC8(0, 0, 0, 6);
             } else if (Game_stage[0] == 0xE) {
                 if (func_8001DA58(0x1E) == 0) {
                     func_8001DA8C(0x608);
@@ -3569,71 +3554,68 @@ u16 func_80050C2C(u8 *rec) {
                 func_8001DA8C(0x605);
             }
         }
-        return type;
+        break;
     case 0x52:
         if (func_80051970(gate) != 0) {
             if ((par & 0xFF) == 0) {
                 if (func_8001DA58(0x44) == 0) {
-                    a1 = 0;
-                    a3 = 0xC;
-                    goto call;
+                    func_80063BC8(0, 0, 0, 0xC);
                 }
             } else if (func_8001DA58(0x49) == 0) {
-                a1 = 0;
-                a3 = 0x11;
-                goto call;
+                func_80063BC8(0, 0, 0, 0x11);
             }
         }
-        return type;
+        break;
     case 0x53:
         if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
             if (func_8001DA58(0x56) == 0) {
                 D_800C1C8A[0] |= 0x40;
             } else {
-                a1 = 0;
-                a3 = 1;
-                goto call;
+                func_80063BC8(0, 0, 0, 1);
             }
         }
-        return type;
+        break;
     case 0x54:
         if (func_80051970(gate) != 0) {
-            D_800C1C84[0] |= 1 << (par & 0x1F);
+            D_800C1C84[0] |= 1 << PS1_SHIFT_COUNT(par);
         }
-        return type;
+        break;
     case 0x56:
         if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
-            a1 = 0;
-            a3 = 0x1C;
-            goto call;
+            func_80063BC8(0, 0, 0, 0x1C);
         }
-        return type;
+        break;
+    shift:
+        D_800C3558[0].mode = -1;
+        /* PS1-layout: the gate record's x +0x14, y +0x16, z +0x18 and angle +0x56 */
+        D_800C3558[0].dst[0] = ent->dst[0] + *(u16 *)(gate + 0x14) - ent->pos[0];
+        D_800C3558[0].dst[1] = *(u16 *)(gate + 0x16);
+        D_800C3558[0].dst[2] = ent->dst[2] + *(u16 *)(gate + 0x18) - ent->pos[2];
+        D_800C3558[0].ang = *(u16 *)(gate + 0x56);
+        D_800C3558[0].b16 = ent->b6;
+        D_800C3558[0].b17 = ent->b7;
+        D_800C3558[0].b15 = 0;
+        break;
+    transfer:
+        *(Stg_quad *)D_800C3558[0].pos = *(Stg_quad *)h.pos;
+        *(Stg_quad *)D_800C3558[0].dst = *(Stg_quad *)ent->dst;
+        D_800C3558[0].h10 = ent->pos[3];
+        D_800C3558[0].ang = ent->dst[3];
+        D_800C3558[0].b16 = ent->b6;
+        D_800C3558[0].b17 = ent->b7;
+        D_800C3558[0].b19 = 0xA;
+        D_800C3558[0].b15 = 0;
+        D_800C3558[0].b18 = 2;
+        func_8002EE90(0x56, 5);
+        func_8001DA8C(0x7B0);
+        func_8001F6C4();
+        break;
     case 0x60:
         if (func_80051970(gate) != 0) {
-            a1 = 0x10;
-            a3 = D_8008AA70[par & 0xF];
-            goto call;
+            func_80063BC8(0, 0x10, 0, D_8008AA70[par & 0xF]);
         }
-        return type;
-    default:
-        return type;
+        break;
     }
-call:
-    func_80063BC8(0, a1, 0, a3);
-    return type;
-request:
-    D_800C3558[0].mode = 2;
-    D_800C3558[0].dst[0] = ent->dst[0];
-    D_800C3558[0].dst[1] = ent->dst[1];
-    D_800C3558[0].dst[2] = ent->dst[2];
-    D_800C3558[0].dst[3] = ent->dst[3];
-    D_800C3558[0].ang = ent->dst[3];
-    D_800C3558[0].b16 = ent->b6;
-    D_800C3558[0].b15 = 0;
-    D_800C3558[0].b19 = 0x15;
-    D_800C3558[0].b18 = 2;
-    D_800C3558[0].b17 = ent->b7;
-    func_8001F6C4();
     return type;
 }
 #else
