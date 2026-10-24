@@ -365,7 +365,76 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104180);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801043B8);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801045F0);
+void func_801045F0(StgRec *arg0) {
+    StgGrp328 *a1 = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 t;
+    s32 v;
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x1C;
+        a1->f04 = 7;
+        a1->f08 = 0;
+        /* fallthrough */
+    case 1:
+        t = (u16)a1->f04 - 1;
+        a1->f04 = t;
+        if ((s16)t >= 0) {
+            break;
+        }
+        arg0->state = 2;
+        a1->f04 = 6;
+        /* fallthrough */
+    case 2:
+        t = (u16)a1->f04 - 1;
+        a1->f04 = t;
+        if ((s16)t >= 0) {
+            break;
+        }
+        arg0->state = 3;
+        a1->f04 = 0xA;
+        /* fallthrough */
+    case 3:
+        t = (u16)a1->f04 - 1;
+        a1->f04 = t;
+        if ((s16)t < 0) {
+            arg0->state = 4;
+            a1->f04 = 7;
+        } else {
+            func_8002FEA4((u8 *)arg0, 0xF0, 0, 0);
+            func_8004B414((u8 *)arg0);
+            v = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->pos.y = v;
+            ((StgMove *)arg0)->fix.y = (u32)v << 16;
+            d = ((StgMove *)arg0)->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (d >= 0) {
+                if (d < 0x21) {
+                    return;
+                }
+                goto reset_pos;
+            }
+            if (((StgMove *)arg0)->pos2.y - ((StgMove *)arg0)->pos.y >= 0x21) {
+            reset_pos:
+                arg0->f09 = 0xA;
+                ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+                ((StgMove *)arg0)->pos.y = ((StgMove *)arg0)->pos2.y;
+                ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
+                return;
+            }
+            break;
+        }
+        /* fallthrough */
+    case 4:
+        t = (u16)a1->f04 - 1;
+        a1->f04 = t;
+        if ((s16)t < 0) {
+            a1->f00 = a1->f00 | 0x21;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_8010478C);
 
