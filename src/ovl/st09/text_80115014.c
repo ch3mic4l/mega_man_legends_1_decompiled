@@ -561,11 +561,11 @@ void func_801163B4(StgRec *arg0) {
     arg0->f54 = temp_v1 + 0x20;
 }
 
-s32 func_801164BC(void);
+s32 func_801164BC(StgRec *);
 void func_801163F0(StgRec *arg0) {
     u16 cnt;
 
-    if (func_801164BC() == 0) {
+    if (func_801164BC(arg0) == 0) {
         cnt = *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */;
         cnt = (u16)(cnt - 1);
         *(u16 *)((u8 *)arg0 + 0xCE) /* PS1-layout */ = cnt;
@@ -586,7 +586,20 @@ void func_801163F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_801164BC);
+void func_8011650C(StgRec *arg0);
+void func_8011656C(StgRec *arg0);
+/* The same function as st0e's func_80106738 (identical asm: tools/families.py). */
+s32 func_801164BC(StgRec *arg0) {
+    if (arg0->fEC & 1) {
+        func_8011650C(arg0);
+        return 1;
+    }
+    if (arg0->fEC & 4) {
+        func_8011656C(arg0);
+        return -1;
+    }
+    return 0;
+}
 
 /* Four words (0x34..0x43 of the record, 0x1C..0x2B). */
 typedef struct {
@@ -693,7 +706,7 @@ void func_80116800(StgRec *arg0) {
     u16 temp_v0_2;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
-    if (func_801164BC() == 0) {
+    if (func_801164BC(arg0) == 0) {
         temp_v0 = (u16) arg0->f54 + *(u16 *)((u8 *)arg0 + 0x10A); /* PS1-layout */
         arg0->f54 = temp_v0;
         if (temp_v0 == 0x40) {
