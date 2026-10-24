@@ -1748,4 +1748,3 @@ void func_80109FA0(StgRec *arg0) {
     arg0->fB0 = t;
     arg0->fB2 = t;
 }
-
