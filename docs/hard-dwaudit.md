@@ -152,7 +152,7 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `main/game_80043F34.c` | `func_800465C8` | back to `INCLUDE_ASM` (figures in the table above) |
 | `main/game_800485E4.c` | `func_800564C8` | left: swfix (its dirty tree converts it) |
 | `main/game_800485E4.c` | `func_800566CC` | left: swfix / lane6 (a FUNCTIONAL main function; same file as the three above) |
-| `main/game_800485E4.c` | `func_8005D8C4` | back to `INCLUDE_ASM` (figures in the table above) (file also in lane4 lane6 swfix decomp's diff, other functions: merge conflict mine) |
+| `main/game_800485E4.c` | `func_8005D8C4` | FUNCTIONAL (device dropped; 5 differing lines; functest `func_8005D8C4`, hand mutants fail). It first went to `INCLUDE_ASM` and the farm run then failed `Player_hit_react` (SIGABRT in `pc_missing_func`): a callee that a tested function reaches stays C |
 | `main/game_800485E4.c` | `Moji_draw_AE_var_shade` | left: decomp (claimed: START-L1 stop); not a device (0 -> 0) |
 | `main/game_800485E4.c` | `Moji_draw_DE_list_text_request` | left: swfix (dirty tree) |
 | `main/game_800485E4.c` | `Moji_draw_E3_scenario_text_request` | MATCHING, device dropped: the call in each arm (form measured by coder5 for the twins, m7-swfix22; orchestrator note), `[main]` commit, `make check` byte-identical |
