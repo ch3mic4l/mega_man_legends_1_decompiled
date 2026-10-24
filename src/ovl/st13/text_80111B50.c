@@ -1010,9 +1010,26 @@ void func_80113C58(StgRec *arg0) {
     PS1_FN(StgFn, D_801189D4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113C94);
-
+extern u8 D_800AD168[]; /* main's image-word table */
+extern u32 D_801188C4[];
 s32 func_80113F8C(StgAnim *a);
+
+void func_80113C94(StgRec *arg0) {
+    StgAnimCmd *c;
+
+    ((StgAnim *)arg0)->entry = D_801188C4[((StgAnim *)arg0)->script_id];
+    ((StgAnim *)arg0)->script = ((StgAnim *)arg0)->entry;
+    /* the entry field is reread here: caching it in a local changes 5 lines and shrinks the function from 156 to 152 B */
+    ((StgAnim *)arg0)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->entry)->dur;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)arg0)->script);
+    ((StgAnim *)arg0)->ticks_shown = 0;
+    ((StgAnim *)arg0)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (func_80113F8C((StgAnim *)arg0) != 0) {
+        func_800319F4((u8 *)arg0);
+    }
+    ((StgAnim *)arg0)->f08 = 1;
+}
+
 void func_80113D98(StgRec *);
 void func_80113D30(StgRec *arg0) {
     arg0->f0D++;
@@ -1026,7 +1043,6 @@ void func_80113D30(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113D98);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80113F8C(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
