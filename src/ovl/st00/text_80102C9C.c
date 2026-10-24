@@ -991,7 +991,19 @@ void func_80104474(ObjHdr *h) {
     func_801044B4((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_801044B4);
+void func_801044B4(StgRec *arg0) {
+    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
+
+    func_8002F9C4((u8 *)arg0, 0);
+    scale[2] = 0x200;
+    scale[1] = 0x200;
+    scale[0] = 0x200;
+    scale[3] = 0x4210;
+    arg0->fAC = 0;
+    arg0->f56 = 0xC00;
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    arg0->f08 += 1;
+}
 
 void func_80104524(StgRec *arg0) {
 
