@@ -456,7 +456,55 @@ void func_8010FB00(StgRec *arg0) {
     PS1_FN(StgFn, D_80118488[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FB3C);
+extern u16 D_80118388[][3];
+
+/* The object fields func_8010FB3C sets up (PS1-layout: offsets in the comments; overlaps StgRec, so it is its own type). */
+typedef struct {
+    u8 pad0[0x8];
+    u8 f08;         /* 0x08 */
+    u8 f09;         /* 0x09 */
+    u8 f0A;         /* 0x0A */
+    u8 f0B;         /* 0x0B */
+    s8 f0C;         /* 0x0C */
+    u8 f0D;         /* 0x0D */
+    s8 f0E;         /* 0x0E */
+    u8 f0F;         /* 0x0F */
+    u8 pad10[0xC];
+    u16 f1C;        /* 0x1C */
+    u16 f1E;        /* 0x1E */
+    u16 f20;        /* 0x20 */
+    u8 pad22[0x2];
+    u16 f24;        /* 0x24 */
+    u8 pad26[0x2];
+    u8 pad28[0x20]; /* 0x28, a byte at every second offset is written */
+} StgDialRec;
+PS1_LAYOUT(StgDialRec, 0x48);
+
+void func_8010FB3C(StgRec *rec) {
+    StgDialRec *arg0 = (StgDialRec *)rec;
+    u32 i;
+    s8 *p;
+
+    arg0->f08 = 1;
+    arg0->f0D = 1;
+    arg0->f09 = 0;
+    arg0->f0A = 0;
+    arg0->f0B = 0;
+    arg0->f0F = 0;
+    /* f0C is reread from memory at each use: caching it in a local changes 19 lines and shrinks the function from 184 to 148 bytes */
+    arg0->f0E = arg0->f0C * 4;
+    arg0->f1C = D_80118388[arg0->f0C][0];
+    arg0->f1E = D_80118388[arg0->f0C][1];
+    arg0->f20 = D_80118388[arg0->f0C][2]; /* f20 before f24: the original's schedule */
+    arg0->f24 = 8;
+    i = 0;
+    p = (s8 *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    do { /* bottom-tested counted loop, the 16 entries are 2 bytes apart */
+        *p = i * 8;
+        i++;
+        p += 2;
+    } while (i < 0x10U);
+}
 
 extern u8 D_8011835C[];
 
