@@ -27,7 +27,7 @@ extern s16 D_801078D0;
 void func_801019CC(StgRec *);
 void func_80101B60(StgRec *);
 
-void func_80101644();
+void func_80101644(StgRec *);
 void func_80101918(StgRec *);
 
 void func_80100AE8();
@@ -665,7 +665,7 @@ void func_80101918(StgRec *arg0) {
 /* An object-loop handler (D_80101E1C[6][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80101988(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80101644();
+        func_80101644((StgRec *)h);
     }
     func_80101918((StgRec *)h);
 }

@@ -4650,7 +4650,7 @@ void Moji_work_reset(void) {
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). Compiled to the same code except that cc1 keeps the
  * address of D_800BB9C8 in a saved register across the two uses (and so uses one register more); no source form tried (volatile, a struct, an
  * array) changed that. */
-extern s32 D_80098824;
+extern s32 D_80098824[];
 extern u16 D_800BBA8A[];
 extern s32 D_800BB9C8[]; /* slot 4's flags word under its own symbol (PS1-layout); [] keeps absolute addressing */
 
@@ -4664,7 +4664,7 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     MojiSlot *record;
     s32 entry_byte;
 
-    if ((D_80098A58 & 0x400000) || D_80098824 != 0) {
+    if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
         return 0;
     }
     record = &D_800BB6B8[slot];
@@ -4779,7 +4779,7 @@ extern u32 D_8008A91C[], D_8008AAC4[], D_8008AAE4[];
 extern u8 D_8008AE7C[];   /* glyph advance, per opcode */
 extern u16 D_80097F30[];  /* clut per colour */
 extern RECT D_80097F50[]; /* the clip rectangle, per buffer */
-extern s32 D_80098824;
+extern s32 D_80098824[];
 s32 func_8001D878(void);
 
 /* link a primitive into layer `layer` of the current DispBuf's ordering table */
@@ -4796,7 +4796,7 @@ void func_80053B40(void) {
     u8 cmd;
     s32 idx;
 
-    if ((D_80098A58 & 0x400000) != 0 || D_80098824 != 0) {
+    if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
         return;
     }
     D_80098A58 &= 0x3043FFFF;
@@ -4895,7 +4895,7 @@ void func_80053B40(void) {
             /* the window's own clip rectangle for what the handlers draw after this */
             area = PS1_P(DR_AREA, *prim_ptr);
             rect.x = r->x;
-            rect.y = r->y + (*buf << 8);
+            rect.y = r->y + ((u32)*buf << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
             *prim_ptr = PS1_A(area + 1);
@@ -4906,7 +4906,7 @@ void func_80053B40(void) {
             }
         }
         if (r != &D_800BB6B8[4]) {
-            D_80098B2C |= r->b71 << (idx * 8);
+            D_80098B2C |= (u32)(s32)r->b71 << (idx * 8);
         }
         r->flags &= 0xAF7FFFFF;
     }
@@ -8921,7 +8921,7 @@ void func_8005DBB4(s32 mode) {
 extern u8 D_8008D19C[]; /* a table of 64 rows of 12 bytes, ended early by a stage byte of 0xFF: +0 the stage, */
 extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the same table, entered at those offsets), */
 extern s32 D_8008D1A0[]; /* +4 a word */
-extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
+extern s32 D_80098004[1], D_8009878C, D_80098794, D_8009882C; /* D_80098004 is one word ([1], not []: this unit reaches it by $gp at -G32, an unsized array would be absolute) */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): one temporary serves both as the zero test of arg0 and, on a hit, as the copy of the row offset
  * the word is read at; with the two kept apart cc1 loads the offset's zero before the loop invariants (2 differing lines). From the
@@ -8934,7 +8934,7 @@ void func_8005DC10(s32 arg0) {
     s32 val;
     s32 tmp; /* the zero test, then the hit row's offset (one temporary: see above) */
 
-    D_80098004 = 0;
+    D_80098004[0] = 0;
     tmp = arg0 == 0;
     if (tmp) {
         return;
@@ -8946,7 +8946,7 @@ void func_8005DC10(s32 arg0) {
         if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
             tmp = off;
             val = *(s32 *)((u8 *)D_8008D1A0 + tmp); /* PS1-layout */
-            D_80098004 = 3;
+            D_80098004[0] = 3;
             D_8009878C = arg0;
             D_80098794 = i;
             D_8009882C = val;
@@ -8997,7 +8997,7 @@ void Map_clear_near_bits(void) {
 
     dx = *(Offs9 *)D_80098038;
     dy = *(Offs9 *)D_80098044;
-    if (D_80098004 & 1) {
+    if (D_80098004[0] & 1) {
         row = D_80098794;
         /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
         w = D_8008D19E[row * 12];
@@ -9034,7 +9034,7 @@ void func_8005DE28(void) {
     if (D_800C1B69[0] != 0) {
         return;
     }
-    if ((D_80098004 & 2) == 0) {
+    if ((D_80098004[0] & 2) == 0) {
         return;
     }
     if (D_8009801C == 0) {
@@ -9074,10 +9074,10 @@ void Map_view_reset(void) {
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle func_8005E144 draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
     RectU16 pos, size, delta, frame;
-    u16 pad;
+    u32 pad;
     u32 w, h, ox, oy;
 
-    if (D_80098004 & 2) {
+    if (D_80098004[0] & 2) {
         pad = D_800C0C26[0];
         if (pad & 0x10) {
             Map_pan_y -= 2;

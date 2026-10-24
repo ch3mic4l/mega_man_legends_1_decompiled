@@ -280,7 +280,29 @@ void func_80105F80(u8 *arg0, u8 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80105FA8);
+/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+s32 func_80105FA8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    SVECTOR *ppos;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        pos = (SVECTOR *)&arg0->pos;
+        ppos = (SVECTOR *)&pl->pos;
+        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_801129B0[0] = arg0->f180[0].vx;
+        D_801129B0[1] = arg0->f180[0].vy - 0x20;
+        D_801129B0[2] = arg0->f180[0].vz;
+        Camera_move_start_scene_hold(D_801129B0, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_801060D8(StgRec *arg0, s32 arg1) {
     s32 r;
@@ -407,6 +429,7 @@ void func_8002F9EC(u8 *, u8 *);
 extern u8 D_8010D668[];
 
 void func_80106478(u8 *h) {
+    u32 kind; /* the kind byte f03, read once */
     StgRec *arg0 = (StgRec *)h;
     StgTalkSub *sub;
     s32 heightRaw;
@@ -436,8 +459,9 @@ void func_80106478(u8 *h) {
     sub->f48 = 0;
     sub->f49 = 0;
     sub->f40 = 0;
-    if (arg0->f03 != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
-        if (arg0->f03 == 1) {
+    kind = arg0->f03;
+    if (kind != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
+        if (kind == 1) {
             arg0->f44 = 0xA0;
         }
     }
@@ -1086,7 +1110,67 @@ void func_80108C40(StgRec *arg0) {
     PS1_FN(StgFn, D_8010D6F0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80108CDC);
+/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+ * texture bytes: 0x40 / 0x80, or the first pair of D_8010D6D8 (flag 8 clear) / D_8010D6E4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * The same function as st05's func_80120560 (identical asm: tools/families.py). */
+void func_80108CDC(StgRec *arg0) {
+    u32 flags;
+
+    arg0->f00 |= 0x22;
+    *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
+    flags = arg0->f0F;
+    if (!(flags & 1)) {
+        *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = 0x80; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f8C = 0x2C808080;
+        } else {
+            arg0->f8C = 0x2C6060C0;
+        }
+        arg0->f88 = 0x3D08000E;
+    } else {
+        if (!(flags & 8)) {
+            *((u8 *)arg0 + 0x96) = D_8010D6D8[0]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_8010D6D9[0]; /* PS1-layout */
+        } else {
+            *((u8 *)arg0 + 0x96) = D_8010D6E4[0]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_8010D6E5[0]; /* PS1-layout */
+        }
+        arg0->f8C = 0x2C808080;
+        arg0->f88 = 0x3D48000E;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    if (!(arg0->f0F & 2)) {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f0E = 4;
+        } else {
+            arg0->f0E = 0x20;
+        }
+    } else {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x10; /* PS1-layout */
+        arg0->f0E = 8;
+    }
+    if (!(arg0->f0F & 0x20)) {
+        arg0->f0B = 0xF0;
+    } else {
+        arg0->f0B = 0x4B;
+    }
+    arg0->f10 = 0;
+    arg0->f78 = 0;
+    *(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ = 0;
+    func_800341BC((u8 *)&arg0->pos, *(u16 *)((u8 *)arg0 + 0x98) /* PS1-layout */, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */,
+                  *(s8 *)&arg0->f0E | 0x08000000, 0, 0x80);
+    if (func_80049C24((u8 *)arg0) != 0) {
+        arg0->f08 = 2;
+    } else {
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 void func_80108EA0(StgRec *arg0) {
     s32 r;
@@ -1281,7 +1365,37 @@ void func_80109648(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80109668);
+/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
+void func_80109668(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000)) {
+        if (arg0->f09 == 0) {
+            func_80017C30(0xA);
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        if (arg0->f09 == 1) {
+            /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
+            D_800C356C = 1;
+            D_800C356E[0] = 3;
+            D_800C356F[0] = 1;
+            D_800C3560 = -0xCA0;
+            D_800C3562 = -1;
+            D_800C3564 = 0x600;
+            D_800C356A = 0xC00;
+            D_800C3571 = 0xFF;
+            D_800C356D[0] = 0;
+            D_800C3570 = 2;
+            D_800C1B89[0] = 3;
+            D_800C1B8A[0] = 1;
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+            D_800C356C += 1;
+            func_80042314(D_800B51B0);
+        }
+    }
+}
 
 void func_8010979C(StgRec *arg0) {
     s32 temp_a1;

@@ -331,7 +331,7 @@ extern FadeCtl D_80098A68;
 
 extern s8 D_80098A6A, D_80098A6B;
 extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word func_80017C30 clears whole */
-extern s16 D_80098A72;
+extern s16 D_80098A72[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
@@ -352,18 +352,18 @@ void func_80017E94(void);
 void func_80017C30(u32 arg0) {
     s32 i;
 
-    if (D_80098A72 != 0) {
+    if (D_80098A72[0] != 0) {
         return;
     }
     switch (arg0) {
     case 0: case 1: case 2: case 3: case 8: case 9: case 10: case 11:
         D_80098A68.kind = 0;
-        D_80098A72 = D_80097A44[arg0 >> 3];
+        D_80098A72[0] = D_80097A44[arg0 >> 3];
         D_80098A74 = D_80097A48[arg0 & 3];
         break;
     case 5: case 6: case 7: case 13: case 14: case 15:
         D_80098A68.kind = 1;
-        D_80098A72 = D_80097A44[arg0 >> 3];
+        D_80098A72[0] = D_80097A44[arg0 >> 3];
         D_80098A74 = D_80097A48[arg0 & 3];
         break;
     case 16: case 17: case 18:
@@ -372,7 +372,7 @@ void func_80017C30(u32 arg0) {
         D_80098A69 = 0;
         D_80098A6A = 0;
         *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
-        D_80098A72 = -1;
+        D_80098A72[0] = -1;
         break;
     case 19: case 20: case 21: case 22: case 23:
         D_80098A68.kind = 2;
@@ -380,7 +380,7 @@ void func_80017C30(u32 arg0) {
         D_80098A6A = 0;
         D_80098A6B = 0;
         *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
-        D_80098A72 = -1;
+        D_80098A72[0] = -1;
         break;
     default:
         D_80098A68.kind = 2;
@@ -388,7 +388,7 @@ void func_80017C30(u32 arg0) {
         D_80098A6A = 0;
         D_80098A6B = 0;
         *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
-        D_80098A72 = -1;
+        D_80098A72[0] = -1;
         break;
     }
     for (i = 0; i < 2; i++) {
@@ -488,7 +488,7 @@ void Load_screen_task(void) {
 }
 
 /* the stage-load steps Load_screen_begin_step0 and Load_screen_begin_step (declared outside the NON_MATCHING block: Load_screen_begin_step is plain C) */
-extern s32 D_80098810, D_80098824, D_80098864;
+extern s32 D_80098810, D_80098824, D_80098864; /* D_80098824 a scalar here, [] elsewhere in main: the [] form builds its address once (lui/addiu, then lw/sw) where this file reloads it per access */
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
 void Load_screen_quads_init(void);
@@ -602,7 +602,7 @@ void Load_screen_end_step1(void) {
         break;
     case 1:
         D_80098810 = 0;
-        D_80098A72 = 0;
+        D_80098A72[0] = 0;
         func_80012ECC();
         break;
     }
@@ -647,7 +647,7 @@ void func_8001840C(void) {
         break;
     case 1:
         D_80098810 = 0;
-        D_80098A72 = 0;
+        D_80098A72[0] = 0;
         func_80012ECC();
         break;
     }

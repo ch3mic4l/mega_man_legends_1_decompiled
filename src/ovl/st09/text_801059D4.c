@@ -1271,7 +1271,7 @@ void func_8010870C(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_801088B0);
 
 extern u32 D_8011DF94[];
-void func_80109C94(StgRec *);
+s32 func_80109C94(StgRec *);
 s32 func_80109BB8(StgRec *arg0);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 func_80104BE4 with the state handler row D_8011DF94 and the helpers
@@ -1766,7 +1766,68 @@ s32 func_80109BB8(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80109C94);
+/* The hit reaction of an actor slot whose group sits at +0x348 (PS1-layout; called by st00's func_80104BE4 when group flag bit 1 is set; always returns 1): the word +0x35C gives the
+ * damage (low 24 bits) and the hit modes (0x38000000; none: sound 0xA3). The damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the group flag 2 is cleared and
+ * 0x88 set, and the damage becomes the step length of the descriptor (D_80098844 by the byte +2, byte +9). With group flag 8 the step counter +0x352 runs up by the damage:
+ * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: func_80031198 gives the bearing to the target (the record's position, or the
+ * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
+ * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of st00's func_801041B0 for the group at +0x348.
+ * The same function as st00's func_80105DEC (identical asm: tools/families.py). */
+s32 func_80109C94(StgRec *arg0) {
+    SVECTOR origin = {0, 0, 0, 0};
+    SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
+    StgTail348 *grp = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u32 *hit_word = (u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
+    s32 damage = *hit_word & 0xFFFFFF;
+    /* bearing stays s16: with s32 the narrowing and scheduling around the call change (18 differing lines, 576 -> 560 B) */
+    s16 bearing;
+
+    if (damage != 0) {
+        if (*hit_word & 0x38000000) {
+            arg0->fB2 = arg0->f6E;
+            if ((arg0->f6E -= damage) <= 0) {
+                grp->flags = (grp->flags & 0xFFFD) | 0x88;
+                damage = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9];
+            }
+            if (grp->flags & 8) {
+                arg0->f352 += damage;
+                if ((*hit_word & 0x20000000) == 0 && (s16)arg0->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]) {
+                    func_8001A050(0xA0, &arg0->pos);
+                } else {
+                    func_8001A050(0xA2, &arg0->pos);
+                    if (arg0->f36A & 1) {
+                        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        if ((((arg0->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
+                            arg0->f56 = bearing;
+                        } else {
+                            arg0->f56 = (bearing + 0x800) & 0xFFF;
+                        }
+                    } else {
+                        bearing = func_80031198(to_origin, (SVECTOR *)((u8 *)arg0 + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        arg0->f56 = bearing;
+                    }
+                    arg0->f09 = 4;
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+                    grp->fA = 0;
+                }
+            } else {
+                s32 sound = 0xA2;
+
+                if ((*hit_word & 0x20000000) == 0) {
+                    sound = 0xA0;
+                    if ((s16)arg0->f352 >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]) {
+                        sound = 0xA2;
+                    }
+                }
+                func_8001A050(sound, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
@@ -1835,5 +1896,3 @@ void func_80109FA0(StgRec *arg0) {
     arg0->fB0 = t;
     arg0->fB2 = t;
 }
-
-INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", D_80100180);

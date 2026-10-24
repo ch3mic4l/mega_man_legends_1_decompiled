@@ -4,6 +4,10 @@
 #include "psyq/libgpu.h"
 #include "stgreq_ids.h"
 #include "stgspawn.h"
+#include "gamehelpers.h"
+#include "cdqueue.h"
+#include "scene.h"
+#include "plwork.h"
 
 /* Prefix of an actor record that the state handlers below touch (PS1-layout): a word at +0x10 that is zero while the handler may change the
  * state (func_8006849C tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64 and one at +0xA4. */
@@ -15,7 +19,9 @@ typedef struct {
     u32 sub24, sub28, sub2C, sub30;
     u8 pad34[0x64 - 0x34];
     s32 word64;
-    u8 pad68[0xA4 - 0x68];
+    u32 w68;
+    s32 w6C, w70, w74;
+    u8 pad78[0xA4 - 0x78];
     u32 wordA4;
 } StateRec;
 PS1_LAYOUT(StateRec, 0xA8);
@@ -33,8 +39,16 @@ typedef struct {
     u32 w24;
     u8 pad28[0x56 - 0x28];
     s16 h56;
+    u8 pad58[0x10B - 0x58];
+    u8 b10B;
+    u8 pad10C[0x117 - 0x10C];
+    u8 b117;
+    u8 pad118[0x143 - 0x118];
+    s8 b143;
+    u8 pad144[0x147 - 0x144];
+    s8 b147;
 } StateSub;
-PS1_LAYOUT(StateSub, 0x58);
+PS1_LAYOUT(StateSub, 0x148);
 
 extern s16 D_800C3560[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s16 D_800C3562[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -177,7 +191,65 @@ void func_80068508(u8 *table, s32 index) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006854C);
+/* A per-frame state handler keyed on the word at +0x10 (the frame counter of the state; `busy` elsewhere because 0 is its idle value). At 0: calls func_800680BC(1), gives the sub-record at +0x28
+ * state 5 (state byte +0xA, the bytes +0x10B and +0x117 cleared, +0x143 and +0x147 = -1, words at +0x1C = 0xFE590000 and +0x24 = 0xFF3D0000, flag bit 1 set), sets the flag bit 1 of the one at +0x2C and
+ * the record's words +0x64 = 1, +0x74 = 2, +0x68, +0x6C, +0x70 = 0. From 0xE through 0x14: steps the counters of ten entries of the sub-record at +0x28 (func_80068508). At 0x39 and 0x57: its byte +0xD
+ * is 1 and 0. From 0x5A through 0x78: the three words +0x68, +0x6C, +0x70 grow by 9 a frame and all three become 0xFF once the first reaches it. */
+void func_8006854C(StateRec *rec) {
+    StateSub *sub;
+
+    if (rec->busy == 0) {
+        func_800680BC(1);
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 5;
+        sub->w1C = 0xFE590000;
+        sub->w24 = 0xFF3D0000;
+        sub->bA = 0;
+        sub->b10B = 0;
+        sub->b117 = 0;
+        sub->b143 = -1;
+        sub->b147 = -1;
+        sub->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub2C);
+        sub->b0 |= 2;
+        rec->word64 = 1;
+        rec->w74 = 2;
+        rec->w70 = 0;
+        rec->w6C = 0;
+        rec->w68 = 0;
+    }
+    if ((u32)(rec->busy - 0xE) < 7) {
+        sub = PS1_P(StateSub, rec->sub28);
+        func_80068508((u8 *)sub, 1);
+        func_80068508((u8 *)sub, 3);
+        func_80068508((u8 *)sub, 6);
+        func_80068508((u8 *)sub, 7);
+        func_80068508((u8 *)sub, 4);
+        func_80068508((u8 *)sub, 0xF);
+        func_80068508((u8 *)sub, 0x10);
+        func_80068508((u8 *)sub, 0x11);
+        func_80068508((u8 *)sub, 0x12);
+        func_80068508((u8 *)sub, 0x13);
+    }
+    if (rec->busy == 0x39) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->bD = 1;
+    }
+    if (rec->busy == 0x57) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->bD = 0;
+    }
+    if ((u32)(rec->busy - 0x5A) < 0x1F) {
+        rec->w68 += 9;
+        rec->w6C += 9;
+        rec->w70 += 9;
+        if (rec->w68 >= 0xFF) {
+            rec->w70 = 0xFF;
+            rec->w6C = 0xFF;
+            rec->w68 = 0xFF;
+        }
+    }
+}
 
 /* While the record is idle: the sub-record at +0x2C gets state 1, the record's word at +0x64 is cleared and the byte at +0xE of the
  * sub-record at +0x30 is set to -0x80. */
@@ -448,4 +520,86 @@ void func_80068D64(u8 *rec) {
 void func_80068DA4(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068DAC);
+extern s16 D_80098A72[]; /* the fade-in countdown; extent unknown, an incomplete array preserves absolute addressing */
+void Cd_enqueue_2(s32, s32, s32);
+void func_8001D974(void);
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+void func_8001E390(u32 which);
+void func_8001EC0C(void);
+void func_8001F070(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+
+/* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for func_80042238 on the player's record D_800B51B0 and queues the read of the
+ * chunk 0x2001000B (clearing the player's low two flag bits); step 1 waits for func_8001D878 and sets the counter at +0xC to 0x1E; step 2 counts it down; step 3 starts the scene script
+ * (func_80068CE0) and falls into step 4, which waits for the fade D_80098A72 and the script's cursor byte (the first byte of the record at +0xA4 being 0xFF, or func_8001DE84); step 5 runs the
+ * script record's handler (func_80068D64), the fade colour of the bytes +0x68, +0x6C, +0x70 and the word +0x74 (when the word at +0x64 is set), the two per-frame helpers and, at the word +0x14 =
+ * 0x4680, the empty handler; when the step is 5 and the fade is over, it prepares the next scene's request block (D_800C3560..D_800C3571), clears the byte +0, queues the read with Cd_enqueue_2,
+ * sets bit 0 of the player's flags, and ends with scene flag 0x2EB and the flag 0x55 set. */
+void func_80068DAC(u8 *r) {
+    /* PS1-layout: the bytes +0, +4, +0x68, +0x6C, +0x70, the halfword +0x74, the words +0xC, +0x14, +0x64, +0xA4 */
+    switch (r[4]) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            r[4]++; /* PS1-layout */
+            Cd_enqueue_4_id(0x2001000B);
+        }
+        return;
+    case 1:
+        if (func_8001D878() != 0) {
+            *(s32 *)(r + 0xC) = 0x1E; /* PS1-layout */
+            r[4]++; /* PS1-layout */
+        }
+        return;
+    case 2:
+        *(s32 *)(r + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)(r + 0xC) == 0) { /* PS1-layout */
+            r[4]++; /* PS1-layout */
+            func_80017C30(2);
+        }
+        return;
+    case 3:
+        func_80068CE0((StateRec *)r);
+        r[4]++; /* PS1-layout */
+        /* fall through */
+    case 4:
+        if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(r + 0xA4)) == 0xFF || func_8001DE84() != 0)) { /* PS1-layout */
+            func_80017C30(0xA);
+            r[4]++; /* PS1-layout */
+        }
+        /* fall through */
+    case 5:
+        func_80068D64(r);
+        if (*(s32 *)(r + 0x64) != 0) { /* PS1-layout */
+            /* PS1-layout: the fade colour bytes +0x68, +0x6C, +0x70 and the halfword +0x74 */
+            func_80068120(r[0x68], r[0x6C], r[0x70], *(u16 *)(r + 0x74));
+        }
+        func_8001EC0C();
+        func_8001F070();
+        if (*(s32 *)(r + 0x14) == 0x4680) { /* PS1-layout */
+            func_80068DA4();
+        }
+        if (r[4] == 5 && D_80098A72[0] == 0) { /* PS1-layout */
+            D_800C356C[0] = 2;
+            D_800C356E[0] = 0x1B;
+            D_800C356F[0] = 6;
+            D_800C3560[0] = -0x40;
+            D_800C3562[0] = -1;
+            D_800C3564[0] = 0xC0;
+            D_800C356A[0] = 0x800;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            D_800C3570[0] = 2;
+            r[0] = 0; /* PS1-layout */
+            Cd_enqueue_2(0, 1, 0);
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314(D_800B51B0);
+            func_8001E390(0x2EB);
+            func_8001DA8C(0x55);
+            func_8001D974();
+        }
+        break;
+    }
+}

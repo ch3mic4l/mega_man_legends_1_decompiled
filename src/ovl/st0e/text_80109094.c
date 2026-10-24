@@ -411,11 +411,178 @@ void func_8010A284(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010A2A4);
+/*
+ * Per-frame step of a stage object the player can open or enter (the body tests the stage number, 0xE, 0x13 or 0x14, and scene flags 0x49, 0x6B and 0x64B;
+ * whether it is a door is a guess). State +0x0A 0 waits: the player's heading rot.y has to lie between the object's heading
+ * (the halfword at +0x32) + 0x620 and + 0x9E0 and the player has to be bound to the object (f184 holds its address); then the state goes to 1, the player's
+ * binding is cleared, bit 6 of its byte +0xBD is set and a sound request goes out (0x13 in stages 0xE and 0x14, 0x17 when the byte +0x05 is 0, else 6 unless
+ * flag 0x49 is set). State 1 reads D_80098A58 (as 0 when flag 0x49 is set): with a non-negative value whose low byte is 0 and func_80042238(player) true it
+ * starts the use animation (sound 0x178, the byte +0x0E set to +-0xC or 4/0xC and the sub-state +0x09 to 1, 2 or 5, and for +0x05 & 0xF == 2 it
+ * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
+ * The same function as st13's func_80105F14 (identical asm: tools/families.py). */
+void func_8010A2A4(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *p2c = (u8 *)obj + 0x2C; /* PS1-layout: the halfword at +0x32 */
+    s32 msg_flags;
+    s32 heading_sfx; /* matching form: one local for the heading and for the sound number (separate locals change the temporaries of the player copy: 12 listing lines) */
+    StgPos *snd_pos;
+    s32 phase;
+    s32 dir;
+    s32 fix_x;
+
+    if (Game_stage[0] != 0x13 || func_8001DA58(0x64B) == 0) {
+        if (obj->state == 1 || func_8001DA58(0x49) == 0) {
+            msg_flags = D_80098A58;
+        } else {
+            msg_flags = 0;
+        }
+        if (obj->state == 0) {
+            heading_sfx = *(s16 *)(p2c + 6); /* PS1-layout */
+            if (((heading_sfx + 0x620) & 0xFFF) < pl->rot.y && pl->rot.y < ((heading_sfx + 0x9E0) & 0xFFF) && pl->f184 == PS1_A(obj)) {
+                obj->state = 1;
+                pl->f184 = 0;
+                pl->fBD |= 0x40;
+                if (Game_stage[0] == 0xE || Game_stage[0] == 0x14) {
+                    func_80053A08(0, 0x13);
+                    return;
+                }
+                if (obj->f05 == 0) {
+                    func_80053A08(0, 0x17);
+                    return;
+                }
+                if (func_8001DA58(0x49) == 0) {
+                    func_80053A08(0, 6);
+                }
+            }
+        } else if (msg_flags >= 0) {
+            if ((msg_flags & 0xFF) == 0) {
+                if (func_80042238((u8 *)pl) == 0) {
+                    return;
+                }
+                if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+                    obj->f09 = 1;
+                    obj->f0D = -0x61;
+                    dir = *(s8 *)&obj->f0E; /* matching form: the signed byte loaded into a local (a direct negate of the view loads it unsigned) */
+                    obj->f0E = -dir;
+                    func_8001A050(0x178, &obj->f38);
+                    return;
+                }
+                if (func_8001DA58(0x49) != 0) {
+                    heading_sfx = 0x178;
+                    if ((obj->f05 & 0xF) == 2) {
+                        func_80042238((u8 *)pl);
+                        pl->kind = 3;
+                        pl->f09 = 1;
+                        pl->savedPos.x = pl->pos.x;
+                        pl->fBD |= 0x10;
+                        pl->savedPos.y = pl->pos.y;
+                        pl->savedRot.x = 0;
+                        pl->savedRot.z = 0;
+                        pl->f448 = 0;
+                        pl->savedPos.z = pl->pos.z;
+                        /* matching form: the x word is computed before the heading is copied; computing it in place changes 6 listing lines (temporaries of the copies) */
+                        fix_x = (u32)(s32)pl->savedPos.x << 0x10;
+                        pl->savedRot.y = pl->rot.y;
+                        pl->savedFix.x = fix_x;
+                        pl->savedFix.y = (s32)((u32)(s32)pl->savedPos.y << 0x10);
+                        pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
+                        heading_sfx = 0x176;
+                        if ((obj->f05 & 0xF0) != 0) {
+                            if (func_8001DA58(0x6B) != 0) {
+                                obj->f0E = 4;
+                                obj->f09 = 2;
+                                pl->savedRot.y = 0x7FF;
+                                func_8001A050(0x176, &obj->f38);
+                                return;
+                            }
+                            obj->f0E = 0xC;
+                            func_8001DA8C(0x6B);
+                            func_80053A08(0, 0x13);
+                            obj->f09 = 5;
+                            pl->savedRot.y = 0x7FF;
+                            return;
+                        }
+                        snd_pos = &obj->f38;
+                        obj->f0E = 0xC;
+                        phase = 2;
+                    } else {
+                        snd_pos = &obj->f38;
+                        *(s8 *)&obj->f0E = -0xC;
+                        phase = 1;
+                    }
+                    obj->f09 = phase;
+                    func_8001A050(heading_sfx, snd_pos);
+                    return;
+                }
+            }
+            pl->fBD &= 0xBF;
+            obj->state = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010A5D8);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010A798);
+/*
+ * A ramp step of a stage object (st13; the same code as st0e's func_8010A798 and st14's func_801028D8): the position's y (f38.y) moves by the signed step f0E each frame
+ * toward the limit in f2C. Stages 0xE, 0x14 and 0x13 also move the player's counter (Player_work +0x43A, mirrored shifted up 16 into +0x42C); the other stages move
+ * the globals D_800B55EA / D_800B55DC instead. On reaching the limit the player is released (func_80042314, the 0x40 flag of +0xBD or D_800B526D), the state clears and
+ * the sound 0x177 plays at the object. Once the game is past the first phase (f05 high nibble set) the step only runs while the heading D_800B5206 is 0x7FF and ends by
+ * distance (0x460) instead of at the limit, remembering the position in D_800C1CAA.
+ * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword at +0x3A (the named f38.y lets cc1 hoist
+ * the D_800B55EA load above the store; the halfword view keeps the original's order).
+ * The same function as st13's func_80106408 (identical asm: tools/families.py). */
+void func_8010A798(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 *p2c = &arg0->f2C;
+    s32 d;
+
+    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+        arg0->f38.y += (s8)arg0->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
+        *(s32 *)((u8 *)pl + 0x42C) = (*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)arg0->f0E) << 16; /* PS1-layout */
+        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) { /* PS1-layout */
+            func_80042314((u8 *)pl);
+            pl->fBD &= 0xBF;
+            *(s16 *)((u8 *)arg0 + 0x3A) = *p2c; /* PS1-layout */
+            arg0->f09 = 0;
+            arg0->state = 0;
+            func_8001A050(0x177, &arg0->f38);
+        }
+    } else if (!(arg0->f05 & 0xF0)) {
+        /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
+        *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout */
+        D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
+        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) { /* PS1-layout */
+            func_80042314((u8 *)pl);
+            arg0->f09 = 0;
+            D_800B526D &= 0xBF;
+            arg0->state = 0;
+            arg0->f05 = (arg0->f05 & 0xF0) | 1;
+            func_8001A050(0x177, &arg0->f38);
+            if (arg0->f0B == 0) {
+                D_800C1CA6 = 0;
+                return;
+            }
+            D_800C1CA8 = 0;
+        }
+    } else {
+        if (D_800B5206[0] == 0x7FF) {
+            /* (s8) needed: without it 22 lines differ, 676 -> 668 B */
+            *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout */
+            D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
+        }
+        d = *(s16 *)((u8 *)arg0 + 0x3A) - (s32)arg0->f2C; /* PS1-layout */
+        if ((d < 0 ? -d : d) >= 0x460) {
+            func_80042314((u8 *)pl);
+            arg0->f09 = 0;
+            D_800B526D &= 0xBF;
+            arg0->state = 0;
+            D_800C1CAA = *(u16 *)((u8 *)arg0 + 0x3A); /* PS1-layout */
+            arg0->f05 = (arg0->f05 & 0xF0) | 1;
+            func_8001A050(0x177, &arg0->f38);
+        }
+    }
+}
 
 void func_8010AA3C(StgRec *arg0) {
     St13Req *req = (St13Req *)D_800C3558;
@@ -1228,9 +1395,175 @@ call_last:
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010C968);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010CC24);
+typedef struct {
+    s8 f00;
+    u8 f01;
+    u8 f02;
+    u8 f03;
+    u8 f04;
+    u8 f05;
+    u8 f06;
+    u8 f07;
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 f0B;
+    u16 f0C;
+    u16 f0E;
+    u16 f10;
+    u8 pad12[2];
+} StgSpawnRow;
+PS1_LAYOUT(StgSpawnRow, 0x14);
+/* The same function as st13's func_8010834C (identical asm: tools/families.py). */
+void func_8010CC24(StgRec *arg0, u32 arg1) {
+    StgSpawnRow *r;
+    StgRec *obj;
+    StgRec *obj2; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010CE08);
+    r = PS1_P(StgSpawnRow, arg1);
+    if (r->f00 != -1) {
+        do {
+            if (r->f01 == 0x20) {
+                obj = (StgRec *)func_80031418();
+                if (obj != NULL) {
+                    obj->f00 = r->f00;
+                    obj->f02 = r->f02;
+                    obj->f03 = r->f03;
+                    obj->f04 = r->f04;
+                    obj->f05 = r->f05;
+                    obj->f56 = (u32)r->f07 << 4;
+                    obj->f0C = r->f08;
+                    obj->f0D = r->f09;
+                    obj->f0E = r->f0A;
+                    obj->f0F = r->f0B;
+                    obj->pos.x = r->f0C;
+                    obj->pos.y = r->f0E;
+                    obj->pos.z = r->f10;
+                    obj->f1C = (u32)obj->pos.x << 16;
+                    obj->f20 = (u32)obj->pos.y << 16;
+                    obj->f24 = (u32)obj->pos.z << 16;
+                }
+            } else if (r->f01 == 0xE0) {
+                obj2 = (StgRec *)func_80031734();
+                if (obj2 != NULL) {
+                    obj2->f00 = r->f00;
+                    obj2->f02 = r->f02;
+                    obj2->f03 = r->f03;
+                    obj2->f04 = r->f04;
+                    obj2->f05 = r->f05;
+                    obj2->f0C = r->f08;
+                    obj2->f0D = r->f09;
+                    obj2->f0E = r->f0A;
+                    obj2->f0F = r->f0B;
+                    obj2->f38.x = r->f0C;
+                    obj2->f38.y = r->f0E;
+                    obj2->f38.z = r->f10;
+                }
+            }
+            r++;
+        } while (r->f00 != -1);
+    }
+}
+
+void func_8010D448(void);
+extern u32 D_80110B24[];
+
+/*
+ * Per-frame step of a stage object (the same code as st13's func_80108530, identical asm) with a state table D_80110B24 (indexed by the byte at +0x08). When the byte at +0x03
+ * is 0xFF it calls func_8010D448 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag
+ * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
+ * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
+ * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
+ * What the object is (a door?) is not known; this reads like a front/behind shading of it.
+ */
+void func_8010CE08(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 scr_b_x;
+    s32 scr_a_x;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 num;
+    s32 den;
+
+    if (obj->f03 == 0xFF) {
+        func_8010D448();
+        func_80031A4C((u8 *)obj);
+        return;
+    }
+    PS1_FN(StgFn, D_80110B24[obj->f08])(obj);
+    if (func_8001DA58(0x7B0) == 0) {
+        edge.vx = -0x200;
+        edge.vy = 0;
+        edge.vz = 0;
+        ((s32 *)&rot)[0] = 0x1000;
+        ((s32 *)&rot)[1] = 0;
+        ((s32 *)&rot)[2] = 0x1000;
+        ((s32 *)&rot)[3] = 0;
+        ((s32 *)&rot)[4] = 0x1000;
+        RotMatrixY(obj->f0C * 0x400 + 0x800, &rot);
+        ApplyMatrix(&rot, &edge, &edge_off);
+        edge_off.vx += obj->f38.x;
+        edge.vx = edge_off.vx;
+        edge_off.vy += obj->f38.y;
+        edge.vy = edge_off.vy;
+        edge_off.vz += obj->f38.z;
+        edge.vz = edge_off.vz;
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_lwc2(0, D_800B51C4, 0);
+        gte_lwc2(1, D_800B51C4, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_a, 0);
+        gte_swc2(26, &view_a, 4);
+        gte_swc2(27, &view_a, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_a, 0);
+        gte_lwc2(0, &edge, 0);
+        gte_lwc2(1, &edge, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_b, 0);
+        gte_swc2(26, &view_b, 4);
+        gte_swc2(27, &view_b, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_b, 0);
+        gte_lwc2(0, &obj->f38, 0);
+        gte_lwc2(1, &obj->f38, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_c, 0);
+        gte_swc2(26, &view_c, 4);
+        gte_swc2(27, &view_c, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_c, 0);
+        view_c_x = view_c.vx;
+        view_b_x = view_b.vx;
+        if (view_c_x != view_b_x) {
+            /* matching form: view_b.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+            num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+            den = (s32)((u32)view_c_x - (u32)view_b_x);
+
+            if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+                scr_a_x = scr_a.vx;
+                scr_b_x = scr_b.vx;
+                /* matching form: scr_c.vx is read twice, not cached; caching it in a local changes 12 listing lines (756 -> 748 B) */
+                if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                    obj->f40 = 0x2404040;
+                    return;
+                }
+            }
+        }
+    }
+    obj->f40 = 0x808080;
+}
+
 
 void func_8010D0FC(StgRec *arg0) {
     arg0->f00 |= 2;
@@ -1381,7 +1714,35 @@ void func_8010D8E4(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D944);
+/* State 2 of the effect record's state table st0b's D_8011BE20: counts the lifetime halfword at +0x30 down (at zero the state byte at +0x08 moves on),
+ * writes the record's packet colour word at +0x18 as code 0x2E with the remaining lifetime as a grey level (eight times it in each of the three
+ * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
+ * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
+ * (st0b's func_80114E5C).
+ * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py). */
+void func_8010D944(u8 *fx) {
+    u32 ticks;
+    u32 level;
+    u32 grey;
+
+    /* PS1-layout: fx is the record, viewed as its mover block with offsets from 0x1C */
+    ticks = *(u16 *)(fx + 0x30) - 1;
+    *(u16 *)(fx + 0x30) = ticks;
+    if ((ticks << 16) == 0) {
+        fx[0x8]++; /* PS1-layout */
+    }
+    level = *(s16 *)(fx + 0x30); /* PS1-layout */
+    grey = level * 8;
+    /* The code byte is stored first and read back into the colour word: the permuter's form. The plain one-expression word
+     * `(((level << 11) | 0x2E000000) | (level << 19)) | grey` (the other operand orders are worse) swaps the two shifts: 2 differing lines, the same size. */
+    *(u32 *)(fx + 0x18) = 0x2E000000; /* PS1-layout */
+    *(u32 *)(fx + 0x18) = (level << 19) | ((level << 11) | *(u32 *)(fx + 0x18)) | grey; /* PS1-layout */
+    /* PS1-layout: the position and velocity halfwords */
+    *(u16 *)(fx + 0x1C) = *(u16 *)(fx + 0x1C) + *(u16 *)(fx + 0x28);
+    *(u16 *)(fx + 0x2A) = *(u16 *)(fx + 0x2A) + *(u16 *)(fx + 0x2E);
+    *(u16 *)(fx + 0x1E) = *(u16 *)(fx + 0x1E) + *(u16 *)(fx + 0x2A);
+    *(u16 *)(fx + 0x20) = *(u16 *)(fx + 0x20) + *(u16 *)(fx + 0x2C);
+}
 
 void func_8010D9D8(StgRec *h) {
     u8 *arg0 = (u8 *)h;
