@@ -370,46 +370,7 @@ void func_80012938(void) {
     ExitCriticalSection();
 }
 
-/* A memory viewer's cursor step: the address *cursor moves by 8 times a step, down on pad bit 0x10 and up on bit 0x40 of the second pad record's halfword D_800C0D8E (the step is 1,
- * or 0x10 / 0x100 / 0x1000 while bit 0x8000 / 0x4000 / 0x2000 is held, the last held of them winning). The move is undone unless the new address stays in the window of the old one's
- * kind: a RAM address (negative as a word) must land in 0x80000000..0x801FFF80, a scratchpad address in 0x1F800000..0x1F800380. `pad` only gives the frame its 8 bytes. */
-void func_80012988(u32 *cursor) {
-    u32 old, step, top;
-    u32 pad[2]; /* never used: the original has an 8-byte frame (addiu sp,-8) the compiler gives only to a local of that size */
-
-    old = *cursor;
-    step = 1;
-    if (D_800C0D8E[0] & 0x8000) {
-        step = 0x10;
-    }
-    if (D_800C0D8E[0] & 0x4000) {
-        step = 0x100;
-    }
-    if (D_800C0D8E[0] & 0x2000) {
-        step = 0x1000;
-    }
-    if (D_800C0D8E[0] & 0x10) {
-        *cursor = old - step * 8;
-    }
-    if (D_800C0D8E[0] & 0x40) {
-        *cursor += step * 8;
-    }
-    top = 0x7FFFFFFF; /* in a local: the constant in the test would fold into a sign test, the original compares against the word */
-    if ((s32)old < 0) {
-        if (*cursor > top) {
-            if (*cursor <= PS1_KSEG0_BASE + 0x1FFF80) {
-                return;
-            }
-        }
-    } else {
-        if (*cursor > 0x1F7FFFFF) {
-            if (*cursor <= SCRATCHPAD(0x380)) {
-                return;
-            }
-        }
-    }
-    *cursor = old;
-}
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012988);
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 
