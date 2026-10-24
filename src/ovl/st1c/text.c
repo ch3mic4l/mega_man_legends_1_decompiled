@@ -1235,10 +1235,54 @@ void func_80102F50(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102FD0);
+void func_80032488(void *rec);
+void func_80102FD0(StgRec *arg0) {
+    s32 v[4];
+    u8 done = 0; /* u8 (not u32 or s32): either wider type changes 19 lines and shrinks the function from 424 to 412 B (formlint) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->state) {
+    case 0:
+        v[0] = arg0->pos.x;
+        v[1] = arg0->pos.y - 0x92;
+        v[2] = arg0->pos.z;
+        PS1_RESIDUE(v[3]);
+        Camera_move_start_scene_hold(v, 0xD4, 0, 0);
+        pl->f00 &= 0xFD;
+        arg0->state++;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 1, 0, 1);
+            func_800322A8((u8 *)arg0, 8, 0);
+            done = 1;
+            arg0->state++;
+        }
+        break;
+    case 2:
+        if (D_800987B0 == 0) {
+            Camera_move_end_scene_restore();
+            pl->f00 |= 2;
+            arg0->state++;
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            func_800322A8((u8 *)arg0, 0, 0);
+            func_8001DA8C(0x40);
+            done = 1;
+            arg0->state = 0;
+            arg0->f09--;
+        }
+        break;
+    }
+    if (done == 0) {
+        func_80032488(arg0);
+    }
+}
 
 void func_8001E3F0(s32);
-void func_80032488(void *rec);
 
 void func_80103178(StgRec *arg0) {
     s32 v[4];
