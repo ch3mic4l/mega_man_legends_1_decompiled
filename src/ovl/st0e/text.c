@@ -118,6 +118,8 @@ void func_80100564(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801005A0);
 
 /* The call and the two stores are written in each of the three arms: the shared-tail form (a goto to one call, or a local for the argument) compiles to a different register use (frame 0x20, s1). */
+s32 func_8001DE84(void);
+
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it plays
  * func_80017C30 with 0x14 and moves to the next phase; otherwise it calls the callback (second word of the fA4 record) and,
  * when state is 3, or when func_8001DE84 reports an input (setting the linked object f28's f08 to 2 if state bit 2 is set),

@@ -587,7 +587,7 @@ s32 func_8010D1A8(StgRec *obj) {
     u32 damage;
 
     damage_word = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout */
-    damage = damage_word & 0xFFFFFF;
+    damage = damage_word & 0x00FFFFFF; /* the low 24 bits: the damage */
     if (damage != 0) {
         if (damage_word & 0x38000000) {
             obj->fB2 = obj->f6E;

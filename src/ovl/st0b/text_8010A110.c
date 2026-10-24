@@ -754,6 +754,8 @@ void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_8010B8D4(StgRec *arg0, s16 arg1);
+
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls func_8010B8D4 with 0x4210, then runs the
  * state handler D_8011B404[f08] with the block at +0x308. When f03 is 0 and f31C has bit 4 it also stores a heading-based
@@ -810,7 +812,6 @@ void func_8010B4BC(ObjHdr *obj) {
 
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
-void func_8010B8D4(StgRec *arg0, s16 arg1);
 
 void func_8010B6D8(StgRec *arg0, s32 *h) {
     u8 *arg1 = (u8 *)h;

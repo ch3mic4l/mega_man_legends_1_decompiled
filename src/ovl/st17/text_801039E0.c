@@ -501,7 +501,7 @@ void func_8010483C(StgRec *obj, u8 *blk) {
     u32 flags;
 
     hit_word = *(u32 *)(blk + 0x28); /* PS1-layout */
-    damage = hit_word & 0xFFFFFF;
+    damage = hit_word & 0x00FFFFFF; /* the low 24 bits: the damage */
     if (damage != 0) {
         if (hit_word & 0x18000000) {
             obj->fB2 = obj->f6E; /* f6E is read twice: cached in a local it gives 5 differing lines (formlint) */
