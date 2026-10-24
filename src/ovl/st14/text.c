@@ -141,7 +141,53 @@ void func_80100514(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100580);
+u8 *func_8001EAE8(u8 *rec);
+s32 func_80053A08(s32, s32);
+s32 func_801006DC(u8 *);
+extern u8 D_80114FF8[];
+extern u8 D_80115064[];
+extern u8 D_8011506C[];
+extern u8 D_80115074[];
+
+void func_80100580(StgRec *arg0) {
+    if (func_8001DA58(0x7B0) != 0) {
+        func_8001DDE4(0);
+        return;
+    }
+    switch (arg0->f04) {
+    case 0:
+        if (func_8001DA58(0x50) == 0) {
+            func_8001EAE8(D_80115074);
+            arg0->f04++;
+        } else {
+            arg0->f04 = 0xFF;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x27) != 0) {
+            func_8001DDE4(0x25);
+            arg0->f04++;
+        }
+        break;
+    case 2:
+        if (func_801006DC(D_80114FF8) != 0) {
+            func_8001DA8C(0x41);
+            func_8001DDE4(0x28);
+            func_8001E4C4(D_80114FFC, D_80115064);
+            arg0->f04++;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x50) != 0) {
+            func_80053A08(4, 0x10);
+            func_8001E4C4(D_80114FFC, D_8011506C);
+            arg0->f04 = 0xFF;
+        }
+        break;
+    case 0xFF: /* empty arm (the finished state) kept for the match: a case above 127 makes cc1 split the compare tree by count, root at 2 (without it, root at 1); the compare for it itself is dropped */
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801006DC);
 
@@ -158,7 +204,6 @@ void func_8001D854(u8);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *rec);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
