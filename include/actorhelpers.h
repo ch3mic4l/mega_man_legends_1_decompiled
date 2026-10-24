@@ -90,7 +90,7 @@ void func_80039E50(void); /* the camera's start on the player (game_80037534.c) 
  * included by the definer, the tests and the wrapping unit. func_80042094 and func_80041F54 are asm there; the others are C. */
 void func_8003EEC0(u8 *rec); /* one step of the player record's aim at a target record */
 void func_8003D6DC(u8 *rec); /* an action handler's animation pick and turn step */
-void func_8003F188(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
+void Actor_turn_heading(u8 *rec, s32 turn, s32 flag); /* turns the heading +0x56 towards the bearing +0x10A */
 s32 func_8003F224(u8 *rec, s32 arg1);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force); /* starts animation `anim` of the record */
 s32 func_80042044(u8 *rec, s32 a1, s32 a2); /* steps the turn +0xB4 */

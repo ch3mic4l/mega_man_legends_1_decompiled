@@ -1492,8 +1492,9 @@ Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comm
 | `0x8003DC5C` | same | func | kept (m7-lane6big2, MATCHING): the second scripted action of a player record by its phase byte +0xA, the sibling of `func_8003DA34` (stick steps, a turn in place in phase 6 by the facing byte +0x112, animations 0x14, 0x15, 0x17, 0x2A..0x2D, 0x3B); which action it is (the animations are not identified) is not read |
 | `0x8003F97C` | same | func | kept (m7-lane6big2, MATCHING): the walk / stand step of an actor record (word 2 of the action table `D_80089FF8`) by the facing byte +0x112: the held buttons against the facing's masks start `func_80040B68` and the action starters in the facing's order; which actor kind the table serves is not read |
 
-### The m7-swfix21 conversions (r1, 2026-10-24): name kept
+### The m7-swfix21 conversions (r1, 2026-10-24): one name, one kept
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80051A78` | same | func | kept (m7-swfix21, MATCHING): the scene start of a trigger entry by its kind (`Stg_ent.kind`): kind 1 (while the byte `D_800C1B62` is 0, and scene flag 0x2C is set) and kinds 2 and 3 (scene flag 0x28 / 0x29 clear, which `func_8001DA8C` then sets) call `func_8001DDE4` with 0x1B / 0x18 / 0x27 and return 1; any other kind returns 0. Its caller is the trigger walk `func_80050C2C`. No name: what `func_8001DDE4` starts, and what the three flags and `D_800C1B62` mean, is not read. Its one local is the parameter `ent`, already named |
+| `0x8003F188` | `Actor_turn_heading` (was `func_8003F188`) | func | behaviour (m7-swfix21, MATCHING): turns the heading halfword +0x56 of an actor record towards its bearing +0x10A: a turn (the heading minus the bearing, as its one caller `func_8003EEC0` computes it) of less than 0x80 either way snaps the heading to the bearing and clears the step +0xB4, else the step is 0x80 against the turn's sign and is added to the heading; with the flag the animation `func_80041DDC` (0 snapped, 0xD moving). Its parameters `rec`, `turn` and `flag` were already named |

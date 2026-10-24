@@ -258,7 +258,7 @@ typedef void FtObsPre(int fn, long long a[4]);
 typedef void FtObsPost(int fn);
 extern FtObsPre *ft_obs_pre;
 extern FtObsPost *ft_obs_post;
-extern int ft_skip_func_80041DDC; /* nonzero: func_80041DDC runs only the observers (func_8003F188's and func_8003D6DC's tests) */
+extern int ft_skip_func_80041DDC; /* nonzero: func_80041DDC runs only the observers (Actor_turn_heading's and func_8003D6DC's tests) */
 extern int ft_skip_func_80042044; /* nonzero: func_80042044 runs only the observers (func_8003D6DC's test) */
 /* func_80042154 (src/main/game_8003BE40.c): when set, func_80042094's test replaces it by this function (the call's arguments in, the scripted result out); NULL in every other test */
 typedef s32 FtStep(u8 *rec, s32 a1, s32 a2, s32 a3);

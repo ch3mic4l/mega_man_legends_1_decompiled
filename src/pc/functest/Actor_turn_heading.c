@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected values derived by hand from the asm. */
-/* Equivalence test of `func_8003F188` (MATCHING since m7-swfix21; src/main/game_8003BE40.c, 156 bytes): turn the heading of an actor record towards its bearing. The asm is func_8003F188.s of the
+/* Equivalence test of `Actor_turn_heading` (MATCHING since m7-swfix21; src/main/game_8003BE40.c, 156 bytes): turn the heading of an actor record towards its bearing. The asm is Actor_turn_heading.s of the
  * matching build's split; a0 = rec, a1 = turn (the heading minus the bearing), a2 = flag:
  *
  *   - mag = |turn| (negu of a negative); mag < 0x80 (slti, signed): v = the halfword +0x10A (loaded first), +0xB4 = 0, +0x56 = v, and with flag != 0
@@ -132,7 +132,7 @@ static void run_both(Stat *st, s32 turn, s32 flag) {
     fm_save(&im_m);
     fm_load(&im_entry);
     memset(&lg, 0, sizeof(lg));
-    func_8003F188(ps1ram + REC, turn, flag);
+    Actor_turn_heading(ps1ram + REC, turn, flag);
     log_c = lg;
     fm_save(&im_c);
     fm_load(&im_entry);
@@ -211,7 +211,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && memcmp(&log_c, &log_m, sizeof(Log)) == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_8003F188: row %u (%s) failed\n", idx + 1, r->name);
+        fprintf(stderr, "Actor_turn_heading: row %u (%s) failed\n", idx + 1, r->name);
     }
     FT_CHECK(ok);
     FT_CHECK(fi_control(im_want.ram + REC, im_c.ram + REC, im_m.ram + REC, WIN));
@@ -240,7 +240,7 @@ static void run_case(void) {
     run_both(&st, turn, flag);
     ok = fm_equal(&im_c, &im_m) && memcmp(&log_c, &log_m, sizeof(Log)) == 0;
     if (!ok) {
-        fprintf(stderr, "func_8003F188: random case %u (turn %d flag %d): the C and the model differ\n", n_cases, turn, flag);
+        fprintf(stderr, "Actor_turn_heading: random case %u (turn %d flag %d): the C and the model differ\n", n_cases, turn, flag);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -263,7 +263,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_8003F188(void) {
+void functest_Actor_turn_heading(void) {
     static FmImg saved;
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
@@ -289,10 +289,10 @@ void functest_func_8003F188(void) {
     FT_CHECK(n_far > 700 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_8003F188: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Actor_turn_heading: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_8003F188: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
+    printf("Actor_turn_heading: %u rows + %u cases; %u far-store controls (all rejected); flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");
