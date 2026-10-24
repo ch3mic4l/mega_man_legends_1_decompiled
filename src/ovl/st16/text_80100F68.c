@@ -647,7 +647,6 @@ void func_80102C58(StgRec *arg0) {
     func_8010299C(arg0);
 }
 
-void func_80031988(u8 *arg0);
 extern u32 D_80103CB0[];
 
 void func_80102C98(ObjHdr *h) {

@@ -1663,9 +1663,7 @@ void func_80110774(StgRec *arg0) {
 void func_8002CA10(void *, s32, s32, s32);
 void func_80030150(s32 *fix, s16 *pos);
 void func_80037738(s32 a, s32 b);
-extern u8 D_8011C0EC[];
 extern u8 D_8011C0ED[]; /* element 1 of D_8011C0EC (the pairs are read at idx and idx + 1) */
-extern u8 D_8011C0F8[];
 extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 
 void func_80110938(StgRec *r) {

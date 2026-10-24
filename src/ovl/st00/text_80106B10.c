@@ -553,9 +553,9 @@ s32 func_801075D0(StgRec *arg0) {
     if (temp_v0 != NULL) {
         m = (StgMove *)temp_v0;
         r = (StgMove *)arg0;
-        temp_v0[0] = 3;
-        temp_v0[2] = 6;
-        temp_v0[3] = 0;
+        temp_v0[0] = 3; /* PS1-layout */
+        temp_v0[2] = 6; /* PS1-layout */
+        temp_v0[3] = 0; /* PS1-layout */
         func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;
@@ -939,16 +939,8 @@ void func_8010A2D4(StgRec *arg0) {
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_8010BCC8(u8 *);
-void func_8001EC0C(void);
-void func_8001F070(void);
-void func_80031988(u8 *arg0);
-void func_80031A4C(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
 extern u8 D_8011CDD8[];
@@ -977,18 +969,15 @@ s32 func_80105190(StgRec *arg0);
 void func_80105D20(u8 *arg0);
 void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
-s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_80106424(StgRec *arg0);
 extern u8 D_8011DF08[];
 s32 func_80106C44(StgRec *arg0);
-void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011DF18[];
 void func_801076FC(StgRec *arg0);
 extern u32 D_8011DF34[];
 void func_80107CDC(ObjHdr *h);
 void func_80108098(StgRec *h);
-void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 void func_80108384(StgRec *arg0);
 void func_80108C70(u8 *arg0);
 extern u8 D_8011DFB8[];
@@ -996,7 +985,6 @@ s32 func_80109BB8(StgRec *arg0);
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
 void func_80109ED4(ObjHdr *h);
-s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
 typedef void StgU8Fn(u8 *);
 void func_8010A574(StgRec *arg0, s32 arg1);
@@ -1009,7 +997,6 @@ void func_8010C5F8(StgRec *arg0);
 void func_8010C6DC(StgRec *arg0);
 void func_8010C6F8(StgRec *arg0);
 void func_8010C720(StgRec *arg0);
-s32 func_80048E6C(u8 *rec);
 extern u32 D_8011E07C[];
 void func_8010CAB4(StgRec *arg0);
 void func_8010CC98(StgRec *arg0);
@@ -1023,10 +1010,10 @@ void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(void);
 void func_8010E460(u8 *arg0);
-s32 func_8010F8E8();
+s32 func_8010F8E8(StgRec *);
 extern u32 D_8011E110[];
 void func_8010EA34(StgRec *arg0);
-s8 func_8010FA68();
+s8 func_8010FA68(StgRec *);
 extern u32 D_8011E128[];
 void func_8010EDD4(StgRec *arg0);
 extern u32 D_8011E134[];
@@ -1037,7 +1024,6 @@ extern u32 D_8011E154[];
 void func_8010FBB8(ObjHdr *h);
 void func_8005D6E8(u8 *);
 s32 func_80112918(StgRec *);
-void func_8001DA8C(u32 n);
 extern u32 D_8011E168[];
 void func_80110018(StgRec *arg0);
 /* The sub-record at 0x4E0 of the record func_80111B08 steps (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a spare halfword
@@ -1123,7 +1109,6 @@ s32 func_8010A448(StgRec *arg0) {
 
 extern u32 D_8011C178[];
 void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_8010226C, whose group is at +0x328, with the state handler row
  * D_8011C178): remembers the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random
@@ -1160,7 +1145,6 @@ void func_8010A68C(ObjHdr *hdr) {
     *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
 }
 
-extern u32 D_8009884C;
 extern u8 D_8011C1B4[];
 s32 func_80049448(u8 *);
 

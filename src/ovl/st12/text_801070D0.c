@@ -315,7 +315,6 @@ void func_80107B24(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 void func_8002F9EC(u8 *, u8 *);
 extern VECTOR D_801001C4;
 

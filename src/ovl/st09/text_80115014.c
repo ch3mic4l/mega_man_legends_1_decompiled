@@ -700,7 +700,6 @@ void func_8011678C(StgRec *arg0) {
 
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
-void func_8011656C(StgRec *arg0);
 void func_80116800(StgRec *arg0) {
     s16 temp_v0;
     u16 temp_v0_2;

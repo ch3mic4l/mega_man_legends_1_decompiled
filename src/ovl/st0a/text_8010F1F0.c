@@ -707,10 +707,6 @@ void func_8010FD54(StgRec *arg0) {
     }
 }
 
-extern u8 D_801163D4[];
-extern u8 D_801163D5[];
-extern u8 D_801163E0[];
-extern u8 D_801163E1[];
 void func_80037738(s32 a, s32 b);
 s32 func_80049C24(u8 *);
 void func_8002CA10(void *, s32, s32, s32);

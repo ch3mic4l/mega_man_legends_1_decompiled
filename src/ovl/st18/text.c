@@ -27,7 +27,7 @@ extern s16 D_801078D0;
 void func_801019CC(StgRec *);
 void func_80101B60(StgRec *);
 
-void func_80101644();
+void func_80101644(StgRec *);
 void func_80101918(StgRec *);
 
 void func_80100AE8();

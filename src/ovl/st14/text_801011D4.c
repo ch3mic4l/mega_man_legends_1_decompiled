@@ -671,8 +671,6 @@ void func_80102D04(StgRec *arg0) {
     }
 }
 
-extern u32 D_80098A58;
-s32 func_80053A08(s32, s32);
 void func_80102D5C(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
         arg0->f0E = 4;

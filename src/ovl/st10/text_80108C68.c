@@ -837,9 +837,7 @@ void func_8010A700(StgRec *arg0) {
 void func_8002CA10(void *, s32, s32, s32);
 void func_80037738(s32 a, s32 b);
 s32 func_80049C24(u8 *);
-extern u8 D_801148A8[12];
 extern u8 D_801148A9[11]; /* element 1 of D_801148A8: k is even and at most 10, so every index stays inside the table (PS1-layout: the asm names both addresses) */
-extern u8 D_801148B4[12];
 extern u8 D_801148B5[11]; /* element 1 of D_801148B4, same bound */
 
 void func_8010A8C4(StgRec *arg0) {
@@ -1157,8 +1155,6 @@ void func_8010AF9C(StgRec *r) {
     func_8001A050(0x120, &r->pos);
 }
 
-void func_8010B660(StgRec *rec, s32 mode);
-void Stg_near_obj_register(StgRec *obj);
 void func_8010B3A4(StgRec *r) {
     u16 x;
     u16 y;

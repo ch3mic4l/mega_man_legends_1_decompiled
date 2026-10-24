@@ -529,7 +529,6 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-extern u32 D_80098844;
 extern u8 D_80109C5C[4];
 
 s32 func_8010139C(StgRec *arg0) {
@@ -613,9 +612,7 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-void func_8002F9C4(u8 *, u8 *);
 extern u8 D_8010A1B0[];
-void func_800322A8(u8 *, s32, s32);
 void func_801017F0(StgRec *);
 void func_80101630(StgRec *arg0) {
     StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */

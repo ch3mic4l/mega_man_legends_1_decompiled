@@ -465,7 +465,6 @@ void func_80104DB4(u8 *h) {
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-void func_8003346C(u8 *);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u32 D_80098844; /* the stored address of a table */
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -658,7 +657,6 @@ void func_80105C0C(StgRec *arg0) {
     *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
 }
 
-void func_80032304(u8 *, s32, s32);
 
 void func_80105CE0(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
@@ -1047,8 +1045,6 @@ void func_8002CA10(void *, s32, s32, s32);
 void func_80037738(s32 a, s32 b);
 s32 func_80049C24(u8 *);
 void func_800318D8(u8 *arg0);
-extern u8 D_8010A460[12];
-extern u8 D_8010A46C[12];
 extern u8 D_8010A461[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010A460 */
 extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
 
@@ -1153,7 +1149,6 @@ void func_801076A8(ObjHdr *arg0) {
     func_80051BAC((u8 *)r);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 void func_80107DBC(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 extern s8 D_800B56B7;

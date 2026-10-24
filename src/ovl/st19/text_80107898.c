@@ -993,8 +993,6 @@ void func_80109BB4(StgRec *arg0) {
 void func_8002CA10(void *, s32, s32, s32);
 void func_80037738(s32 a, s32 b);
 s32 func_80049C24(u8 *);
-extern u8 D_80118058[12];
-extern u8 D_80118064[12];
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 

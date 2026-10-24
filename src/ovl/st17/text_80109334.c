@@ -293,8 +293,6 @@ typedef struct {
 } St17TextCur;
 PS1_LAYOUT(St17TextCur, 0x10);
 
-void func_8002D320(u32, u32, s32);
-s32 func_8002D404(u32, s32, s32, u32);
 void func_801098F4(void *arg0, void *arg1) {
     St17TextCur *c = (St17TextCur *)arg1;
     s8 ch;

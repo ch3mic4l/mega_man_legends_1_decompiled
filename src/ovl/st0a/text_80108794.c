@@ -708,7 +708,6 @@ void func_801094F8(u8 *h) {
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8003346C(u8 *);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_801161A0[];
 
@@ -899,7 +898,6 @@ void func_8010A350(StgRec *arg0) {
     *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
 }
 
-void func_80032304(u8 *, s32, s32);
 
 void func_8010A424(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
@@ -1441,7 +1439,6 @@ void func_8010BE60(ObjHdr *h) {
     } while (i >= 0);
 }
 
-void func_80036478(u8 *, u8, u32);
 void func_8010C0A0(StgRec *);
 extern u32 D_8009884C;
 

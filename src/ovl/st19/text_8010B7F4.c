@@ -608,7 +608,6 @@ typedef struct {
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
-void func_8002F9C4(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
 void func_8010C2A4(StgRec *arg0) {
     St05Cube *o = (St05Cube *)arg0;
@@ -853,7 +852,6 @@ void func_8010CBA0(StgRec *arg0) {
 }
 
 void func_8010D6D8(u8 arg0, u8 arg1);
-extern s32 D_8008CACC[];
 extern s32 D_8008CE00;
 extern s32 D_8008CE04;
 extern s32 D_8008CE08;
@@ -1401,7 +1399,6 @@ void func_8010DA30(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DC10);
 
 u8 *func_80031734(void);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8010DDB4(StgRec *arg0) {
     StgRec *temp_v0;
 

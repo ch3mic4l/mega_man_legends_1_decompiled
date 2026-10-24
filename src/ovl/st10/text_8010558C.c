@@ -633,7 +633,6 @@ void func_8010619C(u8 *h) {
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-void func_8003346C(u8 *);
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_80098844; /* the stored address of a table of descriptor addresses */
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -826,7 +825,6 @@ void func_80106FF4(StgRec *arg0) {
     *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
 }
 
-void func_80032304(u8 *, s32, s32);
 
 void func_801070C8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
@@ -1165,7 +1163,6 @@ void func_801084A8(StgRec *arg0, s16 arg1, s16 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801084EC);
 
-void func_8002F9C4(u8 *, u8 *);
 void func_801085DC(StgRec *arg0, s32 arg1) {
     s16 temp_v0;
 

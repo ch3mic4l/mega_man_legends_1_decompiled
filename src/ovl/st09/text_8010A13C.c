@@ -1844,7 +1844,7 @@ void func_8010E7BC(StgRec *arg0) {
 }
 
 s32 func_800302E4(u8 *, u8 *);
-s32 func_8010F8E8();
+s32 func_8010F8E8(StgRec *);
 void func_8010E94C(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
@@ -1885,7 +1885,7 @@ void func_8010EA34(StgRec *arg0) {
     s16 temp_v0;
     s16 temp_v0_2;
 
-    if ((s8) func_8010F8E8() < 0) {
+    if ((s8) func_8010F8E8(arg0) < 0) {
         arg0->f08 = 5;
         arg0->f09 = 0;
         return;
@@ -1998,13 +1998,13 @@ void func_8010ED90(StgRec *arg0) {
     }
 }
 
-s8 func_8010FA68();
+s8 func_8010FA68(StgRec *);
 extern u32 D_8011E128[];
 
 void func_8010EDD4(StgRec *arg0) {
     s8 temp_v0;
 
-    temp_v0 = func_8010FA68();
+    temp_v0 = func_8010FA68(arg0);
     if (temp_v0 != 0) {
         if (temp_v0 < 0) {
             arg0->f08 = 4;
