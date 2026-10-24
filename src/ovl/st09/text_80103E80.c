@@ -723,22 +723,22 @@ void func_80105658(StgRec *arg0) {
         func_80032488(arg0);
     }
     if (s->flags & 0x20) {
-        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x208), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
-        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x228), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
-        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x248), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x208) /* PS1-layout */, (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x228) /* PS1-layout */, (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x248) /* PS1-layout */, (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
     }
     if (arg0->f00 & 2) {
-        arg0->pos.y = arg0->pos.y + *(s16 *)((u8 *)s + 0x44); /* PS1-layout */
+        arg0->pos.y = arg0->pos.y + *(s16 *)((u8 *)s + 0x44); /* PS1-layout: the halfword at +0x38C, past the 0x3C bytes of the tail view */
         arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
         func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
-        arg0->pos.y = arg0->pos.y - *(s16 *)((u8 *)s + 0x44); /* PS1-layout */
+        arg0->pos.y = arg0->pos.y - *(s16 *)((u8 *)s + 0x44); /* PS1-layout: as above */
         arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
     }
     if ((arg0->f00 & 1) && (s->flags & 4)) {
         *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
-        func_800341BC((u8 *)s + 0xC, 0x30, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0);
+        func_800341BC((u8 *)s + 0xC, 0x30, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0); /* PS1-layout */
     }
-    *(u32 *)((u8 *)s + 0x14) = 0;
+    *(u32 *)((u8 *)s + 0x14) = 0; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
