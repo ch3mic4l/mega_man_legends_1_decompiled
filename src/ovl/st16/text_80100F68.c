@@ -194,9 +194,9 @@ void func_80101790(ObjHdr *h) {
     func_800334C4((u8 *)r);
 }
 
-void func_801017F4(void) {}
+void func_801017F4(StgRec *arg0) {}
 
-void func_801017FC(void) {}
+void func_801017FC(StgRec *arg0) {}
 
 void func_80017C30(u32 arg0);
 StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
@@ -292,7 +292,27 @@ void func_80101B20(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101B88);
+extern u32 D_80103BC4[];
+
+void func_80101B88(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
+        ((StgRec *)h)->f158 = 0x02000200;
+        *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E (f15E is set below); the original writes a word */
+        ((StgRec *)h)->f58 = 0;
+        ((StgRec *)h)->f54 = 0;
+        ((StgRec *)h)->f56 = 0;
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->f10 = 0;
+        ((StgRec *)h)->f15E = 0x4210;
+        ((StgRec *)h)->f00 |= 2;
+        func_8002F9C4((u8 *)h, NULL);
+        func_800322A8((u8 *)h, 0, 0);
+        ((StgRec *)h)->f56 = 0x800;
+        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+    }
+    PS1_FN(StgFn, D_80103BC4[((StgRec *)h)->f09])((StgRec *)h);
+    func_80032488((StgRec *)h);
+}
 
 void func_80101C4C(StgRec *arg0) {
     if (arg0->state == 0) {
