@@ -1651,4 +1651,46 @@ s32 func_8003129C(void *a, void *b) {
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80031324);
+/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, doubled at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
+ * +0x88 record, a colour word and the owner pointer. */
+typedef struct {
+    u8 pad0[0xB];
+    u8 f0B;
+    u8 padC[8];
+    s16 x, y, z; /* 0x14 */
+    u8 pad1A[2];
+    s32 sx, sy, sz; /* 0x1C */
+    u8 pad28[0x88 - 0x28];
+    u32 f88;
+    Row16x4 a, b; /* 0x8C, 0x9C */
+    s16 x2, y2, z2; /* 0xAC */
+    u8 padB2[2];
+    u32 fB4;
+    void *objB8;
+} Dst31324;
+typedef struct { s16 x, y, z, pad; } Pos8;
+typedef struct { Row16x4 a, b; } Row32;
+/* The part of the owner record func_80031324 reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
+typedef struct {
+    u8 pad0[0x88];
+    u8 *p88;
+    u8 pad8C[0xF9 - 0x8C];
+    s8 fl[0x180 - 0xF9];
+    Pos8 pos[8]; /* 0x180 */
+} Obj31324;
+void func_80031324(Obj31324 *obj, Dst31324 *dst, s16 i) {
+    dst->a = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
+    dst->b = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->b;
+    dst->f88 = *(u32 *)(obj->p88 + 0x70) + (i + 1) * 20;
+    dst->fB4 = 0x808080;
+    dst->objB8 = obj;
+    dst->x2 = dst->x = obj->pos[i].x;
+    dst->y2 = dst->y = obj->pos[i].y;
+    dst->z2 = dst->z = obj->pos[i].z;
+    dst->sx = dst->x << 16;
+    dst->sy = dst->y << 16;
+    dst->sz = dst->z << 16;
+    obj = (Obj31324 *)((u8 *)obj + i * 4);
+    dst->f0B = obj->fl[0];
+    obj->fl[0] = -1;
+}
