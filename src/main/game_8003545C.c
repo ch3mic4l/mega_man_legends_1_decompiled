@@ -97,7 +97,31 @@ void func_80035508(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_80035508);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_800355F0);
+extern u16 D_800B5206[], D_800B52C6[]; /* the player records' angle halfwords, 0x5F4 apart (PS1-layout) */
+
+typedef struct {
+    u32 w[8];
+} Words32; /* aligned 32-byte copy unit */
+
+MATRIX *func_800355F0(MATRIX *out, s32 slot, s32 yaw) {
+    SVECTOR rot;
+    VECTOR pos;
+    MATRIX rotm;
+    MATRIX inv;
+    s32 off = slot * 0x5F4;
+
+    rot.vx = -yaw & 0xFFF;
+    rot.vy = (*(u16 *)((u8 *)D_800B5206 + off) + *(u16 *)((u8 *)D_800B52C6 + off) + 0x800) & 0xFFF; /* PS1-layout */
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, &rotm);
+    TransposeMatrix(&rotm, &inv);
+    pos.vx = -*(s16 *)((u8 *)D_800B51C4 + off);
+    pos.vy = 0x96 - *(s16 *)((u8 *)D_800B51C6 + off);
+    pos.vz = -*(s16 *)((u8 *)D_800B51C8 + off);
+    ApplyMatrixLV(&inv, &pos, (VECTOR *)&inv.t[0]);
+    *(Words32 *)out = *(Words32 *)&inv;
+    return out;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the best straight form compiles to 432 bytes against the original's 452 with 15 differing lines (`diff.py --nonmatching`): gcc cross-jumps the common tail of the two
