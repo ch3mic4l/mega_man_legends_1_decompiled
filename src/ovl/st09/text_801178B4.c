@@ -167,7 +167,51 @@ void func_80117488(StgRec *arg0);
 void func_801174C4(StgRec *arg0);
 extern u32 D_8011E424[];
 void func_80117878(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_801178B4);
+void func_801179AC(void *);
+extern u32 D_8011E430[];
+extern u8 D_8011E9E0[];
+extern u8 D_8011E9E1;
+
+/* Game_stage seen as a member of a one-byte record (PS1-layout): a member access is reloaded after the stores below, a plain read of the scalar is kept
+ * in a register from the first use (the other files of the overlay declare it as a scalar, so the array form is not available) */
+typedef struct { s8 v; } Stage1;
+PS1_LAYOUT(Stage1, 1);
+
+void func_801178B4(StgRec *arg0) {
+    /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
+    arg0->f00 = 1;
+    *((s8 *)arg0 + 0x1D) = -1;
+    *((s8 *)arg0 + 0x1C) = -1;
+    *(u32 *)&arg0->pos = PS1_P(u32, D_8011E430[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout: the word 0x18..0x1B */
+    *(s8 *)D_8011E9E0 = -1;
+    D_8011E9E1 = 0xFF;
+    switch (((Stage1 *)&Game_stage)->v) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9:
+        func_8001DCD0(0x610);
+        break;
+    case 14: /* a separate arm: the merged case 9/14 label changes 18 lines and shrinks the function by 8 bytes */
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_801179AC(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_801179AC);
 
@@ -241,7 +285,6 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_8011E9E0[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
