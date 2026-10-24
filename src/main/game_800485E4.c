@@ -4581,12 +4581,12 @@ void Moji_work_reset(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). Compiled to the same code except that cc1 keeps the
- * address of D_800BB9C8 in a saved register across the two uses (and so uses one register more); no source form tried (volatile, a struct, an
- * array) changed that. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). 11 differing lines (m7-swfix23), all one swap: the
+ * asm keeps `slot` in s3 and the hoisted 0x40000 in s2, cc1 the other way round. Slot 4's flags and halfword +0xC2 written as D_800BB6B8[4]'s fields
+ * (cc1 then builds their address at each access, as the asm does; as the symbols D_800BB9C8 / D_800BBA8A it keeps the address in a saved
+ * register), `(u8)entry` for +0xC2 (with `entry & 0xFF` cc1 shares the mask with entry_byte) and `text +` first in the entry's address: 31 lines
+ * (score 1,096) before, 31 (score 703) with the fields, 12 with the cast, 11 with the order. */
 extern s32 D_80098824[];
-extern u16 D_800BBA8A[];
-extern s32 D_800BB9C8[]; /* slot 4's flags word under its own symbol (PS1-layout); [] keeps absolute addressing */
 
 /* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: with `entry` below 0xFF the text is a table of u16 offsets
  * and entry's string is the one shown (the table stays at +0x44), else the text itself. The slot's record is reset (flags = 0x80000000, speed 1,
@@ -4606,16 +4606,16 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
         Cd_enqueue_2(0, 1, 0);
     }
     if (slot != 4) {
-        if (D_800BB9C8[0] & 0x40000) {
+        if (D_800BB6B8[4].flags & 0x40000) {
             Cd_enqueue_2(0, 1, 0);
         }
-        D_800BB9C8[0] = 0;
-        D_800BBA8A[0] = 0xFF;
+        D_800BB6B8[4].flags = 0;
+        D_800BB6B8[4].sC2 = 0xFF;
     }
     record->flags = 1u << 31;
     record->speed = 1;
     record->color = 0;
-    record->sC2 = entry & 0xFF;
+    record->sC2 = (u8)entry;
     record->cnt = 0;
     record->x = 0;
     record->y = 0;
@@ -4624,7 +4624,7 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     record->colorSet = record->color;
     entry_byte = entry & 0xFF;
     if (entry_byte != 0xFF) {
-        u32 text_pos = PS1_P(u16, text)[entry_byte] + text;
+        u32 text_pos = text + PS1_P(u16, text)[entry_byte];
 
         record->w44 = text;
         record->w48 = text_pos;
