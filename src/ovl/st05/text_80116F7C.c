@@ -342,7 +342,7 @@ extern u32 D_801312CC[];
 void func_8010EC88(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010ECC4(StgRec *arg0);
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_8010EDB0(StgRec *arg0);
 void func_8010EE84(StgRec *arg0);
 u8 func_8010EF28(StgRec *);
@@ -472,7 +472,7 @@ void func_80116F7C(StgRec *arg0) {
         }
         break;
     case 3:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
             if (D_800987B5 == 0x48) {
                 func_8001DCD0(0x546U);

@@ -1944,7 +1944,7 @@ u32 func_8003A13C(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80063BC8(s32, s32, s32, s32);
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 
 void func_80111E7C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1966,7 +1966,7 @@ void func_80111E7C(StgRec *arg0) {
         arg0->f09 = arg0->f09 + 1;
         return;
     case 2:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
             arg0->f09 = arg0->f09 + 1;
             return;

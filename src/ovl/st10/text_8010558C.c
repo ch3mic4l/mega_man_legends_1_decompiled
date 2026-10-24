@@ -114,7 +114,7 @@ void func_80103BC0(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80103BFC(StgRec *arg0);
 extern u32 D_80098A58;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_80103CE8(StgRec *arg0);
 void func_80103DBC(StgRec *arg0);
 u8 func_80103E60(StgRec *);
@@ -1090,47 +1090,11 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801081EC);
 
-void func_801083B4(StgRec *arg0, s16 arg1, s16 arg2) {
-    s32 diff;
+void func_801083B4(StgRec *arg0, s16 arg1, s16 arg2);
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801083B4);
 
-    /* the one-pass do/while keeps the raw arg1 copy for the final store; without it cc1 stores the sign-extended register and the function is 84 bytes, not 88 */
-    do {
-        diff = arg1 - arg2;
-        if (diff < 0) {
-            diff = -diff;
-        }
-        if (diff >= 0x21) {
-            if (arg2 < arg1) {
-                arg0->f328 = arg2 - 0x20;
-                return;
-            }
-            arg0->f328 = arg2 + 0x20;
-            return;
-        }
-        arg0->f328 = arg1;
-    } while (0);
-}
-
-void func_8010840C(StgRec *arg0, s16 arg1, s16 arg2) {
-    s32 diff;
-
-    /* the one-pass do/while keeps the raw arg1 copy for the final store, as in func_801083B4 */
-    do {
-        diff = arg1 - arg2;
-        if (diff < 0) {
-            diff = -diff;
-        }
-        if (diff >= 0x21) {
-            if (arg2 < arg1) {
-                arg0->f328 = arg2 + 0x20;
-                return;
-            }
-            arg0->f328 = arg2 - 0x20;
-            return;
-        }
-        arg0->f328 = arg1;
-    } while (0);
-}
+void func_8010840C(StgRec *arg0, s16 arg1, s16 arg2);
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010840C);
 
 void func_80108464(StgRec *arg0, s16 arg1, s16 arg2) {
     s32 d = arg1 - arg2;
