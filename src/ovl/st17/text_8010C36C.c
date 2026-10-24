@@ -1239,7 +1239,8 @@ void func_8010F35C(ObjHdr *h) {
     func_8010F600(obj, blk);
 }
 
-void func_8010F41C(StgRec *arg0, u8 *arg1) {
+void func_8010F41C(StgRec *arg0, s32 *h) {
+    u8 *arg1 = (u8 *)h;
     arg0->f00 |= 2;
     func_8002F9EC((u8 *)arg0, (u8 *)0);
     arg0->f158 = 0x0C000C00;
@@ -1257,14 +1258,14 @@ void func_8010F41C(StgRec *arg0, u8 *arg1) {
 
 extern u8 D_800C4C51;
 
-void func_8010F4D4(StgRec *arg0) {
+void func_8010F4D4(StgRec *arg0, s32 *arg1) {
     func_80032488(arg0);
     if (D_800C4C51 == 1) {
         arg0->f08 = (u8) (arg0->f08 + 1);
     }
 }
 
-void func_8010F520(StgRec *arg0) {
+void func_8010F520(StgRec *arg0, s32 *arg1) {
     s16 temp_v0;
 
     if (D_800C4C51 == 1 || D_800C4C51 == 3) {
@@ -1283,7 +1284,8 @@ void func_8010F520(StgRec *arg0) {
     func_800334C4((u8 *) arg0);
 }
 
-void func_8010F5D0(u8 *arg0) {
+void func_8010F5D0(StgRec *h, s32 *arg1) {
+    u8 *arg0 = (u8 *)h;
     func_80032538(arg0);
     func_800334C4(arg0);
 }
