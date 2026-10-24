@@ -273,7 +273,29 @@ void func_80105BF4(u8 *arg0, u8 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_80105C1C);
+/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+s32 func_80105C1C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    SVECTOR *ppos;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        pos = (SVECTOR *)&arg0->pos;
+        ppos = (SVECTOR *)&pl->pos;
+        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_80113E64[0] = arg0->f180[0].vx;
+        D_80113E64[1] = arg0->f180[0].vy - 0x20;
+        D_80113E64[2] = arg0->f180[0].vz;
+        Camera_move_start_scene_hold(D_80113E64, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_80105D4C(StgRec *arg0, s32 arg1) {
     s32 r;
@@ -360,7 +382,7 @@ void func_8010603C(StgRec *arg0) {
     arg0->f158 = 0x02000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
     func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08 = arg0->f08 + 1;
 }
 
 void func_801060AC(StgRec *arg0) {
@@ -403,7 +425,13 @@ void func_801061E4(ObjHdr *h) {
     func_8010617C((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_80106228);
+void func_80106228(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80106284(StgRec *arg0) {
     if (arg0->state == 0) {

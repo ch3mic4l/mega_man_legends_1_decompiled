@@ -654,8 +654,10 @@ void func_8011A87C(StgRec *arg0) {
     arg0->f44 = 0;
     arg0->f46 = 0;
     arg0->f1C = (u32)arg0->pos.x << 0x10;
+    /* `arg0->pos.y` is read 2 times: cached in a local it gives 37 differing lines (268 -> 264 B) (formlint) */
     arg0->f20 = (u32)arg0->pos.y << 0x10;
     ((StgMove *)arg0)->pos2.y = arg0->pos.y;
+    /* `arg0->pos.z` is read 2 times: cached in a local it gives 33 differing lines (268 -> 264 B) (formlint) */
     arg0->f24 = (u32)arg0->pos.z << 0x10;
     arg0->f15E = 0x4210;
     ((StgMove *)arg0)->pos2.z = arg0->pos.z;
@@ -673,7 +675,7 @@ void func_8011A87C(StgRec *arg0) {
     arg0->f09 = 0;
     func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
     arg0->f0D = 0;
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08 = arg0->f08 + 1;
 }
 
 void func_8011A988(StgRec *arg0) {
@@ -3471,6 +3473,7 @@ void func_80120560(StgRec *arg0) {
 
     arg0->f00 |= 0x22;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = arg0->f0F;
     if (!(flags & 1)) {
         *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
@@ -4827,11 +4830,78 @@ void func_801244DC(StgRec *r) {
     r->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801245DC);
+s32 func_80124494(u8 *arg0);
+/*
+ * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
+ * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
+ * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
+void func_801245DC(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
+    s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
+
+    if (func_80124494((u8 *)r) != 0) {
+        r->f09 = 1;
+        r->f46 = 0;
+        r->f66 = r->f56;
+    }
+    r->fDC += 0x22;
+    r->f20 = ((r->fDE + r->fE0) << 16) + rsin(r->fDC) * 0x190;
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f44 -= 5;
+    if (r->f44 < 0) {
+        r->f44 = 0;
+    }
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    if (func_8004B414((u8 *)r) == 0) {
+        h = func_80048E6C((u8 *)r);
+        d = h - r->fDE;
+        if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+            if ((s32)((u32)(s32)d << 16) >= 0) {
+                ((s16 *)sub)[9] += 0xA;
+            } else {
+                ((s16 *)sub)[9] -= 0xA;
+            }
+        } else {
+            ((s16 *)sub)[9] = h;
+        }
+        r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012478C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80124A90);
+void func_80047148(void *rec, void *pos);
+/* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
+ * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
+ * The same function as st03's func_801128FC (identical asm: tools/families.py). */
+void func_80124A90(StgRec *r) {
+    StgFx *fx;
+    s32 timer;
+
+    if (r->f0C == 1) {
+        r->f56 = r->f56 + 0x190;
+        r->f54 = r->f54 + 0x190;
+        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+    }
+    timer = r->fE4 + 0x330000;
+    r->fE4 = timer;
+    if (timer > 0x2FFFFFF) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x42;
+            fx->f38 = r->pos;
+        }
+        r->f08 = 2;
+        func_80047148(r, &r->pos);
+    }
+    func_8004B414((u8 *)r);
+}
 
 s32 func_8001E83C(s32, s32, s32, s32);
 extern u32 D_80132288[];
@@ -5428,9 +5498,9 @@ void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;
-    u16 x;
-    u16 y;
-    u16 z;
+    u32 x;
+    u32 y;
+    u32 z;
 
     r->fC4 = 0;
     *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
@@ -5480,8 +5550,11 @@ void Stg_shot_init(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
+        /* `vec.vx` is read 2 times: cached in a local it gives 14 differing lines (1032 -> 1012 B) (formlint) */
         r->f44 = (u32)(vec.vx * 0xF) >> 1;
+        /* `vec.vy` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1004 B) (formlint) */
         r->f46 = (u32)(vec.vy * 0xF) >> 1;
+        /* `vec.vz` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1008 B) (formlint) */
         r->f48 = (u32)(vec.vz * 0xF) >> 1;
     } else {
         r->f44 = (u32)(vec.vx * 0x19) >> 2;
@@ -5592,6 +5665,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42. */
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
+    u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -5606,13 +5680,15 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
         *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
         /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
          * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
-        if (rec->f03 == 0x40) {
+        kind = rec->f03;
+        if (kind == 0x40) {
+            /* `rec->f64` is read 3 times: cached in a local it gives 36 differing lines (256 -> 264 B) (formlint) */
             fx->f40 = (rec->f64 + 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
-        } else if (rec->f03 == 0x41) {
+        } else if (kind == 0x41) {
             fx->f40 = (rec->f64 - 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
-        } else if (rec->f03 == 0x42) {
+        } else if (kind == 0x42) {
             fx->f40 = 0xFFFF;
             fx->f3 = mode + 0x10;
         } else {
