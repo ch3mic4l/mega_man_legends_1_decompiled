@@ -1006,7 +1006,49 @@ void func_801027AC(StgRec *h) {
     h->f0B = h->f0B + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
+void func_80102864(StgRec *h) {
+    u8 *arg0 = (u8 *)h; /* PS1-layout: byte view of the record for its unnamed bytes */
+    s32 side;
+    u8 *obj;
+
+    if (h->fA6 & 8) {
+        func_8001A050(0x1C5, &h->pos);
+    }
+    side = h->fA7;
+    if (side == -1) {
+        h->f0C = h->f0C & 0xFE;
+        if (((s8)h->f0E == arg0[0x43A]) || (h->f0D == arg0[0x43A])) { /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
+            obj = func_80036294(arg0[0x43A]); /* PS1-layout: record +0x43A (pad3B4) */
+            if (obj[0xA6] & 8) { /* PS1-layout: +0xA6 of the u8 * that func_80036294 returns: no record type */
+                func_8001A050(0x1C5, (StgPos *)(obj + 0x14)); /* PS1-layout: position of the near-object record */
+            }
+            if ((s8)obj[0xA7] == side) { /* PS1-layout: +0xA7 of the near-object record */
+                h->fAC = 3;
+                func_800322A8(arg0, 3, 0);
+                *(s16 *)&arg0[0x430] = 0; /* PS1-layout: record +0x430: the unnamed bytes at 0x430 (pad3B4) */
+                h->f44 = (u16)h->f44 * 2; /* unsigned read of the halfword, as the original */
+                *(u16 *)&arg0[0x426] = *(u16 *)&arg0[0x426] * 2; /* PS1-layout: record +0x426 (pad3B4) */
+                obj[0xE] = obj[0xE] & 0xBF; /* PS1-layout: +0xE of the near-object record */
+                h->f0B = h->f0B + 1;
+                h->f0C = h->f0C | 0x80;
+                if ((s8)h->f0E == arg0[0x43A]) { /* PS1-layout: record +0x43A (pad3B4) */
+                    obj = func_80036294(h->f0D);
+                    obj[0xE] = obj[0xE] & 0xFB; /* PS1-layout: +0xE of the near-object record */
+                }
+            }
+        } else {
+            u8 next_act; /* the incremented byte is computed before the stores; the plain h->f0B = h->f0B + 1 at the store (or a wider local) changes 13 lines */
+            h->fAC = 3;
+            func_800322A8(arg0, 3, 0);
+            next_act = h->f0B + 1;
+            *(s16 *)&arg0[0x430] = 0; /* PS1-layout: record +0x430 (pad3B4) */
+            h->f44 = (u16)h->f44 * 2; /* unsigned read of the halfword, as the original */
+            *(u16 *)&arg0[0x426] = *(u16 *)&arg0[0x426] * 2; /* PS1-layout: record +0x426 (pad3B4) */
+            h->f0B = next_act;
+            h->f0C = h->f0C | 0x80;
+        }
+    }
+}
 
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
