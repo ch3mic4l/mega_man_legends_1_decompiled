@@ -268,9 +268,9 @@ void func_80020A40(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * handwritten function: the original loads the three translation words into t4..t6 before its ctc2s and keeps the loop bounds in saved
- * registers in an order cc1 does not choose; the C builds to 364 bytes against 360 (24 differing lines). */
-extern u32 D_8009886C;
+ * handwritten function: the original loads the three translation words into t4..t6 before its ctc2s (gte_ctc2_tv, m7-lane6big2) and keeps the
+ * loop bounds in saved registers in an order cc1 does not choose; the C builds to 356 bytes against 360 (15 differing lines, score 345). */
+extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
 void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void func_8001782C(s32 *src, s32 *dst);
 void func_800221E0(void);
@@ -287,10 +287,8 @@ void func_80020A4C(void) {
     s32 x, y, x0, x1, y0, y1;
     SVECTOR pos;
 
-    D_8009886C = 0;
-    gte_ctc2(5, SP_U32(0x30));
-    gte_ctc2(6, SP_U32(0x34));
-    gte_ctc2(7, SP_U32(0x38));
+    D_8009886C[0] = 0;
+    gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     pos.pad = 0x320;
     y0 = SP_U8(0x41);
     y1 = SP_U8(0x43);
@@ -320,8 +318,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020A4C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u32 D_8009886C;
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Not MATCHING: the original never writes the stack vector's vy, which func_80021834 reads (lwc2), so its form reads an unset local; 120 differing
+ * lines, 1712 vs 1700 bytes, score 2,151 (m7-lane6big2; 136, 1720 B, 3,836 before), docs/hard-m7-lane6.md. */
+extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
 extern s16 D_800A3A10[], D_800A3A12[];
@@ -351,10 +351,8 @@ void func_80020BB4(void) {
     s32 w0, w1, r0, r1, q0, q1;
     SVECTOR pos;
 
-    D_8009886C = 0;
-    gte_ctc2(5, SP_U32(0x30));
-    gte_ctc2(6, SP_U32(0x34));
-    gte_ctc2(7, SP_U32(0x38));
+    D_8009886C[0] = 0;
+    gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     if ((SP_U8(0x78) & 4) && SP_U8(0x74) < 3) {
         k = D_80097C84[SP_U8(0x74)];
     } else {
@@ -633,7 +631,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021548);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u32 D_8009886C, D_800BBE50[]; /* the queue of packed points func_800221E0 drains */
+extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points func_800221E0 drains */
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
 void func_8002196C(s32 x, s32 y, s32 tile);
@@ -725,11 +723,11 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
         p = *(u32 *)(tab + 0x1C);
         tile &= 0x7FFF;
     } else if (depth < 0x401) {
-        u32 n = D_8009886C;
+        u32 n = D_8009886C[0];
 
         if (n < 0x80) {
             D_800BBE50[n] = (x << 24) | (y << 16) | (tile & 0xFFFF);
-            D_8009886C = n + 1;
+            D_8009886C[0] = n + 1;
         }
         return;
     } else {
@@ -978,7 +976,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021B14);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u32 D_8009886C, D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
+extern u32 D_8009886C[], D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
 extern u8 D_800C0DC0[];
 void func_8002235C(u8 *arg0, SVECTOR *arg1, u32 arg2);
 
@@ -988,7 +986,7 @@ void func_8002235C(u8 *arg0, SVECTOR *arg1, u32 arg2);
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
 void func_800221E0(void) {
-    s32 n = D_8009886C;
+    s32 n = D_8009886C[0];
     s32 i;
     u32 *tr1 = MEMMAP_PTR(SCRATCHPAD(0x1C));
     u32 *tr2 = MEMMAP_PTR(SCRATCHPAD(0x30));
