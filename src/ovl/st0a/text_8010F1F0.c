@@ -1189,7 +1189,36 @@ void func_80111EB0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111FBC);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112250);
+typedef struct {
+    u32 w[4];
+} Words16; /* a 16-byte word copy unit: the struct assignment loads all four words, then stores them */
+PS1_LAYOUT(Words16, 0x10);
+
+void func_80112250(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f7C = 0;
+    *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    /* the saved halfwords are stored x, y, z: with z before y the loads schedule differently */
+    ((StgFxView *)((u8 *)arg0 + 0x8C))->f90 = arg0->pos.x; /* PS1-layout */
+    ((StgFxView *)((u8 *)arg0 + 0x8C))->f92 = arg0->pos.y - 0x10; /* PS1-layout */
+    ((StgFxView *)((u8 *)arg0 + 0x8C))->f94 = arg0->pos.z; /* PS1-layout */
+    *(Words16 *)((u8 *)arg0 + 0x34) = *(Words16 *)((u8 *)arg0 + 0x1C); /* PS1-layout: the 16-byte copy of the fix block 0x1C..0x28 */
+    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout: the copy of the position at +0x2C */
+    /* f0F is read again from the record for each table entry: caching it in a local changes 13 lines and shrinks the function from 332 to 300 bytes */
+    if (arg0->f03 & 0x80) {
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f96 = D_80116518[(s8)arg0->f0F * 2]; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f97 = D_8011651A[(s8)arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f96 = D_80116500[(s8)arg0->f0F * 2]; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f97 = D_80116502[(s8)arg0->f0F * 2]; /* PS1-layout */
+    }
+    ((StgFxView *)((u8 *)arg0 + 0x8C))->f98 = 0x20; /* PS1-layout */
+    arg0->f00 = arg0->f00 | 2;
+}
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
