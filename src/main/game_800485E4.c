@@ -363,7 +363,17 @@ inside:
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
+/* The low 12 bits of the halfword at +6 of the record of the point's map cell (the table at scratchpad 0x4C, 0xC bytes a tile, indexed by the tile func_80048C60 reads for the point;
+ * the halfword func_8004920C tests for its chain-block choice); 0 when the tile is 0 or below. */
+s32 func_80048E18(s16 *point) {
+    s32 tile = func_80048C60(point);
+
+    if (tile > 0) {
+        return *(u16 *)(PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC + 6) & 0xFFF; /* PS1-layout: the record's halfword at +6 */
+    } else {
+        return 0;
+    }
+}
 
 typedef s32 BoxTestFn(s16 *box, s32 type);
 extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
@@ -1264,7 +1274,37 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AE88);
+/* Reflects a 12-bit angle (0x1000 to the turn) in place by the flag bits. With 0x100 or 0x200 set: 0x100 reflects an angle in 0x401..0xBFF, 0x200 one outside 0x400..0xC00, to 0x1000 - angle.
+ * With 0x400 or 0x800 set: 0x400 reflects an angle above 0x800 to 0x1800 - angle, 0x800 one below 0x800 to 0x800 - angle. Returns 1 when any of the bits 0xF00 was set, else 0. */
+s32 func_8004AE88(u16 *angle, s32 flags) {
+    s32 a = *angle & 0xFFF;
+    s32 changed = 0;
+
+    if (flags & 0x300) {
+        changed = 1;
+        if (flags & 0x100) {
+            if ((u32)(a - 0x401) < 0x7FF) {
+                a = 0x1000 - a;
+            }
+        } else {
+            if ((u32)(a - 0x400) >= 0x801) {
+                a = 0x1000 - a;
+            }
+        }
+    }
+    if (flags & 0xC00) {
+        changed = 1;
+        if (flags & 0x400) {
+            if (a >= 0x801) {
+                a = 0x1800 - a;
+            }
+        } else if (a < 0x800) {
+            a = 0x800 - a;
+        }
+    }
+    *angle = a;
+    return changed;
+}
 
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 
@@ -6197,13 +6237,47 @@ void Moji_draw_C1_call(MojiSlot *slot) {
     slot->draw = D_8008CBA4[D_80098830];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057744);
+/* A MojiCmdFn, the script jump by index with a choice, [cmd, a, b]: the script number is the byte a when the counts D_800C1B8C and D_800C1B8D are equal, else b; 0xFF means no jump (the parse
+ * position steps by 3). Otherwise the number is kept in the slot's halfword +0xC2 and the parse position and the text start (+0x48) jump to that script of the slot's text (the halfword
+ * offset table at +0x44, when set) or of the table D_8008CACC; the colour bytes +0x3C / +0x3E and +0x72 are cleared. Returns 1. */
+s32 func_80057744(MojiSlot *slot) {
+    u32 target;
+    u32 text;
+    u8 idx; /* codegen: a u8 (as a u32 the function is 176 B, 16 differing lines) */
+
+    if (D_800C1B8D[0] == D_800C1B8C[0]) {
+        idx = PS1_P(u8, slot->w6C)[1]; /* codegen: w6C is read again at each use (cached in a local: 168 B, 11 differing lines) */
+    } else {
+        idx = PS1_P(u8, slot->w6C)[2]; /* codegen: likewise */
+    }
+    if (idx == 0xFF) {
+        slot->w6C += 3;
+    } else {
+        text = slot->w44;
+        slot->sC2 = idx;
+        if (text != 0) {
+            target = text + *PS1_P(u16, text + idx * 2);
+        } else {
+            target = D_8008CACC[idx];
+        }
+        slot->w48 = target;
+        slot->w6C = target;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800577FC);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057924);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800579D8);
+/* A MojiDrawFn: steps the draw position past the opcode and fills the number field there, in mode 1 (the glyph of 0 follows the digits: the Zenny count is in tens), with the difference
+ * of the counts D_800C1B8D and D_800C1B8C times 10. No result. */
+void func_800579D8(MojiSlot *slot) {
+    Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A24);
 
@@ -8480,7 +8554,13 @@ void func_8005D9C4(void) {
     func_8005D528();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9EC);
+/* Refills the player's life to the maximum (PL_WORK life = fB0), then runs func_8005D9C4. */
+void func_8005D9EC(void) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    pl->life = pl->fB0;
+    func_8005D9C4();
+}
 
 /* The first condition of Moji_cmd_B5_jump_2cond. With `reset` nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 (the cursor state of func_8005D528) and returns 0;
  * otherwise returns 1 when D_800BBD87 is clear, else 0. What D_800BBD87 stands for is not settled, so the function keeps its address name. */
