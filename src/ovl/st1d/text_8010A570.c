@@ -433,7 +433,46 @@ void func_8010B75C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B77C);
+typedef struct {
+    u8 idx;     /* 0x00 */
+    u8 pad1;
+    StgPos pos; /* 0x02 */
+} StgOfsEnt;
+PS1_LAYOUT(StgOfsEnt, 0xA);
+
+extern StgOfsEnt D_80114D70[8];
+
+void func_8010B77C(StgRec *arg0) {
+    s32 idx;
+    s8 i; /* a signed byte index: widening it to s32 changes 8 lines (the two index multiplies come out in other registers) */
+    StgFx *fx;
+    u8 *rec;
+    s8 cnt; /* the counter is read as a signed byte (lb): widening it to s32 changes 13 lines */
+    u8 *cntp = (u8 *)arg0 + 0x308; /* PS1-layout: the original decrements the byte at 0x350 through a pointer kept at 0x308 */
+
+    cnt = *(s8 *)&arg0->f350;
+    if (cnt != 0) {
+        if (!(cnt & 3)) {
+            i = *((u8 *)arg0 + 0x34E) & 7; /* PS1-layout */
+            idx = D_80114D70[(u8)i].idx; /* the byte cast keeps the two index multiplies apart as the original has them (12 bytes) */
+            *(StgPos *)((u8 *)arg0 + 0x340) = D_80114D70[i].pos; /* PS1-layout */
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x40;
+                rec = (u8 *)arg0 + idx * 8;
+                fx->f0D = *((u8 *)arg0 + 0x34E) & 3; /* PS1-layout */
+                fx->f38.x = *(u16 *)(rec + 0x180) + *(u16 *)((u8 *)arg0 + 0x340); /* PS1-layout */
+                fx->f38.y = *(u16 *)(rec + 0x182) + *(u16 *)((u8 *)arg0 + 0x342); /* PS1-layout */
+                fx->f38.z = *(u16 *)(rec + 0x184) + *(u16 *)((u8 *)arg0 + 0x344); /* PS1-layout */
+            }
+        }
+    } else {
+        arg0->f08 = 2;
+    }
+    cntp[0x48]--; /* PS1-layout */
+}
 
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
