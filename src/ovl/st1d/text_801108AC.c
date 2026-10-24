@@ -511,7 +511,56 @@ void func_80112808(StgRec *arg0) {
     func_80112870(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80112870);
+extern u16 D_801154D8[]; /* the table of 3 halfwords per entry (start, count, mode): the data is still split in three symbols here, one per column */
+extern u16 D_801154DA[];
+extern u16 D_801154DC[];
+void func_800176DC(void *src, void *dst, s32 blocks);
+
+void func_80112870(StgRec *arg0) {
+    s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
+    s32 i;
+    s32 idx;
+    s32 start;
+    s32 count;
+    s32 t;
+    s32 d;
+    s32 a;
+    s32 b;
+    s32 ra;
+    s32 ga;
+    s32 ba;
+    s32 r;
+    s32 g;
+    s32 bl;
+    s32 e = arg0->f03 * 3;
+
+    start = D_801154D8[e];
+    count = D_801154DA[e];
+    if (D_801154DC[e] != 0) {
+        i = 0;
+        if (count != 0) {
+            do {
+                t = arg0->f0D; /* read again in the else arm: caching f0D in one local before the branch changes 42 lines and shrinks the function from 500 to 496 B */
+                a = PS1_P(u16, *(u32 *)&arg0->pos.x)[i]; /* PS1-layout */
+                b = PS1_P(u16, *(u32 *)&arg0->pos.z)[i]; /* PS1-layout */
+                ra = a & 0x1F;
+                d = arg0->f0C;
+                ga = (a & 0x3E0) >> 5;
+                ba = (a & 0x7C00) >> 10;
+                r = ra + ((((b & 0x1F) - ra) * t) / d);
+                g = ga + ((((b & 0x3E0) >> 5) - ga) * t) / d;
+                bl = ba + ((((b & 0x7C00) >> 10) - ba) * t) / d;
+                idx = start + i;
+                i++;
+                *(u16 *)((idx * 2) + D_800AD168) = r | (((s32)((u32)g << 5)) /* unsigned operand for the shift; the outer s32 keeps the signed OR's code, a bare (u32)g << 5 changes it */ | ~0x7FFF) | ((u32)bl << 10);
+            } while (i < count);
+        }
+    } else {
+        if (arg0->f0D == 0) {
+            func_800176DC(PS1_P(u8, *(u32 *)&arg0->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
+        }
+    }
+}
 
 s32 func_80112A64(StgAnim *a) {
     StgAnimCmd *c;
