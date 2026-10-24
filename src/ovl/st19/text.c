@@ -1760,7 +1760,59 @@ void func_801046A0(St19Rec344 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104954);
+/* Four fixed-point words (x, y, z, w), copied whole. */
+typedef struct {
+    s32 w[4];
+} St19Fix4;
+PS1_LAYOUT(St19Fix4, 0x10);
+
+extern u16 D_80117A44[];
+extern s16 D_80117A50[];
+
+void func_80104954(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x2C8; /* PS1-layout */
+    u8 *obj;
+
+    if (arg0->state == 0) {
+        if (arg0->f0D & 4) {
+            arg0->state++;
+            *(s16 *)((u8 *)arg0 + 0x33C) = 0xC; /* PS1-layout */
+            *(s16 *)((u8 *)arg0 + 0x33E) = 8; /* PS1-layout */
+            arg0->f334 = 0;
+            *(u8 *)&arg0->sub = 0;
+            return;
+        }
+        obj = func_80036294(arg0->f0C);
+        *(StgPos *)((u8 *)arg0 + 0x324) = *(StgPos *)(obj + 0x14); /* PS1-layout */
+        *(St19Fix4 *)((u8 *)arg0 + 0x314) = *(St19Fix4 *)(obj + 0x1C); /* PS1-layout */
+        func_8002FFC4((s16 *)((u8 *)arg0 + 0x324) /* PS1-layout */, (s32 *)((u8 *)arg0 + 0x314) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x324), arg0->f56, 0x20)) & 0xFFF; /* PS1-layout */
+        return;
+    }
+    if (arg0->f0D & 4) {
+        s32 i;
+        s16 yaw; /* matching: kept narrow (an s32 local changes 1 line) */
+
+        arg0->f334++;
+        i = *(u8 *)&arg0->sub; /* matching: read again below, not cached (a cached local changes 41 lines and grows the function from 556 to 592 bytes) */
+        if (i != 4) {
+            if (arg0->f334 == D_80117A50[i]) {
+                *(u16 *)((u8 *)arg0 + 0x33C) = D_80117A44[i]; /* PS1-layout */
+                (*(u8 *)&arg0->sub)++;
+            }
+        }
+        obj = func_80036294(arg0->f0C);
+        *(StgPos *)(s + 0x5C) = *(StgPos *)(obj + 0x14); /* PS1-layout */
+        *(St19Fix4 *)(s + 0x4C) = *(St19Fix4 *)(obj + 0x1C); /* PS1-layout */
+        func_8002FFC4((s16 *)(s + 0x5C) /* PS1-layout */, (s32 *)(s + 0x4C) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
+        yaw = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(s + 0x5C) /* PS1-layout */, arg0->f56, *(s16 *)(s + 0x74) /* PS1-layout */)) & 0xFFF;
+        arg0->f56 = yaw;
+        if (*(s16 *)(obj + 0x56) == yaw) { /* PS1-layout */
+            arg0->f0D = 0;
+            arg0->state = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104B80);
 
