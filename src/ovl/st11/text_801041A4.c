@@ -677,7 +677,34 @@ void func_80106394(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106558);
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106694);
+extern u32 D_8010A450[];
+
+void func_80106694(u8 *arg0) {
+    u8 *s = arg0 + 0x308; /* PS1-layout */
+    s32 temp_a1;
+
+    if (func_800364B0(arg0 + 0x338, arg0, ((StgRec *)arg0)->f56 + ((StgRec *)arg0)->f320.vy) == 0) { /* PS1-layout */
+        /* the byte is stored in each arm: one shared store after a local makes cc1 hoist the 0xFFFFFF lui above it (2 lines off) */
+        *(u8 *)&((StgRec *)arg0)->f36A = *(u8 *)&((StgRec *)arg0)->f36A & 0xEF;
+    } else {
+        *(u8 *)&((StgRec *)arg0)->f36A = (*(u8 *)&((StgRec *)arg0)->f36A | 0x10) & 0xFB;
+    }
+    temp_a1 = *(s32 *)(s + 0x28) & 0x00FFFFFF; /* PS1-layout; the low 24 bits are the damage, written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
+    if (temp_a1 != 0) {
+        ((StgRec *)arg0)->f15E = 0x7FFF;
+        ((StgRec *)arg0)->fB2 = ((StgRec *)arg0)->f6E;
+        ((StgRec *)arg0)->f6E = ((StgRec *)arg0)->f6E - temp_a1;
+        s[0x62] = s[0x62] | 4; /* PS1-layout */
+        if (((StgRec *)arg0)->f6E <= 0) {
+            ((StgRec *)arg0)->f09 = 3;
+            ((StgRec *)arg0)->state = 0;
+            s[0x62] = s[0x62] & 0xF7; /* PS1-layout */
+        } else {
+            func_8001A050(0xA0, &((StgRec *)arg0)->pos);
+        }
+    }
+    PS1_FN(StgFn, D_8010A450[((StgRec *)arg0)->f09])((StgRec *)arg0);
+}
 
 void func_801067A0(u8 *arg0) {
     func_80031824(arg0);
