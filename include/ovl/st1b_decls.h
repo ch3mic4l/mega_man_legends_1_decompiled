@@ -518,5 +518,15 @@ extern u8 D_8010E668[];
 extern u8 D_8010E688[];
 extern s32 D_80113E64[4];
 extern s32 D_80113E74[4];
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern u8 D_800C3571;
+extern s8 D_800C356C;
+extern s8 D_800C356D;
+extern u8 D_800C3570;
+extern s16 D_80098A72;
+void func_80042314(u8 *);
 
 #endif
