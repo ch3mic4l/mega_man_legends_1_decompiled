@@ -54,7 +54,7 @@
 
 s32 func_8004AF28(SVECTOR *pos);
 s32 func_8004B1E0(SVECTOR *, s32);
-s16 Map_tile_by_index(s32 arg0);
+s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
