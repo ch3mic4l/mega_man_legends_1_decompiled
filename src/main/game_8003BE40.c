@@ -1032,7 +1032,7 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
  * the step (`+=`), and phase 0 indexes the stick table with a shift. Equivalence test: src/pc/functest/func_8003DC5C.c. */
 /* PS1-layout */
 void func_8003DC5C(u8 *rec) {
-    u16 mask = *(u16 *)(rec + 0x11C); /* a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
+    u16 mask = *(u16 *)(rec + 0x11C); /* PS1-layout; a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
     s16 h; /* the phase 1/2 sum is truncated to 16 bits before its sign test (as s32: 37 lines, 1,032 B) */
 
     switch (rec[0xA]) {
@@ -1046,7 +1046,7 @@ void func_8003DC5C(u8 *rec) {
         } else {
             *(s16 *)(rec + 0x46) = -0x1C0;
         }
-        if (!(mask & *(u16 *)(rec + (*(s8 *)(rec + 0x112) << 3) + 0x148))) {
+        if (!(mask & *(u16 *)(rec + (*(s8 *)(rec + 0x112) << 3) + 0x148))) { /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0;
         }
         func_800423C8(rec);
@@ -1070,8 +1070,8 @@ void func_8003DC5C(u8 *rec) {
         break;
     case 3:
         func_8003E068(rec, *(s8 *)(rec + 0x112));
-        if (-*(s16 *)(rec + 0x46) >= 0x241) {
-            *(s16 *)(rec + 0x46) += 0x240;
+        if (-*(s16 *)(rec + 0x46) >= 0x241) { /* PS1-layout */
+            *(s16 *)(rec + 0x46) += 0x240; /* PS1-layout */
         } else {
             func_80041DDC(rec, 0x15, 0, 1);
             *(s16 *)(rec + 0x46) = 0;
@@ -1090,16 +1090,16 @@ void func_8003DC5C(u8 *rec) {
     case 6:
         if (*(s8 *)(rec + 0xA7) == -1) {
             func_800423A0(rec);
-            switch (*(s8 *)(rec + 0x112)) {
+            switch (*(s8 *)(rec + 0x112)) { /* PS1-layout */
             case 0:
-                if (!(mask & *(u16 *)(rec + 0x134))) {
-                    if (mask & *(u16 *)(rec + 0x124)) {
+                if (!(mask & *(u16 *)(rec + 0x134))) { /* PS1-layout */
+                    if (mask & *(u16 *)(rec + 0x124)) { /* PS1-layout */
                         PHASE6_TURN();
                     } else {
                         PHASE6_START(0x2A);
                     }
                 } else {
-                    if (rec[0x44A] >= 0x11) {
+                    if (rec[0x44A] >= 0x11) { /* PS1-layout */
                         rec[9] = 3;
                         *(s16 *)(rec + 0xA) = 1;
                         *(s16 *)(rec + 0x44) = 0x300;
@@ -1111,21 +1111,21 @@ void func_8003DC5C(u8 *rec) {
                 }
                 break;
             case 1:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12C))) {
+                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12C))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2B);
                 }
                 break;
             case 2:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x126))) {
+                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x126))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2D);
                 }
                 break;
             case 3:
-                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12E))) {
+                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12E))) { /* PS1-layout */
                     PHASE6_TURN();
                 } else {
                     PHASE6_START(0x2C);
@@ -1974,7 +1974,7 @@ s32 func_800406DC(u8 *rec);
  * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/func_8003F97C.c. */
 void func_8003F97C(u8 *rec) {
     u16 held = H16(0x11C);
-    s32 d = *(s8 *)(rec + 0x112);
+    s32 d = *(s8 *)(rec + 0x112); /* PS1-layout */
     u32 edge = H16(0x11E);
 
     switch (d) {
@@ -2032,8 +2032,8 @@ void func_8003F97C(u8 *rec) {
                 break;
             }
             if (held & H16(0x12C)) {
-                if (rec[0xA] < 5) {
-                    rec[9] = 5;
+                if (rec[0xA] < 5) { /* PS1-layout */
+                    rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
                     func_800423A0(rec);
                 }
@@ -2047,9 +2047,9 @@ void func_8003F97C(u8 *rec) {
         }
         if (edge & (H16(0x13A) | H16(0x13C))) {
             if (edge & H16(0x13A)) {
-                rec[0x176] = 2;
+                rec[0x176] = 2; /* PS1-layout */
             } else {
-                rec[0x176] = 1;
+                rec[0x176] = 1; /* PS1-layout */
             }
             break;
         }
@@ -2074,8 +2074,8 @@ void func_8003F97C(u8 *rec) {
                 break;
             }
             if (held & H16(0x126)) {
-                if (rec[0xA] < 5) {
-                    rec[9] = 5;
+                if (rec[0xA] < 5) { /* PS1-layout */
+                    rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
                     func_800423A0(rec);
                 }
@@ -2100,8 +2100,8 @@ void func_8003F97C(u8 *rec) {
                 break;
             }
             if (held & H16(0x12E)) {
-                if (rec[0xA] < 5) {
-                    rec[9] = 5;
+                if (rec[0xA] < 5) { /* PS1-layout */
+                    rec[9] = 5; /* PS1-layout */
                     H16(0xA) = 0;
                     func_800423A0(rec);
                 }

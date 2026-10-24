@@ -690,7 +690,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
 
         if (tile > 0) {
             u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-            u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* the masked address read through KUSEG, as the asm */
+            u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout; the masked address read through KUSEG, as the asm */
 
             if (*(u16 *)(rec + 6) & 0xFFF) {
                 ent = PS1_P(u8, *(u32 *)(ent + 4));
@@ -700,7 +700,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
             org[0] = *(u16 *)(rec + 0);
             org[1] = *(u16 *)(rec + 2);
             org[2] = *(u16 *)(rec + 4);
-            for (; *(u32 *)(ent + 8) != 0; ent += 0x10) {
+            for (; *(u32 *)(ent + 8) != 0; ent += 0x10) { /* PS1-layout */
                 u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
                 s32 cnt;
                 u8 *q;

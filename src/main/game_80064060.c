@@ -1157,13 +1157,13 @@ s32 Card_load_slots(ScreenWork *w) {
                 break;
             case 2:
                 w->sub = 2;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 return 0;
             case 3:
                 n_bad++;
                 if (n_bad == 5) {
                     w->sub = 3;
-                    *(s16 *)&w->step = 0; /* PS1-layout */
+                    *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                     return 0;
                 }
                 for (j = 0; j < 13; j++) {
@@ -1187,13 +1187,13 @@ s32 Card_load_slots(ScreenWork *w) {
                 break;
             case 5:
                 w->sub = 4;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
                 return 0;
             }
         }
         if (w->state == 2 && n_missing == 5) {
             w->sub = 6;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
             return 0;
         }
         w->step++;
@@ -1204,13 +1204,13 @@ s32 Card_load_slots(ScreenWork *w) {
             w->step++;
         } else {
             w->sub = 5;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
         break;
     case 3:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 5;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
         break;
     }

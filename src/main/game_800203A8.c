@@ -295,11 +295,11 @@ void func_80020A4C(void) {
     x0 = SP_U8(0x40);
     x1 = SP_U8(0x42);
     for (y = y0; y < y1; y++) {
-        pos.vz = (y << 9) - 0x7F00;
+        pos.vz = (y * 0x200) - 0x7F00;
         for (x = x0; x < x1; x++) {
             s32 tile;
 
-            pos.vx = (x << 9) - 0x7F00;
+            pos.vx = (x * 0x200) - 0x7F00;
             tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
             if (tile != 0) {
                 func_80021834(x, y, tile, &pos);
@@ -417,12 +417,12 @@ void func_80020BB4(void) {
         s32 sa = rsin(q0) + 1, sb = rsin(q1) + 1, ca = rcos(q0) + 1, cb = rcos(q1) + 1;
 
         if (!((D_800A3A12[0] - 0x200) & 0x400)) {
-            SP_S16(0x108) = (ca << 12) / -sa;
-            SP_S16(0x10A) = (cb << 12) / -sb;
+            SP_S16(0x108) = (ca * 0x1000) / -sa;
+            SP_S16(0x10A) = (cb * 0x1000) / -sb;
             func_80021258(w0, w1, r0, r1);
         } else {
-            SP_S16(0x108) = (sa << 12) / -ca;
-            SP_S16(0x10A) = (sb << 12) / -cb;
+            SP_S16(0x108) = (sa * 0x1000) / -ca;
+            SP_S16(0x10A) = (sb * 0x1000) / -cb;
             func_80021548(w0, w1, r0, r1);
         }
     }
@@ -433,11 +433,11 @@ void func_80020BB4(void) {
     pos.vy = 0; /* the original leaves this halfword of its stack vector unset */
     pos.pad = 0x258;
     for (y = r0; y < r1; y++) {
-        pos.vz = (y << 9) - 0x7F00;
+        pos.vz = (y * 0x200) - 0x7F00;
         for (x = w0; x < w1; x++) {
             s32 tile;
 
-            pos.vx = (x << 9) - 0x7F00;
+            pos.vx = (x * 0x200) - 0x7F00;
             tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
             if (tile != 0) {
                 func_80021834(x, y, tile, &pos);
@@ -699,16 +699,16 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
     u32 *tr1 = MEMMAP_PTR(SCRATCHPAD(0x1C));
     u32 *tr2 = MEMMAP_PTR(SCRATCHPAD(0x30));
 
-    v.vx = (x << 9) - 0x7F00;
+    v.vx = (x * 0x200) - 0x7F00;
     v.vy = -((u32)(tile & 0x1F00) >> 1);
-    v.vz = (y << 9) - 0x7F00;
+    v.vz = (y * 0x200) - 0x7F00;
     v.pad = 0;
     gte_lwc2(0, &v, 0);
     gte_lwc2(1, &v, 4);
     gte_ld_wait();
     gte_mvmva(1, 0, 0, 0, 0);
     if (tile & 0x80) {
-        tab = PS1_P(u8, D_80139F04[((tile << 1) & 0xF8) >> 2]);
+        tab = PS1_P(u8, D_80139F04[(((u32)tile << 1) & 0xF8) >> 2]);
     } else {
         tab = MEMMAP_PTR(STAGE_STG);
     }
@@ -726,7 +726,7 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
         u32 n = D_8009886C[0];
 
         if (n < 0x80) {
-            D_800BBE50[n] = (x << 24) | (y << 16) | (tile & 0xFFFF);
+            D_800BBE50[n] = ((u32)x << 24) | ((u32)y << 16) | (tile & 0xFFFF);
             D_8009886C[0] = n + 1;
         }
         return;
