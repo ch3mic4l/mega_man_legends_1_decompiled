@@ -917,7 +917,27 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111118);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801112C0);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801113CC);
+extern u8 D_800B5558[];
+
+void func_801113CC(StgRec *arg0) {
+    SVECTOR *pos;
+
+    pos = (SVECTOR *)&arg0->pos;
+    arg0->f56 += func_80031BEC(pos, (SVECTOR *)D_800B5558, arg0->f56 & 0xFFF, 0x40);
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        arg0->f08++;
+        arg0->f0B = (rand() & 0x1F) + 0x64;
+        arg0->f56 += func_80031BEC(pos, (SVECTOR *)D_800B5558, arg0->f56 & 0xFFF, 0x800);
+    }
+    arg0->state++;
+    if (arg0->state >= 3) {
+        arg0->state = 0;
+    }
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 2) {
+        func_8001A050(0xFA, &arg0->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801114D0);
 
