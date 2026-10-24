@@ -1465,7 +1465,15 @@ void func_8010D824(ObjHdr *h) {
     D_800B51C8[0] = ((StgRec *)h)->pos.z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D8C0);
+extern u32 D_8011C5CC[];
+extern volatile u32 D_80122478; /* stored address (u32 slot) */
+extern s16 D_8012247C;
+
+void func_8010D8C0(StgRec *arg0, s32 arg1) {
+    D_80122478 = D_8011C5CC[arg1];
+    D_8012247C = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122478), 0x2A, 0x33, 6));
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D934);
 
