@@ -2561,6 +2561,7 @@ void func_80111C40(StgRec *arg0, u8 *cursors) {
     }
     arg1->prev1 = arg1->cur1;
     idx2 = arg1->idx2;
+    /* `arg1->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
     c2 = PS1_P(s8, arg1->str2)[idx2 + 1];
     if (c2 != 0x7E) {
         if (c2 == 0x7F) {

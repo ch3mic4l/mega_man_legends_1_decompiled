@@ -419,7 +419,9 @@ void func_80107488(StgRec *);
 /* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */
 void func_801071C0(u8 *obj) {
     StgRec *arg0 = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
+    /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
     u8 step = arg0->f09;
+    /* u8 kept: widening `left` to s32/u32 gives 5 differing lines (112 -> 108 B) (formlint) */
     u8 left;
 
     switch (step) {
@@ -547,6 +549,7 @@ s32 func_801075D0(StgRec *arg0) {
     u8 *temp_v0;
     StgMove *r;
     StgMove *m;
+    /* u16 kept: widening `f56` to s32/u32 gives 1 differing line (formlint) */
     u16 f56;
 
     temp_v0 = func_80031518();
@@ -904,7 +907,9 @@ void func_8010A2D4(StgRec *arg0) {
         /* fall through */
     case 1:
         r1 = D_8011C138;
+        /* `pl->pos.x` is read 2 times: cached in a local it gives 65 differing lines (372 -> 388 B) (formlint) */
         dx = pl->pos.x - *r1;
+        /* `pl->pos.z` is read 2 times: cached in a local it gives 69 differing lines (372 -> 388 B) (formlint) */
         dz = pl->pos.z - D_8011C13A;
         if ((u32)dx < (u32)D_8011C13C && (u32)dz < (u32)D_8011C13E) {
             arg0->f09 = 9;

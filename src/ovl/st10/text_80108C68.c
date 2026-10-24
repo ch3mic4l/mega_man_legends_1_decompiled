@@ -782,6 +782,7 @@ void func_8010A700(StgRec *arg0) {
 
     arg0->f00 |= 0x22;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = arg0->f0F;
     if (!(flags & 1)) {
         *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
@@ -1116,8 +1117,11 @@ void func_8010AF9C(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
+        /* `vec.vx` is read 2 times: cached in a local it gives 14 differing lines (1032 -> 1012 B) (formlint) */
         r->f44 = (u32)(vec.vx * 0xF) >> 1;
+        /* `vec.vy` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1004 B) (formlint) */
         r->f46 = (u32)(vec.vy * 0xF) >> 1;
+        /* `vec.vz` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1008 B) (formlint) */
         r->f48 = (u32)(vec.vz * 0xF) >> 1;
     } else {
         r->f44 = (u32)(vec.vx * 0x19) >> 2;
@@ -1247,6 +1251,7 @@ void func_8010B660(StgRec *rec, s32 mode) {
          * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
         kind = rec->f03;
         if (kind == 0x40) {
+            /* `rec->f64` is read 3 times: cached in a local it gives 36 differing lines (256 -> 264 B) (formlint) */
             fx->f40 = (rec->f64 + 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
         } else if (kind == 0x41) {

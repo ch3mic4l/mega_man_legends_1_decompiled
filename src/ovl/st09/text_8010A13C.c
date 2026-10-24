@@ -247,7 +247,9 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A68C);
 void func_8010AAB4(StgRec *);
 void func_8010A7EC(u8 *obj) {
     StgRec *arg0 = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
+    /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
     u8 step = arg0->f09;
+    /* u8 kept: widening `left` to s32/u32 gives 5 differing lines (112 -> 108 B) (formlint) */
     u8 left;
 
     switch (step) {
@@ -369,6 +371,7 @@ s32 func_8010ABFC(StgRec *arg0) {
     u8 *temp_v0;
     StgMove *r;
     StgMove *m;
+    /* u16 kept: widening `f56` to s32/u32 gives 1 differing line (formlint) */
     u16 f56;
 
     temp_v0 = func_80031518();
@@ -1882,9 +1885,12 @@ set_state:
 extern u32 D_8011E110[];
 
 void func_8010EA34(StgRec *arg0) {
+    /* s16 kept: widening `temp_v0` to s32 gives 10 differing lines (148 -> 144 B) (formlint) */
     s16 temp_v0;
+    /* s16 kept: widening `temp_v0_2` to s32 gives 10 differing lines (148 -> 144 B) (formlint) */
     s16 temp_v0_2;
 
+    /* (s8) kept: without it 5 differing lines (148 -> 144 B) (formlint) */
     if ((s8) func_8010F8E8(arg0) < 0) {
         arg0->f08 = 5;
         arg0->f09 = 0;
@@ -2014,6 +2020,7 @@ void func_8010EDD4(StgRec *arg0) {
             arg0->sub.flags &= 0xFFFD;
             return;
         }
+    /* (s8) kept: without it 7 differing lines (168 -> 164 B) (formlint) */
     } else if ((s8) func_8010F8E8(arg0) < 0) {
         arg0->f08 = 5;
         arg0->f09 = 0;
@@ -2423,6 +2430,7 @@ s8 func_8010FA68(StgRec *arg0) {
         if (hit & 0xFFFF0000) {
             *(u32 *)&arg0->f354 = hit + 0x800;
         }
+        /* (u16) kept: without it 1 differing line (formlint) */
         ang = (u16)arg0->f354.x;
         *(u32 *)&arg0->f354 = ang;
         if (lim < arg0->f35E || (*(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */ & 0x20000000)) {

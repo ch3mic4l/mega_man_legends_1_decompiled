@@ -654,8 +654,10 @@ void func_8011A87C(StgRec *arg0) {
     arg0->f44 = 0;
     arg0->f46 = 0;
     arg0->f1C = (u32)arg0->pos.x << 0x10;
+    /* `arg0->pos.y` is read 2 times: cached in a local it gives 37 differing lines (268 -> 264 B) (formlint) */
     arg0->f20 = (u32)arg0->pos.y << 0x10;
     ((StgMove *)arg0)->pos2.y = arg0->pos.y;
+    /* `arg0->pos.z` is read 2 times: cached in a local it gives 33 differing lines (268 -> 264 B) (formlint) */
     arg0->f24 = (u32)arg0->pos.z << 0x10;
     arg0->f15E = 0x4210;
     ((StgMove *)arg0)->pos2.z = arg0->pos.z;
@@ -3471,6 +3473,7 @@ void func_80120560(StgRec *arg0) {
 
     arg0->f00 |= 0x22;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = arg0->f0F;
     if (!(flags & 1)) {
         *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
@@ -5508,8 +5511,11 @@ void Stg_shot_init(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
+        /* `vec.vx` is read 2 times: cached in a local it gives 14 differing lines (1032 -> 1012 B) (formlint) */
         r->f44 = (u32)(vec.vx * 0xF) >> 1;
+        /* `vec.vy` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1004 B) (formlint) */
         r->f46 = (u32)(vec.vy * 0xF) >> 1;
+        /* `vec.vz` is read 2 times: cached in a local it gives 24 differing lines (1032 -> 1008 B) (formlint) */
         r->f48 = (u32)(vec.vz * 0xF) >> 1;
     } else {
         r->f44 = (u32)(vec.vx * 0x19) >> 2;
@@ -5620,7 +5626,7 @@ void Stg_near_obj_register(StgRec *obj) {
  * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
  * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42. */
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
-    u8 kind; /* the kind byte f03, read once */
+    u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
@@ -5637,6 +5643,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
          * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
         kind = rec->f03;
         if (kind == 0x40) {
+            /* `rec->f64` is read 3 times: cached in a local it gives 36 differing lines (256 -> 264 B) (formlint) */
             fx->f40 = (rec->f64 + 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
         } else if (kind == 0x41) {

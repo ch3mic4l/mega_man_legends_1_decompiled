@@ -332,6 +332,7 @@ s32 func_801157F0(StgRec *arg0) {
 
     if (dmg != 0) {
         if (v & 0x38000000) {
+            /* `arg0->f6E` is read 2 times: cached in a local it gives 5 differing lines (formlint) */
             arg0->f6E = arg0->f6E - dmg;
             if (arg0->f6E <= 0) {
                 arg0->f09 = 1;
@@ -563,6 +564,7 @@ void func_801163B4(StgRec *arg0) {
 
 s32 func_801164BC(StgRec *);
 void func_801163F0(StgRec *arg0) {
+    /* u16 kept: widening `cnt` to s32/u32 gives 6 differing lines (204 -> 196 B) (formlint) */
     u16 cnt;
 
     if (func_801164BC(arg0) == 0) {
@@ -701,6 +703,7 @@ void func_8011678C(StgRec *arg0) {
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
 void func_80116800(StgRec *arg0) {
+    /* s16 kept: widening `temp_v0` to s32 gives 6 differing lines (296 -> 288 B) (formlint) */
     s16 temp_v0;
     u32 temp_v0_2;
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */

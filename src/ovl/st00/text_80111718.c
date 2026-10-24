@@ -3006,6 +3006,7 @@ void func_80116A9C(StgRec *arg0) {
     }
     c = arg0->f0D;
     *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
     *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28; /* PS1-layout */
 }
@@ -3043,6 +3044,7 @@ void func_80116BB8(StgRec *arg0) {
             *(u32 *)(p + 0x14) = 0x3D48004E; /* PS1-layout */
             p[0x22] = (rand() & 3) * 0x20 + 0x20; /* PS1-layout */
             p[0x23] = 0; /* PS1-layout */
+            /* (s8) kept: without it 2 differing lines (328 -> 320 B) (formlint) */
             *(u16 *)(p + 0x24) = (s8)arg0->f0E; /* PS1-layout */
             p[0xF] = arg0->f0F; /* PS1-layout */
             *(u32 *)(p + 0x28) = arg0->f28; /* PS1-layout */

@@ -469,7 +469,9 @@ void func_801127A4(StgRec *arg0) {
         /* fall through */
     case 1:
         r1 = D_8011E238;
+        /* `pl->pos.x` is read 2 times: cached in a local it gives 65 differing lines (372 -> 388 B) (formlint) */
         dx = pl->pos.x - *r1;
+        /* `pl->pos.z` is read 2 times: cached in a local it gives 69 differing lines (372 -> 388 B) (formlint) */
         dz = pl->pos.z - D_8011E23A;
         if ((u32)dx < (u32)D_8011E23C && (u32)dz < (u32)D_8011E23E) {
             arg0->f09 = 9;

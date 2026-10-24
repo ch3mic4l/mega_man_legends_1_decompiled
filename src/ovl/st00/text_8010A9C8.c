@@ -2229,6 +2229,7 @@ s32 func_80111634(StgRec *arg0) {
 
     if (dmg != 0) {
         if (v & 0x38000000) {
+            /* `arg0->f6E` is read 2 times: cached in a local it gives 5 differing lines (formlint) */
             arg0->f6E = arg0->f6E - dmg;
             if (arg0->f6E <= 0) {
                 arg0->f09 = 1;

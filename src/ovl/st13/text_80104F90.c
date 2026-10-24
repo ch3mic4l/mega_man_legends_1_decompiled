@@ -5050,6 +5050,7 @@ s8 func_801105BC(StgRec *arg0) {
         if (hit & 0xFFFF0000) {
             *(u32 *)&arg0->f354 = hit + 0x800;
         }
+        /* (u16) kept: without it 1 differing line (formlint) */
         ang = (u16)arg0->f354.x;
         *(u32 *)&arg0->f354 = ang;
         if (lim < arg0->f35E || (*(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */ & 0x20000000)) {

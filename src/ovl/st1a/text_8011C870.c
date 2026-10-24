@@ -794,6 +794,7 @@ void func_8011F578(StgRec *arg0) {
 
     arg0->f00 |= 0x22;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = arg0->f0F;
     if (!(flags & 1)) {
         *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */

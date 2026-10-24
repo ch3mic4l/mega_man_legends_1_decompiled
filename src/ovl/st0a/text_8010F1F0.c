@@ -605,6 +605,7 @@ void func_8010FA88(StgRec *arg0, void *cur) {
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
     idx = arg1->fE;
+    /* `arg1->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
     if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
         if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
             arg1->fE = 0;
@@ -618,6 +619,7 @@ void func_8010FA88(StgRec *arg0, void *cur) {
     }
     arg1->fD = arg1->fC;
     idx2 = arg1->f11;
+    /* `arg1->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
     if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
         if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
             arg1->f11 = 0;
@@ -655,6 +657,7 @@ void func_8010FD54(StgRec *arg0) {
 
     arg0->f00 |= 0x22;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = arg0->f0F;
     if (!(flags & 1)) {
         *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
@@ -1674,6 +1677,7 @@ void func_80113888(StgRec *rec, s32 mode) {
          * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
         kind = rec->f03;
         if (kind == 0x40) {
+            /* `rec->f64` is read 3 times: cached in a local it gives 36 differing lines (256 -> 264 B) (formlint) */
             fx->f40 = (rec->f64 + 0x400) & 0xFFF;
             fx->f3 = mode + 0x10;
         } else if (kind == 0x41) {

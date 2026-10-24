@@ -182,6 +182,7 @@ void func_80103920(StgRec *arg0) {
         func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
         g->f5C = func_8004B414((u8 *)arg0);
         arg0->pos.y = func_80048E6C((u8 *)arg0);
+        /* `arg0->pos.y` is read 4 times: cached in a local it gives 17 differing lines (formlint) */
         ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
         if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
             arg0->f09 = 0xA;

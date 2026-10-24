@@ -354,6 +354,7 @@ void func_80108820(StgRec *arg0) {
 void func_8010887C(void *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
     s16 cnt;
 
     dur = PS1_P(s16, D_80113E94)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
@@ -670,6 +671,7 @@ void func_8010947C(StgRec *arg0) {
 /* The same function as st07's func_801031F0 (identical asm: tools/families.py). */
 void func_801094D8(StgRec *arg0) {
     s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
     s16 cnt;
 
     dur = PS1_P(s16, D_80113EAC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */

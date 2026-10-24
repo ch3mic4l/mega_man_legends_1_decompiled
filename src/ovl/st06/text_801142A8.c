@@ -402,8 +402,10 @@ void func_8011594C(StgRec *arg0) {
     arg0->f44 = 0;
     arg0->f46 = 0;
     arg0->f1C = (u32)arg0->pos.x << 0x10;
+    /* `arg0->pos.y` is read 2 times: cached in a local it gives 37 differing lines (268 -> 264 B) (formlint) */
     arg0->f20 = (u32)arg0->pos.y << 0x10;
     ((StgMove *)arg0)->pos2.y = arg0->pos.y;
+    /* `arg0->pos.z` is read 2 times: cached in a local it gives 33 differing lines (268 -> 264 B) (formlint) */
     arg0->f24 = (u32)arg0->pos.z << 0x10;
     arg0->f15E = 0x4210;
     ((StgMove *)arg0)->pos2.z = arg0->pos.z;

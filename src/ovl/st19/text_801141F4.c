@@ -1242,6 +1242,7 @@ void func_80116088(u8 *h, StgTabRec *cur) {
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
     idx = arg1->fE;
+    /* `arg1->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
     if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
         if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
             arg1->fE = 0;
@@ -1255,6 +1256,7 @@ void func_80116088(u8 *h, StgTabRec *cur) {
     }
     arg1->fD = arg1->fC;
     idx2 = arg1->f11;
+    /* `arg1->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
     if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
         if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
             arg1->f11 = 0;

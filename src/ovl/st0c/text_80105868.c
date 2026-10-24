@@ -429,7 +429,7 @@ void func_8002F9EC(u8 *, u8 *);
 extern u8 D_8010D668[];
 
 void func_80106478(u8 *h) {
-    u8 kind; /* the kind byte f03, read once */
+    u32 kind; /* the kind byte f03, read once */
     StgRec *arg0 = (StgRec *)h;
     StgTalkSub *sub;
     s32 heightRaw;
@@ -1159,6 +1159,7 @@ void func_80108CDC(StgRec *arg0) {
 
     arg0->f00 |= 0x22;
     *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = arg0->f0F;
     if (!(flags & 1)) {
         *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
