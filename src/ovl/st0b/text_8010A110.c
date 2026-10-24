@@ -748,7 +748,59 @@ void func_8010B470(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B4BC);
+extern u32 D_8011B404[];
+void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
+void func_80032538(void *rec);
+void func_8003346C(u8 *arg0);
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_8010B4BC(ObjHdr *h) {
+    s32 sp28[4];
+    u8 *temp_s2;
+    u16 *scr;
+    u8 *temp_s0;
+    u8 temp_a1; /* u8 locals: as a u32 or an s32, 2 differing lines (temp_a1) and 1 (temp_a1_2) (formlint) */
+    u8 temp_a1_2;
+    s32 hit;
+    s32 ang;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->f31E = rand();
+    func_8010B8D4((StgRec *)h, 0x4210);
+    temp_s2 = (u8 *)h + 0x308; /* PS1-layout */
+    PS1_FN(StgFn2, D_8011B404[((StgRec *)h)->f08])((StgRec *)h, (s32 *)temp_s2);
+    if ((((StgRec *)h)->f03 == 0) && (((StgRec *)h)->f31C & 4)) {
+        scr = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x140));
+        temp_a1 = ((StgRec *)h)->fAC;
+        if (((StgRec *)h)->fAD != temp_a1) {
+            func_80032304((u8 *)h, temp_a1, 0);
+        } else {
+            func_80032538((StgRec *)h);
+        }
+        ang = (u16)((StgRec *)h)->f56 - 0x800;
+        scr[1] = (*(u16 *)(temp_s2 + 0x1A) /* PS1-layout: f322 */ - ang) & 0xFFF;
+        func_8003346C((u8 *)h);
+    } else {
+        temp_a1_2 = ((StgRec *)h)->fAC;
+        if (temp_a1_2 != ((StgRec *)h)->fAD) {
+            func_800322A8((u8 *)h, temp_a1_2, 0);
+        } else {
+            func_80032488((StgRec *)h);
+        }
+    }
+    func_80030058(sp28, ((StgRec *)h)->f56, 0x400, 0, 0);
+    temp_s0 = temp_s2 + 0x2C; /* PS1-layout */
+    func_80030150(sp28, (s16 *)temp_s0);
+    *(u16 *)(temp_s2 + 0x2C) += ((StgRec *)h)->pos.x; /* PS1-layout: f334 */
+    *(u16 *)(temp_s2 + 0x30) += ((StgRec *)h)->pos.z; /* PS1-layout */
+    *(s16 *)(temp_s2 + 0x2E) = ((StgRec *)h)->pos.y - 0x80; /* PS1-layout: f336 */
+    hit = (*(u16 *)(temp_s2 + 0x14) /* PS1-layout: f31C */ & 0xC00) != 0;
+    func_800341BC(temp_s0, 0x100, 0, 0x8000, ((StgRec *)h)->f01, temp_s2 + 0x34 /* PS1-layout */, 0x04880000, 0, (u32)hit << 7);
+    *(u32 *)(temp_s2 + 0x34) = 0; /* PS1-layout: f33C */
+}
 
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
@@ -1460,9 +1512,6 @@ void func_8010CEC0(StgRec *arg0) {
 }
 
 extern u32 D_8011B43C[];
-void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032538(void *rec);
-void func_8003346C(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 
