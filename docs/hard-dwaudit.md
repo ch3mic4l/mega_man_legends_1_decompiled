@@ -155,7 +155,7 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `main/game_800485E4.c` | `func_8005D8C4` | back to `INCLUDE_ASM` (figures in the table above) (file also in lane4 lane6 swfix decomp's diff, other functions: merge conflict mine) |
 | `main/game_800485E4.c` | `Moji_draw_AE_var_shade` | left: decomp (claimed: START-L1 stop); not a device (0 -> 0) |
 | `main/game_800485E4.c` | `Moji_draw_DE_list_text_request` | left: swfix (dirty tree) |
-| `main/game_800485E4.c` | `Moji_draw_E3_scenario_text_request` | left: swfix (dirty tree) |
+| `main/game_800485E4.c` | `Moji_draw_E3_scenario_text_request` | MATCHING, device dropped: the call in each arm (form measured by coder5 for the twins, m7-swfix22; orchestrator note), `[main]` commit, `make check` byte-identical |
 | `ovl/st00/text_80102C9C.c` | `func_80103FAC` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st00/text_80111718.c` | `func_801129D4` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st04/text.c` | `func_801044F4` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
@@ -209,4 +209,4 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `ovl/st1c/text.c` | `func_80102780` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
 | `ovl/st1c/text.c` | `func_80102A88` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
 
-Totals: 34 family members and `func_8012D61C` FUNCTIONAL handled above; the rest of the table is as shown. Time spent on the family: the form was found in the first 30 minutes; the other devices got no permuter run here (their figures are the r1 ones above), the farm was not used.
+Totals (after the orchestrator note on E3): 35 MATCHING with the device dropped, 21 INCLUDE_ASM, 1 FUNCTIONAL, 1 stale, 4 left for swfix; the rest of the table is as shown. Time spent on the family: the form was found in the first 30 minutes; the other devices got no permuter run here (their figures are the r1 ones above), the farm was not used.
