@@ -430,7 +430,34 @@ void func_801039C4(StgRec *arg0) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103AA4);
+extern u8 D_80105C09[];
+
+void func_80103AA4(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    s32 k;
+    u8 lo; /* narrow copy of k kept for the match: as u32/s32 it changes 6 lines and shrinks the function from 224 to 220 bytes (the move to a second register is lost) */
+
+    func_8002DC84(sp18, arg0->f1C, 0, 6);
+    func_8002DD1C(sp10, sp18[2], 0);
+    /* arg0->f0C is re-read from memory, as the original does (see func_801038E4) */
+    arg0->f0C = (u8)arg0->f0C + 1;
+    if (arg0->f0C == D_80105C09[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 9) {
+            arg0->f0D = 0;
+        }
+    }
+    /* the original indexes D_80105BE0 here, not the table of D_80105C09: the pair table of func_801038E4 */
+    k = D_80105BE0[arg0->f0D * 2] * 0x30;
+    lo = k;
+    sp10[0] = lo;
+    sp10[2] = k + 0x2F;
+    sp10[4] = lo;
+    sp10[6] = k + 0x2F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103B84);
 
