@@ -358,7 +358,79 @@ s32 func_8010DA30(StgRec *arg0, s32 arg1, s32 arg2) {
     return r;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010DB28);
+void func_8010DB28(StgRec *arg0) {
+    u8 *g = (u8 *)arg0 + 0x328; /* PS1-layout: the group at 0x328; +4 flags, +6 halfword, +0x3E counter */
+    u32 flags;
+    u32 temp;
+
+    flags = arg0->f32C;
+    if (flags & 0x200) {
+        arg0->f32C = flags & 0xFDFF;
+        arg0->f09 = 7;
+        return;
+    }
+    switch (arg0->f09) {
+    case 0:
+        temp = *(u16 *)(g + 4); /* PS1-layout */
+        flags = temp & 0xFFFB;
+        *(u16 *)(g + 4) = flags; /* PS1-layout */
+        if ((temp & 0x100) && *(s16 *)(g + 0x3E) < 3) { /* PS1-layout */
+            *(u16 *)(g + 4) = flags | 4; /* PS1-layout */
+            if ((u32)arg0->f80 > 0x40000) { /* f80 is read here and again in case 4 on purpose: caching it in one local changes 13 lines (formlint) */
+                arg0->f09 = 5;
+            } else if ((*(u16 *)(g + 6) & 0xF) < 0xD) { /* PS1-layout */
+                arg0->f09 = 6;
+            } else {
+                arg0->f09 = 5;
+            }
+        } else {
+            arg0->f09 = 4;
+        }
+        *(u16 *)(g + 4) = *(u16 *)(g + 4) & 0xFEFF; /* PS1-layout */
+        return;
+    case 1:
+        arg0->f09 = 2;
+        return;
+    case 2:
+        *(u16 *)(g + 4) = *(u16 *)(g + 4) | 0x80; /* PS1-layout */
+        arg0->f09 = 4;
+        return;
+    case 3:
+        arg0->f09 = 1;
+        return;
+    case 4:
+        flags = *(u16 *)(g + 4); /* PS1-layout */
+        if (flags & 0x80) {
+            if (*(s16 *)(g + 0x3E) < 3) { /* PS1-layout */
+                *(u16 *)(g + 4) = flags | 4; /* PS1-layout */
+                if ((u32)arg0->f80 > 0x40000) {
+                    arg0->f09 = 5;
+                } else if ((*(u16 *)(g + 6) & 0xF) < 0xD) { /* PS1-layout */
+                    arg0->f09 = 6;
+                } else {
+                    arg0->f09 = 5;
+                }
+            } else {
+                goto clear_counter; /* the counter is cleared with or without the flag: a shared tail */
+            }
+        } else {
+clear_counter:
+            *(u16 *)(g + 0x3E) = 0; /* PS1-layout */
+            arg0->f09 = 3;
+        }
+        *(u16 *)(g + 4) = *(u16 *)(g + 4) & 0xFF7F; /* PS1-layout */
+        return;
+    case 5:
+    case 6:
+        *(u16 *)(g + 0x3E) = *(u16 *)(g + 0x3E) + 1; /* PS1-layout */
+        /* fallthrough */
+    case 7:
+        arg0->f09 = 0;
+        /* fallthrough */
+    default:
+        return;
+    }
+}
 
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
