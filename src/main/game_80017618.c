@@ -168,7 +168,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017860);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001786C);
+extern u32 D_80098868;
+extern u8 D_800AD168[];
+
+void func_800176A4(void *src, void *dst, s32 count);
+
+void func_8001786C(void) {
+    s32 i;
+
+    for (i = 0; i < 0x20; i++) {
+        if (D_80098868 & 1) {
+            func_800176A4(&D_800AD168[i * 0x200], &D_800AD168[0x4000 + i * 0x200], 0x20);
+        }
+        D_80098868 >>= 1;
+    }
+}
 
 extern RECT D_80097A28, D_80097A30; /* the two destination rectangles */
 extern u8 D_800B1168[]; /* the image data; the second rectangle's is 0x2000 bytes on */
