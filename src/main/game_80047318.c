@@ -1,4 +1,5 @@
 #include "common.h"
+#include "nearobj.h"
 #include "psyq/libgte.h"
 #include "ps1ptr.h"
 
@@ -16,7 +17,21 @@ void func_80047318(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047354);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800476A4);
+extern u32 D_8008A718[]; /* per record byte, PS1 code address of its handler */
+extern u8 D_800986D8[];
+
+/* The draw step of a stage effect record (252 bytes): the handler for the state in byte 9 (table D_8008A718 of PS1 code addresses) runs, then func_800341BC appends one near-object record at the position +0x38
+ * with half the scale +0x3E, the kind in byte 1 and the shape D_800986D8; the flag word 0x10000008 is 0x30000000 for the type 6, and the fourth argument is 0xA000 instead of 0xC000 when bit 0x40 of byte 3 is set. */
+void func_800476A4(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A718[rec[9]])(rec); /* PS1-layout */
+    if (rec[3] & 0x40) { /* PS1-layout */
+        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, rec[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+    } else if (rec[3] == 6) { /* PS1-layout */
+        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, rec[1] /* PS1-layout */, D_800986D8, 0x30000000, 0, 0x80); /* PS1-layout */
+    } else {
+        func_800341BC(rec + 0x38 /* PS1-layout */, *(s16 *)(rec + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, rec[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800477A0);
 
@@ -149,9 +164,58 @@ void func_80048354(u8 *rec) {
     PS1_FN(ObjFn, D_8008A76C[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80048390);
+extern u16 D_8008A730[], D_8008A732[], D_8008A748[], D_8008A74A[]; /* halfword pairs of 6-byte rows, indexed by the record's byte +0xD */
+extern u8 D_8008A734[], D_8008A74C[]; /* the byte at +4 of the same rows: how many ticks the row lasts (0x80 ends the list) */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80048484);
+/* Starts the row list of a record: the row index (byte +0xD) is 0, the record's first byte gets bits 0x22, +0x24 = 0x20, +0xC = -0x80 and the words +0x14 / +0x18 are fixed colour-like
+ * constants (0x3D48002C, 0x2EC06060); the first row (the table at D_8008A748 when byte +3 is set, else D_8008A730) gives the tick count (+0xE) and two bytes (+0x22, +0x23). Sets state 1
+ * (byte +8) and clears +0xB. What the record is was not read. Its step is func_80048484. */
+void func_80048390(u8 *rec) {
+    /* PS1-layout: the record's bytes +0, +3, +8, +0xB..+0xE, +0x22, +0x23, the halfword +0x24 and the words +0x14, +0x18 */
+    *(u16 *)&rec[0x24] = 0x20;
+    *(s8 *)&rec[0xC] = -0x80;
+    *(u32 *)&rec[0x14] = 0x3D48002C;
+    *(u32 *)&rec[0x18] = 0x2EC06060;
+    rec[0xD] = 0;
+    rec[0] |= 0x22;
+    if (rec[3] != 0) {
+        rec[0xE] = D_8008A74C[0]; /* PS1-layout */
+        rec[0x22] = D_8008A748[(s8)rec[0xD] * 3]; /* PS1-layout */
+        rec[0x23] = D_8008A74A[(s8)rec[0xD] * 3]; /* PS1-layout */
+    } else {
+        rec[0xE] = D_8008A734[0]; /* PS1-layout */
+        rec[0x22] = D_8008A730[(s8)rec[0xD] * 3]; /* PS1-layout */
+        rec[0x23] = D_8008A732[(s8)rec[0xD] * 3]; /* PS1-layout */
+    }
+    rec[8] = 1; /* PS1-layout */
+    rec[0xB] = 0; /* PS1-layout */
+}
+
+/* The step of func_80048390's record: counts byte +0xE down; at zero it moves to the next row (byte +0xD, a signed index; with byte +3 set also +0x24 += 8) and takes the row's tick count and two
+ * bytes (+0x22, +0x23) from the table pair that byte +3 selects. A tick count of 0x80 puts the record in state 2 (byte +8). */
+void func_80048484(u8 *rec) {
+    /* PS1-layout: the record's bytes +3, +8, +0xD, +0xE, +0x22, +0x23 and the halfword +0x24 */
+    s8 n = rec[0xE] - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
+
+    rec[0xE] = n; /* PS1-layout */
+    if (n == 0) {
+        if (rec[3] != 0) { /* PS1-layout */
+            *(u16 *)&rec[0x24] += 8; /* PS1-layout */
+            rec[0xD]++; /* PS1-layout */
+            rec[0xE] = D_8008A74C[(s8)rec[0xD] * 6]; /* PS1-layout */
+            rec[0x22] = D_8008A748[(s8)rec[0xD] * 3]; /* PS1-layout */
+            rec[0x23] = D_8008A74A[(s8)rec[0xD] * 3]; /* PS1-layout */
+        } else {
+            rec[0xD]++; /* PS1-layout */
+            rec[0xE] = D_8008A734[(s8)rec[0xD] * 6]; /* PS1-layout */
+            rec[0x22] = D_8008A730[(s8)rec[0xD] * 3]; /* PS1-layout */
+            rec[0x23] = D_8008A732[(s8)rec[0xD] * 3]; /* PS1-layout */
+        }
+    }
+    if (rec[0xE] == 0x80) { /* PS1-layout */
+        rec[8] = 2; /* PS1-layout */
+    }
+}
 
 /* Handler that frees its record: calls func_80031988. */
 void func_800485C4(u8 *rec) {

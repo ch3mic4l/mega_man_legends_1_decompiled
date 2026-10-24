@@ -168,7 +168,51 @@ void func_80117488(StgRec *arg0);
 void func_801174C4(StgRec *arg0);
 extern u32 D_8011E424[];
 void func_80117878(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_801178B4);
+void func_801179AC(void *);
+extern u32 D_8011E430[];
+extern u8 D_8011E9E0[];
+extern u8 D_8011E9E1;
+
+/* Game_stage seen as a member of a one-byte record (PS1-layout): a member access is reloaded after the stores below, a plain read of the scalar is kept
+ * in a register from the first use (the other files of the overlay declare it as a scalar, so the array form is not available) */
+typedef struct { s8 v; } Stage1;
+PS1_LAYOUT(Stage1, 1);
+
+void func_801178B4(StgRec *arg0) {
+    /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
+    arg0->f00 = 1;
+    *((s8 *)arg0 + 0x1D) = -1;
+    *((s8 *)arg0 + 0x1C) = -1;
+    *(u32 *)&arg0->pos = PS1_P(u32, D_8011E430[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout: the word 0x18..0x1B */
+    *(s8 *)D_8011E9E0 = -1;
+    D_8011E9E1 = 0xFF;
+    switch (((Stage1 *)&Game_stage)->v) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9:
+        func_8001DCD0(0x610);
+        break;
+    case 14: /* a separate arm: the merged case 9/14 label changes 18 lines and shrinks the function by 8 bytes */
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_801179AC(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_801179AC);
 
@@ -242,7 +286,6 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_8011E9E0[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
@@ -490,14 +533,41 @@ void func_80118B7C(StgRec *arg0) {
     func_80118C3C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118C3C);
+s32 func_80118FC0(StgRec *);
+extern u32 D_8011E4E4[];
+extern s32 D_8011E4EC[];
+extern s32 D_8011E4F4[];
+
+void func_80118C3C(StgRec *arg0) {
+    u16 *flags = (u16 *)((u8 *)arg0 + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
+    if (flags[0] & 8) {
+        arg0->f40 = 0x808080;
+    }
+    flags[1] = rand();
+    if (flags[0] & 2) {
+        func_80118FC0(arg0);
+    }
+    PS1_FN(StgFn, D_8011E4E4[arg0->f09])(arg0);
+    if (arg0->f00 & 1) {
+        /* f09 is read again after the handler call (a cached local changes 19 lines) */
+        if (arg0->f09 != 1) {
+            func_80051B68((u8 *)arg0, 5, -1, 0U);
+        }
+        if ((arg0->f00 & 1) && (flags[0] & 4)) {
+            arg0->f38.y = arg0->f38.y - 0x80;
+            /* f03 is read for each table index (a cached local changes 17 lines and shrinks the function from 348 to 336 bytes) */
+            func_800341BC((u8 *)arg0 + 0x38 /* PS1-layout */, 0xA0, 0, D_8011E4F4[arg0->f03 >> 4], arg0->f01, (u8 *)arg0 + 0x30 /* PS1-layout */, D_8011E4EC[arg0->f03 >> 4], 0, 0x80);
+            arg0->f38.y = arg0->f38.y + 0x80;
+        }
+    }
+}
 
 void func_80118D98(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
-void func_80118DB8(void) {}
+void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
 
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
@@ -870,7 +940,98 @@ void func_801196C0(void) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_801196C0);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80119A5C);
+void func_8011A09C(void);
+extern u32 D_8011E914[];
+
+void func_80119A5C(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 scr_b_x;
+    s32 scr_a_x;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 num;
+    s32 den;
+
+    if (obj->f03 == 0xFF) {
+        func_8011A09C();
+        func_80031A4C((u8 *)obj);
+        return;
+    }
+    PS1_FN(StgFn, D_8011E914[obj->f08])(obj);
+    if (func_8001DA58(0x7B0) == 0) {
+        edge.vx = -0x200;
+        edge.vy = 0;
+        edge.vz = 0;
+        PS1_RESIDUE(edge.pad); /* never written: gte_lwc2(1, &edge, 4) loads vz with this stack residue */
+        /* the identity rotation and its alignment pad, stored as five words (PS1-layout); the nine plain rot.m[i][j] assignments change 14 lines and grow the function from 756 to 772 bytes */
+        ((s32 *)&rot)[0] = 0x1000;
+        ((s32 *)&rot)[1] = 0;
+        ((s32 *)&rot)[2] = 0x1000;
+        ((s32 *)&rot)[3] = 0;
+        ((s32 *)&rot)[4] = 0x1000;
+        RotMatrixY(obj->f0C * 0x400 + 0x800, &rot);
+        ApplyMatrix(&rot, &edge, &edge_off);
+        edge_off.vx += obj->f38.x;
+        edge.vx = edge_off.vx;
+        edge_off.vy += obj->f38.y;
+        edge.vy = edge_off.vy;
+        edge_off.vz += obj->f38.z;
+        edge.vz = edge_off.vz;
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_lwc2(0, &((PL_WORK *)D_800B51B0)->pos, 0);
+        gte_lwc2(1, &((PL_WORK *)D_800B51B0)->pos, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_a, 0);
+        gte_swc2(26, &view_a, 4);
+        gte_swc2(27, &view_a, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_a, 0);
+        gte_lwc2(0, &edge, 0);
+        gte_lwc2(1, &edge, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_b, 0);
+        gte_swc2(26, &view_b, 4);
+        gte_swc2(27, &view_b, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_b, 0);
+        gte_lwc2(0, &obj->f38, 0);
+        gte_lwc2(1, &obj->f38, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_c, 0);
+        gte_swc2(26, &view_c, 4);
+        gte_swc2(27, &view_c, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_c, 0);
+        view_c_x = view_c.vx;
+        view_b_x = view_b.vx;
+        if (view_c_x != view_b_x) {
+            /* matching form: view_b.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+            num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+            den = (s32)((u32)view_c_x - (u32)view_b_x);
+
+            if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+                scr_a_x = scr_a.vx;
+                scr_b_x = scr_b.vx;
+                /* matching form: scr_c.vx is read twice, not cached; caching it in a local changes 12 listing lines (756 -> 748 B) */
+                if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                    obj->f40 = 0x2404040;
+                    return;
+                }
+            }
+        }
+    }
+    obj->f40 = 0x808080;
+}
 
 void func_80119D50(StgRec *arg0) {
     arg0->f00 |= 2;

@@ -173,7 +173,7 @@ static u8 *h_alloc(void) {
 }
 
 /* the lookup double */
-static s8 h_look(u8 *fx, s32 addr) {
+static s32 h_look(u8 *fx, s32 addr) {
     lg->kind[lg->n_calls] = 2;
     lg->a[lg->n_calls] = (u32)(fx - ps1ram);
     lg->b[lg->n_calls] = (u32)addr;

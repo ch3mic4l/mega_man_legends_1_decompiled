@@ -158,9 +158,137 @@ void func_80042A40(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042B58);
+/* A five-phase step of the same family (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
+ * turn +0x44, the byte +0x110 a request that is cleared to end the action). Phase 0: when the animation reaches row byte +0 the phase goes up by 2 and bit 4 of +0x174 is set. Phases 1 and 2: bits 4 and 5
+ * of +0x174 are cleared; from row byte +2 on, the animation +0x104 is started (row byte +1) and selected; then, unless the pad word +0x13C meets the held word +0x11C with the slot halfword at +0x4FA + 8 * row
+ * above 0, +0x110 is cleared and the phase goes up. Phase 3: the same start and select with row byte +2, then the same exit. Phase 4: +0x103 = -1 clears +0x174, +0x177 and +0x110. For row 12 the step ends
+ * with the turn: D_800C1B93 set clears it; otherwise the hit bits in +0x44C (bit 1: turn = -0x280, bit 0: +0x110 = -1) are consumed, and while the object state +9 is 0, 4 or 0xE the turn
+ * rises by 0x80 up to at most 0 (at 0, +0x110 is cleared), then func_80041E90 gets it. A nonzero byte +0x74 resets the animation flags (func_800423A0) and clears +0x110. */
+void func_80042B58(u8 *rec) {
+    s32 phase = *(s8 *)(rec + 0x178); /* PS1-layout */
+    s32 row = *(s8 *)(rec + 0x170); /* PS1-layout */
+    /* held is u16: as u32 or s32, 1 differing line, same size (formlint) */
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042DF8);
+    switch (phase) {
+    case 0:
+        if (rec[0x100] == D_80089A84[row * 12]) { /* PS1-layout */
+            rec[0x178] += 2; /* PS1-layout */
+            rec[0x174] |= 0x10; /* PS1-layout */
+        }
+        break;
+    case 1:
+    case 2: {
+        s32 off;
+
+        rec[0x174] &= 0xCF; /* PS1-layout */
+        off = row * 12;
+        if (rec[0x100] >= D_80089A86[off]) { /* PS1-layout */
+            Actor_anim_start(rec, rec[0xAC], D_80089A85[off]); /* PS1-layout */
+            /* PS1-layout: the bytes +0x174 and +0x104 */
+            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[off]);
+        }
+        if (!(held & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
+            rec[0x110] = 0; /* PS1-layout */
+            rec[0x178] += 1; /* PS1-layout */
+        }
+        break;
+    }
+    case 3: {
+        s32 off = row * 12;
+
+        Actor_anim_start(rec, rec[0xAC], D_80089A86[off]); /* PS1-layout */
+        /* PS1-layout: the bytes +0x174 and +0x104 */
+        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[off]);
+        rec[0x110] = 0; /* PS1-layout */
+        rec[0x178] += 1; /* PS1-layout */
+        break;
+    }
+    case 4:
+        if (*(s8 *)(rec + 0x103) == -1) { /* PS1-layout */
+            rec[0x174] = 0; /* PS1-layout */
+            rec[0x177] = 0; /* PS1-layout */
+            rec[0x110] = 0; /* PS1-layout */
+        }
+        break;
+    }
+    if (row == 12) {
+        if (D_800C1B93[0] == 0) {
+            if (*(s8 *)(rec + 0x44C) != 0) { /* PS1-layout */
+                if (*(s8 *)(rec + 0x44C) & 2) { /* PS1-layout */
+                    *(s16 *)(rec + 0x44) = -0x280; /* PS1-layout */
+                }
+                if (rec[0x44C] & 1) { /* PS1-layout */
+                    *(s8 *)(rec + 0x110) = -1; /* PS1-layout */
+                }
+                rec[0x44C] = 0; /* PS1-layout */
+            }
+            if (rec[9] == 0 || rec[9] == 4 || rec[9] == 0xE) { /* PS1-layout */
+                *(s16 *)(rec + 0x44) += 0x80; /* PS1-layout */
+                if (*(s16 *)(rec + 0x44) > 0) { /* PS1-layout */
+                    *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+                    rec[0x110] = 0; /* PS1-layout */
+                }
+            }
+            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
+        } else {
+            *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+        }
+    }
+    if (*(s8 *)(rec + 0x74) != 0) { /* PS1-layout */
+        func_800423A0(rec);
+        rec[0x110] = 0; /* PS1-layout */
+    }
+}
+
+/* Another sibling of func_80042A40: a four-phase record step (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
+ * turn +0x44). Phase 0: when the animation reaches row byte +0, the phase goes to 1 and bit 4 of +0x174 is set; the turn is 0 when D_800C1B93 is 1, else 0x90. Phase 1: bits 4 and 5 of +0x174 are cleared;
+ * at row byte +1 the turn is 0 and the phase goes up. Phase 2: from row byte +2 on, the turn is 0 (D_800C1B93 is 1) or 0x60, and the phase goes up. Phase 3: +0x103 = -1 clears +0x174, +0x177 and the turn.
+ * Every step passes the turn to func_80041E90(rec, turn, 0, 0). */
+void func_80042DF8(u8 *rec) {
+    /* PS1-layout: the record's bytes +0x100, +0x103, +0x170, +0x174, +0x177, +0x178 and the halfword +0x44 */
+    s8 state = rec[0x178]; /* codegen: a signed byte; as s32 it is 26 differing lines, 384 -> 380 B */
+    s32 row = (s8)rec[0x170]; /* codegen: the cast reads the signed byte; without it 1 differing line */
+
+    switch (state) {
+    case 0:
+        if (rec[0x100] == D_80089A84[row * 12]) { /* PS1-layout */
+            rec[0x178] = state + 1; /* PS1-layout */
+            rec[0x174] |= 0x10; /* PS1-layout */
+        }
+        if (D_800C1B93[0] == 1) {
+            *(s16 *)&rec[0x44] = 0; /* PS1-layout */
+        } else {
+            *(s16 *)&rec[0x44] = 0x90; /* PS1-layout */
+        }
+        break;
+    case 1:
+        rec[0x174] &= 0xCF; /* PS1-layout */
+        if (rec[0x100] == D_80089A85[row * 12]) { /* PS1-layout */
+            *(s16 *)&rec[0x44] = 0; /* PS1-layout */
+            rec[0x178]++; /* PS1-layout */
+        }
+        break;
+    case 2:
+        if (rec[0x100] >= D_80089A86[row * 12]) { /* PS1-layout */
+            if (D_800C1B93[0] == 1) {
+                *(s16 *)&rec[0x44] = 0; /* PS1-layout */
+            } else {
+                *(s16 *)&rec[0x44] = 0x60; /* PS1-layout */
+            }
+            rec[0x178]++; /* PS1-layout */
+        }
+        break;
+    case 3:
+        if ((s8)rec[0x103] == -1) { /* PS1-layout */
+            rec[0x174] = 0; /* PS1-layout */
+            rec[0x177] = 0; /* PS1-layout */
+            *(s16 *)&rec[0x44] = 0; /* PS1-layout */
+        }
+        break;
+    }
+    func_80041E90(rec, *(s16 *)&rec[0x44], 0, 0); /* PS1-layout */
+}
 
 /* A phase machine on a player record (PS1-layout; the phase is the signed byte +0x178, the row the signed byte +0x171 into the 12-byte rows of D_80089A84,
  * and the animation byte +0x100 is compared with the row's bytes +0..+2). Phase 0: at row byte +0 the phase goes up by 2 and bit 5 of +0x174 is set. Phase 1:

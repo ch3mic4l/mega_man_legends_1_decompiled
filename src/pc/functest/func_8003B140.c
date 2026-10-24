@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, flag words, choice words and expected values derived by hand from the asm and an independent script. */
-/* Equivalence test of the FUNCTIONAL `func_8003B140` (src/main/game_80037534.c): the walk over the 0x800 twelve-byte records at D_8015C006/D_8015C008 that sets or clears the
+/* Equivalence test of `func_8003B140` (src/main/game_80037534.c, MATCHING since m7-swfix18): the walk over the 0x800 twelve-byte records at D_8015C006/D_8015C008 that sets or clears the
  * 2-bit choices of the stage's group. The asm is func_8003B140.s of the matching build's split. In words:
  *
  *   - func_8003BC44() first (C since m7-userpath3; it does something only in stage 5 and 6, where it calls asm functions, so the test keeps the stage out of {5, 6}).

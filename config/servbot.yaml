@@ -1,0 +1,79 @@
+# The `mml` queue of Servbot (a standalone tool, ~/servbot; docs/team.md "Servbot (the work queue)"). Register it once from the main checkout:
+#   servbot queue add mml --config ~/MML1/config/servbot.yaml
+# Relative paths are relative to `root` (the main checkout, one level above this file). Nothing in this file is game data.
+root: ..
+docs: docs/team.md             # read from the main checkout, so a lane's older branch does not matter
+read_first: [CLAUDE.md, docs/legal.md]
+templates: config/servbot-templates
+brief_dir: .team/briefs
+report_dir: .team
+worker_env: [MML_ROLE]         # team.sh and session_cycle.py set it (even empty) in every worker pane: only the orchestrator adds tasks
+never_dispatch: orchestrator
+
+# When a report counts as finished. A coder report ends with `STATUS: DONE|BLOCKED`; every MML1 review ends with its verdict and then `REVIEW: DONE`
+# (the orchestrator's watchers rely on that format): the verdict is the non-empty line right above the closing line, and a review that has its verdict
+# but not yet `REVIEW: DONE` is still being written. `ending` is how the Codex prompt tells the reviewer to end the file.
+done_markers:
+  - {last: '^STATUS: (DONE|BLOCKED)$'}
+  - last: '^REVIEW: DONE$'
+    result: '^VERDICT: (APPROVE|CHANGES REQUESTED)$'
+    ending: "a line `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then a last line `REVIEW: DONE`"
+
+# Codex keeps its session id through /new: an unchanged id is accepted as a reset only when the counter moved and the screen ends exactly like a fresh start:
+# the banner at the top of the screen (`>_ OpenAI Codex (v...`, nothing before it), the empty prompt, the footer, and no transcript line (a line starting with a bullet,
+# a corner or a prompt arrow, or one naming "OpenAI Codex") in between or below. Checked against a real fresh screen (Codex v0.163.0, /new on mml-reviewer, 2026-10-23).
+codex:
+  fresh_screen: '(?ms)\A\s*[^\n]*>_ OpenAI Codex \(v[^\n]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*^›[ \t]*Ask Codex to do anything[ \t]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*\Z'
+
+# Every coder task carries a lane (--lane): the lane names the worktree and branch the brief tells the coder to work in; refused at `add` otherwise.
+require_lane: {tiers: [haiku, sonnet, opus]}
+
+# The panes servbot dispatch may give tasks to (a pane not listed here is never touched; the orchestrator's is refused by name and title).
+# key = the herdr agent name. tier: haiku|sonnet|opus|codex. kind: claude (`/clear`) or codex (`/new`). lane: a task bound to a lane goes only to a
+# pane of that lane (reviewers have none). sections: the docs/team.md sections the prompt names.
+# worktree: the cwd the pane must have (~ expands): one path, a list of allowed paths, or `task` (the task's own --worktree; a task that names none is
+# not given to it). A task bound with --worktree goes only to a pane that lists that path (or takes the task's) and sits exactly there. branch: the
+# lane's branch, for the brief's {{branch}} (a `task` pane takes it from the task: --set branch=NAME).
+# enabled: false leaves a pane out (`servbot dispatch --pane NAME` selects a subset too).
+panes:
+  mml-coder:
+    {tier: sonnet, kind: claude, lane: lane1, worktree: task, sections: [Coder brief]}   # its worktree is per task (now ~/MML1-farmhits, branch farmhits)
+  mml-coder2:
+    {tier: sonnet, kind: claude, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder brief, Coder 2 brief]}
+  mml-coder3:
+    {tier: sonnet, kind: claude, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder brief, Coder 3 brief]}
+  mml-coder4:
+    {tier: sonnet, kind: claude, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder brief, Coder 4 brief]}
+  mml-coder5:
+    {tier: opus, kind: claude, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder brief, Coder 5 brief]}
+  mml-coder6:
+    {tier: opus, kind: claude, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder brief, Coder 6 brief]}
+  mml-reviewer:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer2:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer3:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer4:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer5:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+  mml-reviewer6:
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+
+# `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory. The web page's Farm section shows the running and queued jobs (`show`
+# defaults to them) with a short label: label_strip drops the permuter keys' `mml-pf-<hash>-<stamp>-<pid>-sN-` prefix, so `func_80029B10-a0` shows.
+farm:
+  host: chris@chris
+  cwd: /farm/home/chris/mml
+  label_strip: '^mml-pf-[0-9a-f]+-\d+-\d+-s\d+-'
+
+jobs:
+  runner:                      # servbot job launch --kind command --type runner --arg rev=SHA [--arg steps=base|all|LIST] [--arg wait=SECS] --task ID
+    launch: ["tools/ci_remote.sh", "--rev", "{rev}", "--steps", "{steps|base}", "--wait", "{wait|3600}"]
+    check: ["tools/servbot_ci_remote_check.sh", "{rev}", "{exit_file}", "{out_file}"]
+
+web:
+  status:
+    - {name: Swarm, command: [.venv/bin/python, tools/servbot_status.py, swarm]}
+    - {name: Runner, command: [.venv/bin/python, tools/servbot_status.py, runner]}

@@ -605,7 +605,52 @@ void func_80100FB0(StgRec *arg0) {
     func_80101170(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101170);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_80105960[];
+extern u32 D_80105EC8[];
+u8 func_801038DC(StgRec *, s32, s32);
+void func_80103734(StgRec *);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_80032488(void *rec);
+s32 func_80048E6C(u8 *arg0);
+
+void func_80101170(StgRec *arg0) {
+    u32 *ent;
+    StgSub *sub;
+    s32 y;
+
+    ent = D_80105960 + arg0->f02 * 3;
+    sub = &arg0->sub;
+    if (func_801038DC(arg0, 0, arg0->f368)) {
+        arg0->fAD = arg0->fAC;
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        if (sub->flags & 2) {
+            func_80103734(arg0);
+        }
+        PS1_FN(StgFn, D_80105EC8[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = y;
+            arg0->f20 = (u32)y << 16;
+        }
+        if (arg0->fAD != (u8)arg0->fAC) {
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, ent[0], ent[1], ent[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_8010132C(u8 *arg0) {
     func_80031824(arg0);
@@ -717,7 +762,6 @@ void func_80101584(StgRec *arg0) {
     }
 }
 
-u8 func_801038DC(StgRec *, s32, s32);
 void func_801016E8(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -813,7 +857,6 @@ void func_80101A38(StgRec *arg0) {
     }
 }
 
-u8 func_801038DC(StgRec *, s32, s32);
 s32 func_8010384C(u8);
 void func_80101AF4(StgRec *arg0) {
     if (--arg0->f350 == 0) {
@@ -999,7 +1042,6 @@ void func_801020E4(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)delta) & 0xFFF;
 }
 
-u8 func_801038DC(StgRec *, s32, s32);
 void func_8010218C(StgRec *arg0) {
     if (--arg0->f350 == 0) {
         if (func_801038DC(arg0, 0x40, 0x64)) {
@@ -1548,8 +1590,6 @@ s16 func_8010388C(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_801038DC);
 
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_80032488(void *rec);
 extern u32 D_801060F4[];
 
 void func_80103984(ObjHdr *h) {
@@ -1567,11 +1607,64 @@ void func_80103984(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103A74);
+s32 func_80103CD8(StgRec *);
+void func_80103C28(StgRec *);
+s32 func_80103E08(void);
+
+void func_80103A74(StgRec *arg0) {
+    PL_WORK *pl;
+    StgSub *sub;
+    s32 turn;
+    s32 phase;
+
+    sub = &arg0->sub;
+    pl = (PL_WORK *)D_800B51B0;
+    phase = arg0->f09;
+    switch (phase) {
+    case 0:
+        func_80103C28(arg0);
+        arg0->f09++;
+        break;
+    case 1:
+        if (func_80103CD8(arg0) != 0) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if ((u32)turn << 16 == 0) {
+            if (func_8003A13C() == 0) {
+                func_80063BC8((s32)PS1_A(&arg0->pos), 3, 0, func_80103E08());
+                func_800322A8((u8 *)arg0, 8, 0);
+                arg0->state = 0;
+                arg0->f09++;
+            }
+        }
+        break;
+    case 3:
+        if (D_800987B0 == 0) {
+            Camera_move_end_scene_restore();
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        turn = func_80031D5C((s16)sub->flags, arg0->f56, arg0->f64);
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if ((u32)turn << 16 == 0) {
+            if (func_8003A13C() == 0) {
+                pl->fBD &= 0xBF;
+                pl->f00 |= 2;
+                arg0->f09 = 1;
+            }
+        }
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *arg0);
 extern s32 D_801060F8;
 
 void func_80103C28(StgRec *arg0) {

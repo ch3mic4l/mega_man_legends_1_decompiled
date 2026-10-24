@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8001E6C0` (src/main/game_8001DDE4.c): starts the scene's camera move. Title rung of
+/* Equivalence test of `func_8001E6C0` (MATCHING since m7-farmperm4) (src/main/game_8001DDE4.c): starts the scene's camera move. Title rung of
  * `build/pc/fncov/default.json` (its only callee, func_800398E0, is C and does nothing for the argument 0 it gets).
  * The expectation comes from the original asm, read instruction by instruction (func_8001E6C0.s of the matching build's split):
  *

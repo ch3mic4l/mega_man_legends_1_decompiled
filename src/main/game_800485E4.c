@@ -363,26 +363,34 @@ inside:
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E18);
+/* The low 12 bits of the halfword at +6 of the record of the point's map cell (the table at scratchpad 0x4C, 0xC bytes a tile, indexed by the tile func_80048C60 reads for the point;
+ * the halfword func_8004920C tests for its chain-block choice); 0 when the tile is 0 or below. */
+s32 func_80048E18(s16 *point) {
+    s32 tile = func_80048C60(point);
+
+    if (tile > 0) {
+        return *(u16 *)(PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC + 6) & 0xFFF; /* PS1-layout: the record's halfword at +6 */
+    } else {
+        return 0;
+    }
+}
 
 typedef s32 BoxTestFn(s16 *box, s32 type);
 extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not a
- * match candidate: the stored address at +0x78 needs its null test and PS1_P. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
+ * plain cast, so `vec != 0 ? vec : 0` is the word itself and cc1 drops the test: the C is byte for byte the asm (`tools/diff.py
+ * func_80048E6C` with the #ifdef dropped: MATCH). */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
  * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
-s32 func_80048E6C(u8 *arg0) {
-    u32 vec = *(u32 *)(arg0 + 0x78); /* PS1-layout */
+s32 func_80048E6C(u8 *rec) {
+    u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
 
-    return func_80048EA4(arg0 + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(arg0 + 0x16) - *(s16 *)(arg0 + 0x2E), arg0[1]);
+    /* PS1-layout: the record's position halfwords +0x14, the halfwords +0x16 and +0x2E, the byte +1 */
+    return func_80048EA4(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(rec + 0x16) - *(s16 *)(rec + 0x2E), rec[1]);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048E6C);
-#endif
 
 void func_8004A060(s16 *box, u16 arg1);
 
@@ -1264,7 +1272,37 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AC8C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AE88);
+/* Reflects a 12-bit angle (0x1000 to the turn) in place by the flag bits. With 0x100 or 0x200 set: 0x100 reflects an angle in 0x401..0xBFF, 0x200 one outside 0x400..0xC00, to 0x1000 - angle.
+ * With 0x400 or 0x800 set: 0x400 reflects an angle above 0x800 to 0x1800 - angle, 0x800 one below 0x800 to 0x800 - angle. Returns 1 when any of the bits 0xF00 was set, else 0. */
+s32 func_8004AE88(u16 *angle, s32 flags) {
+    s32 a = *angle & 0xFFF;
+    s32 changed = 0;
+
+    if (flags & 0x300) {
+        changed = 1;
+        if (flags & 0x100) {
+            if ((u32)(a - 0x401) < 0x7FF) {
+                a = 0x1000 - a;
+            }
+        } else {
+            if ((u32)(a - 0x400) >= 0x801) {
+                a = 0x1000 - a;
+            }
+        }
+    }
+    if (flags & 0xC00) {
+        changed = 1;
+        if (flags & 0x400) {
+            if (a >= 0x801) {
+                a = 0x1800 - a;
+            }
+        } else if (a < 0x800) {
+            a = 0x800 - a;
+        }
+    }
+    *angle = a;
+    return changed;
+}
 
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 
@@ -4170,10 +4208,9 @@ void func_80052644(s32 arg0, s8 *arg1);
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at D_8009CF88 below), as bytes */
 extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80052528.c (pc_functest: all four pools, every in-use bit, the callee on records that match and records off by one bit); the title-rung RAM compare (M7) is pending.
- * Matches byte for byte with the in-use words declared [] (scalars outside the gp window) (m7-swfix17, `tools/diff.py` with the #ifdef dropped): a MATCHING form since the
- * m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"); left FUNCTIONAL only by m7-swfix17's function cap. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the in-use words declared [] (scalars outside the gp
+ * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80052528.c
+ * (all four pools, every in-use bit, the callee on records that match and records off by one bit). */
 /* Calls func_80052644(arg0, slot) for every slot in use of the four pools: Player_work (2 slots of 0x5F4), D_8009F108 (16 of 0x3C0),
  * D_800C3580 (4 of 0x5A4) and D_8009CF88 (32 of 0x10C). */
 void func_80052528(s32 arg0) {
@@ -4210,9 +4247,6 @@ void func_80052528(s32 arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052528);
-#endif
 
 /* If the record rec has its flag byte (+0x76) set and the word at +0xC0 equals key, clears both. */
 void func_80052644(s32 key, s8 *rec) {
@@ -5521,7 +5555,40 @@ s32 Moji_cmd_9C_sce_flag_branch(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
+/* A MojiCmdFn, the scrolling-window step: on first entry sets flag 0x01000000, reads the tick count at +1 and steps the line count (b3B); each call sets flag 0x10000000 and counts down; once the count is below 0
+ * and the scroll for the lines (12 each) has run out it clears the answer indexes and flags and moves the parse position by 3, else moves the line offset (lineh) back by the step b3A. Returns 0 (stay). */
+s32 func_800554E4(MojiSlot *slot) {
+    s32 total;
+    s32 cnt;
+
+    if (!(slot->flags & 0x01000000)) {
+        slot->flags |= 0x01000000;
+        slot->cnt = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
+        slot->b3B++;
+    }
+    slot->flags |= 0x10000000;
+    total = (s8)slot->b3B * 12;
+    slot->cnt--;
+    cnt = slot->cnt;
+    if (cnt < 0) {
+        s8 step = slot->b3A; /* codegen: a signed byte; as s32 it is 1 differing line */
+
+        if (cnt * step < -total) {
+            slot->b71 = 0;
+            slot->b72 = 0;
+            slot->b73 = 0;
+            slot->b3B = 0;
+            slot->lineh += total;
+            slot->flags &= 0xFEFFFFFF;
+            slot->w6C += 3;
+            slot->w48 = slot->w6C;
+            slot->colorSet = slot->color;
+        } else {
+            slot->lineh -= step;
+        }
+    }
+    return 0;
+}
 
 /* A MojiDrawFn: the glyph cursor x (+0x10) advances by the halfword after the command byte at the draw position (+0x14), which steps by 3. */
 void Moji_draw_A0_advance_x(MojiSlot *slot) {
@@ -5573,28 +5640,27 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
     return 0;
 }
 
-#ifdef NON_MATCHING
 /* A MojiCmdFn (a timed wait): the first call sets flag 0x01000000 and reads the delay counter from the halfword at the parse position + 1; every call sets flag
  * 0x10000000; while the counter is positive and flag 0x40000 is set it counts down and returns 0; else it clears flags 0x11000000, steps the parse position by 3,
- * zeroes the counter and returns 1. */
-s32 func_800557B8(MojiSlot *arg0) {
-    if ((arg0->flags & 0x1000000) == 0) {
-        arg0->flags |= 0x1000000;
-        arg0->cnt = Moji_read_u16(PS1_P(u8, arg0->w6C + 1));
+ * zeroes the counter and returns 1. Name source: behaviour, and the opcode 0xA4 of the command table D_8008A91C (its entry 0x8008ABAC; m7-swfix19). */
+/* MATCHING (m7-swfix19; was FUNCTIONAL, 7 lines off): the count-down is the last block and the ending block stores the zero count before
+ * it reads the flags again (the store makes cc1 reload them). The FUNCTIONAL order (the count-down first, the zero count stored last) put
+ * the count-down block first and kept the flags in a register: 7 differing lines; the count-down last with the zero count last: 14. */
+s32 Moji_cmd_A4_wait_frames(MojiSlot *slot) {
+    if ((slot->flags & 0x1000000) == 0) {
+        slot->flags |= 0x1000000;
+        slot->cnt = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
     }
-    arg0->flags |= 0x10000000;
-    if (arg0->cnt > 0 && (arg0->flags & 0x40000) != 0) {
-        arg0->cnt--;
-        return 0;
+    slot->flags |= 0x10000000;
+    if (slot->cnt <= 0 || (slot->flags & 0x40000) == 0) {
+        slot->cnt = 0;
+        slot->flags &= 0xEEFFFFFF;
+        slot->w6C += 3;
+        return 1;
     }
-    arg0->flags &= 0xEEFFFFFF;
-    arg0->w6C += 3;
-    arg0->cnt = 0;
-    return 1;
+    slot->cnt--;
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800557B8);
-#endif
 
 extern s32 D_800987B8[]; /* a pointer to the camera script's target (three halfwords); an array: each access loads the pointer again */
 extern s32 D_800987B0[]; /* the 12-byte request record (see game_8006259C.c); the script command reads its byte +1 */
@@ -5945,7 +6011,28 @@ s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800563A8);
+extern u8 D_800987F8, D_80098850, D_80098830;
+
+/* A MojiCmdFn: picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index b71] (plus 0x20 when D_80098850 is set); with flag 0x2000 it then calls func_8005382C with the byte after the
+ * command and a text pointer (the slot's text table entry, or D_8008CACC's) or the entry number, and steps the draw position by 3. No result. */
+void func_800563A8(MojiSlot *slot) {
+    u32 text;
+
+    if (D_80098850 == 0) {
+        D_80098830 = D_800BE2F8[D_8009899C + slot->b71];
+    } else {
+        D_80098830 = D_800BE2F8[D_8009899C + slot->b71] + 0x20;
+    }
+    if (slot->flags & 0x2000) {
+        text = slot->w44;
+        if (text != 0) {
+            func_8005382C(PS1_P(u8, slot->draw)[1], text, (PS1_P(u8, slot->draw)[2] + D_800BE2F8[D_8009899C + slot->b71]) & 0xFF);
+        } else {
+            func_8005382C(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + D_800BE2F8[D_8009899C + slot->b71]], 0xFF);
+        }
+    }
+    slot->draw += 3;
+}
 
 /* A text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data
  * with the entry (the byte at +2 plus the signed byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71] with no entry (0xFF). Steps the draw position by 3. Proposed name: Moji_draw_text_request.
@@ -6069,8 +6156,6 @@ void func_800566CC(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800566CC);
 #endif
 
-extern u8 D_800987F8, D_80098850, D_80098830;
-
 /* A MojiCmdFn of the answer list: stores the byte D_800987F8 in the command's byte +5, picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index byte +0x72] (plus 0x20 when
  * D_80098850 is not 0), sets the slot's flags 0x402000, clears the halfword +0xBC, steps the index byte +0x72 and the parse position (+0x6C) by 3. Returns 1. */
 s32 func_80056778(MojiSlot *slot) {
@@ -6093,7 +6178,26 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056820);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056D10);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800570B0);
+/* A MojiCmdFn, the conditional text request [cmd, choice, slot_no, entry]: when the choice byte of D_80098A58 (its low byte, the answer of a window) equals the byte after the command, starts the message
+ * in slot_no (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 4. Returns 1. */
+s32 func_800570B0(MojiSlot *slot) {
+    u8 *script = PS1_P(u8, slot->w6C);
+    u32 slot_no = script[2]; /* PS1-layout */
+    u32 entry = script[3]; /* PS1-layout */
+    u32 choice = script[1]; /* PS1-layout */
+    u32 text;
+
+    slot->w6C += 4;
+    if (*(u8 *)&D_80098A58 == choice) { /* PS1-layout: the low byte of the word */
+        text = slot->w44;
+        if (text != 0) {
+            func_8005382C((s8)slot_no, text, entry);
+        } else {
+            func_8005382C((s8)slot_no, D_8008CACC[entry], 0xFF);
+        }
+    }
+    return 1;
+}
 
 /* A MojiCmdFn: copies the word Game_work + 0x1C into +0x40 and steps the parse position by 1. */
 s32 Moji_cmd_BA_copy_game_word(MojiSlot *slot) {
@@ -6118,11 +6222,74 @@ void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
     Moji_write_number(0, slot->w40, slot->draw);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057184);
+/* A MojiCmdFn, the variable-conditional text request [cmd, variable, value, slot_no, entry]: when the game variable entry (byte at +1) of D_8008D0D4 equals the byte at +2, starts the message in slot_no
+ * (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 5. Returns 1. */
+s32 func_80057184(MojiSlot *slot) {
+    u8 *script = PS1_P(u8, slot->w6C);
+    u32 variable = script[1]; /* PS1-layout */
+    u32 value = script[2]; /* PS1-layout */
+    u32 slot_no = script[3]; /* PS1-layout */
+    u32 entry = script[4]; /* PS1-layout */
+    u32 text;
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005721C);
+    slot->w6C += 5;
+    if (*PS1_P(u8, D_8008D0D4[variable]) == value) {
+        text = slot->w44;
+        if (text != 0) {
+            func_8005382C((s8)slot_no, text, entry);
+        } else {
+            func_8005382C((s8)slot_no, D_8008CACC[entry], 0xFF);
+        }
+    }
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800572C8);
+extern u8 D_80098930, D_80098B6C; /* in the $gp window */
+extern u16 D_8008FD3C[]; /* per index: a price */
+
+/* A MojiDrawFn (a script op of two bytes): looks up the entry D_800BE2F8[D_8009899C + slot->b71] plus the operand byte as an index D_80098930 into the price table D_8008FD3C, and
+ * (when the flag 0x2EE is clear) tries to pay that price with func_8004327C; D_80098B6C is 1 when it paid, else 0. Steps the script two bytes. */
+s32 func_8005721C(MojiSlot *slot) {
+    D_80098930 = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
+    if (func_8001DA58(0x2EE) == 0 && func_8004327C(-D_8008FD3C[D_80098930]) != 0) {
+        D_80098B6C = 1;
+    } else {
+        D_80098B6C = 0;
+    }
+    slot->w6C += 2;
+    return 1;
+}
+
+/* A MojiCmdFn, the shop purchase for the item D_80098930: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and func_80061320 follow; otherwise the price is taken and the item takes
+ * effect: 0x23 raises the life gauge maximum by 0x10 and charges it, 0x24 sets the counts D_800C1B8C/8D to 3, 0x25 raises both by one; then sound 0x500 | item. Steps the parse position. Returns 1. */
+s32 func_800572C8(MojiSlot *slot) {
+    s32 max;
+    s32 count;
+
+    if (func_8001DA58(0x2EE) != 0) {
+        Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
+        func_8001DCD0(D_80098930 | 0x500);
+        func_80061320();
+    } else {
+        Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);
+        if (D_80098930 == 0x23) {
+            max = D_800B5260[0] + 0x10;
+            ((PL_WORK *)D_800B51B0)->fB0 = max; /* codegen: the store through the record is an absolute address as in the original; D_800B5260[0] here keeps the array's address in a register (5 differing lines) */
+            D_800B521E[0] = max;
+            Player_life_charge(1);
+        } else if (D_80098930 == 0x24) {
+            D_800C1B8C[0] = 3;
+            D_800C1B8D[0] = 3;
+        } else if (D_80098930 == 0x25) {
+            count = D_800C1B8D[0] + 1;
+            D_800C1B8D[0] = count;
+            D_800C1B8C[0] = count;
+        }
+        func_8001DA8C(D_80098930 | 0x500);
+    }
+    slot->w6C++;
+    return 1;
+}
 
 /* A MojiCmdFn, the jump: [cmd, ..., entry] (the entry byte is at +2; 0xFF = none). With the command byte 0xD5 the entry is chosen at random: [0xD5, n, entry 0 .. n - 1] (the
  * entry at +2 + rand() % n) and a missing entry steps the parse position (+0x6C) past the n + 2 bytes; else it steps by 3. A chosen entry is stored in the halfword +0xC2 and selects the
@@ -6179,7 +6346,24 @@ void func_8005753C(MojiSlot *slot) {
     slot->draw = PS1_A(next);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057574);
+extern u16 D_8008FD7C[]; /* the second price table (D_80098850 set) */
+
+/* A MojiDrawFn: writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table D_8008FD3C (D_8008FD7C when D_80098850 is
+ * set); with the flag 0x2EE the price is a quarter. Steps the draw position. The index may reach D_800BE2F7, the byte before the answer list, hence the signed byte. */
+void func_80057574(MojiSlot *slot) {
+    if (func_8001DA58(0x2EE) != 0) {
+        if (D_80098850 == 0) {
+            Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
+        } else {
+            Moji_write_number(0, D_8008FD7C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
+        }
+    } else if (D_80098850 == 0) {
+        Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
+    } else {
+        Moji_write_number(0, D_8008FD7C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
+    }
+    slot->draw++;
+}
 
 extern s32 D_8008CBA4[]; /* per D_80098830: the PS1 address of a text */
 
@@ -6197,13 +6381,95 @@ void Moji_draw_C1_call(MojiSlot *slot) {
     slot->draw = D_8008CBA4[D_80098830];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057744);
+/* A MojiCmdFn, the script jump by index with a choice, [cmd, a, b]: the script number is the byte a when the counts D_800C1B8C and D_800C1B8D are equal, else b; 0xFF means no jump (the parse
+ * position steps by 3). Otherwise the number is kept in the slot's halfword +0xC2 and the parse position and the text start (+0x48) jump to that script of the slot's text (the halfword
+ * offset table at +0x44, when set) or of the table D_8008CACC; the colour bytes +0x3C / +0x3E and +0x72 are cleared. Returns 1. */
+s32 func_80057744(MojiSlot *slot) {
+    u32 target;
+    u32 text;
+    u8 idx; /* codegen: a u8 (as a u32 the function is 176 B, 16 differing lines) */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800577FC);
+    if (D_800C1B8D[0] == D_800C1B8C[0]) {
+        idx = PS1_P(u8, slot->w6C)[1]; /* codegen: w6C is read again at each use (cached in a local: 168 B, 11 differing lines) */
+    } else {
+        idx = PS1_P(u8, slot->w6C)[2]; /* codegen: likewise */
+    }
+    if (idx == 0xFF) {
+        slot->w6C += 3;
+    } else {
+        text = slot->w44;
+        slot->sC2 = idx;
+        if (text != 0) {
+            target = text + *PS1_P(u16, text + idx * 2);
+        } else {
+            target = D_8008CACC[idx];
+        }
+        slot->w48 = target;
+        slot->w6C = target;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057924);
+extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800579D8);
+/* A MojiCmdFn, a three-way jump [cmd, a, b, c] on two tests of func_8004327C (the Zenny check): with the count difference D_800C1B8D - D_800C1B8C (times 10, negated) passing (result 0) the entry is
+ * a; else c when the fade level D_800C1B70 is at least 0x80 and func_8004327C(-1) passes, else b. Entry 0xFF skips the command (4 bytes); any other entry is stored in the halfword +0xC2 and the
+ * parse position jumps to that message text (the slot's table +0x44 or D_8008CACC), resetting the colours. Returns 1. */
+s32 func_800577FC(MojiSlot *slot) {
+    u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (20 differing lines, 296 -> 288 B) */
+    s32 text_base, text_pos;
+
+    if (func_8004327C(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10)) == 0) {
+        entry = PS1_P(u8, slot->w6C)[1]; /* PS1-layout: the command's parameter bytes (+1..+3) */
+    } else if ((s16)D_800C1B70[0] >= 0x80 && func_8004327C(-1) == 0) {
+        entry = PS1_P(u8, slot->w6C)[3];
+    } else {
+        entry = PS1_P(u8, slot->w6C)[2];
+    }
+    if (entry == 0xFF) {
+        slot->w6C = slot->w6C + 4;
+    } else {
+        text_base = slot->w44;
+        slot->sC2 = entry;
+        if (text_base != 0) {
+            text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+        } else {
+            text_pos = D_8008CACC[entry];
+        }
+        slot->w48 = text_pos;
+        slot->w6C = text_pos;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
+
+/* A MojiDrawFn (a script op of two bytes): takes Zenny away: with operand byte 0 the difference of the counts D_800C1B8D and D_800C1B8C times 10, else D_800C1B2C; then D_800C1B8C is set to
+ * D_800C1B8D. Steps the script two bytes. */
+s32 func_80057924(MojiSlot *slot) {
+    u32 count;
+
+    if (PS1_P(u8, slot->w6C)[1] == 0) {
+        Game_zenny_add(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10), 0, 0);
+        count = D_800C1B8D[0];
+    } else {
+        Game_zenny_add(-D_800C1B2C[0], 0, 0);
+        count = D_800C1B8D[0];
+    }
+    D_800C1B8C[0] = count;
+    slot->w6C += 2;
+    return 1;
+}
+
+/* A MojiDrawFn: steps the draw position past the opcode and fills the number field there, in mode 1 (the glyph of 0 follows the digits: the Zenny count is in tens), with the difference
+ * of the counts D_800C1B8D and D_800C1B8C times 10. No result. */
+void func_800579D8(MojiSlot *slot) {
+    Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A24);
 
@@ -7022,11 +7288,78 @@ s32 func_800598C8(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800598C8);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059B44);
+extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
+extern u8 D_800C1B76[], D_800C1B77[];
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059D20);
+/* Builds the byte list D_800BE2F8 of the entries a menu page offers: 0, 1, 2, 3 for the flags 0x23D..0x240 (func_8001DA58) while the words D_800C1B38 / 3C / 40 / 44 are not
+ * 500 / 200 / 250 / 200, then 5 when D_800C1B76 * 150 differs from D_800C1B48 and 4 when D_800C1B77 * 180 differs from D_800C1B4C, and 6 last. Then (PS1-layout, arg0 the menu record) the
+ * record's cursor +0xC2 is the count of the table list +0x6C (its byte 1) plus 6 less the entries found, its +0x3C / +0x3E / +0x72 are cleared and +0x48 / +0x6C become the table +0x44 entry
+ * picked by that cursor (a halfword offset from the table). Returns 1. */
+s32 func_80059B44(u8 *arg0) {
+    s32 n = 0;
+    s32 left;
+    u32 tab;
+    u32 ent;
+
+    if (func_8001DA58(0x23D) != 0 && D_800C1B38[0] != 0x1F4) {
+        D_800BE2F8[0] = 0;
+        n = 1;
+    }
+    if (func_8001DA58(0x23E) != 0 && D_800C1B3C[0] != 0xC8) {
+        D_800BE2F8[n] = 1;
+        n++;
+    }
+    if (func_8001DA58(0x23F) != 0 && D_800C1B40[0] != 0xFA) {
+        D_800BE2F8[n] = 2;
+        n++;
+    }
+    if (func_8001DA58(0x240) != 0 && D_800C1B44[0] != 0xC8) {
+        D_800BE2F8[n] = 3;
+        n++;
+    }
+    if (D_800C1B76[0] * 0x96 != D_800C1B48[0]) {
+        D_800BE2F8[n] = 5;
+        n++;
+    }
+    if (D_800C1B77[0] * 0xB4 != D_800C1B4C[0]) {
+        D_800BE2F8[n] = 4;
+        n++;
+    }
+    D_800BE2F8[n] = 6;
+    left = PS1_P(u8, *(u32 *)(arg0 + 0x6C))[1] + 6; /* PS1-layout */
+    left -= n;
+    /* codegen: the cast is needed: without it 4 differing lines, 476 -> 468 B */
+    *(s16 *)(arg0 + 0xC2) = (u8)left; /* PS1-layout */
+    tab = *(u32 *)(arg0 + 0x44); /* PS1-layout */
+    ent = *(u16 *)(PS1_P(u8, tab) + (u8)left * 2); /* PS1-layout */
+    arg0[0x3E] = 0; /* PS1-layout */
+    arg0[0x3C] = 0; /* PS1-layout */
+    arg0[0x72] = 0; /* PS1-layout */
+    *(u32 *)(arg0 + 0x6C) = *(u32 *)(arg0 + 0x48) = tab + ent; /* PS1-layout */
+    return 1;
+}
 
 extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second list; the first is D_8008CE10) */
+extern s32 D_8008AF00[], D_800C1B38[];
+extern u8 D_800C1B7B[];
+
+/* A MojiCmdFn: [cmd, answer index]. With n = the answer D_800BE2F8[index], writes at the position +7 a number: n below 4 the difference weight D_8008AF00[n] - D_800C1B38[n]; else
+ * D_8008AF00[n] times the byte and minus the word that run downwards from D_800C1B7B. Then pushes the parse position + 2 on the second stack (hC0) and jumps to the entry D_8008CE5C[n]. Returns 1. */
+s32 func_80059D20(MojiSlot *slot) {
+    s32 pos = slot->w6C;
+    s32 answer = PS1_P(u8, pos)[1];
+    u32 n = D_800BE2F8[answer];
+    s32 weight = D_8008AF00[n];
+
+    if (n < 4) {
+        Moji_write_number(0, weight - D_800C1B38[n], pos + 7);
+    } else {
+        Moji_write_number(0, D_800C1B7B[-(s32)n] * weight - *(s32 *)(D_800C1B7B - 0x1F - (s32)n * 4), pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: n is unsigned, and -n would be a huge offset on the 64-bit host) */
+    }
+    slot->stack2[slot->hC0++] = slot->w6C + 2;
+    slot->w6C = D_8008CE5C[D_800BE2F8[answer]];
+    return 1;
+}
 
 /* A MojiDrawFn like Moji_draw_C9_call_by_answer, but jumping into the table D_8008CE5C: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry that the
  * answer D_800BE2F8[n] picks, n being the byte after the command. */
@@ -7038,8 +7371,6 @@ void func_80059E24(MojiSlot *slot) {
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E74);
-
-extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
 
 /* A MojiCmdFn, the jump on the fade level: [cmd, lo, hi, entry in range, entry out of range]. The entry is the byte at +3 when the fade level D_800C1B70 lies in lo..hi (the bytes at +1 and +2),
  * else the byte at +4; 0xFF steps the parse position (+0x6C) past the 5 bytes. Any other entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the window's
@@ -8160,15 +8491,53 @@ void func_8005CEFC(u8 *arg0) {
     func_8005D298(D_8008D688 + 0x28 + off, left, ys, (u16)((*(u16 *)(D_8008D6BA + off) << 8) | filled));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D0FC);
+extern u8 D_8008D750[];
+extern u16 D_8008D782[], D_8008D796[], D_8008D7AA[];
+extern s16 D_800C1B6C[], D_800C1B6E[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005D298.c (pc_functest: every POLY_FT4 field, the size override, the 8-bit texture sums, the OT link and the advanced primitive pointer; its KSEG1 form comes back as KSEG0).
- * Matched byte for byte only through the unsized-extern read of the display-buffer pointer (D_80098934[0], a scalar word), which the []
- * ruling does not allow as a new MATCHING body. */
+/* Draws the bar of the HUD record 5 (the twin of func_8005CEFC for the two values D_800C1B6C (capacity) and D_800C1B6E (value) instead of an object's; PS1-layout: +0xC the scale shift, +0xD set:
+ * +0x18/+0x1A offset the position, +0xE set: the position is at +0x14/+0x16, else (0, 0x18)). Sets bit 2 of D_80098B18; both values are shifted down by the scale, the capacity rounded up. Draws the block
+ * D_8008D750: its first sprite at the position, the second (+0x14) at the end of the filled part, then, when the capacity is not zero, the two sprites +0x3C / +0x50 at the ends of the capacity (given the
+ * capacity and the 1 as the size words) and last the sprite +0x28 at the position (size word: its table entry and the value). */
+void func_8005D0FC(u8 *arg0) {
+    s32 cap, mask, x, y, sh, units, filled, ys;
+
+    D_80098B18 |= 4;
+    sh = arg0[0xC]; /* PS1-layout */
+    mask = (1 << sh) - 1;
+    cap = D_800C1B6C[0];
+    if (cap > 0) {
+        units = (u32)(cap + mask) >> sh;
+    } else {
+        units = 0;
+    }
+    filled = D_800C1B6E[0] >> sh;
+    if (arg0[0xE] != 0) { /* PS1-layout */
+        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
+        y = *(s16 *)(arg0 + 0x16); /* PS1-layout */
+    } else {
+        x = 0;
+        y = 0x18;
+    }
+    if (arg0[0xD] != 0) { /* PS1-layout */
+        x += *(s16 *)(arg0 + 0x18); /* PS1-layout */
+        y += *(s16 *)(arg0 + 0x1A); /* PS1-layout */
+    }
+    ys = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
+    func_8005D298(D_8008D750, (s16)x, ys, 0);
+    func_8005D298(D_8008D750 + 0x14, (s16)(x + filled), ys, 0);
+    if (units > 0) {
+        func_8005D298(D_8008D750 + 0x3C, (s16)(x - 1), ys, (u16)((D_8008D796[0] << 8) | units));
+        func_8005D298(D_8008D750 + 0x50, (s16)(x + units - 1), ys, ((D_8008D7AA[0] << 8) | 1) & 0xFF01);
+    }
+    func_8005D298(D_8008D750 + 0x28, (s16)x, ys, (u16)((D_8008D782[0] << 8) | filled));
+}
+
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
  * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
- * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
+ * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size.
+ * MATCHING (m7-farmperm3; was FUNCTIONAL): the display buffer pointer is read through the unsized extern D_80098934[] (an object outside the
+ * -G32 gp window, reached through lui), the form docs/compiler.md ("Extern redeclaration") prescribes. */
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
@@ -8216,9 +8585,6 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     disp = D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
-#endif
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. The reads of the texture page before the sums and of the display buffer pointer after the vertex stores are the order the permuter found. */
@@ -8480,7 +8846,13 @@ void func_8005D9C4(void) {
     func_8005D528();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D9EC);
+/* Refills the player's life to the maximum (PL_WORK life = fB0), then runs func_8005D9C4. */
+void func_8005D9EC(void) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    pl->life = pl->fB0;
+    func_8005D9C4();
+}
 
 /* The first condition of Moji_cmd_B5_jump_2cond. With `reset` nonzero and D_800BBD87 set: clears D_800BBD87, sets D_800BBD85 to 3 and D_800BBD81 to 6 (the cursor state of func_8005D528) and returns 0;
  * otherwise returns 1 when D_800BBD87 is clear, else 0. What D_800BBD87 stands for is not settled, so the function keeps its address name. */
@@ -8563,17 +8935,20 @@ extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the s
 extern s32 D_8008D1A0[]; /* +4 a word */
 extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005DC10.c (pc_functest: every row, decoys, the 0xFF terminator, signed stage bytes, a zero argument).
- * Matching stopped at 2 differing lines (where the row offset's zero is loaded; permuter 8 min, best score 70). */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): one temporary serves both as the zero test of arg0 and, on a hit, as the copy of the row offset
+ * the word is read at; with the two kept apart cc1 loads the offset's zero before the loop invariants (2 differing lines). From the
+ * permuter's output (20 min); `tools/diff.py func_8005DC10`: MATCH. Native test src/pc/functest/func_8005DC10.c (every row, decoys, the
+ * 0xFF terminator, signed stage bytes, a zero argument). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
 void func_8005DC10(s32 arg0) {
     s32 i;
     s32 off;
     s32 val;
+    s32 tmp; /* the zero test, then the hit row's offset (one temporary: see above) */
 
     D_80098004 = 0;
-    if (arg0 == 0) {
+    tmp = arg0 == 0;
+    if (tmp) {
         return;
     }
     for (i = 0, off = 0; i < 0x40; i++, off += 0xC) {
@@ -8581,7 +8956,8 @@ void func_8005DC10(s32 arg0) {
             return;
         }
         if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
-            val = *(s32 *)((u8 *)D_8008D1A0 + off); /* PS1-layout */
+            tmp = off;
+            val = *(s32 *)((u8 *)D_8008D1A0 + tmp); /* PS1-layout */
             D_80098004 = 3;
             D_8009878C = arg0;
             D_80098794 = i;
@@ -8590,9 +8966,6 @@ void func_8005DC10(s32 arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
-#endif
 
 /* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
 typedef struct {
@@ -8602,54 +8975,58 @@ typedef struct {
     u16 h;
 } RectU16;
 
-void func_8005DCDC(void);
+void Map_clear_near_bits(void);
 void func_8005DE28(void);
 
-/* Runs func_8005DCDC and then func_8005DE28. */
+/* Runs Map_clear_near_bits and then func_8005DE28. */
 void func_8005DCB4(void) {
-    func_8005DCDC();
+    Map_clear_near_bits();
     func_8005DE28();
 }
 
 extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +4 and +6 (D_8008D1A0's row) */
 extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005DCDC.c (pc_functest: the gate, the cell by floor division, every edge of the map size, the byte and the column bit); the title-rung RAM compare (M7) is pending. Not
- * attempted as MATCHING: the C as written is 66 differing lines, 288 vs 332 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped); the 9-byte stack copies are struct copies.
- * D_80098038/44, D_8008D19E/F and D_800B51C4/C8 are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
+extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
+
+/* one of the two 9-entry offset lists, copied whole (a 9-byte struct copy: the asm's lwl/lwr pairs and the byte) */
+typedef struct {
+    s8 v[9];
+} Offs9;
+PS1_LAYOUT(Offs9, 9);
+
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the two offset lists are struct copies (Offs9), the row's width, height and origin halfwords are read
+ * through the [] field externs indexed by the row (a MATCHING form, the m7-swfix17 ruling), each origin into a local before its subtraction.
+ * The old C (byte loops, a row pointer) was 66 differing lines, 288 vs 332 B (m7-swfix17); the struct copies with the origins subtracted in
+ * place 18 lines, same size (in place, a temporary edit, `tools/diff.py Map_clear_near_bits`). Native test src/pc/functest/Map_clear_near_bits.c. */
 /* While D_80098004 bit 0 is set, clears the visited bits of the map bitmap D_8009882C (row width and height from the stage table's row
  * D_80098794 at +2/+3, one bit per cell, rows of `width` bits): for each of the nine offset pairs, the player's cell (position minus the row's
  * origin halfwords, >> 9) plus the pair, if inside the map, gets its bit cleared. */
-void func_8005DCDC(void) {
-    s8 dx[9], dy[9];
-    u8 *row = D_8008D19C + D_80098794 * 12;
-    u8 *bits;
-    u32 w, h, cx, cy, x, y;
-    s32 i;
+void Map_clear_near_bits(void) {
+    Offs9 dx, dy;
+    u32 w, h, x, y;
+    s32 cx, cy, row, i, ox, oy;
 
-    for (i = 0; i < 9; i++) {
-        dx[i] = D_80098038[i];
-        dy[i] = D_80098044[i];
-    }
+    dx = *(Offs9 *)D_80098038;
+    dy = *(Offs9 *)D_80098044;
     if (D_80098004 & 1) {
-        w = row[2];
-        h = row[3];
-        cx = (D_800B51C4[0] - *(s16 *)(row + 8)) >> 9; /* PS1-layout: row +8, +10 are D_8008D1A4/6 */
-        cy = (D_800B51C8[0] - *(s16 *)(row + 10)) >> 9;
-        bits = PS1_P(u8, D_8009882C);
+        row = D_80098794;
+        /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
+        w = D_8008D19E[row * 12];
+        ox = D_8008D1A4[row * 6];
+        cx = (D_800B51C4[0] - ox) >> 9;
+        h = D_8008D19F[row * 12];
+        oy = D_8008D1A6[row * 6];
+        cy = (D_800B51C8[0] - oy) >> 9;
         for (i = 0; i < 9; i++) {
-            x = cx + dx[i];
-            y = cy + dy[i];
+            x = cx + dx.v[i];
+            y = cy + dy.v[i];
             if (x < w && y < h) {
-                bits[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
+                PS1_P(u8, D_8009882C)[(s32)(w * y + x) >> 3] &= ~(0x80 >> (x & 7));
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DCDC);
-#endif
 
 extern s32 D_80098014, D_80098018, D_80098034;
 extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
@@ -8696,7 +9073,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DE28);
 
 extern s16 Map_pan_x; /* the map view's pan, in pixels, kept within +-0x20 (Map_view_update: the D-pad moves it by 2 a frame) */
 extern s16 Map_pan_y;
-extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
 void Map_backdrop_draw(RectU16 *unused);
 
 /* Centres the map view: clears the pan offsets Map_pan_x and Map_pan_y (the SELECT screen's step 0 calls it, then Map_view_update runs every frame). */

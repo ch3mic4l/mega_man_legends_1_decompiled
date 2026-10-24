@@ -464,7 +464,31 @@ void func_8005F608(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F9E8);
+/* A choice handler (the twin of func_8005F608) for a setting toggle: step 0 asks func_8001DA58 about the entry's flag; when it is set, shows the message 0x3F or 0x3E according to bit 1 of D_800B531B and
+ * flips that bit, else plays the sound 0x83; step 1 waits for the bit 0x08000000 of D_80098A58 to clear and then ends the handler (state 2, step 0). */
+void func_8005F9E8(u32 *state_word) {
+    switch ((s8)ST(2)) {
+    case 0:
+        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+            if ((D_800B531B[0] & 2)) {
+                func_8005382C(0, START_TEXT, 0x3F);
+            } else {
+                func_8005382C(0, START_TEXT, 0x3E);
+            }
+            D_800B531B[0] ^= 2;
+        } else {
+            func_8001A008(0x83, 1, 0);
+        }
+        ST(2)++;
+        break;
+    case 1:
+        if ((D_80098A58 & 0x08000000) == 0) {
+            ST(1) = 2;
+            ST(2) = 0;
+        }
+        break;
+    }
+}
 
 
 /* The choice handler of func_8005F210 for the choices 5 to 13 (byte 5 of the state word is the text entry the caller stored, byte 4 the choice): its own step (byte 2): 0 asks the scene flag
@@ -502,7 +526,7 @@ s32 func_8005FDE4(u8 *game);
  * START_TEXT message 0x4C and goes on by 1, clear sounds the error cue 0x83 and sends the screen back to its sub-step 2. Step 1 runs func_8005FDE4 on Game_work and opens the message 0x4D (result 0,
  * goes on by 2), 0x4E (1) or 0x4F (2) and goes on by 1. Step 2 waits until the window's answer bit 27 of D_80098A58 is gone and sends the screen back to its sub-step 2. Step 3 waits the same,
  * then runs func_8003B140, copies Game_work's bytes +0x79 and +0x7A to +0x50 and +0x51, calls func_80017C30(0x17) and func_8001D854(0x10) and goes on by 1. Step 4 leaves the screen: func_80016D64,
- * func_8001B33C, func_8001B314, bit 11 of D_80098958 set, func_80019C20, func_8001F23C, func_8001F3C8, and Game_work's state becomes 5, sub-state 2. Returns nothing. */
+ * func_8001B33C, func_8001B314, bit 11 of D_80098958 set, func_80019C20, Stage_main_step, func_8001F3C8, and Game_work's state becomes 5, sub-state 2. Returns nothing. */
 void func_8005FBB4(u32 *state_word) {
     u8 *game = (u8 *)D_800C1B10; /* PS1-layout: Game_work as bytes */
 
@@ -556,7 +580,7 @@ void func_8005FBB4(u32 *state_word) {
         func_8001B314();
         D_80098958 |= 0x800;
         func_80019C20();
-        func_8001F23C();
+        Stage_main_step();
         func_8001F3C8();
         D_800C1B10[0] = 5;
         D_800C1B11 = 2;
@@ -1337,9 +1361,46 @@ void func_8006147C(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061640);
+/* Adds the keys of the order row `entry` (D_8008FE64.., the signed bytes +4 to +7 of the 8-byte rows) times 10 to the four bytes +0x11, +0x19, +0x21, +0x29 of the state word and clamps them (the
+ * first three at 0x46, the last at 0x28). func_8006147C calls it for each player's pick; func_80061740 does the same for the bytes +0x14, +0x1C, +0x24, +0x2C. */
+void func_80061640(u32 *state_word, s32 entry) {
+    ST(0x11) += D_8008FE64[entry].key * 10;
+    ST(0x19) += D_8008FE65[entry].key * 10;
+    ST(0x21) += D_8008FE66[entry].key * 10;
+    ST(0x29) += D_8008FE67[entry].key * 10;
+    if (ST(0x11) >= 0x47) {
+        ST(0x11) = 0x46;
+    }
+    if (ST(0x19) >= 0x47) {
+        ST(0x19) = 0x46;
+    }
+    if (ST(0x21) >= 0x47) {
+        ST(0x21) = 0x46;
+    }
+    if (ST(0x29) >= 0x29) {
+        ST(0x29) = 0x28;
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061740);
+/* The twin of func_80061640 for the bytes +0x14, +0x1C, +0x24, +0x2C of the state word (clamps 0x46, 0x46, 0x46, 0x28). */
+void func_80061740(u32 *state_word, s32 entry) {
+    ST(0x14) += D_8008FE64[entry].key * 10;
+    ST(0x1C) += D_8008FE65[entry].key * 10;
+    ST(0x24) += D_8008FE66[entry].key * 10;
+    ST(0x2C) += D_8008FE67[entry].key * 10;
+    if (ST(0x14) >= 0x47) {
+        ST(0x14) = 0x46;
+    }
+    if (ST(0x1C) >= 0x47) {
+        ST(0x1C) = 0x46;
+    }
+    if (ST(0x24) >= 0x47) {
+        ST(0x24) = 0x46;
+    }
+    if (ST(0x2C) >= 0x29) {
+        ST(0x2C) = 0x28;
+    }
+}
 
 /* The sum row offset + column base as a call (matching form: written inline, cc1 folds the column's +4 into the load; through this it stays a separate add as in the original). */
 static inline u8 *Table_add(s32 offset, u8 *base) {

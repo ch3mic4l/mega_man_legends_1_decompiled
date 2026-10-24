@@ -913,9 +913,70 @@ void func_8004569C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A358[rec[8]])(rec); /* PS1-layout: PS1-layout: byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800456D8);
+void func_80045AB4(u8 *rec);
+void func_80045BC8(u8 *rec);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045750);
+/* A handler step: sets bit 1 of the record's first byte at random (one in two), registers the record in the stage bank (func_8002F9C4), steps its state byte (+8), plays the sound 0x9B at the
+ * position at +0x38 and runs the two record handlers func_80045AB4 and func_80045BC8. */
+void func_800456D8(u8 *rec) {
+    /* PS1-layout: the record's first byte, the position at +3, the state byte +8 and the position at +0x38 */
+    if (rand() & 1) {
+        rec[0] |= 2; /* PS1-layout */
+    }
+    func_8002F9C4(rec, rec + 3); /* PS1-layout */
+    rec[8]++; /* PS1-layout */
+    func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout */
+    func_80045AB4(rec);
+    func_80045BC8(rec);
+}
+
+extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
+
+/* The move step of a stage effect record (the twin of func_8004622C, handler 1 of the dispatcher above): the velocities (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
+ * position (+0x38, +0x3A, +0x3C); func_80045AB4 runs, and func_8004B5CC moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
+ * position is the answer of the collision; when the answer has bit 0x1000 the height speed is halved and, below 2, the record restarts (countdown 1, matrix reset, state byte +8 up); func_8004AC8C turns the speed by the answer;
+ * func_80045BC8 closes. */
+void func_80045750(u8 *rec) {
+    StgPos dst;
+    StgPos src;
+    s32 hit;
+    u32 scale;
+
+    src = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
+    *(u16 *)(rec + 0x38) += (*(u16 *)(rec + 0x2C) += *(u16 *)(rec + 0x32)); /* PS1-layout */
+    *(u16 *)(rec + 0x3A) += (*(u16 *)(rec + 0x2E) += *(u16 *)(rec + 0x34)); /* PS1-layout */
+    *(u16 *)(rec + 0x3C) += (*(u16 *)(rec + 0x30) += *(u16 *)(rec + 0x36)); /* PS1-layout */
+    dst = *(StgPos *)(rec + 0x38); /* PS1-layout */
+    func_80045AB4(rec);
+    hit = func_8004B5CC(&dst, &src, 1, rec[0xA] * 0xC + D_8008A310); /* PS1-layout */
+    if (hit != 0) {
+        *(u16 *)(rec + 0x38) = dst.x; /* PS1-layout */
+        *(u16 *)(rec + 0x3A) = dst.y; /* PS1-layout */
+        *(u16 *)(rec + 0x3C) = dst.z; /* PS1-layout */
+        if (hit & 0x1000) {
+            *(u16 *)(rec + 0x3E) = (s32)((u32)*(u16 *)(rec + 0x3E) << 16) >> 17; /* PS1-layout */
+            if (((s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) { /* PS1-layout */
+                rec[0xB] = 1; /* PS1-layout */
+                scale = *(u16 *)(rec + 0x3E); /* PS1-layout */
+                *(u16 *)(rec + 0x2E) = 0; /* PS1-layout */
+                *(u16 *)(rec + 0x26) = 0; /* PS1-layout */
+                *(u16 *)(rec + 0x24) = 0; /* PS1-layout */
+                *(u16 *)(rec + 0x22) = 0; /* PS1-layout */
+                *(u16 *)(rec + 0x1E) = 0; /* PS1-layout */
+                *(u16 *)(rec + 0x1C) = 0; /* PS1-layout */
+                *(u16 *)(rec + 0x1A) = 0; /* PS1-layout */
+                rec[8]++; /* PS1-layout */
+                *(u16 *)(rec + 0x28) = scale; /* PS1-layout */
+                *(u16 *)(rec + 0x20) = scale; /* PS1-layout */
+                *(u16 *)(rec + 0x18) = scale; /* PS1-layout */
+                RotMatrixY(*(s16 *)(rec + 0xC) /* PS1-layout */, (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
+            }
+            *(u16 *)(rec + 0x2E) = (s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17; /* PS1-layout */
+        }
+        func_8004AC8C((SVECTOR *)(rec + 0x2C), hit); /* PS1-layout */
+    }
+    func_80045BC8(rec);
+}
 
 /* Counts the byte at +0xB of the record down by one; when it reaches zero the byte at +8 goes up by 2 (PS1-layout). */
 void func_80045918(u8 *rec) {
@@ -1115,7 +1176,7 @@ void func_8004622C(u8 *rec) {
     StgPos dst;
     StgPos src;
     s32 hit;
-    u16 scale;
+    u32 scale;
 
     src = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
     *(u16 *)(rec + 0x38) += (*(u16 *)(rec + 0x2C) += *(u16 *)(rec + 0x32));
@@ -1133,7 +1194,7 @@ void func_8004622C(u8 *rec) {
         *(u16 *)(rec + 0x3A) = dst.y;
         *(u16 *)(rec + 0x3C) = dst.z;
         if ((hit & 0x1000) || --rec[0xB] == 0) {
-            if (((s32)(*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) {
+            if (((s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) { /* PS1-layout */
                 rec[0xB] = 0x96;
                 scale = *(u16 *)(rec + 0x3E);
                 *(u16 *)(rec + 0x2E) = 0;
@@ -1149,7 +1210,7 @@ void func_8004622C(u8 *rec) {
                 *(u16 *)(rec + 0x18) = scale;
                 RotMatrixY(*(s16 *)(rec + 0xC), (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
             }
-            *(u16 *)(rec + 0x2E) = (s32)(*(u16 *)(rec + 0x2E) << 16) >> 17;
+            *(u16 *)(rec + 0x2E) = (s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17; /* PS1-layout */
         }
         func_8004AC8C((SVECTOR *)(rec + 0x2C), hit);
     }

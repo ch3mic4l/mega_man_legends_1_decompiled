@@ -1301,7 +1301,22 @@ void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
     a->vz = b->vz + r.vz;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030254);
+/* The part of an actor record that holds its position (three halfwords at +0x14). */
+typedef struct {
+    u8 pad[0x14];
+    s16 x, y, z;
+} Pos14;
+
+/* The distance between the positions of two actor records: SquareRoot0 of the sum of the squared per-axis differences (kept as halfwords on the stack, as the asm does). */
+s32 func_80030254(Pos14 *a, Pos14 *b) {
+    SVECTOR d;
+    s32 dx, dy, dz;
+
+    dx = d.vx = b->x - a->x;
+    dy = d.vy = b->y - a->y;
+    dz = d.vz = b->z - a->z;
+    return SquareRoot0(dx * dx + dy * dy + dz * dz);
+}
 
 /* The distance in 3D between the points a and b (three halfwords each): SquareRoot0 of the sum of the squares of the differences. */
 s32 func_800302E4(u8 *a, u8 *b) {
@@ -1594,9 +1609,18 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CB8);
+s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c);
+s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* asm: a step of the position triple `from` toward `to` (halfwords x, y, z) */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CF0);
+/* The step of func_80030CF0 with the last argument fixed at 0x100. */
+s16 func_80030CB8(u8 *obj, u8 *pl, s16 a, s16 b) {
+    return func_80030CF0(obj, pl, a, b, 0x100);
+}
+
+/* Steps the position at +0x14 of obj toward the position at +0xC4 of pl (the stage-object records of the overlays, see func_80030418) with func_80030D30; the answer is its answer. */
+s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
+    return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
 
@@ -1679,4 +1703,51 @@ s32 func_8003129C(void *a, void *b) {
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80031324);
+/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, doubled at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
+ * +0x88 record, a colour word and the owner pointer. */
+typedef struct {
+    u8 pad0[0xB];
+    u8 f0B;
+    u8 padC[8];
+    s16 x, y, z; /* 0x14 */
+    u8 pad1A[2];
+    s32 sx, sy, sz; /* 0x1C */
+    u8 pad28[0x88 - 0x28];
+    u32 f88;
+    Row16x4 a, b; /* 0x8C, 0x9C */
+    s16 x2, y2, z2; /* 0xAC */
+    u8 padB2[2];
+    u32 fB4;
+    u32 objB8; /* a PS1 address */
+} Dst31324;
+PS1_LAYOUT(Dst31324, 0xBC);
+typedef struct { s16 x, y, z, pad; } Pos8;
+typedef struct { Row16x4 a, b; } Row32;
+/* The part of the owner record func_80031324 reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
+typedef struct {
+    u8 pad0[0x88];
+    u32 p88; /* a PS1 address */
+    u8 pad8C[0xF9 - 0x8C];
+    s8 fl[0x180 - 0xF9];
+    Pos8 pos[8]; /* 0x180 */
+} Obj31324;
+PS1_LAYOUT(Obj31324, 0x1C0);
+/* Loads entry i of an owner record into the destination record dst: copies the 32-byte row at +0x240 + 32 * i, sets the pointer at +0x88 (the owner's table at +0x70, entry i + 1 of 20 bytes), the colour word
+ * 0x808080 and the owner pointer, copies the position i (+0x180 + 8 * i) to dst twice (current and saved) and as 16.16 fixed point, and takes the flag byte at +0xF9 + 4 * i into dst->f0B, leaving -1 in
+ * the owner. The owner and the destination are not identified yet, so the function keeps its address name. */
+void func_80031324(Obj31324 *obj, Dst31324 *dst, s16 i) {
+    dst->a = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
+    dst->b = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->b;
+    dst->f88 = *(u32 *)(PS1_P(u8, obj->p88) + 0x70) + (i + 1) * 20;
+    dst->fB4 = 0x808080;
+    dst->objB8 = PS1_A(obj);
+    dst->x2 = dst->x = obj->pos[i].x;
+    dst->y2 = dst->y = obj->pos[i].y;
+    dst->z2 = dst->z = obj->pos[i].z;
+    dst->sx = (u32)(s32)dst->x << 16;
+    dst->sy = (u32)(s32)dst->y << 16;
+    dst->sz = (u32)(s32)dst->z << 16;
+    obj = (Obj31324 *)((u8 *)obj + i * 4);
+    dst->f0B = obj->fl[0];
+    obj->fl[0] = -1;
+}

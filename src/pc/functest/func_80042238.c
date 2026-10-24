@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80042238` (src/main/game_8003BE40.c): the per-frame check of an actor record. Title rung of
+/* Equivalence test of `func_80042238` (src/main/game_8003BE40.c, MATCHING since m7-swfix18): the per-frame check of an actor record. Title rung of
  * `build/pc/fncov/default.json`. Its callees are C and run for real: func_8004324C (the asm reads the signed byte at +0x174 and tests it with 0xC0,
  * then the signed byte at +0x177: either nonzero gives 1, else 0) and func_8001B2F0 (SsUtKeyOffV, the sound stub of src/pc/runtime/snd.h, which records
  * its call count and the latest argument).

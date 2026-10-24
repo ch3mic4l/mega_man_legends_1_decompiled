@@ -14,25 +14,26 @@
 
 extern s32 D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relative */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8003545C.c (pc_functest). Not matched after the 45 minute box and a 20 minute permuter run (best
- * score 230 of the 330 the first form had): the C has the asm's frame-less shape and instruction order, the registers differ (the original keeps `fx` in a3 and the mask word in a0,
- * this C the mask word in v1, the index in a3 and `fx` in a0).
+/* MATCHING (farm permuter form); its pc_functest test src/pc/functest/func_8003545C.c stays as the equivalence test. codegen: the mask word is read again per slot, through an
+ * s32 local, and the result is an s32 (an s8 result adds a sign extension at the return).
  *
  * Takes one slot of the near-object table for the record `fx` (func_80035724 passes the effect record it just made): finds the first clear bit among the top 24 of D_80098798 (bit 31 is
  * slot 0), sets it there, sets the same bit in the word at row address + 4 (`addr`, a KUSEG address with its top bits masked: the row of D_800A2F50, whose word +4 is a mask of the slots
  * its objects use), stores the record's PS1 address in D_800BE478[slot] and returns the slot. When the top 24 bits are all set it returns -1 without a store. The row word is read
  * before the mask store and written after it, the table entry last (a row over the entry loses its mask bit to the record address).
  * Proposed name: Nearobj_slot_take (the twin of Nearobj_mask_clear, which gives a slot back). */
-s8 func_8003545C(u8 *fx, s32 addr) {
-    s32 i = 0;
+s32 func_8003545C(u8 *fx, s32 addr) {
+    s32 raw;
     u32 bit;
-    u32 bits = D_80098798;
+    s32 i = 0;
+    u32 bits;
 
-    if (bits >= (u32) -0x100) {
+    if (D_80098798 >= (u32) -0x100) {
         return -1;
     }
     for (bit = 1u << 31; i < 0x18; i++, bit >>= 1) {
+        raw = D_80098798; /* codegen: the mask is read again per slot, through an s32 local */
+        bits = raw;
         if (!(bits & bit)) {
             u32 row = *PS1_KUSEG_P(u32, addr + 4);
 
@@ -45,9 +46,6 @@ s8 func_8003545C(u8 *fx, s32 addr) {
     }
     return -1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_8003545C);
-#endif
 
 /* Takes one slot out of the near-object mask: clears bit (31 - id) of D_80098798 (the 24 top bits select near objects, func_800341BC reads the mask), id the signed byte the caller
  * passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits (the PS1 instruction; PS1_SHIFT_COUNT masks the count on the host only, a count of 32 or
@@ -97,7 +95,33 @@ void func_80035508(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_80035508);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_800355F0);
+extern u16 D_800B5206[], D_800B52C6[]; /* the player records' angle halfwords, 0x5F4 apart (PS1-layout) */
+
+typedef struct {
+    u32 w[8];
+} Words32; /* aligned 32-byte copy unit */
+
+/* Builds the view matrix of the player slot `slot` (records 0x5F4 bytes apart) for the heading `yaw`: the rotation is the transpose of the slot's turn (its own angle plus the base 0x800, and -yaw),
+ * the translation is the slot's position (y raised by 0x96) negated and rotated by it. Writes the 32-byte matrix to `out` and returns it. */
+MATRIX *func_800355F0(MATRIX *out, s32 slot, s32 yaw) {
+    SVECTOR rot;
+    VECTOR pos;
+    MATRIX rotm;
+    MATRIX inv;
+    s32 off = slot * 0x5F4;
+
+    rot.vx = -yaw & 0xFFF;
+    rot.vy = (*(u16 *)((u8 *)D_800B5206 + off) + *(u16 *)((u8 *)D_800B52C6 + off) + 0x800) & 0xFFF; /* PS1-layout */
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, &rotm);
+    TransposeMatrix(&rotm, &inv);
+    pos.vx = -*(s16 *)((u8 *)D_800B51C4 + off);
+    pos.vy = 0x96 - *(s16 *)((u8 *)D_800B51C6 + off);
+    pos.vz = -*(s16 *)((u8 *)D_800B51C8 + off);
+    ApplyMatrixLV(&inv, &pos, (VECTOR *)&inv.t[0]);
+    *(Words32 *)out = *(Words32 *)&inv;
+    return out;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the best straight form compiles to 432 bytes against the original's 452 with 15 differing lines (`diff.py --nonmatching`): gcc cross-jumps the common tail of the two
