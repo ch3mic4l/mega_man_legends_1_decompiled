@@ -843,7 +843,7 @@ void func_80117950(StgRec *, s32);
 void func_80117AB4(StgRec *arg0);
 void func_80117B58(StgRec *arg0, StgRec *arg1);
 void func_80117D98(StgRec *arg0, StgRec *arg1);
-void func_8011801C(void *arg0);
+void func_8011801C(StgRec *arg0, StgRec *arg1);
 void func_80118234(void *arg0, void *arg1);
 void func_801182DC(void *arg0, void *arg1);
 void func_801183A4(void *, void *);
