@@ -6875,21 +6875,19 @@ void Moji_draw_DF_answer_list_build(MojiSlot *slot) {
 
 extern u8 D_80098851;
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 12 differing lines (score 430) after the time box, all 120 orderings of the five stores tried: the original loads b72, flags and w6C before its first store, gcc will not; equiv: src/pc/functest/func_80058EA0.c */
 /* A message command (a MojiCmdFn): ends the window's stretch of text with the flags 0x402800 set, steps the position counter b72 and the parse position by 5, stores 0xFF in D_80098851 and clears the
  * window's bit (0x20000 << window number) of the pad word D_80098B30. Which command this is: not identified. */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 12 differing lines): b72 stepped with `++` (as in func_80058788) and the flags stored before it (with `++`, the one
+ * order of the five stores of 120 that matches). Native test src/pc/functest/func_80058EA0.c (kept). */
 s32 func_80058EA0(MojiSlot *slot) {
     slot->hBC = 0;
-    slot->b72 += 1;
     slot->flags |= 0x402800;
+    slot->b72++;
     slot->w6C += 5;
     D_80098851 = 0xFF;
     D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
-#endif
 
 
 #ifdef NON_MATCHING
