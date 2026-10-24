@@ -448,6 +448,31 @@ void func_801143F8(StgFx *fx) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80114268", func_80114580);
+extern VECTOR D_80100304;
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_80114580(ObjHdr *h) {
+    VECTOR scl = D_80100304;
+
+    if (((StgRec *)h)->f08 == 0) {
+        ((StgRec *)h)->f00 |= 6;
+        func_8002F9EC((u8 *)h, (s32)PS1_A((u8 *)h + 3)); /* PS1-layout */
+        ((StgRec *)h)->f40 = 0x808080;
+        ((StgRec *)h)->f08++;
+    }
+    /* the identity matrix words at 0x18..0x34 */
+    *(u32 *)((u8 *)h + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x34) = 0; /* PS1-layout */
+    ScaleMatrix((MATRIX *)((u8 *)h + 0x18), &scl); /* PS1-layout */
+    if (((StgRec *)h)->f03 == 0) {
+        func_8002CA10((u8 *)h + 0x38, 0x140, 0x200, 0); /* PS1-layout */
+    }
+}
 
 INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/text_80114268", D_80100304);
