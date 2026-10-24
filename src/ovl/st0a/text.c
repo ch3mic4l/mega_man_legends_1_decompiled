@@ -558,7 +558,42 @@ void func_801017F0(StgRec *arg0) {
     PS1_P(StgRecF3A, ((StgRecF38 *)arg0)->f3C)->f3A = (u16)(PS1_P(StgRecF3A, ((StgRecF38 *)arg0)->f3C)->f3A - 5);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801018B0);
+s32 func_80101BB4(s32 arg0);
+extern s8 D_800B5318;
+extern s8 D_800B5319;
+extern s8 D_8011B604;
+
+void func_801018B0(StgRec *arg0) {
+    s32 state; /* signed: the original compares with slti; a u8 gives sltiu */
+
+    if (arg0->f10 == 0) {
+        PL_WORK *pl;
+
+        func_80031A4C(PS1_P(u8, ((StgRecF38 *)arg0)->f38));
+        func_80031A4C(PS1_P(u8, ((StgRecF38 *)arg0)->f3C));
+        ((StgRecF06 *)arg0)->f06 = 0;
+        *(u8 *)&D_800B55F8 = 0x80; /* an s8 store of 0x80 is built as li -0x80 */
+        D_800B5318 = 0;
+        D_800B5319 = 6;
+        pl = (PL_WORK *)D_800B51B0;
+        pl->f00 |= 2;
+    }
+    /* The early returns, not a switch (case 0 falling into case 1): a switch tests state == 0 first and is 6 lines off. */
+    state = ((StgRecF06 *)arg0)->f06;
+    if (state != 1) {
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        D_8011B604 = 0;
+        ((StgRecF06 *)arg0)->f06++;
+    }
+    if (func_80101BB4(2) != 0) {
+        ((StgRecF06 *)arg0)->f06++;
+    }
+}
 
 extern s8 D_800B55F8;
 
