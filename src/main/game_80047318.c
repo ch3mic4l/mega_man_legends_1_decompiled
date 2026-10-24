@@ -149,9 +149,51 @@ void func_80048354(u8 *rec) {
     PS1_FN(ObjFn, D_8008A76C[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80048390);
+extern u16 D_8008A730[], D_8008A732[], D_8008A748[], D_8008A74A[]; /* halfword pairs of 6-byte rows, indexed by the record's byte +0xD */
+extern u8 D_8008A734[], D_8008A74C[];
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80048484);
+void func_80048390(u8 *rec) {
+    *(u16 *)&rec[0x24] = 0x20;  /* PS1-layout: the record's bytes and words */
+    *(s8 *)&rec[0xC] = -0x80;
+    *(u32 *)&rec[0x14] = 0x3D48002C;
+    *(u32 *)&rec[0x18] = 0x2EC06060;
+    rec[0xD] = 0;
+    rec[0] |= 0x22;
+    if (rec[3] != 0) {
+        rec[0xE] = D_8008A74C[0];
+        rec[0x22] = D_8008A748[(s8)rec[0xD] * 3];
+        rec[0x23] = D_8008A74A[(s8)rec[0xD] * 3];
+    } else {
+        rec[0xE] = D_8008A734[0];
+        rec[0x22] = D_8008A730[(s8)rec[0xD] * 3];
+        rec[0x23] = D_8008A732[(s8)rec[0xD] * 3];
+    }
+    rec[8] = 1;
+    rec[0xB] = 0;
+}
+
+void func_80048484(u8 *rec) {
+    s8 n = rec[0xE] - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
+
+    rec[0xE] = n;
+    if (n == 0) {
+        if (rec[3] != 0) {
+            *(u16 *)&rec[0x24] += 8;
+            rec[0xD]++;
+            rec[0xE] = D_8008A74C[(s8)rec[0xD] * 6];
+            rec[0x22] = D_8008A748[(s8)rec[0xD] * 3];
+            rec[0x23] = D_8008A74A[(s8)rec[0xD] * 3];
+        } else {
+            rec[0xD]++;
+            rec[0xE] = D_8008A734[(s8)rec[0xD] * 6];
+            rec[0x22] = D_8008A730[(s8)rec[0xD] * 3];
+            rec[0x23] = D_8008A732[(s8)rec[0xD] * 3];
+        }
+    }
+    if (rec[0xE] == 0x80) {
+        rec[8] = 2;
+    }
+}
 
 /* Handler that frees its record: calls func_80031988. */
 void func_800485C4(u8 *rec) {

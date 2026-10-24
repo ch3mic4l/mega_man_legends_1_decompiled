@@ -1337,9 +1337,43 @@ void func_8006147C(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061640);
+void func_80061640(u32 *state_word, s32 entry) {
+    ST(0x11) += D_8008FE64[entry].key * 10;
+    ST(0x19) += D_8008FE65[entry].key * 10;
+    ST(0x21) += D_8008FE66[entry].key * 10;
+    ST(0x29) += D_8008FE67[entry].key * 10;
+    if (ST(0x11) >= 0x47) {
+        ST(0x11) = 0x46;
+    }
+    if (ST(0x19) >= 0x47) {
+        ST(0x19) = 0x46;
+    }
+    if (ST(0x21) >= 0x47) {
+        ST(0x21) = 0x46;
+    }
+    if (ST(0x29) >= 0x29) {
+        ST(0x29) = 0x28;
+    }
+}
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061740);
+void func_80061740(u32 *state_word, s32 entry) {
+    ST(0x14) += D_8008FE64[entry].key * 10;
+    ST(0x1C) += D_8008FE65[entry].key * 10;
+    ST(0x24) += D_8008FE66[entry].key * 10;
+    ST(0x2C) += D_8008FE67[entry].key * 10;
+    if (ST(0x14) >= 0x47) {
+        ST(0x14) = 0x46;
+    }
+    if (ST(0x1C) >= 0x47) {
+        ST(0x1C) = 0x46;
+    }
+    if (ST(0x24) >= 0x47) {
+        ST(0x24) = 0x46;
+    }
+    if (ST(0x2C) >= 0x29) {
+        ST(0x2C) = 0x28;
+    }
+}
 
 /* The sum row offset + column base as a call (matching form: written inline, cc1 folds the column's +4 into the load; through this it stays a separate add as in the original). */
 static inline u8 *Table_add(s32 offset, u8 *base) {
