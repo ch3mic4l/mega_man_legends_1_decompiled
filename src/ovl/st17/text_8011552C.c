@@ -671,9 +671,44 @@ void func_80116930(StgFx *arg0) {
     PS1_FN(StgFxFn, D_8011C648[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_8011696C);
-
 extern u16 D_800C1C86[];
+
+void func_8011696C(StgFx *h) {
+    u32 rec;
+    u16 *dec; /* matching form: the pointer keeps the address of D_800C1C86 in a register across the loop (the plain D_800C1C86[0] re-forms it) */
+    s32 lim = 0x200; /* matching form: 0x200 held in a register for the loop's compare; the literal reloads it every pass */
+
+    if (((StgRec *)h)->f08 == 0) {
+        if ((s16)D_800C1C86[0] == 0) {
+            *(s16 *)D_800C1C86 = -0x200;
+            rec = STAGE_IDX + 0x10;
+        shift_back: /* goto loop kept for the match: the while form rotates the loop (44 differing lines) */
+            if (*PS1_P(u32, rec + 4) != 0) {
+                *PS1_P(u16, rec) -= 0x200;
+                rec += 0xC;
+                goto shift_back;
+            }
+        }
+        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+        return;
+    }
+    D_800C1C86[0] += 0x40; /* matching form: the add goes through the symbol and dec is copied from it afterwards (the other order allocates dec directly) */
+    dec = D_800C1C86;
+    rec = STAGE_IDX + 0x10;
+shift_step: /* goto loop kept for the match: the while form rotates the loop (44 differing lines) */
+    if (*PS1_P(u32, rec + 4) != 0) {
+        if ((s16)*dec == lim) {
+            *PS1_P(u16, rec) -= 0x3C0;
+        } else {
+            *PS1_P(u16, rec) += 0x40;
+        }
+        rec += 0xC;
+        goto shift_step;
+    }
+    if ((s16)D_800C1C86[0] == 0x200) {
+        *(s16 *)D_800C1C86 = -0x200;
+    }
+}
 
 void func_80116A64(StgFx *arg0) {
     u16 *dec = D_800C1C86; /* matching form: the pointer keeps the address of D_800C1C86 in a register across the loop */
