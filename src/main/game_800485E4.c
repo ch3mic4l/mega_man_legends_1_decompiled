@@ -1537,7 +1537,11 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
+ * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
+ * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
+ * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
+ * at each test, the deltas as s16 or the cell and tile declared at the top: no change). */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (func_8004B1E0 lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1585,9 +1589,14 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     SPAD16(0xDA) = SPAD16(0xC2) - SPAD16(0xCA);
     SPAD16(0xDC) = SPAD16(0xC4) - SPAD16(0xCC);
     n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
-    for (;;) {
-        if (n != 0) {
-            for (k = n - 1;; k--) {
+retry: /* a pass over the cells; after a hit the corrections move on and the next pass starts */
+    if (n != 0) {
+        u32 skip = flag ^ 0x8000;
+
+        k = n - 1;
+    next_cell: /* the cells func_8004B1E0 listed, the last first */
+        {
+            {
                 s32 cell, tile;
 
                 SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
@@ -1612,7 +1621,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                             if (SPAD16S(0xD2) > 0) {
                                 SPAD8(0xF6) = 0;
                             }
-                            break;
+                            goto pass_end;
                         }
                         if (tile & 0x6000) {
                             lim = top - ((tile & 0x6000) >> 13) * 0x180 + 1;
@@ -1623,7 +1632,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                                 SPAD16(0x10A) = 0;
                                 SPAD16(0xC2) = lim;
                                 moved = 1;
-                                break;
+                                goto pass_end;
                             }
                         }
                     }
@@ -1662,16 +1671,16 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                                     s32 cnt = *(s32 *)(ent + 0xC);
 
                                     do {
-                                        if (!((*(u16 *)(q + 2) & (flag ^ 0x8000)) & 0x8000)) {
+                                        if (!((*(u16 *)(q + 2) & skip) & 0x8000)) { /* PS1-layout: a sub-part's flags at +6 */
                                             box[4] = org[1] + *(u16 *)(part + 0);
-                                            box[5] = org[1] + *(u16 *)(q - 2);
+                                            box[5] = org[1] + *(u16 *)(part + 2); /* PS1-layout */
                                             moved = func_8004BDC8(box, *(u16 *)q, res);
                                             if (moved != 0) {
                                                 goto adjust;
                                             }
                                         }
-                                        q += 8;
-                                        part += 8;
+                                        part += 8; /* PS1-layout */
+                                        q += 8; /* PS1-layout */
                                     } while (--cnt != 0);
                                 }
                             }
@@ -1679,39 +1688,34 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                         } while (*(u32 *)(ent + 8) != 0);
                     }
                 }
-                if (k == 0) {
-                    break;
-                }
             }
         }
-        if (moved == 0) {
-            break;
+        if (k-- != 0) {
+            goto next_cell;
         }
+    }
+pass_end:
+    if (moved != 0) {
     adjust:
-        {
-            u16 x = SPAD16(0xC0) + SPAD16(0x106);
-            u16 w100 = SPAD16(0x100), w102 = SPAD16(0x102), w104 = SPAD16(0x104);
-            u16 w10C = SPAD16(0x10C), w10E = SPAD16(0x10E), w110 = SPAD16(0x110);
-
-            SPAD16(0x100) = 0;
-            SPAD16(0x102) = 0;
-            SPAD16(0x104) = 0;
-            SPAD16(0x10C) = 0;
-            SPAD16(0x10E) = 0;
-            SPAD16(0x110) = 0;
-            SPAD16(0xC0) = x;
-            SPAD16(0xC4) = SPAD16(0xC4) + SPAD16(0x10A);
-            SPAD16(0xC2) = SPAD16(0xC2) + SPAD16(0x108);
-            SPAD16(0x106) = w100;
-            SPAD16(0x108) = w102;
-            SPAD16(0x10A) = w104;
-            SPAD16(0x112) = w10C;
-            SPAD16(0x114) = w10E;
-            SPAD16(0x116) = w110;
+        SPAD16(0xC0) += SPAD16(0x106);
+        SPAD16(0xC4) += SPAD16(0x10A);
+        SPAD16(0xC2) += SPAD16(0x108);
+        SPAD16(0x106) = SPAD16(0x100);
+        SPAD16(0x108) = SPAD16(0x102);
+        SPAD16(0x10A) = SPAD16(0x104);
+        SPAD16(0x112) = SPAD16(0x10C);
+        SPAD16(0x114) = SPAD16(0x10E);
+        SPAD16(0x116) = SPAD16(0x110);
+        SPAD16(0x100) = 0;
+        SPAD16(0x102) = 0;
+        SPAD16(0x104) = 0;
+        SPAD16(0x10C) = 0;
+        SPAD16(0x10E) = 0;
+        SPAD16(0x110) = 0;
+        if (pass++ < 8) {
+            goto retry;
         }
-        if (pass++ >= 8) {
-            return -0x7FFFFFFF - 1; /* 0x80000000 */
-        }
+        return -0x7FFFFFFF - 1; /* 0x80000000 */
     }
     dx = pos->vx - SPAD16S(0xC0);
     dz = pos->vz - SPAD16S(0xC4);
