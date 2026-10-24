@@ -1359,7 +1359,53 @@ s16 func_801054AC(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801054FC);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801055A4);
+void func_801055A4(StgRec *arg0) {
+    StgSub348 *sub;
+    u8 *obj;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    arg0->pos.z = 0x328;
+    arg0->pos.x = (u32)(arg0->f03 ^ 1) << 8; /* f03 is read again here and below: a local for it changes 14 lines and shrinks the function from 372 to 368 bytes */
+    sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over two halfwords; cleared twice, the original stores it twice */
+    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout: word over two halfwords */
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout: word over two halfwords */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: word over two halfwords */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word over two halfwords */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over two halfwords */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f0F = 0;
+    sub->flags = 0;
+    arg0->f56 = 0x400;
+    *(u16 *)((u8 *)arg0 + 0x34A) = 0x400; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout */
+    if (arg0->f03 == 0) {
+        arg0->f158 = 0x5000500;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x500; /* PS1-layout: word over two halfwords */
+        arg0->pos.y = -0x64;
+    } else {
+        arg0->f158 = 0x3000300;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: word over two halfwords */
+        arg0->pos.y = -0x96;
+    }
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->f15E = 0x4210;
+    ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix2.x = (u32)(s32)arg0->pos.x << 0x10;
+    /* z before y: the original loads and stores the three axes in this order */
+    ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix2.z = (u32)(s32)arg0->pos.z << 0x10;
+    ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y = (u32)(s32)arg0->pos.y << 0x10;
+    func_800322A8((u8 *)arg0, 0, 0);
+    obj = func_80031734();
+    if (obj != NULL) {
+        obj[0] = 1; /* PS1-layout */
+        obj[2] = 0x1F; /* PS1-layout */
+        *(u32 *)(obj + 0x44) = PS1_A(arg0); /* PS1-layout */
+    }
+    *(u32 *)((u8 *)sub + 8) = 0; /* PS1-layout */
+    arg0->f09++;
+}
 
 extern u8 D_800C4C48[]; /* the scene record: +0x0A and +0x0B are the two bytes the message-window code steps */
 
