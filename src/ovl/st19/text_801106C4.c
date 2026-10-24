@@ -373,7 +373,39 @@ void func_801108C8(StgHdlRec *h) {
     func_80111C6C((u8 *)pl);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801109C0);
+void func_801109C0(StgHdlRec *h) {
+    StgRec *rec = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 state = rec->f10;
+    s16 camX; /* narrow: the asm stores the halfword before shifting it; an s32 local changes 1 line */
+
+    switch (state) {
+    case 0:
+        D_800B55E8 = -0x352;
+        D_800B55D8 = -0x03520000;
+        func_80111C08(1);
+        break;
+    case 0x14:
+        func_80111C08(2);
+        break;
+    case 0x46:
+        func_80111C08(2);
+        break;
+    case 0x3C:
+        func_80111C08(3);
+        break;
+    case 0x5A:
+        func_80111C08(4);
+        break;
+    }
+    camX = pl->savedPos.x + 4;
+    pl->savedPos.x = camX;
+    pl->savedFix.x = (u32)camX << 16;
+    if ((rec->f10 & 0xF) == 0) {
+        func_8001A050(0x90, PS1_P(StgPos, PS1_A(&D_800B55E8))); /* PS1-layout: D_800B55E8 starts the StgPos at Player_work + 0x438, wider than the declared s16 */
+    }
+    func_80111C6C((u8 *)pl);
+}
 
 void func_80110AB8(void) {}
 
