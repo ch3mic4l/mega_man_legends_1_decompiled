@@ -789,9 +789,6 @@ void func_801019B0(StgRec *arg0) {
     }
 }
 
-extern s16 D_8011B5FC;
-extern s16 D_8011B600;
-
 s32 func_80101A78(s32 arg0) {
     s32 ret = 0;
 
