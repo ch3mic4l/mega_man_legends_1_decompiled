@@ -176,7 +176,38 @@ void func_8001E068(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E20C);
+/* The body of func_8001E068's loop for the single slot `slot`: if the slot's bit is set in the mask D_800988E8, the actor D_800ACD40[slot] is dispatched on its animation-set class
+ * (the same tables and the same release of class 0x20 with byte +2 = 0x10 as there) and the bit is cleared. */
+void func_8001E20C(s8 slot) {
+    if (D_800988E8 & ((1U << 31) >> slot)) {
+        ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
+        u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
+
+        switch (func_8002FE74(rec[1])) {
+        case 0x40:
+            rec[8] = 2;
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+            break;
+        case 0x20:
+            if (o->kind != 0x10) {
+                rec[8] = 2;
+                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+            } else {
+                func_80031824(rec);
+            }
+            break;
+        case 0x60:
+            rec[8] = 2;
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+            break;
+        case 0xE0:
+            rec[8] = 2;
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+            break;
+        }
+        D_800988E8 &= ~((1U << 31) >> slot);
+    }
+}
 
 /* Sets scene flag `which` and clears the other flags 0x2E0..0x2EB. */
 void func_8001E390(u32 which) {
