@@ -2356,7 +2356,81 @@ void func_8011DE74(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DFD4);
+extern s8 D_80131B00[];
+extern s8 D_80131B01[]; /* the odd byte of the same table, a symbol of its own in the original: D_80131B00[x * 2 + 1] grows the frame by 8 bytes */
+void func_8011E750(StgRec *arg0);
+
+void func_8011DFD4(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 idx;
+    s32 cnt;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    cnt = arg0->f0E;
+    idx = arg0->f0D;
+    arg0->f0E = cnt + 1;
+    if ((s8)cnt == D_80131A70[idx * 2 + 1]) {
+        switch (idx) {
+        case 0:
+            arg0->f0D = arg0->f0D + 1;
+            func_800322A8((u8 *)arg0, D_80131A70[arg0->f0D * 2], 0);
+            break;
+        case 1: /* the same body as case 0, kept apart: the original's jump table has two entries here */
+            arg0->f0D = arg0->f0D + 1;
+            func_800322A8((u8 *)arg0, D_80131A70[arg0->f0D * 2], 0);
+            break;
+        case 2:
+            arg0->f0D = 9;
+            break;
+        case 4:
+            D_8013807C = 0;
+            arg0->f0D = arg0->f0D + 1;
+            func_800322A8((u8 *)arg0, D_80131A70[arg0->f0D * 2], 0);
+            break;
+        case 3:
+        case 5:
+            arg0->f0D = arg0->f0D + 1;
+            break;
+        case 7:
+            arg0->f0D = arg0->f0D + 1;
+            func_800322A8((u8 *)arg0, D_80131A70[arg0->f0D * 2], 0);
+            break;
+        case 8:
+            D_8013807C = 1;
+            arg0->f0D = 3;
+            func_800322A8((u8 *)arg0, D_80131A70[6], 0);
+            break;
+        case 6:
+        case 9:
+            arg0->f0D = 0;
+            func_800322A8((u8 *)arg0, D_80131A70[0], 0);
+            break;
+        }
+        arg0->f0E = 0;
+    } else if (*(u8 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x520)) + 8) == 2 && D_8013807C != 1) { /* PS1-layout */
+        D_8013807C = 1;
+        arg0->f0D = 3;
+        arg0->f0E = 0;
+        func_800322A8((u8 *)arg0, D_80131A70[arg0->f0D * 2], 0);
+    } else if (D_80131A70[arg0->f0D * 2] != -1) {
+        func_80032488(arg0);
+    }
+    func_8002D320(arg0->f88, 0x10000F, func_8002D404(D_80131B00[D_8013807C * 2], 0x33, 0x37, 5));
+    func_8002D320(arg0->f88, 0x120011, func_8002D404(D_80131B01[D_8013807C * 2], 0x33, 0x37, 5));
+    if (pl->f184 == PS1_A(arg0)) {
+        arg0->f09 = 1;
+        arg0->state = 0;
+        arg0->f0F = 0;
+        pl->f184 = 0;
+        pl->fBD |= 0x20;
+        pl->f00 ^= 2;
+    }
+    if (arg0->f09 == 1) {
+        func_8011E750(arg0);
+    }
+}
 
 extern s32 D_80131AC0;
 
