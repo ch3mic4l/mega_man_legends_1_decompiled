@@ -1240,8 +1240,6 @@ void func_8010AA94(StgRec *arg0) {
 }
 
 void func_8010B7E0(StgRec *arg0);
-extern s16 D_800B521E;
-extern u16 D_800B5260;
 extern u32 D_80114010[];
 extern u8 D_801140A4[];
 
@@ -1254,8 +1252,8 @@ void func_8010ABAC(StgRec *arg0) {
     if (arg0->f0C == 0) {
         func_8010B7E0(arg0);
         PS1_FN(StgFn, D_80114010[arg0->f09])(arg0);
-        /* the life and its maximum are read through their own symbols (absolute lui loads, not off the player base in s2): pl->life / pl->fB0 change the code; fF0 is used as a byte here */
-        if (*(u8 *)&arg0->fF0 == 0 && D_800B521E < (s16)D_800B5260 / 2 && !(D_80098A58 & 0x08000000)) {
+        /* fF0 is used as a byte here */
+        if (*(u8 *)&arg0->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&arg0->fF0 = 1;
         }
