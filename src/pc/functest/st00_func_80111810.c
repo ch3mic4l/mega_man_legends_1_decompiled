@@ -77,7 +77,7 @@ void func_8001DA8C(u32 n);
 
 static const u32 curoff[4] = {0x000987E8u, 0x00098B20u, 0x000987CCu, 0x000989CCu};   /* classes 0x20, 0x40, 0x60, 0xE0 */
 static u32 g_shift;                /* the unit's data lies g_shift below st00's (st13: 0x9850): every address the function reads is st00's minus it */
-static void (*g_fn)(StgRec *);     /* the unit'"'"'s function */
+static void (*g_unit_fn)(StgRec *);     /* the unit's function */
 static const char *g_unit;
 static u32 prevoff[4]; /* set per unit by set_unit */
 static const u32 spoff[4] = {0x58u, 0x5Cu, 0x60u, 0x6Cu};
@@ -700,7 +700,7 @@ static void run_case(const Case *c, const char *what, const Lit *lit, Img *out_c
     memcpy(lm, g_log, sizeof(lm));
     nm = g_ncall;
     setup(c);
-    g_fn((StgRec *)(ps1ram + REC_OFF));
+    g_unit_fn((StgRec *)(ps1ram + REC_OFF));
     snap(&cc);
     memcpy(lc, g_log, sizeof(lc));
     nc = g_ncall;
@@ -1277,7 +1277,7 @@ static void run_unit(const char *unit, void (*fn)(StgRec *), u32 shift) {
     unsigned fails0;
 
     g_unit = unit;
-    g_fn = fn;
+    g_unit_fn = fn;
     g_shift = shift;
     for (i = 0; i < 4; i++)
         prevoff[i] = prev0[i] - shift;

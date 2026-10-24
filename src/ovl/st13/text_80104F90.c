@@ -173,12 +173,12 @@ void func_80105088(StgRec *arg0) {
 
     if (ent->end != -1) {
         do {
-            if (ent->key != (s8)((u8 *)w)[8]) {
+            if (ent->key != (s8)((u8 *)w)[8]) { /* PS1-layout */
                 u32 dx = (D_800B51C4[0] >> 9) - ent->x;
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)w)[8] != -1 && D_80118C9D != 0xFF) {
+                    if ((s8)((u8 *)w)[8] != -1 && D_80118C9D != 0xFF) { /* PS1-layout */
                         s1 = D_80118C9C;
                         s0 = s1 + 1;
                         do {
@@ -199,7 +199,7 @@ void func_80105088(StgRec *arg0) {
                                 if (STG_EDGE(D_80098B20[0], D_80118C8C, s0[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2;
+                                ((u8 *)o)[8] = 2; /* PS1-layout */
                                 s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
                                 break;
@@ -208,7 +208,7 @@ void func_80105088(StgRec *arg0) {
                                 if (STG_EDGE(D_800987CC, D_80118C94, s0[0]) != 0) {
                                     goto notify;
                                 }
-                                ((u8 *)o)[8] = 2;
+                                ((u8 *)o)[8] = 2; /* PS1-layout */
                                 s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
                                 break;
@@ -220,7 +220,7 @@ void func_80105088(StgRec *arg0) {
                                     func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
                                     break;
                                 }
-                                ((u8 *)o)[8] = 2;
+                                ((u8 *)o)[8] = 2; /* PS1-layout */
                                 s0 += 2;
                                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
                                 break;
