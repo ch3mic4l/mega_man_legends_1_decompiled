@@ -804,7 +804,29 @@ void func_801272A4(StgFx *h) {
     arg0->f00 = var_v0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801272F8);
+void func_801272F8(StgFx *h) {
+    u8 raw = ((StgRec *)h)->f09; /* narrow copy kept for the match: a u32/s32 local drops the andi and shrinks the function from 136 to 132 bytes (9 differing lines) */
+    s32 state = raw;
+    u32 t;
+
+    if (state != 1) {
+        if (state >= 2) {
+            return;
+        }
+        if (state != 0) {
+            return;
+        }
+        if ((D_800C4C51 == 0x21) && (D_800C4C58 == 0)) {
+            ((StgRec *)h)->f09 = raw + 1;
+        }
+    } else {
+        t = ((StgRec *)h)->f0E - 1;
+        ((StgRec *)h)->f0E = t;
+        if ((t << 0x18) == 0) {
+            ((StgRec *)h)->f09 = ((StgRec *)h)->f09 + 1;
+        }
+    }
+}
 
 void func_80127380(StgRec *h) {
     u8 *arg0 = (u8 *)h;
