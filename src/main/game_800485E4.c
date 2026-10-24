@@ -1653,7 +1653,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                             box[2] = org[2] + *(u16 *)(ent + 4);
                             box[3] = org[2] + *(u16 *)(ent + 6);
                             part = PS1_P(u8, *(u32 *)(ent + 8));
-                            type = *(u16 *)(part + 4);
+                            type = *(u16 *)(part + 4); /* PS1-layout: a part record's type at +4 */
                             if (type >= 0x100) {
                                 moved = 0;
                             } else {
