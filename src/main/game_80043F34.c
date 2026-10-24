@@ -1385,8 +1385,9 @@ extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c); no match attempt (1,028 B, the standing
- * rule for stops over 1,000 B). Proposed name: Stage_effect_spray (the effects it makes were not identified). */
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-lane6.md): 99
+ * differing lines at 1,016 B against 1,028, score 3,457 (m7-lane6big3; 192 lines, score 8,504 before), register allocation and the type-row pointers, which the asm
+ * computes after each loop's guard and keeps on the stack. Proposed name: Stage_effect_spray (the effects it makes were not identified). */
 /* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
  * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
  * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
@@ -1439,6 +1440,7 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0xE) = r >> 4;
         *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
         *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5;
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
@@ -1452,7 +1454,6 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E);
         *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
         *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x3E);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
     }
     count = count_b;
     if (count > 0x10) {
@@ -1484,11 +1485,11 @@ void func_80046B34(void *pos, u32 spec) {
         *(u16 *)(rec + 0xE) = r >> 4;
         *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
         *(u16 *)(rec + 0x2E) = D_80097F24[type] + (r & 3);
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
         *(u32 *)(rec + 0x40) = 0x02202020;
         *(u16 *)(rec + 0x34) = 5;
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097F1C[type] + (r & 3))) >> 12;
     }
 }
 #else
