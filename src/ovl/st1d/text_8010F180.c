@@ -63,7 +63,24 @@ void func_8010F6D0(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F738);
+/* The same function as st0e's func_80104BDC (identical asm: tools/families.py), with this overlay's limit constant 0x480000. */
+void func_8010F738(StgRec *arg0) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x480000U) {
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        if (arg0->f380 < arg0->f56) {
+            arg0->fAC = 0xE;
+        } else {
+            arg0->fAC = 0xD;
+        }
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        arg0->state = 4;
+        tail->u38.h.f380 = (arg0->f56 + 0x800) & 0xFFF;
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F7F0);
 
