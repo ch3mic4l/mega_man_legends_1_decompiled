@@ -272,7 +272,41 @@ void func_801144C8(u8 *rec, void *cur) {
     arg1->f10 = arg1->fF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
+void func_80114610(u8 *arg0, void *arg1) {
+    StgScriptCur *cur = (StgScriptCur *)arg1;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s8 idx; /* narrow s8 as the original's lb: an s32 index changes 11 lines and shrinks the function from 200 to 196 bytes */
+    s8 idx2; /* narrow s8 as the original's lb: an s32 index changes 6 lines */
+    u32 b;
+    u32 b2; /* a second local for the second cursor: reusing b swaps v0/v1 in its index load (4 lines) */
+
+    /* cur->f04 and cur->f08 are re-read at each use: caching either in a local changes 9-10 lines and shrinks the function from 200 to 196 bytes */
+    idx = cur->fE;
+    if (PS1_P(s8, cur->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cur->f04)[idx + 1] == 0x7F) {
+            cur->fE = 0;
+        } else {
+            cur->fE = idx + 1;
+        }
+    }
+    b = PS1_P(u8, cur->f04)[cur->fE];
+    cur->fC = b;
+    cur->fD = b;
+    pl->f168 = b;
+    /* cur->f08 is re-read at each use too: caching it in a local changes 9 lines and shrinks the function from 200 to 196 bytes */
+    idx2 = cur->f11;
+    if (PS1_P(s8, cur->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cur->f08)[idx2 + 1] == 0x7F) {
+            cur->f11 = 0;
+        } else {
+            cur->f11 = idx2 + 1;
+        }
+    }
+    b2 = PS1_P(u8, cur->f08)[cur->f11];
+    cur->fF = b2;
+    cur->f10 = b2;
+    pl->f169 = b2;
+}
 
 void func_801146D8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
