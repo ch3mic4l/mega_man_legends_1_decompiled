@@ -348,13 +348,12 @@ void func_80037F60(void) {
 }
 
 extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
-extern s32 D_800A39F0[]; /* the camera block: 16 bytes */
+extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
 extern s32 D_80098688, D_8009868C, D_80098690;
-extern s32 D_800A3A00[]; /* a 16-byte block; D_800A39F0 receives the negated offset after the copy to it */
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
 s32 rsin(s32 a);
@@ -455,8 +454,6 @@ void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
     func_80038370(eye, target);
 }
 
-extern s32 D_800A39F4[], D_800A39F8[]; /* words 1 and 2 of D_800A39F0 */
-
 typedef struct {
     u32 w[8];
 } Words32;
@@ -484,8 +481,8 @@ void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) = z;
     *(Words32 *)MEMMAP_PTR(SCRATCHPAD(8)) = *(Words32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
     D_800A39F0[0] = (s16)x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
-    D_800A39F4[0] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
-    D_800A39F8[0] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
+    D_800A39F0[1] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
+    D_800A39F0[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
 }
 
 #ifdef NON_MATCHING
