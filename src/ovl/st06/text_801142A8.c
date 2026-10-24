@@ -112,7 +112,40 @@ void func_80114798(StgRec *r) {
     func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114880);
+typedef struct StgTrig {
+    u8 f0;  /* 0x0: D_800C4C51 value to match, 0xFF ends the table */
+    u8 f1;
+    s16 f2; /* 0x2: D_800C4C58 value to match */
+} StgTrig;
+PS1_LAYOUT(StgTrig, 4);
+
+extern StgTrig D_801254C8[];
+
+void func_80114880(StgRec *arg0) {
+    StgTrig *e = &D_801254C8[arg0->f0D];
+    u32 stage = e->f0;
+
+    if (stage != 0xFF && D_800C4C51 == stage && D_800C4C58 == e->f2) {
+        arg0->f0D++;
+        arg0->f0F = 0;
+        arg0->f0E = (s8)arg0->f0E == 0;
+    }
+    /* f0E is read again here, not cached: a local copy changes 19 lines (204 -> 196 B) */
+    if ((s8)arg0->f0E != 0) {
+        if ((s8)arg0->f0F == 0) {
+            u8 next = 0xB; /* u8 local kept: widening it to u32/s32 changes 6 lines */
+
+            if (arg0->fFC == 0xB) {
+                next = 1;
+            }
+            arg0->fFC = next;
+        }
+        arg0->f0F = (arg0->f0F + 1) & 3;
+        return;
+    }
+    arg0->fFC = 0xB;
+    arg0->f0F = 0;
+}
 
 void func_8011494C(StgRec *arg0) {
     PS1_FN(StgFn, D_8012551C[arg0->f08])(arg0);
