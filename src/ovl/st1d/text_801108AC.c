@@ -645,8 +645,8 @@ void func_80111C1C(StgRec *arg0) {
     }
 }
 
-void func_80111D4C(u8 *arg0) {
-    func_80031A4C(arg0);
+void func_80111D4C(StgRec *arg0) {
+    func_80031A4C((u8 *)arg0);
 }
 
 void func_80111D6C(StgRec *arg0) {

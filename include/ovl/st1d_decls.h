@@ -377,7 +377,7 @@ void func_80110850(u8 *arg0);
 void func_80110870(StgRec *arg0);
 void func_80111BA8(StgRec *arg0);
 void func_80111C1C(StgRec *arg0);
-void func_80111D4C(u8 *arg0);
+void func_80111D4C(StgRec *arg0);
 void func_80111D6C(StgRec *arg0);
 void func_80112258(StgRec *arg0);
 void func_8011266C(StgFx *arg0);
