@@ -739,7 +739,53 @@ void func_80106FF4(s32 arg0) {
     D_80139728 = *p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010702C);
+extern u8 D_800B5318;
+extern u8 D_800B5319;
+
+/* PS1-layout: two sequence cursors at D_80139724 / D_80139728, each: the data address, bytes 8..D */
+typedef struct {
+    u32 data0;  /* 0x00 */
+    u32 data1;  /* 0x04 */
+    u8 f08;
+    u8 f09;
+    s8 f0A;
+    u8 f0B;
+    u8 f0C;
+    s8 f0D;
+} SeqPair;
+PS1_LAYOUT(SeqPair, 0x10);
+
+void func_8010702C(void) {
+    SeqPair *q = (SeqPair *)&D_80139724; /* PS1-layout */
+    s8 b; /* narrow: an s32 local changes 20 lines and shrinks the function from 228 to 224 bytes */
+    s32 v;
+
+    /* q->data0 is read twice, as the original does: caching it in a local changes 8 lines and shrinks the function from 228 to 224 bytes */
+    b = *PS1_P(s8, (s8)D_8013972E + q->data0 + 1);
+    if (b != 0x7E) {
+        if (b == 0x7F) {
+            D_8013972E = 0;
+        } else {
+            D_8013972E = D_8013972E + 1;
+        }
+    }
+    /* chained store: with two separate stores of a local the scheduler hoists the next loads above them (5 lines) */
+    q->f09 = q->f08 = *PS1_P(u8, q->data0 + q->f0A);
+    /* q->data1 read twice, as the original does: caching it changes 7 lines and shrinks the function from 228 to 224 bytes */
+    b = *PS1_P(s8, q->f0D + q->data1 + 1);
+    if (b != 0x7E) {
+        if (b == 0x7F) {
+            q->f0D = 0;
+        } else {
+            q->f0D = q->f0D + 1;
+        }
+    }
+    v = *PS1_P(u8, q->data1 + q->f0D);
+    q->f0B = v;
+    D_800B5318 = q->f08;
+    q->f0C = v;
+    D_800B5319 = q->f0B;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107110);
 
