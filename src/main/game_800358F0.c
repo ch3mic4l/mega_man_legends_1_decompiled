@@ -206,14 +206,16 @@ s32 func_8003648C(void *arg0, u8 *arg1) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800364B0.c (pc_functest). The C is the asm's code in its order; 1,228 bytes of asm, a match attempt
- * (157 differing lines) was not pursued: the size rule of the task puts it FUNCTIONAL-first. */
-extern u8 D_800899AC[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
-extern u8 D_80097D0C[]; /* the three vector words func_80049C54 takes */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800364B0.c (pc_functest). Not matched (docs/hard-m7-lane6.md): 29 differing
+ * lines at 1,224 B against 1,228, score 1,210 (m7-lane6big3; 157 lines, score 8,633 before), all from cc1 keeping D_80097D0C's address in s2 across
+ * the two func_80049C54 calls where the asm builds it at each call. The shape is the asm's: the out-of-range clear first (the state-1 failures jump
+ * back to it), the states as a switch with case 0 sharing the default code, and the one return 0 at the end. */
+extern u8 D_800899AC[], D_800899AD[], D_800899AE[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
+extern s32 D_80097D0C[]; /* the three vector words func_80049C54 takes */
 
 #define BX(i) (*(s16 *)(blk + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
-#define KIND_ROW(i) (D_800899AC[blk[6] * 4 + (i)])
+#define KIND_ROW(sym) (sym[blk[6] * 4])
 
 /* One 0x10-byte chase record of the family of func_80036D40 (PS1-layout: +0..+4 position, +6 kind, +7 state, +8..+0xC velocity, +0xE timer, +0xF a signed
  * height step in 16ths) following the actor record obj (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
@@ -229,105 +231,106 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
     VECTOR sp30;
     s32 st;
 
-    if (!(*(u32 *)(obj + 0x80) < ((u32)KIND_ROW(2) << 20))) {
+    if (!(*(u32 *)(obj + 0x80) < ((u32)KIND_ROW(D_800899AE) << 20))) { /* PS1-layout */
+    clear:
         blk[7] = 0;
-        return 0;
-    }
-    st = blk[7];
-    if (st == 1) {
-        sp28 = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
-        sp30.vx = sp28.vx - BX(0);
-        if ((u32)(sp30.vx + 0x687E) > 0xD0FC) {
-            goto clear;
-        }
-        sp30.vy = sp28.vy - BX(2);
-        if ((u32)(sp30.vy + 0x687E) > 0xD0FC) {
-            goto clear;
-        }
-        sp30.vz = sp28.vz - BX(4);
-        if ((u32)(sp30.vz + 0x687E) > 0xD0FC) {
-            goto clear;
-        }
-        VectorNormalS(&sp30, &sp20);
-        func_80033F04(&sp18, &sp20, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
-        BX(8) = sp18.vx;
-        BX(0xA) = sp18.vy;
-        BX(0xC) = sp18.vz;
-        sp20.vx = BX(0);
-        sp20.vy = BX(2);
-        sp20.vz = BX(4);
-        sp18.vx = sp18.vx * 25 >> 10;
-        sp18.vy = sp18.vy * 25 >> 10;
-        sp18.vz = sp18.vz * 25 >> 10;
-        BX(0) = (u16)sp20.vx + sp18.vx;
-        BX(2) = (u16)sp20.vy + sp18.vy;
-        BX(4) = (u16)sp20.vz + sp18.vz;
-        if (func_80049C54((u8 *)blk, (u8 *)blk, (s32 *)D_80097D0C, 0xFFFF) != 0) {
-            goto clear;
-        }
-        sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
-        sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
-        sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
-        if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, (s32 *)D_80097D0C, 0xFFFF) != 0) {
-            goto clear;
-        }
-        blk[0xE]--;
-        if (blk[0xE] == 0) {
-            goto clear;
-        }
-        if ((u16)(BX(0) - sp28.vx + 0x64) >= 0xC8) {
-            return 0;
-        }
-        if ((u16)(BX(2) - sp28.vy + 0x64) >= 0xC8) {
-            return 0;
-        }
-        if ((u16)(BX(4) - sp28.vz + 0x64) >= 0xC8) {
-            return 0;
-        }
-        if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
-            func_8001A008(0x9C, 0, 0);
-        }
-        blk[7] = 2;
-        blk[0xE] = KIND_ROW(1);
-        return func_8005EBD4() < 1;
-    }
-    if (st == 2) {
-        if (func_8005EBD4() > 0) {
-            blk[0xE] = 0;
-            blk[7] = 0;
-            return 0;
-        }
-        func_8005D4C0();
-        sp18.vz = 9;
-        sp18.vy = 9;
-        sp18.vx = 9;
-        if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+    } else {
+        st = blk[7]; /* PS1-layout */
+        switch (st) {
+        case 0:
+        default:
+            sp18.vz = 0;
+            sp18.vy = 0;
+            sp18.vx = 0;
+            if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+                return 0;
+            }
+            blk[7] = 1; /* PS1-layout */
+            BX(0) = *(u16 *)(obj + 0x14); /* PS1-layout */
+            BX(2) = *(u16 *)(obj + 0x16) + ((u32)(s8)blk[0xF] << 4); /* PS1-layout */
+            BX(4) = *(u16 *)(obj + 0x18); /* PS1-layout */
+            BX(8) = D_800B51C4[0] - BX(0);
+            BX(0xA) = D_800B51C6[0] - BX(2);
+            BX(0xC) = D_800B51C8[0] - BX(4);
+            blk[0xE] = KIND_ROW(D_800899AC); /* PS1-layout */
+            break;
+        case 1:
+            sp28 = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
+            sp30.vx = sp28.vx - BX(0);
+            if ((u32)(sp30.vx + 0x687E) > 0xD0FC) {
+                goto clear;
+            }
+            sp30.vy = sp28.vy - BX(2);
+            if ((u32)(sp30.vy + 0x687E) > 0xD0FC) {
+                goto clear;
+            }
+            sp30.vz = sp28.vz - BX(4);
+            if ((u32)(sp30.vz + 0x687E) > 0xD0FC) {
+                goto clear;
+            }
+            VectorNormalS(&sp30, &sp20);
+            func_80033F04(&sp18, &sp20, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
+            BX(8) = sp18.vx;
+            BX(0xA) = sp18.vy;
+            BX(0xC) = sp18.vz;
+            sp20.vx = BX(0);
+            sp20.vy = BX(2);
+            sp20.vz = BX(4);
+            sp18.vx = sp18.vx * 25 >> 10;
+            sp18.vy = sp18.vy * 25 >> 10;
+            sp18.vz = sp18.vz * 25 >> 10;
+            BX(0) = (u16)sp20.vx + sp18.vx;
+            BX(2) = (u16)sp20.vy + sp18.vy;
+            BX(4) = (u16)sp20.vz + sp18.vz;
+            if (func_80049C54((u8 *)blk, (u8 *)blk, D_80097D0C, 0xFFFF) != 0) {
+                goto clear;
+            }
+            sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
+            sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
+            sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
+            if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, D_80097D0C, 0xFFFF) != 0) {
+                goto clear;
+            }
             blk[0xE]--;
             if (blk[0xE] == 0) {
                 goto clear;
             }
+            if ((u16)(BX(0) - sp28.vx + 0x64) >= 0xC8) {
+                return 0;
+            }
+            if ((u16)(BX(2) - sp28.vy + 0x64) >= 0xC8) {
+                return 0;
+            }
+            if ((u16)(BX(4) - sp28.vz + 0x64) >= 0xC8) {
+                return 0;
+            }
+            if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
+                func_8001A008(0x9C, 0, 0);
+            }
+            blk[7] = 2;
+            blk[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
+            return func_8005EBD4() < 1;
+        case 2:
+            if (func_8005EBD4() > 0) {
+                blk[0xE] = 0;
+                blk[7] = 0;
+                return 0;
+            }
+            func_8005D4C0();
+            sp18.vz = 9;
+            sp18.vy = 9;
+            sp18.vx = 9;
+            if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+                blk[0xE]--;
+                if (blk[0xE] == 0) {
+                    goto clear;
+                }
+                return 1;
+            }
+            blk[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
             return 1;
         }
-        blk[0xE] = KIND_ROW(1);
-        return 1;
     }
-    sp18.vz = 0;
-    sp18.vy = 0;
-    sp18.vx = 0;
-    if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
-        return 0;
-    }
-    blk[7] = 1;
-    BX(0) = *(u16 *)(obj + 0x14);
-    BX(2) = *(u16 *)(obj + 0x16) + ((s8)blk[0xF] << 4);
-    BX(4) = *(u16 *)(obj + 0x18);
-    BX(8) = D_800B51C4[0] - BX(0);
-    BX(0xA) = D_800B51C6[0] - BX(2);
-    BX(0xC) = D_800B51C8[0] - BX(4);
-    blk[0xE] = KIND_ROW(0);
-    return 0;
-clear:
-    blk[7] = 0;
     return 0;
 }
 
