@@ -120,17 +120,18 @@ void func_801019EC(ObjHdr *h) {
     u32 ang;
     s32 state = model->f08;
 
-    if (state != 1) {
-        if (state >= 2) {
-            return;
-        }
-        if (state != 0) {
-            return;
-        }
+    switch (state) {
+    case 0:
         kind = model->f03;
         func_8002F9C4((u8 *)model, &kind);
         model->f40 = 0x808080;
         model->f08 = model->f08 + 1;
+        return;
+    case 1:
+        break;
+    case 2: /* state 2: nothing to do */
+        return;
+    default:
         return;
     }
     model->m[0] = 0x1000;

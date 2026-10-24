@@ -451,23 +451,21 @@ void func_801262EC(StgRec *h, void *arg1, void *arg2) {
  * 0x19 and its word at +0x10 is 5, then goes to state 1; state 1 lowers f38.y by 0x20 each frame and, at 0, goes to state 2. */
 void func_80126328(StgFx *fx, void *arg1, void *arg2) { /* a StgFxFnArgs handler: the third argument is not used */
     u8 state = fx->f09; /* a u8 local: as a u32 or an s32, 7 differing lines, size 128 -> 124 B (formlint) */
-    s32 state_s = state; /* the chain below (!= 1, >= 2, != 0) is the original's switch on f09 with two cases; a switch statement here compiles to a different order (7 differing lines) */
 
-    if (state_s != 1) {
-        if (state_s >= 2) {
-            return;
-        }
-        if (state_s != 0) {
-            return;
-        }
+    switch (state) {
+    case 0:
         if (((u8 *)arg1)[9] == 0x19 && *(s32 *)((u8 *)arg1 + 0x10) == 5) { /* PS1-layout */
             fx->f09 = state + 1;
         }
-        return;
-    }
-    fx->f38.y -= 0x20;
-    if (fx->f38.y == 0) {
-        fx->f09 = fx->f09 + 1;
+        break;
+    case 1:
+        fx->f38.y -= 0x20;
+        if (fx->f38.y == 0) {
+            fx->f09 = fx->f09 + 1;
+        }
+        break;
+    case 2: /* the state both earlier states lead to: nothing to do */
+        break;
     }
 }
 
@@ -477,22 +475,20 @@ void func_801263A8(StgFx *fx, void *arg1, void *arg2) { /* a StgFxFnArgs handler
     StgRec *scene = (StgRec *)arg1; /* the scene record the dispatcher func_801262EC passes on */
     s32 state = fx->f09;
 
-    /* the compare chain (== 1, >= 2, != 0) is the original's two-case switch; a plain switch or if/else-if chain compiles to other branches */
-    if (state != 1) {
-        if (state >= 2) {
-            return;
-        }
-        if (state != 0) {
-            return;
-        }
+    switch (state) {
+    case 0:
         if (scene->f09 == 4 && scene->f10 == 0x55) {
             fx->f09++;
         }
-        return;
-    }
-    fx->f38.y += 8;
-    if (fx->f38.y == 0x100) {
-        fx->f09++;
+        break;
+    case 1:
+        fx->f38.y += 8;
+        if (fx->f38.y == 0x100) {
+            fx->f09++;
+        }
+        break;
+    case 2:
+        break;
     }
 }
 
