@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "ovl/stgsteer.h"
 #include "ovl/titlectl.h"
 #include "stgqueue.h"
@@ -492,6 +493,41 @@ s32 func_801116A4(StgRec *r) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111814);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_80032304(u8 *, s32, s32);
+void func_80032538(void *);
+void func_8003346C(u8 *);
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+extern u32 D_801185D0[];
+
+void func_80111814(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *ext;
+    StgMove *m = (StgMove *)arg0;
+
+    arg0->fAD = arg0->fAC;
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x4E2) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_801185D0[arg0->f08])(arg0);
+    ext = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    if (arg0->fAD != (u8)arg0->fAC) {
+        func_80032304((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else {
+        func_80032538(arg0);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(ext + 0x38); /* PS1-layout */
+    func_8003346C((u8 *)arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (*(u16 *)ext & 8)) { /* PS1-layout */
+        *(StgPos *)(ext + 0xC) = *(StgPos *)&arg0->f180[0]; /* PS1-layout */
+        func_800341BC(ext + 0xC /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, ext + 0x14 /* PS1-layout */, *(u16 *)(ext + 8) /* PS1-layout */ | 0x05880000, 0x800000, 0);
+    }
+    *(s32 *)(ext + 0x14) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_801119CC);
