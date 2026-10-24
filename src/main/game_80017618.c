@@ -279,7 +279,7 @@ void func_800179FC(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800179FC);
 #endif
 
-extern s16 D_80098A70; /* nonzero: the fade overlay is drawn */
+extern s16 D_80098A70[]; /* nonzero: the fade overlay is drawn */
 extern u16 D_80098A76; /* its colour (one value for r, g and b) */
 extern u32 D_80098934[]; /* the address of the buffer being filled */
 
@@ -299,7 +299,7 @@ PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the s
 void func_80017B24(void) {
     u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
 
-    if (D_80098A70 != 0) {
+    if (D_80098A70[0] != 0) {
         FadeDB *db = PS1_P(FadeDB, D_80098934[0]);
 
         D_80098A28[buf].r0 = D_80098A76;
@@ -491,7 +491,7 @@ void Load_screen_task(void) {
 extern s32 D_80098810, D_80098824, D_80098864;
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
-void func_800196A0(void);
+void Load_screen_quads_init(void);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Load_screen_begin_step0` with the #ifdef dropped: MATCH)
  * and its jump table now sits in the file's .rodata where the original has it (`make check` byte-identical), so the recorded blocker
@@ -500,7 +500,7 @@ void func_800196A0(void);
 /* Entry 0 of the loading task's step table D_800821BC, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
  * and flags, calls func_80053A30, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
- * func_800196A0 and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
+ * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
 void Load_screen_begin_step0(void) {
     switch (D_80098A6B) {
     case 0:
@@ -519,8 +519,8 @@ void Load_screen_begin_step0(void) {
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
-            D_80098A6B = (u8)D_80098A6B + 1;
-            func_800196A0();
+            D_80098A6B = D_80098A6B + 1;
+            Load_screen_quads_init();
         }
         break;
     case 1:
@@ -532,7 +532,7 @@ void Load_screen_begin_step0(void) {
 
 /* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
  * non-zero, then clears the drawing offsets and clip flags of the two display records, calls func_80053A30 (closes the message windows), sets the three busy flags D_80098810,
- * D_80098824 and D_80098864, builds the loading screen's primitives (func_800196A0) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
+ * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
  * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
  * are not all traced.
@@ -555,8 +555,8 @@ void Load_screen_begin_step(void) {
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
-            D_80098A6B = (u8)D_80098A6B + 1;
-            func_800196A0();
+            D_80098A6B = D_80098A6B + 1;
+            Load_screen_quads_init();
         }
         break;
     case 1:
@@ -699,8 +699,8 @@ void func_80018BB8(void) {
     switch (D_80098A6B) {
     case 0:
         for (i = 0; i < 32; i++) {
-            D_80099AD8[i].cos = rcos(i << 7);
-            D_80099AD8[i].sin = rsin(i << 7);
+            D_80099AD8[i].cos = rcos((u32)i << 7);
+            D_80099AD8[i].sin = rsin((u32)i << 7);
         }
         for (k = 0; k < 2; k++) {
             for (i = 0; i < 32; i++) {
@@ -764,7 +764,7 @@ void func_80018BB8(void) {
         left = (s8)left;
         k = left * 4;
         if (left == 0) {
-            D_80098A70 = 1;
+            D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
@@ -860,7 +860,7 @@ void func_80019210(void) {
         addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
         D_80098A6C = *(u8 *)&D_80098A6C - (disp_buf = 1);
         if (D_80098A6C == 0) {
-            D_80098A70 = 1;
+            D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
@@ -913,7 +913,7 @@ void func_800194C4(void) {
         left = *(u8 *)&D_80098A6C - 1;
         *(u8 *)&D_80098A6C = left;
         if (left == 0) {
-            D_80098A70 = 1;
+            D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
             D_80098A76 = 0xFF;
@@ -927,36 +927,28 @@ void func_800194C4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800196A0.c (pc_functest: all 20 packets, the strips, the narrow last strip, the second row, the untouched bytes). Same
- * code size as the original; the match attempt stops at register allocation (39 differing lines, only register names). */
-extern POLY_FT4 D_80098E70[]; /* two sets of ten textured quads, their texture pages 0..4 twice */
+extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, their texture pages 0..4 twice */
 
 /* Fills in the texture coordinates and pages of the two sets of ten quads at D_80098E70: quad i of a set shows the 0x40 x 0x78 strip i % 5
- * of a 5-strip picture (the last strip is 0x3F wide), the second five at v 0x77 down; the rest of each packet is left alone. */
-void func_800196A0(void) {
+ * of a 5-strip picture (the last strip is 0x3F wide), the second five at v 0x77 down; the rest of each packet is left alone. codegen: the
+ * quads are indexed as [set][i]; the asm's address steps of 0x190 and 0x28 are cc1's strength reduction of that index. */
+void Load_screen_quads_init(void) {
+    s32 set;
+    s32 i;
     s32 strip;
-    s32 a2;
-    s32 a3;
-    s32 t0;
-    s32 t1;
-    s8 v;
-    s8 w;
+    s32 v;
+    s32 w;
     POLY_FT4 *p;
 
-    t1 = 0;
-    t0 = 0;
-    do {
-        a2 = 0;
-        a3 = 0;
-        do {
-            p = (POLY_FT4 *)((u8 *)D_80098E70 + (t0 + a3)); /* PS1-layout: ten 0x28-byte packets per set */
+    for (set = 0; set < 2; set++) {
+        for (i = 0; i < 10; i++) {
+            p = &D_80098E70[set][i];
             v = 0;
-            if (a2 < 5) {
-                strip = a2;
+            if (i < 5) {
+                strip = i;
             } else {
                 v = 0x77;
-                strip = a2 - 5;
+                strip = i - 5;
             }
             p->tpage = strip;
             if (strip == 4) {
@@ -979,16 +971,9 @@ void func_800196A0(void) {
                 p->u3 = 0x40;
             }
             p->v3 = w;
-            a2 += 1;
-            a3 += 0x28;
-        } while (a2 < 10);
-        t1 += 1;
-        t0 += 0x190;
-    } while (t1 < 2);
+        }
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800196A0);
-#endif
 
 typedef struct {
     s16 x, y;

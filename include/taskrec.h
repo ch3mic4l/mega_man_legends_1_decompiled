@@ -1,0 +1,20 @@
+#ifndef TASKREC_H
+#define TASKREC_H
+
+#include "common.h"
+#include "ps1ptr.h"
+
+/* The task record D_80098AA8 (12 bytes, PS1-layout): the state byte (+0, the kind that indexes the handler table D_80080950 in src/main/game.c) and its
+ * sub-state (+1). The leaves to the title task in game_800155A4.c and game_8005ECE0.c store both at once, state 1 with sub 0, as one halfword. */
+typedef union {
+    struct {
+        s8 state; /* 0x00 */
+        s8 sub;   /* 0x01 */
+        u8 pad2[10];
+    } b;
+    s16 state_sub; /* 0x00..0x01 together */
+} TaskRec;
+PS1_LAYOUT(TaskRec, 12);
+extern TaskRec D_80098AA8;
+
+#endif

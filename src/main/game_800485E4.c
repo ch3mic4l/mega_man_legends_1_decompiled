@@ -1434,7 +1434,7 @@ void func_8004B3C0(Vec3i *vec) {
 
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
-extern s32 D_80098AC4[]; /* the probe's height; D_80098AC0 (the vector it belongs to) and D_80098AC8 are declared where func_80052674 uses them */
+extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_80098AC0, declared where Contact_probe_floor uses it */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain func_8004B3C0, func_8002FE74, func_8004B6AC, func_8004BDC8 and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
 /* The position update of an actor record after its collision move: func_8004B6AC moves the working position of the record's (x, y, z) at +0x14
@@ -3818,44 +3818,38 @@ extern s8 D_800C1B62[];
 
 /* The pickup of a trigger entry by its kind (halfword at +2): kind 1 (while the byte D_800C1B62 is 0, and flag 0x2C is set) and kinds 2 and 3
  * (flag 0x28 / 0x29 clear, which sets it) start the scene 0x1B / 0x18 / 0x27 through func_8001DDE4 and return 1; anything else returns 0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL (the switch's block order differs from the original's; permuter 8 minutes, best score 830): the native test src/pc/functest/func_80051A78.c. */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 17 differing lines): kind 0 shares the default's return (the case tree tests 1 first, then < 2), and each
+ * case makes its own func_8001DDE4 call and return 1, which cc1 merges into one tail. Native test src/pc/functest/func_80051A78.c (kept). */
 s32 func_80051A78(Stg_ent *ent) {
-    s32 scene;
-
     switch (ent->kind) {
-    case 1:
-        if (D_800C1B62[0] == 0) {
-            if (func_8001DA58(0x2C) != 0) {
-                scene = 0x1B;
-                goto start;
-            }
-        }
-        return 0;
-    case 2:
-        if (func_8001DA58(0x28) == 0) {
-            func_8001DA8C(0x28);
-            scene = 0x18;
-            goto start;
-        }
-        return 0;
-    case 3:
-        if (func_8001DA58(0x29) == 0) {
-            func_8001DA8C(0x29);
-            scene = 0x27;
-            goto start;
-        }
-        return 0;
+    case 0:
     default:
         return 0;
+    case 1:
+        if (D_800C1B62[0] != 0) {
+            return 0;
+        }
+        if (func_8001DA58(0x2C) == 0) {
+            return 0;
+        }
+        func_8001DDE4(0x1B);
+        return 1;
+    case 2:
+        if (func_8001DA58(0x28) != 0) {
+            return 0;
+        }
+        func_8001DA8C(0x28);
+        func_8001DDE4(0x18);
+        return 1;
+    case 3:
+        if (func_8001DA58(0x29) != 0) {
+            return 0;
+        }
+        func_8001DA8C(0x29);
+        func_8001DDE4(0x27);
+        return 1;
     }
-start:
-    func_8001DDE4(scene);
-    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051A78);
-#endif
 
 extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] keeps lui addressing (outside the gp window) */
 extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */
@@ -4025,7 +4019,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80051F08.c (pc_functest: recording doubles for the six callees that are asm or in another
  * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants); not matched (a 0xF8-byte frame with twelve saved words, three copies of the
  * axis test, the double read of the scratchpad bytes +0xF6/+0xF7). */
-/* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe func_80052674 first says
+/* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
  * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
  * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through func_800301A8; the result is 0x4000. With a
  * contact: both position vectors and the working vectors (func_800536B0) are set up, func_800534E0 and func_80052B04 move the position (cur, written back to +0x1C/+0x24); a positive
@@ -4067,7 +4061,7 @@ s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
     vec = *(u32 *)(t + 0x78);
     func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flip = (func_8002FE74(t[1]) == 0) << 15;
-    if (func_80052674(target, obj, v1, flag, flip) == 0) {
+    if (Contact_probe_floor(target, obj, v1, flag, flip) == 0) {
         if (*(s8 *)(t + 0x76) == 0 || obj2 != *(u32 *)(t + 0xC0)) {
             return 0;
         }
@@ -4141,7 +4135,7 @@ s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
     }
     *(s32 *)(t + 0x1C) = cur[0];
     *(s32 *)(t + 0x24) = cur[2];
-    if (func_80052674(target, obj, v1, flag, flip) != 0) {
+    if (Contact_probe_floor(target, obj, v1, flag, flip) != 0) {
         s32 h = *(s32 *)(t + 0x20);
 
         if (D_80098AC4[0] - 0x40000 < h && h < D_80098AC4[0] + 0x200000 && *(s8 *)(t + 0x74) == 0) {
@@ -4225,16 +4219,12 @@ void func_80052644(s32 key, s8 *rec) {
  * the object) are cut to the part of the box under the probe, as func_80048EA4 does; returns 1 and, for flag 0, the height moved back to the world frame in D_80098AC4,
  * when a floor lies at most 0x20 below the probe height, else 0. The fifth argument (the flip) is not used. */
 extern VECTOR D_80098AC0;
-extern s32 D_80098AC8[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052674.c (pc_functest: literal rows, an asm-order model on 6,000 cases, 33 flawed models each rejected,
- * capped hand mutants of this body) and by make nonmatching-check. Best match so far 630 of 870 (the permuter's run): the tail wants `D_80098AC4` stored through `lui at` while
- * `&D_80098AC4` is formed separately, which none of the declaration forms tried gives (probes at this unit's cc1 settings: an unsized array is CSEd with the address; a scalar or a small array goes gp-relative; arrays of 36 and 68 bytes
- * are materialised absolutely but the store and the address expression are still combined; impossibility for every declaration or source form is not shown), and the register order of s1..s3 differs. */
-s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
-    u8 *t = PS1_P(u8, target);
-    u8 *o = PS1_P(u8, obj);
+/* codegen: the vector is written as fields of D_80098AC0 (the height is its +4 word, D_80098AC4): gcc then forms the tail call's &D_80098AC0
+ * from the address it keeps for +4, as the original does. obj is converted at each use (a local copy moves its register copy in the
+ * prologue), and a box that fails the test steps to the next one by itself (the original has that second add). */
+s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
+    u8 *tgt = PS1_P(u8, target);
     s16 box[6];
     MATRIX m;
     SVECTOR rot;
@@ -4243,24 +4233,25 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
 
     best = 0x7FFF;
     if (flag == 0) {
-        D_80098AC0.vx = *(s32 *)(t + 0x1C);
-        D_80098AC4[0] = *(s32 *)(t + 0x20);
-        D_80098AC8[0] = *(s32 *)(t + 0x24);
-        rot.vx = -*(u16 *)(o + 0x54);
-        rot.vy = -*(u16 *)(o + 0x56);
-        rot.vz = -*(u16 *)(o + 0x58);
+        D_80098AC0.vx = *(s32 *)(tgt + 0x1C); /* PS1-layout */
+        D_80098AC0.vy = *(s32 *)(tgt + 0x20); /* PS1-layout */
+        D_80098AC0.vz = *(s32 *)(tgt + 0x24); /* PS1-layout */
+        rot.vx = -*(u16 *)(PS1_P(u8, obj) + 0x54);
+        rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
+        rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
         func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
         func_80030150((s32 *)&D_80098AC0, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))); /* PS1-layout: the three words of the vector */
     } else {
-        *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(t + 0x14);
+        *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(tgt + 0x14); /* PS1-layout */
     }
     func_80030150(vec, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
-    ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(o + 0x88)));
+    ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
     if (*(u32 *)(ent + 8) != 0) {
         do {
             u8 *part;
-            u16 type;
+            u8 *q;
+            u32 type;
             s32 cnt;
 
             box[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) + *(u16 *)(ent + 0);
@@ -4269,40 +4260,38 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
             box[3] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) + *(u16 *)(ent + 6);
             part = PS1_P(u8, *(u32 *)(ent + 8));
             type = *(u16 *)(part + 4);
-            if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                u8 *q = part + 4;
-
-                cnt = *(s32 *)(ent + 0xC);
-                do {
-                    box[4] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(part + 0);
-                    box[5] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(q - 2);
-                    func_8004A060(box, *(u16 *)q);
-                    if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) <= box[5]) {
-                        best = box[4];
-                    }
-                    q += 8;
-                    part += 8;
-                } while (--cnt != 0);
+            if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) == 0) {
+                ent += 0x10;
+                continue;
             }
+            cnt = *(s32 *)(ent + 0xC);
+            q = part + 4; /* PS1-layout: a part is 8 bytes, q its +4 */
+            do {
+                box[4] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(part + 0);
+                box[5] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(q - 2);
+                func_8004A060(box, *(u16 *)q);
+                if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) <= box[5]) {
+                    best = box[4];
+                }
+                q += 8;
+                part += 8;
+            } while (--cnt != 0);
             ent += 0x10;
         } while (*(u32 *)(ent + 8) != 0);
     }
     if (best == 0x7FFF || *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < best - 0x20) {
         return 0;
     }
-    D_80098AC4[0] = (u32)best << 16;
+    D_80098AC0.vy = (u32)best << 16;
     if (flag == 0) {
-        rot.vx = -(u16)rot.vx;
-        rot.vz = -(u16)rot.vz;
-        rot.vy = -(u16)rot.vy;
+        rot.vx = -rot.vx;
+        rot.vy = -rot.vy;
+        rot.vz = -rot.vz;
         RotMatrixYXZ(&rot, &m);
         func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052674);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
 
@@ -4312,7 +4301,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
 /* The push-out of the contact test (func_80051F08): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way func_8004B6AC does for the floor
  * and the cell boxes, and says in which direction it moved. `v1` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
  * matrix of the negated object angles (+0x54..+0x58) about v1 first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: v1 to 0xE0.., sav to 0xC8, cur to 0xC0
- * (also kept in a local, the starting point). A pass walks the boxes of the object's list (the table whose address is stored at +0x88, as func_80052674 does) with the working position at 0xC0..:
+ * (also kept in a local, the starting point). A pass walks the boxes of the object's list (the table whose address is stored at +0x88, as Contact_probe_floor does) with the working position at 0xC0..:
  * the motion 0xD0..0xD4 is the working position less the previous one; a box that D_8008AA24 accepts hands each of its parts (a part whose halfword +6 has bit 15 set is skipped unless
  * `mode` has it set) to func_8004BDC8, which puts its correction in the scratchpad (0x100.. and 0x10C..); a nonzero result ends the pass. After a pass that hit something the corrections
  * move on (0x106..0x10A are added to the working position, the others shift into 0x106.. and 0x112..) and the next pass starts; the 9th returns 0x80000000. `hit` keeps its value across passes
@@ -8218,21 +8207,22 @@ void func_8005C868(u8 *rec) {
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
 extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] keeps lui addressing) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005C8A4.c (pc_functest: the player gate, the limit byte 7, both H cases, the byte counter wrap and the step lookup); the title-rung RAM compare (M7) is pending.
- * Matching stopped at 23 differing lines (register assignment and the player-record address, which the original reloads from a separate
- * symbol). */
-/* Menu repeat step for the actor record arg0 (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
+/* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines in place, 236 vs 212 B): Player_work held in one PL_WORK pointer local (the
+ * original keeps it in a saved register and reaches +0x171 from it at the store, not from a separate address), `step` an s32 (an s16
+ * re-narrows it), and the store's index shifted (`<< 3`: `* 8` swaps the operands of its addu, 1 differing line). Equivalence test
+ * src/pc/functest/func_8005C8A4.c (kept). */
+/* Menu repeat step for the actor record rec (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
  * must be 1) has a nonzero step from func_80037604, the counter advances and, at its limit (0x11, or 0 when the record's byte +0x4F5 is 7),
  * restarts and stores the step in the record's halfword at +0x4FA. */
-void func_8005C8A4(u8 *arg0) {
-    s16 step;
+void func_8005C8A4(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 step;
     s32 limit;
     s32 who;
 
-    step = func_80037604(D_800B51B0, 1);
+    step = func_80037604((u8 *)pl, 1);
     who = D_800B5321[0];
-    limit = -((s8)D_800B51B0[who * 8 + 0x4F5] != 7) & 0x11; /* PS1-layout: per-player words 8 bytes apart */
+    limit = -(*((s8 *)pl + who * 8 + 0x4F5) != 7) & 0x11; /* PS1-layout: per-player bytes 8 apart */
     if (who == 1) {
         if (D_800B56B2[0] == 0) {
             if (step < 2) {
@@ -8241,16 +8231,13 @@ void func_8005C8A4(u8 *arg0) {
         } else if (step <= 0) {
             return;
         }
-        arg0[0xF]++;
-        if (arg0[0xF] >= limit) {
-            arg0[0xF] = 0;
-            *(s16 *)(D_800B51B0 + (s8)D_800B51B0[0x171] * 8 + 0x4FA) = step;
+        rec[0xF]++; /* PS1-layout */
+        if (rec[0xF] >= limit) { /* PS1-layout */
+            rec[0xF] = 0; /* PS1-layout */
+            *(s16 *)((u8 *)pl + ((u32)(s32)pl->f171 << 3) + 0x4FA) = step; /* PS1-layout: per-player halfwords 8 apart */
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C8A4);
-#endif
 
 typedef void HudRowFn(u8 *row);
 extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
