@@ -414,7 +414,7 @@ void func_80107B80(ObjHdr *obj) {
     ((StgRec *)obj)->f0B = frame_count + 1;
 }
 
-void func_80107C70(StgRec *arg0, s32 arg1) {
+void func_80107C70(StgRec *arg0, u32 arg1) {
     s16 temp_v0;
 
     arg0->f54 = 0;
@@ -444,7 +444,7 @@ void func_80107C70(StgRec *arg0, s32 arg1) {
     arg0->f0B = 0;
 }
 
-void func_80107D70(StgRec *arg0) {
+void func_80107D70(StgRec *arg0, u32 arg1) {
     arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
     if (--arg0->sub.f4 == 0) {
         arg0->f08 = 3;
@@ -455,7 +455,7 @@ void func_80107D70(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_80107FA4(StgRec *arg0);
-void func_80107DC8(StgRec *arg0, s32 arg1) {
+void func_80107DC8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
     s8 temp_v1_2;
     u8 temp_a0;
@@ -485,7 +485,8 @@ reset_state:
     func_80107EC8(arg0);
 }
 
-void func_80107EA8(u8 *arg0) {
+void func_80107EA8(StgRec *h, u32 arg1) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -739,7 +740,8 @@ void func_80108608(ObjHdr *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010876C);
 
-void func_801088EC(u8 *arg0) {
+void func_801088EC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -1256,7 +1258,7 @@ void func_8010A6F0(ObjHdr *obj) {
 
 extern u8 D_80113FEC[];
 
-void func_8010A7E4(StgRec *arg0) {
+void func_8010A7E4(StgRec *arg0, u32 arg1) {
     VECTOR scale;
     MATRIX *temp_s1;
     u8 temp_v0;
@@ -1292,9 +1294,10 @@ void func_8010A7E4(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-void func_8010A8E8(void) {}
+void func_8010A8E8(StgRec *h, u32 arg1) {}
 
-void func_8010A8F0(u8 *arg0) {
+void func_8010A8F0(StgRec *h, u32 arg1) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
@@ -1417,7 +1420,8 @@ void func_8010ABAC(StgRec *arg0) {
     }
 }
 
-void func_8010AD74(u8 *arg0) {
+void func_8010AD74(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
