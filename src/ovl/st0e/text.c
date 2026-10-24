@@ -328,7 +328,7 @@ void func_801009AC(StgRec *arg0) {
     }
 }
 
-void func_80100AB8(void) {}
+void func_80100AB8(StgRec *arg0) {}
 
 void func_80100AC0(StgRec *arg0) {
     StgRec *child;

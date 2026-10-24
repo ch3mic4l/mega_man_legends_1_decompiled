@@ -2626,7 +2626,8 @@ void func_801079BC(StgRec *arg0) {
     arg0->fD4 = 0;
 }
 
-void func_80107B94(u8 *arg0) {
+void func_80107B94(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
