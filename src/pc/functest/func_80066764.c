@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80066764` (src/main/game_80064060.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
+/* Equivalence test of `func_80066764` (MATCHING since m7-swfix25; src/main/game_80064060.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
  * first). Group C of the card design. It is a step function on the work block at D_80098910 (active u16 +0, mode u16 +2, state s8 +4, sub s8 +5, step s8 +6,
  * flag byte +7, pad edge u16 +8, pad u16 +0xA, timer s32 +0xC, wait s32 +0x10). Its callees run for real: func_80053A30 and func_8005382C (the text slots;
  * 5382C's own test is func_8005382C.c) and, through them, Cd_enqueue_2; the models of those (screenfix.h) only predict what they leave behind.

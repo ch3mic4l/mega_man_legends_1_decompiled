@@ -1087,13 +1087,11 @@ s32 func_80066750(u8 *arg0) {
 extern u8 D_80098A48;
 extern s32 D_80098A58[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80066764.c (pc_functest). Not matched: 7 differing lines (m7-swfix25,
- * docs/hard-m7-swfix25.md; 14 before, with an if-chain on the choice): the choice as a switch gives the asm's bounds test, arm order and jumps;
- * left are the asm's two copies of the choice byte (one for the switch's compares, one for the store into D_80098A48), 304 against 312 B. */
 /* Sub-state 0, the card choice: step 0 clears the text slots and starts the three texts of the screen (the load or the save set, by the state
  * 1), step 1 waits for a choice in D_80098A58 (bit 30 with the choice in the low byte): 0 and 1 are the two slots (kept in D_80098A48, on to
- * sub-state 1), 2 is back (state 3). Returns 1. */
+ * sub-state 1), 2 is back (state 3). Returns 1.
+ * codegen (MATCHING since m7-swfix25): the choice as a switch on an s16 local gives the asm's bounds test, arm order and the two copies of the
+ * byte (the switch's and the store's). */
 s32 func_80066764(ScreenWork *w) {
     switch (w->step) {
     case 0:
@@ -1113,7 +1111,8 @@ s32 func_80066764(ScreenWork *w) {
         u32 v = D_80098A58[0];
 
         if (v & 0x40000000) {
-            s32 choice = v & 0xFF;
+            /* NEEDED: the choice as an s16 of the low byte (as s32: 7 differing lines, 304 B; without the mask: 4): the asm's two copies of the byte. */
+            s16 choice = v & 0xFF;
 
             switch (choice) {
             case 0:
@@ -1132,9 +1131,6 @@ s32 func_80066764(ScreenWork *w) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066764);
-#endif
 
 
 /* Sub-state 1, loading the five slots: step 0 starts the three texts and the wait (0xF, at +0xC), calls func_80067884 and goes on; step 1 counts
