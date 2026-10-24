@@ -588,18 +588,84 @@ void func_80109A6C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011489C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109AA8);
+/* The spawn table rows are 0x2C bytes: +0 the byte for f02, +2 the speed stored at f6E, +4 a second speed, +0x10 (D_80114758) the 12 bytes f78 points at,
+ * +0x1C the index of the handler in D_8011487C, +0x20 the byte for f0B. Each view starts at its own symbol, as the original's references do. */
+extern u8 D_80114748[];
+extern u16 D_8011474A[];
+extern u8 D_80114758[];
+extern u8 D_80114768[];
+extern u32 D_8011487C[];
+extern u8 D_8011474C[];
+extern u8 D_80114764[];
+void func_8010A3C0(StgRec *arg0);
+void func_8002F9C4(u8 *, u8 *);
+
+void func_80109AA8(StgRec *arg0) {
+    SVECTOR sp10;
+    VECTOR sp18;
+    VECTOR sp28;
+    s32 pad[8]; /* unused: the original's frame is 0x20 bytes larger than the locals */
+    u32 temp_v0;
+    s32 speed; /* one variable for both speeds, widened from the halfword: two variables take different registers */
+
+    *(s32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f78 = arg0->f03 * 0x2C + PS1_A(D_80114758); /* PS1-layout: row of the 0x2C-byte spawn table */
+    sp10.vx = 0;
+    sp10.vy = 0;
+    sp10.vz = -0x1000;
+    PS1_RESIDUE(sp10.pad); /* the copy to +0xCC takes all 8 bytes */
+    ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &sp10, &sp28); /* PS1-layout */
+    VectorNormal(&sp28, &sp18);
+    sp10.vx = sp18.vx;
+    sp10.vy = sp18.vy;
+    sp10.vz = sp18.vz;
+    *(SVECTOR *)((u8 *)arg0 + 0xCC) = sp10; /* PS1-layout */
+    temp_v0 = D_8011474A[arg0->f03 * 0x16]; /* PS1-layout: row of the 0x2C-byte spawn table */
+    arg0->f6E = temp_v0;
+    speed = (s16)temp_v0; /* the halfword widened with its sign: dropping the cast changes 3 lines and shrinks the function from 936 to 932 bytes */
+    /* the heading halfwords are read again at each use: caching one in a local changes 13-29 lines (and 4 bytes smaller for vx) */
+    arg0->f44 = (sp10.vx * speed) >> 4;
+    arg0->f46 = (sp10.vy * speed) >> 4;
+    arg0->f48 = (sp10.vz * speed) >> 4; /* sp10.vz is read again for f50: caching it in a local changes 29 lines */
+    speed = *(s16 *)(D_8011474C + arg0->f03 * 0x2C); /* PS1-layout: row of the 0x2C-byte spawn table */
+    arg0->f4C = (sp10.vx * speed) >> 4;
+    arg0->f4E = (sp10.vy * speed) >> 4;
+    arg0->f50 = (sp10.vz * speed) >> 4;
+    arg0->f02 = D_80114748[arg0->f03 * 0x2C]; /* PS1-layout: row of the 0x2C-byte spawn table */
+    func_8002F9C4((u8 *)arg0, PS1_P(u8, arg0->f03 * 0x2C + PS1_A(D_80114758) - 0xF));
+    /* the three halfword copies come before f1C: this order keeps the original's load scheduling */
+    *(u16 *)((u8 *)arg0 + 0xAC) = arg0->pos.x; /* PS1-layout */
+    arg0->fAE = arg0->pos.y;
+    arg0->fB0 = arg0->pos.z; /* pos.x/.y/.z are read again below for f1C/f20/f24: caching them in locals changes 13-20 lines and shrinks the function by 4 bytes */
+    arg0->f1C = (u32)(s32)arg0->pos.x << 16;
+    arg0->f02 = 0;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+    *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    /* pos is read again for the +0xD4 copy: caching it in a local changes 61 lines and grows the function from 936 to 968 bytes */
+    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    arg0->fB4 = 0x808080;
+    arg0->f08++;
+    arg0->f0B = D_80114768[arg0->f03 * 0x2C]; /* PS1-layout: row of the 0x2C-byte spawn table */
+    func_8010A3C0(arg0);
+    PS1_FN(StgFn, D_8011487C[D_80114764[arg0->f03 * 0x2C]])(arg0); /* PS1-layout: row of the 0x2C-byte spawn table */
+}
 
 void func_800318D8(u8 *arg0);
 void func_8010A584(u8 *);
 void func_8010A468(StgRec *);
-void func_8010A3C0(StgRec *arg0);
-extern u8 D_8011474C[];
 extern u8 D_8011474E[];
 extern u8 D_80114750[];
 extern u8 D_80114754[];
 extern u8 D_8011476A[];
-extern u8 D_80114764[];
 extern u8 D_8011476C[];
 extern u32 D_80114884[];
 extern u32 D_8011488C[];
@@ -888,7 +954,6 @@ void func_8010AC08(ObjHdr *arg0) {
     PS1_FN(StgFnArgs3, D_801148CC[r->f08])(r, temp_a1, temp_a2);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 
 void func_8010ACA4(StgRec *arg0, u32 arg1, u32 arg2) {
     VECTOR sc;
