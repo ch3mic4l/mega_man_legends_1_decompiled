@@ -833,7 +833,26 @@ void func_80127380(StgRec *h) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801273A0);
+void func_801273A0(StgRec *arg0) {
+    VECTOR sp10;
+    MATRIX *mtx = (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */;
+    s32 vx = (u32)(s32)(s8)arg0->f0E << 7; /* read first, as the original does: the lb sits before the matrix stores */
+
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    sp10.vy = 0x1000;
+    sp10.vz = 0x1000;
+    sp10.pad = 0;
+    sp10.vx = vx;
+    ScaleMatrix(mtx, &sp10);
+    RotMatrixY((arg0->f0D != 0) << 0xB, mtx);
+}
 
 void func_8012742C(StgRec *arg0) {
     arg0->f00 |= 6;
