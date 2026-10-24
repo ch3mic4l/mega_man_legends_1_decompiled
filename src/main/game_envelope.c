@@ -542,45 +542,45 @@ void func_80068DAC(u8 *r) {
     switch (r[4]) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            D_800B51B0[0] &= 0xFC;
-            r[4]++;
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            r[4]++; /* PS1-layout */
             Cd_enqueue_4_id(0x2001000B);
         }
         return;
     case 1:
         if (func_8001D878() != 0) {
-            *(s32 *)(r + 0xC) = 0x1E;
-            r[4]++;
+            *(s32 *)(r + 0xC) = 0x1E; /* PS1-layout */
+            r[4]++; /* PS1-layout */
         }
         return;
     case 2:
-        *(s32 *)(r + 0xC) -= 1;
-        if (*(s32 *)(r + 0xC) == 0) {
-            r[4]++;
+        *(s32 *)(r + 0xC) -= 1; /* PS1-layout */
+        if (*(s32 *)(r + 0xC) == 0) { /* PS1-layout */
+            r[4]++; /* PS1-layout */
             func_80017C30(2);
         }
         return;
     case 3:
         func_80068CE0((StateRec *)r);
-        r[4]++;
+        r[4]++; /* PS1-layout */
         /* fall through */
     case 4:
-        if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(r + 0xA4)) == 0xFF || func_8001DE84() != 0)) {
+        if (D_80098A72[0] == 0 && (*PS1_P(u8, *(u32 *)(r + 0xA4)) == 0xFF || func_8001DE84() != 0)) { /* PS1-layout */
             func_80017C30(0xA);
-            r[4]++;
+            r[4]++; /* PS1-layout */
         }
         /* fall through */
     case 5:
         func_80068D64(r);
-        if (*(s32 *)(r + 0x64) != 0) {
-            func_80068120(r[0x68], r[0x6C], r[0x70], *(u16 *)(r + 0x74));
+        if (*(s32 *)(r + 0x64) != 0) { /* PS1-layout */
+            func_80068120(r[0x68], r[0x6C], r[0x70], *(u16 *)(r + 0x74)); /* PS1-layout */
         }
         func_8001EC0C();
         func_8001F070();
-        if (*(s32 *)(r + 0x14) == 0x4680) {
+        if (*(s32 *)(r + 0x14) == 0x4680) { /* PS1-layout */
             func_80068DA4();
         }
-        if (r[4] == 5 && D_80098A72[0] == 0) {
+        if (r[4] == 5 && D_80098A72[0] == 0) { /* PS1-layout */
             D_800C356C[0] = 2;
             D_800C356E[0] = 0x1B;
             D_800C356F[0] = 6;
@@ -591,9 +591,9 @@ void func_80068DAC(u8 *r) {
             D_800C356D[0] = 0;
             D_800C3571[0] = 0xFF;
             D_800C3570[0] = 2;
-            r[0] = 0;
+            r[0] = 0; /* PS1-layout */
             Cd_enqueue_2(0, 1, 0);
-            D_800B51B0[0] |= 1;
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
             func_8001E390(0x2EB);
             func_8001DA8C(0x55);

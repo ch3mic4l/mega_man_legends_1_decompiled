@@ -79,7 +79,7 @@ extern u32 D_80082114[];
 void func_80031AA4(void);
 void func_80016BC0(void);
 void func_80016BF4(void);
-extern s16 D_80098A72;
+extern s16 D_80098A72[];
 extern u8 D_80098788;
 extern u32 D_80098820, D_800989D0, D_800988F8, D_800988F0, D_80098924, D_800988E4;
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_800A2D08[], D_800BF118[], D_8009CF88[], D_800A3B40[];
@@ -243,7 +243,7 @@ void func_800158F0(GameRec *rec) {
     func_80063C30();
     switch (rec->sub) {
     case 0:
-        if (D_80098A72 != 0) {
+        if (D_80098A72[0] != 0) {
             break;
         }
         if (spawn->b18 == 0xFF) {
@@ -288,7 +288,7 @@ void func_800158F0(GameRec *rec) {
                 rec->sub = (u8)rec->sub + 1;
                 pl->fBD |= 0x40; /* PS1-layout: the byte at +0xBD */
             }
-        } else if (D_800C4C48 == 0 && D_80098A72 == 0 && (D_80098A58[0] & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ >= 0 &&
+        } else if (D_800C4C48 == 0 && D_80098A72[0] == 0 && (D_80098A58[0] & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ >= 0 &&
                    (s8)pl->fBD == 0 && pl->kind == 1) {
             if ((D_800C0C2A & 8) || D_800C0C24 == 0xFF) {
                 *(u32 *)rec = 4; /* PS1-layout: state 4, step 0 */
@@ -582,7 +582,7 @@ void Support_screen_state(GameRec *rec) {
         }
         break;
     case 4:
-        if (D_80098A72 == 0) {
+        if (D_80098A72[0] == 0) {
             func_80017C30(1);
             rec->sub = (u8)rec->sub + 1;
             /* fall through */
@@ -614,7 +614,7 @@ void Support_screen_state(GameRec *rec) {
         }
         break;
     case 7:
-        if (D_80098A72 == 0 && Cd_is_busy() == 0) {
+        if (D_80098A72[0] == 0 && Cd_is_busy() == 0) {
             pl->fBD &= 0xBF;
             func_80038648();
             if (D_800C356C[0] == 0) {
@@ -801,7 +801,7 @@ void func_80016798(GameRec *game) {
     case 5:
         Game_over_draw();
 wait:
-        if (D_80098A72 == 0 && D_80098788 == 0) {
+        if (D_80098A72[0] == 0 && D_80098788 == 0) {
             rec[1]++;
         }
         break;
@@ -869,7 +869,7 @@ void func_800169AC(GameRec *game) {
     case 5:
         Game_over_draw();
 wait:
-        if (D_80098A72 == 0 && D_80098788 == 0) {
+        if (D_80098A72[0] == 0 && D_80098788 == 0) {
             rec[1]++; /* PS1-layout */
         }
         break;
@@ -918,13 +918,13 @@ void func_80016BF4(void) {
 }
 
 void func_80016D0C(u8 *arg0) {
-    if (D_80098A72 == 0) {
+    if (D_80098A72[0] == 0) {
         arg0[1]++;
     }
 }
 
 void func_80016D38(u8 *arg0) {
-    if (D_80098A72 == 0) {
+    if (D_80098A72[0] == 0) {
         arg0[1]++;
     }
 }
