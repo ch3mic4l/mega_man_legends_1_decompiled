@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
-/* Equivalence test of `func_80065E08` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): the check of the save image's checksums (func_80065384 makes them; the
+/* Equivalence test of `Save_image_check` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): the check of the save image's checksums (func_80065384 makes them; the
  * model of both is savesum.h, written from the asm, see func_80065384.c for the layout: six blocks of the ring's words with a seed word and three result words
  * each, and the combined words 0x1EF0..0x1EFC). The function reads Cd_sector_ring only and returns 0 when every check holds, 3 at the first that does not
  * (the checks run in the asm's order and stop at the first mismatch: no store, so only the result tells). Parts:
@@ -10,7 +10,7 @@
  *   3. bytes outside the ring changed: still 0 (the function does not look there);
  *   4. a seeded sweep of images valid but for one block's results replaced by another's (a swap of the result words between two blocks) and random images;
  *   5. flawed-model controls on the model (savesum.h's defects 2, 4..12 ): each differs from the C on this sweep.
- * 0. LITERAL ROWS (savesum.h `ss_lit`; the expectations come from executing the original asm, func_80065E08.s, on a small R3000 interpreter, not from any C): the
+ * 0. LITERAL ROWS (savesum.h `ss_lit`; the expectations come from executing the original asm, Save_image_check.s, on a small R3000 interpreter, not from any C): the
  *    18 literal images (pre-image plus the pack's 28 words) return 0 with all of ps1ram unchanged; on the first literal image (kind 'F', nonzero in every word) one word
  *    xored with 0x80000001 returns 3 for each of the 34 edge words (first and last word of every block, every gap word at both ends, the four combined words, word 0) and 0 for the word just past
  *    the image (index 0x7C0, byte 0x1F00: the function does not read it); one result word xored with 0x00010001 with the four combined words resealed over the wrong
@@ -24,7 +24,7 @@
 
 #include "savesum.h"
 
-s32 func_80065E08(void);
+s32 Save_image_check(void);
 
 enum { FLAW_N = 10 };
 static const unsigned FLAWS[FLAW_N] = {2, 4, 5, 6, 7, 8, 9, 10, 11, 12};
@@ -60,9 +60,9 @@ static int judge(s32 want_model_expect, int flawed, int *differ) {
     s32 rc, rm;
     unsigned saved = ss_flaw;
 
-    rc = func_80065E08();
+    rc = Save_image_check();
     if (memcmp(ps1ram, pre, PS1_RAM_SIZE) != 0) {
-        fprintf(stderr, "func_80065E08: the function wrote memory\n");
+        fprintf(stderr, "Save_image_check: the function wrote memory\n");
         FT_CHECK(0);
     }
     ss_flaw = flawed ? saved : 0;
@@ -70,7 +70,7 @@ static int judge(s32 want_model_expect, int flawed, int *differ) {
     ss_flaw = saved;
     if (rc != rm) {
         if (!flawed) {
-            fprintf(stderr, "func_80065E08: C %d model %d\n", rc, rm);
+            fprintf(stderr, "Save_image_check: C %d model %d\n", rc, rm);
             FT_CHECK(rc == rm);
         }
         *differ = 1;
@@ -134,20 +134,20 @@ static void lit_judge(s32 want, int model_only) {
 
     memcpy(pre, ps1ram, PS1_RAM_SIZE);
     if (!model_only) {
-        rc = func_80065E08();
+        rc = Save_image_check();
         if (memcmp(ps1ram, pre, PS1_RAM_SIZE) != 0) {
-            fprintf(stderr, "func_80065E08: the function wrote memory\n");
+            fprintf(stderr, "Save_image_check: the function wrote memory\n");
             FT_CHECK(0);
         }
         if (rc != want) {
-            fprintf(stderr, "func_80065E08: literal row: C %d want %d\n", rc, want);
+            fprintf(stderr, "Save_image_check: literal row: C %d want %d\n", rc, want);
         }
         FT_CHECK(rc == want);
     }
     rm = ss_verify();
     if (ss_flaw == 0) {
         if (rm != want) {
-            fprintf(stderr, "func_80065E08: literal row: model %d want %d\n", rm, want);
+            fprintf(stderr, "Save_image_check: literal row: model %d want %d\n", rm, want);
         }
         FT_CHECK(rm == want);
     } else if (rm != want) {
@@ -197,7 +197,7 @@ static void literal_rows(int model_only) {
     }
 }
 
-void functest_func_80065E08(void) {
+void functest_Save_image_check(void) {
     u32 i, k, a, b, t, w[3];
     int differ;
 
@@ -255,12 +255,12 @@ void functest_func_80065E08(void) {
         lit_fail = 0;
         literal_rows(1);
         if (lit_fail == 0) {
-            fprintf(stderr, "func_80065E08: flaw %u not detected by the literal rows\n", FLAWS[i]);
+            fprintf(stderr, "Save_image_check: flaw %u not detected by the literal rows\n", FLAWS[i]);
         }
         FT_CHECK(lit_fail > 0);
         run_world(7, 0, 1, &differ);
         if (!differ) {
-            fprintf(stderr, "func_80065E08: flaw %u not detected\n", FLAWS[i]);
+            fprintf(stderr, "Save_image_check: flaw %u not detected\n", FLAWS[i]);
         }
         FT_CHECK(differ);
     }

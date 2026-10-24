@@ -903,7 +903,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
 /* Checks the save image's checksums in Cd_sector_ring (func_80065384 made them; the layout is described above Save_sum_nth): for each of the six blocks the
  * three sums are taken again from its words and seed word and compared with the three result words after the seed, then the four combined words; 3 at the
  * first one that differs, else 0. Called by Card_slot_save_load after a load that read the file. The blocks are written out, one SAVE_CHECK each. */
-s32 func_80065E08(void) {
+s32 Save_image_check(void) {
     u32 sum[3];
     u32 *ring = (u32 *)Cd_sector_ring;
     u32 i;
@@ -1437,7 +1437,7 @@ extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[],
 extern u8 D_80098A04;
 extern u8 D_800C1B92[]; /* a byte of Game_work */
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
-s32 func_80065E08(void);
+s32 Save_image_check(void);
 
 /* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then D_8008CB20's)
  * and the wait (0x1E); step 1 waits for a choice in D_80098A58 (bit 29 or 30 with the choice in the low byte: 5 is back, to sub-state 0 with the sound
@@ -1447,7 +1447,7 @@ s32 func_80065E08(void);
  * (a nonzero choice leaves for sub-state 5; 0 shows the next text with the timer 0xF and step 3 (state 1) or step 10), else polls as step 1 does;
  * step 3 counts the timer down, packs and saves (Save_image_build, func_80065384, Card_file_write): 0 copies the ring's record buffers, step 4 and its
  * text; 1, 2 and 4 leave for sub-states 2, 3 and 4 (and return 0); -1 and the rest show the failure text, step 4; step 4 leaves for sub-state 0 on
- * bit 19; step 10 counts down and loads (Card_file_read, then on 0 the checksums of func_80065E08): 0 is the text and step 11, 1 and 4 leave for
+ * bit 19; step 10 counts down and loads (Card_file_read, then on 0 the checksums of Save_image_check): 0 is the text and step 11, 1 and 4 leave for
  * sub-states 2 and 4 (and return 0), -1, 3 (a read error or a bad checksum) and the rest show the failure text, step 4; step 11 sets state 3 and bit 0
  * of D_800C1B92 on bit 31. Returns 1 otherwise. (The load switch lists 3 beside -1: five labels give the jump table the asm has.) */
 s32 Card_slot_save_load(ScreenWork *w) {
@@ -1588,7 +1588,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
         if (w->timer == 0) {
             result = Card_file_read(D_80098A48, PS1_P(char, D_800980AC[D_80098A04]), Cd_sector_ring, 0x1F00);
             if (result == 0) {
-                result = func_80065E08();
+                result = Save_image_check();
             }
             switch (result) {
             case 0:

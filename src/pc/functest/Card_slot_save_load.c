@@ -2,11 +2,11 @@
 /* Equivalence test of `Card_slot_save_load` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
  * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers func_80053A30 / func_8005382C, the sound call func_8001A008 (a queue write), the
- * save-data packer Save_image_build, the checksums func_80065384 / func_80065E08 (their own tests: func_80065384.c, func_80065E08.c) and the card layer's
+ * save-data packer Save_image_build, the checksums func_80065384 / Save_image_check (their own tests: func_80065384.c, Save_image_check.c) and the card layer's
  * present?, save and load on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
  * The expectation is the original asm, read instruction by instruction (Card_slot_save_load.s of the matching build's split), written as `model()` below in the asm's order,
- * a client of the card layer MODEL (cardfix.c) and of the real helpers (the checksum model of savesum.h stands in for func_80065384 / func_80065E08):
+ * a client of the card layer MODEL (cardfix.c) and of the real helpers (the checksum model of savesum.h stands in for func_80065384 / Save_image_check):
  *   - step = the SIGNED byte +6, unsigned < 12 tested first (the jump table; 5..9 and the rest return 1 at once);
  *   - step 0: func_80053A30(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from D_8008CB20;
  *     the wait (+0x10) := 0x1E; step + 1; return 1;
@@ -23,7 +23,7 @@
  *     return 1; 2 sub := 2 and 3 sub := 3 and 5 sub := 4 (each with the halfword +6 := 0), return 0; anything else (0, 4, above 5) text 3 from D_8008CB34, step + 1, return 1;
  *   - step 4: bit 19 of D_80098A58: sub := 0, the halfword +6 := 0; return 1;
  *   - step 10: the timer - 1 stored; nonzero return 1; else Card_file_read(D_80098A48, D_800980AC[D_80098A04], the ring, 0x1F00) = t: when its low 16 bits are zero the
- *     result is func_80065E08() + 1 else t + 1 (16 bits, unsigned < 6): 1 step + 1, text 3 from D_8008CB54, return 1; 2 sub := 2 and 5 sub := 4 (as above), return 0;
+ *     result is Save_image_check() + 1 else t + 1 (16 bits, unsigned < 6): 1 step + 1, text 3 from D_8008CB54, return 1; 2 sub := 2 and 5 sub := 4 (as above), return 0;
  *     anything else: text 3 from D_8008CB58, step := 4, return 1;
  *   - step 11: D_80098A58 negative: state := 3 and bit 0 of the byte D_800C1B92 set; return 1.
  * Two independent views: the model, and literal rows (below): each is a COMPLETE expected image of all 2 MiB of ps1ram (ramimg.h: the pre-image plus explicit deltas
