@@ -689,7 +689,7 @@ void func_80016528(GameRec *rec) {
 
 /* Main-loop state 8 (D_80082114[8]): a full-screen menu entered with SELECT in play when the map flag D_80098004 is 0 (Game_play_state; state 7 shows the map
  * otherwise). Steps by rec->sub: 0 freezes the player (PL_WORK fBD bit 0x40), clears the effects and queues the screen's CD file (0x21, or 0x23 when the
- * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (func_8006259C); 2 runs the menu until it is left (func_800625DC returns nonzero),
+ * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (Island_map_reset); 2 runs the menu until it is left (Island_map_step returns nonzero),
  * then unfreezes the player; 3 queues CD file 0x15; 4 waits for it and goes back to state 3, step 1 (play). What the menu offers is for the two asm
  * callees to say. Reached by the --state-at poke of docs/hard.md (state 8). */
 void func_8001663C(GameRec *rec) {
@@ -709,12 +709,12 @@ void func_8001663C(GameRec *rec) {
         break;
     case 1:
         if (Cd_is_busy() == 0) {
-            func_8006259C();
+            Island_map_reset();
             rec->sub = (u8)rec->sub + 1;
         }
         break;
     case 2:
-        if (func_800625DC() != 0) {
+        if (Island_map_step() != 0) {
             pl->fBD &= 0xBF;
             func_80053A30();
             func_80063F28(-1);
