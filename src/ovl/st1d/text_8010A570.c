@@ -1052,7 +1052,31 @@ void func_8010CD64(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
+void func_8010CF78(u8 *arg0) {
+    StgRec *o;
+    StgRec *objs[2]; /* artificial: the original spills both looked-up records to the stack (frame 0x20, sw at +0x10/+0x14); plain locals give a 0x18 frame and no spills */
+
+    o = (StgRec *)func_80036294(((StgRec *)arg0)->f0C);
+    if (o->f6E >= 0) {
+        if (!(*((u8 *)o + 0xC) & 1)) { /* PS1-layout */
+            func_80032488(arg0);
+        }
+        if (((StgRec *)arg0)->f0D > 0) {
+            objs[0] = (StgRec *)func_80036294(((StgRec *)arg0)->f0D);
+            if (objs[0]->f6E >= 0) {
+                objs[0]->pos = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
+            }
+        }
+        if ((s8)((StgRec *)arg0)->f0E > 0) {
+            objs[1] = (StgRec *)func_80036294((s8)((StgRec *)arg0)->f0E);
+            if (objs[1]->f6E >= 0) {
+                objs[1]->pos = *(StgPos *)((u8 *)arg0 + 0x190); /* PS1-layout */
+            }
+        }
+    } else {
+        ((StgRec *)arg0)->f08 = 2;
+    }
+}
 
 void func_8010D084(u8 *arg0) {
     func_80031824(arg0);
