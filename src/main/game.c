@@ -693,11 +693,16 @@ void func_80031AA4(void);
 
 typedef void TaskFn(u8 *r);
 
-/* MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
- * scalars, the two gp-relative accesses; D_80098A70 is declared so in every main file now, byte-identical) and TaskRec moved out of
- * func_800133D8's NON_MATCHING block. */
+/* The title screen's task (func_800133D8, state 1 of func_800131FC's table, installs it; the exits of several screens in main, st01, st07
+ * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
+ * calls, then each frame runs the handler of the title object's kind (obj->state, table D_80080950: kind 4 is Title_menu_step) and
+ * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
+ * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
+ * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
+ * scalars, the two gp-relative accesses; game_800155A4.c and game_80017618.c still declare D_80098A70 a scalar) and TaskRec moved out
+ * of func_800133D8's NON_MATCHING block. */
 void func_80013420(void) {
-    TaskRec *r = &D_80098AA8;
+    TaskRec *obj = &D_80098AA8;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     D_80098AB4[0] = 0;
@@ -713,16 +718,16 @@ void func_80013420(void) {
     func_80063EF0();
     func_80017994();
     for (;;) {
-        if (r->state == 2 && (D_800C0C2A[0] & 0x4008)) {
+        if (obj->state == 2 && (D_800C0C2A[0] & 0x4008)) {
             func_8001A008(0x82, 1, 0);
             if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
-                r->sub = 1;
+                obj->sub = 1;
             } else {
-                r->sub = 0;
+                obj->sub = 0;
             }
-            r->state = 4;
+            obj->state = 4;
         }
-        PS1_FN(TaskFn, D_80080950[r->state])((u8 *)r);
+        PS1_FN(TaskFn, D_80080950[obj->state])((u8 *)obj);
         func_80031AA4();
         func_80012E98(1);
     }

@@ -1442,3 +1442,13 @@ its unnamed neighbours `func_8001FA94` / `func_8001FB54` set other words of the 
 `func_8001326C` (MATCHING later in the task) keeps its name too: a handler of the state table `D_80080894` that `func_800131FC` runs; which
 state it is has not been traced. Its parameter `arg0` -> `state` (the task's state byte, stepped at the end).
 Locals: `Fade_task` `c` -> `fade`, `Moji_cmd_A4_wait_frames` `arg0` -> `slot` (as its siblings); `Load_screen_task`'s new local is `steps`.
+
+### The m7-swfix20 conversions (r1, 2026-10-23)
+
+Main functions that became MATCHING in m7-swfix20 (the codegen notes are at each definition and in each commit).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80013420` | `Title_task` | func (proposed) | behaviour and its tables: the task `func_800133D8` (entry 1 of `func_800131FC`'s state table `D_80080894`, read from the EXE) installs; it runs the handler of the title object's kind from the table `D_80080950` (entries read from the EXE: kind 0 `func_80013578`, 1 `func_800135DC`, ..., kind 4 `Title_menu_step`), and in kind 2 a confirm press switches to kind 4, the menu. `tools/rename.py func --dry-run` reaches `src/ovl/st01/text.c`, `st07/text.c` and `st15/text.c` (their exits start it again), so it keeps `func_` |
+
+Locals: `func_80013420` `r` -> `obj` (the title object `D_80098AA8`, as `Title_menu_step`'s parameter).
