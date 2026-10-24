@@ -274,7 +274,33 @@ void func_801016A4(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010179C);
+extern s16 D_8011A2C8[4];
+
+void func_8010179C(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *e;
+
+    switch (arg0->f10) {
+    case 0:
+        arg0->f06 = 0;
+        D_800BC7D4 = 0;
+        e = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24)); /* PS1-layout: the plain arg0->f24 lets the scheduler hoist this load above the two stores (14 lines differ, 196 B not 200 B) */
+        e->f09 = 2;
+        e->state = 0;
+        e->f0D = 0;
+        break;
+    case 0xB4:
+        arg0->f06++;
+        break;
+    case 0xFA:
+        arg0->f06 = 0;
+        D_800BC7D4 = 0;
+        break;
+    }
+    if (arg0->f06) {
+        D_800BC7D4 = D_8011A2C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
+    }
+}
 
 void func_80101864(StgHdlRec *h) {
     StgRec *temp_v0;
