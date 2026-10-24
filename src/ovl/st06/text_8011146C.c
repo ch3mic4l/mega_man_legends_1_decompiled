@@ -530,7 +530,7 @@ void func_80113158(StgRec *arg0) {
 extern u32 D_80125404[];
 
 /* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
- * D_80125404, then starts the animation the byte fAC names when it changed from fAD, else steps it, and puts the radius 0x50 shadow-off when f00 has bit 2 (func_8002C8CC). */
+ * D_80125404, then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the radius 0x50 (and 0x200). */
 void func_8011320C(StgRec *arg0) {
     u8 anim;
 
