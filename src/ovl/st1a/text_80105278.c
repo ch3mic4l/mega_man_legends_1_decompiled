@@ -174,8 +174,8 @@ void func_80105818(StgRec *arg0) {
     }
 }
 
-s32 func_801058F8(StgRec *h) {
-    return func_80107110(0x1);
+void func_801058F8(StgRec *h) {
+    func_80107110(0x1);
 }
 
 void func_80105918(StgRec *arg0) {

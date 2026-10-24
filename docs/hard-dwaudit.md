@@ -100,3 +100,16 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `main/game_800485E4.c:6109` | `func_800566CC` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 14 → 17 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
 | `main/game_800485E4.c:8759` | `func_8005D8C4` | MATCHING | a state test with two early returns | yes | 0 → 8 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
 | `main/game_8005ECE0.c:884` | `func_80060618` | FUNCTIONAL C | the body of case 1 (17 lines) | yes | 16 → 46 (1256→1260 B) | - | open |
+
+## Review m7-farmhits5 (addendum 1)
+
+- **P1** (st1a `D_80132BD4`): the table is called as `void (StgRec *, StgRec *)` and every C target has that type; the
+  dispatcher passes the native pointer.
+- **P2 2** (tablecheck base d84f2928 against head, 18 units): no finding of the base is new except one left on
+  purpose: st11 `func_80100578` returns `s32` through the void-typed `D_80109944` (a `void` return drops its
+  `return 0` and changes 2 lines; the PS1 bytes pin the `s32` return). The caller ignores the value and the
+  x86-64 call is harmless, but it is a return-type-only mismatch, kept honest here. st1a `func_801058F8` was made
+  `void` (`MATCH`, the tail call is the same code), so it is not a residual.
+- **P2 3**: `func_801019EC` (st12), `func_80126328` and `func_801263A8` (st1a) were compare chains with a dead last
+  test. As honest switches with an explicit state-2 arm (`func_801019EC`: `case 2` and `default` both return) they
+  match; the plain two-case switches differed by 7, 7 and 14 lines, the chains minus the dead test by 5, 3 and 3.
