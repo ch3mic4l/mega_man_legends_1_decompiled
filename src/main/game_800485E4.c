@@ -6659,20 +6659,18 @@ void func_80058740(MojiSlot *slot) {
 
 extern u32 D_80098B30; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared by the message commands func_80058788 and func_80058EA0 */
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 13 differing lines (score 905) after trying all 24 orderings of the four stores (the sibling of func_80058EA0: the original loads b72, flags and w6C before its first store, gcc will not); equiv: src/pc/functest/func_80058788.c */
 /* A message command (a MojiCmdFn), func_80058EA0 without the byte store: sets the flags 0x400800, steps b72 and the parse position by 5 and clears the window's bit (0x20000 << window number) of the pad
  * word D_80098B30. Which command this is: not identified. */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 12 differing lines): b72 stepped with `++` (cc1 then loads b72, flags and w6C before the first store, as the original;
+ * `+= 1` does not). Native test src/pc/functest/func_80058788.c (kept). */
 s32 func_80058788(MojiSlot *slot) {
     slot->flags |= 0x400800;
     slot->hBC = 0;
-    slot->b72 += 1;
+    slot->b72++;
     slot->w6C += 5;
     D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058788);
-#endif
 
 /* A MojiDrawFn of opcode 0xD7 (the slot 0x8008AE20 of the draw table D_8008AAC4: (0x8008AE20 - 0x8008AAC4) / 4): the choice cursor of a menu script with five-byte records, the sibling of Moji_draw_96_choice_cursor. The bytes at +1..+4 of the record at the draw position (+0x14) hold the cursor
  * targets for the pad bits 0x10, 0x40, 0x80 and 0x20 (a byte each, no nibbles); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and the held word (+0xB8, with the edge

@@ -68,7 +68,7 @@ s32 Moji_cmd_97_choice_select(MojiSlot *arg0);
 s32 func_8005851C(MojiSlot *slot);
 /* A message command of the START-CROSS path (a MojiCmdFn of src/main/game_800485E4.c, FUNCTIONAL; test src/pc/functest/func_80058EA0.c). */
 s32 func_80058EA0(MojiSlot *slot);
-/* The sibling without the byte store (START-DOWN path; FUNCTIONAL, test src/pc/functest/func_80058788.c). */
+/* The sibling without the byte store (START-DOWN path; MATCHING, test src/pc/functest/func_80058788.c). */
 s32 func_80058788(MojiSlot *slot);
 /* The draw handler of opcode 0xDD, the list-scrolling answer cursor (START-CROSS path; FUNCTIONAL, test src/pc/functest/func_80058F18.c). */
 void func_80058F18(MojiSlot *slot);
