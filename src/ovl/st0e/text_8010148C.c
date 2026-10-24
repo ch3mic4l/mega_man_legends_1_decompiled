@@ -2541,27 +2541,30 @@ void func_8010766C(ObjHdr *h) {
 extern u32 D_801104A4[];
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
-void func_801077E8(ObjHdr *h) {
-    s32 temp_v0;
-    s32 temp_v1;
-    s32 temp_a0;
-    s32 temp_a1;
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position and rotation and
+ * the words f1C..f28 (to f34, fix2.y, fix2.z and f40), copies f0C to f0D and sets f0C to 1 when f54 differs from f5C, then
+ * runs the state handler D_801104A4[f08]. */
+void func_801077E8(ObjHdr *obj) {
+    s32 w1C;
+    s32 w20;
+    s32 w24;
+    s32 w28;
 
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    temp_v0 = ((StgRec *)h)->f1C;
-    temp_v1 = (s32)((StgRec *)h)->f20;
-    temp_a0 = (s32)((StgRec *)h)->f24;
-    temp_a1 = (s32)((StgRec *)h)->f28;
-    ((StgRec *)h)->f34 = temp_v0;
-    ((StgMove *)h)->fix2.y = temp_v1;
-    ((StgMove *)h)->fix2.z = temp_a0;
-    ((StgRec *)h)->f40 = temp_a1;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->f0D = ((StgRec *)h)->f0C;
-    if (((StgRec *)h)->f54 != ((StgRec *)h)->f5C) {
-        ((StgRec *)h)->f0C = 1;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    w1C = ((StgRec *)obj)->f1C;
+    w20 = (s32)((StgRec *)obj)->f20;
+    w24 = (s32)((StgRec *)obj)->f24;
+    w28 = (s32)((StgRec *)obj)->f28;
+    ((StgRec *)obj)->f34 = w1C;
+    ((StgMove *)obj)->fix2.y = w20;
+    ((StgMove *)obj)->fix2.z = w24;
+    ((StgRec *)obj)->f40 = w28;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->f0D = ((StgRec *)obj)->f0C;
+    if (((StgRec *)obj)->f54 != ((StgRec *)obj)->f5C) {
+        ((StgRec *)obj)->f0C = 1;
     }
-    PS1_FN(StgFn, D_801104A4[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, D_801104A4[((StgRec *)obj)->f08])((StgRec *)obj);
 }
 
 void func_801078A8(StgRec *arg0) {
