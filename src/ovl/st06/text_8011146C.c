@@ -182,37 +182,43 @@ void func_80111EE4(StgRec *r) {
 void func_8003346C(u8 *);
 extern u32 D_80125374[];
 
-void func_8011201C(StgRec *arg0) {
-    StgTail348 *s;
+/* Per-frame step of a stage object (kind not shown by the code): saves the previous position, fixed-point position and
+ * rotation, copies the animation id fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs
+ * func_80112488 when tail flag 2 is set, then the state handler D_80125374[f09]; tail flag 1 sends the object back to f09 = 0
+ * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (func_80032304) or steps it (func_80032538),
+ * copies f352 to scratchpad+0x132, calls func_8003346C, and draws through func_80051B68 (f00 bit 0) and func_8002C8CC with
+ * 0x30 (bit 1). */
+void func_8011201C(StgRec *obj) {
+    StgTail348 *tail;
 
-    arg0->fAD = arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
-    s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    if (s->flags & 2) {
-        func_80112488((s32)PS1_A(arg0));
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
+    tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    if (tail->flags & 2) {
+        func_80112488((s32)PS1_A(obj));
     }
-    PS1_FN(StgFn, D_80125374[arg0->f09])(arg0);
-    if (s->flags & 1) {
-        arg0->f09 = 0;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-        s->flags &= 0xFFFE;
+    PS1_FN(StgFn, D_80125374[obj->f09])(obj);
+    if (tail->flags & 1) {
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        tail->flags &= 0xFFFE;
     }
-    if (arg0->fAD != *(u8 *)&arg0->fAC) {
-        func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
     } else {
-        func_80032538(arg0);
+        func_80032538(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = arg0->f352;
-    func_8003346C((u8 *)arg0);
-    if (arg0->f00 & 1) {
-        func_80051B68((u8 *)arg0, 3, -1, 0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = obj->f352;
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 1) {
+        func_80051B68((u8 *)obj, 3, -1, 0);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
 }
 
