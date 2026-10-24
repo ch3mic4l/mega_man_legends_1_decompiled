@@ -77,7 +77,7 @@ void func_8010AB3C(StgRec *arg0);
 extern u32 D_8011BD1C[];
 void func_8010B0F4(StgRec *arg0);
 void func_8010BEF0(u8 *arg0);
-void func_8010F5D0(u8 *arg0);
+void func_8010F5D0(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
 void func_8010FAE0(StgRec *arg0);
 void func_8011033C(void);
@@ -1233,7 +1233,48 @@ void func_80117AA4(s32 arg0) {
     D_80122B74 = *next;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117B08);
+/* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
+typedef struct {
+    u8 f0;          /* 0x00 */
+    u8 f1;          /* 0x01 */
+    s8 f2;          /* 0x02 */
+    u8 f3;          /* 0x03 */
+    u8 f4;          /* 0x04 */
+    s8 f5;          /* 0x05 */
+    u8 pad6[0x2];
+    u32 f8;         /* 0x08 */
+    u32 fC;         /* 0x0C */
+} StgScriptCur;
+PS1_LAYOUT(StgScriptCur, 0x10);
+
+/* The same function as st19's func_80111C6C (identical asm: tools/families.py). */
+void func_80117B08(u8 *arg0) {
+    s8 code;
+    /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
+    StgScriptCur *cur = PS1_P(StgScriptCur, PS1_A(&D_80122B68)); /* PS1-layout: D_80122B68 is the first byte of the 0x10-byte cursor */
+
+    code = PS1_P(s8, D_80122B70)[D_80122B6A + 1];
+    if (code != 0x7E) {
+        if (code == 0x7F) {
+            D_80122B6A = 0;
+        } else {
+            D_80122B6A = D_80122B6A + 1;
+        }
+    }
+    cur->f1 = cur->f0 = PS1_P(u8, cur->f8)[cur->f2];
+    /* cur->fC is read twice (not cached in a local): caching it changes 7 lines; code is s8 because the asm does lb (a s32 local changes 23 lines) */
+    code = PS1_P(s8, cur->fC)[cur->f5 + 1];
+    if (code != 0x7E) {
+        if (code == 0x7F) {
+            cur->f5 = 0;
+        } else {
+            cur->f5 = cur->f5 + 1;
+        }
+    }
+    cur->f4 = cur->f3 = PS1_P(u8, cur->fC)[cur->f5];
+    ((PL_WORK *)arg0)->f168 = cur->f0;
+    ((PL_WORK *)arg0)->f169 = cur->f3;
+}
 
 typedef struct {
     u16 h[2];

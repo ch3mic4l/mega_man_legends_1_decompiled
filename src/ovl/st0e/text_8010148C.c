@@ -1,3 +1,4 @@
+/* DATA-OK: code, not game data. The hex literals are field offsets, masks and constants of the functions (hygiene counts more than 1024 per file). */
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
@@ -989,7 +990,29 @@ void func_80103644(StgRec *arg0) {
     arg0->f385--;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103674);
+/* The same function as st09's func_8010BE3C (identical asm: tools/families.py). */
+void func_80103674(StgRec *r) {
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
+    s16 heading = r->f56;
+    s32 target = r->f380;
+
+    if (heading == target) {
+        r->f44 = 0x50;
+        r->state = 0;
+        r->f0F = 0;
+        *((u8 *)r + 0x384) = 0; /* PS1-layout */
+        r->fAC = 1;
+        r->fCA = r->fCA & 0xFE;
+        func_800322A8((u8 *)r, 1, 0);
+    } else {
+        if (target >= heading) { /* the store sits in each arm: a shared temporary takes another register */
+            r->f56 = heading + 0x80;
+        } else {
+            r->f56 = heading - 0x80;
+        }
+    }
+    r->f56 = (u16)r->f56 & 0xFFF;
+}
 
 void func_80103710(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
@@ -1884,7 +1907,70 @@ void func_80105B40(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105B60);
+/* A mode handler of st05's D_80132190 (called by
+ * st05's func_80122BA4 for the mode f09 = 0): state 0 sets the counter +0xC0 to 0x3C and bit 1 of the flags, state 1 counts it down while the object sinks by 2 a frame, and when it passes zero state 2 begins: the
+ * height +0x4E is taken, +0x46 = 0x10, and from then on the object bobs (the height is +0x4E plus +0x46 times the sine table D_800BBCF8 at the counter, >> 12, the counter runs 0..0x3F), turns (+0x54 steps down
+ * by 0x10, +0x56 up by 0x20, +0x58 up by 0x10 until it is 0x400, all modulo 0x1000). In every state the player is tested last: |dy| < 0x80 and dx * dx + dz * dz < 0x400 (the player's record at D_800B51B0) make the
+ * sound 5 (func_8001A008), the mode f09 = 4 and the state 0. What the object is on screen was not seen.
+ * MATCHING (m7-swfix16; was FUNCTIONAL): the touch test takes the three differences in a row (x, y, z) and the absolute value of dy as a
+ * ternary in the condition. Measured in place with tools/diff.py func_80105B60 --unit st05/text_8011A194: the FUNCTIONAL form (the z
+ * coordinates in locals of their own, `if (dy < 0) dy = -dy;` before dz), 22 differing lines, same size (the player's pointer in a2 for a3);
+ * the three differences in a row with that `if`, 14 lines, 520 vs 524 B; dy's `if` and dz after it, 21; dz inside the condition, 22;
+ * the ternary in the condition, MATCH. Equivalence test (kept): src/pc/functest/st05_func_80122C54.c.
+ * The same function as st05's func_80122C54 (identical asm: tools/families.py). */
+void func_80105B60(StgRec *obj) {
+    StgSub *sub = (StgSub *)((u8 *)obj + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 dx;
+    s32 dz;
+    s32 dy;
+    s16 next_state; /* s16: as an s32, 4 differing lines (tools/diff.py func_80105B60 --unit st05/text_8011A194) */
+
+    switch (obj->state) {
+    case 0:
+        *(s16 *)&obj->fC0 = 0x3C;
+        next_state = obj->state + 1;
+        obj->f00 |= 2;
+        obj->state = next_state;
+        /* fallthrough */
+    case 1:
+        *(u16 *)&sub->f4 = *(u16 *)&sub->f4 - 1;
+        if ((s16)*(u16 *)&sub->f4 < 0) {
+            obj->f46 = 0x10;
+            obj->state = obj->state + 1;
+            obj->f4E = obj->pos.y;
+            *(u16 *)&sub->f4 = 0;
+        } else {
+            obj->pos.y = obj->pos.y - 2;
+            obj->f20 = (s32)((u32)obj->f46 << 12);
+            goto done;
+        }
+        /* fallthrough */
+    case 2:
+        if ((s16)*(u16 *)&sub->f4 == 0x40) {
+            *(u16 *)&sub->f4 = 0;
+        }
+        if (obj->f54 != 0) {
+            obj->f54 = (obj->f54 - 0x10) & 0xFFF;
+        }
+        obj->f56 = (obj->f56 + 0x20) & 0xFFF;
+        if (obj->f58 != 0x400) {
+            obj->f58 = (obj->f58 + 0x10) & 0xFFF;
+        }
+        obj->pos.y = obj->f4E + ((obj->f46 * D_800BBCF8[(s16)*(u16 *)&sub->f4]) >> 12);
+        obj->f20 = (s32)((u32)obj->f46 << 12);
+        *(u16 *)&sub->f4 = (*(u16 *)&sub->f4 + 1) & 0x3F;
+    }
+done:
+    dx = obj->pos.x - pl->pos.x;
+    dy = obj->pos.y - pl->pos.y;
+    dz = obj->pos.z - pl->pos.z;
+    if ((dy < 0 ? -dy : dy) < 0x80 && dx * dx + dz * dz < 0x400) {
+        func_8001A008(5, 0, 0);
+        obj->f09 = 4;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* state and f0B as one halfword, PS1-layout */
+    }
+}
 
 void func_80105D6C(StgRec *arg0) {
     arg0->f00 &= 0xFD;
@@ -2086,7 +2172,7 @@ void func_80106380(StgRec *arg0, s32 arg1) {
         if (temp_v0 & 0xFFFF0000) {
             arg0->f56 = (temp_v0 + 0x800) & 0xFFF;
         } else {
-            arg0->f56 = (s16) temp_v0;
+            arg0->f56 = temp_v0;
         }
         arg0->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         arg0->f46 = -0x300;
@@ -2453,11 +2539,76 @@ void func_80106E9C(StgRec *r, s32 arg1) {
     r->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106F9C);
+/*
+ * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
+ * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
+ */
+void func_80106F9C(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
+    s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
+
+    if (func_80106E54((u8 *)r) != 0) {
+        r->f09 = 1;
+        r->f46 = 0;
+        r->f66 = r->f56;
+    }
+    r->fDC += 0x22;
+    r->f20 = ((r->fDE + r->fE0) << 16) + rsin(r->fDC) * 0x190;
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f44 -= 5;
+    if (r->f44 < 0) {
+        r->f44 = 0;
+    }
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    if (func_8004B414((u8 *)r) == 0) {
+        h = func_80048E6C((u8 *)r);
+        d = h - r->fDE;
+        if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+            if ((s32)((u32)(s32)d << 16) >= 0) {
+                ((s16 *)sub)[9] += 0xA;
+            } else {
+                ((s16 *)sub)[9] -= 0xA;
+            }
+        } else {
+            ((s16 *)sub)[9] = h;
+        }
+        r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010714C);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107450);
+/* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
+ * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
+ * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
+ * The same function as st03's func_801128FC (identical asm: tools/families.py). */
+void func_80107450(StgRec *r) {
+    StgFx *fx;
+    s32 timer;
+
+    if (r->f0C == 1) {
+        r->f56 = r->f56 + 0x190;
+        r->f54 = r->f54 + 0x190;
+        func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+    }
+    timer = r->fE4 + 0x330000;
+    r->fE4 = timer;
+    if (timer > 0x2FFFFFF) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x42;
+            fx->f38 = r->pos;
+        }
+        r->f08 = 2;
+        func_80047148(r, &r->pos);
+    }
+    func_8004B414((u8 *)r);
+}
 
 void func_8010753C(StgRec *arg0, s32 arg1) {
     u32 flags = arg0->fE8;
@@ -2538,7 +2689,34 @@ void func_8010766C(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801077E8);
+extern u32 D_801104A4[];
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position and rotation and
+ * the words f1C..f28 (to f34, fix2.y, fix2.z and f40), copies f0C to f0D and sets f0C to 1 when f54 differs from f5C, then
+ * runs the state handler D_801104A4[f08]. */
+void func_801077E8(ObjHdr *obj) {
+    s32 w1C;
+    s32 w20;
+    s32 w24;
+    s32 w28;
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    w1C = ((StgRec *)obj)->f1C;
+    w20 = (s32)((StgRec *)obj)->f20;
+    w24 = (s32)((StgRec *)obj)->f24;
+    w28 = (s32)((StgRec *)obj)->f28;
+    ((StgRec *)obj)->f34 = w1C;
+    ((StgMove *)obj)->fix2.y = w20;
+    ((StgMove *)obj)->fix2.z = w24;
+    ((StgRec *)obj)->f40 = w28;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->f0D = ((StgRec *)obj)->f0C;
+    if (((StgRec *)obj)->f54 != ((StgRec *)obj)->f5C) {
+        ((StgRec *)obj)->f0C = 1;
+    }
+    PS1_FN(StgFn, D_801104A4[((StgRec *)obj)->f08])((StgRec *)obj);
+}
 
 void func_801078A8(StgRec *arg0) {
     s32 sp10[4];
@@ -2599,7 +2777,8 @@ void func_801079BC(StgRec *arg0) {
     arg0->fD4 = 0;
 }
 
-void func_80107B94(u8 *arg0) {
+void func_80107B94(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

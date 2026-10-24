@@ -76,7 +76,7 @@ void func_8010AB3C(StgRec *arg0);
 extern u32 D_8011BD1C[];
 void func_8010B0F4(StgRec *arg0);
 void func_8010BEF0(u8 *arg0);
-void func_8010F5D0(u8 *arg0);
+void func_8010F5D0(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
 void func_8010FAE0(StgRec *arg0);
 void func_8011033C(void);
@@ -359,6 +359,7 @@ void func_8011992C(void) {
     }
     c->f0 = PS1_P(u8, c->script0)[c->idx0];
     c->f1 = c->f0;
+    /* `c->script1` is read 2 times: cached in a local it gives 9 differing lines (232 -> 228 B) (formlint) */
     t = PS1_P(s8, c->script1)[c->idx1 + 1];
     if (t != 0x7E) {
         if (t == 0x7F) {

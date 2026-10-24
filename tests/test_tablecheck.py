@@ -661,6 +661,40 @@ def test_a_typed_twin_of_the_call_type_excuses_a_main_handler(tmp_path, capsys):
     assert code == 0, out
 
 
+def overlay_twin_case(tmp_path, capsys, twin_text):
+    """An overlay handler `s32 func_80100000(Rec *)` called as void(Rec *); `twin_text` is fntwins.c."""
+    tree(tmp_path, """
+extern u32 D_80100100[];
+s32 func_80100000(Rec *arg0) { return 0; }
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""", main="void unrelated(void) {}\n")
+    main_elf = tmp_path / "main.elf"
+    write_elf(main_elf, [JR_RA, NOP], [0], {"unrelated": (MAIN_FN, 8)}, {})
+    elf = table_elf(tmp_path)
+    write_twins(tmp_path, twin_text)
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
+    return code, out
+
+
+OVL_TWIN = TWIN_FILE.replace("func_8001DEDC_rec", "func_80100000_rec").replace("PS1_FN_TWIN(func_8001DEDC,", "PS1_FN_TWIN(stzz__func_80100000,")
+
+
+def test_a_typed_twin_of_an_overlay_function_is_registered_by_its_prefixed_name(tmp_path, capsys):
+    """An overlay handler that returns s32 but is called as void(Rec *): the twin entry names it `<id>__<function>` (ovl_link's name)."""
+    code, out = overlay_twin_case(tmp_path, capsys, OVL_TWIN)
+    assert code == 0, out
+    # the unprefixed name is main's function, not the overlay's: still a finding
+    write_twins(tmp_path, OVL_TWIN.replace("stzz__func_80100000", "func_80100000"))
+    code, out = twin_finding_rerun(tmp_path, capsys)
+    assert code == 1 and "func_80100000 (definition s32 (Rec *)) is called through D_80100100 as void (Rec *)" in out
+    # another overlay's prefix is not this unit's
+    write_twins(tmp_path, OVL_TWIN.replace("stzz__func_80100000", "st01__func_80100000"))
+    code, out = twin_finding_rerun(tmp_path, capsys)
+    assert code == 1
+
+
 def test_a_typed_twin_of_another_type_or_function_excuses_nothing(tmp_path, capsys):
     code, out = twin_finding(tmp_path, capsys, TWIN_FILE.replace("func_8001DEDC_rec(Rec *arg0)", "func_8001DEDC_rec(s32 *arg0)"))
     assert code == 1 and "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out

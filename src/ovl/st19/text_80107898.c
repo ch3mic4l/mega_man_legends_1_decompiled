@@ -15,6 +15,8 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "psyq/libgpu.h"
+#include "movecheck.h"
+#include "stgreq_ids.h"
 extern u16 Game_stage;
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -923,13 +925,75 @@ void func_80109B18(StgRec *arg0) {
     PS1_FN(StgFn, D_80118070[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80109BB4);
+extern u8 D_80118058[12];
+extern u8 D_80118059[11];
+extern u8 D_80118064[12];
+extern u8 D_80118065[11];
+/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+ * texture bytes: 0x40 / 0x80, or the first pair of D_80118058 (flag 8 clear) / D_80118064 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * The same function as st05's func_80120560 (identical asm: tools/families.py). */
+void func_80109BB4(StgRec *arg0) {
+    u32 flags;
+
+    arg0->f00 |= 0x22;
+    *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
+    flags = arg0->f0F;
+    if (!(flags & 1)) {
+        *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = 0x80; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f8C = 0x2C808080;
+        } else {
+            arg0->f8C = 0x2C6060C0;
+        }
+        arg0->f88 = 0x3D08000E;
+    } else {
+        if (!(flags & 8)) {
+            *((u8 *)arg0 + 0x96) = D_80118058[0]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_80118059[0]; /* PS1-layout */
+        } else {
+            *((u8 *)arg0 + 0x96) = D_80118064[0]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_80118065[0]; /* PS1-layout */
+        }
+        arg0->f8C = 0x2C808080;
+        arg0->f88 = 0x3D48000E;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    if (!(arg0->f0F & 2)) {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f0E = 4;
+        } else {
+            arg0->f0E = 0x20;
+        }
+    } else {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x10; /* PS1-layout */
+        arg0->f0E = 8;
+    }
+    if (!(arg0->f0F & 0x20)) {
+        arg0->f0B = 0xF0;
+    } else {
+        arg0->f0B = 0x4B;
+    }
+    arg0->f10 = 0;
+    arg0->f78 = 0;
+    *(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ = 0;
+    func_800341BC((u8 *)&arg0->pos, *(u16 *)((u8 *)arg0 + 0x98) /* PS1-layout */, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */,
+                  *(s8 *)&arg0->f0E | 0x08000000, 0, 0x80);
+    if (func_80049C24((u8 *)arg0) != 0) {
+        arg0->f08 = 2;
+    } else {
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 void func_8002CA10(void *, s32, s32, s32);
 void func_80037738(s32 a, s32 b);
 s32 func_80049C24(u8 *);
-extern u8 D_80118058[12];
-extern u8 D_80118064[12];
 extern u8 D_80118059[11]; /* the odd bytes of D_80118058 */
 extern u8 D_80118065[11]; /* the odd bytes of D_80118064 */
 
@@ -1268,7 +1332,46 @@ void func_8010B320(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010B340);
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern u8 D_800C3571;
+extern s8 D_800C356C;
+extern s8 D_800C356D[];
+extern u8 D_800C3570;
+void func_80042314(u8 *);
+/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
+void func_8010B340(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000)) {
+        if (arg0->f09 == 0) {
+            func_80017C30(0xA);
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        if (arg0->f09 == 1) {
+            /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
+            D_800C356C = 1;
+            D_800C356E[0] = 3;
+            D_800C356F[0] = 1;
+            D_800C3560 = -0xCA0;
+            D_800C3562 = -1;
+            D_800C3564 = 0x600;
+            D_800C356A = 0xC00;
+            D_800C3571 = 0xFF;
+            D_800C356D[0] = 0;
+            D_800C3570 = 2;
+            D_800C1B89[0] = 3;
+            D_800C1B8A[0] = 1;
+            arg0->f09 = arg0->f09 + 1;
+            return;
+        }
+        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+            D_800C356C += 1;
+            func_80042314(D_800B51B0);
+        }
+    }
+}
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_801181A0[];

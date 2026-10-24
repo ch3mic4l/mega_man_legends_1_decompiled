@@ -88,15 +88,51 @@ void func_80105278(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105488);
+/* A step of the title controller (called as StgRec * from the table D_80130514; the TitleCtl view): sub 1 runs the callback
+ * (second word of the cb record); sub 0 and 2 run it too, and sub 2 with f08 0xFF goes straight to state 2. Once the flag byte
+ * f0A has bit 1 set and bit 0x80 clear after a callback, func_80017C30 plays 8 and state becomes 2 (sub 0). Sets f0A bit 1
+ * when func_8001DE84 reports an input; ends with func_8010702C, func_8001EC0C and func_8001F070. */
+void func_80105488(StgRec *h) {
+    TitleCtl *ctl = (TitleCtl *)h; /* PS1-layout: the title controller record */
+    u8 flags; /* a u8 local: as a u32 or an s32, 10 differing lines, size 272 -> 264 B (formlint) */
+
+    switch (ctl->sub) {
+    case 1:
+        PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
+        break;
+    case 2:
+        if (ctl->f08 == 0xFF) {
+            ctl->state = 2;
+            ctl->sub = 0;
+            break;
+        }
+        /* fall through */
+    case 0:
+        /* the callback word is read in both arms: cached in a local, 9 differing lines, size 272 -> 264 B (formlint) */
+        PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
+        flags = ctl->f0A;
+        if (!(flags & 0x80) && (flags & 1)) {
+            func_80017C30(8);
+            ctl->state = 2;
+            ctl->sub = 0;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        ctl->f0A |= 1;
+    }
+    func_8010702C();
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105598);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801056D4);
 
-void func_8010578C(void) {}
+void func_8010578C(StgRec *arg0) {}
 
-void func_80105794(void) {}
+void func_80105794(StgRec *arg0) {}
 
 void func_8010579C(StgRec *arg0) {
     s32 mask;
@@ -138,8 +174,8 @@ void func_80105818(StgRec *arg0) {
     }
 }
 
-s32 func_801058F8(void) {
-    return func_80107110(0x1);
+void func_801058F8(StgRec *h) {
+    func_80107110(0x1);
 }
 
 void func_80105918(StgRec *arg0) {
@@ -220,7 +256,7 @@ void func_80105A10(StgRec *arg0) {
     }
 }
 
-void func_80105BA8(void) {}
+void func_80105BA8(StgRec *arg0) {}
 
 void func_80105BB0(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -355,7 +391,7 @@ void func_80105F88(StgRec *arg0) {
     }
 }
 
-void func_80106010(void) {}
+void func_80106010(StgRec *arg0) {}
 
 void func_80106018(StgRec *arg0) {
     s8 i;
@@ -540,7 +576,7 @@ void func_8010658C(StgRec *arg0) {
     }
 }
 
-void func_80106620(void) {}
+void func_80106620(StgRec *arg0) {}
 
 void func_80106628(StgRec *arg0) {
     u8 *temp_v1;
@@ -557,83 +593,7 @@ void func_80106628(StgRec *arg0) {
     }
 }
 
-void func_801066A0(StgRec *arg0) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *child;
-    s32 mask;
-
-    switch (arg0->f10) {
-    case 0:
-        /* the do-while keeps the scheduler from hoisting the argument load of func_80106F38 above the
-           store of pl->f448; without it that load moves up two instructions */
-        do {
-            mask = ~2;
-            *PS1_P(u8, arg0->f28) &= mask;
-            *PS1_P(u8, arg0->f2C) &= mask;
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedPos.z = 0x640;
-            pl->savedPos.x = 0x80;
-            pl->savedPos.y = -0xC1;
-            pl->savedFix.x = 0x800000;
-            pl->savedFix.y = -0xC10000;
-            pl->savedFix.z = 0x06400000;
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0;
-            pl->savedRot.z = 0;
-            pl->f00 |= 2;
-            pl->fBD |= 0x10;
-            func_80106FBC(6);
-            func_80106FF4(7);
-        } while (0);
-        pl->f448 = 0x80;
-        child = PS1_P(StgRec, arg0->f24);
-        child->pos.z = 0x5C0;
-        child->f24 = 0x05C00000;
-        child->pos.x = 0x80;
-        child->pos.y = -0xC1;
-        child->f1C = 0x800000;
-        child->f20 = 0xFF3F0000;
-        child->f58 = 0;
-        child->f54 = 0;
-        child->f56 = 0x800;
-        child->f00 |= 2;
-        func_80106F38(2);
-        break;
-    case 0xB4:
-    case 0x46:
-        func_80106FBC(0x13);
-        break;
-    case 0xFA:
-        pl->f448 = 0x8B;
-        break;
-    case 0xFE:
-        func_80106FBC(7);
-        break;
-    case 0x104:
-        func_80106FBC(8);
-        break;
-    case 0x124:
-        func_80106FF4(0x11);
-        break;
-    case 0x13B:
-        func_80106FF4(7);
-        break;
-    case 0x14A:
-        func_80106FBC(0x14);
-        func_80106FF4(0x11);
-        break;
-    case 0x159:
-        func_80106FF4(7);
-        break;
-    case 0x168:
-        func_80106FF4(0x11);
-        break;
-    case 0x186:
-        func_80106FF4(7);
-        break;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 
 void func_8010693C(StgRec *arg0) {
     PL_WORK *pl;
@@ -723,7 +683,38 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010702C);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107110);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107338);
+extern u32 D_801315C0[];
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
+ * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at f32A, runs the state handler
+ * D_801315C0[f08], restarts the animation when fAC changed or steps it, calls func_8002C8CC with 0x30 when f00 bit 1 is set,
+ * and with f00 bit 0 and group flag 4 fires func_800341BC (0x50) from the group at +0x328. The group word +0x14 is cleared
+ * every frame. */
+void func_80107338(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    StgGrp328 *grp;
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f32A = rand();
+    PS1_FN(StgFn, D_801315C0[obj->f08])(obj);
+    grp = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032488(obj);
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (grp->f00 & 4)) {
+        *(SVECTOR *)((u8 *)grp + 0xC) = obj->f180[0]; /* PS1-layout */
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, (u16)grp->f08 | 0x4880000, 0x800000, 0);
+    }
+    grp->f14 = 0;
+}
 
 void func_801074DC(StgRec *arg0) {
     StgGrp328 *s;
@@ -851,7 +842,8 @@ void func_801076CC(StgRec *arg0) {
     }
 }
 
-void func_80107930(u8 *arg0) {
+void func_80107930(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

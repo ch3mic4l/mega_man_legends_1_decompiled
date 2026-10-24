@@ -271,7 +271,7 @@ void func_80101304(StgRec *arg0) {
     }
 }
 
-void func_801013D4(void) {}
+void func_801013D4(StgRec *arg0) {}
 
 void func_801013DC(StgRec *arg0) {
     s8 temp_v0;
@@ -294,9 +294,9 @@ void func_80101464(StgRec *arg0) {
     }
 }
 
-void func_80101494(void) {}
+void func_80101494(StgRec *arg0) {}
 
-void func_8010149C(void) {}
+void func_8010149C(StgRec *arg0) {}
 
 void func_801014A4(StgRec *arg0) {
     s8 i;
@@ -341,31 +341,31 @@ void func_8010158C(StgRec *arg0) {
     }
 }
 
-void func_801015E4(void) {}
+void func_801015E4(StgRec *arg0) {}
 
-void func_801015EC(void) {}
+void func_801015EC(StgRec *arg0) {}
 
-void func_801015F4(void) {}
+void func_801015F4(StgRec *arg0) {}
 
-void func_801015FC(void) {}
+void func_801015FC(StgRec *arg0) {}
 
-void func_80101604(void) {}
+void func_80101604(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010160C);
 
-void func_801017F4(void) {}
+void func_801017F4(StgRec *arg0) {}
 
-void func_801017FC(void) {}
+void func_801017FC(StgRec *arg0) {}
 
-void func_80101804(void) {}
+void func_80101804(StgRec *arg0) {}
 
-void func_8010180C(void) {}
+void func_8010180C(StgRec *arg0) {}
 
-void func_80101814(void) {}
+void func_80101814(StgRec *arg0) {}
 
-void func_8010181C(void) {}
+void func_8010181C(StgRec *arg0) {}
 
-void func_80101824(void) {}
+void func_80101824(StgRec *arg0) {}
 
 void func_8010182C(StgRec *arg0) {
     StgRec *temp_v0;
@@ -385,11 +385,11 @@ void func_8010182C(StgRec *arg0) {
     }
 }
 
-void func_80101884(void) {}
+void func_80101884(StgRec *arg0) {}
 
-void func_8010188C(void) {}
+void func_8010188C(StgRec *arg0) {}
 
-void func_80101894(void) {}
+void func_80101894(StgRec *arg0) {}
 
 void func_8010189C(StgRec *arg0) {
     s8 temp_v0_2;
@@ -416,7 +416,7 @@ void func_8010189C(StgRec *arg0) {
     }
 }
 
-void func_8010194C(void) {}
+void func_8010194C(StgRec *arg0) {}
 
 void func_80101954(StgRec *arg0) {
     u8 i;
@@ -487,12 +487,12 @@ void func_80101AC0(StgRec *arg0) {
     func_801022DC((s32)PS1_A(arg0), 0);
 }
 
-void func_80101B38(s32 arg0) {
-    func_801022DC(arg0, 0x1);
+void func_80101B38(StgRec *arg0) {
+    func_801022DC(PS1_A(arg0), 0x1);
 }
 
-void func_80101B58(s32 arg0) {
-    func_801022DC(arg0, 0x2);
+void func_80101B58(StgRec *arg0) {
+    func_801022DC(PS1_A(arg0), 0x2);
 }
 
 void func_80101B78(StgRec *arg0) {
@@ -579,7 +579,7 @@ void func_80101D40(StgRec *arg0) {
     }
 }
 
-void func_80101DB8(void) {}
+void func_80101DB8(StgRec *arg0) {}
 
 void func_80101DC0(StgRec *arg0) {
     StgMove *temp_a1;
@@ -742,9 +742,9 @@ void func_801020C4(StgRec *arg0) {
     }
 }
 
-void func_80102198(void) {}
+void func_80102198(StgRec *arg0) {}
 
-void func_801021A0(void) {}
+void func_801021A0(StgRec *arg0) {}
 
 void func_801021A8(StgRec *arg0) {
     StgRec *temp_v0;
@@ -790,7 +790,7 @@ void func_801021FC(StgRec *arg0) {
     }
 }
 
-void func_80102288(void) {}
+void func_80102288(StgRec *arg0) {}
 
 void func_80102290(StgRec *arg0) {
     if (arg0->f10 == 0xDC) {
@@ -819,7 +819,51 @@ void func_80102470(s32 arg0) {
     D_8013970C = *p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801024A8);
+/* The two byte-script cursors at 0x80122B88 (PS1-layout view over D_80122B88..D_80122B94): current bytes, the two index bytes (2 and 5) and the script addresses (8 and 0xC). */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    s8 idx0;
+    u8 f3;
+    u8 f4;
+    s8 idx1;
+    u8 pad[2];
+    u32 script0;
+    u32 script1;
+} StgScriptCur;
+PS1_LAYOUT(StgScriptCur, 0x10);
+/* The same function as st17's func_8011992C (identical asm: tools/families.py). */
+void func_801024A8(void) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgScriptCur *c = (StgScriptCur *)&D_80139700; /* PS1-layout */
+    s8 t; /* matching: t stays a signed byte (widening it changes twenty listing lines, including load/store scheduling, and shrinks the function from 232 to 224 bytes) */
+    s32 n;
+
+    t = PS1_P(s8, D_80139708)[(s8)D_80139702 + 1];
+    if (t != 0x7E) {
+        if (t == 0x7F) {
+            D_80139702 = 0;
+        } else {
+            D_80139702 = (s8)D_80139702 + 1;
+        }
+    }
+    c->f0 = PS1_P(u8, c->script0)[c->idx0];
+    c->f1 = c->f0;
+    /* `c->script1` is read 2 times: cached in a local it gives 9 differing lines (232 -> 228 B) (formlint) */
+    t = PS1_P(s8, c->script1)[c->idx1 + 1];
+    if (t != 0x7E) {
+        if (t == 0x7F) {
+            c->idx1 = 0;
+        } else {
+            c->idx1 = c->idx1 + 1;
+        }
+    }
+    n = PS1_P(u8, c->script1)[c->idx1];
+    c->f3 = n;
+    pl->f168 = c->f0;
+    c->f4 = n;
+    pl->f169 = c->f3; /* matching form: f3 is read back from memory after the stores (the plain `n` changes the register use) */
+}
 
 void func_80102590(s32 arg0) {
     D_800C356C = -1;

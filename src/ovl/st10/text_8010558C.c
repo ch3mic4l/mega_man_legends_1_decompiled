@@ -418,7 +418,34 @@ void func_80105CA4(u8 *arg0, u8 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80105CCC);
+extern s32 D_80114A94[4];
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+extern s32 D_800A396C;
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
+/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+s32 func_80105CCC(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    SVECTOR *ppos;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        pos = (SVECTOR *)&arg0->pos;
+        ppos = (SVECTOR *)&pl->pos;
+        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_80114A94[0] = arg0->f180[0].vx;
+        D_80114A94[1] = arg0->f180[0].vy - 0x20;
+        D_80114A94[2] = arg0->f180[0].vz;
+        Camera_move_start_scene_hold(D_80114A94, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_80105DFC(StgRec *arg0, s32 arg1) {
     s32 r;
@@ -517,11 +544,97 @@ void func_801060EC(ObjHdr *h) {
     *(u32 *)((u8 *)arg0 + 0x2F0) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010619C);
+typedef struct {
+    u8 pad00[8];
+    u32 f08;      /* 0x08 */
+    u32 f0C;      /* 0x0C */
+    u8 pad10[0x18];
+    s16 f28;      /* 0x28 */
+    s16 f2A;      /* 0x2A */
+    s16 f2C;      /* 0x2C */
+    u8 pad2E[0x12];
+    s16 f40;      /* 0x40 */
+    s16 f42;      /* 0x42 */
+    s16 f44;      /* 0x44 */
+    u8 pad46[2];
+    u8 f48;       /* 0x48 */
+    u8 f49;       /* 0x49 */
+    u8 f4A;       /* 0x4A */
+    u8 pad4B[3];
+    u8 f4E;       /* 0x4E */
+    u8 pad4F;
+    u8 f50;       /* 0x50 */
+    u8 pad51[2];
+    u8 f53;       /* 0x53 */
+    u8 f54;       /* 0x54 */
+    u8 pad55[3];
+} StgTalkSub;
+PS1_LAYOUT(StgTalkSub, 0x58);
+void func_8002F9EC(u8 *, u8 *);
+void func_8002F9C4(u8 *, u8 *);
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844;
+extern u8 D_80114698[];
+void func_80032304(u8 *, s32, s32);
+void func_8003346C(u8 *);
+/* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+void func_8010619C(u8 *h) {
+    u32 kind; /* the kind byte f03, read once */
+    StgRec *arg0 = (StgRec *)h;
+    StgTalkSub *sub;
+    s32 heightRaw;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    sub = (StgTalkSub *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
+    if (Game_stage == 0xA) {
+        func_8002F9EC((u8 *)arg0, NULL);
+    } else {
+        func_8002F9C4((u8 *)arg0, NULL);
+    }
+    arg0->f158 = 0x03000300;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
+    sub->f4A = 8;
+    sub->f28 = 2;
+    sub->f2A = 9;
+    sub->f44 = 0;
+    sub->f08 = 0;
+    sub->f0C = 0;
+    sub->f2C = 4;
+    sub->f50 = 0;
+    sub->f53 = 0;
+    sub->f54 = 0;
+    sub->f4E = 0;
+    sub->f48 = 0;
+    sub->f49 = 0;
+    sub->f40 = 0;
+    kind = arg0->f03;
+    if (kind != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
+        if (kind == 1) {
+            arg0->f44 = 0xA0;
+        }
+    }
+    sub->f42 = 0;
+    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    heightRaw = PS1_P(u8, *PS1_P(u32, D_80098844 + arg0->f02 * 4))[8]; /* PS1-layout */
+    arg0->fAC = 0;
+    arg0->f08 = 1;
+    arg0->f15E = 0x4210;
+    arg0->fAD = 0;
+    arg0->f09 = 0;
+    arg0->f74 = 0;
+    arg0->f78 = (s32)PS1_A(D_80114698);
+    heightRaw = heightRaw * 0x10;
+    arg0->f6E = heightRaw;
+    arg0->fB0 = heightRaw;
+    arg0->fB2 = heightRaw;
+    func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* the unsigned byte reloaded after the store */
+    func_8003346C((u8 *)arg0);
+}
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
-void func_8003346C(u8 *);
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_80098844; /* the stored address of a table of descriptor addresses */
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -652,7 +765,39 @@ void func_8010661C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106680);
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106BB0);
+void func_80106680(u8 *);
+void func_8010661C(StgRec *arg0);
+/* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
+void func_80106BB0(StgRec *arg0) {
+    SVECTOR *pos;
+    s32 turn;
+    u16 ang; /* matching: ang stays u16 (widening it turns the heading load at 0x56 from lhu into lh) */
+    s32 cur;
+
+    if (*(s16 *)&arg0->f32E != 0) { /* lh: the timer is tested signed */
+        if ((*((u8 *)arg0 + 0x333) /* PS1-layout */ & 0x18) == 0x18) {
+            func_8001A050(0xDB, &arg0->pos);
+        }
+        pos = (SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */;
+        turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0xC);
+        ang = (arg0->f56 + turn) & 0xFFF;
+        arg0->f56 = ang;
+        cur = *(s16 *)&arg0->f32C; /* signed read (lh) kept in its own local: the masked sum would otherwise narrow it to lhu */
+        turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
+        arg0->f44 = 0xA0;
+        arg0->f32C = (arg0->f32C + turn) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0xA0, 0, 0);
+        arg0->f32E = arg0->f32E - 1;
+        if (*((u8 *)arg0 + 0x332) /* PS1-layout */ & 0x10) {
+            arg0->f09 = 1;
+            func_80106680((u8 *)arg0);
+        }
+    } else {
+        arg0->f09 = 0;
+        *((u8 *)arg0 + 0x330) /* PS1-layout */ = 0;
+        func_8010661C(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 
@@ -682,7 +827,6 @@ void func_80106FF4(StgRec *arg0) {
     *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
 }
 
-void func_80032304(u8 *, s32, s32);
 
 void func_801070C8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
@@ -1019,10 +1163,29 @@ void func_801084A8(StgRec *arg0, s16 arg1, s16 arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801084EC);
+extern u32 D_801146E8[];
 
-void func_8002F9C4(u8 *, u8 *);
-void func_801085DC(StgRec *arg0, s32 arg1) {
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter; a StgRec * local copy of it gives 12 differing lines, size 252 vs 240 B. */
+/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_801146E8[f08], calls func_8002C8CC
+ * with 0xC and 0x200 when f00 bit 1 is set, and after the first frame (f0B is 0 and is set to 1) calls func_80032488 each
+ * frame. */
+void func_801084EC(ObjHdr *obj) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn, D_801146E8[((StgRec *)obj)->f08])((StgRec *)obj);
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
+    }
+    if (((StgRec *)obj)->f0B != 0) {
+        func_80032488((StgRec *)obj);
+    } else {
+        ((StgRec *)obj)->f0B++;
+    }
+}
+
+void func_801085DC(StgRec *arg0) {
     s16 temp_v0;
 
     arg0->f54 = 0;
@@ -1063,7 +1226,7 @@ void func_801086DC(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_80108910(StgRec *arg0);
-void func_80108734(StgRec *arg0, s32 arg1) {
+void func_80108734(StgRec *arg0) {
     s32 temp_v0;
     s8 temp_v1_2;
     u8 temp_a0;
@@ -1093,7 +1256,8 @@ reset_state:
     func_80108834(arg0);
 }
 
-void func_80108814(u8 *arg0) {
+void func_80108814(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

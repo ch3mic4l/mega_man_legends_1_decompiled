@@ -117,7 +117,125 @@ void func_80107D68(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010808C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_8010324C.c (pc_functest). A match attempt stays 17 differing lines short
+ * (764 B against 776 B, score 565, the permuter found nothing better), docs/hard.md.
+ *
+ * A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; group +0x4 is a counter, +0x8 a descriptor byte, +0x14 a flag word, +0x48 the last
+ * hit mask): bit 25 of the word at +0x14 clears the +0x8. Phase 0 sets the animation +0xAC = 4, the speeds +0x44 / +0x48 from the turn +0x56 (-rsin, -rcos, >> 7), +0x46 = 0x20,
+ * +0x4E = 0x10, the counter 0x73 and the descriptor byte (a table entry picked by +0x2 and group +0x6), and falls into phase 1: sound 0xB5 while +0xA6 is 1, the counter counts
+ * down; below 0 or with bit 25 the state is 2 and the counter 2; with +0x6E <= 0 the group flags get 1 and it leaves; below 0x64 the record is moved by the speeds (+0x1C, +0x24,
+ * and +0x20 with the fall speed +0x46 += +0x4E unless the height func_80048E6C equals +0x16) and func_8004B414's hit mask is kept in group +0x48: a hit of 0x100 / 0x200 (else-if)
+ * bounces +0x44 and of 0x400 / 0x800 (else-if) bounces +0x48, with the sound 0xDE. Phase 2 counts the counter down; below 0 it clears +0x6E and group +0x38 and sets the flags 0x41. */
+void func_80108318(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 hit;
+    s32 hit_x;
+    s32 hit_z;
+    s32 count;
+    s32 y_before;
+    s32 abs_x;
+    s32 new_x;
+    s32 abs_z_dn;
+    s32 abs_z_up;
+
+    if (rec->f33C & 0x02000000) {
+        rec->f330 = 0;
+    }
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 4;
+        rec->f44 = (u32)-rsin(rec->f56) >> 7;
+        rec->f46 = 0x20;
+        rec->f4E = 0x10;
+        rec->f48 = (u32)-rcos(rec->f56) >> 7;
+        rec->f32C = 0x73;
+        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xA];
+        rec->f328 &= 0xFFF7;
+    case 1:
+        if (rec->fA6 == 1) {
+            func_8001A050(0xB5, &rec->pos);
+        }
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        count = (s16)*(u16 *)(grp + 4); /* PS1-layout */
+        if (count < 0 || (*(u32 *)(grp + 0x14) & 0x02000000)) { /* PS1-layout */
+            *(s16 *)(grp + 8) = 0; /* PS1-layout */
+            rec->state = 2;
+            *(s16 *)(grp + 4) = 2; /* PS1-layout */
+            goto phase2;
+        }
+        if (rec->f6E <= 0) {
+            *(u16 *)grp |= 1;
+            break;
+        }
+        if (count < 0x64) {
+            y_before = rec->pos.y;
+            rec->f1C = (s32)((u32)rec->f1C + ((u32)rec->f44 << 16)); /* unsigned word arithmetic: the speeds are signed and the position may wrap */
+            if (y_before != func_80048E6C((u8 *)rec)) {
+                rec->f20 = rec->f20 + ((u32)rec->f46 << 16);
+                rec->f46 = (u16)rec->f46 + rec->f4E;
+            } else {
+                rec->f46 = 0x20;
+            }
+            rec->f24 = rec->f24 + ((u32)rec->f48 << 16);
+            func_80030150((s32 *)((u8 *)rec + 0x1C) /* PS1-layout */, (s16 *)((u8 *)rec + 0x14) /* PS1-layout: the callee reads three words from +0x1C and writes three halfwords from +0x14 */);
+        }
+        hit = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = hit; /* PS1-layout */
+        if (hit == 0) {
+            break;
+        }
+        if (hit & 0xF00) {
+            func_8001A050(0xDE, &rec->pos);
+        }
+        hit_x = *(s32 *)(grp + 0x48); /* PS1-layout */
+        if (hit_x & 0x100) {
+            abs_x = rec->f44;
+            if (abs_x < 0) {
+                abs_x = -abs_x;
+            }
+            new_x = -abs_x;
+            goto store44;
+        }
+        hit_z = hit_x & 0x200;
+        if (hit_z) {
+            new_x = rec->f44;
+            if (new_x < 0) {
+                new_x = -new_x;
+            }
+        store44:
+            rec->f44 = new_x;
+        }
+        hit_z = *(s32 *)(grp + 0x48); /* PS1-layout */
+        if (hit_z & 0x400) {
+            abs_z_dn = rec->f48;
+            if (abs_z_dn < 0) {
+                abs_z_dn = -abs_z_dn;
+            }
+            rec->f48 = -abs_z_dn;
+        } else if (hit_z & 0x800) {
+            abs_z_up = rec->f48;
+            if (abs_z_up < 0) {
+                abs_z_up = -abs_z_up;
+            }
+            rec->f48 = abs_z_up;
+        }
+        break;
+    case 2:
+    phase2:
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+            rec->f6E = 0;
+            *(s16 *)(grp + 0x38) = 0; /* PS1-layout */
+            *(u16 *)grp |= 0x41;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80108318);
+#endif
 
 void func_80108620(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -885,7 +1003,82 @@ void func_8010A820(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010A87C);
+/* The tail at 0x348 of the record as func_8010E73C sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
+ * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u8 padA[0x2];
+    StgPos pos;     /* 0x0C (StgRec f354) */
+    u16 f14;        /* 0x14 (StgRec f35C) */
+    u16 f16;        /* 0x16 (StgRec f35E) */
+    u8 pad18[0x6];
+    u16 f1E;        /* 0x1E (StgRec f366) */
+} StgSubBox;
+PS1_LAYOUT(StgSubBox, 0x20);
+/* Picks the next action of the st05 enemy from a random row (D_80131D34 for kind 0x2A, else D_80131D24): 0 = walk (toward the player, func_8010BE18, or
+ * away when f0D bit 3 or a second random row says so), 1 = turn (func_8010BE08), 2 = return to the home position when the object is outside its box
+ * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_80131D64 and adds the action to the state.
+ * The same function as st05's func_8010E73C (identical asm: tools/families.py). */
+void func_8010A87C(StgRec *arg0) {
+    StgSubBox *t = (StgSubBox *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u8 *row;
+    u8 *away;
+    u8 *wait;
+    s32 hx;
+    s32 hz;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
+    u16 dz;
+    u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+
+    if (arg0->f02 == 0x2A) {
+        row = D_80131D34;
+        away = D_80131D54;
+        wait = D_80131D64; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+    } else {
+        row = D_80131D24;
+        away = D_80131D44;
+        wait = D_80131D64;
+    }
+    s = row[rand() & 0xF];
+    switch (s) {
+    case 0:
+        if ((arg0->f0D & 8) || away[rand() & 0xF] != 0) {
+            arg0->fAC = 2;
+            arg0->f44 = func_8010BE58(arg0, 2);
+        } else {
+            arg0->fAC = func_8010BE18(arg0->f02);
+            arg0->f44 = func_8010BE58(arg0, 1);
+        }
+        break;
+    case 1:
+        arg0->fAC = func_8010BE08(arg0->f02);
+        break;
+    case 2:
+        hx = t->f14;
+        hz = t->f16;
+        dx = arg0->pos.x - t->pos.x + ((s16)hx >> 1);
+        dz = arg0->pos.z - t->pos.z + ((s16)hz >> 1);
+        if (dx < (s16)hx && dz < (s16)hz) {
+            arg0->f44 = func_8010BE58(arg0, 1);
+            arg0->fAC = 2;
+        } else {
+            s = 0xFF;
+        }
+        break;
+    default:
+        arg0->f64 = rand() & 0xFFF;
+        arg0->fAC = func_8010BE18(arg0->f02);
+        t->f1E = 1;
+        break;
+    }
+    t->f8 = wait[rand() & 0xF];
+    if (s != 0xFF) {
+        s32 st = arg0->state + 1;
+
+        arg0->state = s + st;
+    }
+}
 
 void func_8010AAA4(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -1370,7 +1563,32 @@ s16 func_8010BE58(StgRec *arg0, s32 arg1) {
     return D_80131B14[arg0->f02];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010BEA8);
+/* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
+ * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
+ * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
+ * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
+u8 func_8010BEA8(StgRec *obj, s32 ahead, s32 margin) {
+    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 lim;
+    u16 dx; /* matching: u16 (a wider local gives 164 B) */
+    s32 dz;
+    s32 offset_x;
+    s32 offset_z;
+
+    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    offset_x = ((s16 *)offset)[1];
+    offset_z = ((s16 *)offset)[5];
+    dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);
+    dz = margin + ((u16)obj->pos.z + offset_z - (u16)D_800B51C8[0]);
+    lim = (u16)margin << 1;
+    if (dx < lim) {
+        if ((u16)dz < lim) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_8010BF50(ObjHdr *h) {
     s16 *sub;

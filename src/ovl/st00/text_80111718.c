@@ -2981,7 +2981,22 @@ void func_80116A7C(StgRec *obj) {
     func_80031A4C((u8 *)obj);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A9C);
+/* The same function as st02's func_80104184 (identical asm: tools/families.py). */
+void func_80116A9C(StgRec *arg0) {
+    StgRec *parent = PS1_P(StgRec, arg0->f2C);
+    s32 c;
+
+    arg0->f0D--;
+    if (arg0->f0D == 0 || parent->f08 == 2) {
+        arg0->f0D = 0;
+        arg0->f08++;
+    }
+    c = arg0->f0D;
+    *(s32 *)((u8 *)arg0 + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
+    *(u16 *)((u8 *)arg0 + 0x24) += (s8)arg0->f0F; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28; /* PS1-layout */
+}
 
 void func_80116B28(StgRec *arg0) {
     arg0->f00 |= 2;
@@ -2989,13 +3004,52 @@ void func_80116B28(StgRec *arg0) {
     func_80116A9C(arg0);
 }
 
-void func_80116B5C(u8 *arg0) {
+void func_80116B5C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116B7C);
+extern u32 D_8011CD54[];
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116BB8);
+/* State dispatcher of a stage object: calls the handler D_8011CD54[f08] with the object. */
+void func_80116B7C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011CD54[obj->f08])(obj);
+}
+
+/* The same function as st02's func_801042A0 (identical asm: tools/families.py). */
+void func_80116BB8(StgRec *arg0) {
+    u8 *p;
+    s32 i;
+    s32 r;
+
+    if (++arg0->f0B == 8) {
+        p = func_80031618();
+        if (p != NULL) {
+            p[0] = 1; /* PS1-layout */
+            p[3] = 1; /* PS1-layout */
+            p[6] = arg0->f06; /* PS1-layout */
+            p[0xC] = 0; /* PS1-layout */
+            p[0xD] = (rand() & 7) * 2 + 0x40; /* PS1-layout */
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)arg0 + 0x1C) + (rand() & 0xF); /* PS1-layout */
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+            r = rand() & 0xF;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)arg0 + 0x20) + r; /* PS1-layout */
+            *(u32 *)(p + 0x14) = 0x3D48004E; /* PS1-layout */
+            p[0x22] = (rand() & 3) * 0x20 + 0x20; /* PS1-layout */
+            p[0x23] = 0; /* PS1-layout */
+            /* (s8) kept: without it 2 differing lines (328 -> 320 B) (formlint) */
+            *(u16 *)(p + 0x24) = (s8)arg0->f0E; /* PS1-layout */
+            p[0xF] = arg0->f0F; /* PS1-layout */
+            *(u32 *)(p + 0x28) = arg0->f28; /* PS1-layout */
+            *(u32 *)(p + 0x2C) = PS1_A(arg0); /* PS1-layout */
+            for (i = 0; i < *(u16 *)((u8 *)arg0 + 0x26); i++) { /* PS1-layout */
+                func_80116B7C((StgRec *)p);
+            }
+            *(u16 *)((u8 *)arg0 + 0x26) = 0; /* PS1-layout */
+            arg0->f0B = rand() & 3;
+        }
+    }
+}
 
 /* An object-loop handler (D_8011A604[0], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80116D00(ObjHdr *h) {
@@ -3010,7 +3064,34 @@ void func_80116D00(ObjHdr *h) {
     func_80031988((u8 *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116D60);
+/* The same function as st02's func_80104448 (identical asm: tools/families.py). */
+u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
+    u8 *p = func_80031618();
+    s32 i;
+
+    if (p != NULL) {
+        p[0] = 1; /* PS1-layout */
+        p[2] = 0; /* PS1-layout */
+        p[3] = 0; /* PS1-layout */
+        p[0xC] = 0; /* PS1-layout */
+        p[0xE] = a; /* PS1-layout */
+        p[0xF] = b; /* PS1-layout */
+        *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
+        *(u16 *)(p + 0x1E) = pos[1]; /* PS1-layout */
+        *(u16 *)(p + 0x20) = pos[2]; /* PS1-layout */
+        *(u16 *)(p + 0x26) = n; /* PS1-layout */
+        if (flag != 0) {
+            p[6] |= 0x20; /* PS1-layout */
+        } else {
+            p[6] &= 0xDF; /* PS1-layout */
+        }
+        *(u32 *)(p + 0x28) = w; /* PS1-layout */
+        for (i = 0; i < n; i++) {
+            func_80116BB8((StgRec *)p);
+        }
+    }
+    return p;
+}
 
 /* An effect pool slot's handler (D_8011A604[2], slot 0x64: main calls it through ObjCall): run the handler the byte at +3 selects from
  * D_8011CD68 (byte +0xD is 0) or the one the byte at +8 selects from D_8011CD60 (StgFxFn, on the slot viewed as a StgFx). */
@@ -3354,7 +3435,48 @@ void func_80117B68(u8 *arg0) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117B88);
+/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
+void func_80117B88(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    StgFx *fx = (StgFx *)arg0;
+    s32 mtx[8]; /* the MATRIX, built by word stores like func_80104FF8's */
+    SVECTOR in;
+    SVECTOR out;
+    s32 fall;
+    s32 prod;
+    s32 rot;
+    s32 spd;
+
+    fall = m->fix2.y - 0x147A;
+    arg0->f34 += 0x8000;
+    m->fix2.y = fall;
+    m->pos2.y += fall >> 16;
+    spd = m->fix2.x >> 16;
+    m->pos2.x = (m->pos2.x + spd) & 0xFFF;
+    if (m->pos2.y < 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    in.vx = (rcos(m->pos2.x) * m->pos2.y) >> 12;
+    prod = rsin(m->pos2.x) * m->pos2.y;
+    in.vz = 0;
+    mtx[1] = 0;
+    mtx[3] = 0;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    mtx[2] = 0x1000;
+    mtx[4] = 0x1000;
+    in.vy = prod >> 12;
+    rot = m->pos2.z;
+    mtx[0] = 0x1000;
+    RotMatrixY(rot, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    /* the parent address is read again for each halfword: caching it in a local changes 4 listing lines */
+    fx->f1C = PS1_P(StgFx, arg0->f28)->f1C + out.vx;
+    fx->f1E = PS1_P(StgFx, arg0->f28)->f1E + out.vy;
+    fx->f20 = PS1_P(StgFx, arg0->f28)->f20 + out.vz;
+}
 
 void func_80117CCC(StgRec *arg0) {
     if (arg0->f08 == 0) {
@@ -3364,17 +3486,64 @@ void func_80117CCC(StgRec *arg0) {
     func_80117B88(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117D14);
+/* The same function as st02's func_80104A4C (identical asm: tools/families.py). */
+void func_80117D14(StgFx *arg0) {
+    arg0->f0E = 0;
+    arg0->kind |= 2;
+    if (Game_stage[0] == 0x16) {
+        arg0->f14 = 0x3CC80027;
+    } else {
+        arg0->f14 = 0x3C880026;
+    }
+    arg0->f18 = 0x2E808080;
+    *(u32 *)&arg0->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
+    arg0->f26 = 0;
+    arg0->f34 = 0;
+    *(u32 *)((u8 *)arg0 + 0x3C) = 0xFFFF0000; /* PS1-layout: the word at 0x3C, the second half of f38 */
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117D80);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117F94);
+void func_80117D14(StgFx *);
+void func_80117D80(StgFx *);
+/* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
+void func_80117F94(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        if (arg0->f08 == 0) {
+            func_80117D14((StgFx *)arg0);
+        }
+        func_80117D80((StgFx *)arg0);
+        return;
+    }
+    func_80117CCC(arg0);
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117FF8);
+/* The same function as st02's func_80104D30 (identical asm: tools/families.py). */
+void func_80117FF8(StgFx *arg0) {
+    arg0->kind |= 2;
+    if (Game_stage[0] == 0x16) {
+        arg0->f14 = 0x3CC80027;
+    } else {
+        arg0->f14 = 0x3C880026;
+    }
+    arg0->f18 = 0x2E808080;
+    arg0->f26 = 0;
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118050);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118190);
+void func_80118050(StgRec *);
+/* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
+void func_80118190(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        if (arg0->f08 == 0) {
+            func_80117FF8((StgFx *)arg0);
+        }
+        func_80118050(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801181E4);
 
@@ -3391,9 +3560,87 @@ void func_801182AC(u8 *arg0) {
     arg0[8]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801182C0);
+/* The same function as st02's func_80104FF8 (identical asm: tools/families.py). */
+void func_801182C0(StgRec *arg0) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    StgFx *fx;
+    s32 ang;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801184B4);
+    parent = PS1_P(StgMove, arg0->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)arg0)->pos2.x;
+    in.vy = ((StgMove *)arg0)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)arg0)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 6;
+        fx->f3 = 2;
+        fx->f0C = 6;
+        fx->f0D = 1;
+        fx->f0E = 0;
+        fx->f0F = 0;
+        if (Game_stage[0] == 0x16) {
+            fx->f14 = 0x3CC80027;
+        } else {
+            fx->f14 = 0x3C880026;
+        }
+        fx->f24 = 0x90;
+        fx->f22 = 0xA0;
+        fx->f23 = 0x20;
+        fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
+        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f18 = 0x2E808080;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 6;
+        fx->f3 = 2;
+        fx->f0C = 6;
+        fx->f0D = 1;
+        fx->f0E = 1;
+        fx->f0F = 0;
+        if (Game_stage[0] == 0x16) {
+            fx->f14 = 0x3CC80027;
+        } else {
+            fx->f14 = 0x3C880026;
+        }
+        fx->f24 = 0x24;
+        fx->f22 = 0xA0;
+        fx->f23 = 0x20;
+        fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
+        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f18 = 0x2E808080;
+    }
+}
+
+/* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
+void func_801184B4(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        if (arg0->f08 == 0) {
+            func_801182AC((u8 *)arg0);
+        }
+        func_801182C0(arg0);
+        return;
+    }
+    func_80118264(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118518);
 
@@ -3407,13 +3654,87 @@ void func_80118520(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118560);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801185BC);
+/* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
+StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 6;
+        fx->f3 = arg4;
+        fx->f0D = 0;
+        fx->f28 = arg0;
+        *(s16 *)((u8 *)fx + 0x2C) = arg1; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x2E) = arg2; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x30) = arg3; /* PS1-layout */
+        return fx;
+    }
+    return NULL;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118648);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011877C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118814);
+/* Step of a drifting stage object (kind not shown): sets f00 bit 2 in state 0, counts the byte f0E down and frees the object
+ * (func_80031988) when it reaches 0; adds 0xFFFEFEFF to the word at +0x18 and 1 to the halfword at +0x24; when f03 is not 0 it
+ * moves f28/f2C/f30 by a vector (0, 0, reach) turned by the angles f38.x and f38.y, where reach is the word at +0x34 of the
+ * object the address at +0x3C points to; copies the halfwords at +0x2A, +0x2E and +0x32 to +0x1C, +0x1E and +0x20. */
+void func_80118814(StgRec *obj) {
+    s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
+    VECTOR step;
+    VECTOR out;
+    s32 life;
+    u16 age; /* a u16 local: as a u32 or an s32, 14 differing lines (formlint) */
+    s32 w;
+    s32 reach;
+    s32 x;
+    s32 y;
+    s32 z;
+    u32 rx; /* the pitch angle, read before the matrix is set up (RotMatrixX takes an unsigned) */
+
+    if (obj->f08 == 0) {
+        obj->f00 |= 2;
+    }
+    life = obj->f0E - 1;
+    obj->f0E = life;
+    if ((s8)life == 0) {
+        func_80031988((u8 *)obj);
+        return;
+    }
+    age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout */
+    w = *(s32 *)((u8 *)obj + 0x18) + 0xFFFEFEFF; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x18) = w; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x24) = age; /* PS1-layout */
+    if (obj->f03 != 0) {
+        step.vx = 0;
+        step.vy = 0;
+        reach = *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x3C)) + 0x34); /* PS1-layout */
+        rot[1] = 0;
+        rot[2] = 0x1000;
+        rot[3] = 0;
+        rot[4] = 0x1000;
+        rot[5] = 0;
+        rot[6] = 0;
+        rot[7] = 0;
+        step.vz = reach;
+        rx = obj->f38.x;
+        rot[0] = 0x1000;
+        RotMatrixX(rx, (MATRIX *)rot);
+        RotMatrixY(obj->f38.y, (MATRIX *)rot);
+        ApplyMatrixLV((MATRIX *)rot, &step, &out);
+        obj->f28 += out.vx;
+        obj->f2C += out.vy;
+        obj->f30 += out.vz;
+    }
+    x = *(s16 *)((u8 *)obj + 0x2A); /* PS1-layout */
+    y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
+    z = *(s16 *)((u8 *)obj + 0x32); /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x1C) = x; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x1E) = y; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x20) = z; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118960);
 

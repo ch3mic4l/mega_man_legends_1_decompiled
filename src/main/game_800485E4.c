@@ -20,6 +20,7 @@
 #include "gauge.h"
 #include "rec16.h"
 #include "bearing.h"
+#include "hud.h"
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
@@ -731,7 +732,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
             org[1] = *(u16 *)(rec + 2);
             org[2] = *(u16 *)(rec + 4);
             for (; *(u32 *)(ent + 8) != 0; ent += 0x10) { /* PS1-layout */
-                u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                u8 *part;
                 s32 cnt;
                 u8 *q;
 
@@ -739,16 +740,17 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
                 box[1] = org[0] + *(u16 *)(ent + 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
                 box[2] = org[2] + *(u16 *)(ent + 4) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
                 box[3] = org[2] + *(u16 *)(ent + 6) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
                 switch (dir) {
                 case 0:
                 case 2:
-                    if (!(box[0] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1])) {
-                        continue;
+                    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) > box[0] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1]) {
+                        break;
                     }
-                    break;
+                    continue;
                 case 1:
                 case 3:
-                    if (!(box[2] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3])) {
+                    if (!(*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) > box[2] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3])) {
                         continue;
                     }
                     break;
@@ -763,12 +765,12 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
                         if (box[4] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
                             switch (dir) {
                             case 0:
-                                if (best < box[3] && box[2] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4))) {
+                                if (best < box[3] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) > box[2]) {
                                     best = box[3];
                                 }
                                 break;
                             case 1:
-                                if (best < box[1] && box[0] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) {
+                                if (best < box[1] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) > box[0]) {
                                     best = box[1];
                                 }
                                 break;
@@ -3077,80 +3079,61 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800501E8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_80050400.c); no match attempt (a callee of func_8004F44C, the nearer-edge shape of
- * func_8004F8BC, whose attempt failed on how the compiler pools the scratchpad addresses). Listed big stop (1,032 B), user decision 2026-10-06.
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_80050400.c). Listed big stop (1,032 B), user decision 2026-10-06; a callee of
+ * func_8004F44C. Not matched: 22 differing lines (1,016 B against 1,032): the last of the three x / z tests, whose branches cc1 lays out as one shared test where
+ * the asm keeps a test and a jump per sign of e[2] (docs/hard-m7-lane6.md). The asm evaluates every |..| and the minimum anew at each use: ABS and MIN macros.
  * Moves the position arg0 (halfwords x y z; arg1 a second record of the same layout, moved alike) against the nearer of two contact edges per axis: e[0] is S+0xF0 or
  * S+0xF8 (S+0xF0 when its distance from x is less than the distance to S+0xF8), e[2] is S+0xF4 or S+0xFC the same way from z, e[1] is S+0xF2 (always when arg2 bit 1 is set)
  * or S+0xFA from y, each minus the coordinate (16 bits). With arg2 bit 0 set, |e[1]| < the smaller of |e[0]| and |e[2]| and S+0xFF & 0x30 clear: the y move,
  * arg0[1] += e[1], arg1[1] += e[1], S+0x102 = -e[1], the result is func_80050BF4(e). Otherwise the x move (arg0[0], arg1[0] += e[0], func_80050B74(e)) when |e[0]| < |e[2]|
  * or when neither |e[2]| < |e[0]| nor S+0xFF & 3, else the z move (arg0[2], arg1[2] += e[2], func_80050BB4(e)); result 0. (The asm also tests S+0xFF & 0xC on the way to
- * the second case; that test cannot change the outcome and is left out.) */
+ * the third test; it cannot change the outcome, and the C keeps it as the asm has it.) */
+#define SP16(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 s32 func_80050400(s16 *arg0, s16 *arg1, s32 arg2) {
     s16 e[3];
-    s32 d1, d2, ax, az, m;
-    u16 v;
 
-    d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - arg0[0];
-    if (d1 < 0) {
-        d1 = -d1;
-    }
-    d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - arg0[0];
-    if (d2 >= 0 ? d1 < d2 : d1 < arg0[0] - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8))) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+    if (ABS(SP16(0xF0) - arg0[0]) < ABS(SP16(0xF8) - arg0[0])) {
+        e[0] = SP16(0xF0) - arg0[0];
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
+        e[0] = SP16(0xF8) - arg0[0];
     }
-    e[0] = v - (u16)arg0[0];
-    d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - arg0[2];
-    if (d1 < 0) {
-        d1 = -d1;
-    }
-    d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - arg0[2];
-    if (d2 >= 0 ? d1 < d2 : d1 < arg0[2] - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC))) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+    if (ABS(SP16(0xF4) - arg0[2]) < ABS(SP16(0xFC) - arg0[2])) {
+        e[2] = SP16(0xF4) - arg0[2];
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        e[2] = SP16(0xFC) - arg0[2];
     }
-    e[2] = v - (u16)arg0[2];
     if (arg2 & 2) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        e[1] = SP16(0xF2) - arg0[1];
+    } else if (ABS(SP16(0xF2) - arg0[1]) < ABS(SP16(0xFA) - arg0[1])) {
+        e[1] = SP16(0xF2) - arg0[1];
     } else {
-        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - arg0[1];
-        if (d1 < 0) {
-            d1 = -d1;
-        }
-        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - arg0[1];
-        if (d2 >= 0 ? d1 < d2 : d1 < arg0[1] - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA))) {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
-        } else {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
-        }
+        e[1] = SP16(0xFA) - arg0[1];
     }
-    e[1] = v - (u16)arg0[1];
-    ax = e[0] < 0 ? -e[0] : e[0];
-    az = e[2] < 0 ? -e[2] : e[2];
     if (arg2 & 1) {
-        m = (ax < az) ? ax : az;
-        if ((e[1] < 0 ? -e[1] : e[1]) < m && !(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x30)) {
+        if (ABS(e[1]) < MIN(ABS(e[0]), ABS(e[2])) && !(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0x30)) {
             arg0[1] += e[1];
             arg1[1] += e[1];
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
+            SP16(0x102) = -e[1];
             return func_80050BF4(e);
         }
     }
-    if (az < ax || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) {
-        if (!(ax < az)) {
-            arg0[2] += e[2];
-            arg1[2] += e[2];
-            func_80050BB4(e);
-            return 0;
-        }
+    if (!(ABS(e[0]) > ABS(e[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
+        ((ABS(e[0]) < ABS(e[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) && ABS(e[0]) < ABS(e[2]))) {
+        arg0[0] += e[0];
+        arg1[0] += e[0];
+        func_80050B74(e);
+        return 0;
     }
-    arg0[0] += e[0];
-    arg1[0] += e[0];
-    func_80050B74(e);
+    arg0[2] += e[2];
+    arg1[2] += e[2];
+    func_80050BB4(e);
     return 0;
 }
+#undef MIN
+#undef ABS
+#undef SP16
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050400);
 #endif
@@ -6706,20 +6689,18 @@ void func_80058740(MojiSlot *slot) {
 
 extern u32 D_80098B30; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared by the message commands func_80058788 and func_80058EA0 */
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 13 differing lines (score 905) after trying all 24 orderings of the four stores (the sibling of func_80058EA0: the original loads b72, flags and w6C before its first store, gcc will not); equiv: src/pc/functest/func_80058788.c */
 /* A message command (a MojiCmdFn), func_80058EA0 without the byte store: sets the flags 0x400800, steps b72 and the parse position by 5 and clears the window's bit (0x20000 << window number) of the pad
  * word D_80098B30. Which command this is: not identified. */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 12 differing lines): b72 stepped with `++` (cc1 then loads b72, flags and w6C before the first store, as the original;
+ * `+= 1` does not). Native test src/pc/functest/func_80058788.c (kept). */
 s32 func_80058788(MojiSlot *slot) {
     slot->flags |= 0x400800;
     slot->hBC = 0;
-    slot->b72 += 1;
+    slot->b72++;
     slot->w6C += 5;
     D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058788);
-#endif
 
 /* A MojiDrawFn of opcode 0xD7 (the slot 0x8008AE20 of the draw table D_8008AAC4: (0x8008AE20 - 0x8008AAC4) / 4): the choice cursor of a menu script with five-byte records, the sibling of Moji_draw_96_choice_cursor. The bytes at +1..+4 of the record at the draw position (+0x14) hold the cursor
  * targets for the pad bits 0x10, 0x40, 0x80 and 0x20 (a byte each, no nibbles); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and the held word (+0xB8, with the edge
@@ -6924,21 +6905,19 @@ void Moji_draw_DF_answer_list_build(MojiSlot *slot) {
 
 extern u8 D_80098851;
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 12 differing lines (score 430) after the time box, all 120 orderings of the five stores tried: the original loads b72, flags and w6C before its first store, gcc will not; equiv: src/pc/functest/func_80058EA0.c */
 /* A message command (a MojiCmdFn): ends the window's stretch of text with the flags 0x402800 set, steps the position counter b72 and the parse position by 5, stores 0xFF in D_80098851 and clears the
  * window's bit (0x20000 << window number) of the pad word D_80098B30. Which command this is: not identified. */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 12 differing lines): b72 stepped with `++` (as in func_80058788) and the flags stored before it (with `++`, the one
+ * order of the five stores of 120 that matches). Native test src/pc/functest/func_80058EA0.c (kept). */
 s32 func_80058EA0(MojiSlot *slot) {
     slot->hBC = 0;
-    slot->b72 += 1;
     slot->flags |= 0x402800;
+    slot->b72++;
     slot->w6C += 5;
     D_80098851 = 0xFF;
     D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
-#endif
 
 
 #ifdef NON_MATCHING
@@ -8022,14 +8001,31 @@ void func_8005C24C(s32 value) {
     D_800989D4 = value;
 }
 
-extern u8 D_800BBD78[], D_800BBD9C[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+/* The HUD block: six 0x24-byte records (func_8005C2B8); D_800BBD9C is record 1. */
+typedef struct {
+    u8 flags; /* bit 0 = update, bit 1 = draw */
+    u8 pad1[0xD];
+    s8 own_pos; /* set: the draw routines use x, y; clear: their default place */
+    u8 pad2[5];
+    s16 x, y;
+    u8 pad3[4];
+    s16 count0, count1; /* the first record's two countdowns */
+    u8 pad4[4];
+} HudRec;
+PS1_LAYOUT(HudRec, 0x24);
+typedef struct {
+    HudRec rec[6]; /* 0, 1, the three rows 2..4, 5 */
+} Hud;
+PS1_LAYOUT(Hud, 0xD8);
+extern Hud D_800BBD78[]; /* one block; an incomplete array keeps the absolute addressing and passes it as an address */
+extern u8 D_800BBD9C[]; /* extent unknown; an incomplete array preserves absolute addressing */
 extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
 
 /* Resets a state block: clears the range D_800BBD78 .. +0xD4 (func_800177CC), sets the bytes D_800BBD78[0] and D_800BBD9C[0] to 3 and D_8009800C to 5, and
  * zeroes D_80098AF0, the first byte of Scene_work, D_80098008 and D_8009801C. */
 void func_8005C258(void) {
-    func_800177CC(D_800BBD78, D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
-    D_800BBD78[0] = 3;
+    func_800177CC((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
+    D_800BBD78[0].rec[0].flags = 3;
     D_800BBD9C[0] = 3;
     D_80098AF0 = 0;
     D_8009800C = 5;
@@ -8045,20 +8041,12 @@ extern u32 D_80098B18;
  * jump table (the switch on D_8009800C). */
 extern s32 D_80098010, D_80098014, D_80098018;
 extern s8 D_800B5321[];
-void func_8005C720(u8 *arg0);
-void func_8005C868(u8 *arg0);
-void func_8005C978(u8 *arg0);
-void func_8005C9BC(u8 *arg0);
-void func_8005CCF4(u8 *arg0);
-void func_8005CEFC(u8 *arg0);
-void func_8005D0FC(u8 *arg0);
 
-/* The six 0x24-byte records of the HUD block D_800BBD78 (PS1-layout): byte +0 flags (bit 0 = update, bit 1 = draw), +0xE a visible byte, the
- * halfwords +0x14 / +0x16 the screen position, +0x1C / +0x1E countdowns of the first record. */
-#define HREC(i) (D_800BBD78 + (i) * 0x24)
-#define H_VIS(i) (*(s8 *)(HREC(i) + 0xE))
-#define H_X(i) (*(s16 *)(HREC(i) + 0x14))
-#define H_Y(i) (*(s16 *)(HREC(i) + 0x16))
+/* Record i of the HUD block D_800BBD78 and its fields. */
+#define HREC(i) (&D_800BBD78[0].rec[i])
+#define H_VIS(i) (HREC(i)->own_pos)
+#define H_X(i) (HREC(i)->x)
+#define H_Y(i) (HREC(i)->y)
 
 /* Sets the six records' x positions during a slide: record 1 at 0x118 + a, 2..4 at 0x120 + a, record 0 at 8 - a, record 5 at -a (a = the
  * step), D_80098014 follows record 0. */
@@ -8071,19 +8059,23 @@ void func_8005D0FC(u8 *arg0);
     H_X(5) = -(a);                \
     D_80098014 = 8 - (a)
 
-/* The HUD slide-in / slide-out state machine (D_8009800C: 0 or beyond 5 start the slide-in, 1 slides in for 10 steps of 8 pixels, 2 holds,
- * 3 starts the slide-out, 4 slides out, 5 hides everything). The state restarts at 3 when the scene byte D_800C4C48 changes to nonzero and
- * at 0 when it changes to zero. Counts the two first-record countdowns down, clears D_80098B18, then (not in the hold state) runs the
- * update / draw routines of the records that ask for them (record 1's draw only while D_800B5321 is nonzero). */
+/* The HUD's slide-out / slide-in state machine (D_8009800C). 0 (and 6 and beyond) gives the six records their own positions (+0xE set) at their
+ * resting places and starts the slide out; 1 moves them off the screen, 8 pixels a step for 10 steps (records 0 and 5 to the left, 1..4 to the
+ * right), then 2; 2 holds them there and returns at once; 3 sets the off-screen positions and starts the slide in; 4 moves them back over 10
+ * steps, then 5; 5 clears the +0xE bytes (the draw routines use their default places) and D_8009801C. A change of the scene byte D_800C4C48
+ * restarts it: at 3 (slide in) when the old value D_80098008 was nonzero, else at 0 (slide out). Counts the two first-record countdowns down,
+ * clears D_80098B18, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
+ * D_800B5321 is nonzero). */
 void func_8005C2B8(void) {
-    s32 i, c, a;
+    s32 a;
+    u32 i;
 
     func_8005C868(D_800BBD9C);
-    if (*(s16 *)(D_800BBD78 + 0x1C) > 0) {
-        *(s16 *)(D_800BBD78 + 0x1C) -= 1;
+    if (D_800BBD78[0].rec[0].count0 > 0) {
+        D_800BBD78[0].rec[0].count0 -= 1;
     }
-    if (*(s16 *)(D_800BBD78 + 0x1E) > 0) {
-        *(s16 *)(D_800BBD78 + 0x1E) -= 1;
+    if (D_800BBD78[0].rec[0].count1 > 0) {
+        D_800BBD78[0].rec[0].count1 -= 1;
     }
     D_80098B18 = 0;
     if (D_80098008 != D_800C4C48[0]) {
@@ -8095,11 +8087,15 @@ void func_8005C2B8(void) {
     }
     D_80098008 = D_800C4C48[0];
     switch (D_8009800C) {
+    case 0:
     default:
         D_80098010 = 10;
-        for (i = 0; i < 6; i++) {
-            H_VIS(i) = 1;
-        }
+        H_VIS(0) = 1;
+        H_VIS(1) = 1;
+        H_VIS(2) = 1;
+        H_VIS(3) = 1;
+        H_VIS(4) = 1;
+        H_VIS(5) = 1;
         H_X(0) = 8;
         H_Y(0) = 0x88;
         H_X(1) = 0x118;
@@ -8118,10 +8114,8 @@ void func_8005C2B8(void) {
         D_8009801C = 1;
         break;
     case 1:
-        c = D_80098010;
-        D_80098010 = c - 1;
-        if (c != 0) {
-            a = (10 - (c - 1)) * 8;
+        if (D_80098010-- != 0) {
+            a = (10 - D_80098010) * 8;
             HUD_SLIDE(a);
         } else {
             D_8009800C = 2;
@@ -8132,9 +8126,12 @@ void func_8005C2B8(void) {
     case 3:
         D_80098010 = 10;
         D_8009800C = 4;
-        for (i = 0; i < 6; i++) {
-            H_VIS(i) = 1;
-        }
+        H_VIS(0) = 1;
+        H_VIS(1) = 1;
+        H_VIS(2) = 1;
+        H_VIS(3) = 1;
+        H_VIS(4) = 1;
+        H_VIS(5) = 1;
         H_Y(0) = 0x88;
         H_X(1) = 0x168;
         H_Y(1) = 0xBE;
@@ -8150,41 +8147,42 @@ void func_8005C2B8(void) {
         D_80098014 = -0x48;
         break;
     case 4:
-        c = D_80098010;
-        D_80098010 = c - 1;
-        a = (c - 1) * 8;
-        if (c != 0) {
+        if (D_80098010-- != 0) {
+            a = D_80098010 * 8;
             HUD_SLIDE(a);
         } else {
             D_8009800C = 5;
         }
         break;
     case 5:
-        for (i = 0; i < 6; i++) {
-            H_VIS(i) = 0;
-        }
+        H_VIS(0) = 0;
+        H_VIS(1) = 0;
+        H_VIS(2) = 0;
+        H_VIS(3) = 0;
+        H_VIS(4) = 0;
+        H_VIS(5) = 0;
         D_8009801C = 0;
         break;
     }
-    if (HREC(0)[0] & 1) {
-        func_8005C720(HREC(0));
+    if (HREC(0)->flags & 1) {
+        func_8005C720((u8 *)HREC(0));
     }
-    if (HREC(0)[0] & 2) {
-        func_8005C9BC(HREC(0));
+    if (HREC(0)->flags & 2) {
+        func_8005C9BC((u8 *)HREC(0));
     }
-    if (D_800B5321[0] != 0 && (HREC(1)[0] & 2)) {
-        func_8005CCF4(HREC(1));
+    if (D_800B5321[0] != 0 && (HREC(1)->flags & 2)) {
+        func_8005CCF4((u8 *)HREC(1));
     }
     for (i = 0; i < 3; i++) {
-        if (HREC(2 + i)[0] & 1) {
-            func_8005C978(HREC(2 + i));
+        if (D_800BBD78[0].rec[2 + i].flags & 1) {
+            func_8005C978((u8 *)&D_800BBD78[0].rec[2 + i]);
         }
-        if (HREC(2 + i)[0] & 2) {
-            func_8005CEFC(HREC(2 + i));
+        if (D_800BBD78[0].rec[2 + i].flags & 2) {
+            func_8005CEFC((u8 *)&D_800BBD78[0].rec[2 + i]);
         }
     }
-    if (HREC(5)[0] & 2) {
-        func_8005D0FC(HREC(5));
+    if (HREC(5)->flags & 2) {
+        func_8005D0FC((u8 *)HREC(5));
     }
 }
 
@@ -8696,7 +8694,7 @@ void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     }
     for (i = 0; i < 3; i++) {
         cur = off;
-        if (*(s8 *)(D_800BBD78 + cur) == 0) {
+        if (*(s8 *)((u8 *)D_800BBD78 + cur) == 0) {
             goto found;
         }
         off = cur + 0x24;
@@ -8706,7 +8704,7 @@ found:
     *(s16 *)((u8 *)D_800BBD90 + off) = arg1;
     *(s16 *)((u8 *)D_800BBD92 + off) = arg2;
     D_80098AF0 += 1;
-    *(s8 *)(D_800BBD78 + off) = 3;
+    *(s8 *)((u8 *)D_800BBD78 + off) = 3;
     *((u8 *)D_800BBD85 + off) = 1;
     *((u8 *)D_800BBD84 + off) = arg3;
     *(s32 *)((u8 *)D_800BBDD0 + i * 0x24) = arg4;

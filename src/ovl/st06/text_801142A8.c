@@ -366,7 +366,26 @@ void func_8011505C(StgRec *arg0, s32 arg1) {
     arg0->f2C8.f10 &= ~(1 << arg1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115078);
+extern u32 D_80125538[];
+
+/* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter schedules the a0 save differently (5 differing lines). */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): when f00 bit 1 is set it calls func_8002C8CC
+ * with 0x30 and 0x100, runs the state handler D_80125538[f08], then counts the byte f0E up to 3; at 3 it clears f0E and
+ * advances fFC, which cycles 1 to 4 (a frame index that changes every third frame). */
+void func_80115078(ObjHdr *obj) {
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x100, 0);
+    }
+    PS1_FN(StgFn, D_80125538[((StgRec *)obj)->f08])((StgRec *)obj);
+    ((StgRec *)obj)->f0E++;
+    if ((s8)((StgRec *)obj)->f0E >= 3) {
+        ((StgRec *)obj)->f0E = 0;
+        ((StgRec *)obj)->fFC++;
+        if (((StgRec *)obj)->fFC >= 5) {
+            ((StgRec *)obj)->fFC = 1;
+        }
+    }
+}
 
 void func_80115128(StgRec *r) {
     u8 v;
@@ -407,7 +426,7 @@ void func_801151D8(StgRec *arg0) {
     }
 }
 
-void func_80115248(void *arg0) {
+void func_80115248(StgRec *arg0) {
     func_80032488(arg0);
 }
 
@@ -590,7 +609,42 @@ void func_801158B8(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011594C);
+/* The same function as st05's func_8011A87C (identical asm: tools/families.py). */
+void func_8011594C(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over the halfwords f15C/f15E, as the original stores it */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f78 = 0;
+    arg0->f10 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f1C = (u32)arg0->pos.x << 0x10;
+    /* `arg0->pos.y` is read 2 times: cached in a local it gives 37 differing lines (268 -> 264 B) (formlint) */
+    arg0->f20 = (u32)arg0->pos.y << 0x10;
+    ((StgMove *)arg0)->pos2.y = arg0->pos.y;
+    /* `arg0->pos.z` is read 2 times: cached in a local it gives 33 differing lines (268 -> 264 B) (formlint) */
+    arg0->f24 = (u32)arg0->pos.z << 0x10;
+    arg0->f15E = 0x4210;
+    ((StgMove *)arg0)->pos2.z = arg0->pos.z;
+    ((StgMove *)arg0)->rot2.x = arg0->f54;
+    ((StgMove *)arg0)->rot2.y = arg0->f56;
+    ((StgMove *)arg0)->rot2.z = arg0->f58;
+    ((StgMove *)arg0)->fix2.x = arg0->f1C;
+    ((StgMove *)arg0)->fix2.y = arg0->f20;
+    ((StgMove *)arg0)->fix2.z = arg0->f24; /* store order kept for the match: fix2.z before pos2.x */
+    ((StgMove *)arg0)->pos2.x = arg0->pos.x;
+    arg0->f48 = 0;
+    arg0->f4C = 0;
+    arg0->f4E = 0;
+    arg0->f50 = 0;
+    arg0->f09 = 0;
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80115A58(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);

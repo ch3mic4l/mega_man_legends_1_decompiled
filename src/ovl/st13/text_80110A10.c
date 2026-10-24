@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "ovl/stgsteer.h"
 #include "ovl/titlectl.h"
 #include "stgqueue.h"
@@ -16,7 +17,7 @@
 #include "bearing.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-void func_8010D718(u8 *);
+void func_8010D718(StgRec *arg0);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
 void func_80053A30(void);
@@ -210,7 +211,7 @@ void func_8010E12C(StgRec *arg0);
 void func_8010E148(StgRec *arg0);
 void func_8010E170(StgRec *arg0);
 void func_8010E6E8(StgRec *arg0);
-void func_8010ED4C(u8 *arg0);
+void func_8010ED4C(StgRec *arg0);
 extern u32 D_80118570[];
 void func_8010FB74(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
@@ -492,6 +493,108 @@ s32 func_801116A4(StgRec *r) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111814);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_80032304(u8 *, s32, s32);
+void func_80032538(void *);
+void func_8003346C(u8 *);
+s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+extern u32 D_801185D0[];
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_801119CC);
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
+ * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at +0x4E2, runs the state handler
+ * D_801185D0[f08], restarts the animation when fAC changed (func_80032304) or steps it (func_80032538), copies the extension's
+ * halfword +0x38 to scratchpad+0x13C, calls func_8003346C, calls func_8002C8CC with 0x80 when f00 bit 1 is set, and with f00
+ * bit 0 and extension flag 8 fires func_800341BC (0x50) from the extension. The extension word +0x14 is cleared every frame. */
+void func_80111814(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    u8 *ext;
+    StgMove *m = (StgMove *)obj;
+
+    obj->fAD = obj->fAC;
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x4E2) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_801185D0[obj->f08])(obj);
+    ext = (u8 *)obj + 0x4E0; /* PS1-layout */
+    if (obj->fAD != (u8)obj->fAC) {
+        func_80032304((u8 *)obj, (u8)obj->fAC, 0);
+    } else {
+        func_80032538(obj);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = *(u16 *)(ext + 0x38); /* PS1-layout */
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (*(u16 *)ext & 8)) { /* PS1-layout */
+        *(StgPos *)(ext + 0xC) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
+        func_800341BC(ext + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, ext + 0x14 /* PS1-layout */, *(u16 *)(ext + 8) /* PS1-layout */ | 0x05880000, 0x800000, 0);
+    }
+    *(s32 *)(ext + 0x14) = 0; /* PS1-layout */
+}
+
+void func_8002F9C4(u8 *, u8 *);
+extern u32 D_8009884C;
+void func_80036478(u8 *, u8, u32);
+extern u8 D_8011860C[];
+s32 func_80049448(u8 *);
+/* Sets an actor slot up (PS1-layout; the twin of st00's func_80102410 with the group at +0x4E0 and its record at +0x4E4..+0x51E): flag bit 1, size words 0x200, the group's
+ * flags 0x2E, func_80036478 on +0x504 with the descriptor byte +0xF of the table D_8009884C (by the byte +2, then the record index +0xD times 16), the group's
+ * halfword +0x3C = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 = descriptor byte +8 * 16 (`life`), the state handler row D_8011860C. With the low bits of +3 clear: state 1, mode 1
+ * and the height from func_80049448 (also in the group's +0x3E); else on the ground (func_80048E6C), mode 0.
+ * The same function as st00's func_8010A844 (identical asm: tools/families.py). */
+void func_801119CC(StgRec *obj) {
+    u8 *grp;
+    s32 life;
+    s16 height; /* codegen: s16 (s32: 21 differing lines) */
+    u32 tbl;
+    u32 kind;
+
+    *(u16 *)((u8 *)obj + 0x54) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout */
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    kind = obj->f02;
+    *(u32 *)((u8 *)obj + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    grp = (u8 *)obj + 0x4E0; /* PS1-layout */
+    *(u16 *)grp = 0x2E;
+    *(u32 *)(grp + 4) = 0; /* PS1-layout */
+    *(u32 *)(grp + 8) = 0; /* PS1-layout */
+    tbl = D_8009884C;
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+    /* codegen: obj->f0D is read at each use (cached in a local: 69 differing lines, 388 -> 392 B) */
+    func_80036478(grp + 0x24, PS1_P(u8, PS1_P(u32, tbl)[kind])[(s8)obj->f0D * 16 + 0xF], -0x60); /* PS1-layout */
+    *(u32 *)(grp + 0x34) = 0; /* PS1-layout */
+    *(u32 *)(grp + 0x38) = 0; /* PS1-layout */
+    *(u16 *)(grp + 0x3C) = *(u16 *)((u8 *)obj + 0x1A); /* PS1-layout */
+    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 8] << 4;
+    obj->f78 = PS1_A(D_8011860C);
+    obj->f10 = 0;
+    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
+    if ((obj->f03 & 0x7F) == 0) {
+        height = func_80049448((u8 *)obj);
+        *(s16 *)(grp + 0x3E) = height; /* PS1-layout */
+        ((StgMove *)obj)->pos.y = height;
+        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
+        obj->f08 = 1;
+        obj->f09 = 1;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)obj, 1, 0);
+    } else {
+        height = *(s16 *)(grp + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+        ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
+        ((StgMove *)obj)->pos.y = height;
+        obj->f08 = 1;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        func_800322A8((u8 *)obj, 0, 0);
+    }
+    obj->f15E = 0x4210;
+}

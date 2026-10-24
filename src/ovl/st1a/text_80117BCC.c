@@ -17,20 +17,21 @@
 #include "plwork.h"
 #include "nearobj.h"
 #include "ovl/st1a_decls.h"
-void func_80117BCC(u8 *arg0, StgRec *arg1) {
-    switch (arg0[9]) { /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+void func_80117BCC(StgRec *h, StgRec *arg1) {
+    u8 *arg0 = (u8 *)h;
+    switch (arg0[9]) { /* PS1-layout: arg0 is a u8 * view of the record */
     case 0:
         func_800322A8(arg0, 0x11, 0);
         goto next;
     case 1:
         func_80032488(arg0);
     next:
-        arg0[9]++; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        arg0[9]++; /* PS1-layout: arg0 is a u8 * view of the record */
         break;
     case 3:
         func_80117930(arg1, 9);
         func_80117910(arg1, 5);
-        arg0[9]++; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        arg0[9]++; /* PS1-layout: arg0 is a u8 * view of the record */
         /* fallthrough */
     case 4:
         func_80032488(arg0);
@@ -69,7 +70,7 @@ void func_80117D98(StgRec *arg0, StgRec *arg1) {
     }
 }
 
-void func_80117E8C(void *arg0, StgRec *arg1) {
+void func_80117E8C(StgRec *arg0, StgRec *arg1) {
     func_80032488(arg0);
     /* matching form: func_80117930 is called in each arm; one call after the switch (the argument chosen per arm) changes 15 lines and shrinks the function from 160 to 140 bytes */
     switch (D_800C4C58) {
@@ -87,7 +88,7 @@ void func_80117E8C(void *arg0, StgRec *arg1) {
     }
 }
 
-void func_80117F2C(void *arg0, StgRec *arg1) {
+void func_80117F2C(StgRec *arg0, StgRec *arg1) {
     func_80032488(arg0);
     /* matching form: func_80117930 is called in each arm and the three identical arguments-4 arms stay apart; merged into one arm they change 20 lines and shrink the function from 240 to 212 bytes */
     switch (D_800C4C58) {
@@ -112,18 +113,19 @@ void func_80117F2C(void *arg0, StgRec *arg1) {
     }
 }
 
-void func_8011801C(void *arg0) {
+void func_8011801C(StgRec *arg0, StgRec *arg1) {
     func_80032488(arg0);
 }
 
-void func_8011803C(u8 *arg0, StgRec *arg1) {
-    s32 s = arg0[9]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+void func_8011803C(StgRec *h, StgRec *arg1) {
+    u8 *arg0 = (u8 *)h;
+    s32 s = arg0[9]; /* PS1-layout: arg0 is a u8 * view of the record */
 
     if (s != 1) {
         if (s < 2) {
             if (s == 0) {
                 func_800322A8(arg0, 0x15, 0);
-                arg0[9]++; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+                arg0[9]++; /* PS1-layout: arg0 is a u8 * view of the record */
             }
         }
     } else {
@@ -148,7 +150,26 @@ void func_8011803C(u8 *arg0, StgRec *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118138);
+extern u32 D_80132BD4[];
+typedef void StgFnRecRec(StgRec *, StgRec *);
+
+/* Handler of the table D_80132C18 (StgFnSub shape: record and sub-record): when D_80132BD4 has an entry for the stage
+ * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record,
+ * then func_80117950, and calls func_8002C8CC with 0x64 and 0x200. */
+void func_80118138(void *h, void *arg1) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+    u8 *stage_idx = &D_800C4C51;
+
+    if (D_80132BD4[*stage_idx] != 0) {
+        m->pos2 = m->pos;
+        m->fix2 = m->fix;
+        m->rot2 = m->rot;
+        PS1_FN(StgFnRecRec, D_80132BD4[*stage_idx])(arg0, (StgRec *)arg1);
+        func_80117950(arg0, PS1_A(arg1));
+        func_8002C8CC((u8 *)arg0, 0x64, 0x200, 0);
+    }
+}
 
 void func_80118234(void *arg0, void *arg1) {
     StgRec *r = (StgRec *)arg0;
@@ -555,7 +576,56 @@ void func_801190EC(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_80132D64[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119114);
+/* Two scrolling-text cursors in one block (PS1-layout): the address of a byte string at +4 and +8, the byte last read at +0xC and +0xF,
+ * the byte last used at +0xD and +0x10, the index into each string at +0xE and +0x11. */
+typedef struct {
+    u8 pad0[0x4];
+    u32 str1;       /* 0x04 */
+    u32 str2;       /* 0x08 */
+    u8 cur1;        /* 0x0C */
+    s8 prev1;       /* 0x0D */
+    s8 idx1;        /* 0x0E */
+    u8 cur2;        /* 0x0F */
+    s8 prev2;       /* 0x10 */
+    s8 idx2;        /* 0x11 */
+} StgTextCur2;
+PS1_LAYOUT(StgTextCur2, 0x14);
+/* The same function as st1a's func_80111C40 (identical asm: tools/families.py), with this copy's own sound constants 0xE000D and 0x10000F. */
+void func_80119114(StgRec *arg0, void *cursors) {
+    StgTextCur2 *arg1 = (StgTextCur2 *)cursors;
+    s8 idx = arg1->idx1; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 c = PS1_P(s8, arg1->str1)[idx + 1];
+    s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 c2;
+
+    if (c != 0x7E) {
+        if (c == 0x7F) {
+            arg1->idx1 = 0;
+        } else {
+            arg1->idx1 = idx + 1;
+        }
+    }
+    arg1->cur1 = PS1_P(u8, arg1->str1)[arg1->idx1];
+    if ((s8)arg1->cur1 != arg1->prev1) {
+        func_8002D320(arg0->f88, 0xE000D, func_8002D404((s8)arg1->cur1, 0x3E, 0x3A, 4));
+    }
+    arg1->prev1 = arg1->cur1;
+    idx2 = arg1->idx2;
+    /* `arg1->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
+    c2 = PS1_P(s8, arg1->str2)[idx2 + 1];
+    if (c2 != 0x7E) {
+        if (c2 == 0x7F) {
+            arg1->idx2 = 0;
+        } else {
+            arg1->idx2 = idx2 + 1;
+        }
+    }
+    arg1->cur2 = PS1_P(u8, arg1->str2)[arg1->idx2];
+    if ((s8)arg1->cur2 != arg1->prev2) {
+        func_8002D320(arg0->f88, 0x10000F, func_8002D404((s8)arg1->cur2, 0x3E, 0x3A, 4));
+    }
+    arg1->prev2 = arg1->cur2;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011925C);
 

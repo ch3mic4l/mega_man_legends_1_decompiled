@@ -219,10 +219,51 @@ void func_80111EE4(StgRec *r) {
     r->f08 = 1;
     ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
     func_800322A8((u8 *)r, 0, 0);
-    func_8011201C((u8 *)r);
+    func_8011201C(r);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_8011201C);
+void func_8003346C(u8 *);
+extern u32 D_80125374[];
+
+/* Per-frame step of a stage object (kind not shown by the code): saves the previous position, fixed-point position and
+ * rotation, copies the animation id fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs
+ * func_80112488 when tail flag 2 is set, then the state handler D_80125374[f09]; tail flag 1 sends the object back to f09 = 0
+ * (state and f0B cleared) and is cleared. Restarts the animation when fAC changed (func_80032304) or steps it (func_80032538),
+ * copies f352 to scratchpad+0x132, calls func_8003346C, and draws through func_80051B68 (f00 bit 0) and func_8002C8CC with
+ * 0x30 (bit 1). */
+void func_8011201C(StgRec *obj) {
+    StgTail348 *tail;
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
+    tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    if (tail->flags & 2) {
+        func_80112488((s32)PS1_A(obj));
+    }
+    PS1_FN(StgFn, D_80125374[obj->f09])(obj);
+    if (tail->flags & 1) {
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        tail->flags &= 0xFFFE;
+    }
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_80032304((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032538(obj);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = obj->f352;
+    func_8003346C((u8 *)obj);
+    if (obj->f00 & 1) {
+        func_80051B68((u8 *)obj, 3, -1, 0);
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+}
 
 void func_801121A8(u8 *arg0) {
     func_80031824(arg0);
@@ -515,7 +556,29 @@ void func_801129A4(StgRec *r) {
     r->f09 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112A60);
+/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+s32 func_80112A60(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    SVECTOR *ppos;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        pos = (SVECTOR *)&arg0->pos;
+        ppos = (SVECTOR *)&pl->pos;
+        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_8012BA60[0] = arg0->f180[0].vx;
+        D_8012BA60[1] = arg0->f180[0].vy - 0x20;
+        D_8012BA60[2] = arg0->f180[0].vz;
+        Camera_move_start_scene_hold(D_8012BA60, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 extern u32 D_801253F0[];
 

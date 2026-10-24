@@ -29,7 +29,7 @@ void func_80053A30(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
-void func_801053B0(void *arg0);
+void func_801053B0(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -293,7 +293,7 @@ void func_8010C060(StgRec *arg0, s32 *arg1);
 void func_8010C264(u8 *arg0, u8 *arg1);
 void func_8010C3B0(u8 *arg0, u8 *arg1);
 void func_8010C1EC(StgRec *arg0, s32 *arg1);
-void func_8010CC38(u8 *arg0);
+void func_8010CC38(StgRec *h, s32 *arg1);
 extern u32 D_8011B42C[];
 void func_8010CC58(StgRec *arg0);
 void func_8010CD90(StgRec *);
@@ -1380,7 +1380,34 @@ void func_80118A74(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80118B38);
+/* The same function as st0c's func_801017A0 (identical asm: tools/families.py). */
+void func_80118B38(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        PS1_P(StgRec, arg0->f28)->f00 |= 2;
+        PS1_P(StgRec, arg0->f2C)->f00 |= 2;
+        if (*Game_stage == 0xB) {
+            func_801186E8(7);
+        } else {
+            func_801186E8(2);
+        }
+        pl->savedFix.x = 0; /* matching: the saved fixed-position clear in the order x, z, y (x, y, z order changes two listing lines) */
+        pl->savedFix.z = 0;
+        pl->savedFix.y = 0;
+        pl->f0D = 0;
+        pl->f0C = 0;
+    }
+    if (arg0->f10 == 0xF) {
+        PS1_P(StgRec, arg0->f28)->f09 = PS1_P(StgRec, arg0->f28)->f09 + 1;
+        PS1_P(StgRec, arg0->f2C)->f09 = PS1_P(StgRec, arg0->f2C)->f09 + 1;
+    }
+    if (arg0->f10 == 0x46) {
+        pl->f0C = 2;
+        pl->f0D = 0;
+    }
+}
 
 void func_8001E6C0(s32, s32, s32);
 extern u32 D_800BC7F0;

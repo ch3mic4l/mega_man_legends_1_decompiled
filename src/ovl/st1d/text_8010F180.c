@@ -13,9 +13,64 @@
 #include "ovl/st1d_decls.h"
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F180);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F454);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+/* The same function as st0e's func_801048F8 (identical asm: tools/families.py).
+ * The same function as st09's func_8010D0C0 (identical asm: tools/families.py). */
+void func_8010F454(StgRec *arg0) {
+    StgFx *temp_v0;
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F4DC);
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        ((ObjHdr *)temp_v0)->flag = 5;
+        ((ObjHdr *)temp_v0)->kind = 0x80;
+        temp_v0->f3 = 0x40;
+        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)&arg0->f180[0];
+        func_80047148(arg0, &arg0->f180[0]);
+    }
+    arg0->f08 = 2;
+    arg0->f00 &= 0xFD;
+}
+
+extern u32 D_80114ED0[];
+
+/* Colour-fade step of a stage object (as func_801091F8): runs D_80114ED0[state]; while the byte f387 is non-zero it only
+ * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
+ * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
+void func_8010F4DC(StgRec *obj) {
+    u8 *rec;
+    s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
+    s32 red;
+    s32 green;
+    s32 blue;
+
+    PS1_FN(StgFn, D_80114ED0[obj->state])(obj);
+    rec = (u8 *)obj; /* PS1-layout: bytes at +0x64..0x66 */
+    hold = *(s8 *)&obj->f387;
+    if (hold == 0) {
+        red = rec[0x64] & 0x1F; /* PS1-layout */
+        green = rec[0x65] & 0x1F; /* PS1-layout */
+        blue = rec[0x66] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        rec[0x64] = rec[0x64] - 4; /* PS1-layout */
+        rec[0x65] = rec[0x65] - 4; /* PS1-layout */
+        if ((s8)rec[0x64] < 0) { /* PS1-layout */
+            rec[0x64] = 0; /* PS1-layout */
+            rec[0x65] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
+        }
+        if ((s16)obj->f15E & 0x8000) {
+            rec[0x66] = rec[0x66] - 1; /* PS1-layout */
+            if ((s8)rec[0x66] < 0) { /* PS1-layout */
+                rec[0x66] = 0; /* PS1-layout */
+            }
+        }
+    } else {
+        obj->f387 = hold - 1;
+        obj->f15E = 0x4210;
+    }
+}
 
 void func_8010F5DC(StgRec *arg0) {
     u8 *temp_s1;
@@ -41,8 +96,9 @@ void func_8010F5DC(StgRec *arg0) {
     temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-void func_8010F690(u8 *arg0) {
-    func_8010E068(arg0);
+void func_8010F690(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_8010E068(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     arg0[0x387] = 1;
     arg0[0x64] = 0x10;
@@ -50,7 +106,8 @@ void func_8010F690(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-void func_8010F6D0(u8 *arg0) {
+void func_8010F6D0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: bytes at +0x0A, +0xAC, +0x382, +0x387 and +0x64..0x66, a halfword at +0x44, of an unidentified record */
     arg0[0xAC] = 2;
     func_800322A8(arg0, 2, 0);
@@ -63,7 +120,24 @@ void func_8010F6D0(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F738);
+/* The same function as st0e's func_80104BDC (identical asm: tools/families.py), with this overlay's limit constant 0x480000. */
+void func_8010F738(StgRec *arg0) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x480000U) {
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        if (arg0->f380 < arg0->f56) {
+            arg0->fAC = 0xE;
+        } else {
+            arg0->fAC = 0xD;
+        }
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        arg0->state = 4;
+        tail->u38.h.f380 = (arg0->f56 + 0x800) & 0xFFF;
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F7F0);
 
@@ -91,7 +165,67 @@ void func_8010F918(StgRec *arg0) {
     PS1_FN(StgFn, D_80114EFC[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F9B4);
+/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+ * texture bytes: 0x40 / 0x80, or the first pair of D_80114EE4 (flag 8 clear) / D_80114EF0 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * The same function as st05's func_80120560 (identical asm: tools/families.py). */
+void func_8010F9B4(StgRec *arg0) {
+    u32 flags;
+
+    arg0->f00 |= 0x22;
+    *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
+    flags = arg0->f0F;
+    if (!(flags & 1)) {
+        *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = 0x80; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f8C = 0x2C808080;
+        } else {
+            arg0->f8C = 0x2C6060C0;
+        }
+        arg0->f88 = 0x3D08000E;
+    } else {
+        if (!(flags & 8)) {
+            *((u8 *)arg0 + 0x96) = D_80114EE4[0]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_80114EE5[0]; /* PS1-layout */
+        } else {
+            *((u8 *)arg0 + 0x96) = D_80114EF0[0]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_80114EF1[0]; /* PS1-layout */
+        }
+        arg0->f8C = 0x2C808080;
+        arg0->f88 = 0x3D48000E;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    if (!(arg0->f0F & 2)) {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f0E = 4;
+        } else {
+            arg0->f0E = 0x20;
+        }
+    } else {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x10; /* PS1-layout */
+        arg0->f0E = 8;
+    }
+    if (!(arg0->f0F & 0x20)) {
+        arg0->f0B = 0xF0;
+    } else {
+        arg0->f0B = 0x4B;
+    }
+    arg0->f10 = 0;
+    arg0->f78 = 0;
+    *(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ = 0;
+    func_800341BC((u8 *)&arg0->pos, *(u16 *)((u8 *)arg0 + 0x98) /* PS1-layout */, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */,
+                  *(s8 *)&arg0->f0E | 0x08000000, 0, 0x80);
+    if (func_80049C24((u8 *)arg0) != 0) {
+        arg0->f08 = 2;
+    } else {
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 void func_8010FB78(StgRec *arg0) {
     u8 flags;

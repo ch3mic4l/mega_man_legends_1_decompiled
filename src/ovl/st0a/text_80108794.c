@@ -150,7 +150,7 @@ void func_80101DA8(ObjHdr *arg0);
 void func_80102204(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_80102F58(StgRec *arg0, s32 *arg1);
+void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
  * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
@@ -424,9 +424,64 @@ void func_80108C88(s32 arg0, StgSpark *p) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108D90);
+/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
+void func_80108D90(u8 *arg0, u8 *arg1) {
+    s32 r;
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108EB8);
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - (((s16)r >> 2) & 0x3F);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 4) & 0x3F);
+        return;
+    }
+    ((StgSpark *)arg1)->step += 1;
+    ((StgSpark *)arg1)->life -= 1;
+    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    ((StgSpark *)arg1)->f8 += 3;
+    ((StgSpark *)arg1)->fA -= 0xC + (r & 7);
+    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
+
+/* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+ * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
+ * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
+ * The same function as st17's func_80102598 (identical asm: tools/families.py). */
+void func_80108EB8(u8 *arg0, u8 *arg1) {
+    s32 r;
+    s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
+
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0x3F);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 6) & 0x3F);
+        return;
+    }
+    ((StgSpark *)arg1)->step += 1;
+    life = ((StgSpark *)arg1)->life;
+    life -= 1;
+    ((StgSpark *)arg1)->life = life;
+    ((StgSpark *)arg1)->f8 += 3;
+    ((StgSpark *)arg1)->fA += 0xC + (r & 7);
+    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
 
 void func_80108FE0(StgRec *arg0, s32 arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
@@ -564,13 +619,97 @@ void func_80109448(ObjHdr *h) {
     *(u32 *)((u8 *)arg0 + 0x2F0) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801094F8);
+typedef struct {
+    u8 pad00[8];
+    u32 f08;      /* 0x08 */
+    u32 f0C;      /* 0x0C */
+    u8 pad10[0x18];
+    s16 f28;      /* 0x28 */
+    s16 f2A;      /* 0x2A */
+    s16 f2C;      /* 0x2C */
+    u8 pad2E[0x12];
+    s16 f40;      /* 0x40 */
+    s16 f42;      /* 0x42 */
+    s16 f44;      /* 0x44 */
+    u8 pad46[2];
+    u8 f48;       /* 0x48 */
+    u8 f49;       /* 0x49 */
+    u8 f4A;       /* 0x4A */
+    u8 pad4B[3];
+    u8 f4E;       /* 0x4E */
+    u8 pad4F;
+    u8 f50;       /* 0x50 */
+    u8 pad51[2];
+    u8 f53;       /* 0x53 */
+    u8 f54;       /* 0x54 */
+    u8 pad55[3];
+} StgTalkSub;
+PS1_LAYOUT(StgTalkSub, 0x58);
+extern s8 Game_stage[];
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u8 D_80116188[];
+void func_80032304(u8 *, s32, s32);
+void func_8003346C(u8 *);
+/* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
+void func_801094F8(u8 *h) {
+    u32 kind; /* the kind byte f03, read once */
+    StgRec *arg0 = (StgRec *)h;
+    StgTalkSub *sub;
+    s32 heightRaw;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    sub = (StgTalkSub *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
+    if (*(u16 *)Game_stage == 0xA) {
+        func_8002F9EC((u8 *)arg0, 0);
+    } else {
+        func_8002F9C4((u8 *)arg0, NULL);
+    }
+    arg0->f158 = 0x03000300;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x300; /* PS1-layout: a word over f15C/f15E; matching: one word store over f15C/f15E (separate halfword stores change four listing lines and add 4 bytes) */
+    sub->f4A = 8;
+    sub->f28 = 2;
+    sub->f2A = 9;
+    sub->f44 = 0;
+    sub->f08 = 0;
+    sub->f0C = 0;
+    sub->f2C = 4;
+    sub->f50 = 0;
+    sub->f53 = 0;
+    sub->f54 = 0;
+    sub->f4E = 0;
+    sub->f48 = 0;
+    sub->f49 = 0;
+    sub->f40 = 0;
+    kind = arg0->f03;
+    if (kind != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
+        if (kind == 1) {
+            arg0->f44 = 0xA0;
+        }
+    }
+    sub->f42 = 0;
+    func_80036478((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
+    heightRaw = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[8]; /* PS1-layout */
+    arg0->fAC = 0;
+    arg0->f08 = 1;
+    arg0->f15E = 0x4210;
+    arg0->fAD = 0;
+    arg0->f09 = 0;
+    arg0->f74 = 0;
+    arg0->f78 = (s32)PS1_A(D_80116188);
+    heightRaw = heightRaw * 0x10;
+    arg0->f6E = heightRaw;
+    arg0->fB0 = heightRaw;
+    arg0->fB2 = heightRaw;
+    func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* the unsigned byte reloaded after the store */
+    func_8003346C((u8 *)arg0);
+}
 
 s32 func_8003648C(void *, u8 *);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8003346C(u8 *);
-extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_801161A0[];
 
@@ -699,7 +838,39 @@ void func_80109978(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801099DC);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109F0C);
+void func_801099DC(u8 *);
+void func_80109978(StgRec *arg0);
+/* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
+void func_80109F0C(StgRec *arg0) {
+    SVECTOR *pos;
+    s32 turn;
+    u16 ang; /* matching: ang stays u16 (widening it turns the heading load at 0x56 from lhu into lh) */
+    s32 cur;
+
+    if (*(s16 *)&arg0->f32E != 0) { /* lh: the timer is tested signed */
+        if ((*((u8 *)arg0 + 0x333) /* PS1-layout */ & 0x18) == 0x18) {
+            func_8001A050(0xDB, &arg0->pos);
+        }
+        pos = (SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */;
+        turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56 & 0xFFF, 0xC);
+        ang = (arg0->f56 + turn) & 0xFFF;
+        arg0->f56 = ang;
+        cur = *(s16 *)&arg0->f32C; /* signed read (lh) kept in its own local: the masked sum would otherwise narrow it to lhu */
+        turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
+        arg0->f44 = 0xA0;
+        arg0->f32C = (arg0->f32C + turn) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0xA0, 0, 0);
+        arg0->f32E = arg0->f32E - 1;
+        if (*((u8 *)arg0 + 0x332) /* PS1-layout */ & 0x10) {
+            arg0->f09 = 1;
+            func_801099DC((u8 *)arg0);
+        }
+    } else {
+        arg0->f09 = 0;
+        *((u8 *)arg0 + 0x330) /* PS1-layout */ = 0;
+        func_80109978(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A02C);
 
@@ -729,7 +900,6 @@ void func_8010A350(StgRec *arg0) {
     *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
 }
 
-void func_80032304(u8 *, s32, s32);
 
 void func_8010A424(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
@@ -1271,7 +1441,6 @@ void func_8010BE60(ObjHdr *h) {
     } while (i >= 0);
 }
 
-void func_80036478(u8 *, u8, u32);
 void func_8010C0A0(StgRec *);
 extern u32 D_8009884C;
 

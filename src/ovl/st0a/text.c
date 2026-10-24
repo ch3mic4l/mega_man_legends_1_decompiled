@@ -840,7 +840,71 @@ void func_80101DA8(ObjHdr *arg0) {
     *(u32 *)&r->f35C = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101DF4);
+void func_8002F9C4(u8 *, u8 *);
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844[];
+extern u8 D_80115914[]; /* data whose address goes to +0x78 */
+void func_800322A8(u8 *, s32, s32);
+void func_80101F80(StgRec *obj);
+/* Entry 0 of the mode table D_801158F4 (func_80101DA8 runs D_801158F4[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
+ * st05's func_80112444) makes (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42). It sets flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), clears
+ * the words at +0x44, +0x48, +0x64 and, in the sub-record, the four words at +0x34C, +0x350, +0x35C and +0x360 (not +0x354 / +0x358) and the halfword +0x37C, sets its flags to 0x10E and +0x37E to 0x12C, func_80036478 on +0x36C, the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +0x18
+ * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80115914. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
+ * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_80101F80 runs at the end.
+ * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
+void func_80101DF4(StgRec *obj) {
+    StgTail348 *sub;
+
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    obj->f15E = 0x4210;
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    sub->flags = 0x10E;
+    *(u32 *)((u8 *)sub + 4) = 0;       /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x350) = 0;  /* PS1-layout: a word over f350 and f352 */
+    *(u32 *)((u8 *)obj + 0x35C) = 0;  /* PS1-layout: a word over f35C and f35E */
+    *(u32 *)((u8 *)obj + 0x360) = 0;  /* PS1-layout: a word over f360 and f362 */
+    obj->f37C = 0;
+    func_80036478((u8 *)obj + 0x36C /* PS1-layout */, 0, -0x60);
+    obj->f37E = 0x12C;
+    {
+        s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844[0])[obj->f02])[0x18];
+        obj->f78 = PS1_A(D_80115914);
+        obj->f6E = entry18;
+        obj->fB0 = entry18;
+        obj->fB2 = entry18;
+    }
+    obj->f10 = 0;
+    switch (obj->f03) {
+    case 0:
+        obj->f08 = 1;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        func_800322A8((u8 *)obj, 0, 0);
+        break;
+    case 1:
+        obj->f08 = 1;
+        obj->f09 = 2;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        func_800322A8((u8 *)obj, 0, 0);
+        sub->flags = sub->flags & 0xFEFF;
+        break;
+    case 2:
+        obj->f08 = 1;
+        obj->f09 = 3;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        func_800322A8((u8 *)obj, 0, 0);
+        break;
+    }
+    func_80101F80(obj);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101F80);
 
@@ -1202,12 +1266,35 @@ s32 func_80102B50(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102DA8);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+extern u8 D_800C4C48[]; /* main's scene record */
+extern u32 D_80115938[];
+typedef void StgFnScene(StgRec *, u8 *, s16 *);
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation, copies fAC to fAD, runs the state handler D_80115938[f03] with the scene record D_800C4C48 and the
+ * tail at +0x348, then restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488). */
+void func_80102DA8(ObjHdr *h) {
+    u8 anim; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    PS1_FN(StgFnScene, D_80115938[((StgRec *)h)->f03])((StgRec *)h, D_800C4C48, (s16 *)((u8 *)h + 0x348) /* PS1-layout */);
+    anim = ((StgRec *)h)->fAC;
+    if (anim != ((StgRec *)h)->fAD) {
+        func_800322A8((u8 *)h, anim, 0);
+    } else {
+        func_80032488((StgRec *)h);
+    }
+}
+
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
-void func_80102E8C(StgRec *arg0, u8 *arg1) {
+void func_80102E8C(StgRec *arg0, u8 *arg1, s16 *arg2) {
     s32 state = arg0->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
     /* The compare chain (!= 1, < 2, == 0) is written out: a switch on f08 compiles to a different dispatch (10 lines off), and
@@ -1235,13 +1322,13 @@ void func_80102E8C(StgRec *arg0, u8 *arg1) {
     func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
 }
 
-void func_80102F58(StgRec *arg0, s32 *arg1) {
+void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2) {
     switch (arg0->f08) {
     case 0:
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
         arg0->f15E = 0x4210;
         arg0->fAC = 9;
         arg0->f78 = 0;

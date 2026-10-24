@@ -34,16 +34,43 @@ void func_80100668(StgHdlRec *arg0);
 void func_80100970(s8 arg0);
 void func_80100A74(void);
 void func_80100C44(StgHdlRec *arg0);
-void func_80100F60(void);
+void func_80100F60(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80100F68);
 
-void func_801010CC(void) {}
+void func_801010CC(StgRec *arg0) {}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801010D4);
+extern u32 D_80103B04[];
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): state 0 sets f00 bit 2, calls func_8002F9C4,
+ * sets f158 to 0x02000200, the f15C word to 0x200, f78 and f10 to 0 and f15E to 0x4210 and goes to state 1; state 1 waits;
+ * state 2 copies the halfword at +0xE to the y position and runs D_80103B04[f09]. Every frame ends with func_800322A8 (0, 0). */
+void func_801010D4(ObjHdr *obj) {
+    switch (((StgRec *)obj)->f08) {
+    case 0:
+        ((StgRec *)obj)->f00 |= 2;
+        func_8002F9C4((u8 *)obj, NULL);
+        ((StgRec *)obj)->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E (f15E is set below); the original writes a word */
+        ((StgRec *)obj)->f78 = 0;
+        ((StgRec *)obj)->f10 = 0;
+        ((StgRec *)obj)->f15E = 0x4210;
+        ((StgRec *)obj)->f08 = ((StgRec *)obj)->f08 + 1;
+        break;
+    case 1:
+        break;
+    case 2:
+        ((StgRec *)obj)->pos.y = *(u16 *)((u8 *)obj + 0xE); /* PS1-layout: the halfword over f0E and f0F */
+        PS1_FN(StgFn, D_80103B04[((StgRec *)obj)->f09])((StgRec *)obj);
+        break;
+    default:
+        break;
+    }
+    func_800322A8((u8 *)obj, 0, 0);
+}
 
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
@@ -434,7 +461,49 @@ void func_8010225C(ObjHdr *h) {
     func_800334C4((u8 *)r);
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801022C0);
+void func_80031988(u8 *arg0);
+/* The same function as st02's func_801048C0 (identical asm: tools/families.py). */
+void func_801022C0(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    StgFx *fx = (StgFx *)arg0;
+    s32 mtx[8]; /* the MATRIX, built by word stores like func_80104FF8's */
+    SVECTOR in;
+    SVECTOR out;
+    s32 fall;
+    s32 prod;
+    s32 rot;
+    s32 spd;
+
+    fall = m->fix2.y - 0x147A;
+    arg0->f34 += 0x8000;
+    m->fix2.y = fall;
+    m->pos2.y += fall >> 16;
+    spd = m->fix2.x >> 16;
+    m->pos2.x = (m->pos2.x + spd) & 0xFFF;
+    if (m->pos2.y < 0) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    in.vx = (rcos(m->pos2.x) * m->pos2.y) >> 12;
+    prod = rsin(m->pos2.x) * m->pos2.y;
+    in.vz = 0;
+    mtx[1] = 0;
+    mtx[3] = 0;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    mtx[2] = 0x1000;
+    mtx[4] = 0x1000;
+    in.vy = prod >> 12;
+    rot = m->pos2.z;
+    mtx[0] = 0x1000;
+    RotMatrixY(rot, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    /* the parent address is read again for each halfword: caching it in a local changes 4 listing lines */
+    fx->f1C = PS1_P(StgFx, arg0->f28)->f1C + out.vx;
+    fx->f1E = PS1_P(StgFx, arg0->f28)->f1E + out.vy;
+    fx->f20 = PS1_P(StgFx, arg0->f28)->f20 + out.vz;
+}
 
 void func_80102404(StgRec *arg0) {
     if (arg0->f08 == 0) {
@@ -605,7 +674,6 @@ void func_80102C58(StgRec *arg0) {
     func_8010299C(arg0);
 }
 
-void func_80031988(u8 *arg0);
 extern u32 D_80103CB0[];
 
 void func_80102C98(ObjHdr *h) {

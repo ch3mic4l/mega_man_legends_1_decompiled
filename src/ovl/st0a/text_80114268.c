@@ -147,7 +147,7 @@ void func_80101DA8(ObjHdr *arg0);
 void func_80102204(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_80102F58(StgRec *arg0, s32 *arg1);
+void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
  * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */
@@ -448,6 +448,34 @@ void func_801143F8(StgFx *fx) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80114268", func_80114580);
+extern VECTOR D_80100304;
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Effect step: on the first call (f08 0) it ORs 6 into f00, calls func_8002F9EC for the object, sets f40 to 0x808080 and goes
+ * to state 1. Every call it writes an identity matrix into +0x18..+0x34, scales it by the vector D_80100304 and, when f03 is
+ * 0, calls func_8002CA10 for +0x38 with 0x140 and 0x200. */
+void func_80114580(ObjHdr *h) {
+    VECTOR scale = D_80100304;
+
+    if (((StgRec *)h)->f08 == 0) {
+        ((StgRec *)h)->f00 |= 6;
+        func_8002F9EC((u8 *)h, (s32)PS1_A((u8 *)h + 3)); /* PS1-layout */
+        ((StgRec *)h)->f40 = 0x808080;
+        ((StgRec *)h)->f08++;
+    }
+    /* the identity matrix words at 0x18..0x34 */
+    *(u32 *)((u8 *)h + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)h + 0x34) = 0; /* PS1-layout */
+    ScaleMatrix((MATRIX *)((u8 *)h + 0x18), &scale); /* PS1-layout */
+    if (((StgRec *)h)->f03 == 0) {
+        func_8002CA10((u8 *)h + 0x38, 0x140, 0x200, 0); /* PS1-layout */
+    }
+}
 
 INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/text_80114268", D_80100304);

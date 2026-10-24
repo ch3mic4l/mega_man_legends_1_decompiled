@@ -255,7 +255,29 @@ void func_8012047C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801205C4);
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
+void func_801205C4(StgRec *arg0) {
+    /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f78 = (s32)PS1_A(D_8012B8F8);
+    arg0->f10 = (s32)PS1_A(D_8012B904);
+    if (arg0->f0D != 0) {
+        arg0->f08 = 3;
+    } else {
+        arg0->f08 = 1;
+    }
+    arg0->state = 0;
+    arg0->fB4 = 0x808080;
+}
 
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
  * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
@@ -448,27 +470,237 @@ void func_80120AAC(ObjHdr *h) {
 
 void func_80120C9C(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgVoidFn, D_8012B92C[((StgRec *)h)->f03])();
+        PS1_FN(StgFn, D_8012B92C[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgVoidFn, D_8012B93C[((StgRec *)h)->f03])();
+        PS1_FN(StgFn, D_8012B93C[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120D08);
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
+/* Step of a short-lived spark effect record (called by the pool dispatcher func_800172F4 once a frame): every 4th count of its age (f09 below 7) it takes a free record
+ * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
+ * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
+ * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
+void func_80120D08(StgRec *rec) {
+    StgFx *child;
+    u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120E00);
+    if (age < 7) {
+        if ((age & 3) == 0) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = FX(rec)->f2;
+                child->f3 = FX(rec)->f3;
+                child->f0C = FX(rec)->f0C;
+                child->f0D = 1;
+                child->f0E = 8;
+                child->f20 = FX(rec)->f20;
+                child->f1C = FX(rec)->f1C;
+                child->f1E = FX(rec)->f1E;
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 1) + 1;
+            }
+        }
+        FX(rec)->f09 += rand() & 1;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120F3C);
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
+/* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
+ * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
+ * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
+ * The same function as st05's func_8012CD7C (identical asm: tools/families.py). */
+void func_80120E00(StgRec *rec) {
+    s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80121060);
+    if (life > 0) {
+        if (life % 3 == 0 && FX(rec)->f22 < 0x80) {
+            FX(rec)->f22 += 0x20;
+        }
+        FX(rec)->f1C += rand() & 1;
+        FX(rec)->f20 += rand() & 1;
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f1E -= 2 + (rand() & 1);
+        } else {
+            FX(rec)->f1E -= 1 + (rand() & 1);
+        }
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f24 += 1;
+        }
+        FX(rec)->f18 += 0xFFFDFDFE;
+        FX(rec)->f0E--;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801211A0);
+/* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
+ * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
+ * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
+void func_80120F3C(StgRec *rec) {
+    StgFx *child;
+    s32 r;
+    u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801212C8);
+    if (age < 0x30) {
+        if ((age & 0xF) == 0) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = FX(rec)->f2;
+                child->f3 = FX(rec)->f3;
+                child->f0C = FX(rec)->f0C;
+                child->f0D = 1;
+                child->f0E = 0x10;
+                child->f20 = FX(rec)->f20 + (rand() & 3);
+                child->f1C = FX(rec)->f1C + (rand() & 3);
+                r = rand();
+                child->f1E = FX(rec)->f1E + (r & 3);
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 1) + 2;
+            }
+        }
+        FX(rec)->f09 += rand() & 3;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80121378);
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
+/* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
+ * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
+ * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
+ * The same function as st05's func_8012CFDC (identical asm: tools/families.py). */
+void func_80121060(StgRec *rec) {
+    s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801214A4);
+    if (life > 0) {
+        if (life % 6 == 0 && FX(rec)->f22 < 0x80) {
+            FX(rec)->f22 += 0x20;
+        }
+        FX(rec)->f1C += rand() & 1;
+        FX(rec)->f20 += rand() & 1;
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f1E += -2 - (rand() & 1);
+        } else {
+            FX(rec)->f1E += -1 - (rand() & 1);
+        }
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f24 += 1;
+        }
+        FX(rec)->f18 += -0x20202;
+        FX(rec)->f0E--;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
+
+/* The same function as st08's func_80111248 (identical asm: tools/families.py). */
+void func_801211A0(StgRec *r) {
+    StgFx *arg0 = (StgFx *)r;
+    StgFx *fx;
+
+    if (arg0->f0F == 1) {
+        if (!(arg0->f09 & 7)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = arg0->f2;
+                fx->f3 = arg0->f3;
+                fx->f0C = arg0->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f0D = 1;
+                fx->f0E = 0x40 - (rand() & 0xF);
+                fx->f0F = arg0->f0F;
+                fx->f1C = arg0->f1C - (rand() & 0x7F);
+                fx->f20 = arg0->f20 - (rand() & 0x7F);
+                fx->f1E = arg0->f1E; /* f1E before f14/f18: store order kept for the match */
+                fx->f14 = 0x3D48004E;
+                fx->f18 = 0x2E404040;
+                fx->f22 = 0x20;
+                fx->f23 = 0;
+                fx->f24 = (rand() & 0x3F) + 0xDC;
+            }
+        }
+        arg0->f09 += rand() & 3;
+    }
+}
+
+/* Step of a sinking kind-3 trail record (called through the tables st05's D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
+ * position words f1C and f20 each fall by a random 0..7, f1E falls by 10 plus a random 0..7, the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
+ * life counts down. At 0 the record frees itself (func_80031988).
+ * The same function as st05's func_8012D244 (identical asm: tools/families.py). */
+void func_801212C8(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec;
+    s8 life = fx->f0E; /* signed byte local: the original tests the life with a signed byte load (lb); an s32 local changes 1 line (lbu) */
+
+    if (life > 0) {
+        fx->f1C -= rand() & 7;
+        fx->f20 -= rand() & 7;
+        fx->f1E -= 10 + (rand() & 7);
+        fx->f0E--;
+        fx->f24 += 2;
+        fx->f18 += -0x10101;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
+
+/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+void func_80121378(StgRec *arg0) {
+    StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+
+    if (((StgFx *)arg0)->f09 < 7U) {
+        if (!(((StgFx *)arg0)->f09 & 3)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = ((StgFx *)arg0)->f2;
+                fx->f3 = ((StgFx *)arg0)->f3;
+                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f0D = 1;
+                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)arg0)->f0F;
+                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)arg0)->f1E;
+                fx->f14 = 0x3D48004E;
+                fx->f18 = 0x2E404040;
+                fx->f22 = 0x20;
+                fx->f23 = 0;
+                fx->f24 = (rand() & 0x1F) + 0xA0;
+            }
+        }
+        ((StgFx *)arg0)->f09 += rand() & 1;
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
+
+/* The same function as st08's func_8011154C (identical asm: tools/families.py). */
+void func_801214A4(StgRec *arg0) {
+    if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
+        ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
+        ((StgFx *)arg0)->f20 = ((StgFx *)arg0)->f20 - (rand() & 3);
+        ((StgFx *)arg0)->f1E = ((StgFx *)arg0)->f1E - (((StgFx *)arg0)->f0F + (rand() & 3));
+        ((StgFx *)arg0)->f0E--;
+        ((StgFx *)arg0)->f24 += 2;
+        ((StgFx *)arg0)->f18 += 0xFFFEFEFF;
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 void func_80121560(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {

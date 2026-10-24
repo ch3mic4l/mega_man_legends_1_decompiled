@@ -782,12 +782,12 @@ extern s16 D_800B51B8;
 
 void func_80101ED0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
-    u8 *pl = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (arg0->f10 == 0) {
         D_800B51B8 = 3;
-        pl[0] &= 0xFD;
-        Pool_free_below_entry_area(pl);
+        pl->f00 &= 0xFD;
+        Pool_free_below_entry_area((u8 *)pl);
         Cd_enqueue_6(0x55);
     }
 }
