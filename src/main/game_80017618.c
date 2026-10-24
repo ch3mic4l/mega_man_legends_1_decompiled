@@ -232,11 +232,9 @@ typedef struct {
 PS1_LAYOUT(PalRun, 4);
 extern PalRun D_80097A38[]; /* two runs */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800179FC.c
- * (pc_functest: every colour at both thresholds, the table stride, run 1 reading run 0's output).
- * 14 differing lines (m7-swfix23; 53 with the table as bytes at D_80097A38 / D_80097A3A: cc1 then kept both addresses in registers), sizes
- * equal: cc1 computes the `lvl < 0x41` test once before the loops, the original on every colour. */
+/* MATCHING (m7-swfix23; was FUNCTIONAL). The run table read per field (as bytes at D_80097A38 / D_80097A3A cc1 kept both addresses in
+ * registers: 53 differing lines) and the destination pointer declared inside the inner loop (a farm permuter find): declared with `base`,
+ * cc1 computes the `lvl < 0x41` test once before the loops, the original on every colour (14 lines). Native test src/pc/functest/func_800179FC.c (kept). */
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
  * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
 void func_800179FC(void) {
@@ -244,7 +242,6 @@ void func_800179FC(void) {
     u32 j;
     u32 i;
     u16 *base = D_8008F168;
-    u16 *dst = base + 0x2000;
 
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 0x80; i++) {
@@ -253,6 +250,7 @@ void func_800179FC(void) {
             s32 g = (p >> 5) & 0x1F;
             s32 b = (p >> 10) & 0x1F;
             s32 m = p & 0x8000;
+            u16 *dst = base + 0x2000;
 
             if ((u32)lvl < 0x41) {
                 if ((u32)lvl >= 0x21) {
@@ -279,9 +277,6 @@ void func_800179FC(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800179FC);
-#endif
 
 extern s16 D_80098A70[]; /* nonzero: the fade overlay is drawn */
 extern u16 D_80098A76; /* its colour (one value for r, g and b) */
