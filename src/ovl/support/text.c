@@ -1849,7 +1849,45 @@ void Support_roll_car_menu(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
+void func_80016D64(void);
+void func_80019C20(void);
+void func_8001B33C(void);
+void func_8001D854(u8 value);
+extern s32 D_80098958;
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+
+/* Step of the SUPPORT screen's second sub-step byte D_801DC20B (assumed: it starts a stage change): sub-step 0 calls func_80017C30(0x17) and func_8001D854(0x10) and counts the byte up; sub-step 1 runs
+ * the stage start-up calls, sets bit 11 of D_80098958, copies the stage byte and the entry byte D_800C1B61 to D_800C356E / D_800C356F, calls func_80019C20 (no argument: the asm leaves the entry
+ * byte in a0 only because it was just loaded), func_8001F23C, func_8001F3C8, func_801DBC5C (given the table D_801DC138's signed byte at the stage) and sets D_801DC210 to -1. Matching form: the sub-step
+ * byte is reached through a pointer and the stage byte through a second pointer declared in the sub-step 1 arm (each its own register in the original). */
+void func_801DB800(void) {
+    u8 *sub_step = &D_801DC20B;
+
+    switch (*sub_step) {
+    case 0:
+        func_80017C30(0x17U);
+        func_8001D854(0x10);
+        *sub_step += 1;
+        return;
+    case 1: {
+        u8 *stage = (u8 *)&Game_stage; /* PS1-layout: the stage byte of Game_stage */
+
+        func_80016D64();
+        func_8001B33C();
+        func_8001B314();
+        D_80098958 |= 0x800;
+        D_800C356E = *stage;
+        D_800C356F = D_800C1B61[0];
+        func_80019C20();
+        func_8001F23C();
+        func_8001F3C8();
+        func_801DBC5C(D_801DC138[*(s8 *)stage]);
+        D_801DC210 = -1;
+        return;
+    }
+    }
+}
 
 extern s16 D_801EE014;
 extern s16 D_801EE018;
