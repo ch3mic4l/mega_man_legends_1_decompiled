@@ -27,15 +27,15 @@
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
- * matched (docs/hard-m7-lane6.md): 128 differing lines at 1,100 B against 1,104, score 4,210 (m7-lane6big3; 207 lines, 1,036 B before), most of
+ * matched (docs/hard-m7-lane6.md): 138 differing lines at 1,040 B against 1,104, score 4,065 (m7-lane6big3; 207 lines, score 8,590 before), most of
  * them D_800987DC and D_80098824, which the asm reaches by lui per access (the -G0 form) in a function that reaches D_80097C40, D_80098340 ..
  * through $gp, so no -G of the file fits. The debug text: once a frame, draw the strings queued in the buffer at D_800BEAD8 (each a
  * record of x (2 bytes), y, colour, then text up to a 0 byte; D_8009893C is the end) as 8x8 SPRT_8 glyphs, then empty the queue. Control
  * codes: 7 toggles the cycling colour, 8/9 move x by -8/+0x20, 0xA is CR+LF, 0xB LF, 0xC/0xD are skipped, 0x20 is a space. The pad bits
  * step a cursor, D_800987DC, through 0..0x1E with auto-repeat. */
-extern s32 D_80098A58[], D_80098824;
-extern s8 D_800987DC[];
-extern u32 D_8009893C[]; /* the three addressed by %hi/%lo in the asm, so incomplete arrays */
+extern s32 D_80098A58, D_80098824;
+extern s8 D_800987DC;
+extern u32 D_8009893C;
 extern s8 D_800BEAD8[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
 extern u16 D_800C0D8E[], D_800C0D92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
 extern s8 D_80097C40, D_80098340, D_80098344;
@@ -60,7 +60,7 @@ void func_800203A8(void) {
     DR_MODE *mode;
     u32 *ot;
 
-    if ((D_80098A58[0] & 0x400000) != 0 || D_80098824 != 0) {
+    if ((D_80098A58 & 0x400000) != 0 || D_80098824 != 0) {
         return;
     }
     held = D_800C0D8E[0];
@@ -68,31 +68,31 @@ void func_800203A8(void) {
         press = D_800C0D92[0];
         if (press & 0x10) {
             D_80097C40 = 0;
-            D_800987DC[0]++;
+            D_800987DC++;
         } else if (held & 0x10) {
             if (D_80097C40 < 0x10) {
                 D_80097C40++;
             } else {
-                D_800987DC[0]++;
+                D_800987DC++;
             }
         } else if (press & 0x40) {
             D_80097C40 = 0;
-            D_800987DC[0]--;
+            D_800987DC--;
         } else if (held & 0x40) {
             if (D_80097C40 < 0x10) {
                 D_80097C40++;
             } else {
-                D_800987DC[0]--;
+                D_800987DC--;
             }
         }
-        if (D_800987DC[0] >= 0x1F) {
-            D_800987DC[0] = 0;
+        if (D_800987DC >= 0x1F) {
+            D_800987DC = 0;
         }
-        if (D_800987DC[0] < 0) {
-            D_800987DC[0] = 0x1E;
+        if (D_800987DC < 0) {
+            D_800987DC = 0x1E;
         }
     }
-    if (D_8009893C[0] == PS1_A(D_800BEAD8)) {
+    if (D_8009893C == PS1_A(D_800BEAD8)) {
         return;
     }
     D_80098348++;
@@ -104,7 +104,7 @@ void func_800203A8(void) {
         }
     }
     p = (u8 *)D_800BEAD8;
-    while (p < PS1_P(u8, D_8009893C[0])) {
+    while (p < PS1_P(u8, D_8009893C)) {
         x = *p++;
         x = *p++ | ((u32)x << 8);
         x0 = x;
@@ -180,7 +180,7 @@ void func_800203A8(void) {
     SetDrawMode(mode, 0, 0, 0x1F, NULL);
     ot = &PS1_P(TextDB, D_80098934[0])->ot0;
     addPrim(ot, mode);
-    D_8009893C[0] = PS1_A(D_800BEAD8);
+    D_8009893C = PS1_A(D_800BEAD8);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800203A8);
