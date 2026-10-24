@@ -1246,7 +1246,7 @@ extern u8 D_801140A4[];
 void func_8010ABAC(StgRec *arg0) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
     u8 *cc = (u8 *)arg0 + 0xCC; /* PS1-layout */
-    u8 next;
+    u8 next; /* narrow: widening it to s32 or u32 changes 4 lines and shrinks the function from 456 to 452 bytes (formlint) */
 
     pl = (PL_WORK *)D_800B51B0;
     if (arg0->f0C == 0) {
