@@ -670,14 +670,15 @@ typedef struct {
 PS1_LAYOUT(ShadeDB, 0x7C); /* the view's extent (up to the entry used) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * matched: about 120 differing lines at the best form of the match attempt (register allocation, the shared tail of sub-states 0 and 1),
- * docs/hard.md. */
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
+ * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
+ * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 typedef struct {
     s16 cos, sin;
 } SinCos; /* the table D_80099AD8: 32 entries, angle k * 0x80 (a full turn is 0x1000), 4.12 fixed point */
 PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-byte stride) */
 extern SinCos D_80099AD8[];
+#define RING_WHITE (0xFFu * 0x010101u) /* the outer corners' colour word: r = g = b = 0xFF, the code byte 0 */
 
 /* Stage-load step (a ModeFn; entry 4 of D_800821BC, step 1 of phase 2 in D_800821E0): a ring of 32 quads around the screen centre (0xA0,
  * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
@@ -699,37 +700,24 @@ void func_80018BB8(void) {
     switch (D_80098A6B) {
     case 0:
         for (i = 0; i < 32; i++) {
-            D_80099AD8[i].cos = rcos(i << 7);
-            D_80099AD8[i].sin = rsin(i << 7);
+            D_80099AD8[i].cos = rcos((u32)i << 7);
+            D_80099AD8[i].sin = rsin((u32)i << 7);
         }
         for (k = 0; k < 2; k++) {
             for (i = 0; i < 32; i++) {
                 q = &D_800991D8[k][i];
 
-                /* no link, 8 words, command 0x3A, inner colours 0, outer white (the original stores whole words) */
-                q->tag.addr = 0;
-                q->tag.len = 8;
-                q->r0 = 0;
-                q->g0 = 0;
-                q->b0 = 0;
-                q->code = 0x3A;
-                q->r1 = 0;
-                q->g1 = 0;
-                q->b1 = 0;
-                q->pad0 = 0;
-                q->r2 = 0xFF;
-                q->g2 = 0xFF;
-                q->b2 = 0xFF;
-                q->pad1 = 0;
-                q->r3 = 0xFF;
-                q->g3 = 0xFF;
-                q->b3 = 0xFF;
-                q->pad2 = 0;
+                /* no link, 8 words; command 0x3A, inner colours 0, outer white */
+                ((u32 *)q)[0] = 0x08000000;
+                ((u32 *)q)[1] = 0x3A000000;
+                ((u32 *)q)[3] = 0;
+                ((u32 *)q)[5] = RING_WHITE;
+                ((u32 *)q)[7] = RING_WHITE;
             }
             SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
         }
-        *(u8 *)&D_80098A6C = 0x3C;
-        D_80098A6B = (u8)D_80098A6B + 1;
+        D_80098A6C = 0x3C;
+        D_80098A6B++;
         break;
     case 1:
         db = PS1_P(ShadeDB, D_80098934[0]);
@@ -751,11 +739,9 @@ void func_80018BB8(void) {
         }
         db = PS1_P(ShadeDB, D_80098934[0]);
         addPrim(&db->ot2, &D_80098160[buf]);
-        left = (u8)D_80098A6C - 1;
-        *(u8 *)&D_80098A6C = left;
-        if ((u8)left == 0) {
-            *(u8 *)&D_80098A6C = 5;
-            D_80098A6B = (u8)D_80098A6B + 1;
+        if (--D_80098A6C == 0) {
+            D_80098A6C = 5;
+            D_80098A6B++;
         }
         break;
     case 2:
