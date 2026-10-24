@@ -1,6 +1,6 @@
-/* Equivalence test of `func_800196A0` (MATCHING since m7-swfix20; src/main/game_80017618.c): fills in the texture coordinates and texture pages of the two sets of
+/* Equivalence test of `Load_screen_quads_init` (MATCHING since m7-swfix20; src/main/game_80017618.c): fills in the texture coordinates and texture pages of the two sets of
  * ten textured quads (POLY_FT4, 0x28 bytes each) at D_80098E70. Stage-load rung of `build/pc/fncov/default.json`.
- * The expectation comes from the original asm, read instruction by instruction (func_800196A0.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Load_screen_quads_init.s of the matching build's split):
  *
  *   - two sets (outer counter 0..1, the set base advancing 0x190 bytes), ten quads each (inner counter 0..9, the quad advancing 0x28 bytes): the
  *     packet of quad (set, i) is at D_80098E70 + 0x190 * set + 0x28 * i;
@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800196A0(void);
+void Load_screen_quads_init(void);
 
 #define PKT_OFF 0x00098E70u /* D_80098E70 */
 #define PKT_SIZE 0x28u
@@ -63,26 +63,26 @@ static void asm_model(u8 *img) {
                 a1 = 0x77;
                 a0 = a2 - 5;
             }
-            p[0x16] = (u8)a0; /* the halfword store, low byte first (little-endian), in the delay slot */
-            p[0x17] = (u8)((u32)a0 >> 8);
+            p[0x16] = (u8)a0; /* the halfword store, low byte first (little-endian), in the delay slot */ /* PS1-layout */
+            p[0x17] = (u8)((u32)a0 >> 8); /* PS1-layout */
             if (a0 == 4) {
-                p[0x0C] = 0;
-                p[0x0D] = (u8)a1;
-                p[0x14] = 0x3F;
-                p[0x15] = (u8)a1;
-                p[0x1C] = 0;
-                p[0x1D] = (u8)(a1 + 0x78);
-                p[0x24] = 0x3F;
+                p[0x0C] = 0; /* PS1-layout */
+                p[0x0D] = (u8)a1; /* PS1-layout */
+                p[0x14] = 0x3F; /* PS1-layout */
+                p[0x15] = (u8)a1; /* PS1-layout */
+                p[0x1C] = 0; /* PS1-layout */
+                p[0x1D] = (u8)(a1 + 0x78); /* PS1-layout */
+                p[0x24] = 0x3F; /* PS1-layout */
             } else {
-                p[0x0C] = 0;
-                p[0x0D] = (u8)a1;
-                p[0x14] = 0x40;
-                p[0x15] = (u8)a1;
-                p[0x1C] = 0;
-                p[0x1D] = (u8)(a1 + 0x78);
-                p[0x24] = 0x40;
+                p[0x0C] = 0; /* PS1-layout */
+                p[0x0D] = (u8)a1; /* PS1-layout */
+                p[0x14] = 0x40; /* PS1-layout */
+                p[0x15] = (u8)a1; /* PS1-layout */
+                p[0x1C] = 0; /* PS1-layout */
+                p[0x1D] = (u8)(a1 + 0x78); /* PS1-layout */
+                p[0x24] = 0x40; /* PS1-layout */
             }
-            p[0x25] = (u8)(a1 + 0x78);
+            p[0x25] = (u8)(a1 + 0x78); /* PS1-layout */
         }
     }
 }
@@ -99,16 +99,16 @@ static void by_construction(u8 *img) {
                 u8 right = strip == 4 ? 0x3F : 0x40;
                 u8 bottom = (u8)(top + 0x78);
 
-                p[0x16] = (u8)strip; /* texture page field, a halfword */
-                p[0x17] = 0;
-                p[0x0C] = 0; /* top left */
-                p[0x0D] = top;
-                p[0x14] = right; /* top right */
-                p[0x15] = top;
-                p[0x1C] = 0; /* bottom left */
-                p[0x1D] = bottom;
-                p[0x24] = right; /* bottom right */
-                p[0x25] = bottom;
+                p[0x16] = (u8)strip; /* texture page field, a halfword */ /* PS1-layout */
+                p[0x17] = 0; /* PS1-layout */
+                p[0x0C] = 0; /* top left */ /* PS1-layout */
+                p[0x0D] = top; /* PS1-layout */
+                p[0x14] = right; /* top right */ /* PS1-layout */
+                p[0x15] = top; /* PS1-layout */
+                p[0x1C] = 0; /* bottom left */ /* PS1-layout */
+                p[0x1D] = bottom; /* PS1-layout */
+                p[0x24] = right; /* bottom right */ /* PS1-layout */
+                p[0x25] = bottom; /* PS1-layout */
             }
 }
 
@@ -143,13 +143,13 @@ static void run_case(u32 mode, u32 tag) {
     asm_model(shadow);
     FT_CHECK(memcmp(shadow, want, AREA_LEN) == 0);
 
-    func_800196A0();
+    Load_screen_quads_init();
 
     ok = memcmp(ps1ram + AREA_LO, want, AREA_LEN) == 0;
     if (!ok) {
         for (i = 0; i < AREA_LEN; i++)
             if (ps1ram[AREA_LO + i] != want[i]) {
-                fprintf(stderr, "func_800196A0 (mode %u): +0x%X (packet %d +0x%X): got 0x%02X want 0x%02X\n", mode, i,
+                fprintf(stderr, "Load_screen_quads_init (mode %u): +0x%X (packet %d +0x%X): got 0x%02X want 0x%02X\n", mode, i,
                         (int)(i - MARGIN) / (int)PKT_SIZE, (i - MARGIN) % PKT_SIZE, ps1ram[AREA_LO + i], want[i]);
                 break;
             }
@@ -157,27 +157,27 @@ static void run_case(u32 mode, u32 tag) {
     FT_CHECK(ok);
 }
 
-void functest_func_800196A0(void) {
+void functest_Load_screen_quads_init(void) {
     u32 k;
 
     /* hand-derived pins on the first call over sentinels: the page field of quads 0..4 is 0..4 and again 0..4, the last strip of each row is
      * 0x3F wide, the first row of a set starts at v 0, the second at 0x77 and ends at 0xEF */
     memset(ps1ram + AREA_LO, 0xF0, AREA_LEN);
-    func_800196A0();
+    Load_screen_quads_init();
     for (k = 0; k < NQUAD; k++) {
         const u8 *p = ps1ram + PKT_OFF + k * PKT_SIZE;
         u32 i = k % 10, strip = i % 5;
 
-        FT_CHECK(p[0x16] == strip && p[0x17] == 0);
-        FT_CHECK(p[0x0C] == 0 && p[0x1C] == 0);
-        FT_CHECK(p[0x14] == (strip == 4 ? 0x3F : 0x40) && p[0x24] == p[0x14]);
-        FT_CHECK(p[0x0D] == (i < 5 ? 0 : 0x77) && p[0x15] == p[0x0D]);
-        FT_CHECK(p[0x1D] == (i < 5 ? 0x78 : 0xEF) && p[0x25] == p[0x1D]);
+        FT_CHECK(p[0x16] == strip && p[0x17] == 0); /* PS1-layout */
+        FT_CHECK(p[0x0C] == 0 && p[0x1C] == 0); /* PS1-layout */
+        FT_CHECK(p[0x14] == (strip == 4 ? 0x3F : 0x40) && p[0x24] == p[0x14]); /* PS1-layout */
+        FT_CHECK(p[0x0D] == (i < 5 ? 0 : 0x77) && p[0x15] == p[0x0D]); /* PS1-layout */
+        FT_CHECK(p[0x1D] == (i < 5 ? 0x78 : 0xEF) && p[0x25] == p[0x1D]); /* PS1-layout */
         /* nothing else of the packet is written */
-        FT_CHECK(p[0] >= 0xF0 && p[1] >= 0xF0 && p[2] >= 0xF0 && p[3] >= 0xF0); /* the tag */
-        FT_CHECK(p[4] >= 0xF0 && p[7] >= 0xF0);                                 /* colour and code */
-        FT_CHECK(p[0x0E] >= 0xF0 && p[0x0F] >= 0xF0);                           /* the clut */
-        FT_CHECK(p[0x1E] >= 0xF0 && p[0x1F] >= 0xF0 && p[0x26] >= 0xF0 && p[0x27] >= 0xF0);
+        FT_CHECK(p[0] >= 0xF0 && p[1] >= 0xF0 && p[2] >= 0xF0 && p[3] >= 0xF0); /* the tag */ /* PS1-layout */
+        FT_CHECK(p[4] >= 0xF0 && p[7] >= 0xF0);                                 /* colour and code */ /* PS1-layout */
+        FT_CHECK(p[0x0E] >= 0xF0 && p[0x0F] >= 0xF0);                           /* the clut */ /* PS1-layout */
+        FT_CHECK(p[0x1E] >= 0xF0 && p[0x1F] >= 0xF0 && p[0x26] >= 0xF0 && p[0x27] >= 0xF0); /* PS1-layout */
     }
 
     /* the four starting images, several times over the previous output (the function does not depend on what was there) */
@@ -186,7 +186,7 @@ void functest_func_800196A0(void) {
     for (k = 0; k < 20; k++) {
         /* a second call over the first call's output */
         run_case(0, 100 + k);
-        func_800196A0();
+        Load_screen_quads_init();
         FT_CHECK(memcmp(ps1ram + AREA_LO, want, AREA_LEN) == 0);
     }
 }

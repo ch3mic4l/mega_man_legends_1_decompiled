@@ -478,7 +478,7 @@ void Load_screen_task(void) {
 extern s32 D_80098810, D_80098824, D_80098864;
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
-void func_800196A0(void);
+void Load_screen_quads_init(void);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Load_screen_begin_step0` with the #ifdef dropped: MATCH)
  * and its jump table now sits in the file's .rodata where the original has it (`make check` byte-identical), so the recorded blocker
@@ -487,7 +487,7 @@ void func_800196A0(void);
 /* Entry 0 of the loading task's step table D_800821BC, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
  * and flags, calls func_80053A30, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
- * func_800196A0 and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
+ * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
 void Load_screen_begin_step0(void) {
     switch (D_80098A6B) {
     case 0:
@@ -507,7 +507,7 @@ void Load_screen_begin_step0(void) {
             D_80098824 = 1;
             D_80098864 = 1;
             D_80098A6B = (u8)D_80098A6B + 1;
-            func_800196A0();
+            Load_screen_quads_init();
         }
         break;
     case 1:
@@ -519,7 +519,7 @@ void Load_screen_begin_step0(void) {
 
 /* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
  * non-zero, then clears the drawing offsets and clip flags of the two display records, calls func_80053A30 (closes the message windows), sets the three busy flags D_80098810,
- * D_80098824 and D_80098864, builds the loading screen's primitives (func_800196A0) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
+ * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
  * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
  * are not all traced.
@@ -543,7 +543,7 @@ void Load_screen_begin_step(void) {
             D_80098824 = 1;
             D_80098864 = 1;
             D_80098A6B = (u8)D_80098A6B + 1;
-            func_800196A0();
+            Load_screen_quads_init();
         }
         break;
     case 1:
@@ -919,7 +919,7 @@ extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, their textu
 /* Fills in the texture coordinates and pages of the two sets of ten quads at D_80098E70: quad i of a set shows the 0x40 x 0x78 strip i % 5
  * of a 5-strip picture (the last strip is 0x3F wide), the second five at v 0x77 down; the rest of each packet is left alone. codegen: the
  * quads are indexed as [set][i]; the asm's address steps of 0x190 and 0x28 are cc1's strength reduction of that index. */
-void func_800196A0(void) {
+void Load_screen_quads_init(void) {
     s32 set;
     s32 i;
     s32 strip;

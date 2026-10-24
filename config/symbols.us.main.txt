@@ -196,3 +196,4 @@ Load_screen_end_step1 = 0x800182D4; // type:func
 Stage_idx_set_node = 0x8003ACF4; // type:func
 Player_hit_react = 0x8004174C; // type:func
 Contact_probe_floor = 0x80052674; // type:func
+Load_screen_quads_init = 0x800196A0; // type:func

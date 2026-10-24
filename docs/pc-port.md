@@ -1293,7 +1293,7 @@ the smoke sees the menu flag (the dwell run is below):
 entries) were all entered before it, so **the title screen and the New Game menu are one milestone in code terms: the menu adds exactly one asm
 function to the title screen, `func_8001456C` (1,364 bytes), the one the menu's single flag frame already shows.** The four asm functions
 that appear after the CROSS with the title overlay still loaded (`Load_screen_task` 132, `Load_screen_begin_step0` 256, `func_800194C4` 476,
-`func_800196A0` 192 bytes) belong to the stage load. The first stage adds 75 functions (70 asm, 27,568 bytes), 43 of them in `st00`.
+`Load_screen_quads_init` 192 bytes) belong to the stage load. The first stage adds 75 functions (70 asm, 27,568 bytes), 43 of them in `st00`.
 Inside the one phase STAGE one function differs between the two runs (asm 83 / C 16 without the dwell, 84 / 15 with): that phase is the stage
 load, whose timing the dwell moves; the rungs are the same.
 
@@ -2205,7 +2205,7 @@ The stage rung added the first overlay test, `st00_func_80117740` (calls the ove
 against an asm model, every free count 0..64, scattered and edge patterns; 1,211 checks; m7-stage14).
 Round 4 (functest4) added six more leaf functions of the boot, title, stage-load and stage rungs, each with two independent expectations (by construction and an
 instruction-by-instruction asm model in the test) and 2-7 hand mutations that fail the test (in the task's report): `func_80031AA4` (the pool release: eight pending
-words cleared into their in-use words, pair by pair, every other byte kept; 2,424 checks), `func_800196A0` (the two sets of ten POLY_FT4 texture fills: strips, the
+words cleared into their in-use words, pair by pair, every other byte kept; 2,424 checks), `Load_screen_quads_init` (the two sets of ten POLY_FT4 texture fills: strips, the
 narrow last strip, the second row at 0x77, the page field, a full-image compare over four starting images; 320), `func_8005DC10` (the stage-table lookup: the byte
 loaded unsigned against `Game_stage` loaded signed, the 0xFF terminator tested first, decoy rows, a zero argument, every row; 31,392), `func_8004E304` (the box
 clip: strict edge tests with the 16-bit wrapped subtractions, both edge positions, the scratchpad offsets and outputs; a case whose 32-bit product wraps is judged
