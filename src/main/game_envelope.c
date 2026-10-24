@@ -573,7 +573,8 @@ void func_80068DAC(u8 *r) {
     case 5:
         func_80068D64(r);
         if (*(s32 *)(r + 0x64) != 0) { /* PS1-layout */
-            func_80068120(r[0x68], r[0x6C], r[0x70], *(u16 *)(r + 0x74)); /* PS1-layout */
+            /* PS1-layout: the fade colour bytes +0x68, +0x6C, +0x70 and the halfword +0x74 */
+            func_80068120(r[0x68], r[0x6C], r[0x70], *(u16 *)(r + 0x74));
         }
         func_8001EC0C();
         func_8001F070();

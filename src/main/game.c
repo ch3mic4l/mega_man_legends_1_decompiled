@@ -682,7 +682,8 @@ void func_800155A4(void);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 extern u32 D_80080950[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4;
-extern s16 D_80098A70, D_80098A72[];
+extern s16 D_80098A70;
+extern s16 D_80098A72[];
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
 void func_8005C258(void);
