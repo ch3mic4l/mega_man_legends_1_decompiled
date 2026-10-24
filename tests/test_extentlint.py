@@ -38,6 +38,13 @@ def test_logical_and_with_the_scalar_is_not_an_address():
     assert lint("extern u8 D_80100000;\nvoid f(void) {\n    s32 x;\n    x = 1 && D_80100000;\n}\n") == []
 
 
+def test_return_of_element_zero_is_not_a_declared_extent():
+    """`return D[0];` is a read, not a declaration of extent 0 (rule 6); a real declared extent still finds the index past it."""
+    assert lint("extern s16 D_80100000[];\ns32 f(void) {\n    return D_80100000[0];\n}\n") == []
+    hits = lint("extern s16 D_80100000[2];\ns32 f(void) {\n    return D_80100000[2];\n}\n")
+    assert len(hits) == 1 and "past the declared extent 2" in hits[0]
+
+
 def test_declaration_without_prototype_is_new_only():
     assert lint("void Lint_probe();\n")[0].startswith("Lint_probe: declared without parameters")
     assert lint("void Lint_probe();\n", orig="void Lint_probe();\n") == []        # the line stood in ORIG
