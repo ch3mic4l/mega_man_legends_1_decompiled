@@ -50,7 +50,49 @@ void func_801010A0(void);
 void func_801010A8(StgRec *arg0);
 extern u32 D_80115414[];
 void func_80101198(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801011D4);
+void func_801012CC(void *);
+extern u32 D_80115420[];
+extern u8 D_80116260[];
+extern u8 D_80116261;
+extern s8 Game_stage[];
+void func_8001DCD0(u32 arg0);
+
+void func_801011D4(StgRec *arg0) {
+    u32 flag;
+
+    arg0->f00 = 1;
+    *(s8 *)((u8 *)arg0 + 0x1D) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x1C) = -1; /* PS1-layout */
+    *(u32 *)&arg0->pos.x = PS1_P(u32, D_80115420[Game_stage[0]])[D_800C1B61[0]];
+    *(u32 *)&arg0->pos.z = 0;
+    *(s8 *)D_80116260 = -1; /* signed byte stores: the three -1 stores share one register, apart from the 0xFF of D_80116261 */
+    D_80116261 = 0xFF;
+    switch (Game_stage[0]) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9:
+        func_8001DCD0(0x610);
+        break;
+    case 14:
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_801012CC(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801012CC);
 
@@ -124,7 +166,6 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_80116260[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
@@ -321,7 +362,6 @@ void func_80101EF0(StgRec *arg0) {
     PS1_FN(StgFn, D_80115500[arg0->f08])(arg0);
 }
 
-extern s8 Game_stage[];
 s32 func_80042238(u8 *);
 extern s16 D_800C1CA4[];
 extern s16 D_800C1CA6;
@@ -864,7 +904,6 @@ void func_80103810(StgRec *arg0) {
     arg0->f0B = 0x80;
 }
 
-void func_8001DCD0(u32 arg0);
 void func_801038E0(StgRec *r) {
     u32 t;
 
