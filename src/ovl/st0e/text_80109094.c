@@ -3,6 +3,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
+#include "psyq/libgte.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
@@ -688,7 +689,25 @@ void func_8010B4A4(StgRec *h) {
 
 void func_8010B4C4(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B4CC);
+extern u32 D_80110674[];
+typedef void StgFnU8(u8 *);
+
+void func_8010B4CC(StgFx *arg0) {
+    SVECTOR ang;
+    VECTOR sc;
+    MATRIX *mtx;
+
+    mtx = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    PS1_FN(StgFnU8, D_80110674[arg0->f08])((u8 *)arg0);
+    ang.vx = 0;
+    ang.vy = 0;
+    ang.vz = 0;
+    RotMatrixYXZ(&ang, mtx);
+    sc.vx = 0x1000;
+    sc.vy = arg0->f2C;
+    sc.vz = 0x1000;
+    ScaleMatrix(mtx, &sc);
+}
 
 void func_8010B554(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
