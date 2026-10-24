@@ -1140,7 +1140,32 @@ s16 func_80104420(StgRec *arg0, s32 arg1) {
     return D_801090C4[arg0->f02];
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80104470);
+s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+
+/* Whether the record lies within `range` of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved
+ * by the vector func_80030058 makes from (dist << 4, 0) and the record's angle f56, each distance plus `range` as an unsigned halfword below twice range's
+ * low halfword. Returns 1 or 0 (the same body as st03 func_8010A4EC). The callers pass (0x40, 0x64) mostly, also (0, the record's f368) and (0xFA, 0xC8). */
+u8 func_80104470(StgRec *rec, s32 dist, s32 range) {
+    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+    s32 ox;
+    s32 oz;
+    s32 dx;
+    s32 dz;
+    s32 lim;
+
+    func_80030058(off, rec->f56, (s16)(dist * 0x10), 0, 0);
+    ox = ((s16 *)off)[1];
+    oz = ((s16 *)off)[5];
+    dx = range + ((u16)rec->pos.x + ox - (u16)D_800B51C4[0]);
+    dz = range + ((u16)rec->pos.z + oz - (u16)D_800B51C8[0]);
+    lim = (range & 0xFFFF) * 2;
+    if ((dx & 0xFFFF) < lim) {
+        if ((dz & 0xFFFF) < lim) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80104518);
 
