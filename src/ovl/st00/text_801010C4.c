@@ -304,7 +304,13 @@ void func_8010148C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801014BC);
+void func_801014BC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        /* c->obj is re-read for each store, as in the original; caching it in a local changes 6 lines and shrinks the function from 48 to 40 bytes */
+        PS1_P(StgRec, c->obj)->f09 = 5;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 void func_801014EC(TitleCtl *c) {
     StgRec *child;
