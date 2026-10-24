@@ -401,36 +401,41 @@ extern s16 D_80098A72;
 extern s32 D_8010C90C[];
 extern u32 D_8010CEEC[];
 
-void func_80100F00(StgRec *arg0) {
+/* A phase of the controller of the st0d screen (the record is a title-style controller: f04 the phase, f05 the step, fA4 the
+ * callback record): step 0 waits for func_8001D878, then points D_800BC7F0 and fA4 at the tables D_8010C90C and D_8010CEEC and
+ * goes to step 1; step 1 calls the callback (the second word of the fA4 record) every frame until func_8001DE84 reports an
+ * input while the state byte has bit 0x80 clear and D_80098788 and D_80098A72 are zero, then sets state bit 1, calls
+ * func_80101548 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. */
+void func_80100F00(StgRec *ctl) {
     u32 flags;
     u32 step;
 
-    step = arg0->f05;
+    step = ctl->f05;
     switch (step) {
     case 0:
         func_8001EC0C();
         if (func_8001D878() != 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_8010C90C);
-            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010CEEC);
-            arg0->f05 = arg0->f05 + 1;
+            ((StgHdlRec *)ctl)->fA4 = PS1_A(D_8010CEEC);
+            ctl->f05 = ctl->f05 + 1;
         }
         break;
     case 1:
-        if (arg0->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        if (ctl->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
             if (func_8001DE84() != 0) {
-                flags = arg0->state;
+                flags = ctl->state;
                 if (!(flags & 0x80) && (D_80098788 == 0) && (D_80098A72 == 0)) {
-                    arg0->state = flags | 1;
+                    ctl->state = flags | 1;
                     func_80101548(1, 0);
-                    arg0->f05 = 0;
-                    arg0->f04++;
+                    ctl->f05 = 0;
+                    ctl->f04++;
                 }
             }
         } else {
-            arg0->f05 = 0;
-            arg0->f04++;
+            ctl->f05 = 0;
+            ctl->f04++;
         }
         func_8001EC0C();
         break;
@@ -684,23 +689,27 @@ void func_80101608(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80101644);
 
-void func_801019B4(StgRec *arg0) {
+/* The next phase of the same st0d controller: sets state bit 1 when func_8001DE84 reports an input; while f08 is not 0xFF it
+ * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays func_80017C30
+ * with 8 and moves to the next phase (f05 0, f04 + 1); with f08 0xFF it moves on at once. Ends with func_8001EC0C and
+ * func_8001F070. */
+void func_801019B4(StgRec *ctl) {
     u8 flags; /* a u8 local: as a u32 or an s32, 6 differing lines, size 172 -> 164 B (formlint) */
 
     if (func_8001DE84() != 0) {
-        arg0->state |= 1;
+        ctl->state |= 1;
     }
-    if (arg0->f08 != 0xFF) {
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
-        flags = arg0->state;
+    if (ctl->f08 != 0xFF) {
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
+        flags = ctl->state;
         if ((flags & 1) && !(flags & 0x80)) {
             func_80017C30(8);
-            arg0->f05 = 0;
-            arg0->f04++;
+            ctl->f05 = 0;
+            ctl->f04++;
         }
     } else {
-        arg0->f05 = 0;
-        arg0->f04++;
+        ctl->f05 = 0;
+        ctl->f04++;
     }
     func_8001EC0C();
     func_8001F070();
@@ -1680,26 +1689,31 @@ void func_8010494C(StgRec *arg0, s32 *arg1) {
 
 extern u32 D_8010DBF0[];
 
-void func_80104A48(StgRec *arg0, s32 *arg1) {
-    StgMove *m = (StgMove *)arg0;
-    VECTOR sp10;
-    MATRIX *temp_s1;
+/* Per-frame step of a hovering stage object (kind not shown): saves the previous position, fixed-point position and rotation,
+ * runs the state handler D_8010DBF0[f08] with the block arg1, then sets the y position to arg1's second halfword plus a swing
+ * taken from D_800BBCF8 indexed by the 6-bit counter in arg1's first halfword (times 5, shifted right 12), counts that counter
+ * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by D_801000F0, copies 8 bytes
+ * from +0x14 to +0xAC and draws with func_80051B68 (1, -1, 0). */
+void func_80104A48(StgRec *obj, s32 *swing) {
+    StgMove *m = (StgMove *)obj;
+    VECTOR scale;
+    MATRIX *mat;
 
-    sp10 = D_801000F0;
+    scale = D_801000F0;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFn2, D_8010DBF0[arg0->f08])(arg0, arg1);
-    m->pos.y = ((u16 *)arg1)[1] + ((D_800BBCF8[((u16 *)arg1)[0] & 0x3F] * 5) >> 12);
-    ((u16 *)arg1)[0] = ((u16 *)arg1)[0] + 1;
-    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    PS1_FN(StgFn2, D_8010DBF0[obj->f08])(obj, swing);
+    m->pos.y = ((u16 *)swing)[1] + ((D_800BBCF8[((u16 *)swing)[0] & 0x3F] * 5) >> 12);
+    ((u16 *)swing)[0] = ((u16 *)swing)[0] + 1;
+    mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
     m->fix.x = (u32)m->pos.x << 16;
     m->fix.y = (u32)m->pos.y << 16;
     m->fix.z = (u32)m->pos.z << 16;
-    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
-    ScaleMatrix(temp_s1, &sp10);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) /* PS1-layout */ = *(Bytes8 *)((u8 *)arg0 + 0x14) /* PS1-layout */;
-    func_80051B68((u8 *)arg0, 1, -1, 0U);
+    RotMatrixYXZ((SVECTOR *)&m->rot, mat);
+    ScaleMatrix(mat, &scale);
+    *(Bytes8 *)((u8 *)obj + 0xAC) /* PS1-layout */ = *(Bytes8 *)((u8 *)obj + 0x14) /* PS1-layout */;
+    func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
 extern s8 Game_stage[];
