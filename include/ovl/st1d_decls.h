@@ -359,7 +359,7 @@ void func_8010E1AC(StgRec *arg0);
 void func_8010E1DC(u8 *arg0);
 void func_8010E710(StgRec *arg0);
 void func_8010E804(StgRec *arg0);
-void func_8010E838(u8 *);
+void func_8010E838(StgRec *);
 void func_8010E98C(StgRec *arg0);
 void func_8010EA70(StgRec *arg0);
 void func_8010EA8C(StgRec *arg0);

@@ -1610,6 +1610,7 @@ void func_8010E4E4(StgRec *arg0) {
 }
 
 void func_8010E5AC(StgRec *arg0) {
+    /* f1DE is read twice below: cached in a local it gives 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
@@ -1633,7 +1634,7 @@ void func_8010E5AC(StgRec *arg0) {
         arg0->fCA |= 2;
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_8010E838((u8 *)arg0);
+        func_8010E838(arg0);
         return;
     }
     func_8010E278(arg0);
@@ -1679,7 +1680,52 @@ void func_8010E804(StgRec *arg0) {
     arg0->f44 = 0x80;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E838);
+void func_8010E838(StgRec *arg0) {
+    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
+    u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
+    u8 *c4 = (u8 *)arg0 + 0xC4; /* PS1-layout */
+    u32 t;
+
+    if (arg0->fA6 == 0) {
+        arg0->f382 = 0x20;
+        func_8010E278(arg0);
+    }
+    if (arg0->f03 == 2) {
+        /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); with s32 locals the loads are scheduled differently */
+        u8 b0 = c[0] & 0x1F; /* PS1-layout */
+        u8 b1 = c[1] & 0x1F; /* PS1-layout */
+        u8 b2 = c[2] & 0x1F; /* PS1-layout */
+        u8 n; /* a u8 local: as an s32, 17 differing lines (formlint) */
+
+        arg0->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+        n = c[2] + 1; /* PS1-layout */
+        c[2] = n; /* PS1-layout */
+        t = arg0->f15E | (-0x8000);
+        arg0->f15E = t;
+        if ((s8)c[2] >= 0x10) { /* PS1-layout */
+            arg0->f15E = t & 0x7FFF;
+            c[2] = 0x10; /* PS1-layout */
+            if ((s8)c[0] != 0x10) { /* PS1-layout */
+                c[0] = c[0] + 4; /* PS1-layout */
+                c[1] = c[1] + 4; /* PS1-layout */
+            }
+        }
+    }
+    if (arg0->fA7 == -1) {
+        if (arg0->f03 != 2) {
+            c4[6] &= 0xFD; /* PS1-layout */
+            arg0->f44 = 0x80;
+            arg0->f09 = 0;
+            *(s16 *)(sub + 0x3A) = 0x10; /* PS1-layout */
+            sub[0x3E] = 0x3C; /* PS1-layout */
+            c4[7] = 0; /* PS1-layout */
+            c4[6] |= 0x80; /* PS1-layout */
+            return;
+        }
+        arg0->f09 = 8;
+        *((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    }
+}
 
 void func_8010E98C(StgRec *arg0) {
     PS1_FN(StgFn, D_80114EA8[arg0->state])(arg0);
