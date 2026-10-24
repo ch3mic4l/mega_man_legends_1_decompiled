@@ -1200,7 +1200,7 @@ void func_801185D4(ObjHdr *arg0) {
     }
     PS1_FN(StgFn, D_8011C42C[((StgRec *)arg0)->f03])((StgRec *)arg0);
     mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: matrix view at +0x18 (8 words) */
-    *(u32 *)&((StgRec *)arg0)->pos.z = 0x1000;
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
     ((StgRec *)arg0)->f1C = 0;
     ((StgRec *)arg0)->f20 = 0x1000;
     ((StgRec *)arg0)->f24 = 0;
