@@ -148,7 +148,74 @@ void func_80108620(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80108720);
+extern u8 D_80131604[];
+
+void func_80108720(StgRec *arg0) {
+    StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    u32 flags; /* the flags word read once and masked twice: `s->f00 &= ...` twice folds to one andi 0xFFF3 but loads the word at another place (6 lines differ) */
+    s32 v;
+    s32 r;
+    s32 t;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 7;
+        arg0->f44 = -0x10;
+        flags = s->f00;
+        arg0->f32C = D_80131604[0]; /* stored before f330: the other order lets the f330 store move up (3 lines differ) */
+        arg0->f330 = 0;
+        s->f00 = flags & 0xFFF7;
+        if (arg0->f6E <= 0) {
+            s->f00 = flags & 0xFFF3;
+        }
+    case 1:
+        if (s->f04 < 0) {
+            arg0->state = 2;
+        }
+    case 2:
+        t = (u16)s->f04 - 1; /* the timer is read again here, as the original does: caching it in one local changes 28 lines and grows the function from 568 to 572 B */
+        s->f04 = t;
+        v = D_80131604[arg0->f0B + 1] - t;
+        arg0->f46 = v * 8;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 16, (s32)((u32)v << 19) >> 12, 0);
+        r = func_8004B414((u8 *)arg0);
+        s->f48 = r;
+        if (r == 0) {
+            return;
+        }
+        if (r & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (s->f48 & 0x1000) {
+            func_8001A050(0xDE, &arg0->pos);
+            arg0->f0B += 2;
+            if (arg0->f0B < 0xA) {
+                arg0->state = 1;
+                arg0->f44 = -0x10;
+                arg0->fAC += 1;
+                s->f04 = D_80131604[arg0->f0B];
+                s->f00 |= 8;
+            } else if (arg0->f6E <= 0) {
+                s->f00 |= 1;
+            } else {
+                arg0->state = 3;
+                arg0->fAC = 0x11;
+                s->f04 = 0x12;
+            }
+        }
+        break;
+    case 3:
+        arg0->f32C -= 1;
+        if ((s16)arg0->f32C < 0) {
+            s->f00 |= 9;
+            return;
+        }
+        arg0->f36C = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
+        arg0->f56 = (arg0->f56 + (s16)arg0->f36C) & 0xFFF;
+        break;
+    }
+}
 
 void func_80108958(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
