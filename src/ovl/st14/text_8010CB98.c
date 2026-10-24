@@ -360,7 +360,39 @@ s32 func_8010DA30(StgRec *arg0, s32 arg1, s32 arg2) {
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010DB28);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010DCCC);
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
+
+s32 func_8010DCCC(StgRec *arg0) {
+    StgPos p = arg0->pos;
+    s32 ret = 0;
+    /* narrow u16 local: a u32/s32 local changes 17 differing lines and shrinks the function from 260 to 252 bytes */
+    u16 t;
+    /* narrow s16 local: s32 changes 15 lines and shrinks the function from 260 to 256 bytes */
+    s16 x;
+    /* narrow s16 local: s32 changes 4 lines and shrinks the function from 260 to 252 bytes */
+    s16 h;
+
+    if ((u16)(arg0->f56 - 0x400) >= 0x800) {
+        p.z = p.z - 0x100;
+    } else {
+        p.z = p.z + 0x100;
+    }
+    h = func_80048EA4((u8 *)&p, NULL, 0, arg0->f01);
+    /* (s16) kept: without it 6 lines change and the function shrinks from 260 to 248 bytes (the original truncates both heights) */
+    if (h != (s16)func_80048EA4((u8 *)&arg0->pos, NULL, 0, arg0->f01)) {
+        ret = 1;
+    }
+    x = arg0->pos.x;
+    if (x < -0x200) {
+        t = x + 0x1100;
+    } else {
+        t = x - 0x100;
+    }
+    if (t > 0xC00) {
+        ret = 1;
+    }
+    return ret;
+}
 
 extern u32 D_80098844;
 
