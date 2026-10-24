@@ -583,7 +583,37 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107D04);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107F00);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107F40);
+/* The sub-record at 0x4E0 and the two words after it, as func_8010FBB8 keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
+ * at 0x14 (0x4F4) and the word func_800341BC reads and writes after it). */
+typedef struct {
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    u8 posblk[8];   /* 0x0C, the position pair (StgTabRec f0C and f10) */
+    u32 f14;        /* 0x14 */
+    u32 f18;        /* 0x18 */
+} StgTabLink;
+PS1_LAYOUT(StgTabLink, 0x1C);
+/* The same function as st09's func_80110410 (identical asm: tools/families.py). */
+void func_80107F40(StgRec *arg0) {
+    StgTabLink *t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        t->f08 = 0;
+        /* fall through */
+    case 1:
+        if ((t->f00 & 0x20) || (t->f14 & PSX_TAG_ADDR_MASK) != 0) {
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107FAC);
 
