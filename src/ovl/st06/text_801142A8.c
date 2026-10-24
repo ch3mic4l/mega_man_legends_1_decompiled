@@ -17,7 +17,58 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801142A8);
+void func_801142A8(StgRec *r, s32 arg1) {
+    u32 t; /* the timer minus one, tested as a byte: the plain (u8)r->f0C == 0 compiles to an andi instead of the original's sll 24 */
+
+    switch (r->f09) {
+    case 0:
+        if (D_80098A72 == 0) {
+            r->f09 = r->f09 + 1;
+        }
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            r->f44 = 0x200;
+            r->f0C = -0x60;
+            r->f09 = r->f09 + 1;
+        }
+        break;
+    case 2:
+        t = *(u8 *)&r->f0C - 1;
+        r->f0C = t;
+        if ((t << 0x18) == 0) {
+            r->f0C = 3;
+            r->f44 = 0;
+            r->f09 = r->f09 + 1;
+        }
+        break;
+    case 3:
+        if (D_800C4C51 == 2) {
+            u8 next = r->f09 + 1; /* read before the stores, as the original does (a u32 local changes 51 lines and shrinks the function from 392 to 368 bytes) */
+
+            r->pos.x = 0x1EA;
+            r->pos.y = -1;
+            r->pos.z = -0x130D;
+            r->f44 = 0x140;
+            r->f0C = -0x22;
+            r->f56 = 0;
+            r->f1C = (u32)r->pos.x << 0x10;
+            r->f20 = (u32)r->pos.y << 0x10;
+            r->f24 = (u32)r->pos.z << 0x10;
+            r->f09 = next;
+        }
+        break;
+    case 4:
+        t = *(u8 *)&r->f0C - 1;
+        r->f0C = t;
+        if ((t << 0x18) == 0) {
+            r->f08 = 2;
+            r->f09 = 0;
+        }
+        break;
+    }
+    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+}
 
 void func_80114430(StgRec *arg0, s32 arg1) {
     func_80031824((u8 *)arg0);
