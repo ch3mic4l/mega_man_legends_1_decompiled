@@ -45,11 +45,6 @@ void func_8002D004(s32 rec, u32 cell_a, u32 cell_b) {
     func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), row << 8 | col);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D0D0.c (pc_functest: both loops' word positions and strides, the header counts, the offset sum; the block's pointer B is read after the first loop, as in the asm, so a block lying inside array A (loop A's store on that word) is followed, and the arrays are translated only when their count is not 0; docs/pc-port.md, "FUNCTIONAL equivalence tests").
- * Matching stopped at 3 differing lines (m7-swfix24, docs/hard-m7-swfix24.md; 78 before): the asm loads the header word into a2, cc1 into
- * v0. The word index is written out at each access (the asm shifts it per access), and each array is translated where it is read or
- * written (PS1_P), so nothing is dereferenced for a count of 0. */
 /* Adds `offset` to the position words of two arrays of records, copying them from the pristine copies stored behind each array. The block is
  * { header word, pointer A, pointer B }: the header's low byte n1 counts the 0x44-byte records at A (each two groups of three words at +0xC,
  * +0x14, +0x1C, 0x20 bytes apart), the next byte n2 the 0x54-byte records at B (two groups of four words, +0x24 too, 0x28 bytes apart); the originals lie
@@ -61,29 +56,29 @@ void func_8002D0D0(u8 *block, u32 offset) {
     u32 n2 = (hdr >> 8) & 0xFF;
     u32 saw = aw + n1 * 0x44 + n2 * 0x54; /* the pristine copies behind each array */
     u32 bw, sbw;
-    u32 i, j;
+    u32 i;
 
+    /* NEEDED: the inner loops count in hdr, dead once n1 and n2 are taken from it (a separate counter: the header word in v0 instead of a2,
+     * 3 differing lines). The word index is written out at each access, and each array is translated where it is used (PS1_P), so nothing is
+     * dereferenced for a count of 0. */
     for (i = 0; i < n1; i++) {
-        for (j = 0; j < 2; j++) {
-            PS1_P(u32, aw)[i * 0x11 + j * 8 + 3] = PS1_P(u32, saw)[i * 0x11 + j * 8 + 3] + offset;
-            PS1_P(u32, aw)[i * 0x11 + j * 8 + 5] = PS1_P(u32, saw)[i * 0x11 + j * 8 + 5] + offset;
-            PS1_P(u32, aw)[i * 0x11 + j * 8 + 7] = PS1_P(u32, saw)[i * 0x11 + j * 8 + 7] + offset;
+        for (hdr = 0; hdr < 2; hdr++) {
+            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 3] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 3] + offset;
+            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 5] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 5] + offset;
+            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 7] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 7] + offset;
         }
     }
     bw = ((u32 *)block)[2]; /* PS1-layout: read AFTER loop A, as the asm does (loop A's stores may land on this word) */
     sbw = bw + n1 * 0x44 + n2 * 0x54;
     for (i = 0; i < n2; i++) {
-        for (j = 0; j < 2; j++) {
-            PS1_P(u32, bw)[i * 0x15 + j * 0xA + 3] = PS1_P(u32, sbw)[i * 0x15 + j * 0xA + 3] + offset;
-            PS1_P(u32, bw)[i * 0x15 + j * 0xA + 5] = PS1_P(u32, sbw)[i * 0x15 + j * 0xA + 5] + offset;
-            PS1_P(u32, bw)[i * 0x15 + j * 0xA + 7] = PS1_P(u32, sbw)[i * 0x15 + j * 0xA + 7] + offset;
-            PS1_P(u32, bw)[i * 0x15 + j * 0xA + 9] = PS1_P(u32, sbw)[i * 0x15 + j * 0xA + 9] + offset;
+        for (hdr = 0; hdr < 2; hdr++) {
+            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 3] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 3] + offset;
+            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 5] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 5] + offset;
+            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 7] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 7] + offset;
+            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 9] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 9] + offset;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D0D0);
-#endif
 
 /* Finds a 12-byte entry of a model's packed table. arg0 is the model's address as a word (C1), arg1 packs four byte indices: the top byte picks
  * a word of the model at +0x70, which holds the address of a block of 0x14-byte rows; byte 1 picks the row and byte 2 a word in it (+0x18),
