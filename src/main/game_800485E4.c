@@ -8493,17 +8493,20 @@ extern u8 D_8008D19D[]; /* +1 its sub-number (this symbol and the next are the s
 extern s32 D_8008D1A0[]; /* +4 a word */
 extern s32 D_80098004, D_8009878C, D_80098794, D_8009882C;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005DC10.c (pc_functest: every row, decoys, the 0xFF terminator, signed stage bytes, a zero argument).
- * Matching stopped at 2 differing lines (where the row offset's zero is loaded; permuter 8 min, best score 70). */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): one temporary serves both as the zero test of arg0 and, on a hit, as the copy of the row offset
+ * the word is read at; with the two kept apart cc1 loads the offset's zero before the loop invariants (2 differing lines). From the
+ * permuter's output (20 min); `tools/diff.py func_8005DC10`: MATCH. Native test src/pc/functest/func_8005DC10.c (every row, decoys, the
+ * 0xFF terminator, signed stage bytes, a zero argument). */
 /* Looks the current stage up in the table: a hit with a nonzero arg0 sets D_80098004 to 3 and records arg0, the row index and its word. */
 void func_8005DC10(s32 arg0) {
     s32 i;
     s32 off;
     s32 val;
+    s32 tmp; /* the zero test, then the hit row's offset (one temporary: see above) */
 
     D_80098004 = 0;
-    if (arg0 == 0) {
+    tmp = arg0 == 0;
+    if (tmp) {
         return;
     }
     for (i = 0, off = 0; i < 0x40; i++, off += 0xC) {
@@ -8511,7 +8514,8 @@ void func_8005DC10(s32 arg0) {
             return;
         }
         if (D_8008D19C[off] == Game_stage[0] && D_8008D19D[off] == Game_stage[1]) {
-            val = *(s32 *)((u8 *)D_8008D1A0 + off); /* PS1-layout */
+            tmp = off;
+            val = *(s32 *)((u8 *)D_8008D1A0 + tmp); /* PS1-layout */
             D_80098004 = 3;
             D_8009878C = arg0;
             D_80098794 = i;
@@ -8520,9 +8524,6 @@ void func_8005DC10(s32 arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005DC10);
-#endif
 
 /* a rectangle of unsigned halfwords (x, y, w, h): the fields are loaded unsigned */
 typedef struct {
