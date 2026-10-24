@@ -413,36 +413,26 @@ s32 func_80064BB4(s32 slot) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-ptrorder.md): the asm copies the
- * 7-byte pattern ("bu00:*" or "bu10:*", a word, a halfword and a byte in .sdata) to the stack with lw/lh/lb and sw/sh/sb and has a 0x60 frame; the C
- * does the same copy with lhu/lbu loads and a 0x50 frame, 12 bytes shorter. Free blocks of the card in slot 0/1: 0x1E000 bytes (15 blocks) less the
- * size word (+0x18) of every entry firstfile/nextfile return. */
-extern u32 D_8009808C, D_80098094;
-extern s16 D_80098090, D_80098098;
-extern s8 D_80098092, D_8009809A;
-
-typedef struct {
-    u32 w;
-    s16 h;
-    s8 b;
-} Pat7;
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-m7-swfix23.md): the
+ * 0x60 frame (the entry at 0x10, a 24-byte buffer at 0x38) and the lw/lh/lb copy are a block move of the 7-byte pattern, as gcc expands a
+ * strcpy of a string literal; here a memcpy of the .sdata words (10 differing lines). The asm reaches the pattern's halfword and byte $gp-relative,
+ * which maspsx (like aspsx) does for a symbol plus an offset only when the symbol is defined in the unit: the literals were this file's .sdata,
+ * which the split keeps in one shared segment. (The Pat7 struct copy before it: 17 lines, a 0x50 frame.) Free blocks of the card in slot 0/1:
+ * 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry firstfile/nextfile return. */
+extern u32 D_8009808C[2], D_80098094[2]; /* the search patterns "bu00:*" and "bu10:*" (7 bytes each, word-aligned) in .sdata */
 
 s32 func_80064C08(s32 slot) {
     DIRENTRY ent;
-    Pat7 pat;
+    u32 pat[6];
     u32 left;
 
     left = 0x1E000;
     if (slot == 0) {
-        pat.w = D_8009808C;
-        pat.h = D_80098090;
-        pat.b = D_80098092;
+        memcpy(pat, D_8009808C, 7);
     } else {
-        pat.w = D_80098094;
-        pat.h = D_80098098;
-        pat.b = D_8009809A;
+        memcpy(pat, D_80098094, 7);
     }
-    if (firstfile((char *)&pat, &ent) == &ent) {
+    if (firstfile((char *)pat, &ent) == &ent) {
         left -= ent.size;
         while (nextfile(&ent) == &ent) {
             left -= ent.size;
