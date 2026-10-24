@@ -2802,7 +2802,30 @@ near_box:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_80111450);
+/* The same function as st00's func_80108F80 (identical asm: tools/families.py). */
+void func_80111450(StgRec *arg0) {
+    StgTabLink *t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 3;
+        t->f04 = 0x10;
+        t->f08 = 0;
+        /* fall through */
+    case 1:
+        arg0->f56 = (arg0->f56 + 0x80) & 0xFFF;
+        if (arg0->fA4 & 1) {
+            func_8001A050(0xC8, &arg0->pos);
+        }
+        /* t->f04 is reread for the test: cached in a local it gives 4 differing lines, 184 -> 180 B (formlint) */
+        t->f04 = t->f04 - 1;
+        if (t->f04 <= 0) {
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    }
+}
 
 void func_80111508(StgRec *arg0) {
     u16 *fl = (u16 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
