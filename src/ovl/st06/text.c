@@ -6,6 +6,7 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "ovl/st06_decls.h"
+#include "ovl/stgrect.h"
 
 void func_801004B4(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80121BD8);
@@ -16,7 +17,45 @@ void func_801004B4(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80121E64);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010051C);
+extern u32 D_80121EE4[], D_801220A0[], D_80122208[], D_801224F0[];
+extern u8 D_80122220[], D_80122310[];
+extern s8 D_800B55FE[];
+void func_801006B8(void);
+
+/* The draw set-up of the entry D_800C1B61 selects (the family skeleton, see st10 Stg_entry_setup). The entry-specific part: D_800B55FE becomes 1 for entry 2 of
+ * scene D_800C1B62 == 0, else 0. */
+void Stg_entry_setup(void) {
+    s32 off;
+    s32 x, y, w, h;
+    s32 entry, rec;
+    func_80022FD4(PS1_P(u32, D_80121EE4[D_800C1B61[0]]));
+    entry = D_800C1B61[0];
+    off = entry * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    if (D_800C1B62 == 0 && entry == 2) {
+        D_800B55FE[0] = 1;
+    } else {
+        D_800B55FE[0] = 0;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80122208[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, D_801220A0[D_800C1B61[0]]), D_800C356D);
+    rec = D_800C1B61[0];
+    func_800371A0(&D_80122310[D_801224F0[rec] * 8], &D_80122220[rec * 40]);
+    func_8005DC10(0);
+    func_801006B8();
+}
 
 void func_8001DEE4(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
@@ -285,16 +324,61 @@ void func_80101294(void) {
 
 void func_801012CC(StgRec *arg0) {
     if (arg0->f04 == 0) {
-        func_8010130C();
+        func_8010130C(arg0);
         return;
     }
     func_80101470((TitleCtl *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010130C);
+extern u8 D_80122744[];
+extern u32 D_80122894;
+
+/* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
+ * for func_80101294 and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
+ * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is func_8001EC0C and func_8001F070.
+ * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
+ * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */
+void func_8010130C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = D_80122894;
+        *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_80122744); /* PS1-layout */
+        func_8001EAE8(D_8012271C);
+        func_8001EAE8(D_8012271C + 0x14);
+        D_8012BEC8 = *(u32 *)((u8 *)arg0 + 0x24); /* PS1-layout */
+        D_8012BECC = *(u32 *)((u8 *)arg0 + 0x28); /* PS1-layout */
+        arg0->state = 0;
+        arg0->f0B = 0;
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        arg0->f05 += 1;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedPos.y = -1;
+            pl->savedPos.z = -0x8C;
+            pl->savedRot.y = 0x800;
+            pl->f448 = 0x30;
+            pl->savedPos.x = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->fBD |= 0x10;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+            arg0->f05 = 0;
+            arg0->f04 += 1;
+        }
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 extern u8 D_80122754[];
-extern u32 D_80122894;
 extern u32 D_80122898;
 extern u32 D_8012289C;
 extern u32 D_801228A0;

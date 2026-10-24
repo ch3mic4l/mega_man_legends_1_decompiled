@@ -108,7 +108,21 @@ void func_8012C1B4(StgFx *arg0) {
     arg0->f08 = 1;
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_8012C1C0.c). The best hand form of this C is 15 differing lines (104 B, permuter score 395; a
+ * permuter run of 4 x 10-25 min reached 120 only with a form that is not an honest one: docs/hard-m7-sweep71.md), register choices only.
+ *
+ * Whether the player (D_800B51C4, D_800B51C8: x and z, 512 units to the cell) is inside the box the four bytes of the blob describe, in cells: the player's cell minus the signed low corner
+ * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; arg0 is not used. */
+#ifdef NON_MATCHING
+s32 func_8012C1C0(StgRec *arg0, StgBlob4 *arg1) {
+    if ((u16)((D_800B51C4[0] >> 9) - (s8)arg1->b[0]) < arg1->b[2]) {
+        return (u16)((D_800B51C8[0] >> 9) - (s8)arg1->b[1]) < arg1->b[3];
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", func_8012C1C0);
+#endif
 
 s32 func_8012C228(StgRec *arg0) {
     s32 var_s1;

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgspawnpass.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
@@ -1141,14 +1142,14 @@ typedef struct {
     u16 f0E;
     u16 f10;
     u8 pad12[2];
-} StgSpawnRow;
-PS1_LAYOUT(StgSpawnRow, 0x14);
+} StgSpawnRow20;
+PS1_LAYOUT(StgSpawnRow20, 0x14);
 void func_80104314(StgRec *arg0, u32 arg1) {
-    StgSpawnRow *r;
+    StgSpawnRow20 *r;
     StgRec *obj;
     StgRec *obj2; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
 
-    r = PS1_P(StgSpawnRow, arg1);
+    r = PS1_P(StgSpawnRow20, arg1);
     if (r->f00 != -1) {
         do {
             if (r->f01 == 0x20) {
@@ -1397,7 +1398,86 @@ void func_80104B0C(StgRec *door) {
     door->f08 = 0;
 }
 
+#ifdef NON_MATCHING
+extern StgSpawnMap D_80115878[];
+extern u16 D_801159B8[];
+extern u8 D_800C1B8E[];
+
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 167 to 181 differing lines against 932 B
+ * (docs/hard-m7-sweep71.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
+ * The stage spawn pass (the shape of st0e func_8010D448 and st1a func_80125E80, include/ovl/stgspawnpass.h): when the table D_80115878 has an entry for the stage
+ * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
+ * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
+ * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
+ * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+void func_80104B38(void) {
+    StgSpawnMap *m;
+    StgSpawnRow *row;
+    StgRec *o;
+    s16 *tiles;
+    u32 rows = 0;
+    s32 found = 0;
+    s32 x, y, x0, y0, x1, y1, k, cnt, cell, off, nodekey;
+
+    for (m = D_80115878; m->stage != 0xFF; m++) {
+        if (Game_stage[0] == m->stage && D_800C1B61[0] == m->entry) {
+            rows = m->rows;
+            found = 1;
+            break;
+        }
+    }
+    if (found) {
+        cnt = D_800C1B8E[0];
+        y0 = TILEWIN_Y0;
+        y1 = TILEWIN_Y1;
+        x0 = TILEWIN_X0;
+        x1 = TILEWIN_X1;
+        for (y = y0; y < y1; y++) {
+            for (x = x0; x < x1; x++) {
+                tiles = PS1_P(s16, TILEWIN_MAP);
+                cell = tiles[(y - y0) * TILEWIN_WIDTH + (x - x0)];
+                if (cell <= 0)
+                    continue;
+                off = cell * 12;
+                nodekey = *PS1_P(s32, IDX_TILE_NODE(off));
+                row = PS1_P(StgSpawnRow, rows);
+                do {
+                    if (row->key == (u32)nodekey) {
+                        for (k = 0; k < 2; k++) {
+                            o = (StgRec *)func_80031734();
+                            if (o == NULL)
+                                continue;
+                            o->f00 = 5;
+                            o->f02 = 0x2F;
+                            o->f03 = row->kind[k] >> 4;
+                            func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                            o->f0D = cnt;
+                            o->f0C = row->kind[k] & 0xF;
+                            o->f38.x = D_801159B8[o->f0C * 2] + IDX_TILE_X(off) + row->dx;
+                            o->f38.z = D_801159B8[o->f0C * 2 + 1] + IDX_TILE_Z(off) + row->dz;
+                            o->f38.y = IDX_TILE_Y(off) + row->dy;
+                            *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
+                            o->f1C = 0;
+                            o->f20 = 0x1000;
+                            o->f24 = 0;
+                            o->f28 = 0x1000;
+                            RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
+                            *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
+                            o->f2C = IDX_TILE_NODE(off);
+                            o->f30 = func_8003AC24(row->head);
+                        }
+                        cnt++;
+                        D_800C1B8E[0]++;
+                    }
+                    row++;
+                } while (row->head != 0);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104B38);
+#endif
 
 extern u32 D_801159E0[];
 
