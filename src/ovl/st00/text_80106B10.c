@@ -936,7 +936,190 @@ void func_8010A2D4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A448);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void func_80032488(void *rec);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8010BCC8(u8 *);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_80031988(u8 *arg0);
+void func_80031A4C(u8 *arg0);
+void func_800318D8(u8 *arg0);
+void func_80031824(u8 *arg0);
+extern u8 D_8011CCBC[];
+extern u8 D_8011CDCC[];
+extern u8 D_8011CDD8[];
+extern u8 D_8011CE28[];
+extern u8 D_8011CE68[];
+extern u8 D_8011CEF0[];
+void func_80100330(void);
+extern s32 D_800989FC;
+void func_801005F4(void);
+extern s8 D_800C1B62[];
+extern s8 D_800C1B61[];
+extern u32 D_8011DD20[];
+extern u8 D_800989F8[];
+void func_8010061C(void);
+void func_8010071C(StgRec *arg0);
+extern u32 D_8011DD64[];
+void func_8010074C(StgRec *arg0);
+void func_80100AF8(void);
+s32 func_8002FE74(u32 arg0);
+extern s32 D_8011DD60;
+extern u32 D_8011EA60[];
+void func_80100D14(s8 arg0);
+void func_80103A48(u8 *arg0);
+extern u8 D_8011DEA4[];
+s32 func_80105190(StgRec *arg0);
+void func_80105D20(u8 *arg0);
+void func_801063A4(StgRec *arg0);
+u8 *func_80031618(void);
+s32 func_8004B414(u8 *rec);
+void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void func_80106424(StgRec *arg0);
+extern u8 D_8011DF08[];
+s32 func_80106C44(StgRec *arg0);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_8011DF18[];
+void func_801076FC(StgRec *arg0);
+extern u32 D_8011DF34[];
+void func_80107CDC(ObjHdr *h);
+void func_80108098(StgRec *h);
+void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+void func_80108384(StgRec *arg0);
+void func_80108C70(u8 *arg0);
+extern u8 D_8011DFB8[];
+s32 func_80109BB8(StgRec *arg0);
+extern u32 D_8011DFBC[];
+typedef void StgFnV1(StgRec *, s32);
+void func_80109ED4(ObjHdr *h);
+s32 func_8003648C(void *arg0, u8 *arg1);
+extern u32 D_8011DFC4[];
+typedef void StgU8Fn(u8 *);
+void func_8010A574(StgRec *arg0, s32 arg1);
+void func_8010A9B0(u8 *arg0);
+void func_8010B998(u8 *arg0);
+void func_8010BE0C(StgRec *arg0);
+void func_8010C470(StgRec *arg0);
+extern u32 D_8011E060[];
+void func_8010C5F8(StgRec *arg0);
+void func_8010C6DC(StgRec *arg0);
+void func_8010C6F8(StgRec *arg0);
+void func_8010C720(StgRec *arg0);
+s32 func_80048E6C(u8 *rec);
+extern u32 D_8011E07C[];
+void func_8010CAB4(StgRec *arg0);
+void func_8010CC98(StgRec *arg0);
+void func_8010D2FC(u8 *arg0);
+extern u32 D_8011E09C[];
+void func_8010D584(ObjHdr *h);
+extern u32 D_8011E0D8[];
+void func_8010DED8(StgRec *arg0);
+void func_8010E248(StgRec *);
+void func_8010E2C8(StgRec *);
+void func_8010E208(StgRec *arg0);
+void func_8010E3B0(void);
+void func_8010E460(u8 *arg0);
+s32 func_8010F8E8();
+extern u32 D_8011E110[];
+void func_8010EA34(StgRec *arg0);
+s8 func_8010FA68();
+extern u32 D_8011E128[];
+void func_8010EDD4(StgRec *arg0);
+extern u32 D_8011E134[];
+void func_8010F020(StgRec *arg0);
+void func_8003346C(u8 *arg0);
+void func_80033A28(u8 *arg0);
+extern u32 D_8011E154[];
+void func_8010FBB8(ObjHdr *h);
+void func_8005D6E8(u8 *);
+s32 func_80112918(StgRec *);
+void func_8001DA8C(u32 n);
+extern u32 D_8011E168[];
+void func_80110018(StgRec *arg0);
+/* The sub-record at 0x4E0 of the record func_80111B08 steps (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a spare halfword
+ * and the addresses of two linked objects (StgRec). */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u8 pad02[0x2];
+    u16 f04;        /* 0x04 */
+    u8 pad06[0x2];
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    u8 pad0C[0x8];
+    u32 f14;        /* 0x14, the hit word (0x4F4): low 24 bits the damage, bits 27-28 hit flags */
+    u8 pad18[0x1C];
+    u32 f34;        /* 0x34, address of an object (a StgRec) */
+    u32 f38;        /* 0x38, address of an object (a StgRec) */
+} StgSeq4E0;
+PS1_LAYOUT(StgSeq4E0, 0x3C);
+extern u32 D_8009884C;
+#define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
+s32 func_80042208(void);
+/* The same function as st09's func_80112918 (identical asm: tools/families.py). */
+s32 func_8010A448(StgRec *arg0) {
+    StgSeq4E0 *t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+    u32 w;
+    s32 dmg;
+    s16 nhp;
+    s32 lim;
+    s16 id;
+
+    w = t->f14;
+    dmg = w & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */
+    if (dmg != 0) {
+        if (w & 0x18000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= dmg;
+            nhp = arg0->f6E;
+            if (nhp <= 0) {
+                if (Game_stage[0] != 0) {
+                    arg0->f6E = 0;
+                    t->f00 = (t->f00 & 0xFFFD) | 4;
+                    dmg = HIT_TAB_BYTE9(arg0);
+                    arg0->f09 = 4;
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+                } else if (func_80042208() != 0) {
+                    arg0->f6E = 0;
+                    t->f00 &= 0xFFFD;
+                } else {
+                    arg0->f6E = 1;
+                }
+            }
+            if (t->f00 & 4) {
+                t->f0A += (dmg < 10) ? 10 : dmg;
+                lim = HIT_TAB_BYTE9(arg0) * 4;
+                if ((dmg < lim) && (t->f0A < lim)) {
+                    func_8001A050(0xA0, &arg0->pos);
+                } else {
+                    func_8001A050(0xA2, &arg0->pos);
+                    arg0->f09 = 4;
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+                    t->f0A = 0;
+                }
+            } else {
+                lim = HIT_TAB_BYTE9(arg0) * 4;
+                id = 0xA2;
+                if (dmg < lim) {
+                    id = 0xA0;
+                    if (t->f0A >= lim) {
+                        id = 0xA2;
+                    }
+                }
+                func_8001A050(id, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+            PS1_P(u8, t->f34)[0xE] |= 0x20; /* PS1-layout: byte +0xE of the linked object */
+            PS1_P(u8, t->f38)[0xE] |= 0x20; /* PS1-layout */
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_8011C178[];
 void func_80032304(u8 *, s32, s32);
