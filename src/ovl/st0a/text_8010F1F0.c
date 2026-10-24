@@ -915,7 +915,39 @@ void func_8011105C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111118);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801112C0);
+void func_801112C0(StgRec *arg0) {
+    s32 tx;
+    s32 ty;
+    s32 tz;
+    u8 cnt; /* u8: a u32/s32 local changes 26 lines and shrinks the function from 268 to 264 bytes */
+
+    arg0->f1C += (u32)(s32)arg0->f44 << 8;
+    arg0->f20 += (u32)(s32)arg0->f46 << 8;
+    arg0->f24 += (u32)(s32)arg0->f48 << 8;
+    cnt = arg0->f0B - 1;
+    arg0->f0B = cnt;
+    /* the position stores come before the velocity updates: the order that schedules like the original */
+    tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
+    ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
+    tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
+    arg0->pos.x = tx;
+    *(u16 *)((u8 *)arg0 + 0xAC) = tx; /* PS1-layout */
+    arg0->pos.y = ty;
+    arg0->fAE = ty;
+    arg0->pos.z = tz;
+    arg0->fB0 = tz;
+    arg0->f44 = arg0->f44 + arg0->f4C;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    arg0->f48 = arg0->f48 + arg0->f50;
+    if (cnt == 0) {
+        arg0->f08++;
+        arg0->f0B = (rand() & 0xF) + 0x28;
+    }
+    arg0->state++;
+    if (arg0->state >= 3) {
+        arg0->state = 0;
+    }
+}
 
 extern u8 D_800B5558[];
 
