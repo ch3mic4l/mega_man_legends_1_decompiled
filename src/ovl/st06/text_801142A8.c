@@ -151,7 +151,43 @@ void func_8011494C(StgRec *arg0) {
     PS1_FN(StgFn, D_8012551C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114988);
+extern u8 D_800B5558[];
+
+void func_80114988(StgRec *arg0) {
+    SVECTOR dir;
+    s32 pad[4]; /* unused frame space: the original's VECTOR sits 0x10 bytes above the SVECTOR */
+    VECTOR sp28;
+    SVECTOR *temp_s2;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    temp_s2 = (SVECTOR *)&arg0->pos;
+    arg0->f78 = 0;
+    arg0->f10 = 0;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: the word over f15C/f15E */
+    arg0->f78 = 0;
+    arg0->f10 = 0;
+    arg0->f58 = 0;
+    arg0->f56 = arg0->f56 & 0xFFF;
+    arg0->f54 = arg0->f54 & 0xFFF;
+    arg0->f56 = arg0->f56 + func_80031BEC(temp_s2, (SVECTOR *)D_800B5558, arg0->f56, 0x200);
+    arg0->f54 = arg0->f54 + func_80031CA4(temp_s2, (SVECTOR *)D_800B5558, 0xC00, 0x400);
+    arg0->f2C8.pos = arg0->pos;
+    arg0->f2C8.f10 = 0; /* stores kept in the original's order: 0x2D8, 0x2DC, then 0x2D0, 0x2D4 */
+    arg0->f2C8.f14 = 0;
+    arg0->f2C8.f08 = 0;
+    arg0->f2C8.f0C = 0;
+    arg0->f0B = 0;
+    arg0->f08 = arg0->f08 + 1;
+    func_80032304((u8 *)arg0, 0, 0);
+    func_800334C4((u8 *)arg0);
+    dir.vx = 0;
+    dir.vy = 0;
+    dir.vz = -0x1000;
+    ApplyMatrix(&arg0->f160, &dir, &sp28);
+    VectorNormalS(&sp28, (SVECTOR *)((u8 *)arg0 + 0x44)); /* PS1-layout */
+}
 
 void func_80114AE8(StgRec *arg0) {
     arg0->f08++;
