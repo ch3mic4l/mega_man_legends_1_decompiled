@@ -1603,7 +1603,48 @@ void func_80105C2C(StgRec *arg0) {
     arg0->f09 += 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
+extern s8 D_800C4C53;
+extern s32 D_800C4C58[1];
+s32 func_8001A050(s32 id, StgPos *pos);
+
+void func_80105D54(StgRec *arg0) {
+    s32 ang;
+    u8 *p;
+    s32 *cnt;
+    StgRec *tail = (StgRec *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    if (*(u32 *)((u8 *)arg0 + 0x350) & 0x20000000) { /* PS1-layout */
+        func_8001A050(0x160, &arg0->pos);
+        cnt = D_800C4C58; /* the address is formed once and held in a register: the original loads and stores through it */
+        *cnt = *cnt + 1;
+        p = func_80031518();
+        if (p != NULL) {
+            p[0] = 1; /* PS1-layout */
+            p[2] = 0x21; /* PS1-layout */
+        }
+        ang = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4);
+        D_800C4C53 = 1;
+        arg0->f44 = (u32)(rsin(ang) * 0x19) >> 0xB;
+        arg0->f46 = -0x10;
+        arg0->f48 = (u32)(rcos(ang) * 0xF) >> 9;
+        arg0->f09 += 1;
+    } else {
+        if (arg0->pos.x > 0) {
+            arg0->pos.x = arg0->pos.x - 0x14;
+        } else {
+            arg0->pos.x = 0;
+        }
+    }
+    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 0x10;
+    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 0x10; /* z before y: the store order kept for the match (y, z in source order schedules the z store ahead of y) */
+    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 0x10;
+    func_80105B9C(arg0, tail);
+    func_80032488(arg0);
+    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);
 
