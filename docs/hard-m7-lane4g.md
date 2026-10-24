@@ -1,6 +1,6 @@
 # Hard functions of m7-lane4g (lane 4, r1, 2026-10-24)
 
-Main's plain `INCLUDE_ASM` functions tried after lane4f's, each with a 30-minute box. Converted to MATCHING in this round: `func_8003B4BC`, `func_80057E50`, `func_80012988`, `func_80012FEC`.
+Main's plain `INCLUDE_ASM` functions tried after lane4f's, each with a 30-minute box. Converted to MATCHING in this round: `func_80057E50`, `func_80012FEC`. `func_8003B4BC` and `func_80012988` were converted too and went back to `INCLUDE_ASM` after the review (devices; see the end of this file and `docs/hard-m7-lane4h.md`); `func_8003B540` went back to FUNCTIONAL.
 The earlier near misses were retried with the tools that had moved on (the farm permuter, the rulings on `[]` externs and on the frame of a leaf); four of them fell.
 
 | Function | Unit | State | Tried |
@@ -17,3 +17,8 @@ The earlier near misses were retried with the tools that had moved on (the farm 
 - `func_80012988`: a `u32 top = 0x7FFFFFFF` local (the farm permuter's hint, score 200) keeps the compare against the word instead of the sign test the constant folds into; the original's 8-byte frame (`addiu sp,-8` in a leaf) is an unused `u32 pad[2]`; the window tests are nested `if`s (`&&` folds into a range test with `sltiu`).
 - `func_80057E50`: a five-way kind switch is a jump table with `switch` and a range test with `||`; separate `if (kind == N)` arms with `goto fill` into the shared call match, and one `[]` symbol per template byte (`D_80097FF4[]` .. `D_80097FFB[]`) reproduces the per-byte `lui`.
 - `func_80012FEC`: the sibling's structure matched at the first try (the earlier notes were for another draft); `&slot->entry` for the first read gives 232 B against 228, the byte-offset form of `func_800130D0` matches.
+
+## After the review (m7-lane4g-review, 2026-10-24, done in m7-lane4h r1, Addendum 1)
+The no-device ruling rejected two spellings, so both functions are `INCLUDE_ASM` again (the facts above stay as the record of what matched):
+- `func_80012988` (212 B): the unused `u32 pad[2]` was the only source of the 8-byte frame; the asm stores nothing to it. Without it **5 differing lines, 204 B against 212, score 215**. No natural local explains a frame with no store.
+- `func_8003B4BC` (132 B) and its twin `func_8003B540` (116 B): `(u32 *)row - -(rec >> 4)` only orders the operands of the address add. Plain `+ (rec >> 4)`, `&((u32 *)row)[i]`, a byte offset `<< 2` and `* 4`, `row[rec >> 4]` (3 lines), the loaded word in a local, and `D_800BD3B8[(grp << 7) + (rec >> 4)]` (11 to 18 lines, 140 B): best **1 line off, score 10, unchanged size** for `func_8003B4BC`; `func_8003B540` leaves 5 lines (it was FUNCTIONAL before, with its test, and is again).
