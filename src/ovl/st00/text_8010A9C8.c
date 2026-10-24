@@ -1523,7 +1523,29 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D934);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D9A8);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DAE0);
+extern u32 D_80122488;
+void func_8010D8C0(StgRec *, s32);
+extern u32 D_8012248C;
+void func_8010D9A8(StgRec *);
+void func_8010D934(StgRec *, s32);
+/* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
+ * The same function as st00's func_8010C820 (identical asm: tools/families.py). */
+void func_8010DAE0(StgRec *a) {
+    u8 *w = D_800C4C48;
+    StgTrig *t = PS1_P(StgTrig, D_80122488);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+        func_8010D8C0(a, t->f4);
+        D_80122488 += 6;
+    }
+    t = PS1_P(StgTrig, D_8012248C);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        func_8010D934(a, t->f4);
+        D_8012248C += 6;
+    }
+    func_8010D9A8(a);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DBF0);
 
@@ -1613,7 +1635,29 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E66C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E6E0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E818);
+extern u32 D_801224A0;
+void func_8010E5F8(StgRec *, s32);
+extern u32 D_801224A4;
+void func_8010E6E0(StgRec *);
+void func_8010E66C(StgRec *, s32);
+/* The two cursors D_801224A0 / D_801224A4 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
+ * The same function as st00's func_8010C820 (identical asm: tools/families.py). */
+void func_8010E818(StgRec *a) {
+    u8 *w = D_800C4C48;
+    StgTrig *t = PS1_P(StgTrig, D_801224A0);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+        func_8010E5F8(a, t->f4);
+        D_801224A0 += 6;
+    }
+    t = PS1_P(StgTrig, D_801224A4);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        func_8010E66C(a, t->f4);
+        D_801224A4 += 6;
+    }
+    func_8010E6E0(a);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E928);
 
