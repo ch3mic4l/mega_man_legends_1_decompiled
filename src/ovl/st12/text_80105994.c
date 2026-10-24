@@ -369,7 +369,63 @@ void func_80105F78(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105F88);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801061B4);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+extern s16 D_80098A72;
+void func_8001DA8C(u32 arg0);
+
+void func_801061B4(StgRec *arg0) {
+    u8 *tail = (u8 *)arg0 + 0x348; /* PS1-layout; declared before pl: the other order puts pl's address load ahead of the f09 load */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(s32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x30;
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 2:
+        if (D_80098A72 == 0) {
+            func_80063BC8((s32)PS1_A(&((StgMove *)arg0)->pos), 2, 0, 5);
+            arg0->f44 = 0x200;
+            arg0->f56 = 0xA8C;
+            arg0->f00 |= 2;
+            ((StgSub *)tail)->f4 = 0xB4;
+            ((StgMove *)arg0)->pos = pl->pos;
+            ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+            *(StgPos *)(tail + 0x24) = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = pl->fix;
+            ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+            ((StgMove *)arg0)->pos.y -= 0x32; /* before f09++: the other order swaps v0/v1 and the sb/sh stores */
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        ((StgSub *)tail)->f4 = ((StgSub *)tail)->f4 - 1;
+        if (((StgSub *)tail)->f4 == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        /* fallthrough */
+    case 4:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_8010652C(arg0, func_8004B414((u8 *)arg0));
+        if (D_800987B0 == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            func_8001DA8C(0x239);
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 void func_801063F8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
