@@ -1421,7 +1421,41 @@ void func_80113DB8(StgRec *rec) {
     arg0[0x8]++; /* after the 0x15 store: written before it, cc1 schedules the byte load of +8 ahead of the +0x14 store (14 lines differ) */ /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113EA4);
+extern u8 D_8011C914[5][29][2]; /* per slot a script of (tile, time) byte pairs, 58 bytes per slot, 0xFF ends it */
+extern u8 D_8011CA38[5][4];
+extern u8 D_8011CA4C[];
+extern u8 D_8011CA54[];
+
+/* PS1-layout: five animation slots as bytes inside the record: +0x0C frame index, +0x11 countdown per slot, the HED nodes at +0x1C. */
+void func_80113EA4(StgRec *rec) {
+    u8 *arg0 = (u8 *)rec; /* PS1-layout: the record seen as bytes */
+    u8 sp10[8];
+    s32 sp18[4];
+    s16 i; /* narrow slot index: the original sign-extends it (sll/sra 16) at each pass */
+
+    i = 0;
+    do {
+        u8 *e = arg0 + i;
+
+        /* PS1-layout: e is slot i of the record: e[0x11] countdown, e[0xC] index into the slot's script (all the e[...] accesses below) */
+        e[0x11]--; /* PS1-layout */
+        if (e[0x11] == 0) { /* PS1-layout */
+            e[0xC]++; /* PS1-layout */
+            if (D_8011C914[i][e[0xC]][0] == 0xFF) { /* PS1-layout */
+                e[0xC] = 0; /* PS1-layout */
+            }
+            e[0x11] = D_8011C914[i][e[0xC]][1]; /* PS1-layout */
+            func_8002DC84(sp18, *(s32 *)(arg0 + 0x1C + D_8011CA54[i] * 4), 0, 2); /* PS1-layout */
+            func_8002DD1C(sp10, sp18[2], D_8011CA4C[i]);
+            sp10[0] = D_8011CA38[i][0] + (D_8011C914[i][e[0xC]][0] << 6); /* PS1-layout */
+            sp10[2] = D_8011CA38[i][1] + (D_8011C914[i][e[0xC]][0] << 6); /* PS1-layout */
+            sp10[4] = D_8011CA38[i][2] + (D_8011C914[i][e[0xC]][0] << 6); /* PS1-layout */
+            sp10[6] = D_8011CA38[i][3] + (D_8011C914[i][e[0xC]][0] << 6); /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), D_8011CA4C[i], (s32 *)sp10);
+        }
+        i++;
+    } while (i < 5);
+}
 
 extern u32 D_8011CA64[];
 
