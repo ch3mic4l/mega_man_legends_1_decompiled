@@ -2094,7 +2094,20 @@ start:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F97C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FDA8);
+/* An action starter of an actor record (PS1-layout: the bytes +9, +0xA and +0x44A, the halfwords +0xA, +0x11C and +0x134): when the mode byte +0xA is below 3 and the held buttons (+0x11C) do not meet the mask at +0x134, clears the byte +0x44A, requests
+ * sound 0x8F and, unless func_800406A8 starts an action, sets the mode byte +9 and the halfword +0xA to 0. */
+void func_8003FDA8(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+
+    if (rec[0xA] < 3 && (held & *(u16 *)(rec + 0x134)) == 0) {
+        rec[0x44A] = 0;
+        func_8001A008(0x8F, 0, 0);
+        if (func_800406A8(rec) == 0) {
+            rec[9] = 0;
+            *(s16 *)(rec + 0xA) = 0;
+        }
+    }
+}
 
 /* The action chooser of an actor record (PS1-layout): when func_80041158 answers 0 and the pad word +0x11C meets one of +0x124, +0x126, +0x12C, +0x12E, +0x138, +0x13A, +0x13C, +0x128, +0x12A it tries the
  * starters in turn (func_80040B68, func_800406A8, func_80041044, then func_800403D4, func_80040468, func_80040380 and func_800404FC, or the second group func_800402C4, func_80040630, func_8004030C, which is
