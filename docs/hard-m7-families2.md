@@ -19,3 +19,9 @@ then restored with `git checkout`). Nothing from these attempts is committed.
   `text.c`'s `mode = D_800C356C`) and `D_800C356D` as a scalar; the source needs the opposite (`D_800C356C` scalar for `+= 1`, `D_800C356D[0]`).
   `xdeclcheck` rejects the copy in the same unit. Resolving it needs the st0c `text.c` function that takes `mode = D_800C356C` to match
   with the scalar (it keeps the address in `s1`, which only the array form does). Left as ASM.
+- **188 B x 2, st07 `func_80100ED0` / `func_80101810` (same unit `text.c`).** The body is `if (c->f10 == 0) { call(5); *obj &= 0xFD; D_800BBA90 &= ~3;
+  <four more title-record bytes> &= ~3; }`. The target reads each of the four bytes with `lui; lbu %lo` and writes it with `lui at; sb %lo`
+  (the scalar-global pattern, the `-4` mask kept in `a0`); the file declares them as `extern s8 X[]` (func_801007E0 matches with the array
+  stores), and with arrays cc1 keeps each address in a register (180 vs 188 B, 31 differing lines). Declaring them `u8` scalars
+  gives 28 lines (184 B) here and breaks `func_801007E0` (8 lines, 68 vs 84 B). Reaching both needs the two functions to see the bytes as
+  different types (separate originals), which one unit cannot express without a cast hack. Left as ASM.
