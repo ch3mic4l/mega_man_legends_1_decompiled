@@ -684,7 +684,27 @@ void func_80101608(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80101644);
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_801019B4);
+void func_801019B4(StgRec *arg0) {
+    u8 flags; /* a u8 local: as a u32 or an s32, 6 differing lines, size 172 -> 164 B (formlint) */
+
+    if (func_8001DE84() != 0) {
+        arg0->state |= 1;
+    }
+    if (arg0->f08 != 0xFF) {
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        flags = arg0->state;
+        if ((flags & 1) && !(flags & 0x80)) {
+            func_80017C30(8);
+            arg0->f05 = 0;
+            arg0->f04++;
+        }
+    } else {
+        arg0->f05 = 0;
+        arg0->f04++;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80101A60);
 
