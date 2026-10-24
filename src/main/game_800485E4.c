@@ -6577,7 +6577,54 @@ s32 func_80057DF4(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057E50);
+extern s32 D_800989E0;
+extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 D_80097FF4[], D_80097FF5[], D_80097FF6[], D_80097FF7[], D_80097FF8[], D_80097FF9[], D_80097FFA[], D_80097FFB[]; /* eight bytes, copied to the text by the kind 4 of func_80057E50 ([]: lui addressing) */
+void func_8005BFC0(u32 value, u8 *out);
+void func_8005C0E4(u32 value, u8 *out);
+
+/* A MojiDrawFn: the text command at the draw position (+0x14 of the slot) is a selector byte (+1) and a number-to-glyphs template: case 0 and 1 write a number through func_8005BFC0 (D_800989E0, or the
+ * first word of the record D_800C1B94[byte +2]) to the bytes after the three of the command, cases 2 and 3 write one through func_8005C0E4 (the record's word or D_800989EC) to +8 and fill +3..+7
+ * with 0xC6, case 4 copies the eight bytes at D_80097FF4 to +3..+10. It steps the draw position by 3. */
+void func_80057E50(MojiSlot *slot) {
+    u8 *text = PS1_P(u8, slot->draw);
+    /* PS1-layout: the command bytes: +1 the kind, +2 the record index */
+    u8 kind = text[1];
+    u32 value;
+
+    if (kind == 0) {
+        /* PS1-layout: the template starts at +3 */
+        func_8005BFC0(D_800989E0, text + 3);
+    } else if (kind == 1) {
+        /* PS1-layout: as kind 0, the record index at +2 */
+        func_8005BFC0(D_800C1B94[text[2]].a, text + 3);
+    } else if (kind == 2) {
+        /* PS1-layout: the record index at +2 */
+        value = D_800C1B94[text[2]].a;
+        goto fill;
+    } else if (kind == 3) {
+        value = D_800989EC[0];
+fill:
+        /* PS1-layout: the template at +8, the five filler bytes +3..+7 */
+        func_8005C0E4(value, text + 8);
+        PS1_P(u8, slot->draw)[3] = 0xC6;
+        PS1_P(u8, slot->draw)[4] = 0xC6;
+        PS1_P(u8, slot->draw)[5] = 0xC6;
+        PS1_P(u8, slot->draw)[6] = 0xC6;
+        PS1_P(u8, slot->draw)[7] = 0xC6;
+    } else if (kind == 4) {
+        /* PS1-layout: the eight copied bytes +3..+10 */
+        text[3] = D_80097FF4[0];
+        PS1_P(u8, slot->draw)[4] = D_80097FF5[0];
+        PS1_P(u8, slot->draw)[5] = D_80097FF6[0];
+        PS1_P(u8, slot->draw)[6] = D_80097FF7[0];
+        PS1_P(u8, slot->draw)[7] = D_80097FF8[0];
+        PS1_P(u8, slot->draw)[8] = D_80097FF9[0];
+        PS1_P(u8, slot->draw)[9] = D_80097FFA[0];
+        PS1_P(u8, slot->draw)[10] = D_80097FFB[0];
+    }
+    slot->draw += 3;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057FF8);
 
@@ -7970,14 +8017,10 @@ void func_8005C224(s32 value) {
     D_80098AF4 = value;
 }
 
-extern s32 D_800989E0;
-
 /* Sets the word D_800989E0. */
 void func_8005C230(s32 value) {
     D_800989E0 = value;
 }
-
-extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Sets the word D_800989EC. */
 void func_8005C23C(s32 value) {
