@@ -1399,7 +1399,7 @@ static void test_pinned_directories(void) {
 }
 
 
-/* ---- the generator's card: pc_cardhost_plan_new (docs/pc-card.md, "T9a"): a plain name in a directory reached from a root without a link ---- */
+/* ---- the generator's card: pc_cardhost_plan_new (docs/pc-card-paths.md, "T9a"): a plain name in a directory reached from a root without a link ---- */
 
 static const char *plant_point, *plant_target, *plant_at;
 static int plant_hard, plant_done;

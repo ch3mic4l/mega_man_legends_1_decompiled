@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
-/* The fixture of the card-screen tests that run the card layer (func_8006689C.c, func_80067174.c; Group C of the card design, docs/pc-card.md "T8"): the
+/* The fixture of the card-screen tests that run the card layer (func_8006689C.c, func_80067174.c; Group C of the card design, docs/pc-card-c.md "T8"): the
  * screens' work block, the tables the screens read (the five save slot records, the file names, the 13-byte and 8-byte buffers, the rows, the texts) filled
  * by formula in a world of cardfix.h, and the card of the chosen slot in one of five conditions with each of the five save files absent, good, short (a size
  * under 0x180, so a read of 0x180 bytes fails) or holding a valid save image (the checksums of savesum.h's model). Nothing here is game data. */

@@ -71,7 +71,7 @@
  *
  * --save-at MOMENT INDEX --save-card NAME (INDEX 0..4; NAME one plain file name, the new card file in this repository's build/pc/cards/: opened from the
  * root one directory at a time without following a link and made relative to that descriptor, card_host.h pc_cardhost_plan_new; an existing name, a
- * name with a "/" and any --card1 option are refused, exit 2) is the generator of a card with a save file (docs/pc-card.md, "T9a"): at
+ * name with a "/" and any --card1 option are refused, exit 2) is the generator of a card with a save file (docs/pc-card-paths.md, "T9a"): at
  * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer Save_image_build builds the
  * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and Card_file_write writes it to slot 0 as the file named
  * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (func_80067174, step 3); then the program ends (exit 0,
@@ -79,15 +79,15 @@
  * so the save is of stage N (the load screen names the stage from that byte; the opening scene the scripted New Game path stays in is stage 0,
  * whose label is "No data!"): everything else in the image is the live state of that moment. The card file is game output: under build/,
  * never committed. --save-at may be given up to five times (distinct INDEXes, increasing pass moments): the saves are made in that order, in
- * one run, into the one new card (docs/pc-card.md, "T9i"), and the program ends after the last; --save-stage once applies to every save, or once
+ * one run, into the one new card (docs/pc-card-paths.md, "T9i"), and the program ends after the last; --save-stage once applies to every save, or once
  * per --save-at (the k-th for the k-th).
  *
- * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card.md, "T9l") is the harness that reaches a game screen no press reaches:
+ * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card-paths.md, "T9l") is the harness that reaches a game screen no press reaches:
  * at the moment (pass:P / cd:N+K) it writes the state byte and the sub byte of the game record D_800C1B10 (STATE, SUB digits, 0..255) and, for STATE 6
  * (the card screens), zeroes the 0x14-byte screen record D_80098910; nothing else is touched, the run goes on (a `--press` then walks the screen)
  * and a `pc_game: state-at ...` line says what was written.
  *
- * --support-at MOMENT (once; src/pc/runtime/support_at.h; docs/pc-card.md, "T9q") is the narrow harness for the SUPPORT screen: at the moment it writes the
+ * --support-at MOMENT (once; src/pc/runtime/support_at.h; docs/pc-card-paths.md, "T9q") is the narrow harness for the SUPPORT screen: at the moment it writes the
  * value 1 in the request byte of the game record (D_800C1B91, what nine stage objects do) and nothing else, and only while the game is in state 3; the
  * game's own state-3 handler then takes it to state 5. In another state nothing is written and the program ends with `pc_game: setup error: ...`, exit 2. A moment the
  * run ended before (the frame bound came first) is exit 1: `pc_game: --support-at MOMENT: the run ended at pass P` and a line saying the request was never written.
