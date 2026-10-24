@@ -1003,10 +1003,19 @@ void func_8003DA34(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DA34);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 1,036 B in the asm, over the 1,000 B line, so no match attempt (docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003DC5C.c. */
 void func_8003E068(u8 *rec, s16 idx);
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+
+/* Phase 6's two endings: start the facing's animation (not forced) and step the phase, or take the turn. */
+#define PHASE6_START(anim)                \
+    func_80041DDC(rec, (anim), 0, 0);     \
+    rec[0xA] = rec[0xA] + 1
+#define PHASE6_TURN()                     \
+    *(s16 *)(rec + 0x44) = 0x200;         \
+    rec[9] = 2;                           \
+    *(s16 *)(rec + 0x46) = 0;             \
+    *(s16 *)(rec + 0xA) = 2;              \
+    func_80041DDC(rec, 0x17, 0, 0)
 
 /* The sibling of func_8003DA34: one step of a second scripted action of a player record by its phase byte +0xA (a jump table of eight entries). The mask is the halfword +0x11C
  * loaded at entry. Phase 0: +0x74 = +0x44D = 1, the phase + 2, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, +0x48 = 0 unless the mask meets the halfword at
@@ -1017,14 +1026,14 @@ void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
  * and an animation 0x2A, 0x2B, 0x2D, 0x2C; anything else takes the "turn" arm): the mask meeting +0x134 starts the animation (not forced) and the phase + 1, except for the byte 0 with
  * +0x44A >= 0x11 (+9 = 3, the halfword +0xA = 1, +0x44 = 0x300, +0x48 = 0, animation 0x3B); the mask clear of +0x134 but meeting the direction word takes the "turn" arm (+0x44 = 0x200,
  * +9 = 2, +0x46 = 0, the halfword +0xA = 2, animation 0x17), else starts the animation. Phase 7, once +0xA7 is -1: resets +9, the halfword +0xA, +0x44, +0x48, +0x44A, func_800423C8,
- * animation 0 (not forced), the halfword +0x116, the byte +0x112 and the halfword +0xB4. Above 7: nothing. */
+ * animation 0 (not forced), the halfword +0x116, the byte +0x112 and the halfword +0xB4. Above 7: nothing.
+ * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): phase 6 is a switch on +0x112 whose facings each keep their own start and
+ * turn endings (gcc's cross-jumping folds the copies into the asm's shared tails; facings 1..3 as one `&&` test), phase 3 reads +0x46 again for
+ * the step (`+=`), and phase 0 indexes the stick table with a shift. Equivalence test: src/pc/functest/func_8003DC5C.c. */
 /* PS1-layout */
 void func_8003DC5C(u8 *rec) {
-    u16 mask = *(u16 *)(rec + 0x11C);
-    s16 h;
-    s32 idx;
-    u32 dir;
-    u8 anim;
+    u16 mask = *(u16 *)(rec + 0x11C); /* a halfword, as the asm keeps it (as u32 or s32: 10 differing lines) */
+    s16 h; /* the phase 1/2 sum is truncated to 16 bits before its sign test (as s32: 37 lines, 1,032 B) */
 
     switch (rec[0xA]) {
     case 0:
@@ -1037,7 +1046,7 @@ void func_8003DC5C(u8 *rec) {
         } else {
             *(s16 *)(rec + 0x46) = -0x1C0;
         }
-        if (!(*(u16 *)(rec + 8 * (s32)*(s8 *)(rec + 0x112) + 0x148) & mask)) {
+        if (!(mask & *(u16 *)(rec + (*(s8 *)(rec + 0x112) << 3) + 0x148))) {
             *(s16 *)(rec + 0x48) = 0;
         }
         func_800423C8(rec);
@@ -1061,9 +1070,8 @@ void func_8003DC5C(u8 *rec) {
         break;
     case 3:
         func_8003E068(rec, *(s8 *)(rec + 0x112));
-        h = *(s16 *)(rec + 0x46);
-        if (-h >= 0x241) {
-            *(s16 *)(rec + 0x46) = h + 0x240;
+        if (-*(s16 *)(rec + 0x46) >= 0x241) {
+            *(s16 *)(rec + 0x46) += 0x240;
         } else {
             func_80041DDC(rec, 0x15, 0, 1);
             *(s16 *)(rec + 0x46) = 0;
@@ -1082,34 +1090,52 @@ void func_8003DC5C(u8 *rec) {
     case 6:
         if (*(s8 *)(rec + 0xA7) == -1) {
             func_800423A0(rec);
-            idx = *(s8 *)(rec + 0x112);
-            if (idx < 0 || idx > 3) {
-                goto phase6_turn;
-            }
-            dir = idx == 0 ? 0x124 : idx == 1 ? 0x12C : idx == 2 ? 0x126 : 0x12E;
-            anim = idx == 0 ? 0x2A : idx == 1 ? 0x2B : idx == 2 ? 0x2D : 0x2C;
-            if (mask & *(u16 *)(rec + 0x134)) {
-                if (idx == 0 && rec[0x44A] >= 0x11) {
-                    rec[9] = 3;
-                    *(s16 *)(rec + 0xA) = 1;
-                    *(s16 *)(rec + 0x44) = 0x300;
-                    *(s16 *)(rec + 0x48) = 0;
-                    func_80041DDC(rec, 0x3B, 0, 0);
-                    break;
+            switch (*(s8 *)(rec + 0x112)) {
+            case 0:
+                if (!(mask & *(u16 *)(rec + 0x134))) {
+                    if (mask & *(u16 *)(rec + 0x124)) {
+                        PHASE6_TURN();
+                    } else {
+                        PHASE6_START(0x2A);
+                    }
+                } else {
+                    if (rec[0x44A] >= 0x11) {
+                        rec[9] = 3;
+                        *(s16 *)(rec + 0xA) = 1;
+                        *(s16 *)(rec + 0x44) = 0x300;
+                        *(s16 *)(rec + 0x48) = 0;
+                        func_80041DDC(rec, 0x3B, 0, 0);
+                    } else {
+                        PHASE6_START(0x2A);
+                    }
                 }
-            } else if (mask & *(u16 *)(rec + dir)) {
-                goto phase6_turn;
+                break;
+            case 1:
+                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12C))) {
+                    PHASE6_TURN();
+                } else {
+                    PHASE6_START(0x2B);
+                }
+                break;
+            case 2:
+                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x126))) {
+                    PHASE6_TURN();
+                } else {
+                    PHASE6_START(0x2D);
+                }
+                break;
+            case 3:
+                if (!(mask & *(u16 *)(rec + 0x134)) && (mask & *(u16 *)(rec + 0x12E))) {
+                    PHASE6_TURN();
+                } else {
+                    PHASE6_START(0x2C);
+                }
+                break;
+            default:
+                PHASE6_TURN();
+                break;
             }
-            func_80041DDC(rec, anim, 0, 0);
-            rec[0xA] = rec[0xA] + 1;
         }
-        break;
-    phase6_turn:
-        *(s16 *)(rec + 0x44) = 0x200;
-        rec[9] = 2;
-        *(s16 *)(rec + 0x46) = 0;
-        *(s16 *)(rec + 0xA) = 2;
-        func_80041DDC(rec, 0x17, 0, 0);
         break;
     case 7:
         if (*(s8 *)(rec + 0xA7) == -1) {
@@ -1129,9 +1155,8 @@ void func_8003DC5C(u8 *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DC5C);
-#endif
+#undef PHASE6_START
+#undef PHASE6_TURN
 
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
