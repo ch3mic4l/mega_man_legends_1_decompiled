@@ -27,7 +27,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
-void func_8010BCC8(u8 *);
+void func_8010BCC8(StgRec *arg0);
 
 void func_8001EC0C(void);
 void func_8001F070(void);

@@ -40,7 +40,6 @@ void st05__func_80118DE0(ObjHdr *h); /* main calls it through ObjCall */
 #define H_B (PS1_KSEG0_BASE | 0x12380U)
 #define H_C (PS1_KSEG0_BASE | 0x123C0U)
 #define K_H0 100 /* the handler of table index 0..2: K_H0 + index */
-#define K_N 104
 #define MAXCALL 20
 
 typedef struct {
@@ -112,7 +111,7 @@ static u8 init_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE], m_scr[PS1_SCRATCH
 static Log c_log, m_log;
 static const Case *cur;
 static Log *curlog;
-static u32 nth_of[K_N + 4];
+static u32 nth_of[(FTG_N > K_H0 + 3 ? FTG_N : K_H0 + 3) + 1]; /* by kind: the FTG_ kinds, FTG_N (the func_800341BC hook) and K_H0 + 0..2 (a fixed 108 overflowed once FTG_N passed 107) */
 static u32 cur_rec;
 static int flaw;
 

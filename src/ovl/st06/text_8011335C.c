@@ -246,7 +246,29 @@ void func_80113C40(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113CF4);
+extern u32 D_8012544C[];
+
+/* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B. */
+/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8012544C[f08], calls func_8002C8CC
+ * with 0x30 and 0x200 when f00 bit 1 is set, and after the first frame (state 0, which only sets state to 1) calls
+ * func_80032488 each frame. */
+void func_80113CF4(ObjHdr *obj) {
+    StgMove *m = (StgMove *)obj;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    PS1_FN(StgFn, D_8012544C[((StgRec *)obj)->f08])((StgRec *)obj);
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)obj)->state != 0) {
+        func_80032488((StgRec *)obj);
+        return;
+    }
+    ((StgRec *)obj)->state = ((StgRec *)obj)->state + 1;
+}
 
 void func_80113DE4(StgRec *arg0) {
     s16 h;

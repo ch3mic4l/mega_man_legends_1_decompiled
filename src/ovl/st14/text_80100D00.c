@@ -6,7 +6,7 @@
 #include "memmap.h"
 #include "plwork.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(u8 *);
+void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -29,12 +29,32 @@ void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
-void func_80100C94(void);
+void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100D00);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100EF0);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+
+/* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it moves to the
+ * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when func_8001DE84 reports an input
+ * or state is 1. Ends with func_8001EC0C and func_8001F070. */
+void func_80100EF0(StgRec *ctl) {
+    if (ctl->f08 == 0xFF) {
+        ctl->f05 = 0;
+        ctl->f04 += 1;
+    } else {
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])((StgHdlRec *)ctl);
+        if (func_8001DE84() != 0 || ctl->state == 1) {
+            ctl->f05 = 0;
+            ctl->f04 += 1;
+        }
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(s16, s32, s32);
@@ -60,7 +80,8 @@ void func_80100F7C(StgRec *arg0) {
     arg0->f00 = 0;
 }
 
-void func_80101024(StgRec *arg0) {
+void func_80101024(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *temp_a0;
 
     temp_a0 = PS1_P(StgRec, arg0->f24);
@@ -81,9 +102,10 @@ void func_80101024(StgRec *arg0) {
     }
 }
 
-void func_801010A0(void) {}
+void func_801010A0(StgHdlRec *h) {}
 
-void func_801010A8(StgRec *arg0) {
+void func_801010A8(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *temp_a0;
 
     switch (arg0->f10) {

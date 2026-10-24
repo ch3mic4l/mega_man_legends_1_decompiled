@@ -271,7 +271,7 @@ void func_80101304(StgRec *arg0) {
     }
 }
 
-void func_801013D4(void) {}
+void func_801013D4(StgRec *arg0) {}
 
 void func_801013DC(StgRec *arg0) {
     s8 temp_v0;
@@ -294,9 +294,9 @@ void func_80101464(StgRec *arg0) {
     }
 }
 
-void func_80101494(void) {}
+void func_80101494(StgRec *arg0) {}
 
-void func_8010149C(void) {}
+void func_8010149C(StgRec *arg0) {}
 
 void func_801014A4(StgRec *arg0) {
     s8 i;
@@ -341,31 +341,31 @@ void func_8010158C(StgRec *arg0) {
     }
 }
 
-void func_801015E4(void) {}
+void func_801015E4(StgRec *arg0) {}
 
-void func_801015EC(void) {}
+void func_801015EC(StgRec *arg0) {}
 
-void func_801015F4(void) {}
+void func_801015F4(StgRec *arg0) {}
 
-void func_801015FC(void) {}
+void func_801015FC(StgRec *arg0) {}
 
-void func_80101604(void) {}
+void func_80101604(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010160C);
 
-void func_801017F4(void) {}
+void func_801017F4(StgRec *arg0) {}
 
-void func_801017FC(void) {}
+void func_801017FC(StgRec *arg0) {}
 
-void func_80101804(void) {}
+void func_80101804(StgRec *arg0) {}
 
-void func_8010180C(void) {}
+void func_8010180C(StgRec *arg0) {}
 
-void func_80101814(void) {}
+void func_80101814(StgRec *arg0) {}
 
-void func_8010181C(void) {}
+void func_8010181C(StgRec *arg0) {}
 
-void func_80101824(void) {}
+void func_80101824(StgRec *arg0) {}
 
 void func_8010182C(StgRec *arg0) {
     StgRec *temp_v0;
@@ -385,11 +385,11 @@ void func_8010182C(StgRec *arg0) {
     }
 }
 
-void func_80101884(void) {}
+void func_80101884(StgRec *arg0) {}
 
-void func_8010188C(void) {}
+void func_8010188C(StgRec *arg0) {}
 
-void func_80101894(void) {}
+void func_80101894(StgRec *arg0) {}
 
 void func_8010189C(StgRec *arg0) {
     s8 temp_v0_2;
@@ -416,7 +416,7 @@ void func_8010189C(StgRec *arg0) {
     }
 }
 
-void func_8010194C(void) {}
+void func_8010194C(StgRec *arg0) {}
 
 void func_80101954(StgRec *arg0) {
     u8 i;
@@ -487,12 +487,12 @@ void func_80101AC0(StgRec *arg0) {
     func_801022DC((s32)PS1_A(arg0), 0);
 }
 
-void func_80101B38(s32 arg0) {
-    func_801022DC(arg0, 0x1);
+void func_80101B38(StgRec *arg0) {
+    func_801022DC(PS1_A(arg0), 0x1);
 }
 
-void func_80101B58(s32 arg0) {
-    func_801022DC(arg0, 0x2);
+void func_80101B58(StgRec *arg0) {
+    func_801022DC(PS1_A(arg0), 0x2);
 }
 
 void func_80101B78(StgRec *arg0) {
@@ -579,7 +579,7 @@ void func_80101D40(StgRec *arg0) {
     }
 }
 
-void func_80101DB8(void) {}
+void func_80101DB8(StgRec *arg0) {}
 
 void func_80101DC0(StgRec *arg0) {
     StgMove *temp_a1;
@@ -742,9 +742,9 @@ void func_801020C4(StgRec *arg0) {
     }
 }
 
-void func_80102198(void) {}
+void func_80102198(StgRec *arg0) {}
 
-void func_801021A0(void) {}
+void func_801021A0(StgRec *arg0) {}
 
 void func_801021A8(StgRec *arg0) {
     StgRec *temp_v0;
@@ -790,7 +790,7 @@ void func_801021FC(StgRec *arg0) {
     }
 }
 
-void func_80102288(void) {}
+void func_80102288(StgRec *arg0) {}
 
 void func_80102290(StgRec *arg0) {
     if (arg0->f10 == 0xDC) {

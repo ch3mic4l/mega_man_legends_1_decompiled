@@ -90,7 +90,7 @@ void func_8010A9CC(StgRec *arg0) {
 void func_8010AA80(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
 
-    func_8010944C((u8 *)arg0);
+    func_8010944C((StgRec *)arg0);
     arg0->f387 = 1;
     c[0] = 0x10; /* PS1-layout */
     c[1] = 0x10; /* PS1-layout */
@@ -1394,7 +1394,41 @@ void func_8010DD58(u8 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010DE14);
+extern u32 D_80114E78[];
+
+/* Colour-fade step of a stage object: runs the state handler D_80114E78[state]; while f03 is 2 it packs the three 5-bit colour
+ * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
+ * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
+ * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
+void func_8010DE14(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at +0x64..+0x66 */
+    s32 level;
+    s32 red, green, blue;
+
+    PS1_FN(StgFn, D_80114E78[obj->state])(obj);
+    if (obj->f03 == 2) {
+        /* PS1-layout: c[0], c[1] and c[2] are the bytes at +0x64, +0x65 and +0x66 */
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] = chan[0] - 4; /* PS1-layout */
+        chan[1] = chan[1] - 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
+        }
+        if ((s16)obj->f15E & 0x8000) {
+            /* PS1-layout: c[2] is the byte at +0x66 */
+            level = chan[2] - 1; /* PS1-layout */
+            chan[2] = level; /* PS1-layout */
+            if ((s8)level < 0) {
+                chan[2] = 0; /* PS1-layout */
+            }
+        }
+    }
+}
 
 void func_8010DF00(StgRec *arg0) {
     s8 timer;
@@ -1409,7 +1443,7 @@ void func_8010DF00(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_8010E1DC((u8 *)arg0);
+        func_8010E1DC((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -1441,7 +1475,8 @@ void func_8010DF00(StgRec *arg0) {
     }
 }
 
-void func_8010E068(u8 *arg0) {
+void func_8010E068(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -1506,7 +1541,8 @@ void func_8010E1AC(StgRec *arg0) {
 
 /* PS1-layout: the halfword at +0x56 steps 0x80 toward the one at +0x380 (then it is masked to 12 bits); when they meet, the
  * halfword at +0x44 is set to 0x80 and the byte at +0xAC to 1. */
-void func_8010E1DC(u8 *arg0) {
+void func_8010E1DC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     s16 pos;
     s16 target;
     s16 next;
@@ -1580,6 +1616,7 @@ void func_8010E4E4(StgRec *arg0) {
 }
 
 void func_8010E5AC(StgRec *arg0) {
+    /* f1DE is read twice below: cached in a local it gives 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
@@ -1603,7 +1640,7 @@ void func_8010E5AC(StgRec *arg0) {
         arg0->fCA |= 2;
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_8010E838((u8 *)arg0);
+        func_8010E838(arg0);
         return;
     }
     func_8010E278(arg0);
@@ -1624,7 +1661,7 @@ void func_8010E710(StgRec *arg0) {
             arg0->fAC = 0xE;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_8010E1DC((u8 *)arg0);
+        func_8010E1DC((StgRec *)arg0);
         return;
     }
     if (arg0->f385 != 0) {
@@ -1649,7 +1686,57 @@ void func_8010E804(StgRec *arg0) {
     arg0->f44 = 0x80;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E838);
+/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls func_8010E278. While f03 is 2
+ * it packs the three 5-bit colour channels at +0x64..+0x66 into f15E, raises the third by one per frame with the top bit of
+ * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
+ * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
+ * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
+void func_8010E838(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: three colour channel bytes */
+    u8 *tail = (u8 *)obj + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)obj + 0xC4; /* PS1-layout */
+    u32 color;
+
+    if (obj->fA6 == 0) {
+        obj->f382 = 0x20;
+        func_8010E278(obj);
+    }
+    if (obj->f03 == 2) {
+        /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); with s32 locals the loads are scheduled differently */
+        u8 b0 = chan[0] & 0x1F; /* PS1-layout */
+        u8 b1 = chan[1] & 0x1F; /* PS1-layout */
+        u8 b2 = chan[2] & 0x1F; /* PS1-layout */
+        u8 n; /* a u8 local: as an s32, 17 differing lines (formlint) */
+
+        obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+        n = chan[2] + 1; /* PS1-layout */
+        chan[2] = n; /* PS1-layout */
+        color = obj->f15E | (-0x8000);
+        obj->f15E = color;
+        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+            obj->f15E = color & 0x7FFF;
+            chan[2] = 0x10; /* PS1-layout */
+            if ((s8)chan[0] != 0x10) { /* PS1-layout */
+                chan[0] = chan[0] + 4; /* PS1-layout */
+                chan[1] = chan[1] + 4; /* PS1-layout */
+            }
+        }
+    }
+    if (obj->fA7 == -1) {
+        if (obj->f03 != 2) {
+            flags[6] &= 0xFD; /* PS1-layout */
+            obj->f44 = 0x80;
+            obj->f09 = 0;
+            *(s16 *)(tail + 0x3A) = 0x10; /* PS1-layout */
+            tail[0x3E] = 0x3C; /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
+            flags[6] |= 0x80; /* PS1-layout */
+            return;
+        }
+        obj->f09 = 8;
+        *((u8 *)obj + 0xA) = 0; /* PS1-layout */
+    }
+}
 
 void func_8010E98C(StgRec *arg0) {
     PS1_FN(StgFn, D_80114EA8[arg0->state])(arg0);

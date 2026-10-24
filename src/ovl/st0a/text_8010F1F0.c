@@ -150,7 +150,7 @@ void func_80101DA8(ObjHdr *arg0);
 void func_80102204(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_80102F58(StgRec *arg0, s32 *arg1);
+void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 D_80115948[];
 /* The state handlers of D_80115948 and D_80115960 take the record, a byte block (the handlers' arg1[7]) and a halfword counter
  * array (the handlers' *arg2 and arg2[1]), which their dispatchers pass on. */

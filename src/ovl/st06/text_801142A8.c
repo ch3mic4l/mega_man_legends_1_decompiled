@@ -366,7 +366,26 @@ void func_8011505C(StgRec *arg0, s32 arg1) {
     arg0->f2C8.f10 &= ~(1 << arg1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115078);
+extern u32 D_80125538[];
+
+/* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter schedules the a0 save differently (5 differing lines). */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): when f00 bit 1 is set it calls func_8002C8CC
+ * with 0x30 and 0x100, runs the state handler D_80125538[f08], then counts the byte f0E up to 3; at 3 it clears f0E and
+ * advances fFC, which cycles 1 to 4 (a frame index that changes every third frame). */
+void func_80115078(ObjHdr *obj) {
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x100, 0);
+    }
+    PS1_FN(StgFn, D_80125538[((StgRec *)obj)->f08])((StgRec *)obj);
+    ((StgRec *)obj)->f0E++;
+    if ((s8)((StgRec *)obj)->f0E >= 3) {
+        ((StgRec *)obj)->f0E = 0;
+        ((StgRec *)obj)->fFC++;
+        if (((StgRec *)obj)->fFC >= 5) {
+            ((StgRec *)obj)->fFC = 1;
+        }
+    }
+}
 
 void func_80115128(StgRec *r) {
     u8 v;
@@ -407,7 +426,7 @@ void func_801151D8(StgRec *arg0) {
     }
 }
 
-void func_80115248(void *arg0) {
+void func_80115248(StgRec *arg0) {
     func_80032488(arg0);
 }
 

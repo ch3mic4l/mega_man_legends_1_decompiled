@@ -2689,7 +2689,34 @@ void func_8010766C(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801077E8);
+extern u32 D_801104A4[];
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position and rotation and
+ * the words f1C..f28 (to f34, fix2.y, fix2.z and f40), copies f0C to f0D and sets f0C to 1 when f54 differs from f5C, then
+ * runs the state handler D_801104A4[f08]. */
+void func_801077E8(ObjHdr *obj) {
+    s32 w1C;
+    s32 w20;
+    s32 w24;
+    s32 w28;
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    w1C = ((StgRec *)obj)->f1C;
+    w20 = (s32)((StgRec *)obj)->f20;
+    w24 = (s32)((StgRec *)obj)->f24;
+    w28 = (s32)((StgRec *)obj)->f28;
+    ((StgRec *)obj)->f34 = w1C;
+    ((StgMove *)obj)->fix2.y = w20;
+    ((StgMove *)obj)->fix2.z = w24;
+    ((StgRec *)obj)->f40 = w28;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->f0D = ((StgRec *)obj)->f0C;
+    if (((StgRec *)obj)->f54 != ((StgRec *)obj)->f5C) {
+        ((StgRec *)obj)->f0C = 1;
+    }
+    PS1_FN(StgFn, D_801104A4[((StgRec *)obj)->f08])((StgRec *)obj);
+}
 
 void func_801078A8(StgRec *arg0) {
     s32 sp10[4];
@@ -2750,7 +2777,8 @@ void func_801079BC(StgRec *arg0) {
     arg0->fD4 = 0;
 }
 
-void func_80107B94(u8 *arg0) {
+void func_80107B94(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

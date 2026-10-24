@@ -829,7 +829,53 @@ s32 func_801083E4(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80108498);
+extern u32 D_80114CB0[];
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies 8 bytes from +0x14 to +0x2C, the words
+ * f1C..f28 to f34..f40 and 8 bytes from +0x54 to +0x5C (previous-frame copies), sets f15E to 0x4210 and a random halfword at
+ * f1DA, sets f00 bit 1 when f03 is 2 and f08 is not 0, runs D_80114CB0[f08]; for f03 2 and f08 not 0 it plays the sounds 0x190
+ * and 0x191 as the signed byte at +0x64 leaves and re-enters zero (the byte at +0x67 remembers which), clears f00 bit 1 when
+ * f15E has bit 0x8000 and the byte at +0x66 is 0, and sets f15E to 0x7FFF when the tail word +0x350 has an address in it;
+ * clears that tail word. */
+void func_80108498(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    s8 *snd;
+    u8 *tail;
+
+    *(Bytes8U *)((u8 *)obj + 0x2C) = *(Bytes8U *)((u8 *)obj + 0x14); /* PS1-layout */
+    obj->f34 = (u32)obj->f1C;
+    ((StgMove *)obj)->fix2.y = obj->f20;
+    ((StgMove *)obj)->fix2.z = obj->f24;
+    obj->f40 = obj->f28;
+    *(Bytes8U *)((u8 *)obj + 0x5C) = *(Bytes8U *)((u8 *)obj + 0x54); /* PS1-layout */
+    obj->f15E = 0x4210;
+    tail = (u8 *)obj + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
+    obj->f1DA = rand();
+    snd = (s8 *)obj + 0x64; /* PS1-layout: byte view at +0x64 */
+    if (obj->f03 == 2 && obj->f08 != 0) { /* f08 is read three times: cached in a local it gives 27 differing lines, size 472 -> 464 B */
+        obj->f00 |= 2;
+    }
+    PS1_FN(StgFn, D_80114CB0[obj->f08])(obj);
+    if (obj->f03 == 2) {
+        if (obj->f08 != 0) {
+            if (snd[3] != 0 && snd[0] == 0) { /* PS1-layout */
+                func_8001A050(0x190, &((StgMove *)obj)->pos);
+                snd[3] = 0; /* PS1-layout */
+            }
+            if (snd[3] == 0 && snd[0] > 0) { /* PS1-layout */
+                func_8001A050(0x191, &((StgMove *)obj)->pos);
+                snd[3] = 1; /* PS1-layout */
+            }
+            if ((*(s16 *)&obj->f15E & 0x8000) && (snd[2] == 0)) { /* PS1-layout; the signed halfword read (lh) */
+                obj->f00 &= 0xFD;
+            }
+        }
+        if (obj->f03 == 2 && (*(u32 *)(tail + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout */
+            obj->f15E = 0x7FFF;
+        }
+    }
+    *(u32 *)(tail + 8) = 0; /* PS1-layout */
+}
 
 extern u32 D_80098844;
 extern u8 D_80114CA4[];
@@ -1099,8 +1145,8 @@ void func_80108808(StgRec *arg0) {
     }
 }
 
-void func_8010911C(u8 *arg0) {
-    func_80031824(arg0);
+void func_8010911C(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 void func_8010913C(StgRec *arg0) {
@@ -1127,7 +1173,41 @@ void func_8010913C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_801091F8);
+extern u32 D_80114CE4[];
+
+/* Colour-fade step of a stage object: runs the state handler D_80114CE4[state]; while f03 is 2 it packs the three 5-bit colour
+ * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
+ * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
+ * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
+void func_801091F8(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at +0x64..+0x66 */
+    s32 level;
+    s32 red, green, blue;
+
+    PS1_FN(StgFn, D_80114CE4[obj->state])(obj);
+    if (obj->f03 == 2) {
+        /* PS1-layout: c[0], c[1] and c[2] are the bytes at +0x64, +0x65 and +0x66 */
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] = chan[0] - 4; /* PS1-layout */
+        chan[1] = chan[1] - 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
+        }
+        if ((s16)obj->f15E & 0x8000) {
+            /* PS1-layout: c[2] is the byte at +0x66 */
+            level = chan[2] - 1; /* PS1-layout */
+            chan[2] = level; /* PS1-layout */
+            if ((s8)level < 0) {
+                chan[2] = 0; /* PS1-layout */
+            }
+        }
+    }
+}
 
 void func_801092E4(StgRec *arg0) {
     s8 timer;
@@ -1142,7 +1222,7 @@ void func_801092E4(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_801095C0((u8 *)arg0);
+        func_801095C0((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -1174,7 +1254,8 @@ void func_801092E4(StgRec *arg0) {
     }
 }
 
-void func_8010944C(u8 *arg0) {
+void func_8010944C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -1238,7 +1319,8 @@ void func_80109590(StgRec *arg0) {
     arg0->f385--;
 }
 
-void func_801095C0(u8 *arg0) {
+void func_801095C0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
     /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;

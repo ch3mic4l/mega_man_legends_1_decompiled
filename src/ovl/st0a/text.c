@@ -1266,11 +1266,35 @@ s32 func_80102B50(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102DA8);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+extern u8 D_800C4C48[]; /* main's scene record */
+extern u32 D_80115938[];
+typedef void StgFnScene(StgRec *, u8 *, s16 *);
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation, copies fAC to fAD, runs the state handler D_80115938[f03] with the scene record D_800C4C48 and the
+ * tail at +0x348, then restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488). */
+void func_80102DA8(ObjHdr *h) {
+    u8 anim; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    PS1_FN(StgFnScene, D_80115938[((StgRec *)h)->f03])((StgRec *)h, D_800C4C48, (s16 *)((u8 *)h + 0x348) /* PS1-layout */);
+    anim = ((StgRec *)h)->fAC;
+    if (anim != ((StgRec *)h)->fAD) {
+        func_800322A8((u8 *)h, anim, 0);
+    } else {
+        func_80032488((StgRec *)h);
+    }
+}
 
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
-void func_80102E8C(StgRec *arg0, u8 *arg1) {
+void func_80102E8C(StgRec *arg0, u8 *arg1, s16 *arg2) {
     s32 state = arg0->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
     /* The compare chain (!= 1, < 2, == 0) is written out: a switch on f08 compiles to a different dispatch (10 lines off), and
@@ -1298,13 +1322,13 @@ void func_80102E8C(StgRec *arg0, u8 *arg1) {
     func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
 }
 
-void func_80102F58(StgRec *arg0, s32 *arg1) {
+void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2) {
     switch (arg0->f08) {
     case 0:
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
         arg0->f15E = 0x4210;
         arg0->fAC = 9;
         arg0->f78 = 0;

@@ -32,7 +32,7 @@ void func_80053A30(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
-void func_801053B0(void *arg0);
+void func_801053B0(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -803,11 +803,70 @@ void func_8010B470(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B4BC);
+extern u32 D_8011B404[];
+void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
+void func_80032538(void *rec);
+void func_8003346C(u8 *arg0);
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_8010B8D4(StgRec *arg0, s16 arg1);
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls func_8010B8D4 with 0x4210, then runs the
+ * state handler D_8011B404[f08] with the block at +0x308. When f03 is 0 and f31C has bit 4 it also stores a heading-based
+ * halfword in the scratchpad (+0x142) and calls func_8003346C. Then it takes a point 0x400 along the heading f56
+ * (func_80030058, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
+ * f31C has bit 0xC00; the block word +0x34 is cleared every frame. */
+void func_8010B4BC(ObjHdr *obj) {
+    s32 dir[4];
+    u8 *blk;
+    u16 *scr;
+    u8 *spot;
+    u8 anim; /* u8 locals: as a u32 or an s32, 2 differing lines (temp_a1) and 1 (temp_a1_2) (formlint) */
+    u8 anim2;
+    s32 hit;
+    s32 ang;
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
+    ((StgRec *)obj)->f31E = rand();
+    func_8010B8D4((StgRec *)obj, 0x4210);
+    blk = (u8 *)obj + 0x308; /* PS1-layout */
+    PS1_FN(StgFn2, D_8011B404[((StgRec *)obj)->f08])((StgRec *)obj, (s32 *)blk);
+    if ((((StgRec *)obj)->f03 == 0) && (((StgRec *)obj)->f31C & 4)) {
+        scr = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x140));
+        anim = ((StgRec *)obj)->fAC;
+        if (((StgRec *)obj)->fAD != anim) {
+            func_80032304((u8 *)obj, anim, 0);
+        } else {
+            func_80032538((StgRec *)obj);
+        }
+        ang = (u16)((StgRec *)obj)->f56 - 0x800;
+        scr[1] = (*(u16 *)(blk + 0x1A) /* PS1-layout: f322 */ - ang) & 0xFFF;
+        func_8003346C((u8 *)obj);
+    } else {
+        anim2 = ((StgRec *)obj)->fAC;
+        if (anim2 != ((StgRec *)obj)->fAD) {
+            func_800322A8((u8 *)obj, anim2, 0);
+        } else {
+            func_80032488((StgRec *)obj);
+        }
+    }
+    func_80030058(dir, ((StgRec *)obj)->f56, 0x400, 0, 0);
+    spot = blk + 0x2C; /* PS1-layout */
+    func_80030150(dir, (s16 *)spot);
+    *(u16 *)(blk + 0x2C) += ((StgRec *)obj)->pos.x; /* PS1-layout: f334 */
+    *(u16 *)(blk + 0x30) += ((StgRec *)obj)->pos.z; /* PS1-layout */
+    *(s16 *)(blk + 0x2E) = ((StgRec *)obj)->pos.y - 0x80; /* PS1-layout: f336 */
+    hit = (*(u16 *)(blk + 0x14) /* PS1-layout: f31C */ & 0xC00) != 0;
+    func_800341BC(spot, 0x100, 0, 0x8000, ((StgRec *)obj)->f01, blk + 0x34 /* PS1-layout */, 0x04880000, 0, (u32)hit << 7);
+    *(u32 *)(blk + 0x34) = 0; /* PS1-layout: f33C */
+}
 
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
-void func_8010B8D4(StgRec *arg0, s16 arg1);
 
 void func_8010B6D8(StgRec *arg0, s32 *h) {
     u8 *arg1 = (u8 *)h;
@@ -1440,7 +1499,8 @@ void func_8010C8C0(StgRec *rec, s32 *grp) {
     rec->f20 = (u32)(s32)ny << 16;
 }
 
-void func_8010CC38(u8 *arg0) {
+void func_8010CC38(StgRec *h, s32 *arg1) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -1515,9 +1575,6 @@ void func_8010CEC0(StgRec *arg0) {
 }
 
 extern u32 D_8011B43C[];
-void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032538(void *rec);
-void func_8003346C(u8 *arg0);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 
