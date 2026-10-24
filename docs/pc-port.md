@@ -2675,7 +2675,7 @@ m7-userpath55 (decomp lane, r1): `main:func_80049448` (MATCHING) and `func_80049
 Next: more walking beyond (-33, -385, 14543) with other recipes (the random walk is one seed); `st00:func_801073F0` (152 B) and the door states 3 and 7 (`func_8005C150`, `func_80063BC8`); the SPAWN poke with a real class byte; the matches of `func_80049470` and `func_8010C35C` (docs/hard.md).
 m7-userpath26 (decomp lane, r1): six more stops on the play path, from `func_8003EEC0`: `func_8003EEC0` (712 B, one line off a match: FUNCTIONAL with `func_8003EEC0.c`; its seven callees are doubles
 with one hook, `ft_hook_func_8003EEC0`, two of them as `FUNCTEST_DOUBLES` now that they are C in the caller's unit), `func_8003F224` (MATCHING), `func_80031268` and `func_8003129C` (MATCHING),
-`func_8003F188` (FUNCTIONAL, 8 lines off, test `func_8003F188.c`; `ft_skip_func_80041DDC` lets its test run the observed `func_80041DDC` without the production body) and `func_80039630` (440 B,
+`Actor_turn_heading` (FUNCTIONAL, 8 lines off, test `Actor_turn_heading.c`; `ft_skip_func_80041DDC` lets its test run the observed `func_80041DDC` without the production body) and `func_80039630` (440 B,
 FUNCTIONAL, test `func_80039630.c`, which found that the E4 word store must go through `D_800A39E0` so that the 16-byte copy cannot be reordered behind it). The play path now stops at
 `pc_missing_func: func_80040224` (112 B asm; 14 of 21 presses down, `R2+SQUARE,10` at pass 6080 is the first undelivered); the user, scripted and Continue paths reach `frames 40000`.
 Next: `func_80040224`, then the next stops.

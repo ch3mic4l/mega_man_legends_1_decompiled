@@ -1452,7 +1452,7 @@ select_reviewer 1
 # same way: restart the agent in the same pane.
 start_reviewer_agent() {
   herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "start $rv_name" start "$rv_name" --kind codex --timeout "$AGENT_TIMEOUT_MS" -- \
-    -m gpt-6.1-sol -c model_reasoning_effort=low -c service_tier=default -c model_auto_compact_token_limit=300000 \
+    -m gpt-6.1-sol -c model_reasoning_effort=low -c service_tier=default -c model_auto_compact_token_limit=150000 \
     --disable fast_mode
 }
 

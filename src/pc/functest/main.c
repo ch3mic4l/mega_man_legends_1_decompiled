@@ -62,8 +62,9 @@ static const struct {
     {"func_8002D0D0", functest_func_8002D0D0},
     {"func_8002D004", functest_func_8002D004},
     {"func_80017B24", functest_func_80017B24},
+    {"func_80018BB8", functest_func_80018BB8},
     {"func_80019210", functest_func_80019210},
-    {"func_8001840C", functest_func_8001840C},
+    {"Load_screen_end_step", functest_Load_screen_end_step},
     {"func_8003A744", functest_func_8003A744},
     {"func_80023728", functest_func_80023728},
     {"func_80012BC4", functest_func_80012BC4},
@@ -161,7 +162,7 @@ static const struct {
     {"func_8003DA34", functest_func_8003DA34},
     {"func_8003DC5C", functest_func_8003DC5C},
     {"func_8003EEC0", functest_func_8003EEC0},
-    {"func_8003F188", functest_func_8003F188},
+    {"Actor_turn_heading", functest_Actor_turn_heading},
     {"func_80042094", functest_func_80042094},
     {"func_80061E0C", functest_func_80061E0C},
     {"func_80061A2C", functest_func_80061A2C},
@@ -277,6 +278,7 @@ static const struct {
     {"st03_func_8010D3E4", functest_st03_func_8010D3E4},
     {"st13_func_80107D40", functest_st13_func_80107D40},
     {"stg_spawn_pass", functest_stg_spawn_pass},
+    {"st13_func_80108090", functest_st13_func_80108090},
     {"st1d_func_80111D78", functest_st1d_func_80111D78},
     {"st1d_func_80111AF0", functest_st1d_func_80111AF0},
     {"st1a_func_8012C1C0", functest_st1a_func_8012C1C0},
@@ -297,6 +299,7 @@ static const struct {
     {"func_800625DC", functest_func_800625DC},
     {"func_80062880", functest_func_80062880},
     {"func_80060618", functest_func_80060618},
+    {"func_8005C2B8", functest_func_8005C2B8},
 };
 
 int main(int argc, char **argv) {
