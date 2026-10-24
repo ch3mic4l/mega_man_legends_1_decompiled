@@ -729,7 +729,7 @@ void func_801018B0(StgRec *arg0) {
         func_80031A4C(PS1_P(u8, ((StgRecF38 *)arg0)->f38));
         func_80031A4C(PS1_P(u8, ((StgRecF38 *)arg0)->f3C));
         ((StgRecF06 *)arg0)->f06 = 0;
-        *(u8 *)&D_800B55F8 = 0x80; /* an s8 store of 0x80 is built as li -0x80 */
+        ((PL_WORK *)D_800B51B0)->f448 = 0x80;
         D_800B5318 = 0;
         D_800B5319 = 6;
         pl = (PL_WORK *)D_800B51B0;
