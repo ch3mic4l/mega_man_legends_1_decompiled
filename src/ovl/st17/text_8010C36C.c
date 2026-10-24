@@ -1221,7 +1221,20 @@ void func_8010F23C(ObjHdr *h) {
     func_80032488(h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F35C);
+extern u32 D_8011BED8[];
+void func_8010F600(StgRec *arg0, u8 *arg1);
+
+void func_8010F35C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *s;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    s = (u8 *)arg0 + 0x400; /* PS1-layout */
+    PS1_FN(StgFn2, D_8011BED8[arg0->f08])(arg0, (s32 *)s);
+    func_8010F600(arg0, s);
+}
 
 void func_8010F41C(StgRec *arg0, u8 *arg1) {
     arg0->f00 |= 2;
