@@ -1273,8 +1273,10 @@ PS1_LAYOUT(SndSlot, 8);
 extern SndSlot D_800C1CC8[5];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Not attempted for a match (decomp7 time box). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+ * 25 differing lines, sizes equal (m7-swfix23; 39 with the slot loop counting slots, `[i * 8]`: cc1 then keeps a pointer per array, the
+ * original one byte offset): left is the order of the 0x7F volume stores against the D_80098788 / D_80098958 clears and the 0xF load (the
+ * original loads 0x7F early into v1); chained or reordered stores do not change it. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
 extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD150[], D_800AD152[];
@@ -1330,9 +1332,9 @@ void func_80019DE0(void) {
         D_800C1CC8[i].v = -1;
         D_800C1CC8[i].id = 0xFF;
     }
-    for (i = 0; i < 4; i++) {
-        D_80098AFA[i * 8] = -1;
-        D_80098AD0[i * 8] = 0xFF;
+    for (i = 0; i < 0x20; i += 8) { /* i: the slot's byte offset */
+        D_80098AFA[i] = -1;
+        D_80098AD0[i] = 0xFF;
     }
     D_80098A50 = PS1_A(D_800B51B0);
     env.mask = 1;
