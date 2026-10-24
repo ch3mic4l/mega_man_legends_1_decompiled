@@ -1317,7 +1317,21 @@ void func_8010DDB4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DE8C);
+extern u16 D_801182C0[];
+
+void func_8010DE8C(StgRec *arg0) {
+    /* the identity matrix is built with word stores, as in the original: typed MATRIX component stores (with the padding halfword and translation) change lines */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout: the mover matrix at 0x18 */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    RotMatrixZ((s32)((u32)D_801182C0[arg0->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+    RotMatrixY((u32)arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DF18);
 
