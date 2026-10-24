@@ -1519,7 +1519,13 @@ void func_8010DFB0(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E004);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E058);
+void func_8010E058(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->fAC = 0x17;
+        func_800322A8((u8 *)obj, 0x17, 0);
+        obj->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E0AC);
 
