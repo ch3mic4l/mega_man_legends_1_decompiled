@@ -828,7 +828,6 @@ extern u8 D_8011BF04[];
 
 /* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_8011BF04 (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1. */
-s32 func_80103FAC(StgRec *rec);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80103FAC);
 
 u8 *func_80031518(void);

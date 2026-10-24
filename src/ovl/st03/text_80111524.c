@@ -601,8 +601,8 @@ void func_80111EBC(StgRec *arg0) {
     switch (temp_v1) {
     case 0:
         arg0->state = (u8)(temp_a0 + 1);
-        *(u32 *)&arg0->f44 = 0; /* PS1-layout */
-        *(u32 *)&arg0->f48 = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(arg0)) {

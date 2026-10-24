@@ -633,7 +633,6 @@ extern s16 D_80137DDE;
  * drawing set-up (func_8001E6C0), points D_800BC7F0 at D_8012E8E8 and runs func_8001EAE8 on the six blocks of D_8012E7E8 (offsets 0, 0x28, 0x3C, 0x50, 0x64, 0x78), initialises the
  * two TILE primitives at D_80137DC0 and D_80137DD0 (SetTile) as a grey (8, 8, 8) full-screen rectangle (corner (0, 0), 320 x 240, the semi-transparent bit in the code byte), sets the
  * record's handler table to D_8012EE38, clears its bytes 0x0A and 0x0B and the word at 0x0C, starts it in mode 1 and clears D_80137DF8 and D_80137DBC. */
-void func_80101A70(StgRec *obj);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101A70);
 
 void func_80101BE4(StgHdlRec *arg0) {

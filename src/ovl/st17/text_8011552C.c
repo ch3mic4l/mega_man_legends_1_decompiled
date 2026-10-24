@@ -1213,7 +1213,6 @@ extern s8 D_80122B6D;
 extern s32 D_80122B70;
 extern s32 D_80122B74;
 
-void func_80117AA4(s32 arg0);
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
