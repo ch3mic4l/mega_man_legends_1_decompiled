@@ -36,7 +36,7 @@ static void store(const Win *w) {
     memcpy(ps1ram + WIN, w->b, WLEN);
 }
 static s16 g94(const Win *w) {
-    return (s16)(w->b[G94] | (w->b[G94 + 1] << 8));
+    return (s16)(w->b[G94] | ((u32)w->b[G94 + 1] << 8));
 }
 
 /* the doc comment, the second way: the outcome picked from a table of (positive?, state class, force?) */
