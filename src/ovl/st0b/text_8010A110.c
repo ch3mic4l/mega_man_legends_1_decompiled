@@ -4404,12 +4404,30 @@ void func_80116134(StgRec *arg0) {
     PS1_FN(StgFn, D_8011BE94[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116170);
-
 extern u8 D_8011BE78[];
 extern u8 D_8011BE79[];
 extern u8 D_8011BE84[];
 extern u8 D_8011BE8C[];
+
+/* The table passes the slot as a StgRec; this handler starts an effect record, so every access casts to StgFx (PS1-layout). */
+void func_80116170(StgRec *r) {
+    s32 c = *(s8 *)&((StgFx *)r)->f0C; /* read first, as the original does: read at the test the load schedules after the stores and the diff grows */
+
+    ((StgFx *)r)->f14 = 0x3DC8000A;
+    ((StgFx *)r)->f18 = 0x2E808080;
+    ((StgFx *)r)->kind = ((StgFx *)r)->kind | 2;
+    ((StgFx *)r)->f22 = *D_8011BE78;
+    ((StgFx *)r)->f23 = *D_8011BE79;
+    ((StgFx *)r)->f24 = *D_8011BE8C;
+    ((StgFx *)r)->f0B = *D_8011BE84; /* stored before the clears: kept for the original's load order */
+    ((StgFx *)r)->f0A = 0;
+    ((StgFx *)r)->f09 = 0;
+    ((StgFx *)r)->f08 = ((StgFx *)r)->f08 + 1;
+    if (c != 0) {
+        func_8001A050(0x9B, (StgPos *)((u8 *)r + 0x1C)); /* PS1-layout */
+    }
+    ((StgFx *)r)->f0D = ((StgFx *)r)->f1E;
+}
 
 /* The table passes the slot as a StgRec; this handler ages an effect record, so every access casts to StgFx (PS1-layout). */
 void func_80116228(StgRec *r) {
