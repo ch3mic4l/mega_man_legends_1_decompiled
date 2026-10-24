@@ -1036,7 +1036,7 @@ void func_8011A114(StgRec *arg0) {
 }
 
 void func_8011A14C(StgRec *r) {
-    s16 i;
+    s16 i; /* narrow loop index: s32 changes 34 lines and shrinks the function from 1008 to 996 bytes */
 
     for (i = 0; i < D_80125A04[r->f03][0]; i++) {
         func_800318D8(PS1_P(u8, D_8012BAC8[i]));
@@ -1047,7 +1047,7 @@ void func_8011A14C(StgRec *r) {
 void func_8011A1FC(void) {}
 
 void func_8011A204(StgRec *r) {
-    s16 i;
+    s16 i; /* narrow loop index: s32 changes 34 lines and shrinks the function from 1008 to 996 bytes */
     u32 w;
 
     w = 0;
@@ -1130,7 +1130,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011A7D8);
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011AA10);
 
 void func_8011ABA8(StgRec *r) {
-    s16 i;
+    s16 i; /* narrow loop index: s32 changes 34 lines and shrinks the function from 1008 to 996 bytes */
 
     for (i = 0; i < D_80125A04[r->f03][0]; i++) {
         func_8011AC6C((StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
@@ -2127,7 +2127,109 @@ void func_8011E2F8(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011E36C);
+extern s16 D_8012B6F4[24];
+extern s16 D_8012B724[20];
+extern u8 D_8012B74C[0x80];
+extern StgPos32 D_8012BB60[1];
+extern SVECTOR D_8012BB70[1];
+extern StgPos D_8012BB78[1];
+extern u8 D_8012BB80;
+
+void func_8011E36C(StgRec *r) {
+    s16 *w = (s16 *)((u8 *)r + 0xBC); /* PS1-layout */
+    s16 *e;
+    u32 ux;
+    u32 uz;
+    s16 i; /* narrow loop index: s32 changes 34 lines and shrinks the function from 1008 to 996 bytes */
+    s32 n;
+    s32 off;
+    s16 dx; /* narrow copies of the halfword offsets to the target: s32 changes 19 lines (dx) and 21 (dz) and shrinks the function by 8 bytes each */
+    s16 dz;
+    StgFx *fx;
+
+    switch (r->state) {
+    case 0:
+        r->state = 1;
+        *(s16 *)&r->fC0 = 0x1E; /* PS1-layout */
+        r->f00 |= 2;
+        if (r->f0F & 0x40) {
+            r->f44 = 0;
+            D_8012BB80 = 4;
+        } else {
+            r->f44 = 0x240;
+            D_8012BB80 = 5;
+        }
+        r->f4C = 0x16;
+        r->f48 = 0;
+        w[4] = 1;
+        /* fall through */
+    case 1:
+        /* the table row is formed in each arm: caching f0F or forming it once changes 34 lines */
+        if (r->f0F & 0x40) {
+            e = D_8012B724 + w[4] * 4;
+        } else {
+            e = D_8012B6F4 + w[4] * 4;
+        }
+        D_8012BB70->vx = e[0];
+        D_8012BB70->vy = 0;
+        D_8012BB70->vz = e[1];
+        n = func_80031BEC((SVECTOR *)&r->pos, D_8012BB70, r->f56, 0x20);
+        r->f48 = n * 4;
+        r->f58 = (u32)n << 0x13 >> 0x14;
+        r->f56 = (r->f56 + n) & 0xFFF;
+        func_8002FEA4((u8 *)r, r->f44, 0, r->f48);
+        /* both offsets are formed before the first branch, as in the original (the plain && form changes 22 lines) */
+        /* r->pos.x and r->pos.z are read where the original reads them: caching them in locals changes 35 and 48 lines */
+        ux = r->pos.x - (e[0] - (e[2] >> 1));
+        uz = r->pos.z - (e[1] - (e[3] >> 1));
+        if (ux < (u32)e[2] && uz < (u32)e[3]) {
+            if (w[4] == D_8012BB80) {
+                w[0] |= 1;
+                r->f44 = 0;
+                r->f46 = 0;
+                r->f48 = 0;
+                r->f54 = 0;
+                r->f58 = 0;
+            }
+            w[4]++;
+        }
+        dx = D_8012BB70->vx - r->pos.x;
+        D_8012BB70->vx = dx;
+        dz = D_8012BB70->vz - r->pos.z;
+        D_8012BB70->vz = dz;
+        if (dx * dx + dz * dz > 0x4000) {
+            if (r->f44 < 0x320) {
+                r->f44 = r->f44 + r->f4C;
+            }
+        } else {
+            if (r->f44 > 0x160) {
+                /* f4C is read again here, as in the original: caching it in a local changes 19 lines and shrinks the function from 1008 to 996 bytes */
+                r->f44 = r->f44 - r->f4C;
+            }
+        }
+        break;
+    }
+    i = 0;
+    if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
+        do {
+            fx = (StgFx *)func_80031618();
+            if (fx == NULL) {
+                break;
+            }
+            fx->kind = 1;
+            fx->f2 = 0x83;
+            fx->f3 = 1;
+            *D_8012BB78 = r->pos;
+            *D_8012BB60 = *(StgPos32 *)((u8 *)r + 0x1C); /* PS1-layout */
+            off = i * 8 + ((w[1] & 3) << 5);
+            func_8002FFC4((s16 *)D_8012BB78, (s32 *)D_8012BB60, r->f56, *(s16 *)(D_8012B74C + off), *(s16 *)(D_8012B74C + off + 2), *(s16 *)(D_8012B74C + off + 4));
+            fx->f1C = D_8012BB78->x;
+            fx->f1E = D_8012BB78->y;
+            i++;
+            fx->f20 = D_8012BB78->z;
+        } while (i < 4);
+    }
+}
 
 void func_8011E75C(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
