@@ -606,7 +606,65 @@ void func_8010563C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105690);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_801057F4);
+extern u8 D_801093D4[];
+extern u8 D_801093E0[];
+extern u16 D_801093EC[];
+
+void func_801057F4(StgRec *arg0) {
+    s32 shade;
+    s32 temp_v0;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    shade = D_801093EC[*(s8 *)&arg0->f0E];
+    arg0->f15E = 0x4210;
+    arg0->f78 = PS1_A(D_801093E0);
+    arg0->f15C = shade;
+    *(u16 *)((u8 *)arg0 + 0x15A) = shade; /* PS1-layout */
+    *(u16 *)&arg0->f158 = shade;
+    temp_v0 = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = temp_v0;
+    arg0->f20 = (u32)(s32)temp_v0 << 0x10;
+    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
+    arg0->f10 = PS1_A(D_801093D4);
+    *(u32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f74 = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f08 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->sub.flags = 0;
+    *(u32 *)&arg0->f354 = 0;
+    *(u32 *)&arg0->f354.z = 0;
+    switch (arg0->f03) {
+    case 0: /* kept with default: the original tests kind < 2 before kind == 2 (without the label it is two compares) */
+    default:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = 1;
+        break;
+    case 1:
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 = 3;
+        break;
+    case 2:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f08 = 7;
+        arg0->f00 &= 0xFD;
+        break;
+    }
+}
 
 void func_80105974(u8 *arg0) {
     func_80031824(arg0);
