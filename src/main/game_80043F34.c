@@ -1194,7 +1194,7 @@ void func_8004622C(u8 *rec) {
         *(u16 *)(rec + 0x3A) = dst.y;
         *(u16 *)(rec + 0x3C) = dst.z;
         if ((hit & 0x1000) || --rec[0xB] == 0) {
-            if (((s32)(*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) {
+            if (((s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) {
                 rec[0xB] = 0x96;
                 scale = *(u16 *)(rec + 0x3E);
                 *(u16 *)(rec + 0x2E) = 0;
@@ -1210,7 +1210,7 @@ void func_8004622C(u8 *rec) {
                 *(u16 *)(rec + 0x18) = scale;
                 RotMatrixY(*(s16 *)(rec + 0xC), (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
             }
-            *(u16 *)(rec + 0x2E) = (s32)(*(u16 *)(rec + 0x2E) << 16) >> 17;
+            *(u16 *)(rec + 0x2E) = (s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17;
         }
         func_8004AC8C((SVECTOR *)(rec + 0x2C), hit);
     }
