@@ -5575,7 +5575,9 @@ s32 func_800554E4(MojiSlot *slot) {
     slot->cnt--;
     cnt = slot->cnt;
     if (cnt < 0) {
-        if (cnt * (s8)slot->b3A < -total) {
+        s8 step = slot->b3A; /* codegen: a signed byte; as s32 it is 1 differing line */
+
+        if (cnt * step < -total) {
             slot->b71 = 0;
             slot->b72 = 0;
             slot->b73 = 0;
@@ -5586,7 +5588,7 @@ s32 func_800554E4(MojiSlot *slot) {
             slot->w48 = slot->w6C;
             slot->colorSet = slot->color;
         } else {
-            slot->lineh -= (s8)slot->b3A; /* codegen: the cast (b3A is signed) is needed: without it 15 differing lines, 272 -> 276 B */
+            slot->lineh -= step;
         }
     }
     return 0;

@@ -166,8 +166,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042B58);
  * Every step passes the turn to func_80041E90(rec, turn, 0, 0). */
 void func_80042DF8(u8 *rec) {
     /* PS1-layout: the record's bytes +0x100, +0x103, +0x170, +0x174, +0x177, +0x178 and the halfword +0x44 */
-    s8 state = rec[0x178];
-    s32 row = (s8)rec[0x170];
+    s8 state = rec[0x178]; /* codegen: a signed byte; as s32 it is 26 differing lines, 384 -> 380 B */
+    s32 row = (s8)rec[0x170]; /* codegen: the cast reads the signed byte; without it 1 differing line */
 
     switch (state) {
     case 0:
