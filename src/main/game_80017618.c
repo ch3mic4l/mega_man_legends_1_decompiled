@@ -506,7 +506,7 @@ void Load_screen_begin_step0(void) {
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
-            D_80098A6B = (u8)D_80098A6B + 1;
+            D_80098A6B = D_80098A6B + 1;
             Load_screen_quads_init();
         }
         break;
@@ -542,7 +542,7 @@ void Load_screen_begin_step(void) {
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
-            D_80098A6B = (u8)D_80098A6B + 1;
+            D_80098A6B = D_80098A6B + 1;
             Load_screen_quads_init();
         }
         break;
