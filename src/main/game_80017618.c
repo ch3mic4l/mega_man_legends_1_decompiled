@@ -91,14 +91,14 @@ void func_800176DC(void *src, void *dst, s32 blocks) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176DC);
 #endif
 
+extern u32 D_80098868;
+extern u8 D_800AD168[];
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80017734.c
  * (pc_functest: every page set, the inner loop's 16 blocks, the set cleared). Not
  * attempted for a match. Copies the image pages the loader marked in the bit set D_80098868 (bit n: page n of 0x200 bytes at D_800AD168)
  * 0x4000 bytes on, then clears the set. */
-extern u32 D_80098868;
-extern u8 D_800AD168[];
-
 void func_80017734(void) {
     u32 mask = D_80098868;
     u8 *page = D_800AD168;
@@ -167,9 +167,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
 #endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017860);
-
-extern u32 D_80098868;
-extern u8 D_800AD168[];
 
 void func_800176A4(void *src, void *dst, s32 count);
 

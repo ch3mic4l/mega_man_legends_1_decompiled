@@ -1758,23 +1758,24 @@ s32 func_8003F224(u8 *rec, s32 arg1) {
  * and the 8 at +0x54, to +0x2C, +0x34 and +0x5C (and the byte +0xAC to +0xAD), then reloads those three from +0x438, +0x428 and +0x440; it stays in state 1, so it repeats each step. State 2 sets the
  * byte +9 to 0xC and the state to 0. What the fields are was not read. */
 void func_8003F288(u8 *rec) {
+    /* PS1-layout: the record's state +0xA, bytes +9, +0xAC, +0xAD and the fields at +0x14, +0x1C, +0x2C, +0x34, +0x54, +0x5C, +0x428, +0x438, +0x440 */
     switch (rec[0xA]) {
     case 0:
         func_80041DDC(rec, 0x80, 0, 1);
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
         break;
     case 1:
         *(Bytes8 *)&rec[0x2C] = *(Bytes8 *)&rec[0x14]; /* PS1-layout: fields of the record */
-        *(Words16 *)&rec[0x34] = *(Words16 *)&rec[0x1C];
-        *(Bytes8 *)&rec[0x5C] = *(Bytes8 *)&rec[0x54];
-        rec[0xAD] = rec[0xAC];
-        *(Bytes8 *)&rec[0x14] = *(Bytes8 *)&rec[0x438];
-        *(Words16 *)&rec[0x1C] = *(Words16 *)&rec[0x428];
-        *(Bytes8 *)&rec[0x54] = *(Bytes8 *)&rec[0x440];
+        *(Words16 *)&rec[0x34] = *(Words16 *)&rec[0x1C]; /* PS1-layout */
+        *(Bytes8 *)&rec[0x5C] = *(Bytes8 *)&rec[0x54]; /* PS1-layout */
+        rec[0xAD] = rec[0xAC]; /* PS1-layout */
+        *(Bytes8 *)&rec[0x14] = *(Bytes8 *)&rec[0x438]; /* PS1-layout */
+        *(Words16 *)&rec[0x1C] = *(Words16 *)&rec[0x428]; /* PS1-layout */
+        *(Bytes8 *)&rec[0x54] = *(Bytes8 *)&rec[0x440]; /* PS1-layout */
         break;
     case 2:
-        rec[9] = 0xC;
-        rec[0xA] = 0;
+        rec[9] = 0xC; /* PS1-layout */
+        rec[0xA] = 0; /* PS1-layout */
         break;
     }
 }

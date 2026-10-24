@@ -919,12 +919,13 @@ void func_80045BC8(u8 *rec);
 /* A handler step: sets bit 1 of the record's first byte at random (one in two), registers the record in the stage bank (func_8002F9C4), steps its state byte (+8), plays the sound 0x9B at the
  * position at +0x38 and runs the two record handlers func_80045AB4 and func_80045BC8. */
 void func_800456D8(u8 *rec) {
+    /* PS1-layout: the record's first byte, the position at +3, the state byte +8 and the position at +0x38 */
     if (rand() & 1) {
-        rec[0] |= 2;
+        rec[0] |= 2; /* PS1-layout */
     }
-    func_8002F9C4(rec, rec + 3);
-    rec[8]++;
-    func_8001A050(0x9B, (StgPos *)(rec + 0x38));
+    func_8002F9C4(rec, rec + 3); /* PS1-layout */
+    rec[8]++; /* PS1-layout */
+    func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout */
     func_80045AB4(rec);
     func_80045BC8(rec);
 }

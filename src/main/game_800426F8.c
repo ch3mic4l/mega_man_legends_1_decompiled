@@ -165,47 +165,48 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042B58);
  * at row byte +1 the turn is 0 and the phase goes up. Phase 2: from row byte +2 on, the turn is 0 (D_800C1B93 is 1) or 0x60, and the phase goes up. Phase 3: +0x103 = -1 clears +0x174, +0x177 and the turn.
  * Every step passes the turn to func_80041E90(rec, turn, 0, 0). */
 void func_80042DF8(u8 *rec) {
-    s8 state = rec[0x178]; /* PS1-layout: the record's bytes */
+    /* PS1-layout: the record's bytes +0x100, +0x103, +0x170, +0x174, +0x177, +0x178 and the halfword +0x44 */
+    s8 state = rec[0x178];
     s32 row = (s8)rec[0x170];
 
     switch (state) {
     case 0:
-        if (rec[0x100] == D_80089A84[row * 12]) {
-            rec[0x178] = state + 1;
-            rec[0x174] |= 0x10;
+        if (rec[0x100] == D_80089A84[row * 12]) { /* PS1-layout */
+            rec[0x178] = state + 1; /* PS1-layout */
+            rec[0x174] |= 0x10; /* PS1-layout */
         }
         if (D_800C1B93[0] == 1) {
-            *(s16 *)&rec[0x44] = 0;
+            *(s16 *)&rec[0x44] = 0; /* PS1-layout */
         } else {
-            *(s16 *)&rec[0x44] = 0x90;
+            *(s16 *)&rec[0x44] = 0x90; /* PS1-layout */
         }
         break;
     case 1:
-        rec[0x174] &= 0xCF;
-        if (rec[0x100] == D_80089A85[row * 12]) {
-            *(s16 *)&rec[0x44] = 0;
-            rec[0x178]++;
+        rec[0x174] &= 0xCF; /* PS1-layout */
+        if (rec[0x100] == D_80089A85[row * 12]) { /* PS1-layout */
+            *(s16 *)&rec[0x44] = 0; /* PS1-layout */
+            rec[0x178]++; /* PS1-layout */
         }
         break;
     case 2:
-        if (rec[0x100] >= D_80089A86[row * 12]) {
+        if (rec[0x100] >= D_80089A86[row * 12]) { /* PS1-layout */
             if (D_800C1B93[0] == 1) {
-                *(s16 *)&rec[0x44] = 0;
+                *(s16 *)&rec[0x44] = 0; /* PS1-layout */
             } else {
-                *(s16 *)&rec[0x44] = 0x60;
+                *(s16 *)&rec[0x44] = 0x60; /* PS1-layout */
             }
-            rec[0x178]++;
+            rec[0x178]++; /* PS1-layout */
         }
         break;
     case 3:
-        if ((s8)rec[0x103] == -1) {
-            rec[0x174] = 0;
-            rec[0x177] = 0;
-            *(s16 *)&rec[0x44] = 0;
+        if ((s8)rec[0x103] == -1) { /* PS1-layout */
+            rec[0x174] = 0; /* PS1-layout */
+            rec[0x177] = 0; /* PS1-layout */
+            *(s16 *)&rec[0x44] = 0; /* PS1-layout */
         }
         break;
     }
-    func_80041E90(rec, *(s16 *)&rec[0x44], 0, 0);
+    func_80041E90(rec, *(s16 *)&rec[0x44], 0, 0); /* PS1-layout */
 }
 
 /* A phase machine on a player record (PS1-layout; the phase is the signed byte +0x178, the row the signed byte +0x171 into the 12-byte rows of D_80089A84,
