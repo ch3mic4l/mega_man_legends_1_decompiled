@@ -993,7 +993,7 @@ void func_80104474(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_801044B4);
 
-void func_80104524(void) {
+void func_80104524(StgRec *arg0) {
 
 }
 
@@ -1056,7 +1056,13 @@ void func_80104764(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010478C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104808);
+extern u32 D_8011BF24[];
+
+void func_80104808(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011BF24[arg0->f09])(arg0);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    func_80032488(arg0);
+}
 
 extern u32 D_8011BF2C[];
 
