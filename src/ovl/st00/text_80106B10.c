@@ -492,7 +492,36 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
     return out;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801075D0);
+/* The same function as st09's func_8010ABFC (identical asm: tools/families.py). */
+s32 func_801075D0(StgRec *arg0) {
+    u8 *temp_v0;
+    StgMove *r;
+    StgMove *m;
+    u16 f56;
+
+    temp_v0 = func_80031518();
+    if (temp_v0 != NULL) {
+        m = (StgMove *)temp_v0;
+        r = (StgMove *)arg0;
+        temp_v0[0] = 3;
+        temp_v0[2] = 6;
+        temp_v0[3] = 0;
+        func_8002FEA4((u8 *)arg0, 0x6E, 0, 0);
+        r->pos.y -= 0x3C;
+        m->pos = r->pos;
+        m->fix.x = (s32)((u32)m->pos.x << 0x10);
+        m->fix.y = (s32)((u32)m->pos.y << 0x10);
+        m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        f56 = (u16)arg0->f56;
+        *(u32 *)(temp_v0 + 0x9C) = 0x20; /* PS1-layout */
+        *(u32 *)(temp_v0 + 0xA0) = 0x10; /* PS1-layout */
+        *(u16 *)(temp_v0 + 0x64) = f56; /* PS1-layout */
+        r->pos = r->pos2;
+        r->fix = r->fix2;
+        func_8001A050(0xB2, &r->pos);
+    }
+    return temp_v0 != NULL;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801076E8);
 
