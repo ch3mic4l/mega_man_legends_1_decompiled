@@ -1961,8 +1961,6 @@ clear:
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003F97C.c (pc_functest); not matched (docs/hard-ptrorder.md). */
 #define H16(o) (*(u16 *)(rec + (o)))
 
 s32 func_800406DC(u8 *rec);
@@ -1970,13 +1968,14 @@ s32 func_800406DC(u8 *rec);
 /* The walk/stand step of an actor record (PS1-layout; word 2 of the action table D_80089FF8), by the facing byte +0x112 (0..3; any other value only
  * raises the delay byte +0xA to 5). The held word +0x11C against the button masks +0x124 .. +0x13C: no button of the facing's set ends in the default
  * (+9 = 0 and func_800423A0 for the facing 0); a button starts func_80040B68(rec, 1) and then the action starters func_800406DC, func_8004030C,
- * func_800404FC, func_80040380, func_800403D4, func_80040468 in the facing's order, the first to answer non-zero ending it. */
+ * func_800404FC, func_80040380, func_800403D4, func_80040468 in the facing's order, the first to answer non-zero ending it.
+ * MATCHING (m7-lane6big2; FUNCTIONAL before, docs/hard-ptrorder.md): each facing ends in `break` to the delay clamp after the switch and keeps
+ * its own copy of the run start (+9 = 5), which gcc's cross-jumping folds into facing 3's (the asm's shared tails); the facings are in order
+ * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/func_8003F97C.c. */
 void func_8003F97C(u8 *rec) {
     u16 held = H16(0x11C);
-    s8 d = *(s8 *)(rec + 0x112);
-    u16 edge = H16(0x11E);
-    u16 m;
-    s32 x;
+    s32 d = *(s8 *)(rec + 0x112);
+    u32 edge = H16(0x11E);
 
     switch (d) {
     case 0:
@@ -2004,12 +2003,12 @@ void func_8003F97C(u8 *rec) {
         func_800423A0(rec);
         return;
     case 1:
-        m = H16(0x12C) | H16(0x12E);
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | m) | (H16(0x13A) | H16(0x13C)))) == 0 || (held & m) == m) {
-            goto dflt;
+        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
+            (held & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
+            break;
         }
         if (func_80041044(rec) != 0) {
-            goto dflt;
+            break;
         }
         func_80040B68(rec, 1);
         if (func_800406DC(rec) != 0) {
@@ -2025,27 +2024,90 @@ void func_8003F97C(u8 *rec) {
             if (func_80040468(rec, 0) != 0) {
                 return;
             }
-            x = held & H16(0x12C);
-            goto chk;
+            if (held & H16(0x12C)) {
+                return;
+            }
+        } else {
+            if (D_800C1B93[0] != 0) {
+                break;
+            }
+            if (held & H16(0x12C)) {
+                if (rec[0xA] < 5) {
+                    rec[9] = 5;
+                    H16(0xA) = 0;
+                    func_800423A0(rec);
+                }
+                return;
+            }
         }
-        if (D_800C1B93[0] != 0) {
-            goto dflt;
+        break;
+    case 2:
+        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0) {
+            break;
         }
-        x = held & H16(0x12C);
-        goto start;
+        if (edge & (H16(0x13A) | H16(0x13C))) {
+            if (edge & H16(0x13A)) {
+                rec[0x176] = 2;
+            } else {
+                rec[0x176] = 1;
+            }
+            break;
+        }
+        if (func_800406DC(rec) != 0) {
+            return;
+        }
+        if ((held & H16(0x134)) == 0) {
+            if (held & H16(0x126)) {
+                return;
+            }
+            if (func_80040380(rec) != 0) {
+                return;
+            }
+            if (func_800403D4(rec, 0) != 0) {
+                return;
+            }
+            if (func_80040468(rec, 0) != 0) {
+                return;
+            }
+        } else {
+            if (D_800C1B93[0] != 0) {
+                break;
+            }
+            if (held & H16(0x126)) {
+                if (rec[0xA] < 5) {
+                    rec[9] = 5;
+                    H16(0xA) = 0;
+                    func_800423A0(rec);
+                }
+                return;
+            }
+        }
+        break;
     case 3:
-        m = H16(0x12C) | H16(0x12E);
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | m) | (H16(0x13A) | H16(0x13C)))) == 0 || (held & m) == m) {
-            goto dflt;
+        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
+            (held & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
+            break;
         }
         if (func_80041044(rec) != 0) {
-            goto dflt;
+            break;
         }
         func_80040B68(rec, 1);
         if (func_800406DC(rec) != 0) {
             return;
         }
-        if ((held & H16(0x134)) == 0) {
+        if (held & H16(0x134)) {
+            if (D_800C1B93[0] != 0) {
+                break;
+            }
+            if (held & H16(0x12E)) {
+                if (rec[0xA] < 5) {
+                    rec[9] = 5;
+                    H16(0xA) = 0;
+                    func_800423A0(rec);
+                }
+                return;
+            }
+        } else {
             if (func_80040380(rec) != 0) {
                 return;
             }
@@ -2055,69 +2117,17 @@ void func_8003F97C(u8 *rec) {
             if (func_800404FC(rec, 0) != 0) {
                 return;
             }
-            x = held & H16(0x12E);
-            goto chk;
-        }
-        if (D_800C1B93[0] != 0) {
-            goto dflt;
-        }
-        x = held & H16(0x12E);
-        goto start;
-    case 2:
-        if ((held & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0) {
-            goto dflt;
-        }
-        if (edge & (H16(0x13A) | H16(0x13C))) {
-            rec[0x176] = (edge & H16(0x13A)) != 0 ? 2 : 1;
-            goto dflt;
-        }
-        if (func_800406DC(rec) != 0) {
-            return;
-        }
-        if (held & H16(0x134)) {
-            if (D_800C1B93[0] != 0) {
-                goto dflt;
+            if (held & H16(0x12E)) {
+                return;
             }
-            x = held & H16(0x126);
-            goto start;
         }
-        if (held & H16(0x126)) {
-            return;
-        }
-        if (func_80040380(rec) != 0) {
-            return;
-        }
-        if (func_800403D4(rec, 0) != 0) {
-            return;
-        }
-        x = func_80040468(rec, 0);
-        goto chk;
-    default:
-        goto dflt;
+        break;
     }
-chk:
-    if (x != 0) {
-        return;
-    }
-dflt:
     if (rec[0xA] < 5) {
         rec[0xA] = 5;
     }
-    return;
-start:
-    if (x == 0) {
-        goto dflt;
-    }
-    if (rec[0xA] < 5) {
-        rec[9] = 5;
-        H16(0xA) = 0;
-        func_800423A0(rec);
-    }
 }
 #undef H16
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F97C);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FDA8);
 
