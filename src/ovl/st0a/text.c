@@ -14,6 +14,7 @@
 #include "nearobj.h"
 #include "actorhelpers.h"
 #include "stgqueue.h"
+#include "ovl/stgrect.h"
 
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
@@ -51,7 +52,46 @@ void func_80100314(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80114950);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_8010037C);
+void func_801004E4(void);
+extern s8 D_800B55FE[];
+extern s8 D_800C356D[];
+extern u32 D_8011499C[], D_801149C8[], D_80114A14[], D_80114AD8[];
+extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
+
+/* Draw set-up of the title entry D_800C1B61 selects: its rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
+ * scratchpad 0x40..0x47 and its word to 0x48, the clear area to 0x4C, a word of the entry's table to 0x50; then the spawn list and
+ * the block and record the entry's tables name are started (as st01's Stg_entry_setup). */
+void func_8010037C(void) {
+    s32 off;
+    s32 x, y, w, h;
+    s32 entry, entry2;
+    u32 *extra;
+
+    func_80022FD4(PS1_P(u32, D_8011499C[D_800C1B61[0]]));
+    entry = D_800C1B61[0];
+    off = entry * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off);
+    D_800B55FE[0] = 1;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &D_80114A14[entry]; /* the 0x50 word through a pointer made before the 0x48 store: read in place it is hoisted above the stores */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    func_8002EA50(PS1_P(void, D_801149C8[entry]), D_800C356D[0]);
+    entry2 = D_800C1B61[0]; /* a second local: reusing `entry` keeps its register and the registers of the whole function shift */
+    func_800371A0((u8 *)&D_80114A40[D_80114AD8[entry2] * 2], (u8 *)&D_80114A18[entry2 * 10]);
+    func_8005DC10(0);
+    func_801004E4();
+}
 
 void func_8001DEE4(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
