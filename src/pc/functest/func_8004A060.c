@@ -244,7 +244,7 @@ static const struct {
     {{0, 100, 0, 100, 0, 100}, {20, 90, 0, 0, 0, 0, 0, 0}, 0x0F, 0, 100, 0},       /* no shape */
 };
 
-static u32 rng_state = 0x8004A060u;
+static u32 rng_state = 0x1234A060u; /* any nonzero seed */
 static u32 rnd(void) {
     rng_state ^= rng_state << 13;
     rng_state ^= rng_state >> 17;
