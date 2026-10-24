@@ -470,9 +470,9 @@ void func_80120AAC(ObjHdr *h) {
 
 void func_80120C9C(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgVoidFn, D_8012B92C[((StgRec *)h)->f03])();
+        PS1_FN(StgFn, D_8012B92C[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgVoidFn, D_8012B93C[((StgRec *)h)->f03])();
+        PS1_FN(StgFn, D_8012B93C[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
