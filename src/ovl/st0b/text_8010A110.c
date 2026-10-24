@@ -3493,10 +3493,46 @@ void func_80112D10(StgRec *arg0) {
     func_801131F0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112F18);
+void func_80113324(StgRec *);
+void func_8011325C(StgRec *arg0);
+extern u8 D_800B5558[];
+
+void func_80112F18(StgRec *arg0) {
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = *(StgPos *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xCC) = arg0->pos; /* PS1-layout */
+    arg0->f1C += (u32)(s32)arg0->f44 << 8;
+    arg0->f20 += (u32)(s32)arg0->f46 << 8;
+    arg0->f24 += (u32)(s32)arg0->f48 << 8;
+    arg0->pos.x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    arg0->pos.z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B5558, arg0->f56 & 0xFFF, 0x40);
+    arg0->f44 = (u32)(-rsin(arg0->f56) * 5) >> 1;
+    arg0->f46 = 0;
+    arg0->f48 = (u32)(-rcos(arg0->f56) * 5) >> 1;
+    arg0->f0B -= 1;
+    if (arg0->f0B == 0) {
+        func_8011325C(arg0);
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    if (arg0->f0B < 0x9D) {
+        arg0->state += 1;
+        if (arg0->state >= 0xA) {
+            arg0->state = 0;
+            func_8001A050(0x14B, &arg0->pos);
+        }
+    }
+    func_80113324(arg0);
+}
 
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
-void func_8011325C(StgRec *arg0);
 
 void func_80113120(StgRec *arg0) {
     s32 sp10[4]; /* codegen: unused frame local, reproduces the original's larger stack frame */
