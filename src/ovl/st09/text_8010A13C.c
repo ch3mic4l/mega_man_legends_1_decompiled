@@ -28,7 +28,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8010BCC8(u8 *arg0);
+void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -60,7 +60,7 @@ void func_80100D14(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 func_80105190(StgRec *arg0);
-void func_80105D20(u8 *arg0);
+void func_80105D20(StgRec *arg0);
 void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
@@ -860,7 +860,7 @@ void func_8010BA74(StgRec *obj) {
     }
 }
 
-void func_8010BE3C(u8 *arg0);
+void func_8010BE3C(StgRec *arg0);
 void func_8010BB60(StgRec *arg0) {
     s8 timer;
     s32 grp;
@@ -874,7 +874,7 @@ void func_8010BB60(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_8010BE3C((u8 *)arg0);
+        func_8010BE3C((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -906,7 +906,8 @@ void func_8010BB60(StgRec *arg0) {
     }
 }
 
-void func_8010BCC8(u8 *arg0) {
+void func_8010BCC8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -970,7 +971,8 @@ void func_8010BE0C(StgRec *arg0) {
     arg0->f385--;
 }
 
-void func_8010BE3C(u8 *arg0) {
+void func_8010BE3C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
     /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
@@ -1394,7 +1396,7 @@ void func_8010D248(u8 *h) {
 }
 
 void func_8010D2FC(u8 *arg0) {
-    func_8010BCC8(arg0);
+    func_8010BCC8((StgRec *)arg0);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     arg0[0x387] = 1;
     arg0[0x64] = 0x10;
@@ -1867,7 +1869,7 @@ void func_8010E360(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-void func_8010E3B0(void) {}
+void func_8010E3B0(StgRec *arg0) {}
 
 void func_8010E3B8(StgRec *arg0) {
     arg0->f37C = 0x100;
