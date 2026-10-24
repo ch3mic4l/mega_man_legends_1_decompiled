@@ -148,7 +148,23 @@ void func_8011803C(u8 *arg0, StgRec *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118138);
+extern u32 D_80132BD4[];
+typedef void StgFnRecInt(StgRec *, s32);
+
+void func_80118138(void *h, void *arg1) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+    u8 *p51 = &D_800C4C51;
+
+    if (D_80132BD4[*p51] != 0) {
+        m->pos2 = m->pos;
+        m->fix2 = m->fix;
+        m->rot2 = m->rot;
+        PS1_FN(StgFnRecInt, D_80132BD4[*p51])(arg0, PS1_A(arg1));
+        func_80117950(arg0, PS1_A(arg1));
+        func_8002C8CC((u8 *)arg0, 0x64, 0x200, 0);
+    }
+}
 
 void func_80118234(void *arg0, void *arg1) {
     StgRec *r = (StgRec *)arg0;
