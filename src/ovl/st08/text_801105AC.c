@@ -548,7 +548,7 @@ void func_80110C28(StgRec *arg0) {
     o->m[5] = 0;
     o->f30 = 0;
     o->f34 = 0;
-    RotMatrixY((s32)((u32)(s32)o->f0F << 10), (MATRIX *)o->m); /* PS1-layout */
+    RotMatrixY((s32)((u32)(s32)o->f0F << 10), (MATRIX *)((u8 *)o + 0x18)); /* PS1-layout: a MATRIX (0x20 bytes) at +0x18 of the record, over m[] and f30/f34 */
     o->f40 = 0x808080;
     o->f10 = PS1_A(D_801143A8);
     o->f48 = 0;
