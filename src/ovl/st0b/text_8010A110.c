@@ -3106,7 +3106,41 @@ void func_80111970(StgRec *arg0, s32 *arg1) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111A9C);
+void func_80111A9C(StgRec *arg0, u16 *arg1) {
+    StgFx *fx;
+
+    arg0->f00 |= 6;
+    if (Game_stage[0] == 0xD) {
+        func_8002F9EC((u8 *)arg0, 0);
+    } else {
+        func_8002F9C4((u8 *)arg0, NULL);
+    }
+    arg0->fB4 = 0x808080;
+    arg0->f10 = 0;
+    arg1[0] = 0;
+    arg1[1] = arg0->pos.y;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 0;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+        fx->f0D = 0;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 1;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+    }
+    arg0->f08++;
+}
 
 void func_80111BB4(StgRec *r, s32 *h) {
     u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
