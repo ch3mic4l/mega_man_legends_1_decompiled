@@ -8769,8 +8769,32 @@ extern s16 D_800BBD90[];
 
 /* Returns 0 while the halfword D_800BBD94 is positive and 1 when D_800BBD85 is neither 0 nor 3; else, with force clear, 0; otherwise runs func_8005D4F8,
  * clears D_800BBD82, D_800BBD83 and the halfword D_800BBD90, and returns 1. */
+/* FUNCTIONAL (the native test src/pc/functest/func_8005D8C4.c; m7-dwaudit2: the matching form needed the two early tests inside a `do { } while (0)`, a scheduling
+ * device; this plain body differs from the asm by 5 lines of block layout, the first return 0 and the tail swap places). */
+#ifdef NON_MATCHING
+s32 func_8005D8C4(s32 force) {
+    u8 state;
+
+    if (D_800BBD94[0] > 0) {
+        return 0;
+    }
+    state = D_800BBD85[0];
+    if (state != 0 && state != 3) {
+        return 1;
+    }
+    if (force == 0) {
+        return 0;
+    }
+    func_8005D4F8();
+    D_800BBD82[0] = 0;
+    D_800BBD83[0] = 0;
+    D_800BBD90[0] = 0;
+    return 1;
+}
+#else
 s32 func_8005D8C4(s32 force);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D8C4);
+#endif
 
 /* Returns 0 while the halfword D_800BBD94 is positive, else the byte D_800BBD87. */
 s32 func_8005D938(void) {
