@@ -584,7 +584,42 @@ void func_8011A2F4(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A2FC);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A44C);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8001F1DC(void);
+extern u32 D_800BC7F0;
+extern u8 D_801227D4[];
+extern u32 D_80122A34[];
+
+void func_8011A44C(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        func_8001EC0C();
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_801227D4);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 1:
+        if (arg0->f08 != 0xFF) {
+            if (func_8001DE84() != 0 && !(D_80122B98 & 0x80)) {
+                D_80122B98 = 1;
+                arg0->f05 = 0;
+                arg0->f04 = arg0->f04 + 1;
+            }
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        } else {
+            arg0->f05 = 0;
+            arg0->f04 = arg0->f04 + 1;
+        }
+        func_8001EC0C();
+        break;
+    }
+    func_8001F070();
+}
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001D974(void);
