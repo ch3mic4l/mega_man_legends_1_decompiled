@@ -5,9 +5,9 @@
 
 ## m7-swfix19 (swfix lane, r1): main FUNCTIONAL -> MATCHING, smallest gap first, the ones that did not match
 
-Five main functions went from FUNCTIONAL to MATCHING in this task: `Fade_task` (was `func_80017ED0`, plain), `Load_screen_task` (was
-`func_80018050`), `func_8001FB24`, `Moji_cmd_A4_wait_frames` (was `func_800557B8`) and `Load_screen_end_step1` (was `func_800182D4`), the
-last four with new C (the codegen notes are at each
+Six main functions went from FUNCTIONAL to MATCHING in this task: `Fade_task` (was `func_80017ED0`, plain), `Load_screen_task` (was
+`func_80018050`), `func_8001FB24`, `Moji_cmd_A4_wait_frames` (was `func_800557B8`), `Load_screen_end_step1` (was `func_800182D4`) and
+`func_8001326C`, the last five with new C (the codegen notes are at each
 definition and in each commit; the names in `docs/naming.md`, "The m7-swfix19 conversions"). The pool was main's `NON_MATCHING` blocks
 without the farm lanes' functions (the IMPROVED / HIT0 rows of m7-farmperm3/4 and what farmhits already made MATCHING) and without lane 6's
 rows, ordered by the gap measured in place. "In place" means a temporary edit of the source (the `#ifdef NON_MATCHING` dropped, the body
@@ -74,6 +74,24 @@ place (each with the rest of the C unchanged):
 The farm permuter's earlier run (m7-farmperm3) stopped at the same score (NOCHANGE 20). Not tried: restructuring the swap path that
 shares `a0` with this one.
 
+### `func_80052674` (`game_800485E4.c`, 764 B): 28 differing lines (score 775) in place; a permuter lead at 15
+
+A 15-min farm permuter run (83,499 iterations, permuter score 3190 -> 535) found one change that halves the gap: the entry step at the end of
+the outer `do` loop written twice, `if (best) { ent += 0x10; } else { ent += 0x10; }`, which gives **15 differing lines** (score 545, 760 vs
+764 B) in place. That is the permuter's branch-duplication trick, not a form to commit; it says the original has a branch (or a second copy of
+the add) at the loop's end that the committed C folds away. Not followed further in this task.
+
+### `func_80030058` (`game_8002D004.c`, 248 B): 31 -> 12 by hand, 1 line with a permuter form
+
+The committed C narrows the arguments to halfwords at entry (`s16 ang = ang_in;` ...), which the original never does: it keeps them in
+words and narrows only through the `<< 16` shifts, and tests the sign as `(s16)a2_in < 0`. With the word arguments and the identity stored as
+`((s32 *)&m)[k]` (no `w` pointer, which took an s-register of its own) it is **12 differing lines** (244 vs 248 B) in place. A 15-min farm
+permuter run from that form (122,140 iterations, permuter score 710 -> 5) reached **1 differing line** (score 5): inside the `a2 < 0` branch it
+adds a dead `if (x) { z = -a2_in; } else { z = -a2_in; }` before the three updates (that gives the original's 248 B and register order); the
+last line is the sign test, which reads the copy `z` (`s2`) where the original reads the argument register `a2`. The duplicated `if` is not a
+form to commit, so it stays FUNCTIONAL; the 12-line form and the permuter's are the next round's starting point (an `else`, or a second
+test of `x`, that the source really had).
+
 ### Skipped in the pool
 
 - `func_8001C95C` (19 lines in place): its note says it matches only under `-fno-expensive-optimizations` (a flag, not a C form).
@@ -85,6 +103,6 @@ shares `a0` with this one.
 ### For the next round
 
 In-place gaps (bulk, every block of a file dropped at once) of the pool's next functions: `func_80052674` 30 lines (score 785),
-`func_8001326C` 31 (1037), `func_80030058` 31 (1277), `func_8004AC8C` 31 (1645), `func_8002CB18` 33, `func_8004174C` 33, `func_8005382C` 34,
+`func_8004AC8C` 31 (1645), `func_8002CB18` 33, `func_8004174C` 33, `func_8005382C` 34,
 `func_800598C8` 34, `func_8005C8A4` 35, `func_8001A968` 36, `func_8003A744` 36, `func_80040B68` 36 (score 336). `game_800203A8.c` and
 `game_80064060.c` did not build with every block dropped at once, so their blocks were not measured this way.
