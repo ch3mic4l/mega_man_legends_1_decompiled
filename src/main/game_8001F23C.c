@@ -420,23 +420,24 @@ void func_8001FA94(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
- * match attempt (and 5 min of the permuter) stopped at 6 differing lines: the value is kept in a0 where the original uses v0. */
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 extern u16 D_80098208, D_8009820A, D_8009820C, D_8009820E; /* four consecutive halfwords, set to the same value */
+/* MATCHING (m7-swfix19; was FUNCTIONAL, 6 lines off): each branch stores its own constant four times, and cc1 merges the two tails of stores
+ * into one (the value in v0). One value local stored once (a ?:, if/else or a switch) keeps the value in a0 instead: 6 differing lines. */
 /* Sets the four halfwords to 0x67 while the Game_work byte at +0x52 is 6, else to 0x66. */
 void func_8001FB24(ObjHdr *h) {
-    u16 v = D_800C1B62[0] == 6 ? 0x67 : 0x66;
-
-    D_8009820E = v;
-    D_8009820C = v;
-    D_8009820A = v;
-    D_80098208 = v;
+    if (D_800C1B62[0] == 6) {
+        D_8009820E = 0x67;
+        D_8009820C = 0x67;
+        D_8009820A = 0x67;
+        D_80098208 = 0x67;
+    } else {
+        D_8009820E = 0x66;
+        D_8009820C = 0x66;
+        D_8009820A = 0x66;
+        D_80098208 = 0x66;
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FB24);
-#endif
 
 extern s16 D_80098212;
 /* Sets D_80098212 from the Game_work byte at +0x52 (signed, also read by the neighbouring setters of this group; the argument is unused): 0..5 gives 0x69, 6 and 7 give 0x6A, anything else (negative, 8 and up) 0x6B. */
