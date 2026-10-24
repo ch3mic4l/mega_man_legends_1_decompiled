@@ -1375,7 +1375,71 @@ void func_8010A12C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010A238);
+extern u32 D_80114D30[];
+
+void func_8010A238(StgRec *obj) {
+    u8 *hit;
+    u8 *red;
+    u8 *green;
+    u8 *blue;
+    s8 blue_level; /* s8, not s32: the original sign-extends the byte (lb) and tests the narrow value; an s32 local changes 28 lines and shrinks the function 484 -> 472 B */
+    s32 ground_y;
+
+    hit = (u8 *)obj + 0xC4; /* PS1-layout */
+    PS1_FN(StgFn, D_80114D30[obj->state])(obj);
+    if (obj->f03 == 2) {
+        red = (u8 *)&obj->f64;
+        green = red + 1; /* PS1-layout */
+        blue = (u8 *)&obj->f66;
+        blue_level = *blue;
+        if (blue_level == 0) {
+            *(s16 *)&obj->f15E = -0x8000;
+            *blue = 0;
+            *green = 0;
+            *red = 0;
+        } else {
+            obj->f15E = (*red & 0x1F) | ((*green & 0x1F) << 5) | ((blue_level & 0x1F) << 10);
+            *red -= 4;
+            *green -= 4;
+            if ((s8)*red < 0) {
+                *red = 0;
+                *green = 0;
+                obj->f15E |= 0x8000;
+            }
+            if ((s16)obj->f15E & 0x8000) {
+                blue_level = *blue - 1;
+                *blue = blue_level;
+                if (blue_level < 0) {
+                    *blue = 0;
+                }
+            }
+        }
+    }
+    func_80032488(obj);
+    *(s32 *)hit = func_8004B414((u8 *)obj);
+    ground_y = func_80048E6C((u8 *)obj);
+    if (!(hit[6] & 0x40)) { /* PS1-layout */
+        if (ground_y - ((StgMove *)obj)->pos2.y >= 0x10) {
+            if (obj->f09 != 5) {
+                obj->f09 = 5;
+                obj->state = 0;
+                obj->fAC = 6;
+                func_800322A8((u8 *)obj, 6, 0);
+            }
+        } else {
+            if (obj->f09 == 5) {
+                if (obj->state != 2) {
+                    obj->state = 2;
+                    obj->fAC = 7;
+                    func_800322A8((u8 *)obj, 7, 0);
+                    obj->f74 = 0;
+                }
+            }
+            ((StgMove *)obj)->pos.y = ground_y;
+            obj->f20 = (u32)ground_y << 16;
+        }
+    }
+}
 
 void func_8010A41C(StgRec *arg0) {
     if (arg0->fA6 == 1) {
