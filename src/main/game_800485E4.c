@@ -4316,10 +4316,10 @@ s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode) {
     func_800536B0(obj, a, b, arg);
     res = 0;
     func_8004B3C0(PS1_P(Vec3i, *(u32 *)(tgt + 0x78))); /* PS1-layout */
-    flip = (func_8002FE74(*(u8 *)(tgt + 1)) == 0) << 0xF;
+    flip = (func_8002FE74(*(u8 *)(tgt + 1)) == 0) << 0xF; /* PS1-layout */
     if (Contact_probe_floor(target, obj, a, mode, flip) != 0) {
         *(Words4 *)cur = *(Words4 *)(tgt + 0x1C); /* PS1-layout */
-        *(Words4 *)sav = *(Words4 *)(tgt + 0x34);
+        *(Words4 *)sav = *(Words4 *)(tgt + 0x34); /* PS1-layout */
         func_800534E0(obj, target, a, b, cur, sav);
         res = func_80052B04(obj, a, cur, sav, mode, flip);
         if (res != 0) {
@@ -4334,7 +4334,7 @@ s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode) {
             if (res & 0x3000) {
                 p[1] = cur[1];
             }
-            func_80030150(p, (s16 *)(tgt + 0x14));
+            func_80030150(p, (s16 *)(tgt + 0x14)); /* PS1-layout */
         }
     }
     return res;
