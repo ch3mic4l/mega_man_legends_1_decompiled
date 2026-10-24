@@ -15,7 +15,9 @@ typedef struct {
     u32 sub24, sub28, sub2C, sub30;
     u8 pad34[0x64 - 0x34];
     s32 word64;
-    u8 pad68[0xA4 - 0x68];
+    u32 w68;
+    s32 w6C, w70, w74;
+    u8 pad78[0xA4 - 0x78];
     u32 wordA4;
 } StateRec;
 PS1_LAYOUT(StateRec, 0xA8);
@@ -33,8 +35,16 @@ typedef struct {
     u32 w24;
     u8 pad28[0x56 - 0x28];
     s16 h56;
+    u8 pad58[0x10B - 0x58];
+    u8 b10B;
+    u8 pad10C[0x117 - 0x10C];
+    u8 b117;
+    u8 pad118[0x143 - 0x118];
+    s8 b143;
+    u8 pad144[0x147 - 0x144];
+    s8 b147;
 } StateSub;
-PS1_LAYOUT(StateSub, 0x58);
+PS1_LAYOUT(StateSub, 0x148);
 
 extern s16 D_800C3560[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s16 D_800C3562[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -177,7 +187,65 @@ void func_80068508(u8 *table, s32 index) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006854C);
+/* A per-frame state handler keyed on the word at +0x10 (the frame counter of the state; `busy` elsewhere because 0 is its idle value). At 0: calls func_800680BC(1), gives the sub-record at +0x28
+ * state 5 (state byte +0xA, the bytes +0x10B and +0x117 cleared, +0x143 and +0x147 = -1, words at +0x1C = 0xFE590000 and +0x24 = 0xFF3D0000, flag bit 1 set), sets the flag bit 1 of the one at +0x2C and
+ * the record's words +0x64 = 1, +0x74 = 2, +0x68, +0x6C, +0x70 = 0. From 0xE through 0x14: steps the counters of ten entries of the sub-record at +0x28 (func_80068508). At 0x39 and 0x57: its byte +0xD
+ * is 1 and 0. From 0x5A through 0x78: the three words +0x68, +0x6C, +0x70 grow by 9 a frame and all three become 0xFF once the first reaches it. */
+void func_8006854C(StateRec *rec) {
+    StateSub *sub;
+
+    if (rec->busy == 0) {
+        func_800680BC(1);
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 5;
+        sub->w1C = 0xFE590000;
+        sub->w24 = 0xFF3D0000;
+        sub->bA = 0;
+        sub->b10B = 0;
+        sub->b117 = 0;
+        sub->b143 = -1;
+        sub->b147 = -1;
+        sub->b0 |= 2;
+        sub = PS1_P(StateSub, rec->sub2C);
+        sub->b0 |= 2;
+        rec->word64 = 1;
+        rec->w74 = 2;
+        rec->w70 = 0;
+        rec->w6C = 0;
+        rec->w68 = 0;
+    }
+    if ((u32)(rec->busy - 0xE) < 7) {
+        sub = PS1_P(StateSub, rec->sub28);
+        func_80068508((u8 *)sub, 1);
+        func_80068508((u8 *)sub, 3);
+        func_80068508((u8 *)sub, 6);
+        func_80068508((u8 *)sub, 7);
+        func_80068508((u8 *)sub, 4);
+        func_80068508((u8 *)sub, 0xF);
+        func_80068508((u8 *)sub, 0x10);
+        func_80068508((u8 *)sub, 0x11);
+        func_80068508((u8 *)sub, 0x12);
+        func_80068508((u8 *)sub, 0x13);
+    }
+    if (rec->busy == 0x39) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->bD = 1;
+    }
+    if (rec->busy == 0x57) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->bD = 0;
+    }
+    if ((u32)(rec->busy - 0x5A) < 0x1F) {
+        rec->w68 += 9;
+        rec->w6C += 9;
+        rec->w70 += 9;
+        if (rec->w68 >= 0xFF) {
+            rec->w70 = 0xFF;
+            rec->w6C = 0xFF;
+            rec->w68 = 0xFF;
+        }
+    }
+}
 
 /* While the record is idle: the sub-record at +0x2C gets state 1, the record's word at +0x64 is cleared and the byte at +0xE of the
  * sub-record at +0x30 is set to -0x80. */
