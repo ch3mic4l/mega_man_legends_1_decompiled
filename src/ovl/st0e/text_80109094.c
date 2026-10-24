@@ -549,7 +549,8 @@ void func_8010A798(StgRec *arg0) {
             func_8001A050(0x177, &arg0->f38);
         }
     } else if (!(arg0->f05 & 0xF0)) {
-        *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout; (s8) needed: without it 35 lines differ, 676 -> 668 B */
+        /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
+        *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout */
         D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
         if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) { /* PS1-layout */
             func_80042314((u8 *)pl);
@@ -566,7 +567,8 @@ void func_8010A798(StgRec *arg0) {
         }
     } else {
         if (D_800B5206[0] == 0x7FF) {
-            *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout; (s8) needed: without it 22 lines differ, 676 -> 668 B */
+            /* (s8) needed: without it 22 lines differ, 676 -> 668 B */
+            *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout */
             D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
         }
         d = *(s16 *)((u8 *)arg0 + 0x3A) - (s32)arg0->f2C; /* PS1-layout */
