@@ -4293,7 +4293,52 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
+typedef struct {
+    s32 w[4];
+} Words4; /* four words, copied as one record */
+
+/* The contact move of one target record against an object (the caller func_80051F08 asks it for each of the object's parts): both records are PS1 addresses (C1), accessed at raw byte offsets (PS1-layout).
+ * The object's two position vectors a and b come from func_800536B0 (arg selects its part), the box test vector from the word +0x78 of the target, and the flip is 0x8000 for the class 0 of the
+ * target's byte +1. When the floor probe finds ground, the target's current position (+0x1C..0x28) and its previous one (+0x34..0x40) are copied to the stack, carried along with the object's
+ * move (func_800534E0) and moved by the collision (func_80052B04, whose result bits 0x300, 0xC00 and 0x3000 say that x, z and y were corrected): the corrected axes are stored back into the target
+ * (+0x1C x, +0x24 z, +0x20 y), then func_80030150 rounds the position to the halfwords at +0x14. Returns the collision's answer (0 when there was no ground). */
+s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode) {
+    u8 *tgt = PS1_P(u8, target);
+    s32 pad0[8]; /* codegen: unused stack the original's frame holds below and above the four vectors (0x20 and 0x10 bytes) */
+    s32 cur[4];
+    s32 sav[4];
+    s32 a[4];
+    s32 b[4];
+    s32 pad1[4];
+    s32 res;
+    u32 flip;
+
+    func_800536B0(obj, a, b, arg);
+    res = 0;
+    func_8004B3C0(PS1_P(Vec3i, *(u32 *)(tgt + 0x78))); /* PS1-layout */
+    flip = (func_8002FE74(*(u8 *)(tgt + 1)) == 0) << 0xF;
+    if (Contact_probe_floor(target, obj, a, mode, flip) != 0) {
+        *(Words4 *)cur = *(Words4 *)(tgt + 0x1C); /* PS1-layout */
+        *(Words4 *)sav = *(Words4 *)(tgt + 0x34);
+        func_800534E0(obj, target, a, b, cur, sav);
+        res = func_80052B04(obj, a, cur, sav, mode, flip);
+        if (res != 0) {
+            s32 *p = (s32 *)(tgt + 0x1C); /* PS1-layout */
+
+            if (res & 0x300) {
+                p[0] = cur[0];
+            }
+            if (res & 0xC00) {
+                p[2] = cur[2];
+            }
+            if (res & 0x3000) {
+                p[1] = cur[1];
+            }
+            func_80030150(p, (s16 *)(tgt + 0x14));
+        }
+    }
+    return res;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052B04.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
@@ -4541,10 +4586,6 @@ void func_800534E0(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d) {
 /* The two position vectors of the contact test (func_80051F08): arg < 0 copies the record's current position (+0x1C..0x28) to a and its previous one (+0x34..0x40)
  * to b (four words each); otherwise a is the position in the record's table of 8-byte entries at +0x180 (three halfwords, shifted up into the high half), and b
  * is the previous position moved by the same offset (b = prev + (a - current)); the fourth words are left alone. */
-typedef struct {
-    s32 w[4];
-} Words4; /* four words, copied as one record */
-
 void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg) {
     u8 *o = PS1_P(u8, obj);
     u8 *e;
