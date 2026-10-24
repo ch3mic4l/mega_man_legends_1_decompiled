@@ -35,7 +35,67 @@ void func_80100970(s8 arg0);
 void func_80100A74(void);
 void func_80100C44(StgHdlRec *arg0);
 void func_80100F60(void);
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80100F68);
+void func_80017C30(u32 arg0);
+/* The record's halfword at 0xE-0xF (StgRec has it as two bytes f0E, f0F), PS1-layout. */
+typedef struct {
+    u8 pad0[0xE];
+    s16 timer; /* 0x0E; read as (u16) below (lhu) while the constant stores want it signed (li -0x44C, not 0xFBB4) */
+} StgTimerHw;
+PS1_LAYOUT(StgTimerHw, 0x10);
+void func_80100F68(StgRec *arg0) {
+    u16 t; /* a halfword: widening it to 32 bits changes 1 line (the sll/sra pair of the compare) */
+
+    switch (arg0->state) {
+    case 0:
+        t = (u16)((StgTimerHw *)arg0)->timer - 1;
+        ((StgTimerHw *)arg0)->timer = t;
+        if ((s16)t < -0x31F) {
+            arg0->state++;
+        }
+        break;
+    case 1:
+        t = (u16)((StgTimerHw *)arg0)->timer + 1;
+        ((StgTimerHw *)arg0)->timer = t;
+        if ((s16)t >= -0x30C) {
+            arg0->state--;
+        }
+        break;
+    case 2:
+        ((StgTimerHw *)arg0)->timer = -0x44C;
+        arg0->state++;
+        break;
+    case 3:
+        t = (u16)((StgTimerHw *)arg0)->timer - 6;
+        ((StgTimerHw *)arg0)->timer = t;
+        if ((s16)t < -0x12BF) {
+            func_80017C30(0xB);
+            arg0->state++;
+        }
+        break;
+    case 4:
+        t = (u16)((StgTimerHw *)arg0)->timer - 6;
+        ((StgTimerHw *)arg0)->timer = t;
+        if ((s16)t < -0x176F) {
+            arg0->state = 7;
+        }
+        break;
+    case 5:
+        ((StgTimerHw *)arg0)->timer = -0x4E2;
+        arg0->pos.x = 0x3E8;
+        arg0->pos.z = 0xAF0;
+        arg0->state++;
+        break;
+    case 6:
+        t = arg0->pos.z - 8;
+        arg0->pos.z = t;
+        if ((s16)t < -0x12B) {
+            arg0->state++;
+        }
+        break;
+    case 7:
+        break;
+    }
+}
 
 void func_801010CC(void) {}
 
@@ -198,7 +258,6 @@ void func_801017F4(StgRec *arg0) {}
 
 void func_801017FC(StgRec *arg0) {}
 
-void func_80017C30(u32 arg0);
 StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */
