@@ -6045,7 +6045,7 @@ extern u32 D_8008CAC8[];
 
 /* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of func_800566CC: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
  * (the byte at +2) plus the list entry D_800B5604[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
- * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. */
+ * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (cc1 merges them): one shared call after the if needed a `do { entry = 0xFF; } while (0)` (a scheduling device, dropped in m7-dwaudit2 with the form coder5 measured for the twins). */
 void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
@@ -6061,13 +6061,12 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
         entry = entry + D_800B5604[slot->b71 + D_8009899C];
         entry = entry - 1;
         entry = entry & 0xFF; /* the entry is a byte: the plain form drops the mask and the asm with it */
+        func_8005382C(num, text, entry);
     } else {
         cmd = PS1_P(u8, slot->draw);
         num = cmd[1]; /* PS1-layout */
-        text = D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]]; /* PS1-layout */
-        do { entry = 0xFF; } while (0);
+        func_8005382C(num, D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]], 0xFF); /* PS1-layout */
     }
-    func_8005382C(num, text, entry);
     slot->draw += 3;
 }
 
