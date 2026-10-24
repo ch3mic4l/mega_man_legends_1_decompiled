@@ -569,7 +569,20 @@ void func_80115F34(ObjHdr *h) {
     func_80116AD4((StgRec *)h, temp_s1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115FA8);
+void func_80115FA8(StgRec *arg0) {
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(s16 *)((u8 *)arg0 + 0x18) = -0x32; /* PS1-layout */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_800322A8((u8 *)arg0, 1, 0);
+    func_80116A8C(arg0, (StgTabRec *)((u8 *)arg0 + 0x4E0), 0); /* PS1-layout */
+    arg0->f158 = 0x02000200; /* stored before f15C and f09: the other order puts the lui of 0x2000200 after the 0x42100200 pair (4 lines differ) */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    arg0->f09 = 1;
+    arg0->f0D++;
+    arg0->state++;
+}
 
 void func_80116048(StgRec *arg0) {
     StgTabRec *temp_s1;
