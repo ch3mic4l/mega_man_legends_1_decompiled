@@ -296,7 +296,81 @@ void func_80104738(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80104838);
+extern u8 D_8011DE80[];
+
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80104A70 with the step table D_8011DE80): phase 0 sets the animation 7, +0x44 = -0x10,
+ * the counter +0x32C from the table and clears group flag 8 (and 4 when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2
+ * counts the counter down and moves the record by the table byte +0xB+1 less the counter (func_8002FEA4), takes func_8004B414's result into +0x48: 0x1000 plays sound 0xDE and
+ * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter and group flag 8, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11,
+ * counter 0x12). Phase 3 counts the counter down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player (kept in +0x36C). */
+void func_80104838(StgRec *arg0) {
+    StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s32 v;
+    s32 t;
+    s32 r;
+    s32 turn;
+    u32 flags;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 7;
+        arg0->f44 = -0x10;
+        flags = arg0->f328; /* read once and masked twice (the two stores use the same loaded word) */
+        arg0->f32C = D_8011DE80[0]; /* stored before f330: the other order moves the f330 store above the loads (3 differing lines) */
+        arg0->f330 = 0;
+        arg0->f328 = flags & 0xFFF7;
+        if (arg0->f6E <= 0) {
+            arg0->f328 = flags & 0xFFF3;
+        }
+    case 1:
+        if (s->f04 < 0) {
+            arg0->state = 2;
+        }
+    case 2:
+        t = *(u16 *)&s->f04 - 1; /* a local: re-reading s->f04 below instead changes 21 lines and grows the function from 568 to 576 B (tools/formlint.py) */
+        s->f04 = t;
+        v = D_8011DE80[arg0->f0B + 1] - t;
+        arg0->f46 = v * 8;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 16, arg0->f46 * 16, 0);
+        r = func_8004B414((u8 *)arg0);
+        s->f48 = r;
+        if (r == 0) {
+            return;
+        }
+        if (r & 0xF00) {
+            arg0->f44 = 0;
+        }
+        if (s->f48 & 0x1000) {
+            func_8001A050(0xDE, &arg0->pos);
+            arg0->f0B += 2;
+            if (arg0->f0B < 0xA) {
+                arg0->state = 1;
+                arg0->f44 = -0x10;
+                arg0->fAC += 1;
+                s->f04 = D_8011DE80[arg0->f0B];
+                s->f00 |= 8;
+            } else if (arg0->f6E <= 0) {
+                s->f00 |= 1;
+            } else {
+                arg0->state = 3;
+                arg0->fAC = 0x11;
+                s->f04 = 0x12;
+            }
+        }
+        break;
+    case 3:
+        arg0->f32C -= 1;
+        if ((s16)arg0->f32C < 0) {
+            arg0->f328 |= 9;
+            return;
+        }
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
+        arg0->f36C = turn;
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        break;
+    }
+}
 
 extern u8 D_8011DE98[];
 extern u8 D_8011DE8C[];
@@ -328,7 +402,7 @@ void func_80104A70(StgRec *arg0) {
             *(u32 *)(s + 0x3C) = PS1_A(D_8011DE8C);
             *(u16 *)(s + 4) = D_8011DE8C[0];
         }
-        if (*(s16 *)((u8 *)arg0 + 0x6E) <= 0) {
+        if (arg0->f6E <= 0) {
             *(u16 *)s &= 0xFFFB;
         }
     case 1:
