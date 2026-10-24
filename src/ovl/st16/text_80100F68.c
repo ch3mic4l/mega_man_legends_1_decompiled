@@ -507,16 +507,55 @@ void func_80102730(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102788);
+/* four-byte entry of the table D_80103C80 (the f22, f23, f24 values the effect steps through; PS1-layout) */
+typedef struct { u8 a, b; u16 c; } StgFxFrameEnt;
+STATIC_ASSERT(sizeof(StgFxFrameEnt) == 4, stgfxframeent_size);
+extern StgFxFrameEnt D_80103C80[];
+
+void func_80102788(StgFx *fx) {
+    s32 mtx[8]; /* the MATRIX, built by word stores (as func_801029F8) */
+    SVECTOR in;
+    u16 out[4]; /* the rotated vector, read back as halfwords (lhu): an SVECTOR reads them signed (lh) */
+    StgMove *parent;
+    s32 ang;
+    u16 n; /* the counter as a halfword: a 32-bit local changes 7 lines and shrinks the function from 320 to 312 bytes */
+
+    parent = PS1_P(StgMove, fx->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)fx)->pos2.x;
+    in.vy = ((StgMove *)fx)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)fx)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, (SVECTOR *)out);
+    fx->f1C = out[0] + (s16)(parent->fix.x >> 0x10);
+    fx->f1E = out[1] + (s16)(parent->fix.y >> 0x10);
+    fx->f20 = out[2] + (s16)(parent->fix.z >> 0x10);
+    n = fx->f26 + 1;
+    fx->f26 = n;
+    if (n == 4) {
+        fx->f26 = 0;
+    }
+    fx->f22 = D_80103C80[fx->f26].a;
+    fx->f23 = D_80103C80[fx->f26].b;
+    fx->f24 = D_80103C80[fx->f26].c;
+}
 
 void func_80102730(StgFx *arg0);
-void func_80102788(void *);
+void func_80102788(StgFx *);
 void func_801028C8(StgRec *arg0) {
     if (arg0->f0D == 0) {
         if (arg0->f08 == 0) {
             func_80102730((StgFx *)arg0);
         }
-        func_80102788(arg0);
+        func_80102788((StgFx *)arg0);
     }
 }
 
@@ -576,8 +615,8 @@ void func_801029F8(StgRec *arg0) {
         fx->f22 = 0xA0;
         fx->f23 = 0x20;
         fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
-        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
-        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f1E = (u16)out.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = (u16)out.vz + (s16)(parent->fix.z >> 0x10);
         fx->f18 = 0x2E808080;
     }
     fx = (StgFx *)func_80031618();
@@ -598,8 +637,8 @@ void func_801029F8(StgRec *arg0) {
         fx->f22 = 0xA0;
         fx->f23 = 0x20;
         fx->f1C = out.vx + (s16)(parent->fix.x >> 0x10);
-        fx->f1E = out.vy + (s16)(parent->fix.y >> 0x10);
-        fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
+        fx->f1E = (u16)out.vy + (s16)(parent->fix.y >> 0x10);
+        fx->f20 = (u16)out.vz + (s16)(parent->fix.z >> 0x10);
         fx->f18 = 0x2E808080;
     }
 }
