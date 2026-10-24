@@ -1,5 +1,6 @@
 #include "common.h"
 #include "gamehelpers.h"
+#include "mojislot.h"
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "psyq/libapi.h"
@@ -1058,7 +1059,44 @@ void func_80013CA0(u8 *obj) {
     func_80062368();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013E0C);
+extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
+extern u32 D_8008CB64[]; /* the text handed to func_8005382C */
+
+/* The object of a message screen: step 0 waits for the fade D_80098A72 to be 0 (the fade step and the cursor of func_8001456C run while it is not), then closes the message windows and starts
+ * the text D_8008CB64 in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
+ * with the sound 0x83 on the button. The step is the byte at +1. */
+void func_80013E0C(u8 *obj) {
+    switch ((s8)obj[1]) { /* PS1-layout: the step at +1 */
+    case 0:
+        if (D_80098A72[0] != 0) {
+            func_80013FB8();
+            func_8001456C(obj[0xC]); /* PS1-layout */
+            break;
+        }
+        func_80017C30(1);
+        obj[1]++; /* PS1-layout */
+        /* fall through */
+    case 1:
+        func_80053A30();
+        func_8005382C(0, D_8008CB64[0], -1);
+        *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
+        obj[1]++; /* PS1-layout */
+        func_800137D4();
+        break;
+    case 2:
+        if ((D_80098A58[0] & 0x40000000) || (D_800C0C2A[0] & 8)) {
+            if (D_800C0C2A[0] & 8) {
+                func_8001A008(0x83, 1, 0);
+            }
+            func_80017C30(9);
+            obj[0] = 4; /* PS1-layout */
+            obj[1] = 0; /* PS1-layout */
+        }
+        func_800137D4();
+        break;
+    }
+    func_80062368();
+}
 
 extern s16 D_80098A72[];
 /* Once the fade-in countdown D_80098A72 is 0: on to the next step of the object (the step is the byte at +1). */
