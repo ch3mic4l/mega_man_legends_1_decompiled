@@ -1651,7 +1651,16 @@ void func_8010EFB8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F004);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F074);
+void func_8010F004(StgRec *arg0);
+void func_8010ECF0(StgRec *arg0);
+/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+void func_8010F074(ObjHdr *h) {
+    if (((StgRec *)h)->f08 != 0) {
+        func_8010F004((StgRec *)h);
+        return;
+    }
+    func_8010ECF0((StgRec *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F0B4);
 
@@ -1670,7 +1679,16 @@ void func_8010F260(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F2AC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F314);
+void func_8010F2AC(StgRec *arg0);
+void func_8010F0B4(StgRec *arg0);
+/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+void func_8010F314(ObjHdr *h) {
+    if (((StgRec *)h)->f08 != 0) {
+        func_8010F2AC((StgRec *)h);
+        return;
+    }
+    func_8010F0B4((StgRec *)h);
+}
 
 extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);
