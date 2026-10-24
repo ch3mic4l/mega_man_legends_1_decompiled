@@ -1005,8 +1005,8 @@ Written up in `docs/hard-m7-swfix22.md`, with the per-arm call form that cc1 cro
 
 ## m7-swfix23 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix23.md`: eleven main functions MATCHING (the record reached as `T[i].field` or through its symbol, a
-`switch` for an if-chain, signed byte loads), five closer, `func_8001DA8C` left FUNCTIONAL, and the typed-pool lead for
+Written up in `docs/hard-m7-swfix23.md`: twelve main functions MATCHING (the record reached as `T[i].field` or through its symbol, a
+`switch` for an if-chain, signed byte loads, a pointer in the scope that uses it), four closer, `func_8001DA8C` left FUNCTIONAL, and the typed-pool lead for
 `func_8002E7A8` (it matches with the pools as record arrays and the counters as `[]`, a ruling and struct work).
 
 ## m7-farmhits3 (farmhits lane, r1)

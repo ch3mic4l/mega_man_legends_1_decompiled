@@ -1550,7 +1550,7 @@ Three main functions converted to MATCHING (`func_80013E0C`, `func_8006854C`, `f
 | `Player_work +0x44F` | `PL_WORK.f44F` | field | behaviour (m7-swfix23): a signed byte (`lb`) next to `f44E`; when zero `func_8001F3C8` clears `f170` instead of copying `f172`; neutral name |
 
 Kept (m7-swfix23, MATCHING; comments and readable locals already there, no honest name yet): `func_80023C08`, `func_8003D6DC`,
-`func_8003C2D8`, `func_8003C07C`, `func_80048A40`, `func_80065AA8`, `func_8001F3C8`, `func_8001F828` (a per-stage table setter, as its
+`func_8003C2D8`, `func_8003C07C`, `func_80048A40`, `func_80065AA8`, `func_8001F3C8`, `func_800179FC`, `func_8001F828` (a per-stage table setter, as its
 unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
 ### m7-lane4g r1 (2026-10-24): names kept

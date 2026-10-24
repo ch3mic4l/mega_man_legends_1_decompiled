@@ -41,17 +41,20 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `func_8001F828` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
   The if-chain laid the arms out in another order: 18 lines, 172 of 180 B. Both forms match: each arm writing its four stores, or one value
   local stored after the switch. The first, the sibling's form, is applied.
+- `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `D_80097A38` is typed as `PalRun {u16 x, y}` and read per field, so
+  cc1 rebuilds each entry's address per load: 14 lines (cc1 computed the `lvl < 0x41` test once before the loops). Then the destination
+  pointer is declared inside the inner loop, not beside `base`: MATCH, wherever in the loop body it is declared. This was the farm permuter's
+  find (job `mtp1px39`, 155k iterations).
 
 Improved, still FUNCTIONAL:
 - `func_8005382C` (`game_800485E4.c`), 31 -> 11 lines. Slot 4 is now written as `D_800BB6B8[4]`'s fields, `(u8)entry` is stored at +0xC2,
   and the entry address is `text +` first. Left: one register swap (slot against the hoisted 0x40000, s3 / s2). The 20-min farm permuter
   run (job `mt4g0s6h`, 188k iterations) reached permuter score 30, but only through two devices: a `do { } while (0)` and an if/else whose
-  two arms are the same stores. That is not a source form.
-- `func_800179FC` (`game_80017618.c`), 53 -> 14 lines. The run table `D_80097A38` is typed as `PalRun {u16 x, y}` and read per field, so
-  cc1 rebuilds each entry's address per load. Left: cc1 computes the `lvl < 0x41` test once before the loops; the original tests it on
-  every colour.
+  two arms are the same stores. That is not a source form. Narrower scopes (slot 4's record through a block-local pointer, the entry byte in
+  a block, no entry-byte local) all stay at 11 lines.
 - `func_80019DE0` (`game_80017618.c`), 39 -> 25 lines. The slot loop counts the byte offset (`i += 8` up to 0x20). Left: the order of the
-  0x7F stores; chained or reordered stores don't change it.
+  0x7F stores; chained or reordered stores don't change it. The 20-min farm permuter run (job `mu7o7dkm`, 168k iterations) reached
+  score 130, but only through two devices: 0x7F parked in the loop counter `i`, and an empty `if (D_800821F8) { }`. Not applied.
 - `func_8002CB18` (`game_8002C794.c`), 35 -> 12 lines. The queue records are accessed as `D_800ACE00[i].f6 / .f8 / .fA`. Left: the original
   loads +6 before +8. The permuter can't import this file: it rejects the `__asm__` label view of `D_800987D8` (base.c syntax error).
 - `func_80064C08` (`game_80064060.c`), 17 -> 10 lines. The pattern is copied with `memcpy(pat, D_8009808C, 7)` into a `u32 pat[6]`. With
@@ -67,6 +70,8 @@ Improved, still FUNCTIONAL:
   symbol, `D_800C1B10.field`), not through a cached pointer or a byte view of the symbol plus an offset. cc1 then rebuilds the address at
   each access, as the originals do: this matched Stage_copy_halfwords and func_8003C2D8/C07C, and closed most of 8005382C, 800179FC and
   8002CB18. A pointer local is right when the asm keeps the address in a saved register (func_8001F3C8's `w`).
+- **Declare a pointer in the scope where it is used.** A loop-invariant pointer declared at the top changes what cc1 hoists out of the
+  loops (func_800179FC). Try the narrowest scope before scheduling devices.
 - **An if-chain on one byte may be a `switch`** (func_8001F828 next to func_8001FA94, func_80023C08 with its default first).
 - **The signedness of a byte load** (`lb` against `lbu`) shows in the asm. Write the signed read (`*(s8 *)&pl->f44E`, or an `s8` field)
   instead of a cast of the unsigned value.
@@ -123,10 +128,3 @@ The honest version needs two things:
 `make nonmatching-check` fails in its shift fixup: "strictly inside the interval rodata #4 game_8001F23C.c.o(.rodata) ... whose length
 changed (its end moves by -0x4)". It fails the same way at the range base `cd05d0d1`, so it predates this task. It is not a required
 check; reported.
-
-## Permuter runs pending at the end
-
-- `func_800179FC`: job `mtp1px39`.
-- `func_80019DE0`: job `mu7o7dkm`.
-
-Both are 20-min `tools/permute_farm.py` runs. They were still queued on the farm when this note was written.
