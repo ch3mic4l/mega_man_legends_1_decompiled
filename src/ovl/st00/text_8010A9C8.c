@@ -1586,7 +1586,12 @@ void func_8010E394(StgRec *obj) {
     obj->f20 += 0x300000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E3A8);
+extern u32 D_8011C718[];
+
+void func_8010E3A8(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011C718[arg0->state])(arg0);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */); /* three words from 0x1C, three halfwords at 0x14 */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E3FC);
 
