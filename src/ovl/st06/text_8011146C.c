@@ -176,10 +176,45 @@ void func_80111EE4(StgRec *r) {
     r->f08 = 1;
     ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
     func_800322A8((u8 *)r, 0, 0);
-    func_8011201C((u8 *)r);
+    func_8011201C(r);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_8011201C);
+void func_8003346C(u8 *);
+extern u32 D_80125374[];
+
+void func_8011201C(StgRec *arg0) {
+    StgTail348 *s;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    if (s->flags & 2) {
+        func_80112488((s32)PS1_A(arg0));
+    }
+    PS1_FN(StgFn, D_80125374[arg0->f09])(arg0);
+    if (s->flags & 1) {
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        s->flags &= 0xFFFE;
+    }
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
+        func_80032304((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032538(arg0);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = arg0->f352;
+    func_8003346C((u8 *)arg0);
+    if (arg0->f00 & 1) {
+        func_80051B68((u8 *)arg0, 3, -1, 0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+}
 
 void func_801121A8(u8 *arg0) {
     func_80031824(arg0);

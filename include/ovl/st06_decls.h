@@ -657,7 +657,7 @@ s32 func_80111D54(StgRec *);
 s32 func_80111DF0(StgRec *);
 void func_80111EA8(StgRec *arg0);
 void func_80111EE4(StgRec *r);
-void func_8011201C(u8 *);
+void func_8011201C(StgRec *);
 void func_801121A8(u8 *arg0);
 void func_801121C8(StgRec *arg0);
 void func_8011227C(StgRec *arg0);
