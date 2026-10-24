@@ -763,19 +763,19 @@ void func_80106408(StgRec *arg0) {
 
     if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
         arg0->f38.y += (s8)arg0->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
-        *(s32 *)((u8 *)pl + 0x42C) = (*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)arg0->f0E) << 16;
-        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) {
+        *(s32 *)((u8 *)pl + 0x42C) = (*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)arg0->f0E) << 16; /* PS1-layout */
+        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) { /* PS1-layout */
             func_80042314((u8 *)pl);
             pl->fBD &= 0xBF;
-            *(s16 *)((u8 *)arg0 + 0x3A) = *p2c;
+            *(s16 *)((u8 *)arg0 + 0x3A) = *p2c; /* PS1-layout */
             arg0->f09 = 0;
             arg0->state = 0;
             func_8001A050(0x177, &arg0->f38);
         }
     } else if (!(arg0->f05 & 0xF0)) {
-        *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
+        *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout; (s8) needed: without it 35 lines differ, 676 -> 668 B */
         D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
-        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) {
+        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) { /* PS1-layout */
             func_80042314((u8 *)pl);
             arg0->f09 = 0;
             D_800B526D &= 0xBF;
@@ -790,16 +790,16 @@ void func_80106408(StgRec *arg0) {
         }
     } else {
         if (D_800B5206[0] == 0x7FF) {
-            *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* (s8) needed: without it 22 lines differ, 676 -> 668 B */
+            *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout; (s8) needed: without it 22 lines differ, 676 -> 668 B */
             D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
         }
-        d = *(s16 *)((u8 *)arg0 + 0x3A) - (s32)arg0->f2C;
+        d = *(s16 *)((u8 *)arg0 + 0x3A) - (s32)arg0->f2C; /* PS1-layout */
         if ((d < 0 ? -d : d) >= 0x460) {
             func_80042314((u8 *)pl);
             arg0->f09 = 0;
             D_800B526D &= 0xBF;
             arg0->state = 0;
-            D_800C1CAA = *(u16 *)((u8 *)arg0 + 0x3A);
+            D_800C1CAA = *(u16 *)((u8 *)arg0 + 0x3A); /* PS1-layout */
             arg0->f05 = (arg0->f05 & 0xF0) | 1;
             func_8001A050(0x177, &arg0->f38);
         }
@@ -862,7 +862,6 @@ void func_801066AC(StgRec *arg0) {
 }
 
 extern s16 D_80098A72;
-void func_80042314(u8 *);
 void func_80106834(StgRec *arg0) {
     if (D_800C356C == 2 && D_80098A72 == 0) {
         D_800C356C += 1;
@@ -1061,7 +1060,6 @@ void func_80106F6C(StgRec *arg0) {
     PS1_FN(StgFn, D_80117784[arg0->f09])(arg0);
 }
 
-extern s16 D_800B5206[];
 s32 func_800302E4(u8 *, u8 *);
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
@@ -1295,7 +1293,6 @@ void Stg_obj_init_child(u8 *obj_raw) {
     func_80107640((u8 *)obj);
 }
 
-extern u8 D_800B526D;
 
 void func_80107640(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
