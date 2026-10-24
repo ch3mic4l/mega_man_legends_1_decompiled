@@ -175,6 +175,7 @@ void func_80113670(u8 *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
 
 void func_80113BB0(StgRec *);
+s32 func_80113CF8(StgRec *);
 void func_801138E8(StgRec *arg0) {
     u8 step = arg0->f09;
     u8 left;
@@ -194,7 +195,41 @@ void func_801138E8(StgRec *arg0) {
     func_80113BB0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113958);
+void func_80113958(StgRec *arg0) {
+    /* address taken up front: cc1 hoists it into the switch bound check's delay slot; reading arg0->f308 directly does not */
+    u16 *flags = &arg0->f308;
+
+    switch (arg0->f09) {
+    case 0:
+        if (*flags & 1) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 1:
+    case 3:
+    case 5:
+        /* mask kept: without it the callee result is tested unmasked (10 lines differ, 216 vs 220 bytes) */
+        if (func_80113CF8(arg0) & 0xFF) {
+            arg0->state = 4;
+            arg0->f09 += 1;
+        }
+        break;
+    case 2:
+    case 4:
+    case 6:
+        arg0->state -= 1;
+        if (arg0->state == 0) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 7:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0x1E;
+        break;
+    }
+    func_80113BB0(arg0);
+}
 
 void func_80113A34(StgRec *arg0) {
     StgFx *fx = (StgFx *)func_80031618();
