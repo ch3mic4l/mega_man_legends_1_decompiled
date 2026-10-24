@@ -740,7 +740,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
                 box[1] = org[0] + *(u16 *)(ent + 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
                 box[2] = org[2] + *(u16 *)(ent + 4) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
                 box[3] = org[2] + *(u16 *)(ent + 6) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-                part = PS1_P(u8, *(u32 *)(ent + 8));
+                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
                 switch (dir) {
                 case 0:
                 case 2:
