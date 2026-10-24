@@ -40,8 +40,8 @@ void func_800D8804(StgRec *arg0) {
 typedef struct { s16 f0, f2, f4, f6; } Tbl8;
 PS1_LAYOUT(Tbl8, 8);
 extern Tbl8 D_80089C70[];
-/* matching: declared as an array and read as [0] (a plain scalar lets cc1 keep the byte in a register across the three products, the original reloads it; widening the
- * type that way also changes the frame from 0x60 to 0x70) */
+/* matching: declared as an array and read as [0] (a plain scalar lets cc1 keep the byte in a register across the three products, the original reloads it: as a scalar
+ * the function differs in 21 lines (tools/diff.py) and shrinks from 616 to 596 bytes; the frame stays 0x60) */
 extern s8 D_800B56CE[];
 extern u32 D_800D95B0[];
 extern s32 D_800D95BC[12]; /* six (w, h) pairs of size bytes, picked by f09 */

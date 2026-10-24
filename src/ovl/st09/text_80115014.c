@@ -359,7 +359,7 @@ void func_80115898(ObjHdr *h) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80115A0C(StgRec *arg0);
 void func_801158E4(StgRec *arg0) {
-    s32 sp10[3];
+    VECTOR scale;
     u8 sp20;
     MATRIX *mat;
 
@@ -390,10 +390,10 @@ void func_801158E4(StgRec *arg0) {
     *(s16 *)((u8 *)arg0 + 0xD6) = (s8)arg0->f0F; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0xDA) = arg0->f56; /* PS1-layout: halfword at 0xDA */
     RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), mat); /* PS1-layout: the rotation, 3 halfwords from 0x54 */
-    sp10[0] = 0x200;
-    sp10[1] = 0x200;
-    sp10[2] = 0x200;
-    ScaleMatrix(mat, (VECTOR *)sp10);
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(mat, &scale);
     func_80115A0C(arg0);
 }
 

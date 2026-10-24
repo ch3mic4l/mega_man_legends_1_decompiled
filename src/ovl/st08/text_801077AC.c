@@ -574,7 +574,6 @@ void func_80108040(StgRec *arg0) {
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
 extern u32 D_800C4C70;
-extern u8 D_80113B1C[];
 
 void func_80108180(StgRec *arg0) {
     u8 *b = (u8 *)arg0;
@@ -1240,22 +1239,20 @@ void func_8010AA94(StgRec *arg0) {
 }
 
 void func_8010B7E0(StgRec *arg0);
-extern s16 D_800B521E;
-extern u16 D_800B5260;
 extern u32 D_80114010[];
 extern u8 D_801140A4[];
 
 void func_8010ABAC(StgRec *arg0) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
     u8 *cc = (u8 *)arg0 + 0xCC; /* PS1-layout */
-    u8 next;
+    u8 next; /* narrow: widening it to s32 or u32 changes 4 lines and shrinks the function from 456 to 452 bytes (formlint) */
 
     pl = (PL_WORK *)D_800B51B0;
     if (arg0->f0C == 0) {
         func_8010B7E0(arg0);
         PS1_FN(StgFn, D_80114010[arg0->f09])(arg0);
-        /* the life and its maximum are read through their own symbols (absolute lui loads, not off the player base in s2): pl->life / pl->fB0 change the code; fF0 is used as a byte here */
-        if (*(u8 *)&arg0->fF0 == 0 && D_800B521E < (s16)D_800B5260 / 2 && !(D_80098A58 & 0x08000000)) {
+        /* fF0 is used as a byte here */
+        if (*(u8 *)&arg0->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&arg0->fF0 = 1;
         }

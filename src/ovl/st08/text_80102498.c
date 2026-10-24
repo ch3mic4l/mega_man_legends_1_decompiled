@@ -311,7 +311,7 @@ extern u8 D_800A395C;
 void func_80102A24(StgRec *arg0) {
     switch (arg0->f05) {
     case 0:
-        D_800B526D |= 0x10;
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
         if (*(u8 *)&D_80118514 != 0) { /* unsigned byte view: the plain s8 read compiles to lb, the original is lbu */
             PL_WORK *pl = (PL_WORK *)D_800B51B0;
             pl->savedPos.x = -0x514;
@@ -321,7 +321,7 @@ void func_80102A24(StgRec *arg0) {
             func_80031824((u8 *)PS1_P(StgRec, arg0->f24));
             func_80031824((u8 *)PS1_P(StgRec, arg0->f28));
         }
-        D_800B55F2 = 0x400;
+        ((PL_WORK *)D_800B51B0)->savedRot.y = 0x400;
         arg0->f05++;
         return;
     case 1:
@@ -332,7 +332,7 @@ void func_80102A24(StgRec *arg0) {
         func_8001E390(0x2E8);
         func_80042314(D_800B51B0);
         D_800A395C = 1;
-        D_800B51BA += 1;
+        *(u8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0xA) += 1; /* PS1-layout: the unnamed byte at Player_work + 0xA */
         func_80039820();
         arg0->f00 = 0;
         return;
@@ -1610,7 +1610,6 @@ s32 func_8001A050(s32 id, StgPos *pos);
 void func_80105D54(StgRec *arg0) {
     s32 ang;
     u8 *p;
-    s32 *cnt;
     StgRec *tail = (StgRec *)((u8 *)arg0 + 0x348); /* PS1-layout */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -1618,14 +1617,13 @@ void func_80105D54(StgRec *arg0) {
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     if (*(u32 *)((u8 *)arg0 + 0x350) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &arg0->pos);
-        cnt = D_800C4C58; /* the address is formed once and held in a register: the original loads and stores through it */
-        *cnt = *cnt + 1;
+        D_800C4C58[0] += 1;
         p = func_80031518();
         if (p != NULL) {
             p[0] = 1; /* PS1-layout */
             p[2] = 0x21; /* PS1-layout */
         }
-        ang = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4);
+        ang = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
         D_800C4C53 = 1;
         arg0->f44 = (u32)(rsin(ang) * 0x19) >> 0xB;
         arg0->f46 = -0x10;

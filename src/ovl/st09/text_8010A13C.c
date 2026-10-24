@@ -531,8 +531,8 @@ void func_8003354C(void);
 void func_8010AEEC(u8 *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
     u8 *rec;
-    s16 h;
-    u8 tblB;
+    s32 h;
+    u32 tblB;
 
     func_8003354C();
     arg0->f54 = 0;
@@ -597,7 +597,7 @@ void func_8010B084(u8 *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
     s32 r;
-    u8 st;
+    u8 st; /* narrow: widening it to s32 or u32 changes 16 lines and shrinks the function from 2324 to 2316 bytes (formlint) */
 
     arg0->fCA &= 0xF7;
     if (func_8003648C((u8 *)arg0 + 0x368 /* PS1-layout */, (u8 *)arg0) != 0) {
@@ -707,7 +707,7 @@ void func_8010B084(u8 *h) {
                                     arg0->f09 = 4;
                                     arg0->fAC = 5;
                                     c4[6] = (c4[6] | 3) & 0x7F; /* PS1-layout */
-                                    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                                    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* fAC read back after its store, as the original does: caching it in a local changes 21 lines and shrinks the function from 2324 to 2320 bytes (formlint) */
                                 }
                             }
                         }
@@ -2373,27 +2373,26 @@ void func_8010F3A0(StgRec *arg0) {
         if (*(u32 *)((u8 *)arg0 + 0x378) & 0x38000000) { /* PS1-layout: word over f378/f37A */
             func_8001A050(0xA3, &arg0->pos);
         }
-        goto dispatch; /* shared dispatch tail: the sound branch and the res > 0 branch both skip the state changes */
-    }
-    res = func_8010FA68(arg0);
-    if (res != 0) {
-        if (res < 0) {
-            arg0->f08 = 4;
-            arg0->f09 = 0;
-            arg0->fAC = 9;
-            arg0->sub.f4 = 0;
-            arg0->sub.flags &= 0xFFFD;
-            return;
+    } else {
+        res = func_8010FA68(arg0);
+        if (res != 0) {
+            if (res < 0) {
+                arg0->f08 = 4;
+                arg0->f09 = 0;
+                arg0->fAC = 9;
+                arg0->sub.f4 = 0;
+                arg0->sub.flags &= 0xFFFD;
+                return;
+            }
+        } else {
+            /* tests bit 7 of the result as a sign (sll 24, bgez); "& 0x80" compiles to andi/beqz instead */
+            if ((s32)((u32)func_8010F8E8(arg0) << 24) < 0) {
+                arg0->f08 = 5;
+                arg0->f09 = 0;
+                return;
+            }
         }
-        goto dispatch;
     }
-    /* tests bit 7 of the result as a sign (sll 24, bgez); "& 0x80" compiles to andi/beqz instead */
-    if ((s32)((u32)func_8010F8E8(arg0) << 24) < 0) {
-        arg0->f08 = 5;
-        arg0->f09 = 0;
-        return;
-    }
-dispatch:
     PS1_FN(StgFn, D_8011E144[arg0->f09])(arg0);
 }
 

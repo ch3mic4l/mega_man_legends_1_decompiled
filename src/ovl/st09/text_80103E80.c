@@ -365,7 +365,7 @@ void func_80104838(StgRec *arg0) {
             arg0->f328 |= 9;
             return;
         }
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 0x80);
         arg0->f36C = turn;
         arg0->f56 = (arg0->f56 + turn) & 0xFFF;
         break;
@@ -402,7 +402,7 @@ void func_80104A70(StgRec *arg0) {
             *(u32 *)(s + 0x3C) = PS1_A(D_8011DE8C);
             *(u16 *)(s + 4) = D_8011DE8C[0];
         }
-        if (arg0->f6E <= 0) {
+        if (*(s16 *)((u8 *)arg0 + 0x6E) <= 0) {
             *(u16 *)s &= 0xFFFB;
         }
     case 1:

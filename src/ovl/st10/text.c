@@ -306,17 +306,7 @@ void func_8001F1DC(void);
 void func_8001E6C0(s32, s32, s32);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-extern s8 D_800B51B8;
 extern u8 D_800B51B9;
-extern s8 D_800B5257;
-extern u8 D_800B526D;
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern s32 D_800B55E0;
-extern s16 D_800B55F0;
-extern s16 D_800B55F2;
-extern s16 D_800B55F4;
-extern u8 D_800B55F8;
 extern u8 D_800A395C;
 extern u32 D_800BC7F0;
 extern u32 D_80098A58;
@@ -333,17 +323,17 @@ void func_80100C10(StgRec *arg0) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8011014C);
             *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_8011013C); /* PS1-layout */
-            D_800B51B8 = 3;
-            D_800B51B9 = 1;
-            D_800B55D8 = (s32)((u32)0xFF << 0x18); /* a colour word (r=0xFF in the top byte), not an OT link mask */
-            D_800B55DC = 0xFFFF0000;
-            D_800B55E0 = 0xFEDD0000;
-            D_800B526D |= 0x10;
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedFix.x = -0x1000000; /* the saved 16.16 X coordinate: -0x100 */
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0xFEDD0000;
+            pl->fBD |= 0x10;
             func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
-            D_800B55F2 = 0x800;
-            D_800B55F0 = 0;
-            D_800B55F4 = 0;
-            D_800B55F8 = 0x30;
+            pl->savedRot.y = 0x800;
+            pl->savedRot.x = 0;
+            pl->savedRot.z = 0;
+            pl->f448 = 0x30;
             *(s32 *)((u8 *)arg0 + 0xC) = 0xA; /* PS1-layout: word store over f0C..f0F */
             arg0->f06++;
             func_80053A08(1, 0);
@@ -351,7 +341,7 @@ void func_80100C10(StgRec *arg0) {
         break;
     case 1:
         if ((*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ -= 1) < 0) {
-            D_800B55F8 = 0x32;
+            pl->f448 = 0x32;
             arg0->f06++;
         }
         if ((s32)D_80098A58 >= 0) {
@@ -361,7 +351,7 @@ void func_80100C10(StgRec *arg0) {
         }
         break;
     case 2:
-        if (D_800B5257 < 0) {
+        if (pl->fA7 < 0) {
             *(s32 *)((u8 *)arg0 + 0xC) = (rand() & 0x1F) + 0x10; /* PS1-layout: word store over f0C..f0F */
             arg0->f06--;
         }

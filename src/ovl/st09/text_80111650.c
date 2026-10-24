@@ -443,12 +443,10 @@ PS1_LAYOUT(StgSeqDoor, 0x40);
 void func_801120A8(StgRec *arg0) {
     StgSeqDoor *seq;
     PL_WORK *pl;
-    s32 state;
 
     seq = (StgSeqDoor *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
-    state = arg0->state; /* read before the player pointer: the original loads the state byte first and the player address after it */
     pl = (PL_WORK *)D_800B51B0;
-    switch (state) {
+    switch (arg0->state) {
     case 0:
         arg0->state = 1;
         arg0->fAC = 6;
@@ -462,32 +460,32 @@ void func_801120A8(StgRec *arg0) {
             arg0->state = 2;
             arg0->fAC = arg0->fAC + 1;
             seq->f04 = 0x14;
-            goto case2; /* state 1 ends by running state 2's code */
-        }
-        if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x100, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
-            arg0->state = 4;
-            arg0->fAC = 9;
-            seq->f04 = 0xB;
+            /* falls through: state 1 ends by running state 2's code */
+        } else {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
+                arg0->state = 4;
+                arg0->fAC = 9;
+                seq->f04 = 0xB;
+                break;
+            }
+            if ((s16)seq->f04 == 8) {
+                StgRec *obj;
+
+                obj = PS1_P(StgRec, seq->f34);
+                if (!(obj->f0E & 1)) {
+                    obj->f09 = 4;
+                }
+                obj = PS1_P(StgRec, seq->f38);
+                if (!(obj->f0E & 1)) {
+                    obj->f09 = 4;
+                }
+                ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
+                ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
+                func_8001A050(0xC4, &arg0->pos);
+            }
             break;
         }
-        if ((s16)seq->f04 == 8) {
-            StgRec *obj;
-
-            obj = PS1_P(StgRec, seq->f34);
-            if (!(obj->f0E & 1)) {
-                obj->f09 = 4;
-            }
-            obj = PS1_P(StgRec, seq->f38);
-            if (!(obj->f0E & 1)) {
-                obj->f09 = 4;
-            }
-            ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
-            ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
-            func_8001A050(0xC4, &arg0->pos);
-        }
-        break;
     case 2:
-    case2:
         if ((s16)seq->f04 != 0) { /* (s16): the original tests the countdown with lh; without the cast it is lhu (1 differing line) */
             goto count_down; /* the countdown step is shared by states 2 and 3 */
         }
@@ -497,14 +495,14 @@ void func_801120A8(StgRec *arg0) {
             seq->f04 = 0xA;
             *(s8 *)&PS1_P(StgRec, seq->f34)->f0E &= ~4; /* s8 view of the byte: with u8 the mask folds into andi 0xFB, the original loads -5 into a register */
             *(s8 *)&PS1_P(StgRec, seq->f38)->f0E &= ~4;
-            goto case3; /* state 2 ends by running state 3's code */
+            /* falls through: state 2 ends by running state 3's code */
+        } else {
+            if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
+                goto count_down;
+            }
+            break;
         }
-        if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
-            goto count_down;
-        }
-        break;
     case 3:
-    case3:
         if ((s16)seq->f04 != 0) {
             goto count_down;
         }
@@ -514,21 +512,21 @@ void func_801120A8(StgRec *arg0) {
             seq->f04 = 0xB;
             *(s8 *)&PS1_P(StgRec, seq->f34)->f0E &= ~2; /* s8 view of the byte, as above (the original loads -3 into a register) */
             *(s8 *)&PS1_P(StgRec, seq->f38)->f0E &= ~2;
-            goto case4; /* state 3 ends by running state 4's code */
-        }
-        if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
+            /* falls through: state 3 ends by running state 4's code */
+        } else {
+            if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
 count_down:
-            seq->f04 = seq->f04 - 1;
+                seq->f04 = seq->f04 - 1;
+                break;
+            }
+            PS1_P(StgRec, seq->f34)->f0E |= 8;
+            PS1_P(StgRec, seq->f38)->f0E |= 8;
             break;
         }
-        PS1_P(StgRec, seq->f34)->f0E |= 8;
-        PS1_P(StgRec, seq->f38)->f0E |= 8;
-        break;
     case 4:
-    case4:
         seq->f04 = seq->f04 - 1;
         if ((s16)seq->f04 < 0) {
-            if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x80, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x80, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) != 0) {
                 arg0->f09 = 2;
             } else {
                 arg0->f09 = 3;
@@ -545,12 +543,10 @@ count_down:
 void func_8011243C(StgRec *arg0) {
     StgSeqDoor *seq;
     PL_WORK *pl;
-    s32 state;
 
     seq = (StgSeqDoor *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
-    state = arg0->state; /* read before the player pointer: the original loads the state byte first and the player address after it */
     pl = (PL_WORK *)D_800B51B0;
-    switch (state) {
+    switch (arg0->state) {
     case 0:
         arg0->state = 1;
         arg0->fAC = 6;
@@ -564,32 +560,32 @@ void func_8011243C(StgRec *arg0) {
             arg0->state = 2;
             arg0->fAC = arg0->fAC + 1;
             seq->f04 = 0x14;
-            goto case2; /* state 1 ends by running state 2's code */
-        }
-        if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x100, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
-            arg0->state = 4;
-            arg0->fAC = 9;
-            seq->f04 = 0xB;
+            /* falls through: state 1 ends by running state 2's code */
+        } else {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
+                arg0->state = 4;
+                arg0->fAC = 9;
+                seq->f04 = 0xB;
+                break;
+            }
+            if ((s16)seq->f04 == 8) {
+                StgRec *obj;
+
+                obj = PS1_P(StgRec, seq->f34);
+                if (!(obj->f0E & 1)) {
+                    obj->f09 = 4;
+                }
+                obj = PS1_P(StgRec, seq->f38);
+                if (!(obj->f0E & 1)) {
+                    obj->f09 = 4;
+                }
+                ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
+                ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
+                func_8001A050(0xC4, &arg0->pos);
+            }
             break;
         }
-        if ((s16)seq->f04 == 8) {
-            StgRec *obj;
-
-            obj = PS1_P(StgRec, seq->f34);
-            if (!(obj->f0E & 1)) {
-                obj->f09 = 4;
-            }
-            obj = PS1_P(StgRec, seq->f38);
-            if (!(obj->f0E & 1)) {
-                obj->f09 = 4;
-            }
-            ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
-            ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
-            func_8001A050(0xC4, &arg0->pos);
-        }
-        break;
     case 2:
-    case2:
         if ((s16)seq->f04 != 0) { /* (s16): the original tests the countdown with lh; without the cast it is lhu (1 differing line) */
             goto count_down; /* the countdown step is shared by states 2 and 3 */
         }
@@ -599,14 +595,14 @@ void func_8011243C(StgRec *arg0) {
             seq->f04 = 0xA;
             *(s8 *)&PS1_P(StgRec, seq->f34)->f0E &= ~4; /* s8 view of the byte: with u8 the mask folds into andi 0xFB, the original loads -5 into a register */
             *(s8 *)&PS1_P(StgRec, seq->f38)->f0E &= ~4;
-            goto case3; /* state 2 ends by running state 3's code */
+            /* falls through: state 2 ends by running state 3's code */
+        } else {
+            if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
+                goto count_down;
+            }
+            break;
         }
-        if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
-            goto count_down;
-        }
-        break;
     case 3:
-    case3:
         if ((s16)seq->f04 != 0) {
             goto count_down;
         }
@@ -616,18 +612,18 @@ void func_8011243C(StgRec *arg0) {
             seq->f04 = 0xB;
             *(s8 *)&PS1_P(StgRec, seq->f34)->f0E &= ~2; /* s8 view of the byte, as above (the original loads -3 into a register) */
             *(s8 *)&PS1_P(StgRec, seq->f38)->f0E &= ~2;
-            goto case4; /* state 3 ends by running state 4's code */
-        }
-        if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
+            /* falls through: state 3 ends by running state 4's code */
+        } else {
+            if ((s16)seq->f04 != 0) { /* tested again here, as the original does; (s16) for lh, the plain u16 test is 1 differing line */
 count_down:
-            seq->f04 = seq->f04 - 1;
+                seq->f04 = seq->f04 - 1;
+                break;
+            }
+            PS1_P(StgRec, seq->f34)->f0E |= 8;
+            PS1_P(StgRec, seq->f38)->f0E |= 8;
             break;
         }
-        PS1_P(StgRec, seq->f34)->f0E |= 8;
-        PS1_P(StgRec, seq->f38)->f0E |= 8;
-        break;
     case 4:
-    case4:
         seq->f04 = seq->f04 - 1;
         if ((s16)seq->f04 < 0) {
             arg0->f09 = 0xA;

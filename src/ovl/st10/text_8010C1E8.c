@@ -806,7 +806,7 @@ void func_8010D384(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
     RotMatrixZ((s32)((u32)D_8011497C[arg0->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
-    RotMatrixY(arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+    RotMatrixY((u32)arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
 void func_8010D690(StgRec *arg0);
