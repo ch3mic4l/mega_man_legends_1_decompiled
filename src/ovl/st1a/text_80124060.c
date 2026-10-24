@@ -192,7 +192,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124BE4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124CBC);
 
-void func_801254E8(void);
+void func_801254E8(StgFx *arg0, StgRec *arg1);
 
 void func_80124D94(StgFx *arg0, void *h1, void *arg2) {
     StgRec *arg1 = (StgRec *)h1;
@@ -207,7 +207,7 @@ void func_80124D94(StgFx *arg0, void *h1, void *arg2) {
         }
         if (arg1->f09 == 3) {
             if ((u32)(arg1->f10 - 5) < 0x31U) {
-                func_801254E8();
+                func_801254E8(arg0, arg1);
             }
             if (arg1->f10 == 0x3F) {
                 arg0->f09 = arg0->f09 + 1;
@@ -323,7 +323,32 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
     RotMatrixZ(arg1[3], temp_s0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
+u32 *func_8002D464(void);
+
+void func_801254E8(StgFx *arg0, StgRec *arg1) {
+    u32 *packet;
+    u32 d = (arg1->f10 - 5) & 0xFF; /* mask kept: dropping it changes 4 lines and shrinks the function from 228 to 224 B (the original narrows to a byte) */
+    StgPos *pos = &arg0->f38;
+
+    packet = func_8002D464();
+    /* the code word is stored in each arm: a shared temporary stored once after the if chain schedules differently */
+    if (d < 0x10U) {
+        packet[1] = (d * 8) | 0x2E000000;
+    } else if (d >= 0x21U) {
+        packet[1] = ((0x30 - d) * 8) | 0x2E000000;
+    } else {
+        packet[1] = 0x2E000080;
+    }
+    /* store order fixed by the match (the original writes the words in this order) */
+    packet[2] = ((pos->x - 0x18) & 0xFFFF) | ((pos->y + 0x24) << 0x10);
+    packet[4] = pos->z - 0x10;
+    packet[7] = 0x7FA0;
+    packet[9] = 0x7FBF;
+    packet[3] = 0x3D4860A0;
+    packet[5] = 0x2E60BF;
+    packet[6] = 8;
+    packet[8] = 8;
+}
 
 void func_801255CC(StgRec *arg0) {
     StgFx *temp_v0;
