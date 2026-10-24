@@ -828,7 +828,104 @@ void func_80109638(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801098F0);
+extern s16 D_8011C170[3];
+
+void func_801098F0(StgRec *arg0) {
+    StgDoorGrp *t = (StgDoorGrp *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgFx *fx;
+    s32 i;
+    StgPos *at;
+    s32 anim;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xB;
+        t->f04 = 0xD;
+        t->f08 = 0;
+        func_8001A050(0xBF, &arg0->pos);
+        /* fallthrough */
+    case 1:
+        t->f04 = t->f04 - 1;
+        if (t->f04 >= 0) {
+            return;
+        }
+        arg0->state = 2;
+        t->f04 = 0xA;
+        /* t->f34 and t->f38 are read again for each store, as the original does (caching them in locals changes 13 to 15 lines and shrinks the function from 744 to 736 B) */
+        PS1_P(StgRec, t->f34)->f09 = 3;
+        PS1_P(StgRec, t->f38)->f09 = 3;
+        ((StgStateHw *)PS1_P(StgRec, t->f34))->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        ((StgStateHw *)PS1_P(StgRec, t->f38))->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        /* fallthrough */
+    case 2:
+        t->f04 = t->f04 - 1;
+        if (t->f04 >= 0) {
+            return;
+        }
+        arg0->state = 3;
+        arg0->fAC = arg0->fAC + 1;
+        t->f04 = 0x14;
+        func_8001A050(0xC0, &arg0->pos);
+        /* fallthrough */
+    case 3:
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->state = 4;
+            t->f04 = 0xA;
+            goto case4; /* case 3 enters case 4's countdown at once: the original jumps to the label of case 4 */
+        }
+        i = 0;
+        if (t->f04 != 3) {
+            return;
+        }
+        do {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x42;
+                fx->f0D = 2;
+                func_8002FEA4((u8 *)arg0, D_8011C170[i], 0, 0);
+                fx->f38 = ((StgMove *)arg0)->pos;
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+            i++;
+        } while (i < 3);
+        at = &arg0->pos;
+        func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)at);
+        func_8001A050(0xC1, at);
+        return;
+    case 4:
+    case4:
+        t->f04 = t->f04 - 1;
+        if (t->f04 >= 0) {
+            return;
+        }
+        arg0->state = 5;
+        arg0->fAC = arg0->fAC + 1;
+        t->f04 = 0xF;
+        /* fallthrough */
+    case 5:
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            if ((u32)arg0->f80 <= 0xC7FFF) {
+                /* fAD is read in each arm, as the original does: reading it once before the test changes 6 lines and shrinks the function from 744 to 740 B */
+                anim = arg0->fAD;
+                arg0->f09 = 3;
+                arg0->f0D = 0xD;
+            } else {
+                anim = arg0->fAD;
+                arg0->f09 = 0xA;
+                arg0->f0D = 8;
+            }
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+            arg0->fAC = anim;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109BD8);
 
