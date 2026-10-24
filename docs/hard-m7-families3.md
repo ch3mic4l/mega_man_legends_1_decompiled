@@ -62,3 +62,21 @@ Figures as above (plain `tools/diff.py`, measured in place, restored afterwards;
   `f78 = &D_x`, `fB0`/`f6E` from `D_80098844[f02][8] * 16`, the four zero words at 0x358/0x35C/0x368/0x36C, `f37C`/`f37E`, a word at 0x378 from `[0xB] | 0x01000000`). 11 differing
   lines (score 255): the four zero stores must land between the `fB2` store and the second `D_80098844` lookup's `sll`; cc1 puts them either ahead of the
   second lookup (12 lines) or after the `lui 0x100` (11 lines). Permuter (10 min) best 240 (a chained `a = b = 0`). Left as ASM.
+
+## More families tried in families3 that stay ASM
+
+- **456 B x 4, st0a `func_8010B548`** (st0c `func_801084C8`, st10 `func_801081EC`, st11 `func_80106E04`). The two-arm turn step (`f348 == f80`: compare the masked `f368` and `f328`, call
+  the `func_8010B710`/`func_8010B768` pair; else copy the player's position, `func_80030D30`, call the `func_8010B7C0`/`func_8010B804` pair). The m2c form with the gotos
+  removed, `pl = D_800B51B0` initialised at the declaration, `p = arg0 + 0x308` for the closing `p[0x40]` store and `s16 temp_a2`: 61 differing lines, 440 vs 456 B
+  (score 1664). The target does not reload `a0` for the first call of each arm and keeps the masked halves in `s3`/`s1` apart from the argument registers; no
+  honest form found. Farm permuter (15 min) best 885, with an extra `new_var = arg0` copy that is assigned in one arm only. Left as ASM.
+- **448 B x 3, st0e `func_8010A5D8`** (two copies in other overlays). m2c's shape with `StgRec` fields: 28 differing lines (score 1020), the `f3A` load and add are scheduled one
+  slot off and `temp_v1` takes `v1` where the target uses `a1`. Farm permuter (12 min) best 480, using an unset `StgRec *new_var` in the first arm (UB; not accepted). Left as ASM.
+- **260 B x 4, st0a `func_8010B444`** (st0c `func_801083C4`, st10 `func_801080E8`, st11 `func_80106D00`). The effect spawn plus the 0x190 position copy: 6 differing lines (score 30), all
+  one thing: the three `f180[2]` halfword loads for `f1C`/`f20`/`f24` use `a0` (the copy made for the call) where the target uses `s0`. All six orders of the three stores,
+  a pointer local and `s32` locals do not change it; farm permuter (8 min) found nothing below 30. Left as ASM.
+- **372 B x 2, st0b `func_80111E90`** (st0d `func_801042D0`). Its call of `Stg_rowtab_create` passes six words (`a0`, 2, and `fp + 0x14` as `a2`, `a3` and twice on the stack) to the
+  three-parameter function the overlay defines; the matching call needs a declaration that disagrees with the defining file's (xdeclcheck), so it stays ASM.
+- **312 B x 2, st00 `func_8010D9A8`** (`func_8010E6E0`, same unit). The same two-cursor sequence stepper as the FUNCTIONAL `func_8010C6B8` (a cursor of 0 is read through; matching stopped at 39 lines and permuter 1940
+  there), so it is left for the FUNCTIONAL lane.
+- **304 B x 2, st00 `func_80108C18`**, second pass: five more store spellings (halfword stores in the other order, unsigned types, the count loaded first, a combined clear, a byte pair) give 13, 3 (300 vs 304 B), 7 and 4 differing lines; none is better than the 2-line near-miss above.
