@@ -424,7 +424,23 @@ void func_801016B0(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016EC);
+void func_8011877C(StgPos *pos, s32 a1, s32 a2);
+
+void func_801016EC(TitleCtl *c) {
+    StgPos pos;
+
+    if (c->f10 == 0) {
+        pos.x = 0x260;
+        pos.y = -0x1D70;
+        pos.z = -0xF0;
+        PS1_RESIDUE(pos.w);
+        func_8011877C(&pos, 0x250, 0x50);
+        pos.x = 0x1D0;
+        pos.y = -0x1D70;
+        pos.z = -0xB0;
+        func_8011877C(&pos, 0x250, 0x8E0);
+    }
+}
 
 void func_80101764(TitleCtl *c) {
     StgRec *arg0 = (StgRec *)c;
