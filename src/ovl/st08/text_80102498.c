@@ -1610,7 +1610,6 @@ s32 func_8001A050(s32 id, StgPos *pos);
 void func_80105D54(StgRec *arg0) {
     s32 ang;
     u8 *p;
-    s32 *cnt;
     StgRec *tail = (StgRec *)((u8 *)arg0 + 0x348); /* PS1-layout */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -1618,8 +1617,7 @@ void func_80105D54(StgRec *arg0) {
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     if (*(u32 *)((u8 *)arg0 + 0x350) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &arg0->pos);
-        cnt = D_800C4C58; /* the address is formed once and held in a register: the original loads and stores through it */
-        *cnt = *cnt + 1;
+        D_800C4C58[0] += 1;
         p = func_80031518();
         if (p != NULL) {
             p[0] = 1; /* PS1-layout */
