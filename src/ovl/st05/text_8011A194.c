@@ -6746,7 +6746,7 @@ extern u8 D_8009CF88[];
 void func_80129ACC(StgRec *arg0) {
     s16 i; /* a halfword counter: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes */
     StgRec *p;
-    u8 *gw = (u8 *)&D_800C1B10; /* PS1-layout: the original holds the Game_work address in a register from the start, for the byte at +0x51 */
+    u8 *gw = PS1_P(u8, PS1_A(&D_800C1B10)); /* PS1-layout: the original holds the Game_work address in a register from the start, for the byte at +0x51 */
 
     switch (*(s8 *)&Game_stage) {
     case 5:
