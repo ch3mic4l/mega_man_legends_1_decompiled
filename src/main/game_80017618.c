@@ -553,9 +553,8 @@ void Load_screen_begin_step(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* MATCHING (m7-swfix19; was FUNCTIONAL): the sub-step advance written `D_80098A6B++` (found by a 15-min farm permuter run, reduced by hand);
+ * the switch compiles to branches, so the recorded jump-table blocker (docs/rodata.md) never applied (`make check` byte-identical). */
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
  * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
  * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task). */
@@ -583,7 +582,7 @@ void func_800182D4(void) {
             D_80098810 = 0;
             D_80098824 = 0;
             D_80098864 = 0;
-            D_80098A6B += 1;
+            D_80098A6B++; /* codegen: with `+= 1` the add is scheduled after the 0x100 stores, which then come first: 22 differing lines, score 820 */
         }
         break;
     case 1:
@@ -593,9 +592,6 @@ void func_800182D4(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800182D4);
-#endif
 
 /* Loading-screen step (entry 8 of the step table D_800821BC), the last one: it waits until the frame's buffer byte (scratchpad 0) is non-zero, resets the drawing offsets and
  * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag D_80098810 and the
