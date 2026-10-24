@@ -47,7 +47,9 @@ void func_8002D004(s32 rec, u32 cell_a, u32 cell_b) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D0D0.c (pc_functest: both loops' word positions and strides, the header counts, the offset sum; the block's pointer B is read after the first loop, as in the asm, so a block lying inside array A (loop A's store on that word) is followed, and the arrays are translated only when their count is not 0; docs/pc-port.md, "FUNCTIONAL equivalence tests").
- * Matching stopped at 58-81 differing lines (the original is a frameless leaf with one temporary per value; 304-316 vs 348 bytes). */
+ * Matching stopped at 3 differing lines (m7-swfix24, docs/hard-m7-swfix24.md; 78 before): the asm loads the header word into a2, cc1 into
+ * v0. The word index is written out at each access (the asm shifts it per access), and each array is translated where it is read or
+ * written (PS1_P), so nothing is dereferenced for a count of 0. */
 /* Adds `offset` to the position words of two arrays of records, copying them from the pristine copies stored behind each array. The block is
  * { header word, pointer A, pointer B }: the header's low byte n1 counts the 0x44-byte records at A (each two groups of three words at +0xC,
  * +0x14, +0x1C, 0x20 bytes apart), the next byte n2 the 0x54-byte records at B (two groups of four words, +0x24 too, 0x28 bytes apart); the originals lie
@@ -57,37 +59,25 @@ void func_8002D0D0(u8 *block, u32 offset) {
     u32 aw = ((u32 *)block)[1];
     u32 n1 = hdr & 0xFF;
     u32 n2 = (hdr >> 8) & 0xFF;
-    u32 bw;
-    u32 *pa, *pb, *sa, *sb;
+    u32 saw = aw + n1 * 0x44 + n2 * 0x54; /* the pristine copies behind each array */
+    u32 bw, sbw;
     u32 i, j;
-    s32 w, base;
 
-    if (n1 != 0) {
-        pa = PS1_P(u32, aw);
-        sa = PS1_P(u32, aw + n1 * 0x44 + n2 * 0x54);
-        base = 0;
-        for (i = 0; i < n1; i++, base += 0x11) {
-            w = base;
-            for (j = 0; j < 2; j++, w += 8) {
-                pa[w + 3] = sa[w + 3] + offset;
-                pa[w + 5] = sa[w + 5] + offset;
-                pa[w + 7] = sa[w + 7] + offset;
-            }
+    for (i = 0; i < n1; i++) {
+        for (j = 0; j < 2; j++) {
+            PS1_P(u32, aw)[i * 0x11 + j * 8 + 3] = PS1_P(u32, saw)[i * 0x11 + j * 8 + 3] + offset;
+            PS1_P(u32, aw)[i * 0x11 + j * 8 + 5] = PS1_P(u32, saw)[i * 0x11 + j * 8 + 5] + offset;
+            PS1_P(u32, aw)[i * 0x11 + j * 8 + 7] = PS1_P(u32, saw)[i * 0x11 + j * 8 + 7] + offset;
         }
     }
     bw = ((u32 *)block)[2]; /* PS1-layout: read AFTER loop A, as the asm does (loop A's stores may land on this word) */
-    if (n2 != 0) {
-        pb = PS1_P(u32, bw);
-        sb = PS1_P(u32, bw + n1 * 0x44 + n2 * 0x54);
-        base = 0;
-        for (i = 0; i < n2; i++, base += 0x15) {
-            w = base;
-            for (j = 0; j < 2; j++, w += 0xA) {
-                pb[w + 3] = sb[w + 3] + offset;
-                pb[w + 5] = sb[w + 5] + offset;
-                pb[w + 7] = sb[w + 7] + offset;
-                pb[w + 9] = sb[w + 9] + offset;
-            }
+    sbw = bw + n1 * 0x44 + n2 * 0x54;
+    for (i = 0; i < n2; i++) {
+        for (j = 0; j < 2; j++) {
+            PS1_P(u32, bw)[i * 0x15 + j * 0xA + 3] = PS1_P(u32, sbw)[i * 0x15 + j * 0xA + 3] + offset;
+            PS1_P(u32, bw)[i * 0x15 + j * 0xA + 5] = PS1_P(u32, sbw)[i * 0x15 + j * 0xA + 5] + offset;
+            PS1_P(u32, bw)[i * 0x15 + j * 0xA + 7] = PS1_P(u32, sbw)[i * 0x15 + j * 0xA + 7] + offset;
+            PS1_P(u32, bw)[i * 0x15 + j * 0xA + 9] = PS1_P(u32, sbw)[i * 0x15 + j * 0xA + 9] + offset;
         }
     }
 }
