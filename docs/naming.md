@@ -1501,3 +1501,18 @@ Three main functions converted to MATCHING (`func_8001E068`, `func_8001E20C`, `f
 
 ### m7-lane4f r1 (2026-10-24): names kept
 Three main functions converted to MATCHING (`func_80013E0C`, `func_8006854C`, `func_80068DAC`) got their comments and readable locals in the conversion commits; **none is renamed**: the three are step handlers and a bit-field helper of record layouts only partly known (`StateRec`/`StateSub` fields are still offsets), so a name would claim more than the code shows.
+
+### m7-sweep76 naming pass (done in m7-sweep78 r1, 2026-10-24; the review's P2)
+The seven MATCHING functions of m7-sweep76 (stage 18's stops) got their comments and readable names. Two are renamed (the four steps of "Renaming a symbol": the symbols line, the C files of the unit, `make check`
+and `make expected`, `make pc-check`; no PC harness refers to either), five keep their address names.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st12 0x80104470` | `Stg_player_in_front_box` | func | the same function as st05 `0x8010FD68` and st0c `0x80105620`, which carry this name (identical asm, `tools/families.py`): the player lies in a box in front of the object (centre displaced along its heading, half-size `margin`). The other copies in overlays that have no symbols line for it keep `func_`; this one is named because the three st12 files that call it declare it, so the rename is one unit |
+| `main 0x80052970` | `Contact_move_target` | func | behaviour: its three callers are the contact test's kinds 0, 2, 4 and 6 (`func_80051F08`'s sibling loop in `game_800485E4.c`); it moves one target record against an object after `Contact_probe_floor` found ground: the target's two position vectors are carried with the object's move and moved by the collision, and the corrected axes are stored back. `Contact_probe_floor` (`0x80052674`) is the probe it starts with |
+
+Kept as `func_`: `st12 0x80102E44` (the idle choice of a roaming enemy: what the states and the three tables hold is not decoded; same function as st05 `func_8010E73C`), `0x80104518`, `0x80105218`, `0x80105690` (per-frame
+steps of three object kinds of the overlay: the callers are the object table's, and the state handler tables are undecoded) and `0x801057F4` (the set-up of one of them: tables not decoded). The comment of each says what it does
+and why it keeps its address.
+Locals and parameters: `func_80102E44` `arg0` -> `enemy`, `t` -> `box`, `s` -> `action`, `st` -> `next`; `func_80104518` `h` -> `obj`, local `arg0` -> `rec`; `func_80105218` `h` -> `obj`, `cnt` -> `started`;
+`func_80105690` `h` -> `obj`, `arg0` -> `rec`, `t` -> `tail`; `func_801057F4` `arg0` -> `rec`, `temp_v1` -> `size`. `Contact_move_target`'s parameters and locals already had their names (`obj`, `target`, `tgt`, `cur`, `sav`).
