@@ -98,7 +98,25 @@ void func_80102BB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102C04);
+void func_80032304(u8 *, s32, s32);
+
+void func_80102C04(StgRec *arg0) {
+    s32 st = arg0->state; /* signed local: the original compares with slti, a u8 state gives sltiu */
+
+    if (st != 1) {
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        func_800322A8((u8 *)arg0, 4, 0);
+        arg0->state++;
+    } else if (*PS1_P(u8, arg0->f98) == 0x2C) {
+        func_80032304((u8 *)arg0, 3, 0x23);
+        arg0->state++;
+    }
+}
 
 void func_80102C8C(StgRec *arg0) {
     if (arg0->state == 0) {
