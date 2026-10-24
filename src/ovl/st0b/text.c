@@ -370,7 +370,35 @@ void func_80100D10(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text", func_80100D74);
+void func_80100D74(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgFx *fx;
+
+    if (arg0->f10 == 0x1E) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = -0x1068;
+            fx->f1E = -0x1CF;
+            fx->f0D = 0;
+            fx->f20 = -0x15EF;
+        }
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = -0x1068;
+            fx->f1E = -0x1CF;
+            fx->f0D = 0;
+            fx->f20 = -0x1630;
+        }
+    }
+}
 
 extern u8 D_801198FC[];
 
