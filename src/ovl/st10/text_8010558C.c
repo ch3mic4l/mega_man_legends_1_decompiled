@@ -1022,18 +1022,22 @@ void func_801084A8(StgRec *arg0, s16 arg1, s16 arg2) {
 extern u32 D_801146E8[];
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter; a StgRec * local copy of it gives 12 differing lines, size 252 vs 240 B. */
-void func_801084EC(ObjHdr *h) {
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_801146E8[((StgRec *)h)->f08])((StgRec *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_801146E8[f08], calls func_8002C8CC
+ * with 0xC and 0x200 when f00 bit 1 is set, and after the first frame (f0B is 0 and is set to 1) calls func_80032488 each
+ * frame. */
+void func_801084EC(ObjHdr *obj) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn, D_801146E8[((StgRec *)obj)->f08])((StgRec *)obj);
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
-    if (((StgRec *)h)->f0B != 0) {
-        func_80032488((StgRec *)h);
+    if (((StgRec *)obj)->f0B != 0) {
+        func_80032488((StgRec *)obj);
     } else {
-        ((StgRec *)h)->f0B++;
+        ((StgRec *)obj)->f0B++;
     }
 }
 
