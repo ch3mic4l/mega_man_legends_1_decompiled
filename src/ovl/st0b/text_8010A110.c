@@ -32,7 +32,7 @@ void func_80053A30(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
-void func_801053B0(void *arg0);
+void func_801053B0(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -1444,7 +1444,8 @@ void func_8010C8C0(StgRec *rec, s32 *grp) {
     rec->f20 = (u32)(s32)ny << 16;
 }
 
-void func_8010CC38(u8 *arg0) {
+void func_8010CC38(StgRec *h, s32 *arg1) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

@@ -31,7 +31,7 @@ void func_80053A30(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
-void func_801053B0(void *arg0);
+void func_801053B0(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -1891,9 +1891,9 @@ void func_80105118(StgRec *arg0) {
 
 void func_8003187C(u8 *arg0);
 
-void func_801053B0(void *arg0) {
+void func_801053B0(StgRec *arg0) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
-    func_8003187C(arg0);
+    func_8003187C((u8 *)arg0);
     func_80031824(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x450)));
 }
 
