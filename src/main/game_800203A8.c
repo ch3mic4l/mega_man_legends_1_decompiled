@@ -1647,13 +1647,35 @@ void func_80023E1C(u8 *arg0, s32 depth) {
     } while (i < n);
 }
 
+/* The scratchpad block from 0x100 that func_80023EA8, func_80024F30 and func_80025900 reach through one base register (the asm's s0; the other
+ * scratchpad words they use are addressed absolutely). */
+typedef struct {
+    u8 fog_table[0x3C]; /* 0x100: the fog bytes by depth >> (scale + 9), 0x20 of them (read absolutely) */
+    u32 split_slot;     /* 0x13C: where func_8002466C links the split: the head, or the ordering-table slot */
+    u8 pad40[8];
+    u32 fog;      /* 0x148: the fog byte << 16, or'ed into the first uv word */
+    u32 pad4C[2]; /* 0x14C: the face's flags (stored absolutely), 0x150 */
+    u32 code;     /* 0x154: the colour word (code 0x2C, POLY_FT4) */
+    u32 clut;     /* 0x158: the clut half (top), or'ed into the first uv word */
+    u32 tpage;    /* 0x15C: the texture-page half (top), or'ed into the second uv word */
+    s16 sxy[4][2]; /* 0x160: the four corners' screen xy */
+    u8 pad70[0x18];
+    u32 uv[2]; /* 0x188: the face's two uv words, for func_8002466C */
+    u8 pad90[8];
+    s16 v[4][4]; /* 0x198: the four corners (x, y, z, pad), RTPT's three and RTPS's fourth */
+} QuadWork;
+PS1_LAYOUT(QuadWork, 0xB8);
+
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_80023EA8.c); the match is not attempted (1,988 B with the GTE and the scratchpad). */
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_80023EA8.c). m7-lane6big7 brought it from 470 differing lines,
+ * score 34,859, 2,016 B to 185 lines, score 6,796, 1,992 B against 1,988 (tools/diff.py --nonmatching) in func_80025900's form (see there): that body without
+ * the back-face darkening and the tint, with func_80024F30's back face. The residue is func_80025900's, and the PC guard on a chained first face. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
-#define SHL(v, n) ((s32)((u32)(v) << ((n) & 31)))
+#define SHL(v, n) ((s32)((u32)(v) << (n))) /* a defined left shift for counts below 32 (the asm's sllv takes the low five bits; a mask costs an andi each) */
+#define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
 
 u32 func_8002466C(void);
 
@@ -1667,202 +1689,200 @@ u32 func_8002466C(void);
  * at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it: the asm would write through address 1, a chained face
  * first in an entry, which traps on the PS1). */
 void func_80023EA8(u8 *arg0) {
-    u32 w0 = *(u32 *)arg0;
-    u32 w1 = *(u32 *)(arg0 + 4);
+    s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
+    u32 w1 = ((u32 *)arg0)[1];
+    u32 w0 = ((u32 *)arg0)[0];
     u32 n = w1 >> 24;
-    u8 *rec = PS1_P(u8, (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
-    u8 *col = PS1_P(u8, (w0 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    s32 *rec = PS1_KUSEG_P(s32, w1 & PSX_TAG_ADDR_MASK) + 1;
+    u32 *col = PS1_KUSEG_P(u32, w0 & PSX_TAG_ADDR_MASK);
     u32 clutw = SW(0x1C8 + ((w0 >> 22) & 0x3C));
     s32 scale = *(u8 *)SPAD(0x74);
     s32 sh = (w0 >> 28) + scale;
-    s32 fogsh = 9 + scale;
-    s32 x = SHL(*(s16 *)SPAD(0x140), scale);
-    s32 y = SHL(*(s16 *)SPAD(0x142), scale);
-    s32 z = SHL(*(s16 *)SPAD(0x144), scale);
+    s32 fogsh = scale + 9;
+    s32 x, y, z;
     u32 head = 1;
-    SVECTOR *V = SPAD(0x198);
-    s16 *sc = SPAD(0x160);
+    s32 fl, near, far, n2, f2, dx, dy;
+    u32 *p;
+    QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
+    u32 tag9;
 
+    tag9 = 9 << PSX_TAG_LEN_SHIFT;
     SW(0x1FC) = n;
     SW(0x158) = clutw & 0xFFFF0000;
     SW(0x15C) = clutw << 16;
+    x = SHL(*(s16 *)SPAD(0x140), scale);
+    y = SHL(*(s16 *)SPAD(0x142), scale);
+    z = SHL(*(s16 *)SPAD(0x144), scale);
     while (n != 0) {
-        u32 fl = *(u32 *)rec;
-        u32 A = *(u32 *)(rec + 4);
-        u32 B = *(u32 *)(rec + 8);
-        u32 C = *(u32 *)(rec + 12);
-        u32 u0, u1;
-        u32 *p;
-        s32 mac, zs[4], depth, near, far, i, minx, maxx, miny, maxy;
-
+        fl = rec[-1];
         n--;
-        if ((fl & 0x10000000) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
             goto next;
         }
-        V[0].vx = SHL(SB(A, 0), sh) + x;
-        V[0].vy = y - SHL(UB(A, 1), sh);
-        V[0].vz = SHL(SB(A, 2), sh) + z;
-        V[1].vx = SHL(SB(A, 3), sh) + x;
-        V[1].vz = SHL(SB(B, 1), sh) + z;
-        V[2].vx = SHL(SB(B, 2), sh) + x;
-        V[1].vy = y - SHL(UB(B, 0), sh);
-        V[2].vy = y - SHL(UB(B, 3), sh);
-        V[2].vz = SHL(SB(C, 0), sh) + z;
-        gte_lwc2(0, V, 0);
-        gte_lwc2(1, V, 4);
-        gte_lwc2(2, V, 8);
-        gte_lwc2(3, V, 12);
-        gte_lwc2(4, V, 16);
-        gte_lwc2(5, V, 20);
+        z1 = rec[0];
+        wk->v[0][0] = SHL(SB(z1, 0), sh) + x;
+        wk->v[0][1] = y - SHL(UB(z1, 1), sh);
+        wk->v[0][2] = SHL(SB(z1, 2), sh) + z;
+        wk->v[1][0] = SHL(SB(z1, 3), sh) + x;
+        z1 = rec[1];
+        wk->v[1][1] = y - SHL((u8)z1, sh);
+        wk->v[1][2] = SHL(SB(z1, 1), sh) + z;
+        wk->v[2][0] = SHL(SB(z1, 2), sh) + x;
+        wk->v[2][1] = y - SHL(UB(z1, 3), sh);
+        z1 = rec[2];
+        wk->v[2][2] = SHL(SB(z1, 0), sh) + z;
+        gte_lwc2(0, wk->v[0], 0);
+        gte_lwc2(1, wk->v[0], 4);
+        gte_lwc2(2, wk->v[0], 8);
+        gte_lwc2(3, wk->v[0], 12);
+        gte_lwc2(4, wk->v[0], 16);
+        gte_lwc2(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        V[3].vx = SHL(SB(C, 1), sh) + x;
-        V[3].vy = y - SHL(UB(C, 2), sh);
-        V[3].vz = SHL(SB(C, 3), sh) + z;
+        wk->v[3][0] = SHL(SB(z1, 1), sh) + x;
+        wk->v[3][1] = y - SHL(UB(z1, 2), sh);
+        wk->v[3][2] = SHL(SB(z1, 3), sh) + z;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
-        mac = gte_mfc2(24);
-        if (mac <= 0) {
-            if (!(fl & 0x40000000)) {
+        gte_swc2(24, &opz, 0);
+        if (opz <= 0) {
+            if (!FL_BIT(fl, 30)) {
                 goto cull;
             }
-            mac = -mac;
+            opz = -opz;
         }
         p = PS1_P(u32, SW(0x70));
         gte_swc2(12, p, 8);
         gte_swc2(13, p, 0x10);
         gte_swc2(14, p, 0x18);
-        gte_swc2(12, SPAD(0x160), 0);
-        gte_swc2(13, SPAD(0x164), 0);
-        gte_swc2(14, SPAD(0x168), 0);
-        gte_lwc2(0, V, 24);
-        gte_lwc2(1, V, 28);
+        gte_swc2(12, wk->sxy[0], 0);
+        gte_swc2(13, wk->sxy[0], 4);
+        gte_swc2(14, wk->sxy[0], 8);
+        gte_lwc2(0, wk->v[3], 0);
+        gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
         gte_rtps();
-        SW(0x154) = (fl & 0x2FFFFFF) | 0x2C000000;
-        gte_swc2(14, p, 0x20);
-        gte_swc2(14, SPAD(0x16C), 0);
-        zs[0] = gte_mfc2(16);
-        zs[1] = gte_mfc2(17);
-        zs[2] = gte_mfc2(18);
-        zs[3] = gte_mfc2(19);
-        {
-            s32 on = 0;
-
-            for (i = 0; i < 4; i++) {
-                if ((u16)sc[2 * i] < 0x140 && (u16)sc[2 * i + 1] < 0xF0) {
-                    on = 1;
-                }
-            }
-            if (!on) {
-                if ((u32)((sc[0] + sc[6]) >> 1) < 0x140 && (u32)((sc[1] + sc[7]) >> 1) < 0xF0) {
-                    on = 1;
-                } else if ((u32)((sc[2] + sc[4]) >> 1) < 0x140 && (u32)((sc[3] + sc[5]) >> 1) < 0xF0) {
-                    on = 1;
-                }
-            }
-            if (!on) {
-                goto cull;
-            }
+        wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
+        gte_swc2(14, p + 8, 0);
+        gte_swc2(14, wk->sxy[3], 0);
+        gte_swc2(16, &z0, 0);
+        gte_swc2(17, &z1, 0);
+        gte_swc2(18, &z2, 0);
+        gte_swc2(19, &z3, 0);
+        if ((*(u16 *)SPAD(0x160) < 0x140 && *(u16 *)SPAD(0x162) < 0xF0) ||
+            (*(u16 *)SPAD(0x164) < 0x140 && *(u16 *)SPAD(0x166) < 0xF0) ||
+            (*(u16 *)SPAD(0x168) < 0x140 && *(u16 *)SPAD(0x16A) < 0xF0) ||
+            (*(u16 *)SPAD(0x16C) < 0x140 && *(u16 *)SPAD(0x16E) < 0xF0)) {
+        } else if ((u32)((*(s16 *)SPAD(0x160) + *(s16 *)SPAD(0x16C)) >> 1) < 0x140 &&
+                   (u32)((*(s16 *)SPAD(0x162) + *(s16 *)SPAD(0x16E)) >> 1) < 0xF0) {
+        } else if ((u32)((*(s16 *)SPAD(0x164) + *(s16 *)SPAD(0x168)) >> 1) >= 0x140 ||
+                   (u32)((*(s16 *)SPAD(0x166) + *(s16 *)SPAD(0x16A)) >> 1) >= 0xF0) {
+            goto cull;
         }
-        near = zs[0] < zs[1] ? zs[0] : zs[1];
-        far = zs[0] < zs[1] ? zs[1] : zs[0];
-        {
-            s32 n2 = zs[2] < zs[3] ? zs[2] : zs[3];
-            s32 f2 = zs[2] < zs[3] ? zs[3] : zs[2];
-
-            if (n2 < near) {
-                near = n2;
-            }
-            if (far < f2) {
-                far = f2;
-            }
+        if (z0 < z1) {
+            n2 = z0;
+            f2 = z1;
+        } else {
+            n2 = z1;
+            f2 = z0;
         }
-        depth = zs[0];
-        if ((s32)fl < 0) {
-            if (!(fl & 0x08000000)) {
-                depth = far;
+        if (z2 < z3) {
+            near = z2;
+            far = z3;
+        } else {
+            near = z3;
+            far = z2;
+        }
+        if (n2 < near) {
+            near = n2;
+        }
+        if (far < f2) {
+            far = f2;
+        }
+        if (fl < 0) {
+            if (!FL_BIT(fl, 27)) {
+                z0 = far;
             }
         } else {
             if (far < 0xC1) {
                 goto cull;
             }
-            if (fl & 0x08000000) {
-                depth = far - 0x10;
+            if FL_BIT(fl, 27) {
+                z0 = far - 0x10;
             } else {
-                depth = (far + ((zs[0] + zs[1] + zs[2] + zs[3]) >> 2)) >> 1;
+                z0 = (far + ((z0 + z1 + z2 + z3) >> 2)) >> 1;
             }
         }
-        if (!(fl & 0x10000000)) {
-            gte_mtc2(6, SW(0x154));
+        if (!FL_BIT(fl, 28)) {
+            gte_lwc2(6, &wk->code, 0);
             gte_ld_wait();
             gte_dpcs();
-            SW(0x148) = (u32) * ((u8 *)SPAD(0x100) + ((depth >> fogsh) & 0x1F)) << 16;
-            SW(0x154) = gte_mfc2(22);
+            wk->fog = *((u8 *)SPAD(0x100) + ((z0 >> fogsh) & 0x1F)) << 16;
+            gte_swc2(22, &wk->code, 0);
         }
-        if ((s32)fl < 0 && (fl & 0x08000000)) {
-            depth = 0x3E80;
+        if (fl < 0 && FL_BIT(fl, 27)) {
+            z0 = 0x3E80;
         }
-        u0 = *(u32 *)col;
-        u1 = *(u32 *)(col + 4);
-        if ((fl & 0x20000000) && near >= 0x181) {
+        z2 = col[0];
+        z3 = col[1];
+        if (FL_BIT(fl, 29) && near >= 0x181) {
             goto draw;
         }
-        if (mac < 0x201) {
+        if (opz < 0x201) {
             goto draw;
         }
-        if (mac < 0x801 && (u32)(((sc[0] + sc[6] - sc[2] - sc[4]) >> 1) + 3) < 7 && (u32)(((sc[1] + sc[7] - sc[3] - sc[5]) >> 1) + 3) < 7) {
-            goto draw;
-        }
-        /* the 3 x 3 split, linked into the OT slot of the depth or after the head primitive */
-        if (fl & 0x10000000) {
-            SW(0x13C) = head;
-        } else {
-            SW(0x13C) = SW(0x3C) + ((depth >> 3) << 2);
-        }
-        SW(0x188) = u0;
-        SW(0x18C) = u1;
-        {
-            u32 last = func_8002466C();
-
-            if (!(fl & 0x10000000)) {
-                head = last;
+        if (opz < 0x801) {
+            dx = (wk->sxy[0][0] + wk->sxy[3][0] - wk->sxy[1][0] - wk->sxy[2][0]) >> 1;
+            dy = (wk->sxy[0][1] + wk->sxy[3][1] - wk->sxy[1][1] - wk->sxy[2][1]) >> 1;
+            if ((u32)(dx + 3) < 7 && (u32)(dy + 3) < 7) {
+                goto draw;
             }
+        }
+        if FL_BIT(fl, 28) {
+            wk->split_slot = head;
+        } else {
+            wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
+        }
+        wk->uv[0] = z2;
+        wk->uv[1] = z3;
+        p = PS1_P(u32, func_8002466C());
+        if (!FL_BIT(fl, 28)) {
+            head = PS1_A(p);
         }
         goto next;
     draw:
-        p[5] = (u0 >> 16) | SW(0x15C);
-        p[7] = u1 & 0xFFFF;
-        p[9] = u1 >> 16;
-        if (fl & 0x10000000) {
+        p[5] = ((u32)z2 >> 16) | wk->tpage;
+        p[7] = z3 & 0xFFFF;
+        p[9] = (u32)z3 >> 16;
+        if FL_BIT(fl, 28) {
             u32 *hp = PS1_P(u32, head);
 
-            setaddr(p, getaddr(hp));
-            setlen(p, getlen(hp) | 9);
-            catPrim(hp, p);
-            setlen(hp, 9);
+            PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
+            PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
         } else {
-            u32 *slot = PS1_P(u32, SW(0x3C)) + (depth >> 3);
+            u32 *slot = PS1_P(u32, SW(0x3C)) + (z0 >> 3);
 
-            addPrimLen(slot, p, 9);
+            PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(slot);
+            PSX_TAG_WORD(slot) = PSX_LINK(p);
         }
-        p[3] = (u0 & 0xFFFF) | SW(0x158) | SW(0x148);
-        if (!(fl & 0x10000000)) {
+        p[3] = (z2 & 0xFFFF) | wk->clut | wk->fog;
+        if (!FL_BIT(fl, 28)) {
             head = PS1_A(p);
         }
-        p[1] = SW(0x154);
+        p[1] = wk->code;
         SW(0x70) += 0x28;
         goto next;
     cull:
-        if (!(fl & 0x10000000)) {
+        if (!FL_BIT(fl, 28)) {
             head = 0;
         }
     next:
-        rec += 0x10; /* PS1-layout: 16-byte face records */
-        col += 8;    /* PS1-layout: 8-byte colour records */
+        rec += 4;
+        col += 2;
     }
 }
+#undef FL_BIT
 #undef SHL
 #undef UB
 #undef SB
@@ -2041,25 +2061,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024BAC);
 #endif
 
 void func_80024F30(u32 *block);
-
-/* The scratchpad block from 0x100 that func_80024F30 and func_80025900 reach through one base register (the asm's s0; the other
- * scratchpad words they use are addressed absolutely). */
-typedef struct {
-    u8 fog_table[0x3C]; /* 0x100: the fog bytes by depth >> (scale + 9), 0x20 of them (read absolutely) */
-    u32 split_slot;     /* 0x13C: where func_8002466C links the split: the head, or the ordering-table slot */
-    u8 pad40[8];
-    u32 fog;      /* 0x148: the fog byte << 16, or'ed into the first uv word */
-    u32 pad4C[2]; /* 0x14C: the face's flags (stored absolutely), 0x150 */
-    u32 code;     /* 0x154: the colour word (code 0x2C, POLY_FT4) */
-    u32 clut;     /* 0x158: the clut half (top), or'ed into the first uv word */
-    u32 tpage;    /* 0x15C: the texture-page half (top), or'ed into the second uv word */
-    s16 sxy[4][2]; /* 0x160: the four corners' screen xy */
-    u8 pad70[0x18];
-    u32 uv[2]; /* 0x188: the face's two uv words, for func_8002466C */
-    u8 pad90[8];
-    s16 v[4][4]; /* 0x198: the four corners (x, y, z, pad), RTPT's three and RTPS's fourth */
-} QuadWork;
-PS1_LAYOUT(QuadWork, 0xB8);
 
 /* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
 typedef struct {
