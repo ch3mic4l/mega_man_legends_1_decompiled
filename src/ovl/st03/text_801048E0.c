@@ -260,32 +260,38 @@ void func_80104FB4(StgHdlRec *arg0) {
 
 void func_8003A264(void);
 
-void func_80104FF4(StgHdlRec *arg0) {
+/* Step of the title controller of the st03 screen (a switch on the state byte f04): state 0 waits for func_80042238, runs
+ * func_80104F1C and func_8001EC0C and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
+ * when func_8001DE84 reports an input, and falls into state 2, which runs func_80104FB4, func_80104EBC for the player,
+ * func_8001EC0C and func_8001F070 and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
+ * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
+ * state 11 hands the player back (func_80042314), runs func_8003A264 and clears f00. */
+void func_80104FF4(StgHdlRec *ctl) {
     u32 link; /* one local holds each linked object's address in turn (f28, then f24); two reads straight into the calls give 3 differing lines */
     /* the state byte f04, the flag byte f00 and the links f24/f28 are StgRec fields of the same record: cast at each use */
-    switch (((StgRec *)arg0)->f04) {
+    switch (((StgRec *)ctl)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_80104F1C(arg0);
+            func_80104F1C(ctl);
             func_8001EC0C();
-            ((StgRec *)arg0)->f04++;
+            ((StgRec *)ctl)->f04++;
         }
         break;
     case 1:
-        if (PS1_P(u8, arg0->fA4)[0] == 0xFF) {
-            ((StgRec *)arg0)->f04++;
+        if (PS1_P(u8, ctl->fA4)[0] == 0xFF) {
+            ((StgRec *)ctl)->f04++;
         }
         if (func_8001DE84() != 0) {
-            ((StgRec *)arg0)->f04 = 0xA;
+            ((StgRec *)ctl)->f04 = 0xA;
         }
         /* fallthrough */
     case 2:
-        func_80104FB4(arg0);
+        func_80104FB4(ctl);
         func_80104EBC((StgRec *)D_800B51B0);
         func_8001EC0C();
         func_8001F070();
-        if (((StgRec *)arg0)->f04 == 2) {
-            ((StgRec *)arg0)->f04 = 0xB;
+        if (((StgRec *)ctl)->f04 == 2) {
+            ((StgRec *)ctl)->f04 = 0xB;
         }
         break;
     case 10:
@@ -293,18 +299,18 @@ void func_80104FF4(StgHdlRec *arg0) {
         Cd_enqueue_2(0, 1, 0);
         D_800A395C = 1;
         func_80039820();
-        link = ((StgRec *)arg0)->f28;
+        link = ((StgRec *)ctl)->f28;
         func_80031824(PS1_P(u8, link));
-        link = ((StgRec *)arg0)->f24;
+        link = ((StgRec *)ctl)->f24;
         PS1_P(StgRec, link)->f08 = 8;
         func_8001DA8C(0x52A);
-        ((StgRec *)arg0)->f04++;
+        ((StgRec *)ctl)->f04++;
         break;
     case 11:
         func_80042314(D_800B51B0);
         D_800A395C = 1;
         func_8003A264();
-        ((StgRec *)arg0)->f00 = 0;
+        ((StgRec *)ctl)->f00 = 0;
         break;
     }
 }
