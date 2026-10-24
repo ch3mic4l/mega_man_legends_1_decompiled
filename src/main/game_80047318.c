@@ -150,8 +150,11 @@ void func_80048354(u8 *rec) {
 }
 
 extern u16 D_8008A730[], D_8008A732[], D_8008A748[], D_8008A74A[]; /* halfword pairs of 6-byte rows, indexed by the record's byte +0xD */
-extern u8 D_8008A734[], D_8008A74C[];
+extern u8 D_8008A734[], D_8008A74C[]; /* the byte at +4 of the same rows: how many ticks the row lasts (0x80 ends the list) */
 
+/* Starts the row list of a record: the row index (byte +0xD) is 0, the record's first byte gets bits 0x22, +0x24 = 0x20, +0xC = -0x80 and the words +0x14 / +0x18 are fixed colour-like
+ * constants (0x3D48002C, 0x2EC06060); the first row (the table at D_8008A748 when byte +3 is set, else D_8008A730) gives the tick count (+0xE) and two bytes (+0x22, +0x23). Sets state 1
+ * (byte +8) and clears +0xB. What the record is was not read. Its step is func_80048484. */
 void func_80048390(u8 *rec) {
     *(u16 *)&rec[0x24] = 0x20;  /* PS1-layout: the record's bytes and words */
     *(s8 *)&rec[0xC] = -0x80;
@@ -172,6 +175,8 @@ void func_80048390(u8 *rec) {
     rec[0xB] = 0;
 }
 
+/* The step of func_80048390's record: counts byte +0xE down; at zero it moves to the next row (byte +0xD, a signed index; with byte +3 set also +0x24 += 8) and takes the row's tick count and two
+ * bytes (+0x22, +0x23) from the table pair that byte +3 selects. A tick count of 0x80 puts the record in state 2 (byte +8). */
 void func_80048484(u8 *rec) {
     s8 n = rec[0xE] - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
 

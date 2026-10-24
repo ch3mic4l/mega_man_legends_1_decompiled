@@ -1337,6 +1337,8 @@ void func_8006147C(u32 *state_word) {
     }
 }
 
+/* Adds the keys of the order row `entry` (D_8008FE64.., the signed bytes +4 to +7 of the 8-byte rows) times 10 to the four bytes +0x11, +0x19, +0x21, +0x29 of the state word and clamps them (the
+ * first three at 0x46, the last at 0x28). func_8006147C calls it for each player's pick; func_80061740 does the same for the bytes +0x14, +0x1C, +0x24, +0x2C. */
 void func_80061640(u32 *state_word, s32 entry) {
     ST(0x11) += D_8008FE64[entry].key * 10;
     ST(0x19) += D_8008FE65[entry].key * 10;
@@ -1356,6 +1358,7 @@ void func_80061640(u32 *state_word, s32 entry) {
     }
 }
 
+/* The twin of func_80061640 for the bytes +0x14, +0x1C, +0x24, +0x2C of the state word (clamps 0x46, 0x46, 0x46, 0x28). */
 void func_80061740(u32 *state_word, s32 entry) {
     ST(0x14) += D_8008FE64[entry].key * 10;
     ST(0x1C) += D_8008FE65[entry].key * 10;
