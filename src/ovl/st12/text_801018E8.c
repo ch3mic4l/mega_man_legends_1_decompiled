@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "psyq/libc.h"
 #include "memmap.h"
 #include "playerpos.h"
@@ -1142,7 +1143,18 @@ s16 func_80104420(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80104470);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80104518);
+extern u32 D_80109378[];
+
+void func_80104518(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table D_80107E20 calls it on an ObjHdr */
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_80109378[arg0->f03])(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 extern u8 D_80109388[];
 void func_801045E4(u8 *rec) {
