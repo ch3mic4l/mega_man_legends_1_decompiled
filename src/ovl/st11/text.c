@@ -66,6 +66,9 @@ void func_80100284(void) {
 extern TitleCtl D_800989F8[];
 extern u32 D_80109904[], D_80109944[];
 
+/* Calls the handler of the title controller D_800989F8 for the current screen: when func_8001DA58(0x1FF) is zero the handler
+ * D_80109944[D_800C1B61[0]], otherwise the one in the table D_80109904[D_800C1B62] at the index D_800C1B61[0]. What the flag
+ * test checks is not read yet. */
 void func_801002D0(void) {
     if (func_8001DA58(0x1FFU) == 0) {
         PS1_FN(TitleFn, D_80109944[D_800C1B61[0]])(D_800989F8);
