@@ -784,6 +784,7 @@ void func_80119A5C(ObjHdr *h) {
         edge.vx = -0x200;
         edge.vy = 0;
         edge.vz = 0;
+        PS1_RESIDUE(edge.pad); /* never written: gte_lwc2(1, &edge, 4) loads vz with this stack residue */
         ((s32 *)&rot)[0] = 0x1000;
         ((s32 *)&rot)[1] = 0;
         ((s32 *)&rot)[2] = 0x1000;
