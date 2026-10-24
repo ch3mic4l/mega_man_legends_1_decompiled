@@ -7991,14 +7991,33 @@ void func_8005C24C(s32 value) {
     D_800989D4 = value;
 }
 
-extern u8 D_800BBD78[], D_800BBD9C[]; /* extents unknown; incomplete arrays preserve absolute addressing */
+/* The HUD block: six 0x24-byte records (func_8005C2B8); D_800BBD9C is record 1. */
+typedef struct {
+    u8 flags; /* bit 0 = update, bit 1 = draw */
+    u8 pad1[0xD];
+    s8 own_pos; /* set: the draw routines use x, y; clear: their default place */
+    u8 pad2[5];
+    s16 x, y;
+    u8 pad3[4];
+    s16 count0, count1; /* the first record's two countdowns */
+    u8 pad4[4];
+} HudRec;
+PS1_LAYOUT(HudRec, 0x24);
+typedef struct {
+    HudRec rec0, rec1;
+    HudRec rows[3]; /* records 2..4 */
+    HudRec rec5;
+} Hud;
+PS1_LAYOUT(Hud, 0xD8);
+extern Hud D_800BBD78;
+extern u8 D_800BBD9C[]; /* extent unknown; an incomplete array preserves absolute addressing */
 extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
 
 /* Resets a state block: clears the range D_800BBD78 .. +0xD4 (func_800177CC), sets the bytes D_800BBD78[0] and D_800BBD9C[0] to 3 and D_8009800C to 5, and
  * zeroes D_80098AF0, the first byte of Scene_work, D_80098008 and D_8009801C. */
 void func_8005C258(void) {
-    func_800177CC(D_800BBD78, D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
-    D_800BBD78[0] = 3;
+    func_800177CC((u8 *)&D_800BBD78, (u8 *)&D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
+    D_800BBD78.rec0.flags = 3;
     D_800BBD9C[0] = 3;
     D_80098AF0 = 0;
     D_8009800C = 5;
@@ -8015,12 +8034,11 @@ extern u32 D_80098B18;
 extern s32 D_80098010, D_80098014, D_80098018;
 extern s8 D_800B5321[];
 
-/* The six 0x24-byte records of the HUD block D_800BBD78 (PS1-layout): byte +0 flags (bit 0 = update, bit 1 = draw), +0xE a visible byte, the
- * halfwords +0x14 / +0x16 the screen position, +0x1C / +0x1E countdowns of the first record. */
-#define HREC(i) (D_800BBD78 + (i) * 0x24)
-#define H_VIS(i) (*(s8 *)(HREC(i) + 0xE))
-#define H_X(i) (*(s16 *)(HREC(i) + 0x14))
-#define H_Y(i) (*(s16 *)(HREC(i) + 0x16))
+/* Record i of the HUD block D_800BBD78 (the six HudRec in a row: PS1-layout) and its fields. */
+#define HREC(i) ((HudRec *)&D_800BBD78 + (i))
+#define H_VIS(i) (HREC(i)->own_pos)
+#define H_X(i) (HREC(i)->x)
+#define H_Y(i) (HREC(i)->y)
 
 /* Sets the six records' x positions during a slide: record 1 at 0x118 + a, 2..4 at 0x120 + a, record 0 at 8 - a, record 5 at -a (a = the
  * step), D_80098014 follows record 0. */
@@ -8033,19 +8051,23 @@ extern s8 D_800B5321[];
     H_X(5) = -(a);                \
     D_80098014 = 8 - (a)
 
-/* The HUD slide-in / slide-out state machine (D_8009800C: 0 or beyond 5 start the slide-in, 1 slides in for 10 steps of 8 pixels, 2 holds,
- * 3 starts the slide-out, 4 slides out, 5 hides everything). The state restarts at 3 when the scene byte D_800C4C48 changes to nonzero and
- * at 0 when it changes to zero. Counts the two first-record countdowns down, clears D_80098B18, then (not in the hold state) runs the
- * update / draw routines of the records that ask for them (record 1's draw only while D_800B5321 is nonzero). */
+/* The HUD's slide-out / slide-in state machine (D_8009800C). 0 (and 6 and beyond) gives the six records their own positions (+0xE set) at their
+ * resting places and starts the slide out; 1 moves them off the screen, 8 pixels a step for 10 steps (records 0 and 5 to the left, 1..4 to the
+ * right), then 2; 2 holds them there and returns at once; 3 sets the off-screen positions and starts the slide in; 4 moves them back over 10
+ * steps, then 5; 5 clears the +0xE bytes (the draw routines use their default places) and D_8009801C. A change of the scene byte D_800C4C48
+ * restarts it: at 3 (slide in) when the old value D_80098008 was nonzero, else at 0 (slide out). Counts the two first-record countdowns down,
+ * clears D_80098B18, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
+ * D_800B5321 is nonzero). */
 void func_8005C2B8(void) {
-    s32 i, c, a;
+    s32 a;
+    u32 i;
 
     func_8005C868(D_800BBD9C);
-    if (*(s16 *)(D_800BBD78 + 0x1C) > 0) {
-        *(s16 *)(D_800BBD78 + 0x1C) -= 1;
+    if (D_800BBD78.rec0.count0 > 0) {
+        D_800BBD78.rec0.count0 -= 1;
     }
-    if (*(s16 *)(D_800BBD78 + 0x1E) > 0) {
-        *(s16 *)(D_800BBD78 + 0x1E) -= 1;
+    if (D_800BBD78.rec0.count1 > 0) {
+        D_800BBD78.rec0.count1 -= 1;
     }
     D_80098B18 = 0;
     if (D_80098008 != D_800C4C48[0]) {
@@ -8057,11 +8079,15 @@ void func_8005C2B8(void) {
     }
     D_80098008 = D_800C4C48[0];
     switch (D_8009800C) {
+    case 0:
     default:
         D_80098010 = 10;
-        for (i = 0; i < 6; i++) {
-            H_VIS(i) = 1;
-        }
+        H_VIS(0) = 1;
+        H_VIS(1) = 1;
+        H_VIS(2) = 1;
+        H_VIS(3) = 1;
+        H_VIS(4) = 1;
+        H_VIS(5) = 1;
         H_X(0) = 8;
         H_Y(0) = 0x88;
         H_X(1) = 0x118;
@@ -8080,10 +8106,8 @@ void func_8005C2B8(void) {
         D_8009801C = 1;
         break;
     case 1:
-        c = D_80098010;
-        D_80098010 = c - 1;
-        if (c != 0) {
-            a = (10 - (c - 1)) * 8;
+        if (D_80098010-- != 0) {
+            a = (10 - D_80098010) * 8;
             HUD_SLIDE(a);
         } else {
             D_8009800C = 2;
@@ -8094,9 +8118,12 @@ void func_8005C2B8(void) {
     case 3:
         D_80098010 = 10;
         D_8009800C = 4;
-        for (i = 0; i < 6; i++) {
-            H_VIS(i) = 1;
-        }
+        H_VIS(0) = 1;
+        H_VIS(1) = 1;
+        H_VIS(2) = 1;
+        H_VIS(3) = 1;
+        H_VIS(4) = 1;
+        H_VIS(5) = 1;
         H_Y(0) = 0x88;
         H_X(1) = 0x168;
         H_Y(1) = 0xBE;
@@ -8112,41 +8139,42 @@ void func_8005C2B8(void) {
         D_80098014 = -0x48;
         break;
     case 4:
-        c = D_80098010;
-        D_80098010 = c - 1;
-        a = (c - 1) * 8;
-        if (c != 0) {
+        if (D_80098010-- != 0) {
+            a = D_80098010 * 8;
             HUD_SLIDE(a);
         } else {
             D_8009800C = 5;
         }
         break;
     case 5:
-        for (i = 0; i < 6; i++) {
-            H_VIS(i) = 0;
-        }
+        H_VIS(0) = 0;
+        H_VIS(1) = 0;
+        H_VIS(2) = 0;
+        H_VIS(3) = 0;
+        H_VIS(4) = 0;
+        H_VIS(5) = 0;
         D_8009801C = 0;
         break;
     }
-    if (HREC(0)[0] & 1) {
-        func_8005C720(HREC(0));
+    if (HREC(0)->flags & 1) {
+        func_8005C720((u8 *)HREC(0));
     }
-    if (HREC(0)[0] & 2) {
-        func_8005C9BC(HREC(0));
+    if (HREC(0)->flags & 2) {
+        func_8005C9BC((u8 *)HREC(0));
     }
-    if (D_800B5321[0] != 0 && (HREC(1)[0] & 2)) {
-        func_8005CCF4(HREC(1));
+    if (D_800B5321[0] != 0 && (HREC(1)->flags & 2)) {
+        func_8005CCF4((u8 *)HREC(1));
     }
     for (i = 0; i < 3; i++) {
-        if (HREC(2 + i)[0] & 1) {
-            func_8005C978(HREC(2 + i));
+        if (D_800BBD78.rows[i].flags & 1) {
+            func_8005C978((u8 *)&D_800BBD78.rows[i]);
         }
-        if (HREC(2 + i)[0] & 2) {
-            func_8005CEFC(HREC(2 + i));
+        if (D_800BBD78.rows[i].flags & 2) {
+            func_8005CEFC((u8 *)&D_800BBD78.rows[i]);
         }
     }
-    if (HREC(5)[0] & 2) {
-        func_8005D0FC(HREC(5));
+    if (HREC(5)->flags & 2) {
+        func_8005D0FC((u8 *)HREC(5));
     }
 }
 
@@ -8660,7 +8688,7 @@ void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     }
     for (i = 0; i < 3; i++) {
         cur = off;
-        if (*(s8 *)(D_800BBD78 + cur) == 0) {
+        if (*(s8 *)((u8 *)&D_800BBD78 + cur) == 0) {
             goto found;
         }
         off = cur + 0x24;
@@ -8670,7 +8698,7 @@ found:
     *(s16 *)((u8 *)D_800BBD90 + off) = arg1;
     *(s16 *)((u8 *)D_800BBD92 + off) = arg2;
     D_80098AF0 += 1;
-    *(s8 *)(D_800BBD78 + off) = 3;
+    *(s8 *)((u8 *)&D_800BBD78 + off) = 3;
     *((u8 *)D_800BBD85 + off) = 1;
     *((u8 *)D_800BBD84 + off) = arg3;
     *(s32 *)((u8 *)D_800BBDD0 + i * 0x24) = arg4;
