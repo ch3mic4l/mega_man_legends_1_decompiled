@@ -2554,7 +2554,207 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110BA0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110D24);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110E58);
+s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
+void func_800398E0(s32 arg0);
+
+/* The state handler of a floating actor slot (PS1-layout: the group at +0xBC, its table pointer at +0x34 to a row of positions (+0x180 + 8 * the index +0xD) and
+ * a rotation (+0x54)): phase 0 starts the sound 0xC5 and a countdown of 10; phase 1 shakes the record by +-0x40 (func_8002FEA4, by the parity of the counter) until the
+ * counter runs out, phase 2 slows the turn +0x44 down for 0x14 ticks, phase 3 moves by +0x44 * 0x10 until a hit (func_8004B414 bits 0x3F00, or group flag 0x02000000)
+ * ends it (sound 0xC6) or the turn toward the player (func_80031E60) completes (phase 4); phase 4 coasts to a stop. Phase 5 turns toward the target row (func_80031BEC),
+ * then measures the per-tick step to it (+0x44, +0x46, +0x48) and phases 6 and 7 walk to the target in 0x20 and 0x10 ticks (sound 0xC7); phase 8 shakes again and then
+ * sets the group flags. Below phase 5 every second tick spawns an effect record (kind 9) at the position moved back by 0x300. */
+void func_80110E58(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0xBC; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos pos_sv;
+    StgPos rot_sv;
+    StgPos32 fix_sv;
+    s32 c1, c2, c6, c7, c8, c9;
+    s32 hit;
+    s32 half;
+    s32 turn;
+    StgFx *fx;
+
+    if (obj->fD0 & 0x02000000) {
+        *(u8 *)&obj->fC4 = 0;
+    }
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->f54 = 0;
+        obj->f56 = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x34)) + 0x56); /* PS1-layout */
+        obj->f58 = 0xC00;
+        obj->f0E |= 0x10;
+        *(u16 *)(g + 4) = 0xA; /* PS1-layout */
+        *(u16 *)(g + 6) = 0; /* PS1-layout */
+        *(u16 *)g = (*(u16 *)g & 0xFFEF) | 0x48;
+        func_8001A050(0xC5, &obj->pos);
+    case 1:
+        c1 = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = c1; /* PS1-layout */
+        if ((s16)c1 < 0) {
+            obj->state = 2;
+            obj->f44 = 0x100;
+            g[8] = 0x20; /* PS1-layout */
+            *(u16 *)(g + 4) = 0x14; /* PS1-layout */
+        } else {
+            /* the call is written in both arms: a shared call with a ?: argument compiles differently */
+            if (c1 & 1) {
+                func_8002FEA4((u8 *)obj, 0x40, 0, 0);
+            } else {
+                func_8002FEA4((u8 *)obj, -0x40, 0, 0);
+            }
+            break;
+        }
+    case 2:
+        c2 = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = c2; /* PS1-layout */
+        if ((s16)c2 >= 0) {
+            half = obj->f44 >> 1;
+            obj->f44 = half;
+            func_8002FEA4((u8 *)obj, (half + 8) * 0x10, 0xA0, 0);
+            break;
+        }
+        obj->state = 3;
+        obj->f46 = 0xC;
+        obj->f4E = 4;
+        obj->f44 = 0x30;
+        obj->f4C = 0x10;
+        *(u16 *)(g + 4) = 8; /* PS1-layout */
+    case 3:
+        if (*(s16 *)(g + 4) != 0) { /* PS1-layout */
+            obj->f44 += obj->f4C;
+            *(u16 *)(g + 4) -= 1; /* PS1-layout */
+        }
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, 0, 0);
+        if ((func_8004B414((u8 *)obj) & 0x3F00) || (*(u32 *)(g + 0x14) & 0x02000000)) { /* PS1-layout */
+            if (*(s16 *)(g + 4) == 0) { /* PS1-layout */
+                obj->state = 5;
+                obj->f0E |= 4;
+                func_800398E0(0xA);
+                func_8001A050(0xC6, &obj->pos);
+            }
+        }
+        if (func_80031E60((u8 *)&pl->fix, pl->rot.y, 0x800, (u8 *)obj + 0x1C /* PS1-layout */, obj->f56, 0x400) != 0) {
+            obj->state = 4;
+        }
+        break;
+    case 4:
+        func_8002FEA4((u8 *)obj, (obj->f44 + 8) * 0x10, 0, 0);
+        hit = func_8004B414((u8 *)obj) & 0x3F00;
+        obj->f44 = obj->f44 >> 1;
+        if (hit != 0) {
+            obj->state = 5;
+            obj->f0E |= 4;
+            func_800398E0(0xA);
+            func_8001A050(0xC6, &obj->pos);
+        }
+        if (obj->f44 == 0) {
+            obj->state = 5;
+            obj->f0E |= 4;
+        }
+        break;
+    case 5:
+        if (obj->f0E & 8) {
+            turn = func_80031BEC((SVECTOR *)(PS1_P(u8, *(u32 *)(g + 0x34)) + (obj->f0D * 8 + 0x180)), (SVECTOR *)&obj->pos, obj->f56, 0x20); /* PS1-layout */
+            obj->f56 = obj->f56 + turn;
+            obj->f56 &= 0xFFF;
+            if ((s16)turn == 0) {
+                obj->state = 6;
+                pos_sv = ((StgMove *)obj)->pos;
+                fix_sv = ((StgMove *)obj)->fix;
+                rot_sv = ((StgMove *)obj)->rot;
+                ((StgMove *)obj)->rot = *(StgPos *)(PS1_P(u8, *(u32 *)(g + 0x34)) + 0x54); /* PS1-layout */
+                ((StgMove *)obj)->pos = *(StgPos *)(PS1_P(u8, *(u32 *)(g + 0x34)) + obj->f0D * 8 + 0x180); /* PS1-layout */
+                obj->f1C = (u32)(s32)obj->pos.x << 16;
+                obj->f20 = (u32)(s32)obj->pos.y << 16;
+                obj->f24 = (u32)(s32)obj->pos.z << 16;
+                func_8002FEA4((u8 *)obj, 0x400, 0, 0);
+                obj->f44 = (obj->pos.x - pos_sv.x) / 32;
+                obj->f46 = (obj->pos.y - pos_sv.y) / 32;
+                obj->f48 = (obj->pos.z - pos_sv.z) / 32;
+                ((StgMove *)obj)->pos = pos_sv;
+                ((StgMove *)obj)->fix = fix_sv;
+                ((StgMove *)obj)->rot = rot_sv;
+                *(u16 *)(g + 4) = 0x20; /* PS1-layout */
+            } else {
+                break;
+            }
+        } else {
+            break;
+        }
+    case 6:
+        c6 = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = c6; /* PS1-layout */
+        if ((s16)c6 < 0) {
+            obj->state = 7;
+            obj->f44 = (*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x34)) + ((u32)(s32)obj->f0D << 3) + 0x180) - obj->pos.x) / 16; /* PS1-layout */
+            obj->f46 = (*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x34)) + ((u32)(s32)obj->f0D << 3) + 0x182) - obj->pos.y) / 16; /* PS1-layout */
+            obj->f48 = (*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x34)) + ((u32)(s32)obj->f0D << 3) + 0x184) - obj->pos.z) / 16; /* PS1-layout */
+            *(u16 *)(g + 4) = 0x10; /* PS1-layout */
+        } else {
+            /* the same step as phase 7's, written out in each phase (the compiler merges the two tails) */
+            obj->pos.x += obj->f44;
+            obj->pos.y += obj->f46;
+            obj->pos.z += obj->f48;
+            obj->f1C = (u32)(s32)obj->pos.x << 16;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+            obj->f24 = (u32)(s32)obj->pos.z << 16;
+            break;
+        }
+    case 7:
+        c7 = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = c7; /* PS1-layout */
+        if ((s16)c7 < 0) {
+            obj->state = 8;
+            *(u16 *)(g + 4) = 4; /* PS1-layout */
+            func_8001A050(0xC7, &obj->pos);
+        } else {
+            obj->pos.x += obj->f44;
+            obj->pos.y += obj->f46;
+            obj->pos.z += obj->f48;
+            obj->f1C = (u32)(s32)obj->pos.x << 16;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+            obj->f24 = (u32)(s32)obj->pos.z << 16;
+            break;
+        }
+    case 8:
+        c8 = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = c8; /* PS1-layout */
+        if ((s16)c8 < 0) {
+            *(u16 *)g = (*(u16 *)g | 0x11) & 0xFFB7;
+            obj->f0E = (obj->f0E | 2) & 0xE7;
+        } else {
+            /* the call is written in both arms, as in phase 1 */
+            if (c8 & 1) {
+                func_8002FEA4((u8 *)obj, 0x40, 0, 0);
+            } else {
+                func_8002FEA4((u8 *)obj, -0x40, 0, 0);
+            }
+        }
+        break;
+    }
+    if (obj->state < 5) {
+        c9 = *(u16 *)(g + 6); /* PS1-layout */
+        *(u16 *)(g + 6) = c9 + 1; /* PS1-layout */
+        if (!(c9 & 1)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != 0) {
+                pos_sv = ((StgMove *)obj)->pos;
+                fix_sv = ((StgMove *)obj)->fix;
+                func_8002FEA4((u8 *)obj, -0x300, 0, 0);
+                fx->kind = 9;
+                fx->f2 = 0xF;
+                fx->f3 = 0;
+                fx->f1C = obj->pos.x;
+                fx->f1E = obj->pos.y;
+                fx->f20 = obj->pos.z;
+                ((StgMove *)obj)->pos = pos_sv;
+                ((StgMove *)obj)->fix = fix_sv;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80111634);
 
