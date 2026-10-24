@@ -1717,7 +1717,96 @@ void func_8011B4B4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
+typedef struct {
+    u16 f00;         /* 0x00 (0x440) */
+    u8 pad02[0x2];
+    s16 f04;         /* 0x04 */
+    u8 pad06[0x4A];
+    u16 f50;         /* 0x50 */
+    u8 pad52[0x6];
+    u32 f58;         /* 0x58, address of an effect object */
+    u32 f5C;         /* 0x5C, address of an effect object */
+    u32 f60;         /* 0x60, address of an effect object */
+    u32 f64;         /* 0x64, address of an effect object */
+    u32 f68;         /* 0x68, address of an effect object */
+    u32 f6C;         /* 0x6C, address of an effect object */
+} StgHalSub;
+PS1_LAYOUT(StgHalSub, 0x70);
+
+/* The effect record func_80031518 returns, as func_8011BA74 fills it (PS1-layout: offsets in the comments). */
+typedef struct {
+    u8 kind;         /* 0x00 */
+    u8 pad1;
+    u8 f2;           /* 0x02 */
+    u8 f3;           /* 0x03 */
+    u8 pad4[0x6];
+    u8 fA;           /* 0x0A */
+    u8 fB;           /* 0x0B */
+    u8 pad0C[0x8];
+    StgPos pos;      /* 0x14 */
+    u8 pad1C[0x10];
+    s16 f2C;         /* 0x2C */
+    s16 f2E;         /* 0x2E */
+    s16 f30;         /* 0x30 */
+    s16 f32;         /* 0x32 */
+} StgHalFx;
+PS1_LAYOUT(StgHalFx, 0x34);
+
+void func_8011BA74(StgRec *arg0) {
+    StgHalSub *s = (StgHalSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    StgHalFx *o;
+    s16 y; /* matching: the narrow local (the sll/sra 16 the original passes on; an s32 local changes 14 lines and shrinks the function from 524 to 516 bytes) */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = arg0->state + 1;
+        *(s16 *)((u8 *)arg0 + 0x490) = -0x60; /* PS1-layout */
+        arg0->fAC = 0;
+        *(s16 *)((u8 *)arg0 + 0x444) = 0; /* PS1-layout */
+        arg0->f440 |= 0x20;
+        *(s16 *)((u8 *)arg0 + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        *((u8 *)arg0 + 0x493) = 0; /* PS1-layout */
+        *((u8 *)arg0 + 0x492) = 0; /* PS1-layout */
+        o = (StgHalFx *)func_80031518();
+        if (o != 0) {
+            o->kind = 1;
+            o->f2 = 0x33;
+            o->f3 = 0xFD;
+            o->pos.x = 0xC8;
+            o->pos.y = 0xC8;
+            o->pos.z = 0xC8;
+            o->pos.w = 0x700;
+            o->f2E = 0x10;
+            o->f30 = 0x10;
+            o->f32 = 0x500;
+            o->f2C = 0;
+            o->fB = 0x3C;
+            o->fA = 0;
+        }
+        func_8001D854(0x10);
+        /* fallthrough */
+    case 1:
+        y = s->f50 + func_80048E6C((u8 *)arg0) - ((StgMove *)arg0)->pos.y;
+        arg0->f4E = y;
+        func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[s->f04] * 0x100 >> 16) + y, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        if (s->f04 == 0x3F) {
+            if (s->f00 & 0x80) {
+                PS1_P(u8, s->f68)[0xE] = 1;
+            }
+            if (s->f00 & 0x100) {
+                PS1_P(u8, s->f6C)[0xE] = 1;
+            }
+            s->f00 &= 0xFE7F;
+            func_8003187C((u8 *)arg0);
+            func_800318D8(PS1_P(u8, s->f58));
+            func_800318D8(PS1_P(u8, s->f5C));
+            func_800318D8(PS1_P(u8, s->f60));
+            func_800318D8(PS1_P(u8, s->f64));
+            func_8001DA8C(0x58);
+        }
+        s->f04 = (s->f04 + 1) & 0x3F;
+    }
+}
 
 s32 func_8011BC80(void) {
     StgRec *temp_v0;
