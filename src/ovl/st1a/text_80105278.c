@@ -755,7 +755,33 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010702C);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107110);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107338);
+extern u32 D_801315C0[];
+
+void func_80107338(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    StgGrp328 *s;
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f32A = rand();
+    PS1_FN(StgFn, D_801315C0[obj->f08])(obj);
+    s = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    if (obj->fAD != *(u8 *)&obj->fAC) {
+        func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    } else {
+        func_80032488(obj);
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (s->f00 & 4)) {
+        *(SVECTOR *)((u8 *)s + 0xC) = obj->f180[0]; /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)s + 0x14 /* PS1-layout */, (u16)s->f08 | 0x4880000, 0x800000, 0);
+    }
+    s->f14 = 0;
+}
 
 void func_801074DC(StgRec *arg0) {
     StgGrp328 *s;
