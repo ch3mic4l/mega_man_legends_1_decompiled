@@ -1400,3 +1400,6 @@ Eleven main functions converted (twelve until r2 returned func_80057A24 to asm) 
 | `func_80031324`, `func_8003FDA8`, `func_80048E18`, `func_8004AE88`, `func_8005D9EC` | same | func | kept: behaviour in the comment, subsystem not settled |
 | `func_800570B0`, `func_80057184`, `func_80057744`, `func_800579D8` | same | func | kept: Moji script handlers, opcode numbers not attested |
 | `func_80064BB4`, `func_80064FF0` | same | func | kept: card helpers, callers not traced |
+
+### m7-lane4d r1 (2026-10-23): names kept
+Thirty-five main functions converted to MATCHING by m7-lane4d r1 got their comments and readable locals and parameters in the conversion commits (or in a `[sym]` commit after them); **none is renamed**. The stage-effect record steps (`func_80045750`, `func_800476A4`, `func_80030CB8`, `func_80030CF0`) and the model-block draws (`func_80023CF0`, `func_80024D4C`, `func_80025748`, `func_8002694C`, `func_80026A78`) work on records and blocks whose kind is not identified, and the Moji/menu helpers have no certain Capcom names in the sources read; any `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
