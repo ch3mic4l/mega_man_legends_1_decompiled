@@ -2027,7 +2027,50 @@ void func_8010E34C(StgRec *arg0, s32 *arg1) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010E36C);
+extern u32 D_8011B4A8[];
+typedef struct {
+    u16 v[5];
+} StgBaseY5; /* the five base heights of the table D_80100278 (10 bytes, PS1-layout) */
+extern StgBaseY5 D_80100278;
+void func_8010E574(StgRec *arg0);
+
+/* ObjCallR handler (objhdr.h) of the table D_80119078: no result. */
+void func_8010E36C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgBaseY5 sp10;
+    s32 base;
+    s32 sway;
+
+    sp10 = D_80100278;
+    if (arg0->f09 == 0) {
+        func_8010E574(arg0);
+    }
+    PS1_FN(StgFn, D_8011B4A8[arg0->f0C])(arg0);
+    if (arg0->f0C != 0) {
+        if (arg0->f0D != 0) { /* the fields are read in place: caching f0D, f0E or f0F in a local changes 11-28 lines and shrinks the function from 520 to 504 bytes */
+            arg0->pos.y = arg0->pos.y - (s8)arg0->f0E;
+            arg0->pos.z = arg0->pos.z - (s8)arg0->f0F;
+        }
+        base = sp10.v[arg0->f0C];
+        sway = D_800BBCF8[(arg0->f0B + arg0->f0C * 7) & 0x3F] * 0x100 >> 16; /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        goto set_y;
+    }
+    if (arg0->f0D != 0) {
+        arg0->pos.y = arg0->pos.y - (s8)arg0->f0E;
+        arg0->pos.z = arg0->pos.z - (s8)arg0->f0F;
+    } else {
+        base = sp10.v[0];
+        sway = D_800BBCF8[arg0->f0B & 0x3F] * 0x100 >> 16; /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+set_y: /* the shared tail of the two sway arms: the height is the table base plus the sway */
+        base += sway; /* accumulated into base: `pos.y = base + sway` puts the sum in v0 instead of v1 (2 lines) */
+        arg0->pos.y = base;
+    }
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f0B = arg0->f0B + 1;
+    func_80032488(arg0);
+}
 
 void func_8010E574(StgRec *arg0) {
     arg0->f158 = 0x02000200;
