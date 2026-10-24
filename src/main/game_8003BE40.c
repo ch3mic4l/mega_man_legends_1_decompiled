@@ -35,6 +35,10 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 
+typedef struct {
+    u32 w[4];
+} Words16; /* aligned 16-byte copy unit */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
  * attempted for a match (decomp7 time box). Resets an actor record (PS1-layout, 0x5F4 bytes) for a new stage; the player's record
@@ -1745,7 +1749,31 @@ s32 func_8003F224(u8 *rec, s32 arg1) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F288);
+/* A three-state step on the byte +0xA of a record (PS1-layout). State 0 starts the animation 0x80 (func_80041DDC) and goes on to state 1. State 1 saves three fields, the 8 bytes at +0x14, the 16 at +0x1C
+ * and the 8 at +0x54, to +0x2C, +0x34 and +0x5C (and the byte +0xAC to +0xAD), then reloads those three from +0x438, +0x428 and +0x440; it stays in state 1, so it repeats each step. State 2 sets the
+ * byte +9 to 0xC and the state to 0. What the fields are was not read. */
+void func_8003F288(u8 *rec) {
+    /* PS1-layout: the record's state +0xA, bytes +9, +0xAC, +0xAD and the fields at +0x14, +0x1C, +0x2C, +0x34, +0x54, +0x5C, +0x428, +0x438, +0x440 */
+    switch (rec[0xA]) {
+    case 0:
+        func_80041DDC(rec, 0x80, 0, 1);
+        rec[0xA]++; /* PS1-layout */
+        break;
+    case 1:
+        *(Bytes8 *)&rec[0x2C] = *(Bytes8 *)&rec[0x14]; /* PS1-layout: fields of the record */
+        *(Words16 *)&rec[0x34] = *(Words16 *)&rec[0x1C]; /* PS1-layout */
+        *(Bytes8 *)&rec[0x5C] = *(Bytes8 *)&rec[0x54]; /* PS1-layout */
+        rec[0xAD] = rec[0xAC]; /* PS1-layout */
+        *(Bytes8 *)&rec[0x14] = *(Bytes8 *)&rec[0x438]; /* PS1-layout */
+        *(Words16 *)&rec[0x1C] = *(Words16 *)&rec[0x428]; /* PS1-layout */
+        *(Bytes8 *)&rec[0x54] = *(Bytes8 *)&rec[0x440]; /* PS1-layout */
+        break;
+    case 2:
+        rec[9] = 0xC; /* PS1-layout */
+        rec[0xA] = 0; /* PS1-layout */
+        break;
+    }
+}
 
 /* Entry 0x10 of the action table D_80089FA4: func_8003C88C (the per-frame step of a player record) runs D_80089FA4[+9] after the collision update, so this one runs while the action
  * byte +9 is 0x10. The position in the table is the evidence; the action's purpose is not known, so the name stays func_.
@@ -2089,7 +2117,20 @@ start:
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F97C);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003FDA8);
+/* An action starter of an actor record (PS1-layout: the bytes +9, +0xA and +0x44A, the halfwords +0xA, +0x11C and +0x134): when the mode byte +0xA is below 3 and the held buttons (+0x11C) do not meet the mask at +0x134, clears the byte +0x44A, requests
+ * sound 0x8F and, unless func_800406A8 starts an action, sets the mode byte +9 and the halfword +0xA to 0. */
+void func_8003FDA8(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+
+    if (rec[0xA] < 3 && (held & *(u16 *)(rec + 0x134)) == 0) { /* PS1-layout */
+        rec[0x44A] = 0; /* PS1-layout */
+        func_8001A008(0x8F, 0, 0);
+        if (func_800406A8(rec) == 0) {
+            rec[9] = 0; /* PS1-layout */
+            *(s16 *)(rec + 0xA) = 0; /* PS1-layout */
+        }
+    }
+}
 
 /* The action chooser of an actor record (PS1-layout): when func_80041158 answers 0 and the pad word +0x11C meets one of +0x124, +0x126, +0x12C, +0x12E, +0x138, +0x13A, +0x13C, +0x128, +0x12A it tries the
  * starters in turn (func_80040B68, func_800406A8, func_80041044, then func_800403D4, func_80040468, func_80040380 and func_800404FC, or the second group func_800402C4, func_80040630, func_8004030C, which is
@@ -3100,10 +3141,6 @@ void func_80041A44(u8 *rec, u32 flags) {
     rec[9] = v;
     rec[0xA] = 0;
 }
-
-typedef struct {
-    u32 w[4];
-} Words16; /* aligned 16-byte copy unit */
 
 extern u8 D_800C1B10[]; /* Game_work: the state byte +0 and the step byte +1 */
 

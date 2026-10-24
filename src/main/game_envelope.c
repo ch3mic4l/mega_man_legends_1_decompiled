@@ -1,5 +1,7 @@
 #include "common.h"
+#include "memmap.h"
 #include "ps1ptr.h"
+#include "psyq/libgpu.h"
 #include "stgreq_ids.h"
 #include "stgspawn.h"
 
@@ -58,7 +60,39 @@ void func_800680BC(s8 value) {
     D_800C3570[0] = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068120);
+extern u32 D_80098934[]; /* address of the current display buffer */
+typedef struct {
+    u8 pad0[0x74];
+    P_TAG ot1; /* 0x74: the second ordering-table entry of the buffer's eight-entry table */
+} EnvDB;
+PS1_LAYOUT(EnvDB, 0x78);
+
+/* Draws a semi-transparent flat rectangle over the whole screen (x 0, y 0, 0x140 x 0xF0; colour r, g, b; draw mode from `tpage`): a TILE in the next 0x28 bytes of the primitive
+ * buffer (the scratchpad cursor at +0x70) and, behind it in the buffer, the DR_MODE that sets the texture page; both linked into the second ordering-table entry of the current display buffer. */
+void func_80068120(u8 r, u8 g, u8 b, u32 tpage) {
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    TILE *tile = PS1_P(TILE, *prim_ptr);
+    DR_MODE *mode;
+    EnvDB *disp_buf;
+
+    setlen(tile, 3);
+    setcode(tile, 0x60);
+    tile->w = 0x140;
+    tile->g0 = g;
+    tile->y0 = 0;
+    tile->x0 = 0;
+    tile->h = 0xF0;
+    tile->r0 = r;
+    tile->b0 = b;
+    setSemiTrans(tile, 1);
+    mode = PS1_P(DR_MODE, *prim_ptr + 0x28);
+    *prim_ptr = PS1_A(mode);
+    SetDrawMode(mode, 0, 0, ((tpage & 0xFFFF) << 5) | 0xF, NULL);
+    *prim_ptr += 0x28;
+    disp_buf = PS1_P(EnvDB, D_80098934[0]);
+    addPrim(&disp_buf->ot1, tile);
+    addPrim(&disp_buf->ot1, mode);
+}
 
 /* Clears the sub-record at +0x24 to state 0 and sets its flag bit 1, while the record is idle; then calls func_800680BC(0). */
 void func_80068244(StateRec *rec) {

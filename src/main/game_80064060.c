@@ -113,7 +113,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
 #endif
 
 #ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm, not tried for a match: START-L2-CROSS's stop, m7-userpath45); equiv: src/pc/functest/func_8006430C.c */
-extern u8 D_800C1B8D[]; /* the count shown by modes 7 and 8 */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -395,7 +394,23 @@ s32 Card_probe(s32 slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064BB4);
+/* "Present?" for slot 0/1 (channel slot << 4), the twin of Card_probe with other results: _card_info and the software wait: TIMEOUT 0, IOE 1, NEW 2, ERROR -1. */
+s32 func_80064BB4(s32 slot) {
+    s32 r;
+
+    _card_info((u32)slot << 4);
+    r = Card_wait_sw_event();
+    if (r == 1) {
+        return 0;
+    }
+    if (r == 0) {
+        return 1;
+    }
+    if (r == 2) {
+        return 2;
+    }
+    return -1;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-ptrorder.md): the asm copies the
@@ -556,7 +571,23 @@ s32 Card_format(s32 slot) {
     return func_80064A7C(slot) == 1 ? -1 : 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064FF0);
+extern u8 D_8009AB30[], D_8009AB31[]; /* the two-byte buffer written to the card's first sector */
+
+/* Writes the two bytes 0xFF 0xFF (D_8009AB30) to sector 0 of the card in slot 0/1 (channel slot << 4): flushes the hardware events, _new_card, _card_write, hardware wait. Returns 1 when the wait
+ * says IOE (0), else 0. */
+s32 func_80064FF0(s32 slot) {
+    D_8009AB31[0] = 0xFF;
+    D_8009AB30[0] = 0xFF;
+    Card_flush_hw_events();
+    _new_card();
+    /* codegen: one _card_write call per channel; a local channel or slot ? 0x10 : 0 builds it with sll/sltu (4 lines, 108 B) */
+    if (slot == 0) {
+        _card_write(0, 0, D_8009AB30);
+    } else {
+        _card_write(0x10, 0, D_8009AB30);
+    }
+    return Card_wait_hw_event() == 0;
+}
 
 /* The save-data packer: builds the 0x1F00-byte save image in Cd_sector_ring (PS1-layout offsets throughout): the header frame (Save_header_build), the stage
  * and the eight display glyphs, then the fields of Game_work and Player_work and the six blocks. */

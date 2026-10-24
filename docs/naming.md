@@ -1453,3 +1453,14 @@ its unnamed neighbours `func_8001FA94` / `func_8001FB54` set other words of the 
 `func_8001326C` (MATCHING later in the task) keeps its name too: a handler of the state table `D_80080894` that `func_800131FC` runs; which
 state it is has not been traced. Its parameter `arg0` -> `state` (the task's state byte, stepped at the end).
 Locals: `Fade_task` `c` -> `fade`, `Moji_cmd_A4_wait_frames` `arg0` -> `slot` (as its siblings); `Load_screen_task`'s new local is `steps`.
+### m7-lane4c r1 (2026-10-23): names kept
+Eleven main functions converted (twelve until r2 returned func_80057A24 to asm) to MATCHING by m7-lane4c r1 got their comments and readable locals and parameters in the conversion commits; **none is renamed**. The Moji script handlers (`func_800570B0`, `func_80057184`, `func_80057744`, `func_800579D8`) have no certain opcode numbers or Capcom names in the sources read for this pass (`Moji_cmd_99_text_request` and `Moji_draw_C1_call` name only their neighbours); `func_8005D9EC` is a one-line refill of the player's life whose caller (a Moji command) is unread; `func_80031324`, `func_8003FDA8`, `func_80048E18`, `func_8004AE88` work on records whose kind is unknown (an owner/destination pair, an actor record, a map-cell table, a spawn speed), so any `Subsys_verb_noun` would be a guess; `func_80064BB4` and `func_80064FF0` are card helpers beside `Card_probe` whose use is not traced (the comments say what they return). Globals and fields keep their names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `func_80031324`, `func_8003FDA8`, `func_80048E18`, `func_8004AE88`, `func_8005D9EC` | same | func | kept: behaviour in the comment, subsystem not settled |
+| `func_800570B0`, `func_80057184`, `func_80057744`, `func_800579D8` | same | func | kept: Moji script handlers, opcode numbers not attested |
+| `func_80064BB4`, `func_80064FF0` | same | func | kept: card helpers, callers not traced |
+
+### m7-lane4d r1 (2026-10-23): names kept
+Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comments and readable locals and parameters in the conversion commits (or in a `[sym]` commit after them); **none is renamed**. The stage-effect record steps (`func_80045750`, `func_800476A4`, `func_80030CB8`, `func_80030CF0`) and the model-block draws (`func_80023CF0`, `func_80024D4C`, `func_80025748`, `func_8002694C`, `func_80026A78`) work on records and blocks whose kind is not identified, and the HUD bar and menu helpers (`func_8005D0FC`, `func_80059B44`) and the Moji helpers have no certain Capcom names in the sources read; any `Subsys_verb_noun` would be a guess. Globals and fields keep their names.

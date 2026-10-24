@@ -1595,9 +1595,39 @@ void func_80023C08(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023C08);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023CF0);
-
 void func_80023EA8(u8 *arg0);
+
+/* The draw of a model block with a quad of 8-byte entries after the head (the walk of func_80023E1C, but picked by the screen position): copies the three words after the head word into the scratchpad words
+ * 0x1C8..0x1D0, then calls func_80023EA8 for two of the first four entries, chosen by comparing the scratchpad halfwords 0x28 and 0x2C with 0x140 and 0x144 (the other order of the pair when
+ * the x test fails and the y test passes), for the entry at 0x20, and for the one at 0x28 when the scratchpad word 0x1BC is not below `arg1`. The entries start past the head and the three words. */
+void func_80023CF0(u8 *arg0, s32 arg1) {
+    u32 off = arg0[0] * 4 + 4; /* PS1-layout */
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC); /* PS1-layout */
+    arg0 += off;
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x140))) {
+        if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
+            func_80023EA8(arg0);
+            func_80023EA8(arg0 + 0x18); /* PS1-layout */
+        } else {
+            func_80023EA8(arg0 + 0x10); /* PS1-layout */
+            func_80023EA8(arg0 + 0x18); /* PS1-layout */
+        }
+    } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
+        func_80023EA8(arg0);
+        func_80023EA8(arg0 + 8); /* PS1-layout */
+    } else {
+        func_80023EA8(arg0 + 8); /* PS1-layout */
+        func_80023EA8(arg0 + 0x10); /* PS1-layout */
+    }
+    func_80023EA8(arg0 + 0x20); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= arg1) {
+        func_80023EA8(arg0 + 0x28); /* PS1-layout */
+    }
+}
+
 
 /* A ModelFn (reached through D_80089890; depth is unused). A model block's draw (the same walk as func_80025874): the head word gives the
  * number of entries (bits 8..13, counted two per entry) and the word offset of the first one (bits 0..7, past the head and the three words that
@@ -2013,8 +2043,6 @@ void func_80024BAC(void *block, s32 mode) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024BAC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024D4C);
-
 void func_80024F30(u32 *block);
 
 /* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
@@ -2023,6 +2051,40 @@ typedef struct {
     u32 w[1];
 } ScratchWords;
 PS1_LAYOUT(ScratchWords, 0xCC);
+
+/* The draw of a model block with a quad of 8-byte entries (func_80023CF0's walk, for a block whose head byte is the number of words to copy: the first n words
+ * after the head go to the scratchpad words from 0x1C8 as in func_80024E94); then the entries after them are drawn with func_80024F30, picked by the screen position as there. */
+void func_80024D4C(u8 *arg0, s32 arg1) {
+    u32 *block = (u32 *)arg0;
+    u16 *sp = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 i, n;
+
+    n = *arg0;
+    for (i = 0; i < n; i++) {
+        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[i] = block[1 + i];
+    }
+    arg0 += n * 4 + 4;
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < (s16)sp[0x20]) {
+        if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < (s16)sp[0x22]) {
+            func_80024F30((u32 *)arg0);
+            func_80024F30((u32 *)(arg0 + 0x18)); /* PS1-layout */
+        } else {
+            func_80024F30((u32 *)(arg0 + 0x10)); /* PS1-layout */
+            func_80024F30((u32 *)(arg0 + 0x18)); /* PS1-layout */
+        }
+    } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < (s16)sp[0x22]) {
+        func_80024F30((u32 *)arg0);
+        func_80024F30((u32 *)(arg0 + 8)); /* PS1-layout */
+    } else {
+        func_80024F30((u32 *)(arg0 + 8)); /* PS1-layout */
+        func_80024F30((u32 *)(arg0 + 0x10)); /* PS1-layout */
+    }
+    func_80024F30((u32 *)(arg0 + 0x20)); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= arg1) {
+        func_80024F30((u32 *)(arg0 + 0x28)); /* PS1-layout */
+    }
+}
+
 
 /* A ModelFn (reached through D_80089890; depth is unused). Runs a block of the form [header, n words, pairs...]: the header's low byte is
  * n and bits 8..13 (shifted right by 7, so twice the field) the pair-word count m. The n words go to the scratchpad words from 0x1C8;
@@ -2282,11 +2344,39 @@ void func_80024F30(u32 *pair) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024F30);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025748);
+void func_80025900(u8 *arg0);
+
+/* The twin of func_80023CF0 for a third model draw: the same walk and tests with func_80025900 for the entries. */
+void func_80025748(u8 *arg0, s32 arg1) {
+    u32 off = arg0[0] * 4 + 4; /* PS1-layout */
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC); /* PS1-layout */
+    arg0 += off;
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x140))) {
+        if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
+            func_80025900(arg0);
+            func_80025900(arg0 + 0x18); /* PS1-layout */
+        } else {
+            func_80025900(arg0 + 0x10); /* PS1-layout */
+            func_80025900(arg0 + 0x18); /* PS1-layout */
+        }
+    } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
+        func_80025900(arg0);
+        func_80025900(arg0 + 8); /* PS1-layout */
+    } else {
+        func_80025900(arg0 + 8); /* PS1-layout */
+        func_80025900(arg0 + 0x10); /* PS1-layout */
+    }
+    func_80025900(arg0 + 0x20); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= arg1) {
+        func_80025900(arg0 + 0x28); /* PS1-layout */
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-void func_80025900(u8 *arg0);
 
 /* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: the head word gives the number of
  * entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head and the three words that follow it); copies
@@ -2646,9 +2736,56 @@ void func_800267AC(void *block, s32 mode) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800267AC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002694C);
+void func_80026B04(u8 *arg0);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80026A78);
+/* The twin of func_80023CF0 for the other model draw: the same walk and tests with func_80026B04 for the entries. */
+void func_8002694C(u8 *arg0, s32 arg1) {
+    u32 off = arg0[0] * 4 + 4; /* PS1-layout */
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC); /* PS1-layout */
+    arg0 += off;
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x140))) {
+        if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
+            func_80026B04(arg0);
+            func_80026B04(arg0 + 0x18); /* PS1-layout */
+        } else {
+            func_80026B04(arg0 + 0x10); /* PS1-layout */
+            func_80026B04(arg0 + 0x18); /* PS1-layout */
+        }
+    } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
+        func_80026B04(arg0);
+        func_80026B04(arg0 + 8); /* PS1-layout */
+    } else {
+        func_80026B04(arg0 + 8); /* PS1-layout */
+        func_80026B04(arg0 + 0x10); /* PS1-layout */
+    }
+    func_80026B04(arg0 + 0x20); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= arg1) {
+        func_80026B04(arg0 + 0x28); /* PS1-layout */
+    }
+}
+
+/* The twin of func_80023E1C for the other model draw (the same walk): copies the three words after the head word into the scratchpad words 0x1C8..0x1D0 and calls func_80026B04 for each
+ * 8-byte entry (tested after the call). */
+void func_80026A78(u8 *arg0) {
+    u32 i = *(u32 *)arg0;
+    u32 n = (i & 0x3F00) >> 7;
+    u32 off = (i & 0xFF) * 4;
+    u8 *p;
+
+    i = 0;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8); /* PS1-layout */
+    p = arg0 + (off + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC); /* PS1-layout */
+    do {
+        func_80026B04(p);
+        i += 2;
+        p += 8; /* PS1-layout: the 8-byte entries of the block's list */
+    } while (i < n);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80026B04);
 

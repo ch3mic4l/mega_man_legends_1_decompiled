@@ -91,14 +91,14 @@ void func_800176DC(void *src, void *dst, s32 blocks) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176DC);
 #endif
 
+extern u32 D_80098868;
+extern u8 D_800AD168[];
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80017734.c
  * (pc_functest: every page set, the inner loop's 16 blocks, the set cleared). Not
  * attempted for a match. Copies the image pages the loader marked in the bit set D_80098868 (bit n: page n of 0x200 bytes at D_800AD168)
  * 0x4000 bytes on, then clears the set. */
-extern u32 D_80098868;
-extern u8 D_800AD168[];
-
 void func_80017734(void) {
     u32 mask = D_80098868;
     u8 *page = D_800AD168;
@@ -168,7 +168,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017860);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001786C);
+void func_800176A4(void *src, void *dst, s32 count);
+
+/* The matching twin of func_80017734: for each of the 32 bits of the page set D_80098868 (low bit first) that is set, copies page n of 0x200 bytes of D_800AD168 to the same offset 0x4000 bytes on
+ * (func_800176A4, 0x20 units); the set is shifted out, so it ends 0. */
+void func_8001786C(void) {
+    s32 i;
+
+    for (i = 0; i < 0x20; i++) {
+        if (D_80098868 & 1) {
+            func_800176A4(&D_800AD168[i * 0x200], &D_800AD168[0x4000 + i * 0x200], 0x20);
+        }
+        D_80098868 >>= 1;
+    }
+}
 
 extern RECT D_80097A28, D_80097A30; /* the two destination rectangles */
 extern u8 D_800B1168[]; /* the image data; the second rectangle's is 0x2000 bytes on */
@@ -977,7 +990,29 @@ void func_800196A0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800196A0);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
+typedef struct {
+    s16 x, y;
+} Pt16;
+
+extern Pt16 D_8008214C[], D_80099190[]; /* the 18 source points and the rotated copies */
+
+/* Rotates the 18 points of D_8008214C around the centre (cx, cy) by `angle` (4096 per turn) and scales them by `scale` (16.16 fixed point), writing the results to D_80099190. */
+void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale) {
+    s32 i;
+    s32 dx;
+    s32 dy;
+    s32 c;
+    s32 s;
+
+    for (i = 0; i < 18; i++) {
+        dx = D_8008214C[i].x - cx;
+        dy = D_8008214C[i].y - cy;
+        c = rcos(angle);
+        D_80099190[i].x = cx + ((scale * ((dx * c - dy * rsin(angle)) >> 8)) >> 16);
+        s = rsin(angle);
+        D_80099190[i].y = cy + ((scale * ((dx * s + dy * rcos(angle)) >> 8)) >> 16);
+    }
+}
 
 extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
 

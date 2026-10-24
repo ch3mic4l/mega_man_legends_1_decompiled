@@ -421,7 +421,20 @@ void func_80036B00(CopyRec *arg0) {
     arg0->w6 = D_8009A374[0];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036B40);
+extern u8 D_800BC818[], D_800BC819[], D_800BC81A[];
+extern u8 D_8009A350[];
+
+typedef struct {
+    u8 b[0x28];
+} Bytes40; /* byte-aligned: copied with a run-time alignment check */
+
+/* Sets the fog from the record at D_800BC818: the far colour (its first three bytes) and the near distance (its halfword +4, far 0x180), and copies the 0x28-byte record (starting 0x20 before D_800BC818)
+ * to D_8009A350. */
+void func_80036B40(void) {
+    SetFarColor(D_800BC818[0], D_800BC819[0], D_800BC81A[0]);
+    SetFogNear(D_800BC81C[0], 0x180);
+    *(Bytes40 *)D_8009A350 = *(Bytes40 *)(D_800BC818 - 0x20); /* PS1-layout: the record at D_800BC7F8, addressed from D_800BC818 (the symbol D_800BC7F8 gives 260 B against 272) */
+}
 
 extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
 
