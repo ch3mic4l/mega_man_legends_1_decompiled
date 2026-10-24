@@ -669,7 +669,6 @@ typedef struct {
 } SinCos; /* the table D_80099AD8: 32 entries, angle k * 0x80 (a full turn is 0x1000), 4.12 fixed point */
 PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-byte stride) */
 extern SinCos D_80099AD8[]; /* cos at +0 */
-extern SinCos D_80099ADA[]; /* the same table at +2: the sine is the first halfword of this view */
 
 #define RING_WHITE (0xFFu * 0x010101u) /* the colour word of a white corner: r = g = b = 0xFF, the code byte 0 */
 /* MATCHING (m7-lane4i). Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8): a ring of 32 quads around the screen centre (0xA0,
@@ -697,7 +696,7 @@ void func_80018850(void) {
     case 0:
         for (i = 0; i < 32; i++) {
             D_80099AD8[i].cos = rcos((u32)i << 7);
-            D_80099ADA[i].cos = rsin((u32)i << 7);
+            D_80099AD8[i].sin = rsin((u32)i << 7);
         }
         for (k = 0; k < 2; k++) {
             for (i = 0; i < 32; i++) {
@@ -725,9 +724,9 @@ void func_80018850(void) {
             q->x1 = 0xA0;
             q->y1 = 0x78;
             q->x2 = ((D_80099AD8[i].cos * k) >> 12) + 0xA0;
-            q->y2 = ((D_80099ADA[i].cos * k) >> 12) + 0x78;
+            q->y2 = ((D_80099AD8[i].sin * k) >> 12) + 0x78;
             q->x3 = ((D_80099AD8[j & 0x1F].cos * k) >> 12) + 0xA0;
-            q->y3 = ((D_80099ADA[j & 0x1F].cos * k) >> 12) + 0x78;
+            q->y3 = ((D_80099AD8[j & 0x1F].sin * k) >> 12) + 0x78;
             addPrim(&db->ot2, q);
         }
         db2 = PS1_P(ShadeDB, D_80098934[0]);
