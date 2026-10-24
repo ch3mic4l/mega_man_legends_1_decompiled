@@ -1322,10 +1322,10 @@ Two **keep their `func_` names**, because the code shows the steps but not which
 
 Locals and parameters (no type or order change; `make check` byte-identical): `Camera_yaw_limit` `arg0` -> `yaw`, `arg1` -> `margin`, `arg2` -> `step`, `a` -> `want` (the masked yaw), `c` -> `cam` (the masked camera yaw), `v` -> `out` (the candidate result), `t` -> `want_low` (`want - 0x1000`), with `down`, `up` and `limit` kept; `Camera_yaw_distance` `arg0` -> `yaw`, `a` -> `want`, `c` -> `cam`; `Title_menu_step` `arg0` -> `obj`, `v` -> `opt` (the signed option byte `Game_work+0x5B`), `a0` -> `sound` (the id handed to the sound request `func_8001A008`); `func_800135DC` `arg0` -> `obj`; `func_80015428` `arg0` -> `obj`, `p` -> `rec` (the pool record `func_80031418` hands out); `Logo_strip_get` takes `strip` and `header`, as the caller's locals are named. The header comments of `Camera_yaw_limit` and `Camera_yaw_distance` were rewritten to use the new names. The renamed byte-view lines of `Title_menu_step`, `func_800135DC` (21) and `func_80015428` (16) got `/* PS1-layout */` tags (extentlint sees a renamed line as a new one).
 
-### The m7-swfix18 conversions (r1, 2026-10-23): six names, five proposed
+### The m7-swfix18 conversions (r1, 2026-10-23): six names, six proposed
 
-Eleven main functions became MATCHING in m7-swfix18 (three with the C unchanged after the m7-swfix17 `[]` ruling, three more found plain by
-measuring every small main block, five with new C; the codegen notes are at each definition and in each commit). All have header comments
+Twelve main functions became MATCHING in m7-swfix18 (three with the C unchanged after the m7-swfix17 `[]` ruling, three more found plain by
+measuring every small main block, six with new C; the codegen notes are at each definition and in each commit). All have header comments
 from their FUNCTIONAL days; the conversion put a MATCHING note above each. Six are **renamed** with `tools/rename.py` (symbols file, C,
 functest file and harness names, docs mentions); `make check` stays byte-identical.
 
@@ -1338,7 +1338,7 @@ functest file and harness names, docs mentions); `make check` stays byte-identic
 | `0x8001F23C` | `Stage_main_step` (was `func_8001F23C`) | func | behaviour: the stage's per-frame step: its set-up, the sound bank load when the stage's bank changed, the stage's own step from `D_80089714`, the frame counter and the eight-word table of Game_work; `func_8005FBB4`'s stage state runs it |
 | `0x800180D4` | `Load_screen_begin_step0` (was `func_800180D4`) | func | behaviour: entry 0 of the loading task's step table `D_800821BC`, the same code as entry 7 `Load_screen_begin_step` (whose naming row said entry 0 would get the name when it matched) |
 
-Five get a **proposed** name and keep `func_`, because `tools/rename.py --dry-run` reaches `src/ovl/` callers this task may not edit:
+Six get a **proposed** name and keep `func_`, because `tools/rename.py --dry-run` reaches `src/ovl/` callers this task may not edit:
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -1347,6 +1347,7 @@ Five get a **proposed** name and keep `func_`, because `tools/rename.py --dry-ru
 | `0x8003B140` | `Stage_idx_choices_set` | func (proposed) | behaviour: sets or clears the 2-bit choices of the stage's group in `D_800BD3B8` from the IDX records' nodes' flag words. One overlay file calls it |
 | `0x80042238` | `Actor_end_check` | func (proposed) | behaviour: the per-frame check of an actor record that returns 1 (after clearing +0xB4 and keying off voices 0x16/0x17) when the record ends. 85 overlay files call it |
 | `0x80048E6C` | `Record_height_probe` | func (proposed) | behaviour: calls the height probe `func_80048EA4` with the record's position, its stored vector and its two height halfwords. 104 overlay files call it |
+| `0x8005DC10` | `Map_stage_lookup` | func (proposed) | behaviour: looks the current stage (`Game_stage`) up in the map table `D_8008D19C` (rows of 12 bytes, ended by 0xFF) and, on a hit with a nonzero argument, sets `D_80098004` to 3 and records the argument, the row index `D_80098794` and the row's word `D_8009882C` (the map bitmap `Map_clear_near_bits` clears). The stage overlays' `Stg_entry_setup` family calls it |
 
 Fields and locals (no type or order change; `make check` byte-identical): `StepWork` (`src/main/game_8001F23C.c`, Game_work's view there)
 `b50` -> `mode` (the mode byte `Stage_main_step` tests against 5, 6 and 0xF), `s62` -> `frames` (counted up once per `Stage_main_step`), and
