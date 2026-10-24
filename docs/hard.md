@@ -979,6 +979,6 @@ Written up in `docs/hard-m7-sweep65.md`.
 
 Written up in `docs/hard-m7-farmhits3.md`.
 
-## m7-lane6big1 (lane 6, r1)
+## m7-lane6big1 (lane 6, r1) and m7-lane6big2 (r1)
 
 Written up in `docs/hard-m7-lane6.md`.
