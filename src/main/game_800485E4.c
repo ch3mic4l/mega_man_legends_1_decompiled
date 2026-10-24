@@ -1540,7 +1540,7 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md. */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
  * boxes of the cells around it (func_8004B1E0 lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
@@ -1557,6 +1557,8 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 #define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+
+#define B6_ABS(x) ((x) < 0 ? -(x) : (x))
 
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     u16 org[3];
@@ -1600,7 +1602,8 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                     moved = 0;
                     if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
                         s32 top = -((tile & 0x1F00) >> 1);
-                        s32 lim = top - 1 - SPAD16S(0x12E);
+                        s32 top1 = top - 1; /* kept apart: cc1 folds (top - 1) - h into top - (h + 1) */
+                        s32 lim = top1 - SPAD16S(0x12E);
                         s32 y = SPAD16S(0xC2);
 
                         if (lim < y) {
@@ -1615,7 +1618,8 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                             break;
                         }
                         if (tile & 0x6000) {
-                            lim = top - ((tile & 0x6000) >> 13) * 0x180 + 1 - SPAD16S(0x12C);
+                            lim = top - ((tile & 0x6000) >> 13) * 0x180 + 1;
+                            lim -= SPAD16S(0x12C);
                             if (y < lim) {
                                 SPAD16(0x106) = 0;
                                 SPAD16(0x108) = 0;
@@ -1628,7 +1632,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                     }
                 } else {
                     u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-                    u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+                    u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* the masked address read through KUSEG, as the asm */
 
                     if (*(u16 *)(rec + 6) & 0xFFF) {
                         ent = PS1_P(u8, *(u32 *)(ent + 4));
@@ -1640,14 +1644,16 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                     org[2] = *(u16 *)(rec + 4);
                     if (*(u32 *)(ent + 8) != 0) {
                         do {
-                            u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
-                            u16 type = *(u16 *)(part + 4);
+                            u8 *part;
+                            u16 type;
                             s32 res;
 
                             box[0] = org[0] + *(u16 *)(ent + 0);
                             box[1] = org[0] + *(u16 *)(ent + 2);
                             box[2] = org[2] + *(u16 *)(ent + 4);
                             box[3] = org[2] + *(u16 *)(ent + 6);
+                            part = PS1_P(u8, *(u32 *)(ent + 8));
+                            type = *(u16 *)(part + 4);
                             if (type >= 0x100) {
                                 moved = 0;
                             } else {
@@ -1686,9 +1692,9 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
         }
     adjust:
         {
+            u16 x = SPAD16(0xC0) + SPAD16(0x106);
             u16 w100 = SPAD16(0x100), w102 = SPAD16(0x102), w104 = SPAD16(0x104);
             u16 w10C = SPAD16(0x10C), w10E = SPAD16(0x10E), w110 = SPAD16(0x110);
-            u16 x = SPAD16(0xC0) + SPAD16(0x106);
 
             SPAD16(0x100) = 0;
             SPAD16(0x102) = 0;
@@ -1716,22 +1722,13 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     if (dx == 0 && dz == 0 && dy == 0) {
         return 0;
     }
-    {
-        s32 adx = dx < 0 ? -dx : dx;
-        s32 adz = dz < 0 ? -dz : dz;
-        s32 ady = dy < 0 ? -dy : dy;
-
-        if (adz < adx) {
-            if (ady < adx) {
-                ret = dx > 0 ? 1 : 2;
-            } else {
-                ret = dy > 0 ? 5 : 6;
-            }
-        } else if (ady < adz) {
-            ret = dz > 0 ? 3 : 4;
-        } else {
-            ret = dy > 0 ? 5 : 6;
-        }
+    /* the dominant axis */
+    if (B6_ABS(dx) > B6_ABS(dz) && B6_ABS(dx) > B6_ABS(dy)) {
+        ret = dx > 0 ? 1 : 2;
+    } else if (B6_ABS(dz) > B6_ABS(dy)) {
+        ret = dz > 0 ? 3 : 4;
+    } else {
+        ret = dy > 0 ? 5 : 6;
     }
     if (dx != 0) {
         ret |= dx > 0 ? 0x100 : 0x200;
@@ -1748,6 +1745,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
 #undef SPAD16
 #undef SPAD16S
 #undef SPAD8
+#undef B6_ABS
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
 #endif
