@@ -2319,11 +2319,39 @@ void func_80024F30(u32 *pair) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024F30);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025748);
+void func_80025900(u8 *arg0);
+
+/* The twin of func_80023CF0 for a third model draw: the same walk and tests with func_80025900 for the entries. */
+void func_80025748(u8 *arg0, s32 arg1) {
+    u32 off = arg0[0] * 4 + 4; /* PS1-layout */
+
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8); /* PS1-layout */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC); /* PS1-layout */
+    arg0 += off;
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x140))) {
+        if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
+            func_80025900(arg0);
+            func_80025900(arg0 + 0x18); /* PS1-layout */
+        } else {
+            func_80025900(arg0 + 0x10); /* PS1-layout */
+            func_80025900(arg0 + 0x18); /* PS1-layout */
+        }
+    } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x144))) {
+        func_80025900(arg0);
+        func_80025900(arg0 + 8); /* PS1-layout */
+    } else {
+        func_80025900(arg0 + 8); /* PS1-layout */
+        func_80025900(arg0 + 0x10); /* PS1-layout */
+    }
+    func_80025900(arg0 + 0x20); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= arg1) {
+        func_80025900(arg0 + 0x28); /* PS1-layout */
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-void func_80025900(u8 *arg0);
 
 /* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: the head word gives the number of
  * entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head and the three words that follow it); copies
