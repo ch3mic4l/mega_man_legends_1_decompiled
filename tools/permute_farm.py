@@ -396,7 +396,7 @@ def main(argv=None, root=ROOT):
     if log:
         print(log.splitlines()[-1][:200])
     best = best_of(got)
-    shown = lambda p: (dest / p).relative_to(root) if Path(dest).is_absolute() and str(dest).startswith(str(root)) else (dest / p)  # noqa: E731
+    shown = lambda p: (dest / p).relative_to(root) if Path(dest).is_absolute() and Path(dest).is_relative_to(Path(root)) else (dest / p)  # noqa: E731
     if best:
         print(f"permute: best result: {shown(best[1])}/source.c (permuter score {best[0][0]}); then `ninja && tools/diff.py {a.func}`")
     else:

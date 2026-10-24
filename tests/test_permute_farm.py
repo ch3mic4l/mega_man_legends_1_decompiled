@@ -8,6 +8,7 @@ against a fake toolchain folder whose `permuter.py` writes `output-N-1/` files i
 import importlib.util
 import json
 import os
+import shutil
 import stat
 import sys
 from pathlib import Path
@@ -245,6 +246,17 @@ def test_toolchain_mismatch_is_refused_before_any_submit(env, capsys):
     assert env.run() == 2
     assert "differs from the toolchain folder" in capsys.readouterr().err
     assert env.st()["jobs"] == [] and list(env.runs.iterdir()) == []
+
+
+def test_out_dir_beside_the_checkout_with_the_same_name_prefix(env, capsys):
+    env.cfg(scores=[0])
+    sibling = Path(str(env.tmp) + "-results")          # shares the checkout's string prefix, is not inside it
+    try:
+        assert env.run("--out", str(sibling)) == 0
+        assert f"best result: {sibling}/output-0-1/source.c (permuter score 0)" in capsys.readouterr().out
+        assert (sibling / "output-0-1/source.c").exists()
+    finally:
+        shutil.rmtree(sibling, ignore_errors=True)
 
 
 def test_deadline_cancels_the_job_and_removes_the_folder(env, capsys):
