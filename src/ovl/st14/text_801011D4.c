@@ -845,7 +845,23 @@ void func_80103694(u8 *arg0) {
     r->f2C = 0x1000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103718);
+extern u32 D_8011555C[];
+
+/* Reached through D_80115550 as a u8 * handler: the record is viewed in place; a StgRec * local copy of the parameter gives 3 differing lines. */
+void func_80103718(u8 *r) {
+    StgPos sp28;
+    u32 *part = (u32 *)(r + 0x48); /* PS1-layout */
+
+    if (*part != 0) {
+        ((StgRec *)r)->f09 = 1;
+    }
+    sp28 = ((StgRec *)r)->f38;
+    sp28.y -= 0x28;
+    sp28.z -= 0x80;
+    func_800341BC((u8 *)&sp28, 0x3C, 0, 0xC000, ((StgRec *)r)->f01, (u8 *)part, 0x04000000, 0, 0x80);
+    PS1_FN(StgFn, D_8011555C[((StgRec *)r)->f09])((StgRec *)r);
+    *part = 0;
+}
 
 void func_801037E8(u8 *arg0) {
     func_80031A4C(arg0);
