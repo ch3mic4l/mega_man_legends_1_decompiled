@@ -1497,7 +1497,14 @@ void func_8010DDA4(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DDFC);
+void func_8010DDFC(StgRec *arg0) {
+    if (*PS1_P(u8, arg0->f98) == 5) {
+        arg0->fAC = 0;
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->state++;
+    }
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+}
 
 void func_8010DE60(void) {
 
