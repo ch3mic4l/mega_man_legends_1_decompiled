@@ -409,7 +409,36 @@ void func_801109C0(StgHdlRec *h) {
 
 void func_80110AB8(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80110AC0);
+void func_80110AC0(StgHdlRec *h) {
+    StgRec *rec = (StgRec *)h;
+
+    switch (rec->f10) {
+    case 0:
+        D_800B55E8 = -0xC8;
+        D_800B55D8 = -0xC80000;
+        D_800B55F8 = 0x81;
+        func_80111C08(5);
+        break;
+    case 2:
+    case 8:
+        func_8001A050(0x90, PS1_P(StgPos, PS1_A(&D_800B55E8))); /* PS1-layout: D_800B55E8 starts the StgPos at Player_work + 0x438, wider than the declared s16 */
+        break;
+    case 0xA:
+        func_80111C08(6);
+        break;
+    case 0x28:
+        func_80111C08(7);
+        break;
+    case 0x3A:
+        func_80111C08(5);
+        break;
+    case 0x6E:
+        D_800B55F8 = 0x82;
+        func_80111C08(8);
+        break;
+    }
+    func_80111C6C(D_800B51B0);
+}
 
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
