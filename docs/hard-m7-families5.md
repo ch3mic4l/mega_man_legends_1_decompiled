@@ -37,3 +37,9 @@ Stages 14 and 26 after the two commits (same command): stage 14 stops at `st0e:f
 with their own six data symbols (the pad copies and the pair array), and `st00_func_80111810` runs them as its fifth, sixth and seventh units (shifts 0x11814 and 0xC28C below, 0x17270 above st00's; the shift is a wrapping `u32`).
 The earlier units are unchanged; 322 checks pass in all. This family still does not match as plain C (st00 `docs/hard.md`: 98 to 117 differing lines), so the copies stay FUNCTIONAL.
 Hand mutants (15, five per copy), all caught: the class 0x40 `prev` read from class 0x20's copy, the empty-list test `!= 0xFF` -> `!= 0`, the box test's z read from x, the target stride 24 -> 20, the last pad copy dropped.
+
+### 4. The 776 B bouncing-object handler (5-member family): the four ASM copies FUNCTIONAL
+
+`st09:func_80104430`, `st14:func_80106E00`, `st1a:func_80108318` and `st1d:func_80106560` have the asm of `st00:func_8010324C` and the same symbol list (verbatim: `D_80098844` and callees of the main file), so they take the
+body unchanged (`D_80098844` is a scalar `u32` in these units, an incomplete array in st00: the scalar form). `st00_func_8010324C` runs the five as units (the literal rows, the 32 flawed models and the 5,000 seeded cases for each; 324,636 checks).
+st00's own best match is 764 B against 776 (17 differing lines, `docs/hard.md`); the copies stay FUNCTIONAL. Hand mutants (16, four per copy), all caught: the state-0 speed shift 7 -> 8, the counter 2 -> 3, the 0x400 bounce test read as 0x800, the fall speed's add dropped.
