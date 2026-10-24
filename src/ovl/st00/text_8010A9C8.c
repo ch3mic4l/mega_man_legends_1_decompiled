@@ -720,7 +720,79 @@ void func_8010B6C8(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B8CC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B9DC);
+void func_8010B9DC(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    s32 y;
+    s32 hit;
+    s32 count;
+    s32 top;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 0xF;
+        obj->f46 = 0x100;
+        obj->f4E = 0x100;
+        *(u16 *)(g + 4) = 3; /* PS1-layout */
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        *(u16 *)g &= 0xFFFB;
+        *(u16 *)(g + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+    case 1:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            obj->state = 2;
+            obj->fAC = 0x11;
+            obj->pos.y += 0xC8;
+            obj->f180[0].vy += 0xC8;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+        } else {
+            break;
+        }
+    case 2:
+        func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
+        y = obj->pos.y;
+        /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 85 differing lines, 536 -> 544 B) */
+        obj->pos.y = (u16)obj->f180[0].vy + (obj->f46 >> 4);
+        obj->f20 = (u32)(u16)obj->pos.y << 16;
+        hit = func_8004B414((u8 *)obj) & 0x1000;
+        obj->f46 += obj->f4E;
+        if (hit || *(s16 *)(g + 0x3E) <= y) { /* PS1-layout */
+            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+            obj->pos.y = top;
+            obj->f20 = (u32)top << 16;
+            if (obj->f6E <= 0) {
+                *(u16 *)g |= 5;
+                func_8001A050(0xD3, &obj->pos);
+                break;
+            }
+            obj->state = 3;
+            obj->fAC = 0x10;
+            *(u16 *)(g + 4) = 0x11; /* PS1-layout */
+        } else {
+            obj->pos.y = y;
+            obj->f20 = (u32)(u16)y << 16;
+            break;
+        }
+    case 3:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            obj->state = 4;
+            obj->fAC = 0x13;
+            *(u16 *)(g + 4) = 0x13; /* PS1-layout */
+        } else {
+            break;
+        }
+    case 4:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            *(u16 *)g |= 5;
+        }
+        break;
+    }
+}
 
 /* A state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1, 1 into 2): phase 0 sets the animation 0x12, the group's +0x4 = 9 and +0x8 = 0,
  * clears group flag 4 and takes the ground height func_80048E6C into +0x3E. Phase 1 counts +0x4 down, sets +0x46 = 4 - counter and moves the record (func_8002FEA4) until the counter
