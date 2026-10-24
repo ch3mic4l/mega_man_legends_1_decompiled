@@ -1174,7 +1174,53 @@ void func_8010CD64(ObjHdr *h) {
     PS1_FN(StgFnU8, D_80114E2C[arg0->f08])((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
+void func_8010CDE4(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s8 i; /* a signed byte counter (sll/sra 24 in the original): widening it to s32 changes 48 lines and shrinks the function from 404 to 388 bytes */
+    StgRec *o;
+    StgMove *m;
+    u8 *obj;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is then set */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    for (i = 0; i < 2; i++) {
+        o = (StgRec *)func_80031418();
+        if (o != NULL) {
+            if (i == 0) {
+                arg0->f0D = o->f01; /* o->f01 is read in each arm, as in the original: caching it in a local changes 8 lines and shrinks the function from 404 to 396 bytes */
+            } else {
+                arg0->f0E = o->f01;
+            }
+            o->f00 = 1;
+            o->f02 = 0x48;
+            o->f03 = i;
+            o->f04 = 0;
+            o->f05 = 0;
+            o->f56 = arg0->f56;
+            o->f0C = arg0->f0C;
+            o->f0D = arg0->f01;
+            o->f0E = 0;
+            o->f0F = 0;
+            m = (StgMove *)o;
+            m->pos = *(StgPos *)((u8 *)arg0 + ((u32)(s32)i << 3) + 0x188); /* PS1-layout: f180[i + 1]; the shift (not i * 8) keeps the base register first in the add */
+            m->fix.x = (u32)m->pos.x << 16;
+            m->fix.y = (u32)m->pos.y << 16;
+            m->fix.z = (u32)m->pos.z << 16;
+        }
+    }
+    obj = func_80036294(arg0->f0C);
+    obj[0xD] = arg0->f0D; /* PS1-layout */
+    obj[0xE] = arg0->f0E; /* PS1-layout */
+    arg0->f08 = 1;
+}
 
 void func_8010CF78(u8 *arg0) {
     StgRec *o;
