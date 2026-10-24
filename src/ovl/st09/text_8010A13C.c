@@ -2642,7 +2642,67 @@ void func_80110018(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801101D4);
+/* The sub-record at 0x4E0 as func_801101D4 steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
+ * the block at 0x14 whose first word func_800341BC reads and clears. */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u8 pad02[0x6];
+    u16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    u8 posblk[8];   /* 0x0C */
+    u8 blk14[0x28]; /* 0x14, the word func_800341BC reads and clears and the 4 bytes after it (it touches 8) */
+    s16 f3C;        /* 0x3C */
+    u8 pad3E[0x2];
+} StgFlagTab;
+PS1_LAYOUT(StgFlagTab, 0x40);
+
+void func_801101D4(StgRec *arg0) {
+    StgFlagTab *t = (StgFlagTab *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+
+    if (func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0) { /* PS1-layout */
+        t->f00 |= 0x20;
+    } else {
+        t->f00 &= 0xFFDF;
+    }
+    if (t->f00 & 2) {
+        func_80112918(arg0);
+    }
+    PS1_FN(StgFn, D_8011E168[arg0->f09])(arg0); /* f09 is reread here, not cached in a local: a local changes 36 lines */
+    if (t->f00 & 1) {
+        switch (arg0->f09) {
+        case 3:
+        case 10:
+            arg0->f09 = arg0->f0D;
+            break;
+        case 4:
+            if (arg0->f6E <= 0) {
+                arg0->f09 = 5;
+            } else {
+                arg0->f09 = 8;
+            }
+            break;
+        default:
+            arg0->f09 = 8;
+            break;
+        }
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+        t->f00 &= 0xFFFE;
+    }
+    if (t->f0A != 0) {
+        t->f0A = t->f0A - 1;
+    }
+    if (t->f3C != 0) {
+        t->f3C = t->f3C - 1;
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x100, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (t->f00 & 8)) {
+        *(Bytes8 *)t->posblk = *(Bytes8 *)((u8 *)arg0 + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
+        func_800341BC(t->posblk, 0xD0, 0, 0x8000, arg0->f01, t->blk14, t->f08 | 0x04880000, 0x800000, 0);
+    }
+    *(u32 *)t->blk14 = 0;
+}
 
 void func_8003187C(u8 *arg0);
 
