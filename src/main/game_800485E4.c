@@ -6215,7 +6215,34 @@ s32 func_8005721C(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800572C8);
+s32 func_800572C8(MojiSlot *slot) {
+    s32 max;
+    s32 count;
+
+    if (func_8001DA58(0x2EE) != 0) {
+        Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
+        func_8001DCD0(D_80098930 | 0x500);
+        func_80061320();
+    } else {
+        Game_zenny_add(-D_8008FD3C[D_80098930], 0, 0);
+        if (D_80098930 == 0x23) {
+            max = D_800B5260[0] + 0x10;
+            ((PL_WORK *)D_800B51B0)->fB0 = max; /* codegen: the store through the record is an absolute address as in the original; D_800B5260[0] here keeps the array's address in a register (5 differing lines) */
+            D_800B521E[0] = max;
+            Player_life_charge(1);
+        } else if (D_80098930 == 0x24) {
+            D_800C1B8C[0] = 3;
+            D_800C1B8D[0] = 3;
+        } else if (D_80098930 == 0x25) {
+            count = D_800C1B8D[0] + 1;
+            D_800C1B8D[0] = count;
+            D_800C1B8C[0] = count;
+        }
+        func_8001DA8C(D_80098930 | 0x500);
+    }
+    slot->w6C++;
+    return 1;
+}
 
 /* A MojiCmdFn, the jump: [cmd, ..., entry] (the entry byte is at +2; 0xFF = none). With the command byte 0xD5 the entry is chosen at random: [0xD5, n, entry 0 .. n - 1] (the
  * entry at +2 + rand() % n) and a missing entry steps the parse position (+0x6C) past the n + 2 bytes; else it steps by 3. A chosen entry is stored in the halfword +0xC2 and selects the
@@ -6322,7 +6349,37 @@ s32 func_80057744(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800577FC);
+extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
+
+s32 func_800577FC(MojiSlot *slot) {
+    u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (20 differing lines, 296 -> 288 B) */
+    s32 text_base, text_pos;
+
+    if (func_8004327C(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10)) == 0) {
+        entry = PS1_P(u8, slot->w6C)[1]; /* PS1-layout: the command's parameter bytes (+1..+3) */
+    } else if ((s16)D_800C1B70[0] >= 0x80 && func_8004327C(-1) == 0) {
+        entry = PS1_P(u8, slot->w6C)[3];
+    } else {
+        entry = PS1_P(u8, slot->w6C)[2];
+    }
+    if (entry == 0xFF) {
+        slot->w6C = slot->w6C + 4;
+    } else {
+        text_base = slot->w44;
+        slot->sC2 = entry;
+        if (text_base != 0) {
+            text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+        } else {
+            text_pos = D_8008CACC[entry];
+        }
+        slot->w48 = text_pos;
+        slot->w6C = text_pos;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
 
 /* A MojiDrawFn (a script op of two bytes): takes Zenny away: with operand byte 0 the difference of the counts D_800C1B8D and D_800C1B8C times 10, else D_800C1B2C; then D_800C1B8C is set to
  * D_800C1B8D. Steps the script two bytes. */
@@ -7177,9 +7234,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800598C8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059B44);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059D20);
-
 extern u32 D_8008CE5C[]; /* per answer: the PS1 address of a text (the second list; the first is D_8008CE10) */
+extern s32 D_8008AF00[], D_800C1B38[];
+extern u8 D_800C1B7B[];
+
+s32 func_80059D20(MojiSlot *slot) {
+    s32 pos = slot->w6C;
+    s32 answer = PS1_P(u8, pos)[1];
+    u32 n = D_800BE2F8[answer];
+    s32 weight = D_8008AF00[n];
+
+    if (n < 4) {
+        Moji_write_number(0, weight - D_800C1B38[n], pos + 7);
+    } else {
+        Moji_write_number(0, D_800C1B7B[-(s32)n] * weight - *(s32 *)(D_800C1B7B - 0x1F - (s32)n * 4), pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: n is unsigned, and -n would be a huge offset on the 64-bit host) */
+    }
+    slot->stack2[slot->hC0++] = slot->w6C + 2;
+    slot->w6C = D_8008CE5C[D_800BE2F8[answer]];
+    return 1;
+}
 
 /* A MojiDrawFn like Moji_draw_C9_call_by_answer, but jumping into the table D_8008CE5C: pushes the draw position + 2 on the slot's stack (index hBE) and jumps the draw position to the entry that the
  * answer D_800BE2F8[n] picks, n being the byte after the command. */
@@ -7191,8 +7264,6 @@ void func_80059E24(MojiSlot *slot) {
 }
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E74);
-
-extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
 
 /* A MojiCmdFn, the jump on the fade level: [cmd, lo, hi, entry in range, entry out of range]. The entry is the byte at +3 when the fade level D_800C1B70 lies in lo..hi (the bytes at +1 and +2),
  * else the byte at +4; 0xFF steps the parse position (+0x6C) past the 5 bytes. Any other entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the window's
