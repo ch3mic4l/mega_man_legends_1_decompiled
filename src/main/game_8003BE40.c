@@ -35,6 +35,10 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 
+typedef struct {
+    u32 w[4];
+} Words16; /* aligned 16-byte copy unit */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
  * attempted for a match (decomp7 time box). Resets an actor record (PS1-layout, 0x5F4 bytes) for a new stage; the player's record
@@ -1750,7 +1754,27 @@ s32 func_8003F224(u8 *rec, s32 arg1) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003F288);
+void func_8003F288(u8 *rec) {
+    switch (rec[0xA]) {
+    case 0:
+        func_80041DDC(rec, 0x80, 0, 1);
+        rec[0xA]++;
+        break;
+    case 1:
+        *(Bytes8 *)&rec[0x2C] = *(Bytes8 *)&rec[0x14]; /* PS1-layout: fields of the record */
+        *(Words16 *)&rec[0x34] = *(Words16 *)&rec[0x1C];
+        *(Bytes8 *)&rec[0x5C] = *(Bytes8 *)&rec[0x54];
+        rec[0xAD] = rec[0xAC];
+        *(Bytes8 *)&rec[0x14] = *(Bytes8 *)&rec[0x438];
+        *(Words16 *)&rec[0x1C] = *(Words16 *)&rec[0x428];
+        *(Bytes8 *)&rec[0x54] = *(Bytes8 *)&rec[0x440];
+        break;
+    case 2:
+        rec[9] = 0xC;
+        rec[0xA] = 0;
+        break;
+    }
+}
 
 /* Entry 0x10 of the action table D_80089FA4: func_8003C88C (the per-frame step of a player record) runs D_80089FA4[+9] after the collision update, so this one runs while the action
  * byte +9 is 0x10. The position in the table is the evidence; the action's purpose is not known, so the name stays func_.
@@ -3118,10 +3142,6 @@ void func_80041A44(u8 *rec, u32 flags) {
     rec[9] = v;
     rec[0xA] = 0;
 }
-
-typedef struct {
-    u32 w[4];
-} Words16; /* aligned 16-byte copy unit */
 
 extern u8 D_800C1B10[]; /* Game_work: the state byte +0 and the step byte +1 */
 
