@@ -929,7 +929,108 @@ void func_801098F0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109BD8);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109F6C);
+s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
+
+/* The group at record +0x4E0 as this handler sees it (PS1-layout: offsets in the comments; 0x3E bytes, to the end of the halfword at 0x3C, padded to 0x40). */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u8 pad2[0x2];
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    u8 padA[0x2A];
+    u32 f34;        /* 0x34, address of a StgRec */
+    u32 f38;        /* 0x38, address of a StgRec */
+    s16 f3C;        /* 0x3C */
+} StgGateGrp;
+PS1_LAYOUT(StgGateGrp, 0x40); /* the last field ends at 0x3D, rounded up to the word alignment */
+
+void func_80109F6C(StgRec *arg0) {
+    StgGateGrp *t = (StgGateGrp *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 mask;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 6;
+        t->f04 = 0x32;
+        t->f08 = 0;
+        t->f00 = t->f00 & 0xFFFB;
+        func_8001A050(0xC3, &arg0->pos);
+        /* fallthrough */
+    case 1:
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->state = 2;
+            arg0->fAC = arg0->fAC + 1;
+            t->f04 = 0x14;
+        } else {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x100, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
+                arg0->state = 4;
+                arg0->fAC = 9;
+                t->f04 = 0xB;
+                return;
+            }
+            if (t->f04 == 8) {
+                if (!(PS1_P(StgRec, t->f34)->f0E & 1)) {
+                    PS1_P(StgRec, t->f34)->f09 = 4;
+                }
+                if (!(PS1_P(StgRec, t->f38)->f0E & 1)) {
+                    PS1_P(StgRec, t->f38)->f09 = 4;
+                }
+                ((StgStateHw *)PS1_P(StgRec, t->f34))->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+                ((StgStateHw *)PS1_P(StgRec, t->f38))->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+                func_8001A050(0xC4, &arg0->pos);
+            }
+            return;
+        }
+        /* fallthrough */
+    case 2:
+        if (t->f04 == 0 && (PS1_P(StgRec, t->f34)->f0E & 5) && (PS1_P(StgRec, t->f38)->f0E & 5)) {
+            arg0->state = 3;
+            arg0->fAC = arg0->fAC + 1;
+            t->f04 = 0xA;
+            mask = ~4; /* matching form: a signed int mask is loaded into a register (-5); a u8 &= ~4 folds to andi 0xFB */
+            PS1_P(StgRec, t->f34)->f0E &= mask;
+            PS1_P(StgRec, t->f38)->f0E &= mask;
+        } else if (t->f04 != 0) {
+            t->f04 = t->f04 - 1;
+            return;
+        } else {
+            return;
+        }
+        /* fallthrough */
+    case 3:
+        if (t->f04 == 0 && (PS1_P(StgRec, t->f34)->f0E & 3) && (PS1_P(StgRec, t->f38)->f0E & 3)) {
+            arg0->state = 4;
+            arg0->fAC = arg0->fAC + 1;
+            t->f04 = 0xB;
+            mask = ~2; /* matching form: as above (-3 in a register; a u8 &= ~2 folds to andi 0xFD) */
+            PS1_P(StgRec, t->f34)->f0E &= mask;
+            PS1_P(StgRec, t->f38)->f0E &= mask;
+        } else if (t->f04 != 0) {
+            t->f04 = t->f04 - 1;
+            return;
+        } else {
+            PS1_P(StgRec, t->f34)->f0E = PS1_P(StgRec, t->f34)->f0E | 8;
+            PS1_P(StgRec, t->f38)->f0E = PS1_P(StgRec, t->f38)->f0E | 8;
+            return;
+        }
+        /* fallthrough */
+    case 4:
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->f09 = 0xA;
+            arg0->f0D = 8;
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+            t->f06 = 0x3C;
+            t->f3C = 0x78;
+            t->f00 = t->f00 | 4;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A2D4);
 
