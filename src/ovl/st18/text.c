@@ -703,7 +703,35 @@ void func_801019CC(StgRec *arg0) {
 
 void func_80101A38(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A40);
+StgRec *func_8010072C(u16 *, s16, s8);
+
+void func_80101A40(StgRec *arg0) {
+    s16 sp10[4];
+    s32 x;
+    s32 z;
+    u8 st; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, st + 1 is stored back) */
+    s32 k;
+
+    st = arg0->state;
+    k = st;
+    switch (k) {
+    case 0:
+        arg0->state = st + 1;
+        x = *(s16 *)((u8 *)arg0 + 0x1E); /* PS1-layout; an s32 temp makes the load sign-extending (lh), the direct s16 copy gives lhu */
+        sp10[1] = 0;
+        sp10[0] = x;
+        z = *(s16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+        sp10[2] = z;
+        func_8010072C((u16 *)sp10, 0x1F4, 0);
+        break;
+    case 1:
+        arg0->f20 += 0xFFFF0000;
+        break;
+    case 2:
+        arg0->f20 += 0xFFFE0000;
+        break;
+    }
+}
 
 s32 rsin(s32);
 void func_80101AE4(StgRec *arg0) {
