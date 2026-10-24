@@ -2110,9 +2110,9 @@ void func_801060DC(StgRec *arg0) {
         *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
         temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
         temp_v1 = *(u8 *)&arg0->fCC;
-        *(u8 *)&arg0->fCC = (u8)(temp_v1 + 1);
-        *(u16 *)&arg0->fAE = (u16)(*(u16 *)&arg0->fAE + D_80110430[temp_v1]);
-        *(u8 *)&arg0->fCC = (u8)(*(u8 *)&arg0->fCC & 0x1F);
+        *(u8 *)&arg0->fCC = temp_v1 + 1;
+        *(u16 *)&arg0->fAE = *(u16 *)&arg0->fAE + D_80110430[temp_v1];
+        *(u8 *)&arg0->fCC = *(u8 *)&arg0->fCC & 0x1F;
         RotMatrixYXZ((SVECTOR *)&((StgMove *)arg0)->rot, temp_s0);
         sp10[0] = 0x200;
         sp10[1] = 0x200;
