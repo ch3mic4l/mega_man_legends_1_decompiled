@@ -891,7 +891,27 @@ void func_80106FCC(StgRec *rec, s16 target, s16 cur) {
     rec->f328 = target;
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80107024);
+/* The same function as st0a's func_8010B768 (identical asm: tools/families.py). */
+void func_80107024(StgRec *rec, s16 target, s16 cur) {
+    s32 d;
+
+    /* one-pass do/while kept for the match: without it the sign-extended copy of target takes a fresh register (9 lines differ, 84 bytes instead of 88) */
+    do {
+        d = target - cur;
+    } while (0);
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (cur < target) {
+            rec->f328 = cur + 0x20;
+            return;
+        }
+        rec->f328 = cur - 0x20;
+        return;
+    }
+    rec->f328 = target;
+}
 
 void func_8010707C(StgRec *arg0, s16 arg1, s16 arg2) {
     s32 d = arg1 - arg2;
