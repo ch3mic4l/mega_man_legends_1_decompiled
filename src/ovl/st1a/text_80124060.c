@@ -1120,7 +1120,28 @@ void func_8012742C(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012748C);
+u8 *func_80031734(void);
+/* A companion object of kind 0x36 (state 5) above the record: x and z as the record's, y 0x300 above (0x200 when the record's byte +3 is 4);
+ * the two point at each other through the word at +0x44 (PS1-layout). */
+void func_8012748C(StgRec *arg0) {
+    StgRec *obj = (StgRec *)func_80031734();
+
+    if (obj != NULL) {
+        obj->f00 = 1;
+        obj->f02 = 0x36;
+        obj->f03 = 5;
+        /* matching form: each arm rereads arg0->f38.x; caching it in a local shares one load and gives 11 differing lines, 128 B instead of 144 */
+        if (arg0->f03 != 4) {
+            obj->f38.x = arg0->f38.x + 0x300;
+        } else {
+            obj->f38.x = arg0->f38.x + 0x200;
+        }
+        obj->f38.y = arg0->f38.y;
+        obj->f38.z = arg0->f38.z;
+        *(u32 *)((u8 *)obj + 0x44) = PS1_A(arg0); /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(obj);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012751C);
 
