@@ -192,7 +192,34 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124BE4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124CBC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124D94);
+void func_801254E8(void);
+
+void func_80124D94(StgFx *arg0, void *h1, void *arg2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s32 s = arg0->f09; /* signed int, not u8: the original compares with slti, a u8 gives sltiu */
+
+    if (s != 1) {
+        if (s >= 2) {
+            return;
+        }
+        if (s != 0) {
+            return;
+        }
+        if (arg1->f09 == 3) {
+            if ((u32)(arg1->f10 - 5) < 0x31U) {
+                func_801254E8();
+            }
+            if (arg1->f10 == 0x3F) {
+                arg0->f09 = arg0->f09 + 1;
+            }
+        }
+    } else {
+        ((u16 *)arg2)[3] += 0x10;
+        if ((s16)((u16 *)arg2)[3] == 0x400) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124E50);
 
