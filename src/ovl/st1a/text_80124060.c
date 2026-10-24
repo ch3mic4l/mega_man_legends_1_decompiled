@@ -1073,7 +1073,54 @@ void func_80126CCC(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80126EA8);
+extern u8 D_80133634[];
+void func_80126EA8(StgRec *arg0) {
+    s32 dz;
+
+    switch (arg0->f09) {
+    case 0:
+        if (D_800C1C84[0] & 8) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        if ((s8)arg0->f0E == 0x20) {
+            func_8001A008(0x105, 0, 0);
+        }
+        arg0->f0E--;
+        if ((s8)arg0->f0E == 0) {
+            func_8001A008(0x185, 0, 0);
+            func_8003AC9C(func_80048C60((s16 *)D_80133634), 0x10060200);
+            func_8003AC9C(func_80048C60((s16 *)(D_80133634 + 0x28)), 0x10060300);
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        dz = D_800B51C8[0] - 0x500;
+        if (dz >= 0 ? dz >= 0x201 : 0x500 - D_800B51C8[0] >= 0x201) {
+            func_8003AC9C(func_80048C60((s16 *)D_80133634), 0x63200);
+            func_8003AC9C(func_80048C60((s16 *)(D_80133634 + 0x28)), 0x63300);
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        if ((s8)arg0->f0E == 0) {
+            func_8001A008(0x106, 0, 0);
+        }
+        arg0->f0E++;
+        if ((s8)arg0->f0E == 0x20) {
+            func_8001A008(0x186, 0, 0);
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    if ((s8)arg0->f0E == 0) {
+        arg0->f00 &= 0xFD;
+    } else {
+        arg0->f00 |= 2;
+    }
+    D_800C1C84[0] &= ~8;
+}
 
 void func_801270D4(StgFx *arg0) {
     s8 temp_v0;
