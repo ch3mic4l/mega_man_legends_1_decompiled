@@ -156,7 +156,70 @@ void func_8010068C(ObjHdr *h) {
     PS1_FN(StgFn, D_80114A68[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100720);
+void func_8005D620(u8 *, s32, s32, s32, s32);
+extern u32 D_8009884C;
+
+void func_80100720(StgRec *h) {
+    s32 m;
+    u32 tab; /* the table pointer is read once for both lookups (without the local the global is loaded twice) */
+    StgRec *child;
+
+    h->f54 = 0;
+    h->f58 = 0;
+    h->f00 |= 2;
+    func_8002F9C4((u8 *)h, NULL);
+    h->f158 = 0x02000200;
+    *(u32 *)((u8 *)h + 0x15C) = 0x200; /* PS1-layout: a word store over f15C and f15E (f15E is set below) */
+    h->f08 = 1;
+    h->fAC = 0;
+    func_800322A8((u8 *)h, 0, 0);
+    h->f15E = 0x4210;
+    h->f78 = 0;
+    tab = D_8009884C;
+    /* f02 is read again for the +0x73 lookup below: caching it in one local changes 16 lines and shrinks the function from 512 to 500 bytes */
+    m = ((u32)PS1_P(u8, PS1_P(u32, tab)[h->f02])[8] << 6) + ((u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x48])[8] << 7); /* PS1-layout: descriptor bytes */
+    h->f6E = m;
+    h->fB0 = m;
+    h->fB2 = m;
+    *((u8 *)h + 0x73) = PS1_P(u8, PS1_P(u32, tab)[h->f02])[0xA]; /* f02 is read again here: caching it in a local changes 16 lines and shrinks the function from 512 to 500 bytes */ /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
+    h->f0C |= 2;
+    h->f0D = -1;
+    *(s8 *)&h->f0E = -1; /* signed store: shares the -1 register with f0D */
+    *(s16 *)&((u8 *)h)[0x42E] = 0x3C; /* PS1-layout: record +0x42E (pad3B4) */
+    ((u8 *)h)[0x43A] = 0xFF; /* PS1-layout: record +0x43A (pad3B4) */
+    ((u8 *)h)[0x43C] = 7; /* PS1-layout: record +0x43C (pad3B4) */
+    h->f44 = 0xC;
+    *(s16 *)&((u8 *)h)[0x42C] = 0; /* PS1-layout: record +0x42C (pad3B4) */
+    ((u8 *)h)[0x43B] = 0; /* PS1-layout */
+    *(s16 *)&((u8 *)h)[0x422] = 0; /* PS1-layout */
+    ((u8 *)h)[0x438] = 0; /* PS1-layout */
+    *(s16 *)&((u8 *)h)[0x42A] = 0xA00; /* PS1-layout */
+    ((u8 *)h)[0x438] = 0; /* PS1-layout */
+    h->f64 = 0;
+    child = (StgRec *)func_80031418();
+    if (child != NULL) {
+        ((u8 *)h)[0x439] = child->f01; /* PS1-layout */
+        child->f00 = 1;
+        child->f02 = 0x59;
+        child->f03 = 0;
+        child->f04 = 0;
+        child->f05 = 0;
+        child->f56 = h->f56;
+        child->f0C = h->f01;
+        child->f0D = 0;
+        child->f0E = 0;
+        child->f0F = 0;
+        child->pos = h->pos;
+        child->f1C = (u32)(s32)child->pos.x << 16;
+        child->f20 = (u32)(s32)child->pos.y << 16;
+        child->f24 = (u32)(s32)child->pos.z << 16;
+    }
+    func_8005D620((u8 *)h, 0, 0, 0x51, 0x2C580048);
+    *(u32 *)&((u8 *)h)[0x3F8] = 0; /* PS1-layout */
+    *(u32 *)&((u8 *)h)[0x400] = 0; /* PS1-layout */
+    *(u32 *)&((u8 *)h)[0x408] = 0; /* PS1-layout */
+    *(u32 *)&((u8 *)h)[0x410] = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80100920);
 
