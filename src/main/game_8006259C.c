@@ -25,7 +25,7 @@ extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addres
 /* Resets the island map screen (main state 8, step 1; proposed name Island_map_reset): clears the two words of its state D_800987F0 (the step, the page cursor, the spare bytes) and sets the mode to 0 when the game byte
  * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). The two words are cleared one by one (cc1 addresses the struct's first word gp-relative and
  * the word at +4 by an absolute lui, as the asm has it; one struct assignment shares an address register: 56 B against 64 B) and the mode is stored in each arm of the test (one store
- * of a conditional value: 13 differing lines, 48 B; the stage byte in a local: 10 lines, 72 B). Tested with src/pc/functest/func_800625DC.c. */
+ * of a conditional value: 13 differing lines, 48 B; the stage byte in a local: 10 lines, 72 B). Tested with src/pc/functest/Island_map_step.c. */
 void Island_map_reset(void) {
     *(s32 *)&D_800987F0.step = 0; /* PS1-layout: the step and its three spare bytes as one word */
     *(s32 *)&D_800987F0.mode = 0; /* PS1-layout: the mode, the cursor and the spare bytes as one word */
@@ -47,8 +47,8 @@ extern s16 D_8008DB2C[]; /* the same for the three-page mode */
  * step (the page picture is redrawn by step 0). Any other step returns 0 and does nothing.
  * Through a pointer to the state, as the asm keeps &D_800987F0 in s1 (cc1 still reaches the step at +0 gp-relative and the mode and cursor by an absolute lui, see Island_map_reset;
  * the global named at every access: 47 differing lines, 500 against 508 B). One Cd_enqueue_6 call per mode (cc1 cross-jumps the `jal`), the wrap of the turned-back page as one
- * store of a conditional value, and the turned-forward page in an s32 (the asm sign-extends it once, before the mode test). Tested with src/pc/functest/func_800625DC.c. */
-s32 func_800625DC(void) {
+ * store of a conditional value, and the turned-forward page in an s32 (the asm sign-extends it once, before the mode test). Tested with src/pc/functest/Island_map_step.c. */
+s32 Island_map_step(void) {
     IslandMap *map = &D_800987F0;
     s32 pad = D_800C0C2A[0];
 
@@ -125,7 +125,7 @@ PS1_LAYOUT(MapGameWork, 0x52);
 
 /* Draws the island map's picture: one flat-grey textured quad over x 0x20..0x11F, y 0..0xF0 (texture page word 0x8C, clut word 0x3E80, texture rows 0..0xF0), linked into the third
  * entry of the current display buffer's ordering table; with it made a no-op on the PC build the picture is gone and only the marker (func_80062880) is left (2026-10-18). Takes the next 0x28 bytes of the
- * primitive buffer through the scratchpad cursor (+0x70). Called by func_800625DC's step 0, every frame the screen shows. */
+ * primitive buffer through the scratchpad cursor (+0x70). Called by Island_map_step's step 0, every frame the screen shows. */
 void Island_map_draw(void) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     MapQuad *quad = PS1_P(MapQuad, *prim_ptr);
@@ -158,7 +158,7 @@ extern MapMark D_8008DB34[]; /* per index: the corner (x, y) of the 16 x 16 mark
 /* Draws the island map's blinking marker (proposed name Island_map_marker_draw): a 16 x 16 quad (texture page word 0x8C, clut word 0x3E80, flat grey, texture rows 0xF0..0xFF, the column
  * from the scratchpad halfword at +2: (value & 7) << 4, so eight frames of animation) around the point (x + 0x18 .. x + 0x27, y - 8 .. y + 7) that D_8008DB34 (a pair of halfwords per index) gives for the index the game
  * stage selects: stages 3 and 27 use the entry point index (b51) capped at 3, stage 15 uses 6, stage 19 uses 10, stage 28 uses 8, stages 23 and 29 draw nothing, any other stage uses the area index (b50, the
- * stage byte itself). With this function made a no-op on the PC build the blue blinking marker is gone from the map and nothing else changes (2026-10-18). Called by func_800625DC's step 0, every frame.
+ * stage byte itself). With this function made a no-op on the PC build the blue blinking marker is gone from the map and nothing else changes (2026-10-18). Called by Island_map_step's step 0, every frame.
  * FUNCTIONAL: the match attempt stopped at 50 differing lines (tools/diff.py score 310, after 45 minutes by hand and two permuter runs of 25 and 15 minutes): cc1 allocates other registers for the
  * vertex sums (t1/a3/v1 where the original has v1/a3/t0), hoists the load of the cursor above the load of y, and stores the pairs y3/y2 and the last texture halfword in other places; equiv:
  * src/pc/functest/func_80062880.c. */

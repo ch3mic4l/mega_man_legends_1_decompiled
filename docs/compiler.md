@@ -285,7 +285,7 @@ main, unsigned char) and vary one axis.
   - `func_8005ECE0` (the START screen's second step) reads the message-window flags `D_80098A58` by `lui`/`lw` (14 lines of its asm differ at `-G32`, where a scalar `extern s32` is
     `$gp`-relative), while the functions of the same file before it (`func_8005DE28`, 31 references, `func_8005E144`, 6) and `Island_map_reset` after it use `$gp` for the same kind
     of global: the original file was compiled as two units, and the split falls in the middle of ours.
-  - The boundaries: `func_8005E144` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `func_800625DC` 2 and `func_80062CF0` 5 after
+  - The boundaries: `func_8005E144` (0x8005E144, the last function before with a `$gp` reference) and `Island_map_reset` (1 reference, with `Island_map_step` 2 and `func_80062CF0` 5 after
     it) cannot join. The block is every function from `func_8005ECE0` to `func_80062490`: none of the 38 has a `$gp` reference (`objdump` of the expected object), so the cut costs them
     nothing. `func_8005E9F8`, `func_8005EBA4`..`func_8005EC80` also have none and sit between `func_8005E144` and the block; they stay in the `-G32` file because nothing proves the
     original unit boundary is before `func_8005ECE0` (they are neutral at either `-G`, and can join the block when one of them needs it). The block has seven C functions
