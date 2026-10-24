@@ -205,7 +205,47 @@ void func_8012BEC4(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", func_8012C03C);
+extern StgBlob4 D_801006F4; /* rodata word, copied to the stack like D_801006E4 */
+
+void func_8012C03C(StgFx *arg0) {
+    StgBlob4 sp10 = D_801006F4;
+
+    switch (((StgRec *)arg0)->f09) {
+    case 0:
+        if (!(D_800C1C8A[0] & 0x20)) {
+            if (func_8001DA58(0x56) != 0) {
+                D_800C1C8A[0] |= 0x24;
+                ((StgRec *)arg0)->f08 = 1;
+                return;
+            }
+            if (func_8012C1C0((StgRec *)arg0, &sp10) != 0) {
+                ((StgRec *)arg0)->f09 += 1;
+            }
+        } else {
+            ((StgRec *)arg0)->f08 = 1;
+        }
+        return;
+    case 1:
+        if (!(D_80098A58 & 0x00800000)) {
+            if (func_8012C1C0((StgRec *)arg0, &sp10) != 0) {
+                ((StgRec *)arg0)->f09 += 1;
+            } else {
+                ((StgRec *)arg0)->f09 = 0;
+            }
+        }
+        return;
+    case 2:
+        func_80053A08(4, 7);
+        D_800C1C8A[0] |= 0x20;
+        ((StgRec *)arg0)->f09 += 1;
+        return;
+    case 3:
+        if (!(D_80098A58 & 0x00800000)) {
+            ((StgRec *)arg0)->f08 = 1;
+        }
+        return;
+    }
+}
 
 void func_8012C1B4(StgFx *arg0) {
     arg0->f08 = 1;
