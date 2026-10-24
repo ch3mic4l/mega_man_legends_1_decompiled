@@ -90,7 +90,7 @@ void func_8010A9CC(StgRec *arg0) {
 void func_8010AA80(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
 
-    func_8010944C((u8 *)arg0);
+    func_8010944C((StgRec *)arg0);
     arg0->f387 = 1;
     c[0] = 0x10; /* PS1-layout */
     c[1] = 0x10; /* PS1-layout */
@@ -1443,7 +1443,7 @@ void func_8010DF00(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_8010E1DC((u8 *)arg0);
+        func_8010E1DC((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -1475,7 +1475,8 @@ void func_8010DF00(StgRec *arg0) {
     }
 }
 
-void func_8010E068(u8 *arg0) {
+void func_8010E068(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -1540,7 +1541,8 @@ void func_8010E1AC(StgRec *arg0) {
 
 /* PS1-layout: the halfword at +0x56 steps 0x80 toward the one at +0x380 (then it is masked to 12 bits); when they meet, the
  * halfword at +0x44 is set to 0x80 and the byte at +0xAC to 1. */
-void func_8010E1DC(u8 *arg0) {
+void func_8010E1DC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     s16 pos;
     s16 target;
     s16 next;
@@ -1659,7 +1661,7 @@ void func_8010E710(StgRec *arg0) {
             arg0->fAC = 0xE;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_8010E1DC((u8 *)arg0);
+        func_8010E1DC((StgRec *)arg0);
         return;
     }
     if (arg0->f385 != 0) {

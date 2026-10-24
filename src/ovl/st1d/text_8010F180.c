@@ -78,8 +78,9 @@ void func_8010F5DC(StgRec *arg0) {
     temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-void func_8010F690(u8 *arg0) {
-    func_8010E068(arg0);
+void func_8010F690(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_8010E068(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     arg0[0x387] = 1;
     arg0[0x64] = 0x10;
@@ -87,7 +88,8 @@ void func_8010F690(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-void func_8010F6D0(u8 *arg0) {
+void func_8010F6D0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: bytes at +0x0A, +0xAC, +0x382, +0x387 and +0x64..0x66, a halfword at +0x44, of an unidentified record */
     arg0[0xAC] = 2;
     func_800322A8(arg0, 2, 0);

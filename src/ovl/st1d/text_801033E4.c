@@ -760,7 +760,8 @@ void func_80105914(StgRec *arg0) {
     }
 }
 
-void func_80105B78(u8 *arg0) {
+void func_80105B78(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

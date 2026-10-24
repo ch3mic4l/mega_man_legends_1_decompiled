@@ -737,7 +737,7 @@ void func_80108498(ObjHdr *h) {
     if (obj->f03 == 2 && obj->f08 != 0) { /* f08 is read three times: cached in a local it gives 27 differing lines, size 472 -> 464 B */
         obj->f00 |= 2;
     }
-    PS1_FN(StgFnU8, D_80114CB0[obj->f08])((u8 *)obj);
+    PS1_FN(StgFn, D_80114CB0[obj->f08])(obj);
     if (obj->f03 == 2) {
         if (obj->f08 != 0) {
             if (snd[3] != 0 && snd[0] == 0) { /* PS1-layout */
@@ -1027,8 +1027,8 @@ void func_80108808(StgRec *arg0) {
     }
 }
 
-void func_8010911C(u8 *arg0) {
-    func_80031824(arg0);
+void func_8010911C(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 void func_8010913C(StgRec *arg0) {
@@ -1104,7 +1104,7 @@ void func_801092E4(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_801095C0((u8 *)arg0);
+        func_801095C0((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -1136,7 +1136,8 @@ void func_801092E4(StgRec *arg0) {
     }
 }
 
-void func_8010944C(u8 *arg0) {
+void func_8010944C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -1200,7 +1201,8 @@ void func_80109590(StgRec *arg0) {
     arg0->f385--;
 }
 
-void func_801095C0(u8 *arg0) {
+void func_801095C0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
     /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
