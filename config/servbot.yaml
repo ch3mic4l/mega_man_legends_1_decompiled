@@ -72,6 +72,10 @@ jobs:
   runner:                      # servbot job launch --kind command --type runner --arg rev=SHA [--arg steps=base|all|LIST] [--arg wait=SECS] --task ID
     launch: ["tools/ci_remote.sh", "--rev", "{rev}", "--steps", "{steps|base}", "--wait", "{wait|3600}"]
     check: ["tools/servbot_ci_remote_check.sh", "{rev}", "{exit_file}", "{out_file}"]
+  farmtest:                    # servbot job launch --kind command --type farmtest --arg rev=SHA [--arg steps=LIST] --task ID (user 2026-10-24: the lane parks
+                               # on its final tests and takes its next task): ci_local.sh tests the commit in a clean tree of its own, function tests on the farm
+    launch: ["tools/servbot_farmtest.sh", "{rev}", "{steps|pc-check,pc-test-farm,pc-san-test-farm}"]
+    check: ["tools/servbot_ci_local_check.sh", "{rev}", "{exit_file}", "{out_file}"]
 
 web:
   status:
