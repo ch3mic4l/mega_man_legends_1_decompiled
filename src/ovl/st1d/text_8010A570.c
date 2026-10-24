@@ -1394,7 +1394,37 @@ void func_8010DD58(u8 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010DE14);
+extern u32 D_80114E78[];
+
+void func_8010DE14(StgRec *arg0) {
+    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at +0x64..+0x66 */
+    s32 t;
+    s32 a, b, d;
+
+    PS1_FN(StgFn, D_80114E78[arg0->state])(arg0);
+    if (arg0->f03 == 2) {
+        /* PS1-layout: c[0], c[1] and c[2] are the bytes at +0x64, +0x65 and +0x66 */
+        a = c[0] & 0x1F; /* PS1-layout */
+        b = c[1] & 0x1F; /* PS1-layout */
+        d = c[2] & 0x1F; /* PS1-layout */
+        arg0->f15E = a | ((u32)b << 5) | ((u32)d << 10);
+        c[0] = c[0] - 4; /* PS1-layout */
+        c[1] = c[1] - 4; /* PS1-layout */
+        if ((s8)c[0] < 0) { /* PS1-layout */
+            c[0] = 0; /* PS1-layout */
+            c[1] = 0; /* PS1-layout */
+            arg0->f15E |= 0x8000;
+        }
+        if ((s16)arg0->f15E & 0x8000) {
+            /* PS1-layout: c[2] is the byte at +0x66 */
+            t = c[2] - 1; /* PS1-layout */
+            c[2] = t; /* PS1-layout */
+            if ((s8)t < 0) {
+                c[2] = 0; /* PS1-layout */
+            }
+        }
+    }
+}
 
 void func_8010DF00(StgRec *arg0) {
     s8 timer;

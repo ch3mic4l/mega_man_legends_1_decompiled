@@ -1059,23 +1059,23 @@ void func_801091F8(StgRec *arg0) {
     PS1_FN(StgFn, D_80114CE4[arg0->state])(arg0);
     if (arg0->f03 == 2) {
         /* PS1-layout: c[0], c[1] and c[2] are the bytes at +0x64, +0x65 and +0x66 */
-        a = c[0] & 0x1F;
-        b = c[1] & 0x1F;
-        d = c[2] & 0x1F;
+        a = c[0] & 0x1F; /* PS1-layout */
+        b = c[1] & 0x1F; /* PS1-layout */
+        d = c[2] & 0x1F; /* PS1-layout */
         arg0->f15E = a | ((u32)b << 5) | ((u32)d << 10);
-        c[0] = c[0] - 4;
-        c[1] = c[1] - 4;
-        if ((s8)c[0] < 0) {
-            c[0] = 0;
-            c[1] = 0;
+        c[0] = c[0] - 4; /* PS1-layout */
+        c[1] = c[1] - 4; /* PS1-layout */
+        if ((s8)c[0] < 0) { /* PS1-layout */
+            c[0] = 0; /* PS1-layout */
+            c[1] = 0; /* PS1-layout */
             arg0->f15E |= 0x8000;
         }
         if ((s16)arg0->f15E & 0x8000) {
             /* PS1-layout: c[2] is the byte at +0x66 */
-            t = c[2] - 1;
-            c[2] = t;
+            t = c[2] - 1; /* PS1-layout */
+            c[2] = t; /* PS1-layout */
             if ((s8)t < 0) {
-                c[2] = 0;
+                c[2] = 0; /* PS1-layout */
             }
         }
     }
