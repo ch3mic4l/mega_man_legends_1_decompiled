@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800566CC` (src/main/game_800485E4.c, 172 bytes, a message window's text-request draw command that picks its entry from the 3-byte list D_800B5600, m7-userpath58): one MojiSlot
+/* Equivalence test of `func_800566CC` (MATCHING since m7-swfix22; src/main/game_800485E4.c, 172 bytes, a message window's text-request draw command that picks its entry from the 3-byte list D_800B5600, m7-userpath58): one MojiSlot
  * (include/mojislot.h) whose draw position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is func_800566CC.s of the matching build's split, in the order of its accesses (b = the slot):
  *
  *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 as a SIGNED byte, the list byte l = D_800B5600[that] (unsigned); entry = (pos[2] + l - 1) & 0xFF; num = pos[1]; text = the word +0x44;

@@ -6065,15 +6065,12 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
 
 /* A MojiDrawFn of a text-script command (3 bytes: the command, a slot, an entry), the twin of Moji_draw_D6_text_request whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
  * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
- * else the text D_8008CAC8[the byte at +2 plus the list entry] with no entry (0xFF). Steps the draw position by 3.
- * FUNCTIONAL: 17 lines off in the NON_MATCHING build (the plain form: 10), register numbering (the original keeps the draw pointer of the first branch in v1 and the signed byte in v0; the best permuter forms stay at 3 to 7 lines or need a dead `if (pos)`
- * duplicate of the branch; src/pc/functest/func_800566CC.c). */
-#ifdef NON_MATCHING
+ * else the text D_8008CAC8[the byte at +2 plus the list entry] with no entry (0xFF). Steps the draw position by 3. */
 void func_800566CC(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
     s32 entry;
-    u8 num;
+    s32 num;
 
     text = slot->w44;
     if (text != 0) {
@@ -6082,19 +6079,14 @@ void func_800566CC(MojiSlot *slot) {
         entry = cmd[2]; /* PS1-layout */
         entry = entry + D_800B5600[slot->b71];
         entry = entry - 1;
-        entry = entry & 0xFF;
+        entry = entry & 0xFF; /* the entry is a byte: without the mask 3 differing lines, 172 -> 168 B */
+        func_8005382C(num, text, entry);
     } else {
-        cmd = PS1_P(u8, slot->draw);
-        num = cmd[1]; /* PS1-layout */
-        text = D_8008CAC8[cmd[2] + D_800B5600[slot->b71]]; /* PS1-layout */
-        do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
+        /* one call per branch (cc1 merges the two), the draw word read again for each byte: a cached pointer or a shared call takes other registers */
+        func_8005382C(PS1_P(u8, slot->draw)[1], D_8008CAC8[PS1_P(u8, slot->draw)[2] + D_800B5600[slot->b71]], 0xFF); /* PS1-layout */
     }
-    func_8005382C(num, text, entry);
     slot->draw += 3;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800566CC);
-#endif
 
 /* A MojiCmdFn of the answer list: stores the byte D_800987F8 in the command's byte +5, picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index byte +0x72] (plus 0x20 when
  * D_80098850 is not 0), sets the slot's flags 0x402000, clears the halfword +0xBC, steps the index byte +0x72 and the parse position (+0x6C) by 3. Returns 1. */
