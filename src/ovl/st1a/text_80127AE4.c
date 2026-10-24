@@ -540,7 +540,75 @@ void func_801289B8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801289F4);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128B28);
+s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+extern u8 D_80138CDC[];
+extern u8 D_80138CDD[];
+extern s32 D_80138CEC[];
+
+/* The tail of the effect record from +0x28 (PS1-layout view): a word at 0, two counters, the 8-byte object record at +8, a height at +0x12, the colour and frame bytes. */
+typedef struct {
+    s32 f00;      /* 0x28 */
+    u16 f04;      /* 0x2C */
+    u16 f06;      /* 0x2E */
+    s32 f08;      /* 0x30 */
+    u8 pad0C[6];
+    u16 f12;      /* 0x3A */
+    u8 pad14[4];
+    u8 f18;       /* 0x40 */
+    u8 f19;       /* 0x41 */
+    u16 f1A;      /* 0x42 */
+} StgFxAux;
+PS1_LAYOUT(StgFxAux, 0x1C);
+
+void func_80128B28(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    StgFxAux *aux = (StgFxAux *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    u16 pos[3];
+    s32 ang;
+    s32 k;
+    s32 r;
+    u32 c;
+
+    if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout: the position halfwords */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80138CEC, ((StgRec *)arg0)->f01) == 0 && !(arg0->f30 & 0x02000000)) {
+        k = *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout: the halfword f2C's upper half; aux->f06 below is the same halfword, read unsigned */
+        if (k >= 6) { /* the brightness byte stored in each arm: one store after the branch compiles differently */
+            *(u8 *)((u8 *)arg0 + 0x40) = 0x80; /* PS1-layout: aux->f18, via the record base as the original does */
+        } else {
+            *(u8 *)((u8 *)arg0 + 0x40) = k * 0x10; /* PS1-layout */
+        }
+        c = aux->f18;
+        arg0->f18 = 0x2E000000 | (c << 0x10) | (c << 8) | c;
+        aux->f19++;
+        if (aux->f19 >= 7) {
+            aux->f19 = 0;
+        }
+        arg0->f22 = D_80138CDC[aux->f19 * 2];
+        arg0->f23 = D_80138CDD[aux->f19 * 2];
+        *(u16 *)&arg0->f24 += 2; /* unsigned: the original loads it with lhu, f24 is s16 */
+        aux->f1A++;
+        ang = (aux->f00 + ((s32)((u32)rsin((u32)(aux->f1A & 0x3F) << 6) << 8) >> 0xC)) & 0xFFF;
+        arg0->f1C += (rsin(ang) * 0x28) >> 0xC;
+        arg0->f20 += (rcos(ang) * 0x28) >> 0xC;
+        aux->f04 = (aux->f04 + 0x20) & 0xFFF;
+        arg0->f1E = aux->f12 + ((rsin(aux->f04) * 0x50) >> 0xC);
+        pos[0] = arg0->f1C;
+        pos[1] = arg0->f1E;
+        pos[2] = arg0->f20;
+        r = func_80048EA4((u8 *)pos, D_80138CEC, 0, ((StgRec *)arg0)->f01);
+        pos[1] = r; /* r is stored unnarrowed; the compare reads the stored halfword back sign-extended */
+        if ((s16)pos[1] < arg0->f1E) {
+            arg0->f1E = r;
+        }
+        func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, *(u16 *)&arg0->f24, 0, 0xA000, ((StgRec *)arg0)->f01, (u8 *)aux + 8 /* PS1-layout: the 8-byte object record */, 0x68000010, 0, 0x80);
+        aux->f08 = 0;
+        aux->f06--;
+        if ((s16)aux->f06 == 0) { /* the original tests the sign-extended halfword (sll 16), not andi 0xFFFF */
+            arg0->f08++;
+        }
+    } else {
+        arg0->f08++;
+    }
+}
 
 void func_80128D9C(StgRec *arg0) {
     StgRec *obj = (StgRec *)func_80036294(*(s8 *)&arg0->f0C);
