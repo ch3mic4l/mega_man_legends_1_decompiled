@@ -1016,6 +1016,7 @@ s32 func_80048E6C(u8 *arg0);
 typedef struct {
     u8 b[8];
 } Bytes8;
+PS1_LAYOUT(Bytes8, 8);
 extern u32 D_80115994[];
 extern u32 D_80115EFC[];
 
