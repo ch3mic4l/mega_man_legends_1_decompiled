@@ -786,7 +786,62 @@ void func_80117CFC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117DFC);
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
+extern s32 D_800A3964;
+extern s32 D_800A396C;
+extern s32 D_800A3988;
+extern u8 D_80138034;
+extern u8 D_80138084;
+extern u8 D_800B526D;
+extern u8 D_800C4C48[];
+extern u8 D_800C4C49;
+
+void func_80117DFC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+    u8 step; /* the byte stays narrow: case 2 stores step + 1 from the early load; s32 changes 17 lines (456 -> 452 B), u32 29 lines (456 -> 436 B) */
+
+    func_80032488(arg0);
+    step = arg0->f09;
+    switch (step) {
+    case 0:
+        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
+        *D_800C4C48 = 1;
+        pl->f00 &= 0xFD;
+        v[0] = arg0->f180[0].vx;
+        v[1] = arg0->f180[0].vy - 0x20;
+        v[2] = arg0->f180[0].vz;
+        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+        Camera_move_start_scene_hold(v, 0x100, 0x400, D_800A396C + 0x40);
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            func_80053A08(0, 0xB);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f09 = step + 1;
+            Camera_move_end_scene_restore();
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            D_800A395A = D_80138084;
+            D_800A395B = D_80138034;
+            D_800A3988 = D_800A3964;
+            D_800B526D &= 0xDF;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+            arg0->f0E = D_80131894[arg0->f0D * 2];
+            D_800C4C49 = 0;
+            *D_800C4C48 = 0;
+        }
+        break;
+    }
+}
 
 void func_8001D854(u8 arg0);
 extern u8 D_80098788;
@@ -946,10 +1001,6 @@ void func_80118640(StgRec *arg0) {
         func_8001DA8C(0x641U);
     }
 }
-
-extern u8 D_800B526D;
-extern u8 D_800C4C48[];
-extern u8 D_800C4C49;
 
 void func_80118684(StgRec *arg0) {
     if (func_8003A13C() == 0) {
