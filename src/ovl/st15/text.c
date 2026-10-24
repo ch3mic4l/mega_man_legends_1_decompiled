@@ -590,21 +590,8 @@ void func_80100EA8(StgRec *rec) {
     func_80100D80(rec);
 }
 
-extern u8 D_80102C54[];
-extern u8 D_80102C8C[];
 void func_8002F9C4(u8 *, u8 *);
-
-void func_80100FF0(StgRec *rec) {
-    func_8002F9C4((u8 *)rec, (u8 *)0);
-    /* the wrapper keeps the 0x158 store after the address load: without it cc1 sinks the constant into the lbu delay slot and the function is 112 bytes, not 116 */
-    do {
-        rec->f158 = 0x02000200;
-        *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
-        D_80108504 = PS1_A(D_80102C54);
-    } while (0);
-    D_80108508 = PS1_A(D_80102C8C);
-    rec->f08 += 1;
-}
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
 
 void func_80101064(StgRec *arg0) {
     if (arg0->state == 0) {

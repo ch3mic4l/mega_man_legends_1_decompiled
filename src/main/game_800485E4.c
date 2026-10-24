@@ -6549,7 +6549,54 @@ s32 func_80057DF4(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057E50);
+extern s32 D_800989E0;
+extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u8 D_80097FF4[], D_80097FF5[], D_80097FF6[], D_80097FF7[], D_80097FF8[], D_80097FF9[], D_80097FFA[], D_80097FFB[]; /* eight bytes, copied to the text by the kind 4 of func_80057E50 ([]: lui addressing) */
+void func_8005BFC0(u32 value, u8 *out);
+void func_8005C0E4(u32 value, u8 *out);
+
+/* A MojiDrawFn: the text command at the draw position (+0x14 of the slot) is a selector byte (+1) and a number-to-glyphs template: case 0 and 1 write a number through func_8005BFC0 (D_800989E0, or the
+ * first word of the record D_800C1B94[byte +2]) to the bytes after the three of the command, cases 2 and 3 write one through func_8005C0E4 (the record's word or D_800989EC) to +8 and fill +3..+7
+ * with 0xC6, case 4 copies the eight bytes at D_80097FF4 to +3..+10. It steps the draw position by 3. */
+void func_80057E50(MojiSlot *slot) {
+    u8 *text = PS1_P(u8, slot->draw);
+    /* PS1-layout: the command bytes: +1 the kind, +2 the record index */
+    s32 kind = text[1];
+    u32 value;
+
+    if (kind == 0) {
+        /* PS1-layout: the template starts at +3 */
+        func_8005BFC0(D_800989E0, text + 3);
+    } else if (kind == 1) {
+        /* PS1-layout: as kind 0, the record index at +2 */
+        func_8005BFC0(D_800C1B94[text[2]].a, text + 3);
+    } else if (kind == 2) {
+        /* PS1-layout: the record index at +2 */
+        value = D_800C1B94[text[2]].a;
+        goto fill;
+    } else if (kind == 3) {
+        value = D_800989EC[0];
+fill:
+        /* PS1-layout: the template at +8, the five filler bytes +3..+7 */
+        func_8005C0E4(value, text + 8);
+        PS1_P(u8, slot->draw)[3] = 0xC6;
+        PS1_P(u8, slot->draw)[4] = 0xC6;
+        PS1_P(u8, slot->draw)[5] = 0xC6;
+        PS1_P(u8, slot->draw)[6] = 0xC6;
+        PS1_P(u8, slot->draw)[7] = 0xC6;
+    } else if (kind == 4) {
+        /* PS1-layout: the eight copied bytes +3..+10 */
+        text[3] = D_80097FF4[0];
+        PS1_P(u8, slot->draw)[4] = D_80097FF5[0];
+        PS1_P(u8, slot->draw)[5] = D_80097FF6[0];
+        PS1_P(u8, slot->draw)[6] = D_80097FF7[0];
+        PS1_P(u8, slot->draw)[7] = D_80097FF8[0];
+        PS1_P(u8, slot->draw)[8] = D_80097FF9[0];
+        PS1_P(u8, slot->draw)[9] = D_80097FFA[0];
+        PS1_P(u8, slot->draw)[10] = D_80097FFB[0];
+    }
+    slot->draw += 3;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057FF8);
 
@@ -6642,20 +6689,18 @@ void func_80058740(MojiSlot *slot) {
 
 extern u32 D_80098B30; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared by the message commands func_80058788 and func_80058EA0 */
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 13 differing lines (score 905) after trying all 24 orderings of the four stores (the sibling of func_80058EA0: the original loads b72, flags and w6C before its first store, gcc will not); equiv: src/pc/functest/func_80058788.c */
 /* A message command (a MojiCmdFn), func_80058EA0 without the byte store: sets the flags 0x400800, steps b72 and the parse position by 5 and clears the window's bit (0x20000 << window number) of the pad
  * word D_80098B30. Which command this is: not identified. */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 12 differing lines): b72 stepped with `++` (cc1 then loads b72, flags and w6C before the first store, as the original;
+ * `+= 1` does not). Native test src/pc/functest/func_80058788.c (kept). */
 s32 func_80058788(MojiSlot *slot) {
     slot->flags |= 0x400800;
     slot->hBC = 0;
-    slot->b72 += 1;
+    slot->b72++;
     slot->w6C += 5;
     D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058788);
-#endif
 
 /* A MojiDrawFn of opcode 0xD7 (the slot 0x8008AE20 of the draw table D_8008AAC4: (0x8008AE20 - 0x8008AAC4) / 4): the choice cursor of a menu script with five-byte records, the sibling of Moji_draw_96_choice_cursor. The bytes at +1..+4 of the record at the draw position (+0x14) hold the cursor
  * targets for the pad bits 0x10, 0x40, 0x80 and 0x20 (a byte each, no nibbles); the pad edge halfword (+0xBA) moves the cursor byte (+0x71) at once and the held word (+0xB8, with the edge
@@ -6860,21 +6905,19 @@ void Moji_draw_DF_answer_list_build(MojiSlot *slot) {
 
 extern u8 D_80098851;
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 12 differing lines (score 430) after the time box, all 120 orderings of the five stores tried: the original loads b72, flags and w6C before its first store, gcc will not; equiv: src/pc/functest/func_80058EA0.c */
 /* A message command (a MojiCmdFn): ends the window's stretch of text with the flags 0x402800 set, steps the position counter b72 and the parse position by 5, stores 0xFF in D_80098851 and clears the
  * window's bit (0x20000 << window number) of the pad word D_80098B30. Which command this is: not identified. */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 12 differing lines): b72 stepped with `++` (as in func_80058788) and the flags stored before it (with `++`, the one
+ * order of the five stores of 120 that matches). Native test src/pc/functest/func_80058EA0.c (kept). */
 s32 func_80058EA0(MojiSlot *slot) {
     slot->hBC = 0;
-    slot->b72 += 1;
     slot->flags |= 0x402800;
+    slot->b72++;
     slot->w6C += 5;
     D_80098851 = 0xFF;
     D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058EA0);
-#endif
 
 
 #ifdef NON_MATCHING
@@ -7942,14 +7985,10 @@ void func_8005C224(s32 value) {
     D_80098AF4 = value;
 }
 
-extern s32 D_800989E0;
-
 /* Sets the word D_800989E0. */
 void func_8005C230(s32 value) {
     D_800989E0 = value;
 }
-
-extern s32 D_800989EC[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Sets the word D_800989EC. */
 void func_8005C23C(s32 value) {

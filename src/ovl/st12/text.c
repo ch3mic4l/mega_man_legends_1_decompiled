@@ -775,4 +775,4 @@ void func_801018D0(void) {}
 
 void func_801018D8(void) {}
 
-void func_801018E0(void) {}
+void func_801018E0(StgRec *arg0) {}

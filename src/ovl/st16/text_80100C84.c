@@ -129,4 +129,4 @@ void func_80100C84(StgHdlRec *arg0) {
     }
 }
 
-void func_80100F60(void) {}
+void func_80100F60(StgRec *arg0) {}

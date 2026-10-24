@@ -469,7 +469,7 @@ FTG_V(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 
-/* the thread's end, called by func_8001840C (src/pc/functest/func_8001840C.c): the generic hook again, so the test does not switch threads */
+/* the thread's end, called by Load_screen_end_step (src/pc/functest/Load_screen_end_step.c): the generic hook again, so the test does not switch threads */
 FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
 
 /* func_8003A744's callees (src/pc/functest/func_8003A744.c): the generic hook again; func_8003A918 is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
@@ -1060,7 +1060,7 @@ void func_800423C8(u8 *rec) {
 _Static_assert(FT_SAME_TYPE(__real_func_800423A0, func_800423A0), "__real_func_800423A0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800423C8, func_800423C8), "__real_func_800423C8 vs its declaration");
 
-/* set by func_8003F188's test only: the observed call is made without running the production body (the test scripts its effect in the observer) */
+/* set by Actor_turn_heading's test only: the observed call is made without running the production body (the test scripts its effect in the observer) */
 int ft_skip_func_80041DDC;
 
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force) {
@@ -1173,17 +1173,17 @@ FtEecHook *ft_hook_func_8003EEC0;
         }                                                                                                                                                 \
     }
 
-/* func_8003F224 and func_8003F188 are C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_func_8003F224` */
+/* func_8003F224 and Actor_turn_heading are C in func_8003EEC0's own unit (FUNCTEST_DOUBLES): the strong definition below is what the caller reaches, the production body is `__real_func_8003F224` */
 s32 __real_func_8003F224(u8 *rec, s32 a);
 s32 func_8003F224(u8 *rec, s32 a) {
     return ft_hook_func_8003EEC0 != NULL ? (s32)ft_hook_func_8003EEC0(FTE_3F224, FTG_ARG(rec), FTG_ARG(a), 0, 0) : __real_func_8003F224(rec, a);
 }
-void __real_func_8003F188(u8 *rec, s32 a, s32 b);
-void func_8003F188(u8 *rec, s32 a, s32 b) {
+void __real_Actor_turn_heading(u8 *rec, s32 a, s32 b);
+void Actor_turn_heading(u8 *rec, s32 a, s32 b) {
     if (ft_hook_func_8003EEC0 != NULL) {
         ft_hook_func_8003EEC0(FTE_3F188, FTG_ARG(rec), FTG_ARG(a), FTG_ARG(b), 0);
     } else {
-        __real_func_8003F188(rec, a, b);
+        __real_Actor_turn_heading(rec, a, b);
     }
 }
 /* func_80041EF4 is C in func_8003EEC0's own unit too (FUNCTEST_DOUBLES) */
@@ -1252,7 +1252,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80041EF4, func_80041EF4), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80042094, func_80042094), "__real_func_80042094 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042154, func_80042154), "__real_func_80042154 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003F224, func_8003F224), "__real_func_8003F224 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8003F188, func_8003F188), "__real_func_8003F188 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Actor_turn_heading, Actor_turn_heading), "__real_Actor_turn_heading vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80041DDC, func_80041DDC), "__real_func_80041DDC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80042044, func_80042044), "__real_func_80042044 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031268, func_80031268), "__real_func_80031268 vs its declaration");

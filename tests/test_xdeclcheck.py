@@ -178,3 +178,162 @@ def test_range_renamed_file_with_changed_declaration_is_judged(repo):
     assert "R" in subprocess.run(["git", "diff", "--name-status", a, sha()], cwd=d, capture_output=True, text=True).stdout.split()[0]
     rc, out, _ = run("--range", a, sha(), cwd=d)
     assert rc == 1 and "text_9.c: XDECL D_80100000" in out
+
+
+@pytest.fixture()
+def repo_main(repo):
+    """The throwaway repository plus a main definition, a header declaration and an overlay that redeclares them."""
+    d, git, sha = repo
+    (d / "src/main").mkdir()
+    (d / "src/main/game_x.c").write_text("void func_80036470(u8 *block) {\n}\nvoid func_80036500(s32 a);\n")
+    (d / "include").mkdir()
+    (d / "include/gamehelpers.h").write_text("void func_80036470(u8 *block);\nvoid func_80036500(s32 a);\nextern s32 D_80098000;\n")
+    (d / "include/ovl").mkdir()
+    (d / "include/ovl/st98_decls.h").write_text("void func_80100010(s32 a);\n")
+    git("add", "-A")
+    git("commit", "-qm", "main")
+    return d, git, sha
+
+
+def test_range_overlay_function_against_main_definition(repo_main):
+    """The m7-card-t9zz4 review case: st05 declared `void func_80036470(void *);`, main defines it with `u8 *`."""
+    d, git, sha = repo_main
+    a = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nvoid func_80036470(void *);\n")
+    git("commit", "-qam", "b")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 1 and "src/ovl/st99/text_2.c: XDECL func_80036470" in out
+    assert "src/main/game_x.c" in out and "include/gamehelpers.h" in out
+
+
+def test_range_overlay_redeclaring_main_the_same_way_is_clean(repo_main):
+    d, git, sha = repo_main
+    a = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nvoid func_80036470(u8 *p);\nvoid func_80036500();\n")
+    git("commit", "-qam", "b")
+    assert run("--range", a, sha(), cwd=d)[0] == 0
+
+
+def test_range_main_globals_are_not_judged(repo_main):
+    """A global is read as an array here and a scalar there on purpose: only functions are compared with main and the headers."""
+    d, git, sha = repo_main
+    a = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nextern u8 D_80098000[];\n")
+    git("commit", "-qam", "b")
+    assert run("--range", a, sha(), cwd=d)[0] == 0
+
+
+def test_range_overlay_only_function_with_another_overlays_address_is_not_main(repo_main):
+    """`include/ovl/` holds other overlays' declarations (overlays share addresses), and main does not define func_80100010."""
+    d, git, sha = repo_main
+    a = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nvoid func_80100010(u8 *p);\n")
+    git("commit", "-qam", "b")
+    assert run("--range", a, sha(), cwd=d)[0] == 0
+
+
+def test_range_a_main_file_is_not_compared_with_main(repo_main):
+    d, git, sha = repo_main
+    a = sha()
+    (d / "src/main/game_y.c").write_text("void func_80036500(u8 *a);\n")
+    git("add", "-A")
+    git("commit", "-qm", "b")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert "include/" not in out
+
+
+def test_static_functions_and_objects_are_not_compared():
+    """File-local helpers of the same name in two files (src/pc/functest/*.c) have internal linkage: no cross-file conflict."""
+    assert conflicts("static void rd(int a) {\n", "static s32 rd(u8 *p) {\n") == []
+    assert conflicts("static s32 rd(int a);\n", "s32 rd(u8 *p);\n") == []
+    assert xdeclcheck.decls("static u8 tab[4];\nstatic void wr(int);\n") == set()
+    assert conflicts("void wr(int a);\n", "void wr(u8 *p);\n") != []                    # an external one still counts
+
+
+def test_multi_name_extern_yields_every_name():
+    """`extern s32 a, b[2], *c;` is three declarations (before, only the last name was read, with the whole line as its type)."""
+    assert xdeclcheck.decls("extern s32 D_80100000, D_80100004[], D_80100008[2];\n") == {
+        ("D_80100000", ("v", "s32", ())), ("D_80100004", ("v", "s32", ("",))), ("D_80100008", ("v", "s32", ("2",)))}
+    assert xdeclcheck.decls("extern u8 *D_80100000, D_80100004, *D_80100008[3];\n") == {
+        ("D_80100000", ("v", "u8 *", ())), ("D_80100004", ("v", "u8", ())), ("D_80100008", ("v", "u8 *", ("3",)))}
+    # the first name of a list conflicts too (it used to be invisible)
+    assert conflicts("extern s32 D_80100000, D_80100004;\n", "extern u8 D_80100000;\n") != []
+    assert conflicts("extern s32 D_80100000, D_80100004;\n", "extern s32 D_80100000;\nextern s32 D_80100004[];\n") != []
+
+
+EXC = """
+exceptions:
+  - globals: [D_80100000]
+    files: [src/ovl/st99/text.c, src/ovl/st99/text_2.c]
+    reason: -G0 here needs the array form
+"""
+
+
+def test_listed_pair_is_xdecl_ok_and_unlisted_still_fails():
+    exc = xdeclcheck.load_exceptions(EXC)
+    c = xdeclcheck.conflicts("", "extern u8 D_80100000[];\nextern u8 D_80100004[];\n",
+                             [("src/ovl/st99/text.c", "extern u8 D_80100000;\nextern u8 D_80100004;\n"),
+                              ("src/ovl/st99/text_3.c", "extern u8 D_80100000;\n")],
+                             here="src/ovl/st99/text_2.c", exceptions=exc)
+    assert len(c) == 3
+    ok = [l for l in c if l.startswith("XDECL-OK")]
+    assert len(ok) == 1 and "D_80100000" in ok[0] and "exception: -G0 here needs the array form" in ok[0] and "text.c" in ok[0]
+    assert sorted(l.split()[1] for l in c if l.startswith("XDECL ")) == ["D_80100000:", "D_80100004:"]   # text_3.c not listed; D_80100004 not listed
+
+
+def test_range_exception_list_is_read_at_b(repo):
+    d, git, sha = repo
+    (d / "config").mkdir()
+    (d / "config/xdecl_exceptions.yaml").write_text(EXC)
+    (d / "src/ovl/st99/text_3.c").write_text("extern s32 D_80100008;\n")
+    git("add", "-A")
+    git("commit", "-qm", "exceptions")
+    a = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nextern u8 D_80100000[];\n")
+    git("commit", "-qam", "b")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 0 and out.startswith("src/ovl/st99/text_2.c: XDECL-OK (exception: -G0 here needs the array form) D_80100000")
+    (d / "src/ovl/st99/text_2.c").write_text("extern u8 D_80100000[];\nextern s32 D_80100008[];\n")      # D_80100008 is not listed
+    git("commit", "-qam", "c")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 1 and "XDECL D_80100008" in out and "XDECL-OK" in out
+
+
+def test_real_exception_file_parses_and_lists_the_pool_words():
+    exc = xdeclcheck.load_exceptions((ROOT / "config/xdecl_exceptions.yaml").read_text())
+    names, files, reason = exc[0]
+    assert {"D_800989CC", "D_800989F0", "D_800987E8", "D_80098B20", "D_800987CC", "D_800987EC", "D_8009883C"} == names and reason
+    assert "src/main/pool_alloc.c" in files and "src/main/game_800485E4.c" in files
+
+
+def _single_file_pair(tmp_path, ovl):
+    d = tmp_path / "src" / "ovl" / ovl
+    d.mkdir(parents=True)
+    (d / "text.c").write_text("extern s8 D_800C356C[];\n")
+    (d / "text_80105994.c").write_text("extern s8 D_800C356C;\n")
+    (tmp_path / "o.c").write_text("")
+    return d
+
+
+def test_single_file_listed_pair_is_xdecl_ok(tmp_path):
+    d = _single_file_pair(tmp_path, "st12")
+    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "text_80105994.c"), str(d))
+    assert rc == 0 and out.startswith("XDECL-OK (exception: ") and "D_800C356C" in out
+
+
+def test_single_file_same_basenames_in_an_unlisted_overlay_still_fail(tmp_path):
+    d = _single_file_pair(tmp_path, "st0c")
+    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "text_80105994.c"), str(d))
+    assert rc == 1 and out.startswith("XDECL D_800C356C:")
+
+
+def test_single_file_scratch_new_is_excused_only_with_an_explicit_target(tmp_path):
+    d = _single_file_pair(tmp_path, "st12")
+    (tmp_path / "n.c").write_text("extern s8 D_800C356C;\n")
+    (d / "text_80105994.c").unlink()
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d))
+    assert rc == 1 and out.startswith("XDECL D_800C356C:")                       # the scratch file's identity is unknown
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st12/text_80105994.c")
+    assert rc == 0 and out.startswith("XDECL-OK")
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st0c/text_80105994.c")
+    assert rc == 1

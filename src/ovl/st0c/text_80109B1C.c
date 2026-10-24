@@ -252,7 +252,29 @@ void func_8010A15C(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80109B1C", func_8010A2A4);
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
+void func_8010A2A4(StgRec *arg0) {
+    /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f78 = (s32)PS1_A(D_8010D7AC);
+    arg0->f10 = (s32)PS1_A(D_8010D7B8);
+    if (arg0->f0D != 0) {
+        arg0->f08 = 3;
+    } else {
+        arg0->f08 = 1;
+    }
+    arg0->state = 0;
+    arg0->fB4 = 0x808080;
+}
 
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
  * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
@@ -499,7 +521,43 @@ void Stg_near_obj_register(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80109B1C", func_8010ACA4);
+/* Spawns the effect record kind 1 / 0x85 for a shot (called by the shot's set-up st05's Stg_shot_init with mode 0 and by its step with 1): the position (+0x14) goes to +0x1C of the new record and the
+ * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
+ * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
+ * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
+void func_8010ACA4(StgRec *rec, s32 mode) {
+    u32 kind; /* the kind byte f03, read once */
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x85;
+        fx->f1C = *(u16 *)&rec->pos.x;
+        fx->f1E = *(u16 *)&rec->pos.y;
+        fx->f20 = *(u16 *)&rec->pos.z;
+        *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
+        *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
+        *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
+        /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
+         * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
+        kind = rec->f03;
+        if (kind == 0x40) {
+            /* `rec->f64` is read 3 times: cached in a local it gives 36 differing lines (256 -> 264 B) (formlint) */
+            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
+            fx->f3 = mode + 0x10;
+        } else if (kind == 0x41) {
+            fx->f40 = (rec->f64 - 0x400) & 0xFFF;
+            fx->f3 = mode + 0x10;
+        } else if (kind == 0x42) {
+            fx->f40 = 0xFFFF;
+            fx->f3 = mode + 0x10;
+        } else {
+            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
+            fx->f3 = mode;
+        }
+    }
+}
 
 void func_8010ADA4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;

@@ -16,7 +16,7 @@ typedef struct {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8010BCC8(u8 *);
+void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -48,7 +48,7 @@ void func_80100D14(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 func_80105190(StgRec *arg0);
-void func_80105D20(u8 *arg0);
+void func_80105D20(StgRec *arg0);
 void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
@@ -96,7 +96,7 @@ void func_8010DED8(StgRec *arg0);
 void func_8010E248(StgRec *);
 void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
-void func_8010E3B0(void);
+void func_8010E3B0(StgRec *arg0);
 void func_8010E460(u8 *arg0);
 s32 func_8010F8E8();
 extern u32 D_8011E110[];
@@ -663,7 +663,7 @@ PS1_LAYOUT(Stg4E0View, 0x44);
 
 void func_801127A4(StgRec *arg0) {
     PL_WORK *pl;
-    u8 st = arg0->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
+    u32 st = arg0->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
     s16 *r1; /* the rectangle's address is formed in each test (matching: it is also the base of the table address stored below) */
     s16 *r2;
     s32 dx; /* both offsets are computed before the first test (matching order) */
@@ -679,7 +679,9 @@ void func_801127A4(StgRec *arg0) {
         /* fall through */
     case 1:
         r1 = D_8011E238;
+        /* `pl->pos.x` is read 2 times: cached in a local it gives 65 differing lines (372 -> 388 B) (formlint) */
         dx = pl->pos.x - *r1;
+        /* `pl->pos.z` is read 2 times: cached in a local it gives 69 differing lines (372 -> 388 B) (formlint) */
         dz = pl->pos.z - D_8011E23A;
         if ((u32)dx < (u32)D_8011E23C && (u32)dz < (u32)D_8011E23E) {
             arg0->f09 = 9;
@@ -721,9 +723,9 @@ s32 func_80112918(StgRec *arg0) {
     StgSeq4E0 *t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
     u32 w;
     s32 dmg;
-    s16 nhp;
+    s32 nhp;
     s32 lim;
-    s16 id;
+    s32 id;
 
     w = t->f14;
     dmg = w & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */

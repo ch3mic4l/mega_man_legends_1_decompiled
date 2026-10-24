@@ -16,6 +16,8 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "ovl/stgrect.h"
+#include "bearing.h"
+#include "stgmove.h"
 
 typedef struct {
     u8 b[8];
@@ -25,7 +27,7 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
-void func_8010BCC8(u8 *);
+void func_8010BCC8(StgRec *arg0);
 
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -697,7 +699,124 @@ void func_80101780(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_801017F0);
+/* The group at 0x328 of the record as func_80103920 sees it (PS1-layout, offsets from 0x328): the flags at the start, the countdown halfwords at +0x34 and
+ * +0x36, the heading at +0x3C, the addresses of three objects at +0x40, +0x44 and +0x48, of the made record at +0x54 and of the player at +0x58, and the
+ * hit mask word at +0x5C. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0x32];
+    s16 f34;        /* 0x34 */
+    s16 f36;        /* 0x36 */
+    u8 pad38[0x4];
+    u16 f3C;        /* 0x3C */
+    u8 pad3E[0x2];
+    u32 f40;        /* 0x40, address of an object (PS1_P) */
+    u32 f44;        /* 0x44, address of an object (PS1_P) */
+    u32 f48;        /* 0x48, address of an object (PS1_P) */
+    u8 pad4C[0x8];
+    u32 f54;        /* 0x54, address of the made record (PS1_P) */
+    u32 f58;        /* 0x58, address of the player record (PS1_P) */
+    s32 f5C;        /* 0x5C, the hit mask */
+} Stg1dGrp328E;
+PS1_LAYOUT(Stg1dGrp328E, 0x60);
+s32 func_80103170(StgRec *arg0);
+/* The same function as st1d's func_80103920 (identical asm: tools/families.py). */
+void func_801017F0(StgRec *arg0) {
+    Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)arg0 + 0x328); /* PS1-layout */
+
+    *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    if (arg0->f33C & 0x02000000) {
+        arg0->f330 = 0;
+    }
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f330 = 0;
+        arg0->f35E = (arg0->f32A & 0x1F) + 0x10;
+        if (arg0->f03 == 0) {
+            arg0->f35C = 0x12C;
+        }
+    case 1:
+        if (arg0->fA6 == 2) {
+            func_8001A050(0xB6, &arg0->pos);
+        }
+        arg0->f64 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, arg0->f56, 0x10);
+        arg0->f56 = ((u16)arg0->f56 + arg0->f64) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
+        g->f5C = func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        /* `arg0->pos.y` is read 4 times: cached in a local it gives 17 differing lines (formlint) */
+        ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            arg0->f09 = 0xA;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+            ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
+            return;
+        }
+        if (g->f5C & 0xF00) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            arg0->f09 = 0xB;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            return;
+        }
+        if ((arg0->f03 == 0) && (g->f34 == 0)) {
+            arg0->f09 = 4;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            return;
+        }
+        if ((u32)arg0->f80 <= 0x1FFFFU) {
+            arg0->f09 = 0xC;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            if (arg0->fA4 < 0xF) {
+                g->flags |= 8;
+            } else {
+                g->flags &= 0xFFF7;
+            }
+            return;
+        }
+        if ((arg0->f03 == 0) && (g->f36 == 0)) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
+                switch (func_80103170(arg0)) {
+                case 0:
+                    g->flags |= 0x40;
+                case 1:
+                    arg0->f09 = 0xC;
+                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+                    g->flags |= 0x200;
+                    if (arg0->fA4 < 0xF) {
+                        g->flags |= 8;
+                    } else {
+                        g->flags &= 0xFFF7;
+                    }
+                    break;
+                }
+            }
+        }
+        if ((arg0->f03 == 1) && (g->f34 == 0)) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (arg0->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
+                g->f54 = PS1_A(func_80031518());
+                if (g->f54 != 0) {
+                    /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
+                    *PS1_P(u8, g->f54) = 1;
+                    PS1_P(u8, g->f54)[2] = 9;
+                    PS1_P(u8, g->f54)[3] = 0;
+                    *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = arg0->pos; /* PS1-layout */
+                    ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)arg0)->fix;
+                    func_8002FFC4((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (arg0->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                    PS1_P(StgRec, g->f54)->f64 = arg0->f56;
+                    g->f34 = 0x3C;
+                    PS1_P(StgRec, g->f40)->f0F |= 1;
+                    PS1_P(StgRec, g->f44)->f09 = 0;
+                    PS1_P(StgRec, g->f48)->f09 = 0;
+                }
+            }
+        }
+        break;
+    }
+}
 
 s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
 

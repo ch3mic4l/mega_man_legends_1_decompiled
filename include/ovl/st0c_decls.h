@@ -93,8 +93,8 @@ extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
 extern s16 D_800C356A;
-extern s8 D_800C356C[];
-extern s8 D_800C356D;
+extern s8 D_800C356C;
+extern s8 D_800C356D[];
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern Tri3 D_801000E4;
@@ -404,5 +404,14 @@ void Stg_near_obj_register(StgRec *obj);
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);
+extern u8 D_8010D5B8[];
+extern u8 D_8010D5D8[];
+extern u8 D_8010D5A8[];
+extern u8 D_8010D5C8[];
+extern u8 D_8010D5E8[];
+void func_80036478(u8 *, u8, u32);
+extern u8 D_8010CE94[]; /* data whose address goes to +0x78 */
+void func_80101E90(StgRec *obj);
+extern s32 D_801129B0[4];
 
 #endif

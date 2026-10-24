@@ -1002,7 +1002,7 @@ void func_8010452C(StgRec *arg0) {
     arg0->state++;
 }
 
-u32 func_801185BC(StgRec *, s32, s32, s32, s32);
+StgFx *func_801185BC(u32, s16, s16, s16, u8);
 extern u32 D_80122450;
 extern u32 D_80122454;
 
@@ -1013,8 +1013,8 @@ void func_80104544(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0xC) = t; /* PS1-layout */
     if ((s16)t == 0) {
         *(u16 *)((u8 *)arg0 + 0xC) = 0x80; /* PS1-layout */
-        D_80122450 = func_801185BC(arg0, 0x14A, 0xA, 0x244, 0);
-        D_80122454 = func_801185BC(arg0, -0x14A, 0xA, 0x244, 0);
+        D_80122450 = PS1_A(func_801185BC(PS1_A(arg0), 0x14A, 0xA, 0x244, 0));
+        D_80122454 = PS1_A(func_801185BC(PS1_A(arg0), -0x14A, 0xA, 0x244, 0));
         arg0->state++;
     }
     arg0->f20 += 0xFFFCF8B0;
@@ -1028,12 +1028,12 @@ void func_801045EC(StgRec *arg0) {
     if ((s16)t == 0x1C) {
         PS1_P(StgRec, D_80122450)->f08 = 2;
         PS1_P(StgRec, D_80122454)->f08 = 2;
-        D_80122450 = func_801185BC(arg0, 0x14A, 0xA, 0x244, 1);
-        D_80122454 = func_801185BC(arg0, -0x14A, 0xA, 0x244, 1);
+        D_80122450 = PS1_A(func_801185BC(PS1_A(arg0), 0x14A, 0xA, 0x244, 1));
+        D_80122454 = PS1_A(func_801185BC(PS1_A(arg0), -0x14A, 0xA, 0x244, 1));
     }
     if (*(s16 *)((u8 *)arg0 + 0xC) == 4) { /* PS1-layout */
-        func_801185BC(arg0, 0x14A, 0xA, 0x208, 2);
-        func_801185BC(arg0, -0x14A, 0xA, 0x208, 2);
+        func_801185BC(PS1_A(arg0), 0x14A, 0xA, 0x208, 2);
+        func_801185BC(PS1_A(arg0), -0x14A, 0xA, 0x208, 2);
     }
     if (*(s16 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
         PS1_P(StgRec, D_80122450)->f08 = 2;

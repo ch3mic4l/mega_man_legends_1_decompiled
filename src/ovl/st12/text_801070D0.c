@@ -43,8 +43,8 @@ extern u32 D_80108B68[];
 void func_801012B8(StgRec *arg0);
 void func_801018D0(void);
 void func_801018D8(void);
-void func_801018E0(void);
-void func_801019E4(void);
+void func_801018E0(StgRec *arg0);
+void func_801019E4(StgRec *arg0);
 extern u32 D_80109140[];
 void func_80101B08(StgRec *arg0);
 void func_80101EC0(u8 *arg0);
@@ -139,9 +139,9 @@ void func_80104DD0(u8 *arg0, u8 arg1);
 extern u32 D_80109380[];
 void func_80105070(StgRec *arg0);
 void func_80105408(StgRec *arg0);
-void func_80105540(u8 *arg0);
+void func_80105540(StgRec *arg0);
 void func_8010563C(StgRec *arg0);
-void func_80105974(u8 *arg0);
+void func_80105974(StgRec *arg0);
 void func_80105F78(StgRec *arg0);
 extern u32 D_801093F4[];
 void func_80106798(StgFx *arg0);
@@ -215,7 +215,32 @@ void func_80107668(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_80107710);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_80107858);
+void func_8002F9C4(u8 *, u8 *);
+extern u8 D_801094A4[];
+extern u8 D_801094B0[];
+/* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
+void func_80107858(StgRec *arg0) {
+    /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f78 = (s32)PS1_A(D_801094A4);
+    arg0->f10 = (s32)PS1_A(D_801094B0);
+    if (arg0->f0D != 0) {
+        arg0->f08 = 3;
+    } else {
+        arg0->f08 = 1;
+    }
+    arg0->state = 0;
+    arg0->fB4 = 0x808080;
+}
 
 extern s8 Game_stage[];
 extern u16 D_800B5206;
@@ -290,7 +315,6 @@ void func_80107B24(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 void func_8002F9EC(u8 *, u8 *);
 extern VECTOR D_801001C4;
 
