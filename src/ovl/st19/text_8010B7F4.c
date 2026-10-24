@@ -667,7 +667,45 @@ void func_8010C6F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010C75C);
+/* one 4-byte entry per step; the original addresses each byte through its own symbol with a byte-offset counter, so the four columns stay separate arrays */
+extern u8 D_80118248[];
+extern u8 D_80118249[];
+extern u8 D_8011824A[];
+extern u8 D_8011824B[];
+
+void func_8010C75C(StgRec *arg0) {
+    s32 i;
+    s32 k;
+    s32 off;
+    u8 *ent;
+    s32 pad[4]; /* unused frame-size local: the original frame is 0x10 bytes larger than the C needs */
+
+    if (arg0->f0B < 0x18U) {
+        arg0->f0B++;
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) = (arg0->f0B << 0xC) / 24; /* PS1-layout */
+        RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        i = 0;
+        k = 0;
+        off = 0;
+        do { /* three counters (i, k, off) as in the original; a single indexed loop changes the schedule */
+            ent = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44)) + off; /* PS1-layout */
+            ent[1] = ent[1] - D_80118248[k]; /* PS1-layout */
+            i++;
+            ent[3] = ent[3] - D_80118249[k]; /* PS1-layout */
+            off += 12;
+            ent[5] = ent[5] - D_8011824A[k]; /* PS1-layout */
+            ent[7] = ent[7] - D_8011824B[k]; /* PS1-layout */
+            k += 4;
+        } while (i < 4);
+        return;
+    }
+    arg0->f08 = 1;
+}
 
 void func_8010C880(void) {}
 
