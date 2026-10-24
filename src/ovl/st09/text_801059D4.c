@@ -1059,7 +1059,7 @@ void func_80108098(StgRec *h) {
 
 s32 func_80053A08(s32, s32);
 void func_8001DCD0(u32 n);
-extern s32 D_800987E8;
+extern u32 D_800987E8; /* the pool's in-use bits, as main declares it */
 extern s32 D_80098A58;
 extern u8 D_8011DF64[4];
 
@@ -1074,7 +1074,7 @@ typedef struct {
 } Stg09PoolSlot;
 PS1_LAYOUT(Stg09PoolSlot, 0x3C0);
 
-extern Stg09PoolSlot D_8009F108[];
+extern u8 D_8009F108[]; /* the pool, as main declares it (a byte array) */
 
 void func_801080B8(StgRec *arg0) {
     Stg09Tail *s;
@@ -1099,7 +1099,7 @@ void func_801080B8(StgRec *arg0) {
         arg0->fAC = 0x14;
         s->f4 = 0x3C;
     }
-    p = D_8009F108;
+    p = (Stg09PoolSlot *)D_8009F108; /* PS1-layout: the 16-slot pool, from its byte-array base */
     for (i = 0; i < 16; i++) {
         if ((D_800987E8 & ((1U << 31) >> i)) && (p->f2 != 0x13)
             && ((u8)((p->pos.x >> 9) - D_8011DF64[0]) < D_8011DF64[2])
