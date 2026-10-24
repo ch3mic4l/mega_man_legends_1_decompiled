@@ -3426,7 +3426,16 @@ void func_80118520(StgRec *arg0) {
     func_80118264(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118560);
+extern u32 D_8011CE50[];
+
+/* Called through the object table as an ObjHdr handler; the slot is viewed as its record at each use. */
+void func_80118560(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 2) {
+        func_80031988((u8 *)h);
+        return;
+    }
+    PS1_FN(StgFn, D_8011CE50[((StgRec *)h)->f03])((StgRec *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801185BC);
 
