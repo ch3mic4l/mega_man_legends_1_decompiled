@@ -743,7 +743,7 @@ void func_80105658(StgRec *arg0) {
     }
     if ((arg0->f00 & 1) && (s->t.flags & 4)) {
         *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
-        func_800341BC((u8 *)s + 0xC /* PS1-layout */, 0x30, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14 /* PS1-layout */, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0); /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC /* PS1-layout */, 0x30, 0, 0x8000, ((u8 *)arg0)[1] /* PS1-layout */, (u8 *)s + 0x14 /* PS1-layout */, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0); /* PS1-layout */
     }
     *(u32 *)((u8 *)s + 0x14) = 0; /* PS1-layout */
 }
