@@ -1041,7 +1041,41 @@ void func_80113D30(StgRec *arg0) {
     func_80113D98(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113D98);
+extern u16 D_80118930[];
+extern u16 D_80118932[];
+extern u16 D_80118934[];
+void func_800176DC(void *, void *, s32);
+
+void func_80113D98(StgRec *arg0) {
+    s32 k = arg0->f03 * 3;
+    s32 base = D_80118930[k];
+    s32 count = D_80118932[k];
+    s32 pad[6]; /* matching form: unused frame filler, the original frame is 0x20 bytes larger */
+    s32 i;
+    s32 c0, c1;
+    s32 r, g, b;
+    s32 dur;
+
+    if (D_80118934[k] != 0) {
+        if (count != 0) {
+            i = 0;
+            do {
+                c0 = PS1_P(u16, ((StgAnim *)arg0)->prev_image)[i];
+                c1 = PS1_P(u16, ((StgAnim *)arg0)->cur_image)[i];
+                dur = arg0->f0C;
+                r = (c0 & 0x1F) + ((((c1 & 0x1F) - (c0 & 0x1F)) * arg0->f0D) / dur);
+                g = ((c0 & 0x3E0) >> 5) + (((((c1 & 0x3E0) >> 5) - ((c0 & 0x3E0) >> 5)) * arg0->f0D) / dur);
+                b = ((c0 & 0x7C00) >> 10) + (((((c1 & 0x7C00) >> 10) - ((c0 & 0x7C00) >> 10)) * arg0->f0D) / dur);
+                ((u16 *)D_800AD168)[base + i] = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)b << 10); /* the (s32) keeps the -0x8000 constant signed, as the original (an unsigned or folds into ori) */
+                i++;
+            } while (i < count);
+        }
+    } else {
+        if (arg0->f0D == 0) {
+            func_800176DC(PS1_P(u16, ((StgAnim *)arg0)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+        }
+    }
+}
 
 s32 func_80113F8C(StgAnim *a) {
     StgAnimCmd *c;
