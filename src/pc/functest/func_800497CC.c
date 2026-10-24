@@ -48,7 +48,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3);
+s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 func_8004B1E0(SVECTOR *, s32);
 s16 Map_tile_by_index(s32 arg0);
 s32 func_8002FE74(u32 arg0);

@@ -639,7 +639,12 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049470);
 #endif
 
-s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3);
+/* an 8-byte copy unit of byte alignment: its assignment is gcc's lwl / lwr, swl / swr block move */
+typedef struct {
+    u8 b[8];
+} Bytes8;
+
+s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 
 /* The wall probe of the record: func_800497CC for the position at +0x14, the vector whose address is stored at +0x78 (0 = none, which PS1_P keeps),
  * the direction ((+0x56 - ceiling + 0x200) >> 10) & 3 and the byte at +1, where the ceiling is the halfword +0x116 unless func_8002FE74 of that
@@ -656,7 +661,9 @@ s32 func_8004976C(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_800497CC.c (pc_functest); the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_800497CC.c (pc_functest); the title-rung RAM compare (M7) is pending.
+ * Not matched (docs/hard-m7-lane6.md): 110 differing lines, 1,076 vs 1,112 bytes, score 3,937 (m7-lane6big2; 172, 1,096 B, 7,771 before): the asm keeps 0x1F8000C0
+ * in s8 for two of the result tests, does not sign-extend Map_tile_by_index's result, and keeps each result test's store apart where cc1 shares one. */
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell func_8004B1E0 lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
@@ -664,33 +671,26 @@ s32 func_8004976C(u8 *rec) {
  * test selects: a part is skipped when its flag halfword has a bit outside `flip ^ 0x8000`, flip being 0x8000 when func_8002FE74(arg3) is 0); each
  * surviving part is cut by func_8004A060 and, when the probe point's height (0xC2) lies strictly between the part's heights, moves the result:
  * dir 0 raises it to the box's z1 and dir 1 to its x1 (when above it and the box starts before the point on the other axis), dir 2 lowers it to the
- * box's z0 and dir 3 to its x0. The part list is walked with a do-while: a count of 0 would not stop. Returns the result. */
-s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3) {
+ * box's z0 and dir 3 to its x0. The part list is walked with a do-while: a count of 0 would not stop. Returns the result.
+ * The point is copied as one 8-byte unit (the asm's lwl / lwr into registers, then swl / swr): the one caller passes a player record's +0x14 in main RAM, never
+ * the scratchpad, so the two do not overlap. */
+s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = (dir & 2) ? 0x7FFF : -0x7FFF;
-    s32 n, k, flip;
-    u32 p0, p4;
+    s32 n, flip;
 
-    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
-    memcpy(&p4, pos + 4, 4); /* both words are loaded before either store (pos can lie on 0xBC..0xC3) */
-    PS1_ORDER();
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
     n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
-    if (n == 0) {
-        return best;
-    }
-    k = n - 1;
-    do {
-        s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
+    while (n-- != 0) {
+        s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
         s32 tile = Map_tile_by_index(cell);
 
         if (tile > 0) {
             u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-            u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+            u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* the masked address read through KUSEG, as the asm */
 
             if (*(u16 *)(rec + 6) & 0xFFF) {
                 ent = PS1_P(u8, *(u32 *)(ent + 4));
@@ -700,71 +700,67 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u8 arg3) {
             org[0] = *(u16 *)(rec + 0);
             org[1] = *(u16 *)(rec + 2);
             org[2] = *(u16 *)(rec + 4);
-            if (*(u32 *)(ent + 8) != 0) {
-                do {
-                    u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
-                    s32 cnt, in;
-                    u8 *q;
+            for (; *(u32 *)(ent + 8) != 0; ent += 0x10) {
+                u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                s32 cnt;
+                u8 *q;
 
-                    box[0] = org[0] + *(u16 *)(ent + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-                    box[1] = org[0] + *(u16 *)(ent + 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-                    box[2] = org[2] + *(u16 *)(ent + 4) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-                    box[3] = org[2] + *(u16 *)(ent + 6) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-                    switch (dir) {
-                    case 0:
-                    case 2:
-                        in = box[0] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1];
-                        break;
-                    case 1:
-                    case 3:
-                        in = box[2] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3];
-                        break;
-                    default:
-                        in = 1;
-                        break;
+                box[0] = org[0] + *(u16 *)(ent + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+                box[1] = org[0] + *(u16 *)(ent + 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+                box[2] = org[2] + *(u16 *)(ent + 4) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+                box[3] = org[2] + *(u16 *)(ent + 6) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+                switch (dir) {
+                case 0:
+                case 2:
+                    if (!(box[0] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1])) {
+                        continue;
                     }
-                    if (in) {
-                        cnt = *(s32 *)(ent + 0xC);
-                        q = part + 4;
-                        do {
-                            if (!(*(u16 *)(q + 2) & (flip ^ 0x8000))) {
-                                box[4] = org[1] + *(u16 *)(part + 0);
-                                box[5] = org[1] + *(u16 *)(q - 2);
-                                func_8004A060(box, *(u16 *)q);
-                                if (box[4] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
-                                    switch (dir) {
-                                    case 0:
-                                        if (best < box[3] && box[2] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4))) {
-                                            best = box[3];
-                                        }
-                                        break;
-                                    case 1:
-                                        if (best < box[1] && box[0] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) {
-                                            best = box[1];
-                                        }
-                                        break;
-                                    case 2:
-                                        if (box[2] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3]) {
-                                            best = box[2];
-                                        }
-                                        break;
-                                    case 3:
-                                        if (box[0] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1]) {
-                                            best = box[0];
-                                        }
-                                        break;
-                                    }
+                    break;
+                case 1:
+                case 3:
+                    if (!(box[2] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3])) {
+                        continue;
+                    }
+                    break;
+                }
+                cnt = *(s32 *)(ent + 0xC);
+                q = part + 4;
+                do {
+                    if (!(*(u16 *)(q + 2) & (flip ^ 0x8000))) {
+                        box[4] = org[1] + *(u16 *)(part + 0);
+                        box[5] = org[1] + *(u16 *)(q - 2);
+                        func_8004A060(box, *(u16 *)q);
+                        if (box[4] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
+                            switch (dir) {
+                            case 0:
+                                if (best < box[3] && box[2] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4))) {
+                                    best = box[3];
                                 }
+                                break;
+                            case 1:
+                                if (best < box[1] && box[0] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) {
+                                    best = box[1];
+                                }
+                                break;
+                            case 2:
+                                if (box[2] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3]) {
+                                    best = box[2];
+                                }
+                                break;
+                            case 3:
+                                if (box[0] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1]) {
+                                    best = box[0];
+                                }
+                                break;
                             }
-                            q += 8;
-                            part += 8;
-                        } while (--cnt != 0);
+                        }
                     }
-                    ent += 0x10;
-                } while (*(u32 *)(ent + 8) != 0);
+                    q += 8;
+                    part += 8;
+                } while (--cnt != 0);
             }
         }
-    } while (k-- != 0);
+    }
     return best;
 }
 #else
@@ -4205,9 +4201,6 @@ void func_80052644(s32 key, s8 *rec) {
  * negated object angles, and the vector vec; flag 1: the halfword position +0x14..0x1A) the boxes of the object's list (the table whose address is stored at +0x88 of
  * the object) are cut to the part of the box under the probe, as func_80048EA4 does; returns 1 and, for flag 0, the height moved back to the world frame in D_80098AC4,
  * when a floor lies at most 0x20 below the probe height, else 0. The fifth argument (the flip) is not used. */
-typedef struct {
-    u8 b[8];
-} Bytes8;
 extern VECTOR D_80098AC0;
 extern s32 D_80098AC8[];
 
