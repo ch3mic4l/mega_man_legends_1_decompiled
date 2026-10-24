@@ -353,7 +353,127 @@ void func_80103E6C(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_8010421C);
+typedef struct {
+    u32 link;       /* 0x00, address of the linked object (a StgRec) */
+    u16 flags;      /* 0x04 */
+    u8 pad6[0x8];
+    s16 fE;         /* 0x0E, step counter */
+    s16 f10;        /* 0x10 */
+    s16 f12;        /* 0x12, velocity x */
+    s16 f14;        /* 0x14, velocity y */
+    s16 f16;        /* 0x16, velocity z */
+} StgMotion;
+PS1_LAYOUT(StgMotion, 0x18);
+
+void func_8010421C(StgRec *arg0, s32 *h) {
+    StgMotion *arg1 = (StgMotion *)h; /* the table passes the motion record as s32 * */
+    s32 dir;
+
+    switch (arg0->f0B) {
+    case 0:
+        arg1->f10 = 0;
+        arg1->fE = 0;
+        arg1->flags &= 0xFFF7;
+        arg0->f48 = 0;
+        arg0->f46 = 0;
+        arg0->f44 = 0;
+        arg0->f0B++;
+        /* fallthrough */
+    case 1:
+        if (arg1->fE < 0x40) {
+            switch (arg1->fE) {
+            case 0:
+                /* f0D is read in each arm: caching it in a local changes 82 lines and shrinks the function from 636 to 604 bytes */
+                if (arg0->f0D == 0) {
+                    dir = -1;
+                } else {
+                    dir = 1;
+                }
+                arg1->f14 = -1;
+                arg1->f12 = dir;
+                arg1->f16 = 2;
+                break;
+            case 0xC:
+                arg1->f16 = 0;
+                break;
+            case 0x10:
+                arg1->f12 = 0;
+clear_vy: /* shared with the case 8 of the step-3 switch below */
+                arg1->f14 = 0;
+                break;
+            case 0x20:
+                arg1->f14 = 1;
+                break;
+            case 0x30:
+                if (arg0->f0D == 0) {
+                    dir = 1;
+                } else {
+                    dir = -1;
+                }
+                arg1->f12 = dir;
+                goto clear_vy; /* shared tail: the original jumps into the step-1 switch, one copy of the code */
+            case 0x34:
+                arg1->f16 = -2;
+                break;
+            }
+            arg1->fE++;
+        } else {
+            arg1->f12 = 0;
+            arg1->f14 = 0;
+            arg1->f16 = 0;
+            PS1_P(StgRec, arg1->link)->f0F--;
+            arg0->f0B++;
+        }
+        break;
+    case 2:
+        if ((s8)PS1_P(StgRec, arg1->link)->f0F <= 0) {
+            arg1->fE = 0;
+            arg0->f0B++;
+        }
+        break;
+    case 3:
+        if (arg1->fE < 0x28) {
+            switch (arg1->fE) {
+            case 0:
+                if (arg0->f0D == 0) {
+                    dir = 1;
+                } else {
+                    dir = -1;
+                }
+                arg1->f14 = dir;
+                break;
+            case 8:
+                goto clear_vy; /* shared tail with the 0x30 and 0x10 arms of the step-1 switch */
+            case 0x20:
+                if (arg0->f0D == 0) {
+                    dir = -1;
+                } else {
+                    dir = 1;
+                }
+                arg1->f14 = dir;
+                break;
+            }
+            arg1->fE++;
+        } else {
+            arg1->f14 = 0;
+            arg0->f0B++;
+        }
+        break;
+    case 4:
+        arg0->f0B = 0;
+        arg0->state++;
+        break;
+    }
+    arg0->f44 += arg1->f12;
+    arg0->f46 += arg1->f14;
+    arg0->f48 += arg1->f16;
+    arg0->pos.x += arg0->f44;
+    arg0->pos.y += arg0->f46;
+    arg0->pos.z += arg0->f48;
+    arg0->f1C = (u32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)arg0->pos.y << 0x10;
+    *(u32 *)((u8 *)arg0 + 0x24) = (u32)arg0->pos.z << 0x10; /* PS1-layout */
+}
 
 /* The record handed to func_80104498, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
