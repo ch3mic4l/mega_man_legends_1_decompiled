@@ -16,7 +16,51 @@
 #include "gte.h"
 #include "ovl/st1d_decls.h"
 #include "ovl/stgspawnpass.h"
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801108AC);
+extern u32 D_80114F30[];
+extern u8 D_8011A6D8[];
+extern u8 D_8011A6D9;
+void func_801109A4(StgRec *arg0);
+
+/* The stage object's set-up (the stage's spawner): class 1, the two bytes at 0x1C/0x1D -1, the word at +0x14 from the table D_80114F30 (by stage, then entry point) and the word at +0x18 zero;
+ * the spawn-list pair D_8011A6D8 is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
+ * the first step func_801109A4 runs. */
+void func_801108AC(StgRec *arg0) {
+    u32 start;
+
+    arg0->f00 = 1;
+    *(s8 *)((u8 *)arg0 + 0x1D) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x1C) = -1; /* PS1-layout */
+    start = PS1_P(u32, D_80114F30[Game_stage[0]])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x14) = start; /* PS1-layout */
+    *(s8 *)D_8011A6D8 = -1;
+    D_8011A6D9 = 0xFF;
+    switch (Game_stage[0]) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9:
+        func_8001DCD0(0x610);
+        break;
+    case 14:
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_801109A4(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
 
