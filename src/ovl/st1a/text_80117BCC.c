@@ -1691,7 +1691,52 @@ s32 func_8011BC80(void) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BD08);
+/* The effect slot func_80031518 hands out, as this function fills it (PS1-layout: offsets in the comments). */
+typedef struct {
+    u8 f00;         /* 0x00 */
+    u8 pad01;
+    u8 f02;         /* 0x02 */
+    u8 f03;         /* 0x03 */
+    u8 f04;         /* 0x04 */
+    u8 pad05[7];
+    u8 fC;          /* 0x0C */
+    u8 fD;          /* 0x0D */
+    u8 fE;          /* 0x0E */
+    u8 fF;          /* 0x0F */
+} StgEffSlot;
+PS1_LAYOUT(StgEffSlot, 0x10);
+/* The record seen up to its slot table (PS1-layout: StgRec has only pad bytes there): the table of 0x10C-byte entries at 0x4A0. */
+typedef struct {
+    u8 pad0[0x4A0];
+    u32 f4A0;       /* 0x4A0 */
+} StgRecSlots;
+PS1_LAYOUT(StgRecSlots, 0x4A4);
+/* The block from 0x440 (PS1-layout: offsets from 0x440 in the comments): the effect pointers of the entries, one word each, from 0x68 (0x4A8). */
+typedef struct {
+    u8 pad0[0x68];
+    u32 eff[14];    /* 0x68, up to the sub-record at 0x4E0 */
+} StgRecEffs;
+PS1_LAYOUT(StgRecEffs, 0xA0);
+
+s32 func_8011BD08(StgRec *arg0, s32 arg1) {
+    StgRecEffs *slot = (StgRecEffs *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    u8 *eff;
+
+    eff = func_80031518();
+    slot->eff[arg1] = PS1_A(eff);
+    if (eff != NULL) {
+        *eff = 1;
+        PS1_P(StgEffSlot, slot->eff[arg1])->f02 = 0x30;
+        PS1_P(StgEffSlot, slot->eff[arg1])->f04 = 0;
+        PS1_P(StgEffSlot, slot->eff[arg1])->f03 = 0;
+        PS1_P(StgEffSlot, slot->eff[arg1])->fC = PS1_P(u8, ((StgRecSlots *)arg0)->f4A0)[arg1 * 0x10C + 1];
+        PS1_P(StgEffSlot, slot->eff[arg1])->fD = arg1;
+        PS1_P(StgEffSlot, slot->eff[arg1])->fE = 0;
+        PS1_P(StgEffSlot, slot->eff[arg1])->fF = 0;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
