@@ -33,6 +33,8 @@ host, cmd = a[0], a[1]
 state = os.environ["FAKE_FARM"]
 with open(os.path.join(state, "ssh.log"), "a") as f:
     f.write(cmd + "\n")
+with open(os.path.join(state, "hosts.log"), "a") as f:
+    f.write(host + "\n")
 cfg = json.load(open(os.path.join(state, "cfg.json")))
 p = subprocess.run(["bash", "-c", cmd], stdin=sys.stdin, capture_output=True)
 if "farm map" in cmd and cfg.get("drop_map_reply", 0) > 0 and p.returncode == 0:
@@ -88,7 +90,7 @@ if cmd == "map":
     jobs = []
     for arg in args:
         job = {{"id": jid(), "group": group, "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv + [arg], "name": "%s[%s]" % (opts.get("-n"), arg),
-                "mem": opts.get("-m"), "node": "fake-node", "reason": None, "exit": None}}
+                "mem": opts.get("-m"), "node": "fake-node", "reason": None, "exit": None, "where": opts.get("--where")}}
         jobs.append(job)
         st["jobs"].append(job)
     for job in jobs:
@@ -104,7 +106,19 @@ if cmd == "map":
             job.update(state="running")
         else:
             env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS="1")
-            r = subprocess.run(job["argv"], env=env, capture_output=True)
+            run_cwd = os.getcwd()
+            on_node = job["where"] == "local" or (job["where"] == "any" and (cfg.get("node_all") or arg in cfg.get("node_batches", [])) and attempt == 1)
+            if on_node:
+                # the node sees its own copy of the folder and data share at the same in-job paths: emulate that mapping (nfs prefix -> node prefix)
+                run_cwd = run_cwd.replace(cfg["nfs_runs"], cfg["node_runs"], 1)
+                job["node"] = "chris-box"
+                env["FARM_NODE"] = "chris-box"
+                envsh = os.path.join(run_cwd, "env.sh")
+                text = open(envsh).read().replace(cfg["nfs_data"], cfg["node_data"])
+                if cfg.get("node_break_bin"):
+                    text = text.replace("BIN=", "BIN=/nonexistent")
+                open(envsh, "w").write(text)
+            r = subprocess.run(job["argv"], env=env, capture_output=True, cwd=run_cwd)
             job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
     print(group)
     for job in jobs:
@@ -208,6 +222,11 @@ class Env:
         monkeypatch.setenv("FAKE_FARM", str(self.state))
         monkeypatch.setenv("FUNCTEST_FARM_FAST", "1")
         self.cfg(names=["f_a", "f_b", "f_c", "f_d", "f_e", "f_f"])
+        self.node_runs = tmp / "node-runs"
+        self.node_data = tmp / "node-data"
+        self.node_cfg = tmp / "node.json"
+        self.node_cfg.write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": str(tmp / "mirror"), "data_root": str(tmp / "node-data-root")}))
+        self.cfg(nfs_runs=str(self.runs), node_runs=str(self.node_runs), nfs_data=str(self.data), node_data=str(self.node_data))
         self.build = tmp / "build"           # the times file must live inside build/ (confine_times): a scratch build directory
         self.work = self.build / "pc"
         self.work.mkdir(parents=True)
@@ -231,7 +250,11 @@ class Env:
 
     def args(self, *extra, san=False):
         return (["--san"] if san else []) + ["--binary", str(self.binary), "--ssh", str(self.bin / "ssh"), "--remote", "fake@host",
-                "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--min-job", "1", "--timeout", "20", "--deadline", "60"] + list(extra)
+                "--where", "nfs", "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--min-job", "1", "--timeout", "20", "--deadline", "60"] + list(extra)
+
+    def node_args(self, *extra):
+        return ["--where", "any", "--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs),
+                "--node-data-dir", str(self.node_data)] + list(extra)
 
     def run(self, *extra, san=False, capsys=None):
         code = ff.main(self.args(*extra, san=san))
@@ -540,12 +563,12 @@ def test_gc_keeps_the_newest_per_kind_and_refuses_while_jobs_run(env, capsys):
             names.append(f.name)
     (d / "notes.txt").write_text("not ours")
     env.runs.mkdir(parents=True)
-    assert ff.main(["--gc", "2", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 0
+    assert ff.main(["--gc", "2", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--where", "nfs", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 0
     left = sorted(p.name for p in d.iterdir())
     assert left == sorted([f"pc_functest-{k}-{i:064x}" for k in ("plain", "san") for i in (2, 3)] + ["notes.txt"])
     (env.state / "state.json").write_text(json.dumps({"jobs": [{"id": "zz1", "group": "g", "key": "mml-ft-x-a1", "state": "running", "active": True, "cwd": "/x", "argv": [], "name": "n"}],
                                                       "calls": [], "next": 5, "waits": 0, "cancels": []}))
-    assert ff.main(["--gc", "1", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 2
+    assert ff.main(["--gc", "1", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--where", "nfs", "--data-dir", str(env.data), "--runs-dir", str(env.runs)]) == 2
     assert len(list(d.iterdir())) == 5
 
 
@@ -607,3 +630,109 @@ def test_job_time_limit_covers_one_function_timeout():
 
 def test_bump_mem_doubles_up_to_the_cap():
     assert ff.bump_mem("256M") == "512M" and ff.bump_mem("4G") == "6144M" and ff.bump_mem("6G") == "6G"
+
+
+# ---- the farm node (chris-box): its own copy of the folder and of the data share -----------------------------------------------------------------
+
+def node_runs_left(env):
+    return sorted(p.name for p in env.node_runs.glob("*")) if env.node_runs.exists() else []
+
+
+def test_node_gets_the_run_folder_and_the_binary_and_its_results_are_read_from_it(env, capsys):
+    env.cfg(node_all=True)
+    assert env.run(*env.node_args(), "-v") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1]), cap.out[-300:]
+    assert len(re.findall(r"on chris-box\)", cap.out)) == 6                      # every function's result came from the node's copy
+    assert "jobs ran on: chris-box" in cap.err
+    assert len(list((env.node_data / "functest").glob("pc_functest-plain-*"))) == 1  # the binary is in the node's data share too
+    assert len(list((env.data / "functest").glob("pc_functest-plain-*"))) == 1
+    assert node_runs_left(env) == [] and runs_left(env) == []                    # both run folders are gone
+    maps = env.calls("map")
+    assert maps[0][maps[0].index("--where") + 1] == "any"
+    assert "node@box" in (env.state / "hosts.log").read_text().split()
+
+
+def test_node_and_lab_results_are_merged(env, capsys):
+    env.cfg(node_batches=["b001"])
+    assert env.run(*env.node_args(), "-v") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1])
+    assert "on chris-box)" in cap.out and "on fake-node)" in cap.out                # some functions ran on each side
+    assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def test_node_fail_still_cleans_both_folders(env, capsys):
+    env.cfg(node_all=True, behaviour={"f_c": "fail"})
+    assert env.run(*env.node_args()) == 1
+    assert "failed: f_c (exit 1)" in last_line(capsys)
+    assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def test_a_job_that_cannot_find_its_binary_on_the_node_is_an_error_never_a_pass(env, capsys):
+    env.cfg(node_all=True, node_break_bin=True)
+    assert env.run(*env.node_args()) == 2
+    cap = capsys.readouterr()
+    assert "no result and no retry for" in cap.err and "pc-functest FARM: PASS" not in cap.out
+    assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def test_a_job_lost_on_the_node_is_resubmitted_and_its_result_read_from_where_it_ran_again(env, capsys):
+    env.cfg(node_batches=["b001"], lost=["b001"])
+    assert env.run(*env.node_args(), "-v") == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1]) and "resubmitted" in cap.err
+    assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def test_a_node_without_data_root_is_not_used_and_the_run_says_so(env, capsys):
+    env.node_cfg.write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": str(env.tmp / "mirror")}))
+    env.cfg(node_all=True)
+    assert env.run("--where", "any", "--node-host", "node@box", "--node-config", str(env.node_cfg)) == 0
+    cap = capsys.readouterr()
+    assert PASS_RE.match(cap.out.strip().splitlines()[-1])
+    assert "not used for this run" in cap.err and "no data_root" in cap.err
+    maps = env.calls("map")
+    assert maps[0][maps[0].index("--where") + 1] == "nfs"
+    assert not env.node_runs.exists() and not env.node_data.exists()
+
+
+def test_where_local_without_a_usable_node_is_an_error(env, capsys):
+    env.node_cfg.write_text("not json")
+    assert env.run("--where", "local", "--node-host", "node@box", "--node-config", str(env.node_cfg)) == 2
+    assert "--where local" in capsys.readouterr().err and env.calls("map") == []
+
+
+def test_where_nfs_never_touches_the_node(env, capsys):
+    assert env.run("--where", "nfs", "--node-host", "node@box", "--node-config", str(env.node_cfg)) == 0
+    assert "node@box" not in (env.state / "hosts.log").read_text().split()
+    assert env.calls("map")[0][env.calls("map")[0].index("--where") + 1] == "nfs"
+    assert not env.node_runs.exists() and not env.node_data.exists()
+
+
+def test_every_submit_names_where(env, capsys):
+    env.cfg(lost=["b001"])
+    assert env.run(*env.node_args()) == 0
+    assert all("--where" in m for m in env.calls("map")) and len(env.calls("map")) == 2    # the resubmit says it too
+
+
+def test_gc_also_cleans_the_node_share(env, capsys):
+    for base in (env.data, env.node_data):
+        d = base / "functest"
+        d.mkdir(parents=True)
+        for i in range(3):
+            f = d / f"pc_functest-plain-{i:064x}"
+            f.write_text("x")
+            os.utime(f, (1000 + i, 1000 + i))
+    env.runs.mkdir(parents=True)
+    assert ff.main(["--gc", "1", "--ssh", str(env.bin / "ssh"), "--remote", "fake@host", "--data-dir", str(env.data), "--runs-dir", str(env.runs)] + env.node_args()) == 0
+    assert len(list((env.data / "functest").iterdir())) == 1 and len(list((env.node_data / "functest").iterdir())) == 1
+
+
+def test_stale_folders_on_the_node_are_expired_too(env, capsys):
+    old = env.node_runs / ("ft-" + "0" * 16)
+    old.mkdir(parents=True)
+    os.utime(old, (1000, 1000))
+    env.cfg(node_all=True)
+    assert env.run(*env.node_args()) == 0
+    assert node_runs_left(env) == []

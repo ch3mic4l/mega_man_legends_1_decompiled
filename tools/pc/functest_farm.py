@@ -29,6 +29,15 @@ Cleanup on every exit path (success, FAIL, error, Ctrl-C/SIGTERM): this run's ac
 the records), the run folder is deleted and checked to be gone, the upload's temporary file is removed. A run killed with -9 leaves its folder (no game data in
 it, only scripts and results): the next run removes `ft-*` folders over 12 hours old that no active job uses. Nothing else on the share is touched.
 
+The node. `chris-box` (chris-compiler, `chris@192.168.0.108`) is a farm node with its OWN copy of the farm folder (`~/farm-mirror/chris` there is `/farm/home/chris` in a
+job) and its own data share (`data_root` in its `~/.config/farm-node/node.json`; `<data_root>/chris` is `/farm/data/chris`); it takes this user's jobs only when the job's
+folder exists in that copy. So with `--where any` (the default) and a node that answers, this script puts the run folder in BOTH copies (the same files, the same
+path), the binary in BOTH data shares (content-addressed: a file `pc_functest-<kind>-<sha256>` that is there is that binary, one that is not is uploaded from here,
+so the node's copy refreshes itself whenever the binary changes) and then lets the farm place each job; every submit says `--where` explicitly (`any`, `nfs` = the
+lab machines only, today's behaviour, or `local` = the node only). A job's results stay where the job ran: each function's result file is read from the side of the
+batch that ran it (`farm ls --json` has the job's `node`), and a function with no result on its side is an error like any other, never a pass. If the node cannot be
+used (ssh fails, no `data_root`) the run says so and goes on with `nfs`. The node's run folder is removed on every exit path like the NFS one.
+
 Exit 0 PASS, 1 FAIL (a function failed), 2 setup or farm error (no binary, farm unreachable, rejected submit, a function without a result after the one retry, a
 deadline, cleanup that could not be confirmed (also after an interrupt); fall back to `make pc-test` or `tools/ci_remote.sh --steps pc-test,pc-san-test`), 130 cancelled with the cleanup confirmed.
 """
@@ -67,6 +76,10 @@ TIMEOUT = 1800.0
 DEADLINE = 3600.0
 WAIT_SECS = 300
 STALE_RUN_SECS = 12 * 3600
+NODE_HOST = os.environ.get("FARM_NODE_HOST", "chris@192.168.0.108")      # chris-compiler, reachable from this machine only (the farm's jobs cannot reach the LAN)
+NODE_NAME = "chris-box"
+NODE_CONFIG = "~/.config/farm-node/node.json"
+WHERE = ("any", "nfs", "local")
 NAME_RE = re.compile(r"^[A-Za-z0-9_]{1,80}$")
 RUN_RE = re.compile(r"^ft-[0-9a-f]{16}$")
 BIN_RE = re.compile(r"^pc_functest-(plain|san)-[0-9a-f]{64}$")
@@ -110,6 +123,44 @@ class Cancelled(Exception):
 
 def q(s):
     return shlex.quote(str(s))
+
+
+def rq(path):
+    """`q` for a path that may start with `~/` (the remote shell expands it)."""
+    return '"$HOME"/' + q(path[2:]) if path.startswith("~/") else q(path)
+
+
+class NodeError(Exception):
+    """The farm node cannot be used for this run (the run goes on with `nfs`, or fails with `--where local`)."""
+
+
+class Node:
+    """The node's side of a run: its own ssh, its copy of the runs folder (the farm folder's mirror) and its data share."""
+
+    def __init__(self, rem, name, runs_dir, data_dir):
+        self.rem, self.name, self.runs_dir, self.data_dir = rem, name, runs_dir, data_dir
+
+
+def probe_node(a, rem):
+    """The node's paths for this run from its own config, or NodeError(why). `<home_root>` holds the copy of the farm folder (`/farm/home` in a job), `<data_root>`
+    the data share (`/farm/data`); without a `data_root` a job there would not find the binary, so the node is not used."""
+    rc, out, err = rem.text(f"cat -- {rq(a.node_config)}", timeout=60)
+    if rc != 0:
+        raise NodeError(f"cannot read {a.node_config} on {a.node_host} (exit {rc}): {err.strip()[:120]}")
+    try:
+        cfg = json.loads(out)
+    except ValueError as e:
+        raise NodeError(f"{a.node_config} on {a.node_host} is not JSON: {e}") from e
+    if not isinstance(cfg, dict) or cfg.get("id") != a.node_name or cfg.get("home_mode") != "local":
+        raise NodeError(f"{a.node_config} on {a.node_host} is not the config of the local-copy node {a.node_name}")
+    home, data = cfg.get("home_root"), cfg.get("data_root")
+    if not isinstance(home, str) or not PATH_RE.match(home):
+        raise NodeError(f"{a.node_config} has no usable home_root")
+    if not isinstance(data, str) or not PATH_RE.match(data):
+        raise NodeError(f"{a.node_config} has no data_root: the node has no /farm/data, so a job there could not find the binary (docs/commands.md, 'The farm node')")
+    runs = a.node_runs_dir or home + a.runs_dir.removeprefix("/farm/home")
+    dat = a.node_data_dir or data + a.data_dir.removeprefix("/farm/data")
+    return Node(rem, a.node_name, runs, dat)
 
 
 class Signals:
@@ -302,6 +353,12 @@ class Run:
         self.prefix = f"{KEY_PREFIX}{self.token}-"
         self.bin_path = f"{a.data_dir}/functest/pc_functest-{kind}-{sha}"
         self.tmp_upload = None
+        self.tmp_upload_node = None
+        self.where = a.where            # what every submit says (`any`, `nfs`, `local`); `any` becomes `nfs` when the node cannot be used
+        self.node = None                # the Node whose copy of the folder and data share this run uses (None: `nfs` only)
+        self.node_cwd = None
+        self.created_node = False       # as `created`, for the node's copy of the run folder
+        self.fn_batch = {}              # function -> the id of the last batch that holds it (where its result is read from)
         self.groups = []                # (group id, key) of every map this run submitted
         self.created = False            # the run folder may exist: set BEFORE the remote mkdir, so a lost reply still gets its removal
         self.submitting = False         # jobs may exist: set BEFORE the first `farm map` (a lost or interrupted reply does not undo it)
@@ -311,30 +368,38 @@ class Run:
 
     # ---- the binary ---------------------------------------------------------------------------------------------------------------------
     def ensure_binary(self):
-        rem, a = self.rem, self.a
-        rc, out, err = rem.text(f"mkdir -p {q(a.data_dir + '/functest')} && test -d {q(a.runs_dir)} || mkdir -p {q(a.runs_dir)}")
+        self.put_binary(self.rem, self.a.data_dir, self.a.runs_dir, self.bin_path, "farm", "tmp_upload")
+        if self.node:
+            nbin = f"{self.node.data_dir}/functest/pc_functest-{self.kind}-{self.sha}"
+            self.put_binary(self.node.rem, self.node.data_dir, self.node.runs_dir, nbin, self.node.name, "tmp_upload_node")
+
+    def put_binary(self, rem, data_dir, runs_dir, bin_path, label, tmp_attr):
+        """The binary is a file named by its sha256 in `data_dir`/functest: there and matching is used (touched, for --gc's order), absent is uploaded here ->
+        `rem` and checked, present with another sha is refused. Run for the container's share and for the node's: the node's copy refreshes itself with every new binary."""
+        rc, out, err = rem.text(f"mkdir -p {q(data_dir + '/functest')} && test -d {q(runs_dir)} || mkdir -p {q(runs_dir)}")
         if rc != 0:
-            raise FarmError(f"cannot reach the farm's folders over ssh (exit {rc}): {err.strip()[:200]}")
-        rc, out, err = rem.text(f"test -f {q(self.bin_path)} && sha256sum {q(self.bin_path)}")
+            raise FarmError(f"cannot reach the {label} folders over ssh (exit {rc}): {err.strip()[:200]}")
+        rc, out, err = rem.text(f"test -f {q(bin_path)} && sha256sum {q(bin_path)}")
         if rc == 0:
             if out.split()[:1] != [self.sha]:
-                raise FarmError(f"{self.bin_path} exists but its sha256 is {out.split()[:1]}: refusing to use or replace it")
-            rem.text(f"touch {q(self.bin_path)}")
-            self.say(f"binary already on the farm ({self.kind}, {self.sha[:12]})")
+                raise FarmError(f"{bin_path} exists on {label} but its sha256 is {out.split()[:1]}: refusing to use or replace it")
+            rem.text(f"touch {q(bin_path)}")
+            self.say(f"binary already on {label} ({self.kind}, {self.sha[:12]})")
             return
-        self.tmp_upload = f"{self.bin_path}.up-{self.token}"
+        tmp_upload = f"{bin_path}.up-{self.token}"
+        setattr(self, tmp_attr, tmp_upload)
         size = os.path.getsize(self.binary)
-        self.say(f"uploading the {self.kind} binary ({size >> 20} MB, sha256 {self.sha[:12]})")
-        rc, out, err = rem.text(f"cat > {q(self.tmp_upload)}", stdin_path=self.binary, timeout=900)
+        self.say(f"uploading the {self.kind} binary to {label} ({size >> 20} MB, sha256 {self.sha[:12]})")
+        rc, out, err = rem.text(f"cat > {q(tmp_upload)}", stdin_path=self.binary, timeout=900)
         if rc != 0:
-            raise FarmError(f"upload failed (exit {rc}): {err.strip()[:200]}")
-        rc, out, err = rem.text(f"sha256sum {q(self.tmp_upload)}")
+            raise FarmError(f"upload to {label} failed (exit {rc}): {err.strip()[:200]}")
+        rc, out, err = rem.text(f"sha256sum {q(tmp_upload)}")
         if rc != 0 or out.split()[:1] != [self.sha]:
-            raise FarmError(f"the uploaded copy does not match (sha256 {out.split()[:1]}, exit {rc}); it is removed")
-        rc, out, err = rem.text(f"chmod 555 {q(self.tmp_upload)} && mv -n -- {q(self.tmp_upload)} {q(self.bin_path)} && test -f {q(self.bin_path)}")
+            raise FarmError(f"the uploaded copy on {label} does not match (sha256 {out.split()[:1]}, exit {rc}); it is removed")
+        rc, out, err = rem.text(f"chmod 555 {q(tmp_upload)} && mv -n -- {q(tmp_upload)} {q(bin_path)} && test -f {q(bin_path)}")
         if rc != 0:
-            raise FarmError(f"cannot move the upload into place (exit {rc}): {err.strip()[:200]}")
-        # tmp_upload stays set: cleanup removes it anyway (a no-op after a successful mv, the fix after a lost reply or a `mv -n` that skipped)
+            raise FarmError(f"cannot move the upload on {label} into place (exit {rc}): {err.strip()[:200]}")
+        # the temporary name stays set: cleanup removes it anyway (a no-op after a successful mv, the fix after a lost reply or a `mv -n` that skipped)
 
     # ---- the run folder -----------------------------------------------------------------------------------------------------------------
     def stage(self, batches, first_index):
@@ -345,6 +410,9 @@ class Run:
             vmem_kb = 0 if self.kind == "san" else int(self.a.mem_gb * (1 << 20))
             files["ftjob.sh"] = (FTJOB.encode(), 0o755)
             files["env.sh"] = (env_file(self.bin_path, self.a.timeout, vmem_kb, self.san_env).encode(), 0o644)
+        for i, batch in enumerate(batches):
+            for n in batch:
+                self.fn_batch[n] = f"b{first_index + i:03d}"
         blob = make_tar(files)
         tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"functest-farm-{self.token}.tar"
         tmp.write_bytes(blob)
@@ -357,6 +425,15 @@ class Run:
             rc, out, err = self.rem.text(f"cd {q(self.cwd)} && tar --no-same-owner -xf -", stdin_path=tmp)
             if rc != 0:
                 raise FarmError(f"cannot stage the batches (exit {rc}): {err.strip()[:200]}")
+            if self.node:                   # the same files at the same path in the node's copy: a job placed there finds its batch and its script
+                if not self.created_node:
+                    self.created_node = True
+                    rc, out, err = self.node.rem.text(f"mkdir -p {q(self.node_cwd + '/in')} {q(self.node_cwd + '/res')} && cd -- {q(self.node_cwd)} && pwd -P")
+                    if rc != 0 or out.strip() != self.node_cwd:
+                        raise FarmError(f"cannot make the run folder {self.node_cwd} on {self.node.name} (exit {rc}, canonical {out.strip()!r}): {err.strip()[:200]}")
+                rc, out, err = self.node.rem.text(f"cd {q(self.node_cwd)} && tar --no-same-owner -xf -", stdin_path=tmp)
+                if rc != 0:
+                    raise FarmError(f"cannot stage the batches on {self.node.name} (exit {rc}): {err.strip()[:200]}")
         finally:
             tmp.unlink(missing_ok=True)
 
@@ -366,7 +443,7 @@ class Run:
         (same key: the farm answers with the existing group), then by the farm's records; never with a new key."""
         key = f"{self.prefix}a{attempt}"
         self.submitting = True
-        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s{" --avx2" if self.a.avx2 else ""} -n mml-ft bash ftjob.sh ::: " + " ".join(ids)
+        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{" --avx2" if self.a.avx2 else ""} -n mml-ft bash ftjob.sh ::: " + " ".join(ids)
         reply = None
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
@@ -415,10 +492,27 @@ class Run:
             time.sleep(0 if os.environ.get("FUNCTEST_FARM_FAST") else 5)
 
     def fetch(self):
+        """The results of the run, read from the side where each function's job ran: the container's copy for the lab machines, the node's copy for the node.
+        A function found on both sides (a job that was lost half way and ran again elsewhere) is read from the side of its LAST batch's job (`farm ls --json`)."""
         rc, blob, err = self.rem.run(f"cd {q(self.cwd + '/res')} && tar -cf - .", timeout=300)
         if rc != 0:
             raise FarmError(f"cannot fetch the results (exit {rc}): {err.strip()[:200]}")
-        return read_results(blob)
+        results = read_results(blob)
+        if not self.node:
+            return results
+        rc, blob, err = self.node.rem.run(f"cd {q(self.node_cwd + '/res')} && tar -cf - .", timeout=300)
+        if rc != 0:
+            raise FarmError(f"cannot fetch the results from {self.node.name} (exit {rc}): {err.strip()[:200]}")
+        on_node = read_results(blob)
+        node_of = {}
+        for r in self.rem.records(self.cwd, self.prefix):
+            m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
+            if m:
+                node_of[m.group(1)] = r.get("node")
+        for n, entry in on_node.items():
+            if n not in results or node_of.get(self.fn_batch.get(n)) == self.node.name:
+                results[n] = entry
+        return results
 
     # ---- cleanup ------------------------------------------------------------------------------------------------------------------------
     def cleanup(self):
@@ -447,10 +541,21 @@ class Run:
                     rc, out, err = self.rem.text(f"rm -rf -- {q(self.cwd)}; test ! -e {q(self.cwd)}", timeout=300)
                     if rc != 0:
                         problems.append(f"run folder {self.cwd} still exists (exit {rc})")
+            if self.created_node:
+                if problems:
+                    problems.append(f"run folder kept on {self.node.name}: {self.node_cwd}")
+                else:
+                    rc, out, err = self.node.rem.text(f"rm -rf -- {q(self.node_cwd)}; test ! -e {q(self.node_cwd)}", timeout=300)
+                    if rc != 0:
+                        problems.append(f"run folder {self.node_cwd} on {self.node.name} still exists (exit {rc})")
             if self.tmp_upload:
                 rc, out, err = self.rem.text(f"rm -f -- {q(self.tmp_upload)}; test ! -e {q(self.tmp_upload)}")
                 if rc != 0:
                     problems.append(f"upload file {self.tmp_upload} still exists")
+            if self.tmp_upload_node:
+                rc, out, err = self.node.rem.text(f"rm -f -- {q(self.tmp_upload_node)}; test ! -e {q(self.tmp_upload_node)}")
+                if rc != 0:
+                    problems.append(f"upload file {self.tmp_upload_node} still exists on {self.node.name}")
         finally:
             self.rem.cancellable = True
         return problems
@@ -461,6 +566,7 @@ class Run:
         a, rem = self.a, self.rem
         t0 = time.monotonic()
         deadline_at = t0 + a.deadline
+        self.setup_node()
         self.ensure_binary()
         self.expire_stale()
         batches = plan(self.names, self.est, a.min_job, a.max_jobs)
@@ -489,6 +595,23 @@ class Run:
         self.report_nodes(self.rem.records(self.cwd, self.prefix))
         return self.finish(results, njobs, time.monotonic() - t0)
 
+    def setup_node(self):
+        """`any` and `local` use the node's own copy of the files: find its paths. A node that cannot be used: `any` says so and goes on with `nfs`, `local` fails."""
+        a = self.a
+        if self.where == "nfs":
+            return
+        try:
+            node = probe_node(a, Remote(a.ssh, a.node_host, self.sig, None))
+        except NodeError as e:
+            if self.where == "local":
+                raise FarmError(f"--where local: {e}") from e
+            self.say(f"the node {a.node_name} is not used for this run ({e}); going on with --where nfs (the lab machines)")
+            self.where = "nfs"
+            return
+        self.node = node
+        self.node_cwd = f"{node.runs_dir}/{self.name}"
+        self.say(f"the node {node.name} takes jobs from its own copy ({node.runs_dir}, data {node.data_dir}); --where {self.where}")
+
     def retry_batches(self, group, batches, ids, missing):
         """The batches to resubmit once: the missing functions of jobs that are `lost` or died of `out of memory`. Anything else missing is an error here."""
         recs = {}
@@ -515,9 +638,12 @@ class Run:
         return plan(again, self.est, self.a.min_job, self.a.max_jobs), mem
 
     def report_nodes(self, recs):
-        nodes = sorted({str(r.get("node")) for r in recs if r.get("node")})
-        if nodes:
-            self.say(f"jobs ran on: {', '.join(nodes)}")
+        count = {}
+        for r in recs:
+            if r.get("node"):
+                count[str(r["node"])] = count.get(str(r["node"]), 0) + 1
+        if count:
+            self.say("jobs ran on: " + ", ".join(f"{n} ({c})" for n, c in sorted(count.items())))
 
     def finish(self, results, njobs, wall):
         """(exit code, summary line) from the result files; prints the failing functions' output (all of them with -v)."""
@@ -564,27 +690,30 @@ class Run:
             fp.save_times(path.with_name("functest-farm-results.json"), results)
 
     def expire_stale(self):
-        """Remove ft-* run folders over 12 hours old that no active job uses (a run killed with -9 leaves one)."""
-        rem, a = self.rem, self.a
-        rc, out, err = rem.text(f"cd {q(a.runs_dir)} && for d in ft-*; do [ -d \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_RUN_SECS // 60})\" ] && echo \"$d\"; done; true")
-        if rc != 0:
-            return
-        old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
-        if not old:
-            return
-        rc, out, err = rem.farm(a.runs_dir, "ls --json --active")
-        if rc != 0:
-            return
-        try:
-            busy = {str(r.get("cwd")) for r in json.loads(out)}
-        except ValueError:
-            return
-        for d in old:
-            if f"{a.runs_dir}/{d}" in busy:
+        """Remove ft-* run folders over 12 hours old that no active job uses (a run killed with -9 leaves one), in the container's folder and in the node's copy."""
+        sides = [(self.rem, self.a.runs_dir, "")]
+        if self.node:
+            sides.append((self.node.rem, self.node.runs_dir, f" on {self.node.name}"))
+        for rem, runs_dir, where in sides:
+            rc, out, err = rem.text(f"cd {q(runs_dir)} && for d in ft-*; do [ -d \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_RUN_SECS // 60})\" ] && echo \"$d\"; done; true")
+            if rc != 0:
                 continue
-            path = q(a.runs_dir + '/' + d)
-            rc, _, _ = rem.text(f"rm -rf -- {path}; test ! -e {path}")
-            self.say(f"removed the stale run folder {d} (over {STALE_RUN_SECS // 3600} h old, no active job)" if rc == 0 else f"could not confirm the removal of the stale run folder {d} (the next run tries again)")
+            old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
+            if not old:
+                continue
+            rc, out, err = self.rem.farm(self.a.runs_dir, "ls --json --active")      # the farm's records name the job's path as the job sees it, the same on both sides
+            if rc != 0:
+                continue
+            try:
+                busy = {str(r.get("cwd")) for r in json.loads(out)}
+            except ValueError:
+                continue
+            for d in old:
+                if f"{self.a.runs_dir}/{d}" in busy:
+                    continue
+                path = q(runs_dir + '/' + d)
+                rc, _, _ = rem.text(f"rm -rf -- {path}; test ! -e {path}")
+                self.say(f"removed the stale run folder {d}{where} (over {STALE_RUN_SECS // 3600} h old, no active job)" if rc == 0 else f"could not confirm the removal of the stale run folder {d}{where} (the next run tries again)")
 
 
 def gc(a, rem):
@@ -599,7 +728,19 @@ def gc(a, rem):
         raise FarmError(f"`farm ls --json --active` gave unparsable output: {e}") from e
     if busy:
         raise FarmError(f"--gc refused: active functest jobs: {', '.join(busy)}")
-    d = f"{a.data_dir}/functest"
+    gc_dir(a, rem, f"{a.data_dir}/functest")
+    if a.where != "nfs":
+        try:
+            node = probe_node(a, Remote(a.ssh, a.node_host, rem.sig, None))
+        except NodeError as e:
+            print(f"functest_farm: gc: the node's data share is not cleaned ({e})", file=sys.stderr)
+        else:
+            gc_dir(a, node.rem, f"{node.data_dir}/functest", node.name)
+    return 0
+
+
+def gc_dir(a, rem, d, label="farm"):
+    """Keep the newest `a.gc` binaries per kind in `d` (on `rem`), remove the older ones and any upload leftover over a day old."""
     rc, out, err = rem.text(f"cd {q(d)} && ls -t")
     if rc != 0:
         raise FarmError(f"cannot list {d} (exit {rc}): {err.strip()[:200]}")
@@ -619,8 +760,7 @@ def gc(a, rem):
         rc, _, err = rem.text(f"rm -f -- {q(d + '/' + n)}; test ! -e {q(d + '/' + n)}")
         if rc != 0:
             raise FarmError(f"cannot remove {n}: {err.strip()[:120]}")
-    print(f"functest_farm: gc: kept {len(kept)}, removed {len(removed)} in {d}" + "".join(f"\n  removed {n}" for n in removed))
-    return 0
+    print(f"functest_farm: gc: kept {len(kept)}, removed {len(removed)} in {d} ({label})" + "".join(f"\n  removed {n}" for n in removed))
 
 
 def parse(argv):
@@ -643,12 +783,22 @@ def parse(argv):
     ap.add_argument("--runs-dir", default=RUNS_DIR, help="per-run folders on the container (default %(default)s)")
     ap.add_argument("--any-node", dest="avx2", action="store_false", help="let jobs overflow to dl360 (2-3x slower per core, no AVX2); default: --avx2, only the Ryzen machines (measured "
                     "2026-10-23: the overflow made the slowest jobs the long tail, 712 s against 505 s)")
+    ap.add_argument("--where", choices=WHERE, default="any", help="which copy of the files the jobs use, said in every submit: any = the lab machines and the node (default; the run folder and "
+                    "the binary are put in both copies), nfs = the lab machines only (the share, as before the node), local = the node only (default %(default)s)")
+    ap.add_argument("--node-host", default=NODE_HOST, help="user@host of the farm node, reached from this machine (default $FARM_NODE_HOST or %(default)s)")
+    ap.add_argument("--node-name", default=NODE_NAME, help="the node's id in the farm (default %(default)s)")
+    ap.add_argument("--node-config", default=NODE_CONFIG, help="the node's own config on the node: home_root (its copy of the farm folder) and data_root (its /farm/data) (default %(default)s)")
+    ap.add_argument("--node-runs-dir", default=None, help="the run folders' parent in the node's copy (default: home_root + the --runs-dir path below /farm/home)")
+    ap.add_argument("--node-data-dir", default=None, help="the data dir in the node's data share (default: data_root + the --data-dir path below /farm/data)")
     ap.add_argument("--gc", type=int, default=None, metavar="N", help="do nothing else: keep the newest N binaries per kind on the farm, remove the rest")
     ap.add_argument("-v", "--verbose", action="store_true", help="print every function's output, not only a failure's")
     a = ap.parse_args(argv)
-    if not HOST_RE.match(a.remote):
-        ap.error(f"--remote {a.remote[:40]!r}: expected user@host")
-    for opt in ("data_dir", "runs_dir"):
+    for opt in ("remote", "node_host"):
+        if not HOST_RE.match(getattr(a, opt)):
+            ap.error(f"--{opt.replace('_', '-')} {getattr(a, opt)[:40]!r}: expected user@host")
+    for opt in ("data_dir", "runs_dir", "node_data_dir", "node_runs_dir"):
+        if getattr(a, opt) is None:
+            continue
         v = getattr(a, opt)
         if not PATH_RE.match(v) or ".." in v or v.endswith("/") or "//" in v:
             ap.error(f"--{opt.replace('_', '-')} {v[:40]!r}: expected an absolute path of plain names")
