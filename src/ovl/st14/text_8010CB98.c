@@ -2220,7 +2220,22 @@ void func_80112ECC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80113084);
+s32 func_80113084(void *arg0, u8 *arg1) {
+    StgPos *pos = &((StgMove *)arg0)->pos;
+
+    /* PS1-layout: arg1 is a 5-byte entry of D_80116224: [0] x, [1] z, [2] x extent, [3] z extent, [4] key */
+    if ((u16)((s8)pos->x - (s8)arg1[0]) < arg1[2]) { /* PS1-layout */
+        if ((u16)((s8)pos->z - (s8)arg1[1]) < arg1[3]) { /* PS1-layout */
+            /* narrow s8 local: a s32 local changes 1 line (the lb of the key byte becomes a lbu plus a shift pair) */
+            s8 k = arg1[4]; /* PS1-layout */
+
+            if (k == D_800C1B61[0] || k == -1) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 s32 func_80113110(StgRec *arg0) {
     s8 idx = arg0->f0C;
