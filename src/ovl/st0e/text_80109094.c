@@ -1310,7 +1310,100 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010C968);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010CC24);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010CE08);
+void func_8010D448(void);
+extern u32 D_80110B24[];
+
+/* Per-frame step of a stage object with a state table D_80110B24 (indexed by the byte at +0x08); the twin of st14 func_801044F8. When the byte at +0x03
+ * is 0xFF it calls func_8010D448 and func_80031A4C(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets the
+ * colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0) turned by the angle at +0x0C and moved by
+ * the position at +0x38, and that position itself) and stores 0x2404040 when the player's projection lies "behind" the other two, else 0x808080. */
+void func_8010CE08(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 scr_b_x;
+    s32 scr_a_x;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 num;
+    s32 den;
+
+    if (obj->f03 == 0xFF) {
+        func_8010D448();
+        func_80031A4C((u8 *)obj);
+        return;
+    }
+    PS1_FN(StgFn, D_80110B24[obj->f08])(obj);
+    if (func_8001DA58(0x7B0) == 0) {
+        edge.vx = -0x200;
+        edge.vy = 0;
+        edge.vz = 0;
+        ((s32 *)&rot)[0] = 0x1000;
+        ((s32 *)&rot)[1] = 0;
+        ((s32 *)&rot)[2] = 0x1000;
+        ((s32 *)&rot)[3] = 0;
+        ((s32 *)&rot)[4] = 0x1000;
+        RotMatrixY(obj->f0C * 0x400 + 0x800, &rot);
+        ApplyMatrix(&rot, &edge, &edge_off);
+        edge_off.vx += obj->f38.x;
+        edge.vx = edge_off.vx;
+        edge_off.vy += obj->f38.y;
+        edge.vy = edge_off.vy;
+        edge_off.vz += obj->f38.z;
+        edge.vz = edge_off.vz;
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_lwc2(0, D_800B51C4, 0);
+        gte_lwc2(1, D_800B51C4, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_a, 0);
+        gte_swc2(26, &view_a, 4);
+        gte_swc2(27, &view_a, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_a, 0);
+        gte_lwc2(0, &edge, 0);
+        gte_lwc2(1, &edge, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_b, 0);
+        gte_swc2(26, &view_b, 4);
+        gte_swc2(27, &view_b, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_b, 0);
+        gte_lwc2(0, &obj->f38, 0);
+        gte_lwc2(1, &obj->f38, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_c, 0);
+        gte_swc2(26, &view_c, 4);
+        gte_swc2(27, &view_c, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_c, 0);
+        view_c_x = view_c.vx;
+        view_b_x = view_b.vx;
+        if (view_c_x != view_b_x) {
+            /* matching form: view_b.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+            num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+            den = (s32)((u32)view_c_x - (u32)view_b_x);
+
+            if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+                scr_a_x = scr_a.vx;
+                scr_b_x = scr_b.vx;
+                /* matching form: scr_c.vx is read twice, not cached; caching it in a local changes 12 listing lines (756 -> 748 B) */
+                if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                    obj->f40 = 0x2404040;
+                    return;
+                }
+            }
+        }
+    }
+    obj->f40 = 0x808080;
+}
 
 void func_8010D0FC(StgRec *arg0) {
     arg0->f00 |= 2;
