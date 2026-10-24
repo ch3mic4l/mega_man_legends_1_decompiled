@@ -74,7 +74,7 @@ typedef struct {
 } Tri3;
 PS1_LAYOUT(Tri3, 3);
 extern u8 D_80098788;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 extern u32 D_80098844;
 extern u8 D_800989F8[];
 extern s32 D_800989FC;

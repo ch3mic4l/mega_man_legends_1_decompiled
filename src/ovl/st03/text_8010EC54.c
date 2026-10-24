@@ -167,7 +167,7 @@ void func_8010940C(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80109448(StgRec *arg0);
 extern u32 D_80098A58;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_80109534(StgRec *arg0);
 void func_80109608(StgRec *arg0);
 u8 func_801096AC(StgRec *);
@@ -540,7 +540,7 @@ void func_8010F474(StgRec *arg0) {
     case 4:
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         func_8010F7EC(arg0, func_8004B414((u8 *)arg0));
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239);

@@ -76,7 +76,7 @@ typedef struct {
     u32 f44;
 } St1bFade;
 PS1_LAYOUT(St1bFade, 0x48);
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 extern u8 D_800989F8[];
 extern s32 D_800989FC;
 extern u32 D_80098A58;

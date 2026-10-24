@@ -140,7 +140,7 @@ void func_801026FC(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80102738(StgRec *arg0);
 extern u32 D_80098A58;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_80102824(StgRec *arg0);
 void func_801028F8(StgRec *arg0);
 u8 func_8010299C(StgRec *);
@@ -572,7 +572,7 @@ void func_8010C18C(StgRec *arg0) {
         }
         return;
     case 2:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             arg0->state = 1;
         }
         break;
