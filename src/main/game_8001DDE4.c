@@ -274,13 +274,13 @@ void func_800398E0(s32 arg0);
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     s32 x, y, a, ang2;
 
-    D_800BC7D0 = arg0 << 16;
+    D_800BC7D0 = (u32)arg0 << 16;
     D_800A395C = 3;
     x = D_800A39A0;
     y = D_800A39A4;
     a = D_800A396C;
-    D_800BC7D4 = arg1 << 16;
-    D_800BC7D8 = arg2 << 16;
+    D_800BC7D4 = (u32)arg1 << 16;
+    D_800BC7D8 = (u32)arg2 << 16;
     D_800BC758 = 0;
     D_800BC754 = 0;
     D_800BC750 = 0;
@@ -292,12 +292,12 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     ang2 = D_800A3964 & 0xFFF;
     D_800BC7B0 = 0;
     D_800BC738 = 0;
-    D_800BC740 = x << 16;
-    D_800BC744[0] = y << 16;
+    D_800BC740 = (u32)x << 16;
+    D_800BC744[0] = (u32)y << 16;
     D_800BC748 = D_800A39A8 << 16;
     D_800BC770 = (D_800A3968 & 0xFFF) << 16;
     D_800BC774 = (a & 0xFFF) << 16;
-    D_800BC778 = ang2 << 16;
+    D_800BC778 = (u32)ang2 << 16;
     func_800398E0(0);
 }
 
