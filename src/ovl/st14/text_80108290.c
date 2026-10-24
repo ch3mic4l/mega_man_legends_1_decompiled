@@ -528,14 +528,14 @@ void func_80108E68(ObjHdr *hdr) {
 
 extern u8 D_80115B28[];
 void func_801091D8(u8 *);
-void func_8003354C(void);
+void func_8003354C(u8 *);
 void func_80109040(u8 *obj) {
     StgRec *arg0 = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     u8 *rec;
     s16 h;
     u8 tblB;
 
-    func_8003354C();
+    func_8003354C((u8 *)arg0);
     arg0->f54 = 0;
     arg0->f58 = 0;
     arg0->f00 |= 2;

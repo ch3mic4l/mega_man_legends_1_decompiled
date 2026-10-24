@@ -663,7 +663,29 @@ void func_80033500(ActAnimColor *rec) {
     rec->flags |= 0x40;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_8003354C);
+/* The part of an actor record (PS1-layout) whose colour table func_8003354C clears: a lead entry at +0x388 and 13 more. */
+typedef struct {
+    u8 pad0[6];
+    u8 flags;
+    u8 pad7[0x388 - 7];
+    AnimRgb lead;
+    AnimRgb tab[13];
+} ActAnimColor2;
+PS1_LAYOUT(ActAnimColor2, 0x3C0);
+
+/* The short form of func_80033500: sets the 14 three-byte colours at +0x388 (the lead entry and the 13 after it, four bytes apart) of an actor record to 0x20 each and
+ * sets flag 0x40 in the record's byte +6. The lead triple is the one Actor_joint_pose_build scales a flag-0x40 record by (st1d calls this where an actor of that
+ * kind is set up). */
+void func_8003354C(u8 *arg0) {
+    ActAnimColor2 *rec = (ActAnimColor2 *)arg0; /* PS1-layout: the callers hand the record as a byte pointer */
+    s32 i;
+
+    rec->lead.r = rec->lead.g = rec->lead.b = 0x20;
+    for (i = 0; i < 13; i++) {
+        rec->tab[i].r = rec->tab[i].g = rec->tab[i].b = 0x20;
+    }
+    rec->flags |= 0x40;
+}
 
 /* Builds the pose of a jointed record from its root matrix m (func_8003346C turns the record by its yaw, func_800334C4 by its three angles; st1d's
  * objects in text_8010A570.c pass a joint matrix of another record). The record's byte +1 picks, through func_8002FE74, where the joint matrices go

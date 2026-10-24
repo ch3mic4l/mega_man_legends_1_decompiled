@@ -1153,7 +1153,7 @@ void func_8010D27C(u8 *h) {
     u8 *sub;
     s16 v;
 
-    func_8003354C();
+    func_8003354C((u8 *)arg0);
     arg0->f54 = 0;
     arg0->f58 = 0;
     arg0->f02 = 0x37;

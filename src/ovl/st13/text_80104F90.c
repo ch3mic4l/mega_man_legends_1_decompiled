@@ -3662,14 +3662,14 @@ void func_8010C764(ObjHdr *h) {
 }
 
 void func_8010CAD4(StgRec *);
-void func_8003354C(void);
+void func_8003354C(u8 *);
 
 void func_8010C93C(StgRec *arg0) {
     u8 *rec;
     s16 h;
     u8 tblB;
 
-    func_8003354C();
+    func_8003354C((u8 *)arg0);
     arg0->f54 = 0;
     arg0->f58 = 0;
     arg0->f00 |= 2;
