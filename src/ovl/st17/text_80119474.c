@@ -452,9 +452,37 @@ void func_80119A78(void) {
 
 void func_80119BD4(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119BDC);
-
 u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+extern u8 D_801226F0[];
+extern u8 D_80122A04[0x18];
+
+void func_80119BDC(StgRec *arg0) {
+    u8 *obj;
+
+    switch (arg0->f10) {
+    case 0:
+        func_80119A14(0);
+        obj = PS1_P(u8, arg0->f24);
+        obj[0] &= 0xFD; /* PS1-layout */
+        obj = PS1_P(u8, arg0->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
+        obj[8] += 1; /* PS1-layout */
+        func_8001EAE8(D_801226F0);
+        func_8002EE90(0x60, 0x80);
+        break;
+    case 1:
+        func_80105530((u16 *)D_80122A04, 4, 1, 0x14, -3, 0);
+        func_80105530((u16 *)(D_80122A04 + 8), 5, 2, 0x14, -4, 0);
+        func_80105530((u16 *)(D_80122A04 + 0x10), 0xA, 3, 0x14, -6, 0);
+        break;
+    case 21:
+    case 31:
+        obj = PS1_P(u8, arg0->f28);
+        obj[8] += 1; /* PS1-layout */
+        break;
+    }
+    func_80119A78();
+}
+
 void func_80119A78(void);
 extern u8 D_80122704[];
 extern u8 D_80122A1C[];
