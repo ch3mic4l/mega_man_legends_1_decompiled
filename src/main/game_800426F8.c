@@ -165,76 +165,76 @@ void func_80042A40(u8 *rec) {
  * with the turn: D_800C1B93 set clears it; otherwise the hit bits in +0x44C (bit 1: turn = -0x280, bit 0: +0x110 = -1) are consumed, and while the object state +9 is 0, 4 or 0xE the turn
  * rises by 0x80 up to at most 0 (at 0, +0x110 is cleared), then func_80041E90 gets it. A nonzero byte +0x74 resets the animation flags (func_800423A0) and clears +0x110. */
 void func_80042B58(u8 *rec) {
-    s32 phase = *(s8 *)(rec + 0x178);
-    s32 row = *(s8 *)(rec + 0x170);
-    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 1 differing line, same size (formlint) */
+    s32 phase = *(s8 *)(rec + 0x178); /* PS1-layout */
+    s32 row = *(s8 *)(rec + 0x170); /* PS1-layout */
+    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 1 differing line, same size (formlint) */ /* PS1-layout */
 
     switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[row * 12]) {
-            rec[0x178] += 2;
-            rec[0x174] |= 0x10;
+        if (rec[0x100] == D_80089A84[row * 12]) { /* PS1-layout */
+            rec[0x178] += 2; /* PS1-layout */
+            rec[0x174] |= 0x10; /* PS1-layout */
         }
         break;
     case 1:
     case 2: {
         s32 off;
 
-        rec[0x174] &= 0xCF;
+        rec[0x174] &= 0xCF; /* PS1-layout */
         off = row * 12;
-        if (rec[0x100] >= D_80089A86[off]) {
-            Actor_anim_start(rec, rec[0xAC], D_80089A85[off]);
-            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[off]);
+        if (rec[0x100] >= D_80089A86[off]) { /* PS1-layout */
+            Actor_anim_start(rec, rec[0xAC], D_80089A85[off]); /* PS1-layout */
+            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[off]); /* PS1-layout */
         }
-        if (!(held & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + (row << 3) + 0x4FA) <= 0) {
-            rec[0x110] = 0;
-            rec[0x178] += 1;
+        if (!(held & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + (row << 3) + 0x4FA) <= 0) { /* PS1-layout */
+            rec[0x110] = 0; /* PS1-layout */
+            rec[0x178] += 1; /* PS1-layout */
         }
         break;
     }
     case 3: {
         s32 off = row * 12;
 
-        Actor_anim_start(rec, rec[0xAC], D_80089A86[off]);
-        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[off]);
-        rec[0x110] = 0;
-        rec[0x178] += 1;
+        Actor_anim_start(rec, rec[0xAC], D_80089A86[off]); /* PS1-layout */
+        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[off]); /* PS1-layout */
+        rec[0x110] = 0; /* PS1-layout */
+        rec[0x178] += 1; /* PS1-layout */
         break;
     }
     case 4:
-        if (*(s8 *)(rec + 0x103) == -1) {
-            rec[0x174] = 0;
-            rec[0x177] = 0;
-            rec[0x110] = 0;
+        if (*(s8 *)(rec + 0x103) == -1) { /* PS1-layout */
+            rec[0x174] = 0; /* PS1-layout */
+            rec[0x177] = 0; /* PS1-layout */
+            rec[0x110] = 0; /* PS1-layout */
         }
         break;
     }
     if (row == 12) {
         if (D_800C1B93[0] == 0) {
-            if (*(s8 *)(rec + 0x44C) != 0) {
-                if (*(s8 *)(rec + 0x44C) & 2) {
-                    *(s16 *)(rec + 0x44) = -0x280;
+            if (*(s8 *)(rec + 0x44C) != 0) { /* PS1-layout */
+                if (*(s8 *)(rec + 0x44C) & 2) { /* PS1-layout */
+                    *(s16 *)(rec + 0x44) = -0x280; /* PS1-layout */
                 }
-                if (rec[0x44C] & 1) {
-                    *(s8 *)(rec + 0x110) = -1;
+                if (rec[0x44C] & 1) { /* PS1-layout */
+                    *(s8 *)(rec + 0x110) = -1; /* PS1-layout */
                 }
-                rec[0x44C] = 0;
+                rec[0x44C] = 0; /* PS1-layout */
             }
-            if (rec[9] == 0 || rec[9] == 4 || rec[9] == 0xE) {
-                *(s16 *)(rec + 0x44) += 0x80;
-                if (*(s16 *)(rec + 0x44) > 0) {
-                    *(s16 *)(rec + 0x44) = 0;
-                    rec[0x110] = 0;
+            if (rec[9] == 0 || rec[9] == 4 || rec[9] == 0xE) { /* PS1-layout */
+                *(s16 *)(rec + 0x44) += 0x80; /* PS1-layout */
+                if (*(s16 *)(rec + 0x44) > 0) { /* PS1-layout */
+                    *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+                    rec[0x110] = 0; /* PS1-layout */
                 }
             }
-            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
         } else {
-            *(s16 *)(rec + 0x44) = 0;
+            *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
         }
     }
-    if (*(s8 *)(rec + 0x74) != 0) {
+    if (*(s8 *)(rec + 0x74) != 0) { /* PS1-layout */
         func_800423A0(rec);
-        rec[0x110] = 0;
+        rec[0x110] = 0; /* PS1-layout */
     }
 }
 
