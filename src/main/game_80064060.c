@@ -1092,7 +1092,7 @@ extern s32 D_80098A58[];
  * sub-state 1), 2 is back (state 3). Returns 1.
  * codegen (MATCHING since m7-swfix25): the choice as a switch on an s16 local gives the asm's bounds test, arm order and the two copies of the
  * byte (the switch's and the store's). */
-s32 func_80066764(ScreenWork *w) {
+s32 Card_choose_card(ScreenWork *w) {
     switch (w->step) {
     case 0:
         func_80053A30();

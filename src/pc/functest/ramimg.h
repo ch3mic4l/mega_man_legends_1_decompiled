@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (offsets and synthetic values only). */
-/* Whole-RAM expected images of the card-screen tests (func_8005382C.c, func_80066764.c, Card_load_slots.c, func_80067174.c; Group C of the card design, docs/pc-card.md
+/* Whole-RAM expected images of the card-screen tests (func_8005382C.c, Card_choose_card.c, Card_load_slots.c, func_80067174.c; Group C of the card design, docs/pc-card.md
  * "T8"): an expected image of all 2 MiB of `ps1ram` built from the PRE-IMAGE (the bytes the row set up, snapshotted before the call) plus EXPLICIT deltas written
  * by the row from the original asm and from formulas, never from the C or the model under test. Every byte not named by a delta is expected to be as it was, so a
  * store anywhere (the work block, the text records, the buffers, the card output, a byte at 0x1EFFFF) shows. The same image judges the C and the model.

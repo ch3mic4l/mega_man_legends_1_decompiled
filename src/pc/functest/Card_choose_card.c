@@ -1,8 +1,8 @@
-/* Equivalence test of `func_80066764` (MATCHING since m7-swfix25; src/main/game_80064060.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
+/* Equivalence test of `Card_choose_card` (MATCHING since m7-swfix25; src/main/game_80064060.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
  * first). Group C of the card design. It is a step function on the work block at D_80098910 (active u16 +0, mode u16 +2, state s8 +4, sub s8 +5, step s8 +6,
  * flag byte +7, pad edge u16 +8, pad u16 +0xA, timer s32 +0xC, wait s32 +0x10). Its callees run for real: func_80053A30 and func_8005382C (the text slots;
  * 5382C's own test is func_8005382C.c) and, through them, Cd_enqueue_2; the models of those (screenfix.h) only predict what they leave behind.
- * The expectation comes from the original asm, read instruction by instruction (func_80066764.s of the matching build's split):
+ * The expectation comes from the original asm, read instruction by instruction (Card_choose_card.s of the matching build's split):
  *
  *   - step = the SIGNED byte +6 (lb): 0 starts the screen, 1 goes to the choice test, anything else returns 1 at once (v0 = 1 from the delay slot);
  *   - step 0: func_80053A30(); then the SIGNED byte +4 (the state) is compared with 1: equal: func_8005382C(0, word D_8008CAEC, -1), (1, D_8008CAF0, -1),
@@ -33,7 +33,7 @@
 #include "ramimg.h"
 #include "screenfix.h"
 
-s32 func_80066764(void *w);
+s32 Card_choose_card(void *w);
 
 #define WORK SF_WORK
 #define TXT 0x0008CAE0u /* the six text words D_8008CAEC .. D_8008CB48 */
@@ -177,7 +177,7 @@ static void run_case(s32 step, s32 state, u32 flags, u32 blockword, u32 recflags
     FT_CHECK(rc == rm);
     FT_CHECK(sf_diff_img(&want_c, &want_m) == 0);
     sf_to_ram(&before);
-    rr = func_80066764(ps1ram + WORK);
+    rr = Card_choose_card(ps1ram + WORK);
     ncalls++;
     if (step != 0 && step != 1) {
         c_other_step++;
@@ -208,12 +208,12 @@ static void run_case(s32 step, s32 state, u32 flags, u32 blockword, u32 recflags
         }
     }
     if (rr != rc) {
-        fprintf(stderr, "func_80066764: step %d state %d flags 0x%08X: returned %d, expected %d\n", step, state, flags, rr, rc);
+        fprintf(stderr, "Card_choose_card: step %d state %d flags 0x%08X: returned %d, expected %d\n", step, state, flags, rr, rc);
     }
     FT_CHECK(rr == rc);
     d = sf_diff(&want_c);
     if (d != 0) {
-        fprintf(stderr, "func_80066764: step %d state %d flags 0x%08X block 0x%X rec 0x%X: memory differs at 0x%X\n", step, state, flags, blockword, recflags, d - 1);
+        fprintf(stderr, "Card_choose_card: step %d state %d flags 0x%08X block 0x%X rec 0x%X: memory differs at 0x%X\n", step, state, flags, blockword, recflags, d - 1);
     }
     FT_CHECK(d == 0);
 }
@@ -304,7 +304,7 @@ static u32 lit_sp_ctl;
 
 static s32 lit_call(void) {
     memcpy(lit_sp_pre, g_scratch, PS1_SCRATCH_SIZE);
-    return func_80066764(ps1ram + WORK);
+    return Card_choose_card(ps1ram + WORK);
 }
 
 static void lit_judge(const char *what) {
@@ -354,17 +354,17 @@ static void literal_rows(void) {
         } else {
             ri_set8(WORK + 4, 3); /* state := 3 only */
         }
-        lit_models(r == 0 ? "func_80066764 literal choice 1 (models)" : "func_80066764 literal choice 2 (models)");
+        lit_models(r == 0 ? "Card_choose_card literal choice 1 (models)" : "Card_choose_card literal choice 2 (models)");
         FT_CHECK(lit_call() == 1);
-        lit_judge(r == 0 ? "func_80066764 literal choice 1" : "func_80066764 literal choice 2");
+        lit_judge(r == 0 ? "Card_choose_card literal choice 1" : "Card_choose_card literal choice 2");
     }
     /* row 2b: step 1, choice 0x80 and bit 30 clear: nothing changes at all */
     for (r = 0; r < 2; r++) {
         lit_prepare(IN1, r == 0 ? 0x40000080u : 0x00000001u, 0);
         ri_begin();
-        lit_models("func_80066764 literal nothing (models)");
+        lit_models("Card_choose_card literal nothing (models)");
         FT_CHECK(lit_call() == 1);
-        lit_judge("func_80066764 literal nothing");
+        lit_judge("Card_choose_card literal nothing");
     }
     /* rows 3-6: step 0 */
     for (r = 0; r < 4; r++) {
@@ -408,9 +408,9 @@ static void literal_rows(void) {
             ri_set16(SF_REC4 + 0xC2, 0xFF);
         }
         ri_set8(WORK + 6, 1); /* the step; bit 30 of the flag word is clear, so no choice is read */
-        lit_models("func_80066764 literal start (models)");
+        lit_models("Card_choose_card literal start (models)");
         FT_CHECK(lit_call() == 1);
-        lit_judge("func_80066764 literal start");
+        lit_judge("Card_choose_card literal start");
     }
 }
 
@@ -440,7 +440,7 @@ static int sweep(u32 n) {
     return nbad;
 }
 
-void functest_func_80066764(void) {
+void functest_Card_choose_card(void) {
     static const s32 STEPS[] = {0, 1, 2, 3, 127, -1, -128};
     static const s32 STATES[] = {1, 0, 2, 3, 4, -1};
     u32 a, b, c, i;
@@ -454,7 +454,7 @@ void functest_func_80066764(void) {
     literal_rows();
     for (i = 1; i <= FLAW_MAX; i++) {
         if (lm_detect[i] == 0) {
-            fprintf(stderr, "func_80066764: flawed model %u is not rejected by any literal image\n", i);
+            fprintf(stderr, "Card_choose_card: flawed model %u is not rejected by any literal image\n", i);
         }
         FT_CHECK(lm_detect[i] > 0); /* every flawed model fails at least one complete literal image */
     }
@@ -479,7 +479,7 @@ void functest_func_80066764(void) {
         bad = sweep(400);
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_80066764: flaw %u not detected\n", i);
+            fprintf(stderr, "Card_choose_card: flaw %u not detected\n", i);
         }
         FT_CHECK(bad > 0);
     }

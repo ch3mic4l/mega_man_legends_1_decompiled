@@ -248,7 +248,7 @@ static const struct {
     {"st00_func_8010C35C", functest_st00_func_8010C35C},
     {"st00_func_80102C9C", functest_st00_func_80102C9C},
     {"func_8005382C", functest_func_8005382C},
-    {"func_80066764", functest_func_80066764},
+    {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
     {"func_80065384", functest_func_80065384},
     {"func_80065E08", functest_func_80065E08},
