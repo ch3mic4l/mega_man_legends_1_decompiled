@@ -917,7 +917,28 @@ turn: /* shared: snap back to the saved position and half-turn */
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102B50);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102DA8);
+void func_800322A8(u8 *, s32, s32);
+void func_80032488(void *);
+extern u8 D_800C4C48[]; /* main's scene record */
+extern u32 D_80115938[];
+typedef void StgFnScene(StgRec *, u8 *, s16 *);
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_80102DA8(ObjHdr *h) {
+    u8 temp_a1; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    PS1_FN(StgFnScene, D_80115938[((StgRec *)h)->f03])((StgRec *)h, D_800C4C48, (s16 *)((u8 *)h + 0x348) /* PS1-layout */);
+    temp_a1 = ((StgRec *)h)->fAC;
+    if (temp_a1 != ((StgRec *)h)->fAD) {
+        func_800322A8((u8 *)h, temp_a1, 0);
+    } else {
+        func_80032488((StgRec *)h);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102E8C);
 
