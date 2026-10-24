@@ -415,7 +415,43 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801071C0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107230);
+void func_80107488(void *);
+s32 func_801075D0(void *);
+
+void func_80107230(StgRec *obj) {
+    u16 *flags = &obj->f308; /* kept as a pointer set before the switch: reading obj->f308 directly in the arm does not match: the original has the address in a0 before the jump */
+
+    switch (obj->f09) {
+    case 0:
+        if (*flags & 1) {
+            obj->f09++;
+        }
+        break;
+    case 1:
+    case 3:
+    case 5:
+        /* the callee returns a flag in the low byte: dropping the mask changes 10 lines and shrinks the function from 220 to 216 bytes */
+        if (func_801075D0(obj) & 0xFF) {
+            obj->state = 4;
+            obj->f09++;
+        }
+        break;
+    case 2:
+    case 4:
+    case 6:
+        obj->state--;
+        if (obj->state == 0) {
+            obj->f09++;
+        }
+        break;
+    case 7:
+        obj->f08 = 1;
+        obj->f09 = 0;
+        obj->state = 0x1E;
+        break;
+    }
+    func_80107488(obj);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010730C);
 
