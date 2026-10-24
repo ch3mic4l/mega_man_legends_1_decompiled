@@ -574,7 +574,6 @@ void func_80108040(StgRec *arg0) {
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
 extern u32 D_800C4C70;
-extern u8 D_80113B1C[];
 
 void func_80108180(StgRec *arg0) {
     u8 *b = (u8 *)arg0;
