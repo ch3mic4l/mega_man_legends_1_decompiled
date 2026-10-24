@@ -490,7 +490,33 @@ void func_80104498(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_8010483C);
+void func_8010483C(StgRec *arg0, u8 *arg1) {
+    u32 v;
+    u32 dmg;
+    u16 cur; /* a u16 local: as a u32 or an s32, 1 differing line (formlint) */
+    u32 flg;
+
+    v = *(u32 *)(arg1 + 0x28); /* PS1-layout */
+    dmg = v & 0xFFFFFF;
+    if (dmg != 0) {
+        if (v & 0x18000000) {
+            arg0->fB2 = arg0->f6E; /* f6E is read twice: cached in a local it gives 5 differing lines (formlint) */
+            cur = arg0->f6E - dmg;
+            arg0->f6E = cur;
+            if ((s16)cur <= 0) {
+                *(u16 *)(arg1 + 4) = (*(u16 *)(arg1 + 4) & 0xFFF5) | 0x11; /* PS1-layout */
+            }
+            func_8001A050(0xA0, &arg0->pos);
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+        flg = *(u16 *)(arg1 + 4) | 4; /* PS1-layout */
+    } else {
+        flg = *(u16 *)(arg1 + 4) & 0xFFFB; /* PS1-layout */
+    }
+    *(u16 *)(arg1 + 4) = flg; /* PS1-layout */
+}
 
 void func_80104B34(s16 *arg0);
 

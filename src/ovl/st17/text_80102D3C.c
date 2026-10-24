@@ -226,7 +226,7 @@ anim_done:
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
 
-void func_8010483C(void);
+void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];
 
 void func_80103520(StgRec *arg0, s32 *arg1) {
@@ -234,7 +234,7 @@ void func_80103520(StgRec *arg0, s32 *arg1) {
     u16 flags0; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
 
     if (*(u16 *)((u8 *)arg1 + 0x4) & 2) { /* PS1-layout */
-        func_8010483C();
+        func_8010483C(arg0, (u8 *)arg1);
     }
     switch ((u8)arg0->fAC) {
     case 0:
