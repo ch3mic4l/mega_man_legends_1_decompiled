@@ -442,7 +442,77 @@ void func_80112180(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112348);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112638);
+extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
+
+void func_80112638(StgRec *arg0) {
+    StgLiftSub *sub;
+    s32 y; /* a word local: with s16 the compare reloads the halfword zero-extended and sign-extends it again */
+    s32 hit;
+    u16 ground; /* a halfword copy: widening it to u32 or s32 changes 1 line (the load reads the halfword the other way) */
+
+    sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 6;
+        arg0->f46 = 0x100;
+        arg0->f4E = 0x100;
+        sub->timer = 0x14;
+        sub->f08 = PS1_P(u8, PS1_P(u32, D_8009884C)[arg0->f02])[arg0->f0D * 16 + 0xA]; /* PS1-layout */
+        sub->ground = func_80048E6C((u8 *)arg0);
+        /* fallthrough */
+    case 1:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            return;
+        }
+        arg0->state = 2;
+        arg0->fAC = 7;
+        arg0->pos.y += 0xC8;
+        arg0->f180[0].vy += 0xC8;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        return;
+    case 2:
+        func_8002FEA4((u8 *)arg0, 0, arg0->f46, 0);
+        y = arg0->pos.y;
+        /* f46 is read twice (here and for the += below): caching it in a local changes 83 lines and grows the function to 544 B */
+        arg0->pos.y = arg0->f180[0].vy + (arg0->f46 >> 4);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        hit = func_8004B414((u8 *)arg0);
+        arg0->f46 += arg0->f4E;
+        if ((hit & 0x1000) || y >= sub->ground) {
+            /* sub->ground is read twice: caching it in a local first changes 10 lines */
+            ground = sub->ground;
+            arg0->state = 3;
+            arg0->fAC = 8;
+            arg0->pos.y = ground;
+            arg0->f20 = (u32)ground << 0x10;
+            sub->timer = 3;
+            func_8001A050(0xD3, &arg0->pos);
+        } else {
+            arg0->pos.y = y;
+            arg0->f20 = (u32)y << 0x10;
+            return;
+        }
+        /* fallthrough */
+    case 3:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            return;
+        }
+        arg0->state = 4;
+        sub->timer = 0x19;
+        /* fallthrough */
+    case 4:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            return;
+        }
+        *(s16 *)((u8 *)sub + 0x36) = 0x78; /* PS1-layout */
+        sub->flags |= 1;
+        break;
+    }
+}
 
 s32 func_80049448(u8 *);
 
