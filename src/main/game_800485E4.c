@@ -4254,7 +4254,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052B04.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
- * boundary and random scenes, flawed models and mutants); no match attempt (1,620 B asm, a 0x90-byte frame with eleven saved words). */
+ * boundary and random scenes, flawed models and mutants). m7-lane6big6 brought it from 277 differing lines, 1,588 of 1,620 bytes, score 14,073 to 79 lines, 1,620 bytes, score 1,126
+ * (tools/diff.py --nonmatching): the retry written as a goto, the motion before the boxes, the part fields read off `part`, |d| written out at each comparison, the adjustment as plain
+ * sequential updates. The residue: cc1 keeps the addresses of 0xC4 and 0xC2 in registers in the adjustment too (the asm only 0xC0, 0x100..0x10A and 0x10C..0x110), and hit / mode ^ 0x8000
+ * and the entry / part pointers swap registers. Measured and no better: 0xC4/0xC2 read signed, the sums held in locals, mode ^ 0x8000 in a local, hit declared after pass, the part
+ * record walked as halfwords (3,021). */
 /* The push-out of the contact test (func_80051F08): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way func_8004B6AC does for the floor
  * and the cell boxes, and says in which direction it moved. `v1` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
  * matrix of the negated object angles (+0x54..+0x58) about v1 first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: v1 to 0xE0.., sav to 0xC8, cur to 0xC0
@@ -4268,22 +4272,22 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
 #define SPAD16(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
 
 s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
-    u8 *o = PS1_P(u8, obj);
+    MATRIX m;
+    SVECTOR rot;
     s16 org[4];
     s16 box[6];
-    SVECTOR rot;
-    MATRIX m;
     s32 hit = 0;
     s32 pass = 0;
     s32 dx, dy, dz, ret;
 
     SPAD8(0xFF) = 0;
     if (flag == 0) {
-        rot.vx = -*(u16 *)(o + 0x54);
-        rot.vy = -*(u16 *)(o + 0x56);
-        rot.vz = -*(u16 *)(o + 0x58);
+        rot.vx = -*(u16 *)(PS1_P(u8, obj) + 0x54);
+        rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
+        rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
         func_800301A8(&m, (VECTOR *)sav, (VECTOR *)v1);
         func_800301A8(&m, (VECTOR *)cur, (VECTOR *)v1);
@@ -4304,23 +4308,26 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     SPAD16(0x112) = 0;
     SPAD16(0x114) = 0;
     SPAD16(0x116) = 0;
-    for (;;) {
+retry: /* a pass over the boxes; after a hit the corrections move on and the next pass starts */
+    {
         u8 *ent; /* PS1-layout: sixteen-byte entries */
 
+        ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
         SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
-        SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
         SPAD16(0xD2) = SPAD16(0xC2) - SPAD16(0xCA);
-        ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(o + 0x88)));
+        SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
         if (*(u32 *)(ent + 8) != 0) {
             do {
-                u8 *part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: advanced by eight bytes below */
-                u16 type = *(u16 *)(part + 4);
+                u8 *part; /* PS1-layout: advanced by eight bytes below */
+                u16 type;
                 s32 res;
 
                 box[0] = SPAD16(0xE0) + *(u16 *)(ent + 0);
                 box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
                 box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
                 box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
+                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: the entry's part list at +8 */
+                type = *(u16 *)(part + 4); /* PS1-layout: the part's type at +4 */
                 res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
                 if (res == 0) {
                     hit = 0;
@@ -4331,64 +4338,55 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
                     do {
                         if (!((*(u16 *)(q + 2) & (mode ^ 0x8000)) & 0x8000)) {
                             box[4] = SPAD16(0xE2) + *(u16 *)(part + 0);
-                            box[5] = SPAD16(0xE2) + *(u16 *)(q - 2);
+                            box[5] = SPAD16(0xE2) + *(u16 *)(part + 2); /* PS1-layout */
                             hit = func_8004BDC8(box, *(u16 *)q, res);
                             if (hit != 0) {
                                 goto adjust;
                             }
                         }
-                        q += 8; /* PS1-layout */
                         part += 8; /* PS1-layout */
+                        q += 8; /* PS1-layout */
                     } while (--cnt != 0);
                 }
                 ent += 0x10; /* PS1-layout: the sixteen-byte box entries are walked by byte stride */
             } while (*(u32 *)(ent + 8) != 0);
         }
-        if (hit == 0) {
-            break;
-        }
+    }
+    if (hit != 0) {
     adjust:
-        {
-            u16 w100 = SPAD16(0x100), w102 = SPAD16(0x102), w104 = SPAD16(0x104);
-            u16 w10C = SPAD16(0x10C), w10E = SPAD16(0x10E), w110 = SPAD16(0x110);
-            u16 x = SPAD16(0xC0) + SPAD16(0x106);
-
-            SPAD16(0x100) = 0;
-            SPAD16(0x102) = 0;
-            SPAD16(0x104) = 0;
-            SPAD16(0x10C) = 0;
-            SPAD16(0x10E) = 0;
-            SPAD16(0x110) = 0;
-            SPAD16(0xC0) = x;
-            SPAD16(0xC4) = SPAD16(0xC4) + SPAD16(0x10A);
-            SPAD16(0xC2) = SPAD16(0xC2) + SPAD16(0x108);
-            SPAD16(0x106) = w100;
-            SPAD16(0x108) = w102;
-            SPAD16(0x10A) = w104;
-            SPAD16(0x112) = w10C;
-            SPAD16(0x114) = w10E;
-            SPAD16(0x116) = w110;
+        SPAD16(0xC0) += SPAD16(0x106);
+        SPAD16(0xC4) += SPAD16(0x10A);
+        SPAD16(0xC2) += SPAD16(0x108);
+        SPAD16(0x106) = SPAD16(0x100);
+        SPAD16(0x108) = SPAD16(0x102);
+        SPAD16(0x10A) = SPAD16(0x104);
+        SPAD16(0x112) = SPAD16(0x10C);
+        SPAD16(0x114) = SPAD16(0x10E);
+        SPAD16(0x116) = SPAD16(0x110);
+        SPAD16(0x100) = 0;
+        SPAD16(0x102) = 0;
+        SPAD16(0x104) = 0;
+        SPAD16(0x10C) = 0;
+        SPAD16(0x10E) = 0;
+        SPAD16(0x110) = 0;
+        if (pass++ < 8) {
+            goto retry;
         }
-        if (pass++ >= 8) {
-            return -0x7FFFFFFF - 1; /* 0x80000000 */
-        }
+        return -0x7FFFFFFF - 1; /* 0x80000000 */
     }
     dx = org[0] - SPAD16S(0xC0);
     dz = org[2] - SPAD16S(0xC4);
     dy = org[1] - SPAD16S(0xC2);
-    ret = 0;
-    if (dx != 0 || dz != 0 || dy != 0) {
-        s32 adx = dx < 0 ? -dx : dx;
-        s32 adz = dz < 0 ? -dz : dz;
-        s32 ady = dy < 0 ? -dy : dy;
-
-        if (adz < adx) {
-            if (ady < adx) {
+    if (dx == 0 && dz == 0 && dy == 0) {
+        ret = 0;
+    } else {
+        if (ABS(dx) > ABS(dz)) {
+            if (ABS(dx) > ABS(dy)) {
                 ret = dx > 0 ? 1 : 2;
             } else {
                 ret = dy > 0 ? 5 : 6;
             }
-        } else if (ady < adz) {
+        } else if (ABS(dz) > ABS(dy)) {
             ret = dz > 0 ? 3 : 4;
         } else {
             ret = dy > 0 ? 5 : 6;
@@ -4416,6 +4414,7 @@ s32 func_80052B04(u32 obj, s32 *v1, s32 *cur, s32 *sav, s32 flag, u32 mode) {
     return ret;
 }
 
+#undef ABS
 #undef SPAD16
 #undef SPAD16S
 #undef SPAD8
