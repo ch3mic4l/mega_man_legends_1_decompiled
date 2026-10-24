@@ -1088,9 +1088,9 @@ extern u8 D_80098A48;
 extern s32 D_80098A58[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80066764.c (pc_functest). Compiled to nearly the same code (12 lines
- * differ; permuter best 945 of 1445): the original keeps the choice byte of D_80098A58 in two registers (one for the compares, one for the store
- * into D_80098A48) and has an extra jump to the return on the choice-below-2 path; no source form tried gave either. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80066764.c (pc_functest). Not matched: 7 differing lines (m7-swfix25,
+ * docs/hard-m7-swfix25.md; 14 before, with an if-chain on the choice): the choice as a switch gives the asm's bounds test, arm order and jumps;
+ * left are the asm's two copies of the choice byte (one for the switch's compares, one for the store into D_80098A48), 304 against 312 B. */
 /* Sub-state 0, the card choice: step 0 clears the text slots and starts the three texts of the screen (the load or the save set, by the state
  * 1), step 1 waits for a choice in D_80098A58 (bit 30 with the choice in the low byte): 0 and 1 are the two slots (kept in D_80098A48, on to
  * sub-state 1), 2 is back (state 3). Returns 1. */
@@ -1115,16 +1115,16 @@ s32 func_80066764(ScreenWork *w) {
         if (v & 0x40000000) {
             s32 choice = v & 0xFF;
 
-            if (choice >= 0) {
-                if (choice >= 2) {
-                    if (choice == 2) {
-                        w->state = 3;
-                    }
-                } else {
-                    w->sub = 1;
-                    *(s16 *)&w->step = 0; /* PS1-layout */
-                    D_80098A48 = choice;
-                }
+            switch (choice) {
+            case 0:
+            case 1:
+                w->sub = 1;
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                D_80098A48 = choice;
+                break;
+            case 2:
+                w->state = 3;
+                break;
             }
         }
         break;
