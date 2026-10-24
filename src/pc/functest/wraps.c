@@ -577,7 +577,7 @@ s32 __wrap_func_8002D404(u32 a, s32 b, s32 c, u32 d) {
     return __real_func_8002D404(a, b, c, d);
 }
 
-/* func_8002FBF4's callees (func_8002FBF4.c), through ft_hook_pool */
+/* Pool_free_below_entry_area's callees (Pool_free_below_entry_area.c), through ft_hook_pool */
 FtPoolHook *ft_hook_pool;
 #define FTP_V(K, NAME, PARAMS, CALL, A)       \
     void __real_##NAME PARAMS;                \

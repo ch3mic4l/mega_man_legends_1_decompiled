@@ -1011,8 +1011,8 @@ void func_80031930(u8 *rec);
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
  * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
  * every one calls its pool's release function; the 64 records of D_800A3B40 (two banks of 32, the bank's in-use word D_80098838[bank]) are only released.
- * Each in-use word is read once, before its loop. Equivalence test (kept from the FUNCTIONAL stage): src/pc/functest/func_8002FBF4.c. */
-void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the player's record, which is ignored */
+ * Each in-use word is read once, before its loop. Equivalence test (kept from the FUNCTIONAL stage): src/pc/functest/Pool_free_below_entry_area.c. */
+void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05 passes the player's record, which is ignored */
     u8 *rec;
     u8 *bank_rec; /* the 64-record pool's own pointer (sharing `rec` gives it another register: 49 differing lines) */
     u32 bits;

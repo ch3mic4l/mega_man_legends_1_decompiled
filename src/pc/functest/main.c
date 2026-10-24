@@ -111,7 +111,7 @@ static const struct {
     {"func_80034EB8", functest_func_80034EB8},
     {"func_8002C8CC", functest_func_8002C8CC},
     {"func_8002CA10", functest_func_8002CA10},
-    {"func_8002FBF4", functest_func_8002FBF4},
+    {"Pool_free_below_entry_area", functest_Pool_free_below_entry_area},
     {"func_8001E968", functest_func_8001E968},
     {"func_8001EC0C", functest_func_8001EC0C},
     {"func_8004A060", functest_func_8004A060},

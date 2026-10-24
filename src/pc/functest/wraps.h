@@ -172,7 +172,7 @@ enum {
     FTG_N
 };
 
-/* func_8002FBF4.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
+/* Pool_free_below_entry_area.c (the pools' clean-up): a recording hook of its own (not the generic one: other tests run these callees for real while ft_gen_hook is set) for the holders' reference clear and the five pool
  * releases; `kind` is one of the FTP_ numbers, `a` the argument (a record as the host pointer cast to intptr_t, func_80052528's address as given). NULL (every other test) calls the production function. */
 typedef void FtPoolHook(int kind, long long a);
 extern FtPoolHook *ft_hook_pool;

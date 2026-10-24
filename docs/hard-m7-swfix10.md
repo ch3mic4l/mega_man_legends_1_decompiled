@@ -29,7 +29,7 @@ The ones that stay `INCLUDE_ASM`:
   a `s32 *` view of the table and a pointer to the slot all give the same code. Two permuter runs (6 min at `-j 8`, 10 min at `-j 4`, about 40,000 iterations): nothing below 20.
 - **`func_8006888C`** (`game_envelope.c`, 48 B): `if (rec->word10 == 0xA) func_80101D94();`, a call of the **st18 overlay function** at its fixed address from main. Main's C has no way to call an overlay function by address
   (`PC_HOOK`s in `src/pc/runtime/hooks.c` exist for the SUPPORT entries only); not attempted, not this lane's (`src/pc/`).
-- **`func_8001F580`** (`game_8001F23C.c`, 100 B): the asm passes its first argument (a halfword id) on to `func_8002FBF4`, which ignores it (`void func_8002FBF4(u8 *unused)`); matching it needs `(u8 *)id`, an
+- **`func_8001F580`** (`game_8001F23C.c`, 100 B): the asm passes its first argument (a halfword id) on to `Pool_free_below_entry_area`, which ignores it (`void Pool_free_below_entry_area(u8 *unused)`); matching it needs `(u8 *)id`, an
   integer-to-pointer cast the 64-bit PC build rejects. Not attempted.
 - **`func_80031E60`** (`game_80031618.c`, 144 B): the one-window twin of the FUNCTIONAL `func_80031DCC`/`func_80031EF0` (`docs/hard-ptrorder.md`): the same result-register blocker. One try in the plain form (28 differing lines,
   size 148 against 144 B); not worked further, as the two siblings took a 30-minute permuter run each.
