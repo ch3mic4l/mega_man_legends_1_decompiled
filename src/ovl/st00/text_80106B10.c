@@ -603,7 +603,47 @@ StgPos *func_801074F0(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801075D0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801076E8);
+void func_80033A28(u8 *);
+void func_8003346C(u8 *);
+extern u32 D_8011C054[];
+
+/* The per-frame wrapper of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_8010A68C, with the state handler row D_8011C054): remembers the
+ * animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x4E2, runs the
+ * handler, then with group flag 0x10 restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), without it runs func_80033A28 and
+ * func_8003346C; with record flag bit 2 func_8002C8CC (0x100, 0x200) and, with record flag bit 1 and group flag 8, copies the 8 bytes at +0x180 to +0x4EC and starts the
+ * effect func_800341BC on them. Clears the word +0x4F4. */
+void func_801076E8(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    u8 *grp;
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x4E2) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011C054[obj->f08])(obj);
+    grp = (u8 *)obj + 0x4E0; /* PS1-layout */
+    if (*(u16 *)grp & 0x10) {
+        if (obj->fAD != *(u8 *)&obj->fAC) {
+            func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0);
+        } else {
+            func_80032488(obj);
+        }
+    } else {
+        func_80033A28((u8 *)obj);
+        func_8003346C((u8 *)obj);
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x100, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (*(u16 *)grp & 8)) {
+        *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
+        /* PS1-layout: group offsets +0xC, +0x14 and +8 */
+        func_800341BC(grp + 0xC, 0xD0, 0, 0x8000, ((u8 *)obj)[1], grp + 0x14, *(u16 *)(grp + 8) | 0x4880008, 0x800000, 0);
+    }
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801078B8);
 
@@ -647,7 +687,6 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A448);
 
 extern u32 D_8011C178[];
 void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_8010226C, whose group is at +0x328, with the state handler row
  * D_8011C178): remembers the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random
