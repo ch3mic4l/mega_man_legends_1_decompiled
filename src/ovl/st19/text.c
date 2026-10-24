@@ -82,52 +82,8 @@ extern s8 D_800C356D[];
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list. Entry 0 sets D_800B55FE to 1;
  * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0)
  * and the controller's next step func_80100780 follow. */
-void Stg_entry_setup(void) {
-    s32 w;
-    s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
-    s32 x, y, h;
-    s32 entry;
-    u32 *extra;
-    u8 *rect;
-    PL_WORK *pl;
-    rect_off = D_800C1B61[0] * 8;
-    rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + rect_off;
-    func_80022FD4(PS1_P(u32, D_80116820[D_800C1B61[0]]));
-    w = STAGE_RECT_W(rect_off);
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(rect_off);
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = *rect;
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(rect_off);
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    rect_off = STAGE_RECT_WORD(rect_off);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
-    pl = (PL_WORK *)D_800B51B0;
-    switch (D_800C1B61[0]) {
-    case 0:
-        D_800B55FE[0] = 1;
-        break;
-        do {} while (0); /* needed for the match: without it 15 differing lines, 440 B vs 436 B */
-    case 3:
-        func_8001DA8C(0x31D);
-        pl->f44E = 0;
-        break;
-    default:
-        pl->f44E = 0;
-        break;
-    }
-    extra = &D_80116A88[D_800C1B61[0]];
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80116970[D_800C1B61[0]]), D_800C356D[0]);
-    entry = D_800C1B61[0];
-    func_800371A0((u8 *)&D_80116B38[D_80116B90[entry] * 8], &D_80116A98[entry * 40]);
-    func_8005DC10(0);
-    func_80100780();
-}
+void Stg_entry_setup(void);
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", Stg_entry_setup);
 
 void func_80100780(void) {
     func_8001DEE4();
