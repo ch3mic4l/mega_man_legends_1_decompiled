@@ -987,3 +987,7 @@ Written up in `docs/hard-m7-farmhits3.md`.
 ## m7-farmperm3 (farmhits lane, r1)
 
 Written up in `docs/hard-m7-farmperm3.md`.
+
+## m7-farmperm4 (farmhits lane, r1)
+
+Written up in `docs/hard-m7-farmperm4.md`.
