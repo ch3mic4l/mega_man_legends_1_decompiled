@@ -3663,7 +3663,7 @@ void func_80118520(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118560);
 
 /* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
-StgFx *func_801185BC(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
+StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
     StgFx *fx;
 
     fx = (StgFx *)func_80031618();
