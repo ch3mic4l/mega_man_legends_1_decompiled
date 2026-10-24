@@ -532,7 +532,47 @@ void func_80100D38(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100D9C);
+extern s16 D_800BBB20;
+extern s16 D_800BBB90;
+extern s16 D_800BBBC8;
+extern s16 D_800BBC00;
+
+void func_80100D9C(StgHdlRec *h) {
+    StgRec *a;
+    u8 *rec0;
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_80100D38(7);
+        a = PS1_P(StgRec, ((StgRec *)h)->f24);
+        a->f00 |= 2;
+        a = PS1_P(StgRec, ((StgRec *)h)->f34);
+        a->f09 = 1;
+        a->state = 0;
+        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        a->f09 = 2;
+        a->state = 0;
+        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout */
+        a->f09 = 3;
+        a->state = 0;
+        a = PS1_P(StgRec, ((StgRec *)h)->f40);
+        a->f09 = 4;
+        a->state = 0;
+        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
+        a->f09 = 8;
+        a->state = 0;
+        *(s16 *)&D_800BBAB0 = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
+        D_800BBB20 = -0x168;
+        D_800BBB90 = -0x168;
+        D_800BBBC8 = -0x168;
+        D_800BBC00 = -0x168;
+        rec0 = &D_800BBA90; /* a pointer: the plain `D_800BBA90 |= 3` does not take the address into a register as the original does */
+        *rec0 |= 3;
+        *(&D_800BBA90 + 0x70) |= 3; /* PS1-layout: byte 0 of title records 2, 4, 5 and 6, 0x38-byte stride; reached through the D_800BBB00[] arrays the address is shared in a register, not as the original */
+        *(&D_800BBA90 + 0xE0) |= 3;
+        *(&D_800BBA90 + 0x118) |= 3;
+        *(&D_800BBA90 + 0x150) |= 3;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100ED0);
 
