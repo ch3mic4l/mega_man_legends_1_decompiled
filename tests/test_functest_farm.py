@@ -346,11 +346,42 @@ def test_plain_mode_has_no_sanitizer_pattern(env, capsys):
     assert PASS_RE.match(last_line(capsys))
 
 
-def test_jobs_go_to_the_ryzens_unless_any_node(env, capsys):
+def test_jobs_may_overflow_to_dl360_unless_avx2(env, capsys):
     assert env.run() == 0
-    assert "--avx2" in env.calls("map")[0]
+    assert "--avx2" not in env.calls("map")[0]                   # the default since 2026-10-24: no --avx2
+    assert env.run("--avx2") == 0
+    assert "--avx2" in env.calls("map")[1]                       # the option restores the Ryzen-only rule
     assert env.run("--any-node") == 0
-    assert "--avx2" not in env.calls("map")[1]
+    assert "--avx2" not in env.calls("map")[2]                   # the old spelling is still accepted
+
+
+def test_job_time_limit_is_scaled_for_dl360_unless_avx2(env, capsys):
+    assert env.run() == 0
+    assert env.run("--avx2") == 0
+    t = [a[a.index("-t") + 1] for a in env.calls("map")]
+    assert int(t[0].rstrip("s")) > int(t[1].rstrip("s"))
+    assert ff.job_seconds(["a"], {"a": 10.0}, 1800, ff.DL360_SLOWDOWN) == 1800 + 4 * ff.DL360_SLOWDOWN * 10 + 120
+    assert ff.job_seconds(["a"], {"a": 10.0}, 1800) == 1800 + 40 + 120
+
+
+def test_default_deadline_is_for_a_hung_farm_not_a_busy_one():
+    assert ff.DEADLINE >= 4 * 3600
+
+
+def test_run_folders_are_not_under_the_toolchain_folder():
+    assert ff.RUNS_DIR == "/farm/home/chris/ftruns"
+    assert not (ff.RUNS_DIR + "/").startswith("/farm/home/chris/mml/")       # a job in /farm/home/chris/mml (permjob.sh) must not find an mml/ folder on the node
+    assert ff.RUNS_DIR.removeprefix("/farm/home").startswith("/chris/ftruns")
+
+
+def test_empty_parent_of_the_run_folders_is_removed_on_both_sides(env, capsys):
+    env.cfg(node_all=True)
+    assert env.run(*env.node_args()) == 0
+    assert not env.runs.exists() and not env.node_runs.exists()                # the parents are gone, nothing is left
+    env.runs.mkdir(parents=True)
+    (env.runs / "other").mkdir()
+    assert env.run() == 0
+    assert (env.runs / "other").is_dir()                                       # a parent that holds something else stays
 
 
 def test_every_submit_has_a_key_and_a_lost_reply_resends_the_same_command(env, capsys):

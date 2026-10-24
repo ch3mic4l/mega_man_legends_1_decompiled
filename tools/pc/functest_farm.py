@@ -65,7 +65,7 @@ import functest_par as fp  # noqa: E402
 
 REMOTE = os.environ.get("FARM_REMOTE", "chris@chris")
 DATA_DIR = "/farm/data/chris/mml"
-RUNS_DIR = "/farm/home/chris/mml/runs"
+RUNS_DIR = "/farm/home/chris/ftruns"   # NOT under .../mml: a job whose cwd is /farm/home/chris/mml (permjob.sh) landed on the node when its copy held an `mml/` folder (2026-10-24)
 KEY_PREFIX = "mml-ft-"
 QUOTA_CPUS = 32                     # the user's quota on the farm
 MAX_JOBS = 48
@@ -73,7 +73,8 @@ MIN_JOB = 30.0                      # seconds of estimated work per job, at leas
 SCALE = 0.03                        # first run: the local (load-inflated) seconds times this (measured 2026-10-23: 0.0125 plain, 0.027 sanitized)
 MEM_PLAIN, MEM_SAN, MEM_CAP = "256M", "512M", "6G"      # peaks measured on big-box: 22 MB plain, 63 MB sanitized for the longest function
 TIMEOUT = 1800.0
-DEADLINE = 3600.0
+DEADLINE = 14400.0                  # 4 h: a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
+DL360_SLOWDOWN = 3                 # dl360 runs a function 2-3x slower per core than the Ryzen machines: the estimate in -t is multiplied by this unless --avx2
 WAIT_SECS = 300
 STALE_RUN_SECS = 12 * 3600
 NODE_HOST = os.environ.get("FARM_NODE_HOST", "chris@192.168.0.108")      # chris-compiler, reachable from this machine only (the farm's jobs cannot reach the LAN)
@@ -273,9 +274,10 @@ def plan(names, est, min_job=MIN_JOB, max_jobs=MAX_JOBS):
     return bins
 
 
-def job_seconds(batch, est, timeout):
-    """`-t` for a batch: one function's whole timeout (a hang must end as that function's FAIL, not as a job's time limit) plus four times the estimate."""
-    return int(math.ceil(timeout + 4 * sum(est[n] for n in batch) + 120))
+def job_seconds(batch, est, timeout, slow=1):
+    """`-t` for a batch: one function's whole timeout (a hang must end as that function's FAIL, not as a job's time limit) plus four times the estimate,
+    times `slow` (DL360_SLOWDOWN when the job may overflow to dl360, 1 with --avx2)."""
+    return int(math.ceil(timeout + 4 * slow * sum(est[n] for n in batch) + 120))
 
 
 def mem_bytes(size):
@@ -538,14 +540,14 @@ class Run:
                 if problems:
                     problems.append(f"run folder kept: {self.cwd}")
                 else:
-                    rc, out, err = self.rem.text(f"rm -rf -- {q(self.cwd)}; test ! -e {q(self.cwd)}", timeout=300)
+                    rc, out, err = self.rem.text(f"rm -rf -- {q(self.cwd)}; test ! -e {q(self.cwd)} && {{ rmdir -- {q(self.a.runs_dir)} 2>/dev/null; true; }}", timeout=300)
                     if rc != 0:
                         problems.append(f"run folder {self.cwd} still exists (exit {rc})")
             if self.created_node:
                 if problems:
                     problems.append(f"run folder kept on {self.node.name}: {self.node_cwd}")
                 else:
-                    rc, out, err = self.node.rem.text(f"rm -rf -- {q(self.node_cwd)}; test ! -e {q(self.node_cwd)}", timeout=300)
+                    rc, out, err = self.node.rem.text(f"rm -rf -- {q(self.node_cwd)}; test ! -e {q(self.node_cwd)} && {{ rmdir -- {q(self.node.runs_dir)} 2>/dev/null; true; }}", timeout=300)
                     if rc != 0:
                         problems.append(f"run folder {self.node_cwd} on {self.node.name} still exists (exit {rc})")
             if self.tmp_upload:
@@ -570,10 +572,11 @@ class Run:
         self.ensure_binary()
         self.expire_stale()
         batches = plan(self.names, self.est, a.min_job, a.max_jobs)
+        self.slow = 1 if a.avx2 else DL360_SLOWDOWN
         ids = [f"b{i + 1:03d}" for i in range(len(batches))]
         self.stage(batches, 1)
         mem = a.mem
-        tsecs = max(job_seconds(b, self.est, a.timeout) for b in batches)
+        tsecs = max(job_seconds(b, self.est, a.timeout, self.slow) for b in batches)
         group, jobs = self.submit(ids, mem, tsecs, 1)
         njobs = len(batches)
         self.say(f"{len(batches)} job(s) submitted (group {group}), {mem} each, -t {tsecs}s; waiting")
@@ -586,7 +589,7 @@ class Run:
                 rbatches, rmem = retry
                 rids = [f"b{len(batches) + i + 1:03d}" for i in range(len(rbatches))]
                 self.stage(rbatches, len(batches) + 1)
-                group2, jobs2 = self.submit(rids, rmem, max(job_seconds(b, self.est, a.timeout) for b in rbatches), 2)
+                group2, jobs2 = self.submit(rids, rmem, max(job_seconds(b, self.est, a.timeout, self.slow) for b in rbatches), 2)
                 njobs += len(rbatches)
                 self.say(f"resubmitted {len(rbatches)} job(s) once (group {group2}, {rmem})")
                 self.wait(group2, jobs2.values(), deadline_at)
@@ -781,8 +784,10 @@ def parse(argv):
     ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"), help="the ssh command (default %(default)s)")
     ap.add_argument("--data-dir", default=DATA_DIR, help="persistent inputs on the container (default %(default)s)")
     ap.add_argument("--runs-dir", default=RUNS_DIR, help="per-run folders on the container (default %(default)s)")
-    ap.add_argument("--any-node", dest="avx2", action="store_false", help="let jobs overflow to dl360 (2-3x slower per core, no AVX2); default: --avx2, only the Ryzen machines (measured "
-                    "2026-10-23: the overflow made the slowest jobs the long tail, 712 s against 505 s)")
+    ap.add_argument("--avx2", action="store_true", help="only the Ryzen machines (the farm's --avx2): no overflow to dl360 (2-3x slower per core, no AVX2), which was the rule until 2026-10-24 "
+                    "(measured 2026-10-23 on an idle farm: the overflow made the slowest jobs the long tail, 712 s against 505 s). Default: no --avx2, so a job that waited the farm's 30 s tier delay may run on dl360 "
+                    "(the scheduler still fills the Ryzen machines and the node first), and each job's -t is scaled by %d for dl360's speed" % DL360_SLOWDOWN)
+    ap.add_argument("--any-node", dest="avx2", action="store_false", help="the default now (kept so old command lines work)")
     ap.add_argument("--where", choices=WHERE, default="any", help="which copy of the files the jobs use, said in every submit: any = the lab machines and the node (default; the run folder and "
                     "the binary are put in both copies), nfs = the lab machines only (the share, as before the node), local = the node only (default %(default)s)")
     ap.add_argument("--node-host", default=NODE_HOST, help="user@host of the farm node, reached from this machine (default $FARM_NODE_HOST or %(default)s)")
