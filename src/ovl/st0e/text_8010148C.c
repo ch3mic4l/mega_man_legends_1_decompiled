@@ -2103,7 +2103,7 @@ void func_801060DC(StgRec *arg0) {
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     arg0->fB4 = 0x808080;
     *(u8 *)((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
-    func_80106380(arg0, temp_a1);
+    func_80106380(arg0);
     arg0->fE8 = func_8003648C((u8 *)arg0 + 0xD8, (u8 *)arg0); /* PS1-layout */
     PS1_FN(StgFn, D_80110414[arg0->f09])(arg0);
     if (arg0->f08 != 2) {
@@ -2162,7 +2162,7 @@ void func_80106338(StgRec *arg0) {
     }
 }
 
-void func_80106380(StgRec *arg0, s32 arg1) {
+void func_80106380(StgRec *arg0) {
     s32 temp_v0;
     u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
 

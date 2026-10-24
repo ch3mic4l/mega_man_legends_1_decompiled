@@ -274,7 +274,7 @@ void func_80105D6C(StgRec *arg0);
 void func_80105FF4(StgRec *arg0);
 void func_801060DC(StgRec *);
 void func_80106288(StgRec *);
-void func_80106380(StgRec *, s32);
+void func_80106380(StgRec *);
 void func_8010645C(StgRec *);
 void func_80106568(StgRec *);
 void func_801065F0(StgRec *arg0);
