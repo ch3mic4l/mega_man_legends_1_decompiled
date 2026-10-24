@@ -1678,6 +1678,9 @@ typedef struct {
     s8 fl[0x180 - 0xF9];
     Pos8 pos[8]; /* 0x180 */
 } Obj31324;
+/* Loads entry i of an owner record into the destination record dst: copies the 32-byte row at +0x240 + 32 * i, sets the pointer at +0x88 (the owner's table at +0x70, entry i + 1 of 20 bytes), the colour word
+ * 0x808080 and the owner pointer, copies the position i (+0x180 + 8 * i) to dst twice (current and saved) and as 16.16 fixed point, and takes the flag byte at +0xF9 + 4 * i into dst->f0B, leaving -1 in
+ * the owner. The owner and the destination are not identified yet, so the function keeps its address name. */
 void func_80031324(Obj31324 *obj, Dst31324 *dst, s16 i) {
     dst->a = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
     dst->b = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->b;

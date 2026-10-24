@@ -1391,3 +1391,12 @@ or has overlay callers that `tools/rename.py` would have to move together with t
 | `0x8003B2D4` | same | func | kept: the 2-bit stage choice read by stage and record (`func_8003B360` / `func_8003B420` read the same bitmap `D_800BD3B8`); the choice's meaning is not read |
 | `0x80048D08` | same | func | kept: the value of a walk-map cell at a position; the table at `STAGE_RECT_TABLE` serves the overlays' draw set-up as well, its purpose is not settled; callers in `src/ovl/st0e` |
 | `0x8005A598`, `0x80056778` | same | func | kept: `MojiSlot` command handlers; the command bytes they answer to are not identified |
+
+### m7-lane4c r1 (2026-10-23): names kept
+Twelve main functions converted to MATCHING by m7-lane4c r1 got their comments and readable locals and parameters in the conversion commits; **none is renamed**. The Moji script handlers (`func_800570B0`, `func_80057184`, `func_80057744`, `func_800579D8`, `func_80057A24`) have no certain opcode numbers or Capcom names in the sources read for this pass (`Moji_cmd_99_text_request` and `Moji_draw_C1_call` name only their neighbours); `func_8005D9EC` is a one-line refill of the player's life whose caller (a Moji command) is unread; `func_80031324`, `func_8003FDA8`, `func_80048E18`, `func_8004AE88` work on records whose kind is unknown (an owner/destination pair, an actor record, a map-cell table, a spawn speed), so any `Subsys_verb_noun` would be a guess; `func_80064BB4` and `func_80064FF0` are card helpers beside `Card_probe` whose use is not traced (the comments say what they return). Globals and fields keep their names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `func_80031324`, `func_8003FDA8`, `func_80048E18`, `func_8004AE88`, `func_8005D9EC` | same | func | kept: behaviour in the comment, subsystem not settled |
+| `func_800570B0`, `func_80057184`, `func_80057744`, `func_800579D8`, `func_80057A24` | same | func | kept: Moji script handlers, opcode numbers not attested |
+| `func_80064BB4`, `func_80064FF0` | same | func | kept: card helpers, callers not traced |
