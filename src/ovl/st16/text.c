@@ -4,6 +4,7 @@
 #include "memmap.h"
 #include "stgreq_ids.h"
 #include "plwork.h"
+#include "psyq/libc.h"
 #include "ovl/stgrect.h"
 
 void func_80102C50(StgRec *);
@@ -233,7 +234,101 @@ void func_80100668(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
+void Cd_enqueue_2(s32, s32, s32);
+void Cd_enqueue_4_id(u32 id);
+void func_8001B33C(void);
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_8001DA8C(u32 n);
+extern s8 D_800C1B8B;
+extern u8 D_800C4C48[]; /* main's scene record */
+extern s16 D_8010E050;
+
+void func_801006A8(StgHdlRec *arg0) {
+    u8 *scene = D_800C4C48; /* the original holds the record's address in s1 for the whole function */
+    /* the record is seen as StgRec for its bytes 0 and 4 and as a word at 0xC (PS1-layout) */
+    switch (((StgRec *)arg0)->f04) {
+    case 0:
+        if (func_80042238((u8 *)D_800B51B0) != 0) {
+            func_8001E6C0(0, 0, 0);
+            ((StgRec *)arg0)->f04++;
+        }
+        return;
+    case 1:
+        func_8001B33C();
+        D_8010E050 = (rand() >> 8) & 3;
+        scene[0xA] = 0; /* PS1-layout */
+        switch (D_8010E050) {
+        case 0:
+            Cd_enqueue_4_id(0x20010010);
+            break;
+        case 2: /* arms in this order (2 before 1/3) give the original's block layout */
+            scene[0xA] = 0xFF; /* PS1-layout */
+            Cd_enqueue_4_id(0x20010012);
+            break;
+        case 1:
+        case 3:
+            Cd_enqueue_4_id(0x20010011);
+            break;
+        }
+        ((StgRec *)arg0)->f04++;
+        return;
+    case 2:
+        if (func_8001D878() != 0) {
+            *(s32 *)((u8 *)arg0 + 0xC) = 2; /* PS1-layout */
+            ((StgRec *)arg0)->f04++;
+        }
+        return;
+    case 3:
+        *(s32 *)((u8 *)arg0 + 0xC) = *(s32 *)((u8 *)arg0 + 0xC) - 1; /* PS1-layout */
+        if (*(s32 *)((u8 *)arg0 + 0xC) == 0) { /* PS1-layout */
+            ((StgRec *)arg0)->f04++;
+        }
+        return;
+    case 4:
+        func_80017C30(2);
+        ((StgRec *)arg0)->f04++;
+        /* fallthrough */
+    case 5:
+        func_801005E4(arg0);
+        ((StgRec *)arg0)->f04++;
+        /* fallthrough */
+    case 6:
+        if (D_80098A72[0] == 0) {
+            if (*PS1_P(u8, arg0->fA4) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
+                ((StgRec *)arg0)->f04 = 0xA;
+                func_8001DA8C(0x25);
+            }
+        }
+        /* fallthrough */
+    case 10:
+        func_80100668(arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if (((StgRec *)arg0)->f04 == 0xA && D_80098A72[0] == 0) {
+            D_800C356C = 2; /* stored first: the original keeps the constant 2 (shared with D_800C3570) in v1 from the block start; stored in place, cc1 reorders the three stores and reloads it */
+            D_800C356E[0] = 0x13;
+            D_800C356F[0] = 0xB;
+            D_800C3560 = -0x40;
+            D_800C3562 = -1;
+            D_800C3564 = 0xC0;
+            D_800C356A = 0x800;
+            D_800C3571 = 0xFF;
+            D_800C356D = 0;
+            D_800C3570 = 2;
+            ((StgRec *)arg0)->f00 = 0;
+            D_800C1B8B = 1;
+            Cd_enqueue_2(0, 1, 0);
+            func_80042314((u8 *)D_800B51B0);
+        }
+        break;
+    }
+}
 
 void func_80100970(s8 arg0) {
     D_800C356C = -1;
