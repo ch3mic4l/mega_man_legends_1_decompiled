@@ -1153,7 +1153,62 @@ void func_8010265C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102844);
+void func_80102844(StgRec *arg0) {
+    /* PS1-layout: s is the group at 0x328; +0 flags (u16), +4 countdown (s16), +8 (s16), +0x58 address of the player (u32) */
+    u8 *s = (u8 *)arg0 + 0x328;
+    PL_WORK *pl;
+    u32 link;
+    s32 lim;
+    s32 step;
+
+    *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x11;
+        *(s16 *)(s + 4) = 0xA; /* PS1-layout */
+        *(s16 *)(s + 8) = 0; /* PS1-layout */
+        /* fallthrough */
+    case 1:
+        *(s16 *)(s + 4) -= 1; /* PS1-layout */
+        if (*(s16 *)(s + 4) < 0) { /* PS1-layout */
+            arg0->state = 2;
+        } else {
+            arg0->f46 = 0xA - *(s16 *)(s + 4); /* PS1-layout */
+        }
+        /* fallthrough */
+    case 2:
+        func_8002FEA4((u8 *)arg0, 0, (u32)arg0->f46 << 7, 0);
+        if (!(func_8004B414((u8 *)arg0) & 0x1000)) {
+            break;
+        }
+        arg0->state = 3;
+        arg0->fAC = 0x12;
+        *(s16 *)(s + 4) = 3; /* PS1-layout */
+        /* fallthrough */
+    case 3:
+        *(s16 *)(s + 4) -= 1; /* PS1-layout */
+        if (*(s16 *)(s + 4) >= 0) { /* PS1-layout */
+            break;
+        }
+        arg0->state = 4;
+        pl = PS1_P(PL_WORK, *(u32 *)(s + 0x58)); /* PS1-layout: the player address stored at +0x380 */
+        arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) / 3;
+        *(s16 *)(s + 4) = 3; /* PS1-layout */
+        /* fallthrough */
+    case 4:
+        *(s16 *)(s + 4) -= 1; /* PS1-layout */
+        if (*(s16 *)(s + 4) < 0) { /* PS1-layout */
+            *(u16 *)s |= 1;
+        }
+        lim = arg0->f66;
+        /* the absolute value stays inside the call's argument and the link is read into a local first: an `if (lim < 0) lim = -lim;` before the call, or the player pointer read before lim, changes the argument order in the code */
+        link = *(u32 *)(s + 0x58); /* PS1-layout: the player address stored at +0x380 */
+        step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&PS1_P(PL_WORK, link)->pos, arg0->f56, lim < 0 ? -lim : lim);
+        arg0->f56 = (arg0->f56 + step) & 0xFFF;
+        break;
+    }
+}
 
 void func_801029F0(StgRec *arg0) {
     u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
