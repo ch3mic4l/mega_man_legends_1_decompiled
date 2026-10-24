@@ -1066,7 +1066,22 @@ void func_80104764(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010478C);
+void func_80053158(u8 *, u8 *);
+extern u32 D_800C4C6C[]; /* main's table of actor addresses */
+extern u32 D_8011BF10[];
+
+void func_8010478C(StgRec *arg0) {
+    u32 *dst = (u32 *)((u8 *)arg0 + 0x34); /* PS1-layout: words +0x34, +0x38, +0x3C, and +0x5C, +0x60 below */
+    u32 *src = (u32 *)((u8 *)arg0 + 0x1C); /* PS1-layout: words +0x1C, +0x20, +0x24 and +0x54, +0x58 */
+
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    *(u32 *)((u8 *)arg0 + 0x5C) = *(u32 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x60) = *(u32 *)((u8 *)arg0 + 0x58); /* PS1-layout */
+    PS1_FN(StgFn, D_8011BF10[arg0->state])(arg0);
+    func_80053158(PS1_P(u8, D_800C4C6C[0]), (u8 *)arg0);
+}
 
 extern u32 D_8011BF24[];
 
