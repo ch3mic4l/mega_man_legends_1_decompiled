@@ -225,7 +225,43 @@ void func_80124BE4(StgFx *arg0, void *h1, void *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124CBC);
+void func_80124CBC(StgFx *h, void *h1, void *h2) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
+
+    switch (arg0->f09) {
+    case 0:
+        /* arg1->f09 and arg1->f10 are read in place, not cached in locals: caching changes 4 and 17 differing lines and shrinks the function from 216 to 204 bytes */
+        if (arg1->f09 == 6) {
+            if (arg1->f10 == 0x3C) {
+                arg0->f09 = arg0->f09 + 1;
+            }
+        }
+        break;
+    case 1:
+        arg2[2] -= 0xA;
+        if (arg2[2] == -0x500) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 2:
+        if (arg1->f09 == 0xD) {
+            if (arg1->f10 == 0x14) {
+                arg0->f09 = arg0->f09 + 1;
+            }
+        }
+        break;
+    case 3:
+        arg2[2] += 0xA;
+        if (arg2[2] == 0) {
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 void func_801254E8(StgFx *arg0, StgRec *arg1);
 
