@@ -364,7 +364,68 @@ void func_80110D6C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80110E1C);
+extern s8 Game_stage[];
+
+void func_80110E1C(StgRec *arg0) {
+    PL_WORK *pl;
+    s16 turn = 0; /* a halfword angle step that is always 0 here; as s32 the code changes by 35 lines and shrinks 472 -> 460 B */
+    u32 mode = arg0->f09;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (mode) {
+    case 0:
+        if ((u8)arg0->fAC != 3) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f0B = 0;
+            arg0->f09++;
+        }
+        /* fallthrough */
+    case 1:
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if (turn == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, arg0->f0C);
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            /* f0C is read twice (cached in a local the code differs by 56 lines) */
+        if (Game_stage[0] == 0x12 && arg0->f0C == 0 && (D_80098A58 & 0xFF) == 0) {
+                arg0->f09 = 0x14;
+            } else {
+                arg0->f09++;
+            }
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            if ((u8)arg0->fAC != 3) {
+                arg0->f08 = 1;
+                arg0->f09 = 0;
+            }
+        }
+        break;
+    case 20:
+        arg0->f00 &= 0xFD;
+        arg0->f09++;
+        break;
+    case 3:
+    case 21:
+        Camera_move_end_scene_restore();
+        arg0->f09++;
+        break;
+    case 22:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            func_8001DA8C(0x238);
+            pl->f00 |= 2;
+            func_80031824((u8 *)arg0);
+        }
+        break;
+    }
+}
 
 void func_80110FF4(StgRec *arg0) {
     arg0->f08 = 1;
