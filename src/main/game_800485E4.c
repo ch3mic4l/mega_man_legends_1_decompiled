@@ -6589,7 +6589,7 @@ void func_8005C0E4(u32 value, u8 *out);
 void func_80057E50(MojiSlot *slot) {
     u8 *text = PS1_P(u8, slot->draw);
     /* PS1-layout: the command bytes: +1 the kind, +2 the record index */
-    u8 kind = text[1];
+    s32 kind = text[1];
     u32 value;
 
     if (kind == 0) {
