@@ -1060,7 +1060,7 @@ void func_8010C930(StgRec *arg0) {
     arg0->fAC = 0;
     arg0->f78 = 0;
     arg0->f56 = 0x8A5;
-    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* fAC is s8; the original reloads it with lbu, so zero-extend */
     D_80122470 = PS1_A(D_8011C338);
     D_80122474 = PS1_A(D_8011C3A4);
     arg0->f08++;
@@ -1077,7 +1077,7 @@ void func_8010C9C8(StgRec *arg0) {
 void func_8010CA18(StgRec *arg0) {
     arg0->fAC = 0x10;
     arg0->f0E = 0;
-    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* fAC is s8; the original reloads it with lbu, so zero-extend */
     arg0->state++;
 }
 
@@ -1102,7 +1102,7 @@ void func_8010CACC(StgRec *arg0) {
 void func_8010CAFC(StgRec *arg0) {
     arg0->fAC = 0x11;
     arg0->f0E = 1;
-    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* fAC is s8; the original reloads it with lbu, so zero-extend */
     arg0->state++;
 }
 
@@ -1130,7 +1130,7 @@ void func_8010CBF4(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x3D) {
         arg0->fAC = 0x12;
         arg0->f0E = 2;
-        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* fAC is s8; the original reloads it with lbu, so zero-extend */
         arg0->state++;
     }
 }
@@ -1147,7 +1147,7 @@ void func_8010CC88(StgRec *arg0) {
         PS1_P(StgRec, D_800C4C78)->f09 = 0;
         PS1_P(StgRec, D_800C4C78)->state = 0;
         arg0->fAC = 0x13;
-        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* fAC is s8; the original reloads it with lbu, so zero-extend */
         arg0->state++;
     }
 }
@@ -1477,7 +1477,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DBF0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DC84);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DCAC);
+void func_8010DCAC(StgRec *arg0) {
+    arg0->fAC = 2;
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */); /* three words from 0x1C, three halfwords at 0x14 */
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* fAC is s8; the original reloads it with lbu, so zero-extend */
+    arg0->state++;
+}
 
 void func_8010DD04(u8 *arg0) {
     func_8002FEA4(arg0, 0x50, 0, 0);
