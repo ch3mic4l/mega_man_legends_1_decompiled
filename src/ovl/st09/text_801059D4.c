@@ -781,9 +781,9 @@ void func_80107334(StgRec *actor) {
     s32 hit_points;
     u8 *group;
     u8 *kind_row;
-    s16 slot; /* s16: an s32 counter makes the loops 56 B smaller (formlint) */
+    s16 slot; /* a halfword: the original sign-extends the counter after every step (a shift-left / shift-right-arithmetic by 16 pair at the loop tails and before the index scaling), which only a 16-bit variable produces; with an s32 the loops are 56 B smaller and the pairs are gone (formlint) */
     u8 *child;
-    u8 *extra_rec;
+    u8 *extra_rec; /* the fifth record read once for the 8-byte copy pair: the original loads the slot word one time there and reuses it (without this local the function is 8 B longer, the slot word reloaded for each access) */
     u8 *extra;
 
     group = (u8 *)actor + 0x328; /* PS1-layout: the group, its pool slot addresses at +0x50..+0x5C and the effect object at +0x4C */
