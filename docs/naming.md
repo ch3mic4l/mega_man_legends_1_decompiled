@@ -1555,3 +1555,10 @@ Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `fun
 |---|---|---|---|
 | `0x800566CC` | `Moji_draw_E5_short_list_text_request` (was `func_800566CC`) | func | behaviour (m7-swfix22, MATCHING): MojiDrawFn of opcode 0xE5 (slot 0x8008AE58: (0x8008AE58 − 0x8008AAC4) / 4 = 0xE5, read from `build/us/main.elf`'s data): starts the text of the slot named by the command's byte 1 with `func_8005382C`, the index being the command's byte 2 plus the entry of the 3-byte scenario-flag list `D_800B5600` picked by the signed byte +0x71 (with the message data word +0x44: that data with the sum less 1 as the entry; else the text `D_8008CAC8[sum]` with no entry); steps the draw position by 3. "short_list" for the 3-byte list, against `Moji_draw_E3_scenario_text_request`, which reads the 0x20-byte list `D_800B5604`; renamed with `tools/rename.py` (the functest moved with it). Locals `cmd`, `text`, `entry`, `num` already had role names |
 | `0x800564C8` | `Moji_draw_D6_text_request` (was `func_800564C8`) | func | m7-swfix22, MATCHING: see the row at the top of this file |
+
+### st09 `func_80107334` (m7-sweep79, 2026-10-24): name kept
+MATCHING since m7-sweep78. Locals named for their roles (`actor`, `group` = the group at +0x328, `slot`, `child`, `extra` / `extra_rec` = the fifth, table-filled record at group + 0x4C, `kind_row`, `hit_points`); the comment above it was already written. The function keeps its name: it is the set-up half of an actor whose kind the code does not show (the per-frame steps above it were not decoded either), and an honest one-line behaviour needs that. Fields and tables keep their offset names for the same reason.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80107334` | same | func | kept: set-up of a stage 9 actor with four child records and a table-filled fifth; the actor is unknown |
