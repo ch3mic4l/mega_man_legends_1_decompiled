@@ -418,7 +418,34 @@ void func_80105CA4(u8 *arg0, u8 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80105CCC);
+extern s32 D_80114A94[4];
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+extern s32 D_800A396C;
+void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
+/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+s32 func_80105CCC(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    SVECTOR *ppos;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        pos = (SVECTOR *)&arg0->pos;
+        ppos = (SVECTOR *)&pl->pos;
+        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_80114A94[0] = arg0->f180[0].vx;
+        D_80114A94[1] = arg0->f180[0].vy - 0x20;
+        D_80114A94[2] = arg0->f180[0].vz;
+        Camera_move_start_scene_hold(D_80114A94, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_80105DFC(StgRec *arg0, s32 arg1) {
     s32 r;
