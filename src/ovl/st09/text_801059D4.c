@@ -1172,7 +1172,67 @@ void func_80108384(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80108430);
+extern s16 D_8011DF68[4][4];
+extern StgPos D_8011E968[1];
+extern StgPos32 D_8011E970[1];
+
+void func_80108430(StgRec *arg0) {
+    Stg09Tail *s;
+    StgFx *fx;
+    s32 mask;
+    s32 dx;
+    s32 dz;
+
+    s = (Stg09Tail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 2;
+        arg0->f44 = 0x180;
+        arg0->f46 = 0x180;
+        arg0->f4E = 0xC0;
+        s->f4 = 8;
+        func_8001DA8C(0x60D);
+        /* fall through */
+    case 1:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)s + 0x34), arg0->f56, 0x60)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+        mask = func_8004B414((u8 *)arg0);
+        if (arg0->pos.y != ((StgMove *)arg0)->pos2.y) {
+            arg0->f46 += arg0->f4E;
+        }
+        if (mask & 0x1000) {
+            if (arg0->f46 != 0x180) {
+                func_8001A008(0x117, 0, 0);
+            }
+            arg0->f46 = 0x180;
+        }
+        dx = arg0->pos.x - *(s16 *)((u8 *)s + 0x34); /* PS1-layout */
+        dz = arg0->pos.z - *(s16 *)((u8 *)s + 0x38); /* PS1-layout */
+        if (s->f4 == 0 || --s->f4 == 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = 0x83;
+                fx->f3 = 0;
+                D_8011E968[0] = arg0->pos;
+                D_8011E970[0] = ((StgMove *)arg0)->fix;
+                func_8002FFC4((s16 *)D_8011E968, (s32 *)D_8011E970, (arg0->f56 + 0x800) & 0xFFF, D_8011DF68[*(u16 *)((u8 *)s + 2) & 3][0], /* PS1-layout: the halfword over f2 and cnt (the asm reads it with lhu) */
+                              -((rand() & 0x1F) * 0x10), D_8011DF68[*(u16 *)((u8 *)s + 2) & 3][2]); /* PS1-layout */
+                fx->f1C = D_8011E968[0].x;
+                fx->f1E = D_8011E968[0].y;
+                fx->f20 = D_8011E968[0].z;
+            }
+        }
+        if (dx * dx + dz * dz < 0x800) {
+            s->flags |= 1;
+        }
+        break;
+    }
+    if (arg0->fA6 == 1) {
+        func_8001A008(0x116, 0, 0);
+    }
+}
 
 extern u32 D_8011DF88[];
 typedef void StgU8Fn(u8 *);
