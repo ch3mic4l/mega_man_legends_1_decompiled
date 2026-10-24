@@ -6,6 +6,7 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "ovl/st06_decls.h"
+#include "ovl/stgrect.h"
 
 void func_801004B4(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80121BD8);
@@ -16,7 +17,45 @@ void func_801004B4(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80121E64);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_8010051C);
+extern u32 D_80121EE4[], D_801220A0[], D_80122208[], D_801224F0[];
+extern u8 D_80122220[], D_80122310[];
+extern s8 D_800B55FE[];
+void func_801006B8(void);
+
+/* The draw set-up of the entry D_800C1B61 selects (the family skeleton, see st10 Stg_entry_setup). The entry-specific part: D_800B55FE becomes 1 for entry 2 of
+ * scene D_800C1B62 == 0, else 0. */
+void func_8010051C(void) {
+    s32 off;
+    s32 x, y, w, h;
+    s32 entry, rec;
+    func_80022FD4(PS1_P(u32, D_80121EE4[D_800C1B61[0]]));
+    entry = D_800C1B61[0];
+    off = entry * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    if (D_800C1B62 == 0 && entry == 2) {
+        D_800B55FE[0] = 1;
+    } else {
+        D_800B55FE[0] = 0;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_80122208[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, D_801220A0[D_800C1B61[0]]), D_800C356D);
+    rec = D_800C1B61[0];
+    func_800371A0(&D_80122310[D_801224F0[rec] * 8], &D_80122220[rec * 40]);
+    func_8005DC10(0);
+    func_801006B8();
+}
 
 void func_8001DEE4(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
