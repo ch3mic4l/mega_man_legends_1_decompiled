@@ -206,7 +206,31 @@ void func_80100978(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100ACC);
+#include "psyq/libc.h"
+
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_8011AEE8[];
+
+typedef void St17Hdl(s32, s32);
+
+void func_80100ACC(ObjHdr *obj) {
+    StgRec *arg0 = (StgRec *)obj;
+    StgMove *m = (StgMove *)arg0;
+    u8 *sub = (u8 *)arg0 + 0x328; /* PS1-layout: the group at +0x328 handed to the handler; as a local it keeps the store of f32E before the table load */
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f32E = rand();
+    PS1_FN(St17Hdl, D_8011AEE8[arg0->f08])((s32)PS1_A(arg0), (s32)PS1_A(sub));
+    if (*(u8 *)&arg0->fAC != arg0->fAD /* fAC is an s8 field, read here with lbu */) {
+        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, arg0->f0C);
+    } else {
+        func_80032488(arg0);
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+    arg0->fAD = arg0->fAC;
+}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100BD0);
 
