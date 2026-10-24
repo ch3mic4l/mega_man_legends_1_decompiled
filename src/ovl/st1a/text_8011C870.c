@@ -814,9 +814,9 @@ void func_8011F73C(StgRec *arg0) {
         arg0->f44 = arg0->f44 + arg0->f4C;
         arg0->f46 = arg0->f46 + arg0->f4E;
         arg0->f48 = arg0->f48 + arg0->f50;
-        arg0->f1C = arg0->f1C + (s32)((u32)(s32)arg0->f44 << 8);
-        arg0->f20 = arg0->f20 + (s32)((u32)(s32)arg0->f46 << 8);
-        arg0->f24 = arg0->f24 + (s32)((u32)(s32)arg0->f48 << 8);
+        arg0->f1C = arg0->f1C + (s32)((u32)(s32)arg0->f44 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
+        arg0->f20 = arg0->f20 + (s32)((u32)(s32)arg0->f46 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
+        arg0->f24 = arg0->f24 + (s32)((u32)(s32)arg0->f48 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
         func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
         *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
@@ -1511,7 +1511,95 @@ void func_801226D0(u8 *arg0) {
     arg0[8]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
+extern s16 D_8013312C;
+extern s16 D_80133130;
+void func_80122BC8(StgRec *arg0);
+void func_80122CC8(StgRec *arg0);
+
+void func_801226E4(StgRec *arg0) {
+    SVECTOR sp18;
+    SVECTOR sp20;
+    VECTOR sp28;
+    s32 r;
+    u8 *o;
+    u8 t; /* narrow: widening it to u32 or s32 changes 10-12 lines and shrinks the function from 832 to 824 bytes */
+    s32 spd;
+
+    r = func_80037694((u8 *)arg0, 0);
+    if (r != 0 && (r != 0x7FFF || (arg0->fC4 & (0xFFu << 24)))) {
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0B = 0;
+        arg0->f08 = arg0->f08 + 1;
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    if (!(arg0->state & 7)) {
+        o = func_80031518();
+        if (o != NULL) {
+            ((ObjHdr *)o)->flag = 1;
+            ((ObjHdr *)o)->kind = 0x33;
+            o[3] = 0xFE; /* PS1-layout */
+            *(StgPos *)(o + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+        }
+    }
+    t = arg0->state + 1;
+    arg0->state = t;
+    /* the position-update tail is written in both arms (the t < 0xA arm and the t < 0x3C arm): a shared tail keeps t live across the calls (s2) */
+    if (t < 0xA) {
+        /* the target record is read three times: caching it in a local changes 20-24 lines and shrinks the function from 832 to 812 bytes */
+        sp28.vx = PS1_P(StgPos, arg0->fB8)->x - arg0->pos.x;
+        sp28.vy = PS1_P(StgPos, arg0->fB8)->y - arg0->pos.y;
+        sp28.vz = PS1_P(StgPos, arg0->fB8)->z - arg0->pos.z;
+        if ((u32)(sp28.vx + 0x687E) > 0xD0FCU || (u32)(sp28.vy + 0x687E) > 0xD0FCU || (u32)(sp28.vz + 0x687E) > 0xD0FCU) {
+            sp28.vx = sp28.vx >> 2;
+            sp28.vy = sp28.vy >> 2;
+            sp28.vz = sp28.vz >> 2;
+        }
+        VectorNormalS(&sp28, &sp20);
+        func_80033F04(&sp18, &sp20, (SVECTOR *)((u8 *)arg0 + 0xCC) /* PS1-layout */, 0x165, 0x0FF069DA);
+        *(SVECTOR *)((u8 *)arg0 + 0xCC) = sp18; /* PS1-layout */
+        spd = arg0->f6E; /* one local for the speed and the stepped speed: it takes the register the original uses */
+        arg0->f44 = (sp18.vx * spd) >> 4;
+        arg0->f46 = (sp18.vy * spd) >> 4;
+        /* PS1-layout: a plain halfword store, not the struct member: with the member cc1 schedules the two D_ loads above this store */
+        *(s16 *)((u8 *)arg0 + 0x48) = (sp18.vz * spd) >> 4;
+        spd = arg0->f6E; /* read again after the stores (the original reloads it) */
+        spd += D_8013312C;
+        if (spd >= D_80133130) {
+            arg0->f6E = D_80133130;
+        } else {
+            arg0->f6E = spd;
+        }
+        arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
+        arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
+        arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
+        ((StgMove *)arg0)->pos.x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
+        ((StgMove *)arg0)->pos.y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+        arg0->fAE = ((StgMove *)arg0)->pos.y;
+        ((StgMove *)arg0)->pos.z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+        arg0->fB0 = ((StgMove *)arg0)->pos.z;
+    } else if (t < 0x3C) {
+        arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
+        arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
+        arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8); /* reread, not cached: caching changes 12-13 lines, 832 -> 840 B */
+        ((StgMove *)arg0)->pos.x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
+        ((StgMove *)arg0)->pos.y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+        arg0->fAE = ((StgMove *)arg0)->pos.y;
+        ((StgMove *)arg0)->pos.z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+        arg0->fB0 = ((StgMove *)arg0)->pos.z;
+    } else {
+        arg0->f09 = 0;
+        arg0->state = 0;
+        arg0->f0B = 0;
+        arg0->f08 = arg0->f08 + 1;
+    }
+    arg0->f0B = arg0->f0B + 1;
+    func_80122CC8(arg0);
+    func_80122BC8(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
 
