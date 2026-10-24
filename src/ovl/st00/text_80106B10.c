@@ -728,7 +728,105 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109038);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109180);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109638);
+void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+extern s16 D_8011C168[3];
+
+/* The group at record +0x4E0 as this handler sees it (PS1-layout: offsets in the comments; 0x3C bytes, to the end of the word at 0x38). */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u8 pad2[0x2];
+    s16 f04;        /* 0x04 */
+    u8 pad6[0x2];
+    s16 f08;        /* 0x08 */
+    u8 padA[0x2A];
+    u32 f34;        /* 0x34, address of a StgRec */
+    u32 f38;        /* 0x38, address of a StgRec */
+} StgDoorGrp;
+PS1_LAYOUT(StgDoorGrp, 0x3C);
+
+void func_80109638(StgRec *arg0) {
+    StgDoorGrp *t = (StgDoorGrp *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgFx *fx;
+    s32 i;
+    StgPos *at;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xB;
+        t->f04 = 0xD;
+        t->f08 = 0;
+        func_8001A050(0xBF, &arg0->pos);
+        /* fallthrough */
+    case 1:
+        t->f04 = t->f04 - 1;
+        if (t->f04 >= 0) {
+            return;
+        }
+        arg0->state = 2;
+        t->f04 = 0xA;
+        /* t->f34 and t->f38 are read again for each store, as the original does (caching them in locals changes 11 to 14 lines and shrinks the function from 696 to 688 B) */
+        PS1_P(StgRec, t->f34)->f09 = 3;
+        PS1_P(StgRec, t->f38)->f09 = 3;
+        ((StgStateHw *)PS1_P(StgRec, t->f34))->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        ((StgStateHw *)PS1_P(StgRec, t->f38))->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        /* fallthrough */
+    case 2:
+        t->f04 = t->f04 - 1;
+        if (t->f04 >= 0) {
+            return;
+        }
+        arg0->state = 3;
+        arg0->fAC = arg0->fAC + 1;
+        t->f04 = 0x14;
+        func_8001A050(0xC0, &arg0->pos);
+        /* fallthrough */
+    case 3:
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->state = 4;
+            t->f04 = 0xA;
+            goto case4; /* case 3 enters case 4's countdown at once: the original jumps to the label of case 4 */
+        }
+        i = 0;
+        if (t->f04 != 3) {
+            return;
+        }
+        do {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x42;
+                func_8002FEA4((u8 *)arg0, D_8011C168[i], 0, 0);
+                fx->f38 = ((StgMove *)arg0)->pos;
+                ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            }
+            i++;
+        } while (i < 3);
+        at = &arg0->pos;
+        func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)at);
+        func_8001A050(0xC1, at);
+        return;
+    case 4:
+    case4:
+        t->f04 = t->f04 - 1;
+        if (t->f04 >= 0) {
+            return;
+        }
+        arg0->state = 5;
+        arg0->fAC = arg0->fAC + 1;
+        t->f04 = 0xF;
+        /* fallthrough */
+    case 5:
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801098F0);
 
