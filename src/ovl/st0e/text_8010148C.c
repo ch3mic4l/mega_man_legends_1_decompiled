@@ -986,7 +986,29 @@ void func_80103644(StgRec *arg0) {
     arg0->f385--;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103674);
+/* The same function as st09's func_8010BE3C (identical asm: tools/families.py). */
+void func_80103674(StgRec *r) {
+    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
+    s16 heading = r->f56;
+    s32 target = r->f380;
+
+    if (heading == target) {
+        r->f44 = 0x50;
+        r->state = 0;
+        r->f0F = 0;
+        *((u8 *)r + 0x384) = 0; /* PS1-layout */
+        r->fAC = 1;
+        r->fCA = r->fCA & 0xFE;
+        func_800322A8((u8 *)r, 1, 0);
+    } else {
+        if (target >= heading) { /* the store sits in each arm: a shared temporary takes another register */
+            r->f56 = heading + 0x80;
+        } else {
+            r->f56 = heading - 0x80;
+        }
+    }
+    r->f56 = (u16)r->f56 & 0xFFF;
+}
 
 void func_80103710(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
