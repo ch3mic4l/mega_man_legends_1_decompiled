@@ -606,9 +606,8 @@ void func_800131FC(void) {
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
 #endif
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. The
- * matching attempt stopped at 9 differing lines: the original steps its loop through a pointer biased by 0xE (docs/hard.md). */
+/* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `t` takes its address (reduced by hand
+ * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
 extern TILE D_80098A28[];
 extern s32 D_800C1B20[], D_800C1B24[];
@@ -626,9 +625,10 @@ void func_8001326C(s8 *arg0) {
 
     SetDispMask(1);
     for (i = 0; i < 2; i++) {
-        TILE *t = &D_80098A28[i];
+        TILE *t;
 
-        setlen(t, 3);
+        setlen(&D_80098A28[i], 3); /* codegen: through t (as the stores below): cc1 walks a pointer biased to t->h, 28 differing lines, 360 vs 364 B */
+        t = &D_80098A28[i];
         setcode(t, 0x62);
         t->w = 0x140;
         t->x0 = 0;
@@ -656,9 +656,6 @@ void func_8001326C(s8 *arg0) {
     D_800C1B86[0] = -1;
     arg0[0]++;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001326C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
