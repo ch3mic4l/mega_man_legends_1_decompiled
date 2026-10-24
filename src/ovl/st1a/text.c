@@ -241,7 +241,63 @@ void func_80100DC0(StgRec *arg0) {
     PS1_FN(StgFn, D_8012E94C[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100DFC);
+extern u8 D_8012EB4C[];
+extern u8 D_8012F580[];
+extern s16 D_8012F708[4];
+extern u16 D_801396F8;
+
+void func_80100DFC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 tile;
+
+    switch (arg0->f05) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8002EE90(0x15E, 0x80);
+            arg0->state = 0x80;
+            tile = func_80048C60(D_8012F708);
+            D_801396F4 = tile;
+            /* The y halfword of the tile's 12-byte IDX row. Stored before the player's stores, which are written through the absolute
+             * address here, not through pl: the original has the load first and the two player stores filling its delay (the other
+             * order, or the stores through pl, schedule the load after them). */
+            D_801396F8 = *PS1_P(u16, STAGE_IDX + 2 + (s16)tile * 12);
+            ((PL_WORK *)D_800B51B0)->kind = 3;
+            ((PL_WORK *)D_800B51B0)->f09 = 0;
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 1:
+        func_8001F580(0xBC, 1, 1);
+        arg0->f05 = arg0->f05 + 1;
+        /* fallthrough */
+    case 2:
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_8012EB4C);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012F580);
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        pl->kind = 3;
+        pl->f09 = 1; /* stored second: written after savedRot.y it is scheduled three stores later than the original has it */
+        pl->savedPos.y = -1;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedRot.y = 0x800;
+        pl->savedPos.x = 0;
+        pl->savedPos.z = 0;
+        pl->savedFix.x = 0;
+        pl->savedFix.z = 0;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        pl->fBD |= 0x10;
+        func_8001EAE8(D_8012E958);
+        arg0->f04 = 1;
+        arg0->f05 = 0;
+        arg0->f06 = 0;
+        arg0->f07 = 0;
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100FC4);
 
