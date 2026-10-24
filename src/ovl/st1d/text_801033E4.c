@@ -482,7 +482,71 @@ void func_801045F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_8010478C);
+void func_8010478C(StgRec *arg0) {
+    StgGrp328 *g = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    u16 t; /* the countdown stays u16: widening it to u32 or s32 changes 4 lines (the halfword reload and sign test) */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x1D;
+        g->f04 = 0xD;
+        g->f08 = 0;
+    case 1:
+        t = g->f04 - 1;
+        g->f04 = t;
+        if ((s16)t < 0) {
+            arg0->state = 2;
+            g->f04 = 3;
+        } else {
+            func_8002FEA4((u8 *)arg0, -0x50, 0, 0);
+            func_8004B414((u8 *)arg0);
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+            if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                arg0->f09 = 0xA;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+                arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+                ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
+            }
+            break;
+        }
+    case 2:
+        t = g->f04 - 1;
+        g->f04 = t;
+        if ((s16)t < 0) {
+            arg0->state = 3;
+            g->f04 = 8;
+        } else {
+            break;
+        }
+    case 3:
+        t = g->f04 - 1;
+        g->f04 = t;
+        if ((s16)t < 0) {
+            arg0->state = 4;
+            g->f04 = 4;
+        }
+        break;
+    case 4:
+        t = g->f04 - 1;
+        g->f04 = t;
+        if ((s16)t < 0) {
+            g->f00 = g->f00 | 0x21;
+        }
+        func_8002FEA4((u8 *)arg0, -0x80, 0, 0);
+        func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            arg0->f09 = 0xA;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear */
+            arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+            ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y;
+        }
+        break;
+    }
+}
 
 void func_80104974(StgRec *arg0) {
     Stg1dGrp328C *g = (Stg1dGrp328C *)((u8 *)arg0 + 0x328); /* PS1-layout */
