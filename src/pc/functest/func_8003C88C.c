@@ -5,7 +5,7 @@
  *   - R+0x2C..0x43 = R+0x14..0x2B (8 bytes, then 4 words) and R+0x5C..0x63 = R+0x54..0x5B; then loaded together: R+0xAC, halfword R+0x6E, R+0x74, R+0xBD,
  *     R+0x76 and stored R+0xAD, R+0xB2, R+0x75, R+0x77, R+0xBD (bit 3 cleared); func_8004AF28(R+0x14) (the collision probe, real);
  *   - a nonzero answer: R+9 = 0xA, R+0xA = 0, R+0xB = the low byte; a zero answer with the 24 bits at R+8..0xA (bytes 9, 0xA) equal to 0xA00: R+0xA = 1;
- *   - R+0x449 (signed byte) zero: R+0x110 (signed) zero: R+6 |= 3 then func_8004174C(R) (asm); positive: R+0x111 is decremented and stored; negative result:
+ *   - R+0x449 (signed byte) zero: R+0x110 (signed) zero: R+6 |= 3 then Player_hit_react(R) (asm); positive: R+0x111 is decremented and stored; negative result:
  *     R+0x71 = 0, R+0x110 = 0, R+6 |= 3; else bit 1 of the new value set: R+6 &= 0xFD, clear: R+6 |= 3; R+0x110 negative: R+6 |= 3; R+0x449 nonzero: R+6 |= 3;
  *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 func_80042734(R), another nonzero value func_800426F8(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
  *   - unless R+0xBD (signed) has bit 7: the word D_80089FF8[R+9] called with R, then (R+9 loaded again) D_80089FA4[R+9] called with R;
@@ -29,7 +29,7 @@
  *     logs its R+9 and, when R+0x5F0 has bit 0, sets R+9 to R+0x5F1 % 21, so the second table read, which loads R+9 again, takes a different entry. This covers the
  *     dispatch (the byte read twice, the entry by the byte) with changing actions that no production handler provides; it replaces production handlers by test code and says
  *     nothing about them.
- * The two direct callees (func_800426F8, func_80042734, C since m7-userpath29 / m7-userpath23: the test replaces both by effect-less stand-ins through `ld --wrap` hooks, as the asm stubs were; func_8004174C is production C since m7-userpath2, see run_case) are stand-ins, which the test reaches in a child
+ * The two direct callees (func_800426F8, func_80042734, C since m7-userpath29 / m7-userpath23: the test replaces both by effect-less stand-ins through `ld --wrap` hooks, as the asm stubs were; Player_hit_react is production C since m7-userpath2, see run_case) are stand-ins, which the test reaches in a child
  * process with MML_PC_MISSING=log (they print their name once on stderr and return): the child's stderr file must name exactly those the rows have reached so far, in
  * the row where each is first reached (the stubs have no effect to compare, so the effects of these two callees are not covered here: func_800426F8 and func_80042734 have their own code; their calls are only seen as a set).
  *
@@ -305,7 +305,7 @@ static void diag(const char *fmt, ...) {
 #define CALL_426F8 2u
 #define CALL_42734 4u
 #define CALL_DIRECT (CALL_4174C | CALL_426F8 | CALL_42734)
-/* func_8004174C is C now (m7-userpath2): the model still notes its call, but only the two asm callees are stubs the child's log can show. */
+/* Player_hit_react is C now (m7-userpath2): the model still notes its call, but only the two asm callees are stubs the child's log can show. */
 #define CALL_STUBS (CALL_426F8 | CALL_42734)
 
 typedef struct {
@@ -591,7 +591,7 @@ static const Fx fixtures[] = {
      .calls = CALL_4174C | CALL_426F8 | CALL_42734},
     {.name = "no answer, R+9 = 9, R+0xA = 0: unchanged", .scene = S_EMPTY, .init = {B1, {9, 1, 9}}, .expect = {{6, 1, 3}, {0x5F2, 1, 9}, Z}, .log = "D9 C9",
      .calls = CALL_4174C | CALL_426F8 | CALL_42734},
-    /* the countdown: R+0x449 zero, R+0x110 nonzero (no func_8004174C) */
+    /* the countdown: R+0x449 zero, R+0x110 nonzero (no Player_hit_react) */
     {.name = "countdown R+0x110 = 3, R+0x111 = 5: new value 4, bit 1 clear: R+6 |= 3", .scene = S_EMPTY, .init = {B1, {0x110, 1, 3}, {0x111, 1, 5}}, .expect = {{6, 1, 3}, {0x111, 1, 4}, Z},
      .log = "B0 A0", .calls = CALL_4174C | CALL_426F8 | CALL_42734},
     {.name = "countdown, new value 3 (bit 1 set): R+6 &= 0xFD, no |3", .scene = S_EMPTY, .init = {B1, {6, 1, 0xFF}, {0x110, 1, 3}, {0x111, 1, 4}},
@@ -985,7 +985,7 @@ static void run_case(void) {
     prod = (int)(rng() & 1);
     common_setup(S_EMPTY, prod);
     ts_write(&s);
-    /* func_8004174C is production C now (its own test: func_8004174C.c) and the model does not model it: its scene byte (physical 0xC4C48) is set, so it
+    /* Player_hit_react is production C now (its own test: Player_hit_react.c) and the model does not model it: its scene byte (physical 0xC4C48) is set, so it
      * returns at once on the random records, whose +0x188 and +0x73 are random. The fixtures leave +0x188 and +0x73 zero (the small path: no change). */
     ps1ram[0xC4C48] = 1;
     for (i = 0; i < REC_LEN; i++)

@@ -202,12 +202,12 @@ static void collide(void) {
         }
         memset(g_scratch, 0, PS1_SCRATCH_SIZE);
         nprobe = 0;
-        ft_hook_func_80052674 = d_probe;
+        ft_hook_Contact_probe_floor = d_probe;
         ft_hook_func_800534E0 = d_pre;
         ft_hook_func_80052B04 = d_move;
         ft_gen_hook = d_gen;
         func_80051BE4();
-        ft_hook_func_80052674 = NULL;
+        ft_hook_Contact_probe_floor = NULL;
         ft_hook_func_800534E0 = NULL;
         ft_hook_func_80052B04 = NULL;
         ft_gen_hook = NULL;

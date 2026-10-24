@@ -3,6 +3,7 @@
 #include "cdqueue.h"
 #include "gamehelpers.h"
 #include "support.h"
+#include "taskrec.h"
 #include "memmap.h"
 #include "objhdr.h"
 #include "plwork.h"
@@ -69,7 +70,7 @@ void func_80016D64(void);
 void func_80038648(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
-extern s16 D_80098A70, D_80098AA8;
+extern s16 D_80098A70[];
 void func_80063BA8(void);
 void func_800665E8(void);
 void func_80013420(void);
@@ -761,7 +762,7 @@ void func_80016798(GameRec *game) {
         goto wait;
     case 2:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-        D_80098A70 = 0;
+        D_80098A70[0] = 0;
         func_80053A30();
         func_80063BA8();
         func_80063EF0();
@@ -800,7 +801,7 @@ wait:
         break;
     case 6:
         func_8001DCD0(0x1FE);
-        D_80098AA8 = 1;
+        D_80098AA8.state_sub = 1;
         func_80012F78(func_80013420);
         break;
     }
@@ -829,7 +830,7 @@ void func_800169AC(GameRec *game) {
         goto wait;
     case 2:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-        D_80098A70 = 0;
+        D_80098A70[0] = 0;
         func_80053A30();
         func_80063BA8();
         func_80063EF0();
@@ -868,7 +869,7 @@ wait:
         break;
     case 6:
         func_8001DCD0(0x1FE);
-        D_80098AA8 = 1;
+        D_80098AA8.state_sub = 1;
         func_80012F78(func_80013420);
         break;
     }
@@ -884,8 +885,11 @@ void func_80016BC0(void) {
 }
 
 void func_80016BF4(void) {
-    if (D_800C1B10.state >= 3 && D_800C1B10.state != 6 && D_80098910 == 0) {
+    s32 state = D_800C1B10.state;
+
+    if (state >= 3 && state != 6 && D_80098910 == 0) {
         if ((D_800C0C26 & 9) == 9) {
+            /* the count compared as a halfword: as an s32 local, 10 differing lines, size 280 -> 272 B (formlint) */
             s16 held = D_800C1B1A;
 
             D_800C1B1A++;
@@ -898,10 +902,10 @@ void func_80016BF4(void) {
                 func_8001B314();
                 func_8001B33C();
                 Cd_enqueue_2(0, 1, 0);
-                D_80098A70 = 0;
+                D_80098A70[0] = 0;
                 func_80017C30(8);
                 func_8001DCD0(0x1FE);
-                D_80098AA8 = 1;
+                D_80098AA8.state_sub = 1;
                 func_80012F78(func_80013420);
             }
         } else {

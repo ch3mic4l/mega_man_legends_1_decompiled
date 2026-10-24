@@ -1,5 +1,6 @@
 #include "common.h"
 #include "gamehelpers.h"
+#include "taskrec.h"
 #include "mojislot.h"
 #include "ps1ptr.h"
 #include "memmap.h"
@@ -706,20 +707,13 @@ void func_8001326C(s8 *state) {
     (*state)++;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
-typedef struct {
-    s8 state; /* 0x00, indexes D_80080950 */
-    s8 sub;   /* 0x01 */
-    u8 pad2[10];
-} TaskRec;
-PS1_LAYOUT(TaskRec, 12);
-
-extern TaskRec D_80098AA8; /* one 12-byte record */
+/* D_80098AA8 is the TaskRec of include/taskrec.h (one 12-byte record) */
 extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
 void func_80013420(void);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
 void func_800133D8(s8 *arg0) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
     D_80098AAC = 0;
@@ -737,12 +731,10 @@ void func_80013418(s8 *unused) {
 extern s8 Game_stage[], D_800C1B61[], D_800C1B62[], D_800C1B63[], D_800C1B92[];
 void func_800155A4(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
 extern u32 D_80080950[];     /* per state: PS1 code address of its handler */
-extern s32 D_80098AB4;
-extern s16 D_80098A70;
-extern s16 D_80098A72[];
+extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these two absolutely (lui), as scalars this -G32 file goes gp-relative */
+extern s16 D_80098A70[];
+extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
 void func_8005C258(void);
@@ -755,11 +747,19 @@ void func_80031AA4(void);
 
 typedef void TaskFn(u8 *r);
 
+/* The title screen's task (func_800133D8, state 1 of func_800131FC's table, installs it; the exits of several screens in main, st01, st07
+ * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
+ * calls, then each frame runs the handler of the title object's kind (obj->b.state, table D_80080950: kind 4 is Title_menu_step) and
+ * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
+ * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
+ * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
+ * scalars, the two gp-relative accesses; every main file declares D_80098A70 so since m7-swfix21) and TaskRec moved out
+ * of func_800133D8's NON_MATCHING block. */
 void func_80013420(void) {
-    TaskRec *r = &D_80098AA8;
+    TaskRec *obj = &D_80098AA8;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-    D_80098AB4 = 0;
+    D_80098AB4[0] = 0;
     D_800C1B62[0] = 0;
     D_800C1B63[0] = 0;
     D_800C1B92[0] = 0;
@@ -772,24 +772,20 @@ void func_80013420(void) {
     func_80063EF0();
     func_80017994();
     for (;;) {
-        if (r->state == 2 && (D_800C0C2A[0] & 0x4008)) {
+        if (obj->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
             func_8001A008(0x82, 1, 0);
-            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70 == 0)) {
-                r->sub = 1;
+            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
+                obj->b.sub = 1;
             } else {
-                r->sub = 0;
+                obj->b.sub = 0;
             }
-            r->state = 4;
+            obj->b.state = 4;
         }
-        PS1_FN(TaskFn, D_80080950[r->state])((u8 *)r);
+        PS1_FN(TaskFn, D_80080950[obj->b.state])((u8 *)obj);
         func_80031AA4();
         func_80012E98(1);
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013420);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not matched: the farm permuter's hit
@@ -811,7 +807,6 @@ void func_80013578(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013578);
 #endif
 
-extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
 extern s32 D_80098810[]; /* nonzero: skip DrawOTag */
 extern s32 D_80098864[]; /* the scene number */
 extern u8 D_800808A4[], D_800808A8[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
