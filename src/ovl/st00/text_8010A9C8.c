@@ -1541,7 +1541,13 @@ void func_8010E31C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E34C);
+void func_8010E34C(StgRec *arg0) {
+    arg0->f24 = arg0->f24 + 0xFFEC0000;
+    if (*PS1_P(u8, arg0->f98) == 0x1A) {
+        arg0->f20 += 0x300000;
+        arg0->state++;
+    }
+}
 
 void func_8010E394(StgRec *obj) {
     obj->f20 += 0x300000;
