@@ -2,12 +2,15 @@
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgrowspawn.h"
+#include "ovl/stgspawnpass.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "stgqueue.h"
 #include "scene.h"
 #include "memmap.h"
 #include "objhdr.h"
+#include "ovl/stgwatch.h"
 #include "stgmove.h"
 #include "stgturn.h"
 #include "playerpos.h"
@@ -21,7 +24,144 @@
 #include "ovl/st0e_decls.h"
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109094);
 
+extern u8 D_80110CD8[];
+extern u8 D_80110CD9;
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its fifth unit). */
+extern u32 D_800987E8, D_800987CC, D_800989CC;
+extern u32 D_80098B20[];
+extern u32 D_80110CC8, D_80110CCC, D_80110CD0, D_80110CD4;
+
+/* The same function as st00's func_80111810, st13's func_80105088, st1d's func_801109A4 and st09's func_801179AC (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_80110CD8
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_80110CD9, which is 0xFF for an empty list):
+ *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
+ *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
+ *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_80110CD9 is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
+ *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
+ * At the end the four pad words are copied to their copies. */
+void func_8010918C(StgRec *arg0) {
+    /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
+    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
+    StgWatch *ent = PS1_P(StgWatch, e);
+    u8 *s0, *s1;
+
+    if (ent->end != -1) {
+        do {
+            if (ent->key != (s8)((u8 *)w)[8]) { /* PS1-layout */
+                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
+                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
+
+                if (dx < ent->w && dz < ent->h) {
+                    if ((s8)((u8 *)w)[8] != -1 && D_80110CD9 != 0xFF) { /* PS1-layout */
+                        s1 = D_80110CD8;
+                        s0 = s1 + 1;
+                        do {
+                            ObjHdr *o;
+
+                            switch (func_8002FE74(s0[0])) {
+                            case 0x20:
+                                o = (ObjHdr *)func_80036294(s0[0]);
+                                if (STG_EDGE(D_800987E8, D_80110CCC, s0[0]) != 0) {
+                                    goto notify;
+                                }
+                                ((u8 *)o)[8] = 2; /* PS1-layout: the state byte of the object */
+                                s0 += 2;
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                                break;
+                            case 0x40:
+                                o = (ObjHdr *)func_80036294(s0[0]);
+                                if (STG_EDGE(D_80098B20[0], D_80110CC8, s0[0]) != 0) {
+                                    goto notify;
+                                }
+                                ((u8 *)o)[8] = 2; /* PS1-layout */
+                                s0 += 2;
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                                break;
+                            case 0x60:
+                                o = (ObjHdr *)func_80036294(s0[0]);
+                                if (STG_EDGE(D_800987CC, D_80110CD0, s0[0]) != 0) {
+                                    goto notify;
+                                }
+                                ((u8 *)o)[8] = 2; /* PS1-layout */
+                                s0 += 2;
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                                break;
+                            case 0xE0:
+                                o = (ObjHdr *)func_80036294(s0[0]);
+                                if (STG_EDGE(D_800989CC, D_80110CD4, s0[0]) != 0) {
+                                notify:
+                                    s0 += 2;
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
+                                    break;
+                                }
+                                ((u8 *)o)[8] = 2; /* PS1-layout */
+                                s0 += 2;
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                                break;
+                            default:
+                                s0 += 2;
+                                break;
+                            }
+                            s1 += 2;
+                        } while (s0[0] != 0xFF);
+                    }
+                    w[1] = e;
+                    arg0->f08 = 2;
+                }
+            } else if (D_80110CD9 != 0xFF) {
+                s1 = D_80110CD8;
+                s0 = s1 + 1;
+                do {
+                    u32 cur, prev;
+
+                    switch (func_8002FE74(s0[0])) {
+                    case 0x20:
+                        cur = D_800987E8;
+                        prev = D_80110CCC;
+                        break;
+                    case 0x40:
+                        cur = D_80098B20[0];
+                        prev = D_80110CC8;
+                        break;
+                    case 0x60:
+                        cur = D_800987CC;
+                        prev = D_80110CD0;
+                        break;
+                    case 0xE0:
+                        cur = D_800989CC;
+                        prev = D_80110CD4;
+                        break;
+                    default:
+                        s0 += 2;
+                        goto next;
+                    }
+                    if (STG_EDGE(cur, prev, s0[0]) != 0) {
+                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)s1[0] * 24 + 0x14));
+                    }
+                    s0 += 2;
+                next:
+                    s1 += 2;
+                } while (s0[0] != 0xFF);
+            }
+            e += 0xC;
+            ent = PS1_P(StgWatch, e);
+        } while (ent->end != -1);
+    }
+    {
+        u32 v0 = D_800987E8, v1 = D_80098B20[0], v2 = D_800987CC, v3 = D_800989CC;
+
+        D_80110CCC = v0;
+        D_80110CC8 = v1;
+        D_80110CD0 = v2;
+        D_80110CD4 = v3;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010918C);
+#endif
 
 #define SPAWN_B0(o)         \
     (o)[0] = e->id;         \
@@ -70,7 +210,6 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010918C);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_80110CD8[];
 void func_8010964C(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -1393,37 +1532,27 @@ call_last:
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st13_func_80108090.c, which runs this copy and its two siblings: st0e func_8010C968, st13 func_80108090, st14
+ * func_80104058; identical asm under masking of the relocations, 700 bytes). The honest form measures 708 bytes against 700 (docs/hard-m7-families4.md; the register split of the skip flag and the
+ * place of the 0xE0 arm). The walker is in include/ovl/stgrowspawn.h. */
+void func_8010C968(StgRec *rec, s32 table) {
+    Stg_row_spawn_walk(rec, (u32)table);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010C968);
+#endif
 
-typedef struct {
-    s8 f00;
-    u8 f01;
-    u8 f02;
-    u8 f03;
-    u8 f04;
-    u8 f05;
-    u8 f06;
-    u8 f07;
-    u8 f08;
-    u8 f09;
-    u8 f0A;
-    u8 f0B;
-    u16 f0C;
-    u16 f0E;
-    u16 f10;
-    u8 pad12[2];
-} StgSpawnRow;
-PS1_LAYOUT(StgSpawnRow, 0x14);
 /* The same function as st13's func_8010834C (identical asm: tools/families.py). */
 void func_8010CC24(StgRec *arg0, u32 arg1) {
-    StgSpawnRow *r;
+    StgSpawnRow14 *r;
     StgRec *obj;
     StgRec *obj2; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
 
-    r = PS1_P(StgSpawnRow, arg1);
+    r = PS1_P(StgSpawnRow14, arg1);
     if (r->f00 != -1) {
         do {
-            if (r->f01 == 0x20) {
+            if (r->kind == 0x20) {
                 obj = (StgRec *)func_80031418();
                 if (obj != NULL) {
                     obj->f00 = r->f00;
@@ -1443,7 +1572,7 @@ void func_8010CC24(StgRec *arg0, u32 arg1) {
                     obj->f20 = (u32)obj->pos.y << 16;
                     obj->f24 = (u32)obj->pos.z << 16;
                 }
-            } else if (r->f01 == 0xE0) {
+            } else if (r->kind == 0xE0) {
                 obj2 = (StgRec *)func_80031734();
                 if (obj2 != NULL) {
                     obj2->f00 = r->f00;
@@ -1670,7 +1799,86 @@ void func_8010D41C(StgRec *door) {
     door->f08 = 0;
 }
 
+#ifdef NON_MATCHING
+extern StgSpawnMap D_801109D4[];
+extern u16 D_80110B14[];
+extern u8 D_800C1B8E[];
+
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c, its sixth and seventh units). Same asm as st13 func_80108B70 under masking of the relocations (932 B); the best hand form of that
+ * body is 167 to 181 differing lines (docs/hard-m7-sweep71.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
+ * The stage spawn pass (the shape of st13 func_80108B70, include/ovl/stgspawnpass.h): when the table D_801109D4 has an entry for the stage
+ * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
+ * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
+ * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
+ * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+void func_8010D448(void) {
+    StgSpawnMap *m;
+    StgSpawnRow *row;
+    StgRec *o;
+    s16 *tiles;
+    u32 rows = 0;
+    s32 found = 0;
+    s32 x, y, x0, y0, x1, y1, k, cnt, cell, off, nodekey;
+
+    for (m = D_801109D4; m->stage != 0xFF; m++) {
+        if (Game_stage[0] == m->stage && D_800C1B61[0] == m->entry) {
+            rows = m->rows;
+            found = 1;
+            break;
+        }
+    }
+    if (found) {
+        cnt = D_800C1B8E[0];
+        y0 = TILEWIN_Y0;
+        y1 = TILEWIN_Y1;
+        x0 = TILEWIN_X0;
+        x1 = TILEWIN_X1;
+        for (y = y0; y < y1; y++) {
+            for (x = x0; x < x1; x++) {
+                tiles = PS1_P(s16, TILEWIN_MAP);
+                cell = tiles[(y - y0) * TILEWIN_WIDTH + (x - x0)];
+                if (cell <= 0)
+                    continue;
+                off = cell * 12;
+                nodekey = *PS1_P(s32, IDX_TILE_NODE(off));
+                row = PS1_P(StgSpawnRow, rows);
+                do {
+                    if (row->key == (u32)nodekey) {
+                        for (k = 0; k < 2; k++) {
+                            o = (StgRec *)func_80031734();
+                            if (o == NULL)
+                                continue;
+                            o->f00 = 5;
+                            o->f02 = 0x2F;
+                            o->f03 = row->kind[k] >> 4;
+                            func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                            o->f0D = cnt;
+                            o->f0C = row->kind[k] & 0xF;
+                            o->f38.x = D_80110B14[o->f0C * 2] + IDX_TILE_X(off) + row->dx;
+                            o->f38.z = D_80110B14[o->f0C * 2 + 1] + IDX_TILE_Z(off) + row->dz;
+                            o->f38.y = IDX_TILE_Y(off) + row->dy;
+                            *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
+                            o->f1C = 0;
+                            o->f20 = 0x1000;
+                            o->f24 = 0;
+                            o->f28 = 0x1000;
+                            RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
+                            *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
+                            o->f2C = IDX_TILE_NODE(off);
+                            o->f30 = func_8003AC24(row->head);
+                        }
+                        cnt++;
+                        D_800C1B8E[0]++;
+                    }
+                    row++;
+                } while (row->head != 0);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D448);
+#endif
 
 void func_8010D7EC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;

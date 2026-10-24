@@ -209,7 +209,7 @@ units:
     asm/us/ovl/st1a/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 21}
     src/ovl/st1a/text.c.o: {abs-sym.bss: 78}
     src/ovl/st1a/text_80103CB8.c.o: {abs-sym.bss: 74}
-    src/ovl/st1a/text_80105278.c.o: {abs-sym.bss: 70}
+    src/ovl/st1a/text_80105278.c.o: {abs-sym.bss: 86}
     src/ovl/st1a/text_8010C530.c.o: {abs-sym.data: 2}
     src/ovl/st1a/text_80117BCC.c.o: {abs-sym.bss: 12}
     src/ovl/st1a/text_8011C870.c.o: {abs-sym.bss: 10}

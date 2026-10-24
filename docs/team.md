@@ -8,7 +8,7 @@ flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by 
 worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out),
 **mml-coder3** (same again, works in the git worktree `~/MML1-lane3` on branch `lane3` on the PC port; the same
 rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-reviewer** (Codex
-`gpt-6.1-sol`, medium effort since 2026-10-23 (user: saving usage) — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
+`gpt-6.1-sol`, low effort since 2026-10-24 (user: saving usage; gpt-6-luna high was tried the same day and missed a real finding) — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
 started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team) and **mml-reviewer3**
 (a third, `/rename MML Reviewer 3`, the same way; `MML_REVIEWER3=0`; its failure is not fatal either). The three reviewers share the
 reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`, branch `lane4`; same model and flags as
@@ -144,9 +144,9 @@ Up to eleven Herdr panes share this repo and this CLAUDE.md:
 - **mml-coder5**, **mml-coder4**, **mml-reviewer4**, **mml-reviewer5** — lane 5, in the tab `MML Lane 5` (below): coder5 in the worktree `~/MML1-swfix`
   (branch `swfix`) with coder4 under it (user 2026-10-23), and two more Codex reviewers (`MML Reviewer 4` / `MML Reviewer 5`, `MML_REVIEWER4=0` / `MML_REVIEWER5=0`).
 
-Auto-compaction starts at 300k tokens for every agent: `autoCompactWindow` in `.claude/settings.json` for the
-Claude sessions (orchestrator, coders), `-c model_auto_compact_token_limit=300000` in `tools/team.sh`
-for the reviewer.
+Auto-compaction starts at 300k tokens for the Claude sessions (orchestrator, coders: `autoCompactWindow` in `.claude/settings.json`)
+and at **150k for the Codex reviewers** (`-c model_auto_compact_token_limit=150000` in `tools/team.sh`; user 2026-10-24, saving Codex
+usage: every reviewer action re-sends its whole context, and a review rarely needs more).
 
 - **mml-automater** — *retired 2026-10-17* (replaced by `tools/session_cycle.py`): it was a Claude Haiku 5.5 session the user
   launched by hand that ran the handoff, `/clear` and `/pickup` cycle. `tools/team.sh` never created, briefed or closed it, and
@@ -637,6 +637,21 @@ destructive commands. For the plain-form rules (narrow locals, masks, casts, rer
 probes: its `PLAIN MATCHES` and `NEEDED ... comment: NO` lines are the finding, with the measured figures. Likewise
 `tools/extentlint.py --range <base> <head>` and `tools/xdeclcheck.py --range <base> <head>` (from any checkout holding both commits; run with
 `.venv/bin/python`) and `git diff --check <base> <head>`: a `LINT` or `XDECL` line is a finding. As your last action, reply in this pane with the review path and one line.
+
+**Lean reviews (user 2026-10-24, saving Codex usage).** A review is a reading of the diff plus the lints; the build and the test suites
+are someone else's job:
+- **No PC test suites.** Never run `make pc-test`, `make pc-test-quick`, `make pc-san-test`, their `-farm` forms or a mutation run. The
+  orchestrator runs the full suites on every merge before it pushes. Where one finding needs evidence, run that one test
+  (`build/pc/pc_functest --only NAME`, or one hand mutant of it) and nothing more.
+- **No builds of your own.** The orchestrator builds the review tree with `tools/ci_local.sh` (or the runner, `tools/ci_remote.sh`)
+  before dispatching and puts the verdict line (`make check`, hygiene and, where it matters, `pc-check`) in the brief: cite it, do not
+  rerun it. Run `make check` / `make pc-check` yourself only when the brief gives no verdict line, and then as
+  `tools/ci_remote.sh --rev <head> --steps pc-check --wait 3600` (one verdict line) rather than locally.
+- Keep command output short (`| tail`, `| grep`), and do not page through build logs.
+
+The orchestrator, for its part: no Codex review for a fix that touches only comments or docs (it checks those with the lints itself
+and says so at the merge); other small fixes are batched into the lane's next review rather than reviewed one at a time. Every change to
+code still gets a Codex review.
 
 ## Remote check runner (`tools/ci_remote.sh`)
 

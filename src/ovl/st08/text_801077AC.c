@@ -378,9 +378,44 @@ void func_80107AE4(StgRec *arg0) {
     arg0->state = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80107B80);
+extern u32 D_80113AFC[];
 
-void func_80107C70(StgRec *arg0, s32 arg1) {
+/* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B (formlint-style probe). */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation (the fix words are read first, with f28 alongside, as the original does) and copies f28 to f40; runs
+ * the state handler D_80113AFC[f08], which also gets f28 (StgFnPA); calls func_8002C8CC with 0xC and 0x200 when f00 bit 1 is
+ * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488. */
+void func_80107B80(ObjHdr *obj) {
+    StgMove *m = (StgMove *)obj;
+    u32 f28_word;
+    u8 frame_count; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
+    s32 fx;
+    s32 fy;
+    s32 fz;
+
+    m->pos2 = m->pos;
+    fx = m->fix.x;
+    fy = m->fix.y;
+    fz = m->fix.z;
+    f28_word = ((StgRec *)obj)->f28;
+    m->fix2.x = fx;
+    m->fix2.y = fy;
+    m->fix2.z = fz;
+    ((StgRec *)obj)->f40 = f28_word;
+    m->rot2 = m->rot;
+    PS1_FN(StgFnPA, D_80113AFC[((StgRec *)obj)->f08])((StgRec *)obj, f28_word);
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
+    }
+    frame_count = ((StgRec *)obj)->f0B;
+    if (frame_count != 0) {
+        func_80032488((StgRec *)obj);
+        return;
+    }
+    ((StgRec *)obj)->f0B = frame_count + 1;
+}
+
+void func_80107C70(StgRec *arg0, u32 arg1) {
     s16 temp_v0;
 
     arg0->f54 = 0;
@@ -410,7 +445,7 @@ void func_80107C70(StgRec *arg0, s32 arg1) {
     arg0->f0B = 0;
 }
 
-void func_80107D70(StgRec *arg0) {
+void func_80107D70(StgRec *arg0, u32 arg1) {
     arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
     if (--arg0->sub.f4 == 0) {
         arg0->f08 = 3;
@@ -421,7 +456,7 @@ void func_80107D70(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_80107FA4(StgRec *arg0);
-void func_80107DC8(StgRec *arg0, s32 arg1) {
+void func_80107DC8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
     s8 temp_v1_2;
     u8 temp_a0;
@@ -451,7 +486,8 @@ reset_state:
     func_80107EC8(arg0);
 }
 
-void func_80107EA8(u8 *arg0) {
+void func_80107EA8(StgRec *h, u32 arg1) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -664,11 +700,49 @@ void func_8010859C(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108608);
+extern u32 D_80113B48[];
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_80051B68(u8 *, s32, s32, u32);
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation, copies fAC to fAD, runs the state handler D_80113B48[f08]; the first frame only sets f0B to 1, later
+ * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
+ * In state 1 it copies the position into the tail at +0x348 (+0x14) and lowers its y by 0x1E; the tail word +0xC is cleared
+ * every frame. */
+void func_80108608(ObjHdr *obj) {
+    StgSubTail *sub;
+    u8 frame_count; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
+    PS1_FN(StgFn, D_80113B48[((StgRec *)obj)->f08])((StgRec *)obj);
+    frame_count = ((StgRec *)obj)->f0B;
+    sub = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
+    if (frame_count != 0) {
+        func_80032488((StgRec *)obj);
+    } else {
+        ((StgRec *)obj)->f0B = frame_count + 1;
+    }
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)obj)->f08 != 7) {
+        func_80051B68((u8 *)obj, 2, -1, 0U);
+    }
+    if (((StgRec *)obj)->f08 == 1) {
+        *(StgPos *)((u8 *)sub + 0x14) = ((StgMove *)obj)->pos; /* PS1-layout */
+        sub->f16 -= 0x1E;
+    }
+    *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010876C);
 
-void func_801088EC(u8 *arg0) {
+void func_801088EC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -1147,11 +1221,45 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A54C);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A6F0);
+extern u32 D_80113FE0[];
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): the same save of the previous position, fixed-
+ * point position and rotation and the copy of f28 to f40 as func_80107B80, state handler D_80113FE0[f08] (also given f28);
+ * then builds the object's matrix at +0x8C from the rotation at +0x54 (RotMatrixYXZ), scales it by 0x200 on all axes and calls
+ * func_80051B68 with 1, -1 and 0x01000008. */
+void func_8010A6F0(ObjHdr *obj) {
+    VECTOR scale;
+    MATRIX *mat;
+    u32 f28_word;
+    s32 fx;
+    s32 fy;
+    s32 fz;
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    /* fix is read into locals before fix2 is stored: the original loads all four words (fix, f28) first */
+    fx = ((StgMove *)obj)->fix.x;
+    fy = ((StgMove *)obj)->fix.y;
+    fz = ((StgMove *)obj)->fix.z;
+    f28_word = ((StgRec *)obj)->f28;
+    ((StgMove *)obj)->fix2.x = fx;
+    ((StgMove *)obj)->fix2.y = fy;
+    ((StgMove *)obj)->fix2.z = fz;
+    ((StgRec *)obj)->f40 = f28_word;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFnPA, D_80113FE0[((StgRec *)obj)->f08])((StgRec *)obj, f28_word);
+    mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), mat); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(mat, &scale);
+    func_80051B68((u8 *)obj, 1, -1, 0x01000008U);
+}
 
 extern u8 D_80113FEC[];
 
-void func_8010A7E4(StgRec *arg0) {
+void func_8010A7E4(StgRec *arg0, u32 arg1) {
     VECTOR scale;
     MATRIX *temp_s1;
     u8 temp_v0;
@@ -1161,13 +1269,13 @@ void func_8010A7E4(StgRec *arg0) {
     arg0->f02 = 4;
     temp_v0 = arg0->f00;
     temp_v1 = (u8)arg0->f0C;
-    *(u32 *)&arg0->f54 = 0; /* PS1-layout */
-    *(u32 *)&arg0->f58 = 0;
-    *(u32 *)&arg0->f44 = 0;
-    *(u32 *)&arg0->f48 = 0;
-    *(u32 *)&arg0->f64 = 0;
+    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
     arg0->f70 = 0;
-    *(u32 *)&arg0->f74 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
     arg0->f54 = 0;
     arg0->f58 = 0;
     arg0->f00 = temp_v0 | 6;
@@ -1187,9 +1295,10 @@ void func_8010A7E4(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-void func_8010A8E8(void) {}
+void func_8010A8E8(StgRec *h, u32 arg1) {}
 
-void func_8010A8F0(u8 *arg0) {
+void func_8010A8F0(StgRec *h, u32 arg1) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
@@ -1199,7 +1308,35 @@ void func_8010A910(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80113FF8[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A94C);
+extern u32 D_80114000[];
+
+/* Reached through D_80113FF8 by the effect dispatcher func_8010A910 (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
+ * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
+/* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
+ * handler D_80114000[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the
+ * position to +0xAC, and draws with func_80051B68 (f00 bit 0) and func_8002C8CC with 0x104, 0x200 and 1 (bit 1). */
+void func_8010A94C(StgFx *fx) {
+    VECTOR scale;
+    MATRIX *mat;
+
+    ((StgMove *)fx)->pos2 = ((StgMove *)fx)->pos;
+    ((StgMove *)fx)->fix2 = ((StgMove *)fx)->fix;
+    ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
+    PS1_FN(StgFn, D_80114000[((StgRec *)fx)->f08])((StgRec *)fx);
+    mat = (MATRIX *)((u8 *)fx + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54), mat); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(mat, &scale);
+    *(StgPos *)((u8 *)fx + 0xAC) = ((StgMove *)fx)->pos; /* PS1-layout */
+    if (((StgRec *)fx)->f00 & 1) {
+        func_80051B68((u8 *)fx, 1, -1, 0x01000008U);
+    }
+    if (((StgRec *)fx)->f00 & 2) {
+        func_8002C8CC((u8 *)fx, 0x104, 0x200, 1);
+    }
+}
 
 extern u8 D_801140A8[];
 extern u8 D_801140B4[];
@@ -1284,7 +1421,8 @@ void func_8010ABAC(StgRec *arg0) {
     }
 }
 
-void func_8010AD74(u8 *arg0) {
+void func_8010AD74(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 

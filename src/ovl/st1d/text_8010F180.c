@@ -33,7 +33,44 @@ void func_8010F454(StgRec *arg0) {
     arg0->f00 &= 0xFD;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F4DC);
+extern u32 D_80114ED0[];
+
+/* Colour-fade step of a stage object (as func_801091F8): runs D_80114ED0[state]; while the byte f387 is non-zero it only
+ * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
+ * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
+void func_8010F4DC(StgRec *obj) {
+    u8 *rec;
+    s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
+    s32 red;
+    s32 green;
+    s32 blue;
+
+    PS1_FN(StgFn, D_80114ED0[obj->state])(obj);
+    rec = (u8 *)obj; /* PS1-layout: bytes at +0x64..0x66 */
+    hold = *(s8 *)&obj->f387;
+    if (hold == 0) {
+        red = rec[0x64] & 0x1F; /* PS1-layout */
+        green = rec[0x65] & 0x1F; /* PS1-layout */
+        blue = rec[0x66] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        rec[0x64] = rec[0x64] - 4; /* PS1-layout */
+        rec[0x65] = rec[0x65] - 4; /* PS1-layout */
+        if ((s8)rec[0x64] < 0) { /* PS1-layout */
+            rec[0x64] = 0; /* PS1-layout */
+            rec[0x65] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
+        }
+        if ((s16)obj->f15E & 0x8000) {
+            rec[0x66] = rec[0x66] - 1; /* PS1-layout */
+            if ((s8)rec[0x66] < 0) { /* PS1-layout */
+                rec[0x66] = 0; /* PS1-layout */
+            }
+        }
+    } else {
+        obj->f387 = hold - 1;
+        obj->f15E = 0x4210;
+    }
+}
 
 void func_8010F5DC(StgRec *arg0) {
     u8 *temp_s1;
@@ -59,8 +96,9 @@ void func_8010F5DC(StgRec *arg0) {
     temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 
-void func_8010F690(u8 *arg0) {
-    func_8010E068(arg0);
+void func_8010F690(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_8010E068(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     arg0[0x387] = 1;
     arg0[0x64] = 0x10;
@@ -68,7 +106,8 @@ void func_8010F690(u8 *arg0) {
     arg0[0x66] = 0x10;
 }
 
-void func_8010F6D0(u8 *arg0) {
+void func_8010F6D0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: bytes at +0x0A, +0xAC, +0x382, +0x387 and +0x64..0x66, a halfword at +0x44, of an unidentified record */
     arg0[0xAC] = 2;
     func_800322A8(arg0, 2, 0);

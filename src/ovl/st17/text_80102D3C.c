@@ -226,15 +226,15 @@ anim_done:
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
 
-void func_8010483C(void);
+void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];
 
 void func_80103520(StgRec *arg0, s32 *arg1) {
-    u16 flags;
-    u16 flags0; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
+    u32 flags;
+    u32 flags0; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
 
     if (*(u16 *)((u8 *)arg1 + 0x4) & 2) { /* PS1-layout */
-        func_8010483C();
+        func_8010483C(arg0, (u8 *)arg1);
     }
     switch ((u8)arg0->fAC) {
     case 0:
@@ -248,7 +248,7 @@ void func_80103520(StgRec *arg0, s32 *arg1) {
     case 1:
         flags = *(u16 *)((u8 *)arg1 + 0x4); /* PS1-layout */
         if (flags & 0x10) {
-            *(u16 *)((u8 *)arg1 + 0x4) = (u16)(flags & 0xFFFB); /* PS1-layout */
+            *(u16 *)((u8 *)arg1 + 0x4) = flags & 0xFFFB; /* PS1-layout */
             arg0->fAC = 0;
         } else if (flags & 0x20) {
             arg0->fAC = 2;
@@ -269,6 +269,7 @@ void func_80103520(StgRec *arg0, s32 *arg1) {
     }
     PS1_FN(StgFn2, D_8011B03C[arg0->f09])(arg0, arg1);
     if (*(u16 *)((u8 *)arg1 + 0x4) & 1) { /* PS1-layout */
+        /* f09 is read again by the switch: a cached local changes 31 lines (formlint) */
         switch (arg0->f09) {
         case 0:
             arg0->f09 = 1;
@@ -283,7 +284,7 @@ void func_80103520(StgRec *arg0, s32 *arg1) {
             *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
             break;
         }
-        *(u16 *)((u8 *)arg1 + 0x4) = (u16)(*(u16 *)((u8 *)arg1 + 0x4) & 0xFFFE); /* PS1-layout */
+        *(u16 *)((u8 *)arg1 + 0x4) = *(u16 *)((u8 *)arg1 + 0x4) & 0xFFFE; /* PS1-layout */
     }
 }
 

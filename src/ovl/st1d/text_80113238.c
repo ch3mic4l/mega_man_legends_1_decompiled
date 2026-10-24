@@ -147,7 +147,8 @@ void func_80113238(StgRec *arg0) {
 
 /* PS1-layout: the sub-record at +0x308 supplies the halfword at +0x16 and the word at +0x4 to a call and takes a zero word at
  * +0x18; the handler D_801155CC[byte +0x8] runs on the record, and the halfword at +0x308 is set or cleared by bit 0. */
-void func_80113670(u8 *arg0) {
+void func_80113670(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     u8 *temp_s1;
 
     ((StgRec *)arg0)->fAD = (u8)((StgRec *)arg0)->fAC;

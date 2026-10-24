@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "psyq/libc.h"
 #include "memmap.h"
 #include "playerpos.h"
@@ -42,7 +43,7 @@ extern u32 D_80108B68[];
 void func_801012B8(StgRec *arg0);
 void func_801018D0(void);
 void func_801018D8(void);
-void func_801018E0(void);
+void func_801018E0(StgRec *arg0);
 void func_801018E8(StgRec *arg0) {
     u16 t;
 
@@ -85,9 +86,79 @@ void func_801018E8(StgRec *arg0) {
     }
 }
 
-void func_801019E4(void) {}
+void func_801019E4(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801019EC);
+extern u32 D_80108B94[];
+extern u32 D_80108BA0[];
+void func_8002F9C4(u8 *, u8 *);
+
+/* The head of an st12 object record seen by func_801019EC (PS1-layout: offsets in the comments): the model matrix as eight words from 0x18. */
+typedef struct {
+    u8 pad00[3];
+    u8 f03;         /* 0x03 */
+    u8 pad04[4];
+    u8 f08;         /* 0x08 */
+    u8 f09;         /* 0x09 */
+    u8 pad0A[2];
+    u16 f0C;        /* 0x0C */
+    u8 pad0E[0x18 - 0x0E];
+    u32 m[8];       /* 0x18, a MATRIX */
+    u8 pad38[0x40 - 0x38];
+    u32 f40;        /* 0x40 */
+} St12Model;
+PS1_LAYOUT(St12Model, 0x44);
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Step of a model object (the St12Model view): state 0 calls func_8002F9C4 with the kind byte f03, sets f40 to 0x808080 and
+ * goes to state 1; state 1 builds the object's matrix (an identity turned by f0C about x and D_80108BA0[f03] about y,
+ * multiplied into the matrix at m) and runs D_80108B94[f09]. Other states do nothing. The frame holds an unused 16-byte local. */
+void func_801019EC(ObjHdr *h) {
+    St12Model *model = (St12Model *)(StgRec *)h;
+    s32 pad[4]; /* the original's frame is 16 bytes larger than the locals (an unused local) */
+    SVECTOR rot;
+    MATRIX mat;
+    u8 kind;
+    u32 ang;
+    s32 state = model->f08;
+
+    switch (state) {
+    case 0:
+        kind = model->f03;
+        func_8002F9C4((u8 *)model, &kind);
+        model->f40 = 0x808080;
+        model->f08 = model->f08 + 1;
+        return;
+    case 1:
+        break;
+    case 2: /* state 2: nothing to do */
+        return;
+    default:
+        return;
+    }
+    model->m[0] = 0x1000;
+    model->m[1] = 0;
+    model->m[2] = 0x1000;
+    model->m[3] = 0;
+    model->m[4] = 0x1000;
+    model->m[5] = 0;
+    model->m[6] = 0;
+    model->m[7] = 0;
+    rot.vx = model->f0C;
+    ang = D_80108BA0[model->f03];
+    ((s32 *)&mat)[0] = 0x1000;
+    rot.vz = 0;
+    ((s32 *)&mat)[1] = 0;
+    ((s32 *)&mat)[2] = 0x1000;
+    ((s32 *)&mat)[3] = 0;
+    ((s32 *)&mat)[4] = 0x1000;
+    ((s32 *)&mat)[5] = 0;
+    ((s32 *)&mat)[6] = 0;
+    ((s32 *)&mat)[7] = 0;
+    rot.vy = ang;
+    RotMatrixYXZ(&rot, &mat);
+    MulMatrix((MATRIX *)model->m, &mat);
+    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)h);
+}
 
 extern u32 D_80109140[];
 
@@ -107,7 +178,6 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80109134[];
 void func_800322A8(u8 *, s32, s32);
 void func_80101D04(StgRec *);

@@ -169,6 +169,8 @@ enum {
     FTG_ENQ4ID,
     /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
     FTG_61320,
+    /* func_8005C2B8.c (the HUD's per-frame step): the seven update and draw routines of its records, C in its own unit (FTG_D) */
+    FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
     FTG_N
 };
 

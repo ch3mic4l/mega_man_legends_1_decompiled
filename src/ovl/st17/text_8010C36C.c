@@ -1221,13 +1221,30 @@ void func_8010F23C(ObjHdr *h) {
     func_80032488(h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010F35C);
+extern u32 D_8011BED8[];
+void func_8010F600(StgRec *arg0, u8 *arg1);
 
-void func_8010F41C(StgRec *arg0, u8 *arg1) {
+/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8011BED8[f08] (with the block at
+ * +0x400), then calls func_8010F600 for the object and that block. */
+void func_8010F35C(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    u8 *blk;
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    blk = (u8 *)obj + 0x400; /* PS1-layout */
+    PS1_FN(StgFn2, D_8011BED8[obj->f08])(obj, (s32 *)blk);
+    func_8010F600(obj, blk);
+}
+
+void func_8010F41C(StgRec *arg0, s32 *h) {
+    u8 *arg1 = (u8 *)h;
     arg0->f00 |= 2;
     func_8002F9EC((u8 *)arg0, (u8 *)0);
     arg0->f158 = 0x0C000C00;
-    *(u32 *)&arg0->f15C = 0xC00;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     arg0->f0C = 0;
@@ -1241,14 +1258,14 @@ void func_8010F41C(StgRec *arg0, u8 *arg1) {
 
 extern u8 D_800C4C51;
 
-void func_8010F4D4(StgRec *arg0) {
+void func_8010F4D4(StgRec *arg0, s32 *arg1) {
     func_80032488(arg0);
     if (D_800C4C51 == 1) {
         arg0->f08 = (u8) (arg0->f08 + 1);
     }
 }
 
-void func_8010F520(StgRec *arg0) {
+void func_8010F520(StgRec *arg0, s32 *arg1) {
     s16 temp_v0;
 
     if (D_800C4C51 == 1 || D_800C4C51 == 3) {
@@ -1267,7 +1284,8 @@ void func_8010F520(StgRec *arg0) {
     func_800334C4((u8 *) arg0);
 }
 
-void func_8010F5D0(u8 *arg0) {
+void func_8010F5D0(StgRec *h, s32 *arg1) {
+    u8 *arg0 = (u8 *)h;
     func_80032538(arg0);
     func_800334C4(arg0);
 }

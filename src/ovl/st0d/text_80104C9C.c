@@ -87,11 +87,11 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 void func_80101034(StgRec *arg0);
-void func_80101110(void);
+void func_80101110(StgRec *arg0);
 void func_80101548(s32, s32);
 void func_80101118(StgRec *arg0);
-void func_801011BC(void);
-void func_801011C4(void);
+void func_801011BC(StgRec *arg0);
+void func_801011C4(StgRec *arg0);
 extern u8 D_8010C874;
 extern u8 D_8010C89C;
 void func_801011CC(StgRec *arg0);
@@ -121,7 +121,7 @@ extern u8 D_800C3558[];
 void func_80101548(s32 arg0, s32 arg1);
 extern u32 D_8010CF54[];
 void func_80101608(StgRec *arg0);
-void func_80101BE0(void);
+void func_80101BE0(StgRec *arg0);
 extern s32 D_8010CF74;
 void func_80101E04(s8 arg0);
 void func_80101BE8(StgRec *arg0);
@@ -198,7 +198,7 @@ extern s32 D_8010DC28[];
 extern u32 D_8010DC60[];
 extern s32 D_8010DC74[];
 
-void func_80104C9C(StgRec *arg0) {
+void func_80104C9C(StgRec *arg0, s32 *arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 a1 = D_8010DC14[arg0->f0D];
     u32 s1 = D_8010DC28[arg0->f0D];

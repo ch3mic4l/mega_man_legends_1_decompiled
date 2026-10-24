@@ -12,6 +12,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "playerpos.h"
+#include "ovl/titlectl.h"
 
 void func_8001DEE4(void);
 extern s32 D_800989FC;
@@ -63,7 +64,20 @@ void func_80100284(void) {
     D_800989FC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801002D0);
+extern TitleCtl D_800989F8[];
+extern u32 D_80109904[], D_80109944[];
+
+/* Calls the handler of the title controller D_800989F8 for the current screen: when func_8001DA58(0x1FF) is zero the handler
+ * D_80109944[D_800C1B61[0]], otherwise the one in the table D_80109904[D_800C1B62] at the index D_800C1B61[0]. What the flag
+ * test checks is not read yet. */
+void func_801002D0(void) {
+    if (func_8001DA58(0x1FFU) == 0) {
+        PS1_FN(StgFn, D_80109944[D_800C1B61[0]])((StgRec *)D_800989F8);
+    }
+    if (func_8001DA58(0x1FFU) != 0) {
+        PS1_FN(StgFn, PS1_P(u32, D_80109904[D_800C1B62])[D_800C1B61[0]])((StgRec *)D_800989F8);
+    }
+}
 
 void func_80100370(StgRec *arg0) {
     if (arg0->f04 == 0) {
@@ -115,7 +129,7 @@ void func_8001EB98(u8 *);
 extern u8 D_8010E1B8[];
 extern u8 D_8010E1CC[];
 
-s32 func_80100578(void) {
+s32 func_80100578(StgRec *h) {
     if (*(u8 *)&D_800989FC == 0) {
         if ((func_8001DA58(0x21BU) != 0) && (func_8001DA58(0x22BU) == 0)) {
             func_8001EB98(D_8010E1B8);

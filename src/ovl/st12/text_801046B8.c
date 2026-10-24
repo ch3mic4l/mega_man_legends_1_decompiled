@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "objhdr.h"
 #include "psyq/libc.h"
 #include "memmap.h"
 #include "playerpos.h"
@@ -42,8 +43,8 @@ extern u32 D_80108B68[];
 void func_801012B8(StgRec *arg0);
 void func_801018D0(void);
 void func_801018D8(void);
-void func_801018E0(void);
-void func_801019E4(void);
+void func_801018E0(StgRec *arg0);
+void func_801019E4(StgRec *arg0);
 extern u32 D_80109140[];
 void func_80101B08(StgRec *arg0);
 void func_80101EC0(u8 *arg0);
@@ -510,10 +511,31 @@ void func_801051A0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105218);
+void func_8002C8CC(u8 *, s32, s32, s32);
+extern u32 D_80109394[];
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter; a StgRec * local copy of it gives 12 differing lines, size 252 vs 240 B. */
+/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_80109394[f08], calls func_8002C8CC
+ * with 0xC and 0x200 when f00 bit 1 is set, and after the first frame (f0B is 0 and is set to 1) calls func_80032488 each
+ * frame. */
+void func_80105218(ObjHdr *obj) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn, D_80109394[((StgRec *)obj)->f08])((StgRec *)obj);
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
+    }
+    if (((StgRec *)obj)->f0B != 0) {
+        func_80032488((StgRec *)obj);
+        return;
+    }
+    ((StgRec *)obj)->f0B++;
+}
 
 void func_8002F9C4(u8 *, u8 *);
-void func_80105308(StgRec *arg0, s32 arg1) {
+void func_80105308(StgRec *arg0) {
     s16 temp_v0;
 
     arg0->f54 = 0;
@@ -554,7 +576,7 @@ void func_80105408(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_8010563C(StgRec *arg0);
-void func_80105460(StgRec *arg0, s32 arg1) {
+void func_80105460(StgRec *arg0) {
     s32 temp_v0;
     s8 temp_v1_2;
     u8 temp_a0;
@@ -584,7 +606,8 @@ reset_state:
     func_80105560(arg0);
 }
 
-void func_80105540(u8 *arg0) {
+void func_80105540(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -631,10 +654,52 @@ void func_8010563C(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105690);
+/* The tail block of the record from +0x348 as this handler keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's f354
+ * and the position at +0x35C). */
+typedef struct {
+    u8 pad0[0xC];
+    s32 fC;         /* 0x0C (StgRec f354) */
+    u8 pad10[0x4];
+    StgPos pos;     /* 0x14 */
+} StgTail690;
+STATIC_ASSERT(sizeof(StgTail690) == 0x1C, stgtail690_size);
+extern u32 D_801093B4[];
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation, copies fAC to fAD, runs the state handler D_801093B4[f08]; the first frame only sets f0B to 1, later
+ * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
+ * In state 1 it copies the position into the tail at +0x348 and lowers its y by 0x1E; the tail word fC is cleared every frame. */
+void func_80105690(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    StgTail690 *tail;
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->fAD = obj->fAC;
+    PS1_FN(StgFn, D_801093B4[obj->f08])(obj);
+    tail = (StgTail690 *)((u8 *)obj + 0x348); /* PS1-layout */
+    if (obj->f0B != 0) {
+        func_80032488(obj);
+    } else {
+        obj->f0B++;
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    if (obj->f08 != 7) {
+        func_80051B68((u8 *)obj, 2, -1, 0);
+    }
+    if (obj->f08 == 1) {
+        tail->pos = obj->pos;
+        tail->pos.y -= 0x1E;
+    }
+    tail->fC = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_801057F4);
 
-void func_80105974(u8 *arg0) {
+void func_80105974(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }

@@ -533,7 +533,27 @@ void func_80012FC8(s32 slot) {
 
 typedef void LoadedFn(void);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012FEC);
+/* The development loader for slot `idx`: reads the program file `name` into that slot: the fields from +0x14 (the entry, 0x3C bytes), the first 0x7B4 bytes of the image, then the rest in 0x800-byte blocks,
+ * and starts it in the slot (func_80012E10). The sibling of func_800130D0, which loads into the running thread's slot. */
+void func_80012FEC(s32 idx, char *name) {
+    u8 header[0x10];
+    s32 fd;
+    ThreadSlot *slot;
+    u8 *dst;
+
+    fd = PCopen(name, 0, 0);
+    PCread(fd, header, 0x10);
+    slot = (ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx;
+    PCread(fd, PS1_P(u8, THREAD_SLOTS) + idx * 0x80 + 0x14, 0x3C); /* PS1-layout: the read spans the fields from +0x14 (as func_800130D0; &slot->entry gives a 232-byte version) */
+    PCread(fd, PS1_P(void, slot->image), 0x7B4);
+    dst = PS1_P(u8, slot->image); /* read again, not cached in a local with the first read's pointer: the plain form (one local for both) is 220 B against 228, 5 lines differing */
+    while (PCread(fd, dst, 0x800) == 0x800) {
+        dst += 0x800;
+    }
+    PCclose(fd);
+    FlushCache();
+    func_80012E10(idx, PS1_FN(LoadedFn, ((ThreadSlot *)MEMMAP_PTR(THREAD_SLOTS) + idx)->entry));
+}
 
 /* Development loader: opens the file `name` over the PC link, skips a 16-byte header, reads 0x3C bytes into the running thread's slot (the one THREAD_CURRENT names) from +0x14,
  * then the program (0x7B4 bytes, then 0x800-byte blocks, each read at the slot's load address +0), flushes the code cache and reopens the thread on the routine word read into +0x14
