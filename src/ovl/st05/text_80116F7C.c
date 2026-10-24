@@ -855,8 +855,8 @@ track:
         r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos);
     }
     if (func_80118D74(&pl->pos, &r->pos) < 0x80) {
-        pl->savedFix.x += D_80138098 << 8;
-        pl->savedFix.z += D_801380AC << 8;
+        pl->savedFix.x += (s32)((u32)D_80138098 << 8);
+        pl->savedFix.z += (s32)((u32)D_801380AC << 8);
         func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
         pl->f448 = 0xD;
         pl->savedRot.y = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos);
