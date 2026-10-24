@@ -104,7 +104,84 @@ void func_8010C41C(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
 void func_8010C5B4(u8 *arg0);
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CB98);
+typedef struct {
+    u8 pad0[4];
+    u16 f4;
+    u16 f6;
+    u16 f8;
+    u8 padA[0x32];
+    s16 f3C;
+} StgGrp14;
+PS1_LAYOUT(StgGrp14, 0x3E);
+
+s32 func_8010DCCC(StgRec *arg0);
+void func_8010CB98(StgRec *arg0) {
+    StgGrp14 *g = (StgGrp14 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
+    s32 k;
+    s16 t; /* narrow: the timer test is a halfword shift (sll 16); an s32 local shrinks the function from 536 to 528 bytes */
+
+    switch (arg0->f0B) {
+    case 0:
+        arg0->f0B = 1;
+        g->f8 = g->f6 % 60 + 0x1E;
+        break;
+    case 1:
+        t = g->f8 - 1;
+        g->f8 = t;
+        if (t == 0) {
+            k = g->f6 & 0xF; /* read twice (also in case 0): caching it in a local shrinks the function from 536 to 532 bytes; read before the f44 store as in the original */
+            arg0->f44 = 0x180;
+            if (k < 7) {
+                g->f3C = 0;
+                arg0->f0B = 0;
+            } else if (k < 0xB) {
+                g->f3C = 0x20;
+                arg0->f0B = 0;
+            } else if (k < 0xF) {
+                g->f3C = -0x20;
+                arg0->f0B = 0;
+            } else {
+                g->f3C = 0;
+                arg0->f44 = 0;
+                arg0->f0B = 2;
+            }
+        }
+        break;
+    case 2:
+        arg0->f0B = 3;
+        arg0->fAC = 2;
+        break;
+    case 3:
+        if (arg0->fA7 == -1) {
+            arg0->f0B = 4;
+        }
+        break;
+    case 4:
+        /* store order kept for the match (cc1 schedules the constants differently otherwise) */
+        arg0->f0B = 1;
+        arg0->f44 = 0x180;
+        arg0->f56 -= 0x800;
+        arg0->fAC = 1;
+        g->f8 = 2;
+        break;
+    }
+    arg0->f56 = (arg0->f56 + (u16)g->f3C) & 0xFFF;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    if ((func_8010DCCC(arg0) << 0x10) != 0) {
+        StgMove *m = (StgMove *)arg0;
+
+        m->pos = m->pos2;
+        m->fix = m->fix2;
+        g->f3C = 0;
+        arg0->f44 = 0;
+        arg0->f0B = 2;
+    }
+    arg0->pos.y = -0x200;
+    arg0->f20 = 0xFE000000;
+    if (g->f4 & 0x20) {
+        g->f4 |= 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
 
