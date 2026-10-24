@@ -1486,3 +1486,6 @@ Three main functions converted to MATCHING (`func_8001E068`, `func_8001E20C`, `f
 
 ### m7-lane4f r1 (2026-10-24): names kept
 Three main functions converted to MATCHING (`func_80013E0C`, `func_8006854C`, `func_80068DAC`) got their comments and readable locals in the conversion commits; **none is renamed**: the three are step handlers and a bit-field helper of record layouts only partly known (`StateRec`/`StateSub` fields are still offsets), so a name would claim more than the code shows.
+
+### m7-lane4g r1 (2026-10-24): names kept
+Four main functions converted to MATCHING (`func_8003B4BC`, `func_80057E50`, `func_80012988`, `func_80012FEC`) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
