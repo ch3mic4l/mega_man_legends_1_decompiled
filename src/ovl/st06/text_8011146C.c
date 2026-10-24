@@ -288,7 +288,44 @@ void func_8011227C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_8011232C);
+extern s16 D_8012539C[];
+extern u32 D_801253B4[];
+
+void func_8011232C(StgRec *arg0) {
+    u8 raw = arg0->state; /* narrow u8 copy of the state byte: widening it to u32/s32 changes 14 lines and shrinks 348 -> 340 B (the slti compare on st needs the byte first) */
+    s32 st = raw;
+    s32 off;
+    s32 dx;
+    s32 dz;
+
+    if (st != 1) {
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        arg0->state = raw + 1;
+        arg0->fAC = 1;
+        arg0->f44 = 0x2C;
+        arg0->f64 = *(u16 *)((u8 *)D_8012539C + arg0->f0D * 8 + 6); /* PS1-layout: 8-byte entries */
+        return;
+    }
+    if (arg0->fA6 != 0) {
+        func_8001A008(0xD7, 0, 0);
+    }
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&((StgMove *)arg0)->pos, (SVECTOR *)((u8 *)D_8012539C + arg0->f0D * 8), arg0->f56, arg0->f64)) & 0xFFF;
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+    off = arg0->f0D * 8;
+    dx = ((StgMove *)arg0)->pos.x - *(s16 *)((u8 *)D_8012539C + off);
+    dz = ((StgMove *)arg0)->pos.z - *(s16 *)((u8 *)D_8012539C + off + 4);
+    if ((u32)(dx * dx + dz * dz) < D_801253B4[arg0->f0D]) {
+        arg0->fAC = 0;
+        arg0->f44 = 0;
+        arg0->state = arg0->state + 1;
+        func_8001DA8C(0x608);
+    }
+}
 
 s32 func_80112488(s32 arg0) {
     if (D_800B5334 == arg0) {
@@ -478,19 +515,19 @@ void func_80112C9C(StgRec *arg0) {
     arg0->f78 = 0;
     arg0->f44 = 0;
     arg0->f46 = 0;
-    m->fix.x = (s32)((u32)m->pos.x << 16); /* pos.x/y/z are read again below (pos2, not a cached local): caching each in a local changes 35-60 lines and shrinks 284 -> 280 B */
-    m->fix.y = (s32)((u32)m->pos.y << 16);
-    m->pos2.y = m->pos.y;
+    m->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16); /* pos.x/y/z are read again below (pos2, not a cached local): caching each in a local changes 35-60 lines and shrinks 284 -> 280 B */
+    m->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    m->pos2.y = ((StgMove *)arg0)->pos.y;
     arg0->f15E = 0x4210;
-    m->fix.z = (s32)((u32)m->pos.z << 16); /* pos.z read twice, not cached: a local changes 35 lines and shrinks 284 -> 280 B */
-    m->pos2.z = m->pos.z;
+    m->fix.z = (s32)((u32)((StgMove *)arg0)->pos.z << 16); /* pos.z read twice, not cached: a local changes 35 lines and shrinks 284 -> 280 B */
+    m->pos2.z = ((StgMove *)arg0)->pos.z;
     m->rot2.x = m->rot.x;
     m->rot2.y = m->rot.y;
     m->rot2.z = m->rot.z;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    m->pos2.x = m->pos.x;
+    m->pos2.x = ((StgMove *)arg0)->pos.x;
     arg0->f48 = 0;
     arg0->f4C = 0;
     arg0->f4E = 0;
@@ -554,19 +591,19 @@ void func_80112F34(StgRec *arg0) {
     arg0->f78 = 0;
     arg0->f44 = 0;
     arg0->f46 = 0;
-    m->fix.x = (s32)((u32)m->pos.x << 16);
-    m->fix.y = (s32)((u32)m->pos.y << 16);
-    m->pos2.y = (u16)m->pos.y;
+    m->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
+    m->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    m->pos2.y = (u16)((StgMove *)arg0)->pos.y;
     arg0->f15E = 0x4210;
-    m->fix.z = (s32)((u32)m->pos.z << 16);
-    m->pos2.z = (u16)m->pos.z;
+    m->fix.z = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
+    m->pos2.z = (u16)((StgMove *)arg0)->pos.z;
     m->rot2.x = (u16)m->rot.x;
     m->rot2.y = (u16)m->rot.y;
     m->rot2.z = (u16)m->rot.z;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
-    m->pos2.x = (u16)m->pos.x;
+    m->pos2.x = (u16)((StgMove *)arg0)->pos.x;
     arg0->f48 = 0;
     arg0->f4C = 0;
     arg0->f4E = 0;
