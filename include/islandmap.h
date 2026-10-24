@@ -5,7 +5,8 @@
 #include "ps1ptr.h"
 
 /* The island map screen's state (main state 8, func_8001663C; the screen shows the island's map with a blinking marker and turns between its pages): the two words at D_800987F0 and D_800987F4, which the
- * original reaches as the gp scalar D_800987F0 and the absolute D_800987F4 / D_800987F5 (no single declaration reproduces that addressing, docs/hard.md). func_8006259C clears both words and sets `mode`. */
+ * original reaches as the gp scalar D_800987F0 and the absolute D_800987F4 / D_800987F5: cc1 does the same with this struct (a field at +0 gp-relative, one at +4 or +5 by an absolute lui),
+ * as func_8006259C's match shows. func_8006259C clears both words and sets `mode`. */
 typedef struct {
     s8 step;       /* the step machine of func_800625DC: 0 shows the page and reads the pad, 1 queues the CD file of the new page, 2 waits for the CD */
     u8 spare1[3];  /* cleared with the step by func_8006259C's word store */

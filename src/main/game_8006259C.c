@@ -19,23 +19,22 @@
 #include "islandmap.h"
 #include "cdqueue.h"
 
-#ifdef NON_MATCHING
 extern IslandMap D_800987F0;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 
 /* Resets the island map screen (main state 8, step 1; proposed name Island_map_reset): clears the two words of its state D_800987F0 (the step, the page cursor, the spare bytes) and sets the mode to 0 when the game byte
- * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). FUNCTIONAL: the original mixes a gp-relative word store to D_800987F0 with absolute word and byte stores to D_800987F4, each with its own lui; no single
- * declaration of the symbol gives that (cc1 shares one address register, 56 B against 64 B: docs/hard-ptrorder.md, "State 8 stops"); equiv: src/pc/functest/func_800625DC.c. */
+ * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). The two words are cleared one by one (cc1 addresses the struct's first word gp-relative and
+ * the word at +4 by an absolute lui, as the asm has it; one struct assignment shares an address register: 56 B against 64 B) and the mode is stored in each arm of the test (one store
+ * of a conditional value: 13 differing lines, 48 B; the stage byte in a local: 10 lines, 72 B). Tested with src/pc/functest/func_800625DC.c. */
 void func_8006259C(void) {
-    s8 stage = D_800C1B62[0];
-    IslandMap clear = {0};
-
-    D_800987F0 = clear;
-    D_800987F0.mode = (stage < 9) ? 0 : 1;
+    *(s32 *)&D_800987F0.step = 0; /* PS1-layout: the step and its three spare bytes as one word */
+    *(s32 *)&D_800987F0.mode = 0; /* PS1-layout: the mode, the cursor and the spare bytes as one word */
+    if (D_800C1B62[0] < 9) {
+        D_800987F0.mode = 0;
+    } else {
+        D_800987F0.mode = 1;
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_8006259C);
-#endif
 
 #ifdef NON_MATCHING
 extern s16 D_8008DB28[]; /* the CD file of each page of the two-page mode */

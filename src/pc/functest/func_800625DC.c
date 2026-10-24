@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, sound and CD ids, pad masks and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8006259C` and `func_800625DC` (src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/islandmap.h). The expectation
+/* Equivalence test of `func_8006259C` (MATCHING since m7-swfix23) and the FUNCTIONAL `func_800625DC` (src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/islandmap.h). The expectation
  * comes from the original asm (func_8006259C.s, func_800625DC.s of the matching build's split), read instruction by instruction:
  *
  *   - func_8006259C (64 B): lb D_800C1B62 (the game byte b52); a word 0 to D_800987F0; a word 0 to D_800987F4; then a byte to D_800987F4: 0 when the byte is below 9 (slti, signed), else 1.
