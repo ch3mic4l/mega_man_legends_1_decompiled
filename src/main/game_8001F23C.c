@@ -111,8 +111,6 @@ s32 Stage_main_step(void) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
 extern u8 D_800C4C48[];
 extern u32 D_80089790[]; /* per stage: PS1 code address of the stage's step */
@@ -127,19 +125,21 @@ void func_800179FC(void);
 /* The stage main step of the second kind (as Stage_main_step, without the frame counters): unless D_800C356C is -1 it queues the stage's
  * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and
  * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
- * by the mode byte at +0x44E, runs the per-frame calls and returns 0. */
+ * by the mode byte at +0x44E, runs the per-frame calls and returns 0. Game_work's +0x6A through the symbol and +0x7E through a pointer to it,
+ * as the asm (with both as byte offsets into D_800C1B10, and +0x44E / +0x44F read unsigned: 46 differing lines). */
 s32 func_8001F3C8(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
-    u8 *p = D_800B51B0;
+    StepWork *w = &D_800C1B10;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 snd;
 
     func_8001F740();
     if (D_800C356C[0] != -1) {
         snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
-        if (snd >= 0 && D_800C1B7A[0] != snd) {
+        if (snd >= 0 && D_800C1B10.sound_entry != snd) {
             Cd_enqueue_6(snd);
-            D_800C1B7A[0] = snd;
+            D_800C1B10.sound_entry = snd;
         }
         func_8001F5E4();
         func_8001D888(0);
@@ -148,21 +148,23 @@ s32 func_8001F3C8(void) {
     }
     PS1_FN(StepFn, D_80089790[stage])();
     if (D_800C4C48[0] == 0) {
-        s32 skip = D_800C356C[0] == -1;
-
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
-        if (!skip) {
-            *(s32 *)(p + 8) = 0; /* PS1-layout */
-            p[0xBD] &= 0xBF;
+        if (D_800C356C[0] != -1) {
+            *(u32 *)((u8 *)pl + 8) = 0; /* PS1-layout: kind and the three bytes after it as one word */
+            pl->fBD &= 0xBF;
         }
     }
-    if ((s8)p[0x44E] >= 0) {
-        if ((s8)p[0x44E] != 0) {
-            p[0x170] = ((s8)p[0x44F] != 0) ? p[0x172] : 0;
-            p[0x171] = p[0x173];
+    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm */
+        if (*(s8 *)&pl->f44E != 0) {
+            if (pl->f44F != 0) {
+                pl->f170 = pl->f172;
+            } else {
+                pl->f170 = 0;
+            }
+            pl->f171 = pl->f173;
         } else {
-            p[0x170] = 0;
-            p[0x171] = 0;
+            pl->f170 = 0;
+            pl->f171 = 0;
         }
     }
     func_8002CFA4();
@@ -170,13 +172,10 @@ s32 func_8001F3C8(void) {
     Nearobj_state_clear();
     func_800629E0();
     func_800179FC();
-    D_800C1B10.b7E = 0;
+    w->b7E = 0;
     func_8001DCD0(0x1FF);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F3C8);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F580);
 
