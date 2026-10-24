@@ -89,7 +89,27 @@ void func_80123C00(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80123C00", func_80123F24);
+extern VECTOR D_80133198[1];
+
+void func_80123F24(ObjHdr *h) {
+    /* the record is viewed through a cast at each use: a StgRec * local (or a matrix pointer local) takes s0 for the record and swaps the two registers, 22 lines */
+    if (((StgRec *)h)->f08 == 0) {
+        ((StgRec *)h)->f00 |= 6;
+        *(StgPos *)((u8 *)h + 0xAC) = ((StgRec *)h)->pos; /* PS1-layout */
+        ((StgRec *)h)->f02 = 0x31;
+        func_8002F9C4((u8 *)h, (u8 *)h + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
+        ((StgRec *)h)->f02 = 0x35;
+        ((StgRec *)h)->fB4 = 0x808080;
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->f08++;
+    }
+    ((StgRec *)h)->f1C = (u32)(s32)((StgRec *)h)->pos.x << 16;
+    ((StgRec *)h)->f20 = (u32)(s32)((StgRec *)h)->pos.y << 16;
+    ((StgRec *)h)->f24 = (u32)(s32)((StgRec *)h)->pos.z << 16;
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)h + 0x8C) /* PS1-layout */);
+    ScaleMatrix((MATRIX *)((u8 *)h + 0x8C) /* PS1-layout */, D_80133198);
+    *(StgPos *)((u8 *)h + 0xAC) = ((StgRec *)h)->pos; /* PS1-layout */
+}
 
 void func_80124024(StgRec *arg0) {
     PS1_FN(StgFn, D_801331A8[arg0->f08])(arg0);
