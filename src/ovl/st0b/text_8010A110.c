@@ -3364,7 +3364,22 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112B00);
+extern u32 D_8011BBB0[];
+typedef void StgFnRecU16(StgRec *, u16 *); /* the type of the D_8011BBB0 handlers (func_80112C18) */
+
+void func_80112B00(StgRec *arg0, s32 *arg1) {
+    StgPos32 sp10;
+
+    sp10 = *(StgPos32 *)D_80100284;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFnRecU16, D_8011BBB0[arg0->f08])(arg0, (u16 *)arg1);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), /* PS1-layout: rotation at +0x54 */
+                 (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: matrix at +0x8C */
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)&sp10); /* PS1-layout: matrix at +0x8C */
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+}
 
 void func_80112C18(StgRec *arg0, u16 *arg1) {
     if (((StgRec *)arg0)->f0C == 0) {
