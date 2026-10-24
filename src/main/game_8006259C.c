@@ -291,7 +291,69 @@ s32 func_80062A50(ChannelBlock *rec) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062B04);
+/* The same block seen as func_80062B04 uses it (PS1-layout): the pad buttons at +4, the state byte +8, the selected channel +9 (copied to +0xC) and the mode bytes of the five channels. */
+typedef struct {
+    s32 w0;
+    u16 buttons;
+    u16 pad6;
+    u8 state;
+    s8 sel;
+    u8 padA[2];
+    u8 selC;
+    u8 padD[3];
+    struct {
+        u8 mode;
+        u8 pad[7];
+    } ch[5];
+} MenuBlock;
+PS1_LAYOUT(MenuBlock, 0x38);
+
+/* The step of a five-entry choice: the buttons 0x08 and 0x4000 set the state byte (+8) to 2 and clear the buttons; 0x20 moves the selection (+9) on and 0x80 back, wrapping over 5, and for the
+ * selections 0..3 sets the mode of channel 1, 0, 2 or 3 to 2. Copies the selection to +0xC, runs the five handlers of D_8008DBE0 on the block and returns 0. */
+s32 func_80062B04(MenuBlock *rec) {
+    s32 i;
+
+    switch (rec->buttons) {
+    case 8:
+    case 0x4000:
+        rec->state = 2;
+        rec->buttons = 0;
+        break;
+    case 0x20:
+    case 0x80:
+        if (rec->buttons == 0x20) {
+            rec->sel++;
+            if (rec->sel >= 5) {
+                rec->sel = 0;
+            }
+        } else {
+            rec->sel--;
+            if (rec->sel < 0) {
+                rec->sel = 4;
+            }
+        }
+        switch (rec->sel) {
+        case 1:
+            rec->ch[0].mode = 2;
+            break;
+        case 0:
+            rec->ch[1].mode = 2;
+            break;
+        case 2:
+            rec->ch[2].mode = 2;
+            break;
+        case 3:
+            rec->ch[3].mode = 2;
+            break;
+        }
+        break;
+    }
+    rec->selC = rec->sel;
+    for (i = 0; i < 5; i++) {
+        PS1_FN(InitFn, D_8008DBE0[i])((ChannelBlock *)rec);
+    }
+    return 0;
+}
 
 /* Clears the words at +0, +8 and +0xC of the record, sets the mode byte of its five 8-byte channels (+0x10, +0x18, ... +0x30) to 3, runs the five handlers of D_8008DBE0 on it and returns 1. */
 s32 func_80062C6C(ChannelBlock *rec) {
