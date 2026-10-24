@@ -803,10 +803,10 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
         } else {
             if (*fmt != '$') {
                 DBG_PUT(*fmt);
-            } else if (fmt[1] == '$') {
+            } else if (fmt[1] == '$') { /* PS1-layout: fmt[1], the next character of the string */
                 fmt++;
                 DBG_PUT('$');
-            } else if ((u32)(fmt[1] - 'A') < 0x1C) {
+            } else if ((u32)(fmt[1] - 'A') < 0x1C) { /* PS1-layout: fmt[1], the next character of the string */
                 fmt++;
                 DBG_PUT(*fmt + 0x3E);
             }
