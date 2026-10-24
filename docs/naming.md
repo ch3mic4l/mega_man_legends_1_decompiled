@@ -1402,3 +1402,10 @@ or has overlay callers that `tools/rename.py` would have to move together with t
 | `st06 0x8010130C` | `func_8010130C` (kept) | func | the title record's first-scene handler (states f05 0 and 1: the request lists reset and the animation set started, then the player placed at the saved position (0, -1, -0x8C) with heading 0x800): which scene of the title it is is not read. It takes the record in `a0` (its one caller `func_801012CC` now passes it). MATCHING (m7-sweep73) |
 | `st06 0x8011320C`, `st06 0x8010ECE8` | `func_8011320C`, `func_8010ECE8` (kept) | func | per-frame step of a record: saves pos/fix/rot as pos2/fix2/rot2, calls the handler `f03` picks from the overlay's table (`D_80125404`, `D_801251F0`), starts the animation `fAC` names or steps it, `func_8002C8CC` with the radius 0x50 / 0x30 when `f00` has bit 2. The two copies differ only in the table and the radius; no honest name for which objects use them. MATCHING (m7-sweep73) |
 | `st13 0x80105088` | `func_80105088` (kept) | func | the per-frame watch of a stage record (the same code as `st00:func_80111810`; types `StgWatch`, `STG_EDGE` in `include/ovl/stgwatch.h`): entries of the record's list whose key is the record's set flags from the pad's edges, the others, when the player is in their box, call the object handlers or set flags. FUNCTIONAL (m7-sweep73) |
+
+### The m7-farmhits5 conversions (r1, 2026-10-24): names kept
+
+58 stage-overlay functions converted from the farm's HIT0 rows got their comments and readable parameters and locals ("The naming pass" above), one `[sym]` commit per unit.
+**None is renamed**: nearly all are per-frame steps, fades or state handlers of objects whose kind the code does not show, or controller phases of title-style screens whose
+purpose is not settled; the one-line behaviour is in each comment. Local names follow the role they play (`obj`, `tail`/`grp`/`blk` for the sub-record at a fixed offset, `mat` for the
+matrix, `chan`/`red`/`green`/`blue` for the 5-bit colour channels of the fade steps, `hp`/`damage`/`hit_word` in the two damage handlers).
