@@ -1460,4 +1460,27 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C2B0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C3CC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C484);
+void func_8010C484(StgRec *arg0, StgRec *arg1, s16 *arg2) {
+    s32 mode = arg0->f08;
+
+    if (mode != 1) {
+        if (mode >= 2) {
+            return;
+        }
+        if (mode != 0) {
+            return;
+        }
+        func_8010C3CC(arg0, arg2);
+        return;
+    }
+    if (arg1->f09 == 0x11 && arg1->f10 == mode) {
+        if (arg0->f03 == 0) {
+            arg0->f56 = 0x400;
+            arg0->pos.x -= 0x28;
+            arg0->f1C = (u32)arg0->pos.x << 16;
+        } else {
+            arg0->f56 = 0x800;
+        }
+        arg0->f09++;
+    }
+}
