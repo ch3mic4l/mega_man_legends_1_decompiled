@@ -393,7 +393,7 @@ void func_801010E4(u8 *arg0) {
         if (d != NULL) {
             m = (StgMove *)d;
             p = (StgPos *)(src + 0x0C); /* PS1-layout */
-            (&D_8012BEC8)[i] = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
+            PS1_P(u32, PS1_A(&D_8012BEC8))[i] = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
             d->f00 = 1;
             d->f02 = src[1]; /* PS1-layout */
             d->f04 = src[2]; /* PS1-layout */
