@@ -1148,7 +1148,77 @@ void func_8010A1EC(StgRec *arg0) {
     func_8010A924(arg0, temp_a1, arg0->f0B);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A298);
+extern u32 D_8011807C[];
+extern u32 D_80118088[];
+void Stg_row_prims_emit(u8 *obj);
+
+void func_8010A298(StgRec *arg0) {
+    SVECTOR heading;
+    StgPos heading_in;
+    StgPos *in;
+    s32 hit;
+
+    hit = func_80049C24((u8 *)arg0);
+    if (hit != 0) {
+        func_80037738(hit, D_80118088[arg0->f0D]);
+        arg0->f0B = 0x18;
+        arg0->fCC = 0;
+        arg0->f08 = arg0->f08 + 1;
+        func_8001A050(0xF2, &arg0->pos);
+        return;
+    }
+    if (arg0->f9C & 0x02000000) {
+        arg0->f0B = 0x18;
+        arg0->fCC = 0;
+        arg0->f08 = arg0->f08 + 1;
+        func_8001A050(0xF2, &arg0->pos);
+        return;
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    if (arg0->f0C >= 0) {
+        *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xF4) = *(StgPos *)((u8 *)arg0 + 0xEC); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
+        return;
+    }
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_800318D8((u8 *)arg0);
+    } else {
+        in = &heading_in; /* codegen: the pointer is kept in a callee-saved register across both calls (a plain &heading_in is rebuilt each time and the frame shrinks by 8) */
+        func_8010A78C(in, arg0);
+        func_80033F04(&heading, (SVECTOR *)in, (SVECTOR *)((u8 *)arg0 + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
+        *(SVECTOR *)((u8 *)arg0 + 0xA4) = heading; /* PS1-layout */
+        arg0->f44 = (heading.vx * 0x19) >> 2;
+        arg0->f46 = (heading.vy * 0x19) >> 2;
+        arg0->f48 = (heading.vz * 0x19) >> 2; /* codegen: stored before the f1C update (the other order leaves 20 lines differing) */
+        arg0->f1C += (u32)(s32)arg0->f44 << 8;
+        arg0->f20 += (u32)(s32)arg0->f46 << 8;
+        arg0->f24 += (u32)(s32)arg0->f48 << 8;
+        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        Stg_row_prims_emit((u8 *)arg0);
+        *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xF4) = *(StgPos *)((u8 *)arg0 + 0xEC); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    }
+    if (arg0->f00 & 1) {
+        func_800341BC((u8 *)&arg0->pos, 0xC0, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C, D_8011807C[arg0->f0D] | 0x49000000, 0, 0x80); /* PS1-layout */
+    }
+    arg0->f9C = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A6D8);
 
