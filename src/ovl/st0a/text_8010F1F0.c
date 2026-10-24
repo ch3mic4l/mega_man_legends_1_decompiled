@@ -1051,7 +1051,35 @@ void func_801118B4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8011191C);
+extern u32 D_80116530[];
+
+void func_8011191C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u16 sp28[4];
+
+    PS1_FN(StgFn, D_80116530[arg0->f08])(arg0);
+    /* f03 and f0F are re-read from the record each time, as the original does: caching f03 in a local changes 9 lines (296 -> 276 B), f0F 10 lines (296 -> 292 B) */
+    if (!(arg0->f03 & 1)) {
+        arg0->f0F = arg0->f0F + 1;
+    }
+    if ((s8)arg0->f0F == 6) {
+        arg0->f0F = 0;
+    }
+    sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
+    sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
+    sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
+    PS1_RESIDUE(sp28[3]);
+    if (!(arg0->f03 & 1)) {
+        /* the call is repeated in both arms: one call with a 0x4000/0x8000 local differs in 9 lines (the original sets a0, a2, a3 in each arm) */
+        if (arg0->state != 0) {
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+        } else {
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+        }
+        func_80051BAC((u8 *)arg0);
+    }
+    func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111A44);
 
