@@ -220,14 +220,78 @@ void func_80100824(StgRec *arg0) {
     PS1_FN(StgFn, D_80114F50[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80100860);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8002EE90(s32 a, s32 b);
+u8 *func_8001EAE8(u8 *arg0);
+void Cd_enqueue_4_id(u32);
+void func_8001E6C0(s32, s32, s32);
+s32 func_80042238(u8 *);
+extern u32 D_800BC7F0;
+extern u8 D_800B526D;
+extern u16 D_800C0F96[];
+extern u8 D_80114F5C[];
+extern u8 D_80114FE8[];
+extern u8 D_80115034[];
+
+void func_80100860(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s8 i; /* narrow loop index: the original sign-extends it (sll/sra 24); an s32 index changes 59 lines and shrinks the function from 540 to 508 bytes */
+
+    switch (arg0->f05) {
+    case 0:
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80114FE8);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80115034);
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        func_8002EE90(0xA, 0x80);
+        func_8001EAE8(D_80114F5C);
+        func_8001EAE8(D_80114F5C + 0x14);
+        arg0->f05++;
+        /* fallthrough */
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedPos.x = -0xD00;
+            pl->savedPos.y = -0x601;
+            pl->savedPos.z = 0x2600;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0;
+            pl->savedRot.z = 0;
+            pl->f448 = 0;
+            pl->fBD |= 0x10;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+            arg0->f05++;
+        }
+        break;
+    case 2:
+        for (i = 2; i < 7; i++) {
+            func_8001EAE8(D_80114F5C + i * 0x14);
+        }
+        pl->f09++;
+        arg0->f05++;
+        break;
+    case 3:
+        D_800C0F96[0] = 0;
+        D_800B526D |= 0x20;
+        arg0->state = 0x80;
+        arg0->f0B = 0;
+        arg0->f06 = 0;
+        Cd_enqueue_4_id(0x2000000A);
+        arg0->f05 = 0;
+        arg0->f04++;
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
-void func_8001EC0C(void);
-void func_8001F070(void);
 void func_8001F1DC(void);
-extern u32 D_800BC7F0;
 extern u8 D_80115044[];
 extern u8 D_80115470[];
 
@@ -275,7 +339,6 @@ extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
 extern s8 D_800B51B8;
-extern u8 D_800B526D;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
@@ -399,8 +462,6 @@ void func_80100EE0(StgRec *arg0) {}
 
 void func_80100EE8(StgRec *arg0) {}
 
-extern u16 D_800C0F96[];
-
 void func_80100EF0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -468,12 +529,7 @@ void func_80101178(StgRec *arg0) {
     PS1_FN(StgFn, D_801154C0[arg0->f04])(arg0);
 }
 
-void func_8002EE90(s32 a, s32 b);
-u8 *func_8001EAE8(u8 *arg0);
-void Cd_enqueue_4_id(u32);
 void func_80017C30(u32);
-void func_8001E6C0(s32, s32, s32);
-s32 func_80042238(u8 *);
 extern u8 D_801154CC[];
 extern u8 D_80115558[];
 extern u8 D_801155A4[];
