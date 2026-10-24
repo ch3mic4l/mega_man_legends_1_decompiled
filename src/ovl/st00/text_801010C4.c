@@ -409,7 +409,20 @@ void func_80101680(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016B0);
+void func_801016B0(TitleCtl *c) {
+    StgRec *child = PS1_P(StgRec, c->f28);
+
+    if (c->f10 == 0) {
+        child->f09 = 3;
+        child->state = 0;
+        child->f24 = 0;
+    }
+    /* c->f10 is read again for the second test, as in the original; caching it in a local changes 12 lines */
+    if (c->f10 == 0x3C) {
+        child->f09 = 0;
+        child->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016EC);
 
@@ -431,6 +444,7 @@ void func_8010178C(TitleCtl *c) {
 void func_80101794(TitleCtl *c) {
     StgRec *t;
 
+    /* c->f10 is read again for the second test, as in the original; caching it in a local changes 12 lines */
     if (c->f10 == 0x3C) {
         /* c->obj and c->f34 are re-read, as in the original; caching the pointer or reusing t for the last store shrinks the function (84 -> 76 bytes) */
         PS1_P(StgRec, c->obj)->f09 = 0xB;
@@ -551,6 +565,7 @@ void func_80101DE4(TitleCtl *c) {
         func_80031988(PS1_P(u8, D_80122448));
         func_80031988(PS1_P(u8, D_8012244C));
     }
+    /* c->f10 is read again for the second test, as in the original; caching it in a local changes 12 lines */
     if (c->f10 == 0x3C) {
         fx = (StgFx *)func_80031618();
         if (fx != 0) {
