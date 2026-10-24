@@ -37,3 +37,9 @@ then restored with `git checkout`). Nothing from these attempts is committed.
   cc1 turns the `f03 == 0 ? 0xC00 : 0x800` choice into `li a1,0x800; bnez; li a1,0xC00` where the target has a real branch pair
   (`j; li v0,0xC00 / li v0,0x800`) with the `f56` store after the join. `f58 = 0` stored in both arms gives 248 B (score 335); the
   permuter's score-160 variant stores `f58` in the else arm only (not equivalent, rejected). Left as ASM.
+- **260 B x 4, st0a `func_8010B444` (with st0c `func_801083C4`, st10 `func_801080E8`, st11 `func_80106D00`).** The twin of st0a `func_8010A5B0`
+  (an effect slot with `f38` from the vector at 0x190, then, when `f03 == 0`, the state words, `pos` from 0x190 and the three `<< 16`
+  words, `func_8002FEA4(rec, -0x300, -0x400, 0)`, else `f08 = 2`). The form `fx->f38 = *(StgPos *)&arg0->f180[2]; ...; arg0->f1C = vx << 16;
+  arg0->f20 = vy << 16; arg0->f24 = vz << 16;` is 6 differing lines (score 30): the three `lh`/`sw` use `a0` as base where the target
+  uses `s0` (cc1 propagates the call's `move a0,s0` into them; the target's argument move is scheduled before the loads yet its loads still
+  name `s0`). The permuter (7 + 8 min) found nothing better than the start. Left as ASM.
