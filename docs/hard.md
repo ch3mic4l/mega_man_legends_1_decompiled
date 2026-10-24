@@ -351,6 +351,7 @@ the position conversion's argument register directly in the original where cc1 m
 permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
 
 ### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
+**MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `D_80098814` held in a local before the flag-clearing loop. The history follows.
 
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C; the ring flags are cleared by index; the match state below stands).
 

@@ -2779,19 +2779,19 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
- * matched (docs/hard.md). Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position
- * and size of file `file` and install Cd_ready_cb_ring. */
+/* Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file `file` and install Cd_ready_cb_ring.
+ * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
 extern u8 D_80098814[]; /* the read position (CdlLOC) */
 extern s32 D_80098A7C;
 extern s32 D_8009881C;
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
 void func_8001CF98(s32 file) {
+    u8 *pos;
     s32 i;
     s32 lba;
 
+    pos = D_80098814;
     for (i = 0; i < 10; i++) {
         Cd_ring_flags[i] = 0;
     }
@@ -2803,14 +2803,11 @@ void func_8001CF98(s32 file) {
     D_80098964 = 0;
     Cd_ring_write_idx = 0;
     D_80098A7C = lba;
-    CdIntToPos(lba, D_80098814);
+    CdIntToPos(lba, pos);
     D_8009881C = Cd_file_table[file].size;
     CdReadyCallback(Cd_ready_cb_ring);
     Cd_control_b_retry(6, D_80098814, D_80098A98);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CF98);
-#endif
 
 /* CdReady callback of the ring reader: stores each data-ready sector (checked against the expected position, error 0x40) in the next slot of Cd_sector_ring and marks it in Cd_ring_flags (a slot still full is error 1, another interrupt error 4); when the remaining size D_8009881C is used up, or on an error, it removes the callbacks and pauses the drive. */
 void Cd_ready_cb_ring(u8 intr, u8 *result) {
