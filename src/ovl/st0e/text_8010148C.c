@@ -1529,45 +1529,8 @@ void func_80104DF8(StgRec *arg0) {
     func_801056B8(arg0);
 }
 
-void func_80104F10(StgRec *arg0) {
-    u8 temp_a1;
-    u8 *temp_s1;
-
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    do { /* the block copy as one statement group (permuter: it fixes the register order of the f80 test) */
-        ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
-        ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
-        ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
-        arg0->f40 = arg0->f28;
-    } while (0);
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
-    arg0->fAD = arg0->fAC;
-    arg0->f15E = 0x4210;
-    if (((u32)arg0->f80 > 0x5F5E0FU) && !(arg0->f06 & 0x80)) {
-        arg0->f08 = 2;
-        arg0->f09 = 0;
-        return;
-    }
-    func_801050A0(arg0);
-    *(s32 *)(temp_s1 + 0x10) = func_8003648C(temp_s1, (u8 *)arg0); /* PS1-layout */
-    PS1_FN(StgFn, D_801103B0[arg0->f09])(arg0);
-    if (arg0->f08 != 2) {
-        temp_a1 = arg0->fAC;
-        if (temp_a1 != arg0->fAD) {
-            func_800322A8((u8 *)arg0, temp_a1, 0);
-        } else {
-            func_80032488(arg0);
-        }
-        func_80105148(arg0);
-        if (arg0->f6E != 0) {
-            func_801051B0(arg0);
-        }
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
-        }
-    }
-}
+void func_80104F10(StgRec *arg0);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104F10);
 
 void func_801050A0(StgRec *arg0) {
     s16 temp_v0;
