@@ -383,7 +383,7 @@ void func_80112258(StgRec *arg0);
 void func_8011266C(StgFx *arg0);
 void func_80112730(StgRec *arg0);
 void func_80112808(StgRec *arg0);
-void func_80112870(StgRec *);
+void Stg_anim_palette_step(StgRec *);
 s32 func_80112A64(StgAnim *a);
 void func_80112B18(StgRec *arg0);
 void func_80112B54(StgFx *arg0);

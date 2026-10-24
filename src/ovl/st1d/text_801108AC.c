@@ -25,15 +25,15 @@ void func_801109A4(StgRec *arg0);
 /* The stage object's set-up (the stage's spawner): class 1, the two bytes at 0x1C/0x1D -1, the word at +0x14 from the table D_80114F30 (by stage, then entry point) and the word at +0x18 zero;
  * the spawn-list pair D_8011A6D8 is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
  * the first step func_801109A4 runs. */
-void func_801108AC(StgRec *arg0) {
+void func_801108AC(StgRec *obj) {
     u32 start;
 
-    arg0->f00 = 1;
-    *(s8 *)((u8 *)arg0 + 0x1D) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)arg0 + 0x1C) = -1; /* PS1-layout */
+    obj->f00 = 1;
+    *(s8 *)((u8 *)obj + 0x1D) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)obj + 0x1C) = -1; /* PS1-layout */
     start = PS1_P(u32, D_80114F30[Game_stage[0]])[D_800C1B61[0]];
-    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x14) = start; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x18) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x14) = start; /* PS1-layout */
     *(s8 *)D_8011A6D8 = -1;
     D_8011A6D9 = 0xFF;
     switch (Game_stage[0]) {
@@ -59,8 +59,8 @@ void func_801108AC(StgRec *arg0) {
         func_8001DCD0(0x604);
         break;
     }
-    arg0->f08 = 1;
-    func_801109A4(arg0);
+    obj->f08 = 1;
+    func_801109A4(obj);
 }
 
 #ifdef NON_MATCHING
@@ -478,13 +478,13 @@ extern u8 D_80115294[];
 
 /* A stage object's first tick (state f08 becomes 7, the data pointer f10 D_80115294, bit 1 of f00 set). A first-generation object (f03 = 0) looks up the scenario flag for the entry point
  * (0x66 for entries 0 and 3, 0x67 for 1 and 4, 0x68 for 2 and 5; any other entry tests flag 0): f0E becomes 0 when it is set, else 0xA. */
-void func_80111830(StgRec *arg0) {
+void func_80111830(StgRec *obj) {
     u32 flag = 0;
 
-    arg0->f08 = 7;
-    arg0->f10 = PS1_A(D_80115294);
-    arg0->f00 |= 2;
-    if (arg0->f03 == 0) {
+    obj->f08 = 7;
+    obj->f10 = PS1_A(D_80115294);
+    obj->f00 |= 2;
+    if (obj->f03 == 0) {
         switch (D_800C1B61[0]) {
         case 0:
         case 3:
@@ -500,9 +500,9 @@ void func_80111830(StgRec *arg0) {
             break;
         }
         if (func_8001DA58(flag) != 0) {
-            arg0->f0E = 0;
+            obj->f0E = 0;
         } else {
-            arg0->f0E = 0xA;
+            obj->f0E = 0xA;
         }
     }
 }
@@ -515,12 +515,12 @@ extern u32 D_80098B20[];
  * is set by entry point 0 / 1 / 2. A first-generation object (f03 = 0) counts f0E down; at 0, if a pad bit is set and scenario flag 0x66-0x68 (by entry point, see func_80111830) is clear, it
  * lets go of the player when the player is bound to it (f184) and sets flag 0x65 once with a message; otherwise it goes to state 3 (f0B = 0x10, effect 0x105 at its position, flag 0x66-0x68). Any other object
  * releases the player when bound and, the first time (fBD bit 0x40), sets flag 0x5F and goes to state 6. */
-void func_801118E0(StgRec *arg0) {
+void func_801118E0(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 flag = 0;
     s8 cnt; /* s8: an s32 gives 17 differing lines (528 -> 524 B) */
 
-    if ((s8)arg0->f0E == 0 && D_800987E8 == 0 && D_80098B20[0] == 0) {
+    if ((s8)obj->f0E == 0 && D_800987E8 == 0 && D_80098B20[0] == 0) {
         switch (D_800C1B61[0]) {
         case 0:
             func_8001DA8C(0x616);
@@ -533,7 +533,7 @@ void func_801118E0(StgRec *arg0) {
             break;
         }
     }
-    if (arg0->f03 == 0) {
+    if (obj->f03 == 0) {
         switch (D_800C1B61[0]) {
         case 0:
         case 3:
@@ -548,16 +548,16 @@ void func_801118E0(StgRec *arg0) {
             flag = 0x68;
             break;
         }
-        cnt = arg0->f0E;
+        cnt = obj->f0E;
         if (cnt == 0) {
             if ((D_800987E8 == 0 && D_80098B20[0] == 0) || func_8001DA58(flag) != 0) {
-                arg0->f08 = 3;
-                arg0->f0B = 0x10;
-                func_8001A050(0x105, &arg0->f38);
+                obj->f08 = 3;
+                obj->f0B = 0x10;
+                func_8001A050(0x105, &obj->f38);
                 func_8001DA8C(flag);
                 return;
             }
-            if (pl->f184 == PS1_A(arg0)) {
+            if (pl->f184 == PS1_A(obj)) {
                 pl->f184 = 0;
                 if (func_8001DA58(0x65) == 0) {
                     func_80053A08(0, 2);
@@ -565,16 +565,16 @@ void func_801118E0(StgRec *arg0) {
                 }
             }
         } else {
-            arg0->f0E = cnt - 1;
+            obj->f0E = cnt - 1;
         }
-    } else if (pl->f184 == PS1_A(arg0)) {
+    } else if (pl->f184 == PS1_A(obj)) {
         pl->f184 = 0;
         if ((pl->fBD & 0x40) == 0) {
             pl->fBD |= 0x40;
             func_80017C30(0xA);
             func_8001DA8C(0x5F);
-            arg0->f08 = 6;
-            arg0->f09 = 0;
+            obj->f08 = 6;
+            obj->f09 = 0;
         }
     }
 }
@@ -945,7 +945,7 @@ void func_80112808(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_80112870(arg0);
+    Stg_anim_palette_step(arg0);
 }
 
 extern u16 D_801154D8[];
@@ -956,7 +956,7 @@ extern u16 D_801154DC[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
-void func_80112870(StgRec *rec) {
+void Stg_anim_palette_step(StgRec *rec) {
     s32 pad[4]; /* the original keeps 16 unused bytes of frame */
     s32 i;
     s32 first_word;
