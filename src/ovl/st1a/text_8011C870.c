@@ -1158,7 +1158,45 @@ void func_801206A0(StgRec *r) {
     r->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801207A0);
+/*
+ * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
+ * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
+ * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
+void func_801207A0(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
+    s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
+
+    if (func_80120658((u8 *)r) != 0) {
+        r->f09 = 1;
+        r->f46 = 0;
+        r->f66 = r->f56;
+    }
+    r->fDC += 0x22;
+    r->f20 = ((r->fDE + r->fE0) << 16) + rsin(r->fDC) * 0x190;
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f44 -= 5;
+    if (r->f44 < 0) {
+        r->f44 = 0;
+    }
+    func_8002FFC4(&r->pos, &r->f1C, r->f66, r->f44, 0, 0);
+    if (func_8004B414((u8 *)r) == 0) {
+        h = func_80048E6C((u8 *)r);
+        d = h - r->fDE;
+        if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+            if ((d << 16) >= 0) {
+                ((s16 *)sub)[9] += 0xA;
+            } else {
+                ((s16 *)sub)[9] -= 0xA;
+            }
+        } else {
+            ((s16 *)sub)[9] = h;
+        }
+        r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+        func_80030150(&r->f1C, &r->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80120950);
 
