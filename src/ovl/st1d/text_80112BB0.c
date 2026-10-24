@@ -89,7 +89,19 @@ void func_80112F64(ObjHdr *arg0) {
     func_800319F4((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80112BB0", func_80112FD0);
+extern u32 D_801155C4[];
+
+void func_80112FD0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_801155C4[arg0->f03])(arg0);
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    }
+}
 
 void func_8011309C(StgRec *arg0) {
     StgPos sp18;
