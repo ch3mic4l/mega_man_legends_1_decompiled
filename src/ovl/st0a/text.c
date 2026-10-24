@@ -919,10 +919,36 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102B50);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102DA8);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102E8C);
-
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+
+void func_80102E8C(StgRec *arg0, u8 *arg1) {
+    s32 state = arg0->f08; /* signed: the original's slti; a u8 makes it sltiu */
+
+    /* The compare chain (!= 1, < 2, == 0) is written out: a switch on f08 compiles to a different dispatch (10 lines off), and
+     * f08++ stays in both arms (a shared increment changes the tail). */
+    if (state != 1) {
+        if (state < 2) {
+            if (state == 0) {
+                arg0->f00 |= 2;
+                func_8002F9C4((u8 *)arg0, 0);
+                arg0->f158 = 0x02000200;
+                *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+                arg0->f15E = 0x4210;
+                arg0->fAC = 0x19;
+                arg0->f78 = 0;
+                arg0->fAD = 0xFF;
+                arg0->f08++;
+            }
+        }
+    } else {
+        arg0->fAD = 0xFF;
+        if (arg1[9] == 5) { /* PS1-layout */
+            arg0->f08++;
+        }
+    }
+    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+}
 
 void func_80102F58(StgRec *arg0, s32 *arg1) {
     switch (arg0->f08) {
