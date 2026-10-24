@@ -1,0 +1,13 @@
+# Cross-file declarations that may disagree (tools/xdeclcheck.py): a global declared one way in one file and another way in another, forced by the
+# compiler settings, not by carelessness. A listed pair of files over a listed global prints as `XDECL-OK (exception: <reason>)` and does not fail;
+# anything unlisted still fails. Ruling 2026-10-23 (lane6big1). Each entry: `globals`, `files` (repo-relative; both files of a pair must be listed), `reason`.
+exceptions:
+  - globals: [D_800989CC, D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_800987EC, D_8009883C]
+    files:
+      - src/main/game_8002D004.c
+      - src/main/game_800485E4.c
+      - src/main/game_80031618.c
+      - src/main/pool_alloc.c
+    reason: >-
+      the pools' in-use words: the -G0 unit (game_800485E4.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
+      units with scalar u32 ($gp-relative); docs/hard.md ("pool-free pair", func_8002FBF4) and docs/hard-ptrorder.md

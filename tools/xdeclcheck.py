@@ -7,14 +7,18 @@
 Every file-scope declaration or definition in NEW that is not in ORIG (a changed or added line) is compared with the declarations and
 definitions of the same name in the *.c files of OTHERDIR (the other files of the same overlay). One global must be declared the same way
 everywhere: same type, array or not (an unsized `[]` matches any bound), and a function with the same prototype (`()` matches any).
-Prints one line per conflict and exits 1. Text level (column-0 lines): `extern T D_x[...];`, `T func_x(args);`, `T func_x(args) {`.
-Run it as `.venv/bin/python tools/xdeclcheck.py ...` (stdlib only)."""
+Prints one line per conflict and exits 1. A conflict listed in config/xdecl_exceptions.yaml (a global and the files that may disagree on it, with the
+reason) prints as `XDECL-OK (exception: reason)` and does not fail; anything unlisted still does. Text level (column-0 lines): `extern T D_x[...];`, `T func_x(args);`, `T func_x(args) {`.
+Run it as `.venv/bin/python tools/xdeclcheck.py ...` (PyYAML for the exception list)."""
 import functools, re, subprocess, sys
 from pathlib import Path
 
 QUAL = {"extern", "static", "register"}
 KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue"}     # a statement, never a declaration (declcheck.py)
-VAR = re.compile(r"^extern\s+([^;(){}=]*?)\b([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*);", re.M)
+VAR = re.compile(r"^extern\s+([^;(){}=]*);", re.M)
+DECLR = re.compile(r"^((?:\*\s*)*)([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$")                     # one declarator: stars, name, dims
+HEAD = re.compile(r"^(.*?)\b([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$", re.S)               # the first one, behind the base type
+CONFIG = "config/xdecl_exceptions.yaml"
 FUN = re.compile(r"^(?:extern\s+)?([A-Za-z_][^;(){}=:]*?)\b(?!(?:if|for|while|switch|return|sizeof|else|do)\b)([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*(;|\{|$)", re.M)
 
 
@@ -47,8 +51,16 @@ def decls(text):
     for m in VAR.finditer(text):
         if "static" in m.group(1).split():
             continue                                             # internal linkage: not one global across files
-        dims = tuple(d.strip("[] \t\n") for d in re.findall(r"\[[^\]]*\]", m.group(3)))
-        out.add((m.group(2), ("v", ntype(m.group(1)), dims)))
+        first, *rest = m.group(1).split(",")                     # `extern T a, b[2], *c;`: every name is a declaration
+        h = HEAD.match(first.strip())
+        if not h:
+            continue
+        base = re.sub(r"[\s*]+$", "", h.group(1))               # the type words; the first declarator's stars stay with `h.group(1)`
+        stars = h.group(1)[len(base):]
+        for typ, name, dm in [(base + " " + stars, h.group(2), h.group(3))] + [
+                (base + " " + d.group(1), d.group(2), d.group(3)) for d in (DECLR.match(r.strip()) for r in rest) if d]:
+            dims = tuple(x.strip("[] \t\n") for x in re.findall(r"\[[^\]]*\]", dm))
+            out.add((name, ("v", ntype(typ), dims)))
     for m in FUN.finditer(text):
         if "static" in m.group(1).split():
             continue                                             # a file-local helper: its name may differ in type from another file's
@@ -72,11 +84,29 @@ def show(name, form):
     return f"{form[1]} {name}({'void' if form[2] == () else ', '.join(form[2]) if form[2] is not None else ''})"
 
 
-def conflicts(old, new, theirs_files, funcs_only=False, names=None):
+def load_exceptions(text):
+    """[(globals set, files list, reason)] from the text of config/xdecl_exceptions.yaml (empty or absent: none)."""
+    import yaml
+    data = yaml.safe_load(text) if text else None
+    return [(set(e["globals"]), list(e["files"]), str(e["reason"]).strip()) for e in (data or {}).get("exceptions", [])]
+
+
+def excused(name, here, there, exceptions):
+    """The reason when the pair of files (`here` judged, `there` the other) is listed for the global `name`, else None. A listed file matches a
+    path that ends with it (the swarm's call knows file names only)."""
+    ends = lambda f, lst: any(f == x or x.endswith("/" + f) or f.endswith("/" + x) for x in lst)
+    for names, files, reason in exceptions or []:
+        if name in names and here and ends(here, files) and ends(there, files):
+            return reason
+    return None
+
+
+def conflicts(old, new, theirs_files, funcs_only=False, names=None, here=None, exceptions=None):
     """[(line)] for the declarations of `new` (text) that are not in `old` (text) and disagree with another file's: `theirs_files` is [(name, text)].
     `funcs_only`: only the functions of `new` are judged, against the functions of the others (main's and the headers' globals are viewed as
     different types in different places on purpose, an address read as an array here and a scalar there; a function has one signature);
-    `names`, if given, limits the judged names."""
+    `names`, if given, limits the judged names. `here` (the judged file) and `exceptions` (`load_exceptions`): a conflict between two listed files over
+    a listed global is reported as `XDECL-OK (exception: reason) ...` instead of `XDECL ...`."""
     fresh = decls(new) - decls(old)
     if funcs_only:
         fresh = {d for d in fresh if d[1][0] == "f" and (names is None or d[0] in names)}
@@ -89,7 +119,9 @@ def conflicts(old, new, theirs_files, funcs_only=False, names=None):
     for name, form in sorted(fresh, key=lambda x: x[0]):
         for oform, fn in theirs.get(name, []):
             if not compatible(form, oform):
-                out.append(f"XDECL {name}: `{show(name, form)}` here, `{show(name, oform)}` in {fn}: one declaration per global across the overlay's files")
+                why = excused(name, here, fn, exceptions)
+                tag = f"XDECL-OK (exception: {why})" if why else "XDECL"
+                out.append(f"{tag} {name}: `{show(name, form)}` here, `{show(name, oform)}` in {fn}: one declaration per global across the overlay's files")
     return out
 
 
@@ -125,6 +157,10 @@ def main_range(a, b):
             git("rev-parse", "--verify", "--quiet", c + "^{commit}")
         names = [p for p in git("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").split() if p.endswith(".c")]
         bad = 0
+        try:
+            exceptions = load_exceptions(git("show", f"{b}:{CONFIG}"))
+        except RuntimeError:
+            exceptions = []                                   # no list at B: nothing is excused
         for p in names:
             d = p.rsplit("/", 1)[0]
             try:
@@ -132,11 +168,11 @@ def main_range(a, b):
             except RuntimeError:
                 old = ""                                  # a new file: every declaration counts
             sibs = [s for s in git("ls-tree", "--name-only", b, d + "/").split() if s.endswith(".c") and s != p]
-            others = [(s.rsplit("/", 1)[1], git("show", f"{b}:{s}")) for s in sibs]
+            others = [(s, git("show", f"{b}:{s}")) for s in sibs]
             new = git("show", f"{b}:{p}")
             gfiles, gnames = global_sources(b, p)
-            for line in conflicts(old, new, others) + conflicts(old, new, gfiles, funcs_only=True, names=gnames):
-                bad = 1
+            for line in conflicts(old, new, others, here=p, exceptions=exceptions) + conflicts(old, new, gfiles, funcs_only=True, names=gnames):
+                bad |= not line.startswith("XDECL-OK")
                 print(f"{p}: {line}")
     except RuntimeError as e:
         print(f"xdeclcheck --range: {e}", file=sys.stderr)
@@ -155,10 +191,12 @@ def main():
         print("usage: xdeclcheck.py --range A B | xdeclcheck.py ORIG NEW OTHERDIR", file=sys.stderr)
         return 2
     orig, new, other = Path(args[0]).read_text(errors="replace"), Path(args[1]).read_text(errors="replace"), Path(args[2])
-    lines = conflicts(orig, new, [(p.name, p.read_text(errors="replace")) for p in sorted(other.glob("*.c"))])
+    cfg = Path(__file__).resolve().parent.parent / CONFIG
+    lines = conflicts(orig, new, [(p.name, p.read_text(errors="replace")) for p in sorted(other.glob("*.c"))],
+                      here=Path(args[1]).name, exceptions=load_exceptions(cfg.read_text() if cfg.exists() else ""))
     for l in lines:
         print(l)
-    return 1 if lines else 0
+    return 1 if any(not l.startswith("XDECL-OK") for l in lines) else 0
 
 
 if __name__ == "__main__":

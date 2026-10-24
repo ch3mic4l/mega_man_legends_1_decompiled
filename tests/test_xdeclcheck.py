@@ -223,3 +223,59 @@ def test_static_functions_and_objects_are_not_compared():
     assert conflicts("static s32 rd(int a);\n", "s32 rd(u8 *p);\n") == []
     assert xdeclcheck.decls("static u8 tab[4];\nstatic void wr(int);\n") == set()
     assert conflicts("void wr(int a);\n", "void wr(u8 *p);\n") != []                    # an external one still counts
+
+
+def test_multi_name_extern_yields_every_name():
+    """`extern s32 a, b[2], *c;` is three declarations (before, only the last name was read, with the whole line as its type)."""
+    assert xdeclcheck.decls("extern s32 D_80100000, D_80100004[], D_80100008[2];\n") == {
+        ("D_80100000", ("v", "s32", ())), ("D_80100004", ("v", "s32", ("",))), ("D_80100008", ("v", "s32", ("2",)))}
+    assert xdeclcheck.decls("extern u8 *D_80100000, D_80100004, *D_80100008[3];\n") == {
+        ("D_80100000", ("v", "u8 *", ())), ("D_80100004", ("v", "u8", ())), ("D_80100008", ("v", "u8 *", ("3",)))}
+    # the first name of a list conflicts too (it used to be invisible)
+    assert conflicts("extern s32 D_80100000, D_80100004;\n", "extern u8 D_80100000;\n") != []
+    assert conflicts("extern s32 D_80100000, D_80100004;\n", "extern s32 D_80100000;\nextern s32 D_80100004[];\n") != []
+
+
+EXC = """
+exceptions:
+  - globals: [D_80100000]
+    files: [src/ovl/st99/text.c, src/ovl/st99/text_2.c]
+    reason: -G0 here needs the array form
+"""
+
+
+def test_listed_pair_is_xdecl_ok_and_unlisted_still_fails():
+    exc = xdeclcheck.load_exceptions(EXC)
+    c = xdeclcheck.conflicts("", "extern u8 D_80100000[];\nextern u8 D_80100004[];\n",
+                             [("src/ovl/st99/text.c", "extern u8 D_80100000;\nextern u8 D_80100004;\n"),
+                              ("src/ovl/st99/text_3.c", "extern u8 D_80100000;\n")],
+                             here="src/ovl/st99/text_2.c", exceptions=exc)
+    assert len(c) == 3
+    ok = [l for l in c if l.startswith("XDECL-OK")]
+    assert len(ok) == 1 and "D_80100000" in ok[0] and "exception: -G0 here needs the array form" in ok[0] and "text.c" in ok[0]
+    assert sorted(l.split()[1] for l in c if l.startswith("XDECL ")) == ["D_80100000:", "D_80100004:"]   # text_3.c not listed; D_80100004 not listed
+
+
+def test_range_exception_list_is_read_at_b(repo):
+    d, git, sha = repo
+    (d / "config").mkdir()
+    (d / "config/xdecl_exceptions.yaml").write_text(EXC)
+    (d / "src/ovl/st99/text_3.c").write_text("extern s32 D_80100008;\n")
+    git("add", "-A")
+    git("commit", "-qm", "exceptions")
+    a = sha()
+    (d / "src/ovl/st99/text_2.c").write_text("extern s32 D_80100004;\nextern u8 D_80100000[];\n")
+    git("commit", "-qam", "b")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 0 and out.startswith("src/ovl/st99/text_2.c: XDECL-OK (exception: -G0 here needs the array form) D_80100000")
+    (d / "src/ovl/st99/text_2.c").write_text("extern u8 D_80100000[];\nextern s32 D_80100008[];\n")      # D_80100008 is not listed
+    git("commit", "-qam", "c")
+    rc, out, _ = run("--range", a, sha(), cwd=d)
+    assert rc == 1 and "XDECL D_80100008" in out and "XDECL-OK" in out
+
+
+def test_real_exception_file_parses_and_lists_the_pool_words():
+    exc = xdeclcheck.load_exceptions((ROOT / "config/xdecl_exceptions.yaml").read_text())
+    names, files, reason = exc[0]
+    assert {"D_800989CC", "D_800989F0", "D_800987E8", "D_80098B20", "D_800987CC", "D_800987EC", "D_8009883C"} == names and reason
+    assert "src/main/pool_alloc.c" in files and "src/main/game_800485E4.c" in files
