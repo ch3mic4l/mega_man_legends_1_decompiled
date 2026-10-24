@@ -754,7 +754,7 @@ void func_801179D4(StgRec *arg0) {
     arg0->f20 = (u32)(s32)arg0->pos.y << 16;
     arg0->f24 = (u32)(s32)arg0->pos.z << 16;
     arg0->f0E = D_80131894[0];
-    func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+    func_800322A8((u8 *)arg0, *PS1_P(s32, PS1_A(D_80131894) + (arg0->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
     D_8013808C = PS1_A(arg0);
     arg0->f08 = arg0->f08 + 1;
 }
@@ -773,7 +773,7 @@ void func_80117CFC(StgRec *arg0) {
     if ((s8)arg0->f0E == D_80131894[arg0->f0D * 2]) {
         arg0->f0D = 0;
         arg0->f0E = 0;
-        func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+        func_800322A8((u8 *)arg0, *PS1_P(s32, PS1_A(D_80131894) + (arg0->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
         arg0->f08 = arg0->f08 - 1;
     }
     if ((s8)arg0->f0E == 3) {
