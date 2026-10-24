@@ -352,7 +352,7 @@ void func_8010130C(StgRec *arg0) {
         D_8012BECC = *(u32 *)((u8 *)arg0 + 0x28); /* PS1-layout */
         arg0->state = 0;
         arg0->f0B = 0;
-        *(u32 *)&arg0->f0C = 0; /* PS1-layout: a word over f0C..f0F */
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
         arg0->f05 += 1;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
@@ -366,9 +366,9 @@ void func_8010130C(StgRec *arg0) {
             pl->savedRot.x = 0;
             pl->savedRot.z = 0;
             pl->fBD |= 0x10;
-            pl->savedFix.x = pl->savedPos.x << 16;
-            pl->savedFix.y = pl->savedPos.y << 16;
-            pl->savedFix.z = pl->savedPos.z << 16;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
             arg0->f05 = 0;
             arg0->f04 += 1;
         }
@@ -379,7 +379,6 @@ void func_8010130C(StgRec *arg0) {
 }
 
 extern u8 D_80122754[];
-extern u32 D_80122894;
 extern u32 D_80122898;
 extern u32 D_8012289C;
 extern u32 D_801228A0;
