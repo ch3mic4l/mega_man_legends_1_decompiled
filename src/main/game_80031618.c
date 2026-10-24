@@ -41,7 +41,7 @@ u8 *func_80031618(void) {
                 u8 *slot;
 
                 D_80098838[bank] |= (1u << 31) >> i;
-                slot = D_800A3B40 + (i + (bank << 5)) * 0x48;
+                slot = D_800A3B40 + (i + ((u32)bank << 5)) * 0x48;
                 *(s16 *)(slot + 2) = 0; /* PS1-layout */
                 *(u32 *)(slot + 4) = 0;
                 *(u32 *)(slot + 0xC) = 0;
