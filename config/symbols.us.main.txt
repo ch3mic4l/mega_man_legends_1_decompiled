@@ -192,3 +192,4 @@ Load_screen_begin_step0 = 0x800180D4; // type:func
 Fade_task = 0x80017ED0; // type:func
 Load_screen_task = 0x80018050; // type:func
 Moji_cmd_A4_wait_frames = 0x800557B8; // type:func
+Load_screen_end_step1 = 0x800182D4; // type:func

@@ -557,8 +557,10 @@ void Load_screen_begin_step(void) {
  * the switch compiles to branches, so the recorded jump-table blocker (docs/rodata.md) never applied (`make check` byte-identical). */
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
  * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
- * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task). */
-void func_800182D4(void) {
+ * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task).
+ * Name source: behaviour, and its slot: entry 1 of the step table D_800821BC, a near twin of entry 8 (func_8001840C, proposed
+ * Load_screen_end_step) that also clears D_80098864 (m7-swfix19; the suffix as Load_screen_begin_step0's). */
+void Load_screen_end_step1(void) {
     switch (D_80098A6B) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == 0) {
