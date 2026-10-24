@@ -14,6 +14,7 @@
 #include "ovl/stganim.h"
 #include "gamehelpers.h"
 #include "stgreq_ids.h"
+#include "plwork.h"
 
 extern u32 D_80108C18;
 extern s16 D_80108C1C;
@@ -1039,7 +1040,73 @@ void func_80101DE0(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101E20);
+s32 func_8001DE84(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+
+void func_80101E20(TitleCtl *c) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (c->state) {
+    case 0:
+        if (func_80042238((u8 *)D_800B51B0) != 0) { /* the address is reloaded for the call, not taken from pl: the original does not share it */
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->fBD |= 0x10;
+            pl->f00 &= 0xFC;
+            Cd_enqueue_4_id(0x20000011);
+            c->state++;
+        }
+        break;
+    case 1:
+        if (func_8001D878() != 0) {
+            c->f0C = 0x19;
+            c->state++;
+        }
+        break;
+    case 2:
+        c->f0C--;
+        if (c->f0C == 0) {
+            func_80017C30(2);
+            c->state++;
+        }
+        break;
+    case 3:
+        func_80101D5C(c);
+        c->state++;
+        /* fallthrough */
+    case 4:
+        if (D_80098A72 == 0) {
+            if (*PS1_P(u8, c->cb) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
+                c->state++;
+            }
+        }
+        /* fallthrough */
+    case 5:
+        func_80101DE0((StgHdlRec *)c);
+        func_8001EC0C();
+        func_8001F070();
+        if (c->state == 5 && D_80098A72 == 0) {
+            D_800C356C = 2; /* stored first: a fixed store order for the match (the constant 2 is also stored to D_800C3570 below; later in the list it loads after 0x800) */
+            D_800C356E[0] = 0xD;
+            D_800C3560 = 0x708;
+            D_800C3562 = -0x81;
+            D_800C3564 = 0x50;
+            D_800C356A = 0x800;
+            D_800C356F[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            c->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            pl->f00 |= 1;
+            func_80042314((u8 *)D_800B51B0); /* reloaded, as above */
+            func_8001DA8C(0x54);
+        }
+        break;
+    }
+}
 
 extern u32 D_8010663C[];
 void func_8010212C(StgRec *);
