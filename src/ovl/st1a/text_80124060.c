@@ -188,7 +188,42 @@ void func_80124BA8(StgRec *h, void *arg1, void *arg2) {
     PS1_FN(StgFxFnArgs, D_8013323C[arg0->f3])(arg0, arg1, arg2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124BE4);
+/* arg1->f09 and arg1->f10 are read afresh in each case on purpose: caching them in a local changes 4 and 17 lines (the function shrinks from 216 to 204 B). */
+void func_80124BE4(StgFx *arg0, void *h1, void *arg2) {
+    StgRec *arg1 = (StgRec *)h1;
+
+    switch (arg0->f09) {
+    case 0:
+        if (arg1->f09 == 6) { /* f09 read afresh per case: a cached local changes 4 lines */
+            if (arg1->f10 == 0x3C) { /* f10 likewise: a cached local changes 17 lines, 216 -> 204 B */
+                goto advance;
+            }
+        }
+        break;
+    case 1:
+        ((u16 *)arg2)[2] += 0xA;
+        if ((s16)((u16 *)arg2)[2] == 0x500) {
+            goto advance;
+        }
+        break;
+    case 2:
+        if (arg1->f09 == 0xD) { /* read afresh, see case 0 */
+            if (arg1->f10 == 0x14) { /* read afresh, see case 0 */
+                goto advance;
+            }
+        }
+        break;
+    case 3:
+        ((u16 *)arg2)[2] -= 0xA;
+        if ((s32)((u32)((u16 *)arg2)[2] << 0x10) == 0) {
+        advance: /* shared tail: cases 0-2 jump into the last case's increment */
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124CBC);
 
