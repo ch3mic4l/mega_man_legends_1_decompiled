@@ -13,7 +13,25 @@
 #include "ovl/st1d_decls.h"
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F180);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F454);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+/* The same function as st0e's func_801048F8 (identical asm: tools/families.py).
+ * The same function as st09's func_8010D0C0 (identical asm: tools/families.py). */
+void func_8010F454(StgRec *arg0) {
+    StgFx *temp_v0;
+
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        ((ObjHdr *)temp_v0)->flag = 5;
+        ((ObjHdr *)temp_v0)->kind = 0x80;
+        temp_v0->f3 = 0x40;
+        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)&arg0->f180[0];
+        func_80047148(arg0, &arg0->f180[0]);
+    }
+    arg0->f08 = 2;
+    arg0->f00 &= 0xFD;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F4DC);
 
