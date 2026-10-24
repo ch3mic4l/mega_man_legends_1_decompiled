@@ -806,9 +806,9 @@ void func_80119514(StgRec *arg0) {
                 *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout; stored after f03 and before f0C, the order the scheduler needs for the match */
                 *(u32 *)((u8 *)o + 0xC) = e->f4; /* PS1-layout */
                 *(u8 *)&o->f0C = *(u8 *)&o->f0C | 0x10;
-                ((StgMove *)o)->pos.x = e->f8;
-                ((StgMove *)o)->pos.y = e->fA;
-                ((StgMove *)o)->pos.z = e->fC;
+                o->pos.x = e->f8;
+                o->pos.y = e->fA;
+                o->pos.z = e->fC;
                 o->f1C = (u32)(s32)(s16)e->f8 << 16;
                 o->f20 = (u32)(s32)(s16)e->fA << 16;
                 o->f24 = (u32)(s32)(s16)e->fC << 16;

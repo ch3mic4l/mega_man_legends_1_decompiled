@@ -372,7 +372,7 @@ void func_8010DE88(StgRec *r) {
         func_80063BC8((s32)PS1_A(&r->pos), 3, 0, (s32)r->f0C);
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
-        r->f08 = r->f08 + 1;
+        r->f08 = (u8)(r->f08 + 1);
         return;
     }
     func_80032488(r);
