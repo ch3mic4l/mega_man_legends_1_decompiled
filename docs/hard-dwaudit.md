@@ -128,4 +128,3 @@ Lane column: the files a running lane's worktree changes against its merge base 
 No site could be made honest by a plain rewrite within the time box: the local permuter (10-12 min each, `-j16`) reached no zero on `func_801066A0` (best 170) or
 `func_80103ECC` (best 110); a "zero" for `func_8010A224` was the permuter's own re-inserted `do { } while (0)`. `volatile s8 D_800987B0` for the family gave 6 lines.
 The shift census gained 16 acknowledged sites in st1a `text_80105278.c.o` (`func_801066A0` is asm again).
-
