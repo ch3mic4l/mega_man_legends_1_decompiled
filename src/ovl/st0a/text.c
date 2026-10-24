@@ -1147,7 +1147,64 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102B50);
+extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
+extern u8 D_80115934[];
+
+s32 func_80102B50(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u32 w = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word over f35C and f35E */
+    u32 cnt = w & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
+    s16 i; /* narrow loop index: s32 changes 69 lines and shrinks the function from 600 to 588 bytes */
+    StgFx *fx;
+    StgPos *pos;
+    s32 r;
+
+    if (cnt != 0) {
+        if (w & 0x38000000) {
+            arg0->fB2 = arg0->f6E;
+            arg0->f6E -= cnt;
+            if (arg0->f6E <= 0) {
+                arg0->fB2 = -1;
+                arg0->f6E = -1;
+                arg0->sub.flags &= 0xFFF3;
+                cnt = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[0x19];
+                for (i = 0; i < 4; i++) {
+                    fx = (StgFx *)func_80031618();
+                    if (fx == NULL) {
+                        break;
+                    }
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 3;
+                    fx->f1C = arg0->f180[D_80115934[i]].vx;
+                    fx->f1E = arg0->f180[D_80115934[i]].vy - i * 12;
+                    fx->f20 = arg0->f180[D_80115934[i]].vz;
+                }
+                arg0->f09 = 3;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+            }
+            if (sub->flags & 8) {
+                sub->fA += cnt;
+                if ((*(u32 *)((u8 *)sub + 0x14) & 0x20000000) || /* PS1-layout: word at 0x35C */
+                    sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[0x19]) {
+                    pos = &arg0->pos;
+                    func_8001A050(0xA2, pos);
+                    r = func_80031F84(pos, (u8 *)sub + 0x1C, arg0->f56, 0); /* PS1-layout */
+                    arg0->f56 = r + 0x800;
+                    arg0->f09 = (r & 0xFFFF0000) ? 1 : 2;
+                    sub->fA = 0;
+                }
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
+            } else {
+                func_8001A050(0xA0, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80102DA8);
 
