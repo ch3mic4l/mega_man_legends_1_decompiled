@@ -539,6 +539,13 @@ void func_8001F070(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
+/* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
+ * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for func_8001D878 and arms a 30-frame
+ * countdown (f0C); state 2 counts it down and plays func_80017C30 with 2; state 3 runs func_80101078 for the controller; state
+ * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays func_80017C30 with 0xB; state 5 runs
+ * func_80101118, func_8001EC0C and func_8001F070 and, when the state is still 5 and D_80098A72 is zero, hands over to the
+ * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (unread), clears D_800C3560.. and the related scene bytes, resets f00,
+ * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
 void func_80101158(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
