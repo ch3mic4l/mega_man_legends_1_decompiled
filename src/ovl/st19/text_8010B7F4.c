@@ -1480,7 +1480,68 @@ void func_8010DE8C(StgRec *arg0) {
     RotMatrixY((u32)arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DF18);
+void func_8010E198(StgRec *arg0);
+
+void func_8010DF18(StgRec *arg0) {
+    u16 y; /* narrow local: a u32/s32 local changes 15 lines and shrinks the function from 504 to 496 bytes */
+    s16 lim; /* narrow local: an s32 local changes 17 lines and shrinks the function from 504 to 496 bytes */
+    StgRec *obj = (StgRec *)PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x44)); /* PS1-layout */
+
+    switch (arg0->f09) {
+    case 0:
+        *(s32 *)((u8 *)arg0 + 0x4C) /* PS1-layout */ = 0x200000;
+        arg0->f09 = 1;
+        *(s32 *)((u8 *)arg0 + 0x48) /* PS1-layout */ = (s32)((u32)(s32)arg0->f38.y << 0x10);
+        /* fallthrough */
+    case 1:
+        if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout */
+            func_8010E198(obj);
+        }
+        arg0->f09++;
+        /* fallthrough */
+    case 2:
+        lim = obj->f38.y - 0x50; /* limit read first, as locals y/lim: the plain form schedules the loads differently */
+        *(s32 *)((u8 *)arg0 + 0x48) /* PS1-layout */ = *(s32 *)((u8 *)arg0 + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)arg0 + 0x4C) /* PS1-layout */;
+        y = arg0->f4A;
+        arg0->f38.y = y;
+        *(s32 *)((u8 *)arg0 + 0x4C) /* PS1-layout */ = *(s32 *)((u8 *)arg0 + 0x4C) /* PS1-layout */ + 0xFFFC0000;
+        if (lim < (s16)y) {
+            obj->f03 = 0;
+            obj->f08 = 1;
+            obj->f09 = 0;
+            *(s32 *)((u8 *)obj + 0x48) /* PS1-layout */ = 0;
+            *(s32 *)((u8 *)obj + 0x4C) /* PS1-layout */ = 0;
+            func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+            /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
+            *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            RotMatrixX(0, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+            RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+            RotMatrixZ(0, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+            func_80031A4C((u8 *)arg0);
+            return;
+        }
+        /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+        RotMatrixZ((s16)D_801182C0[obj->f0B & 7], (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        RotMatrixY(((s32)(s8)arg0->f0F) * 64, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        obj->f0B++;
+        return;
+    }
+}
 
 s32 func_8010E110(StgRec *arg0) {
     u32 temp_v0;
