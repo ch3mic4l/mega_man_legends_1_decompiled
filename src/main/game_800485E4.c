@@ -4737,6 +4737,7 @@ void func_80053B40(void) {
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
+    RECT *clip; /* the whole-screen clip rectangle of this display buffer */
     u32 *next; /* the scratchpad word of the next free primitive */
     u8 cmd;
 
@@ -4791,8 +4792,9 @@ void func_80053B40(void) {
             /* the clip rectangle of the whole screen, then the glyphs of this stretch */
             next = &MOJI_NEXT;
             area = PS1_P(DR_AREA, *next);
+            clip = &D_80097F50[MOJI_BUF];
             *next = PS1_A(area + 1);
-            SetDrawArea(area, &D_80097F50[MOJI_BUF]);
+            SetDrawArea(area, clip);
             MOJI_LINK(r->layer, area);
             r->shade = 0x80;
             r->draw = r->w48;
