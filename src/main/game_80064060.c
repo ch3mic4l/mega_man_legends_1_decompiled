@@ -723,98 +723,66 @@ void Save_image_build(void) {
 #undef PW
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065384.c (pc_functest; the model is in savesum.h, written from the asm). The asm
- * is the six blocks unrolled with their loops; this is one routine over a table of them. */
-/* The checksums of the save image in Cd_sector_ring (PS1-layout, word indices of the image): six blocks of words [first, end) with a seed word at 4 * end and
- * three result words after it, the four combined words at 0x1EF0..0x1EFC. A block's sums: the words rotated by 16 added; by the parity of the word index the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065384.c (pc_functest; the model is in savesum.h, written from the asm).
+ * Near-match: 22 differing lines, same size (score 210; it was 447 lines, 408 vs 1828 bytes, score 39856, as one routine over a table of the six
+ * blocks). The asm writes the six blocks out, as here; what is left is the last seed's `hi <<= 16; hi |= lo`, which the original schedules later (among
+ * the first block's set-up) than this does, and the six jumps that move with it. Hand forms of the seed (the halves combined in one expression, the
+ * global or `ring` as the base, the seeds after the first block) do not move it; the farm permuter (20 min, 8 cores, 23202 iterations) only tied. */
+/* The checksums of the save image in Cd_sector_ring (PS1-layout, word indices of the image): six blocks of words [first, end) with a seed word at end and
+ * three result words after it, the four combined words at 0x7BC..0x7BF. A block's sums: the words rotated by 16 added; by the parity of the word index the
  * word xor (seed + index) added to the odd or the even sum. The result words: (seed ^ m0) + the rotated sum (m0 0 or ~0), (seed ^ m1) + the odd sum,
  * (seed ^ m2) + the even sum. */
-typedef struct {
-    u16 first, end;
-    u32 m0, m1, m2;
-} SaveSumBlock;
-
-/* the blocks, by index: code and not a const table, whose .rodata would sit before the original jump tables of this file in the nonmatching link */
-static void Save_sum_nth(s32 i, SaveSumBlock *b) {
-#define SAVE_BLOCK(n, f, e, a, b1, c) \
-    if (i == n) {                     \
-        b->first = f;                 \
-        b->end = e;                   \
-        b->m0 = a;                    \
-        b->m1 = b1;                   \
-        b->m2 = c;                    \
-        return;                       \
-    }
-    SAVE_BLOCK(0, 0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757)
-    SAVE_BLOCK(1, 0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC)
-    SAVE_BLOCK(2, 0x70, 0x7C, 0x69696969, 0x2B2B2B2B, 0xB8B8B8B8)
-    SAVE_BLOCK(3, 0x80, 0xDC, 0x00000000, 0x1E1E1E1E, 0x75757575)
-    SAVE_BLOCK(4, 0xE0, 0x74C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC)
-    SAVE_BLOCK(5, 0x750, 0x7B8, 0x96969696, 0xB2B2B2B2, 0x8B8B8B8B)
-#undef SAVE_BLOCK
-}
-
-#define SUMW(o) (*(u32 *)(Cd_sector_ring + (o)))
-
-/* the three result words block `b` gives for the image as it is */
-static void Save_sum_results(const SaveSumBlock *b, u32 out[3]) {
-    u32 sum_rot = 0, sum_odd = 0, sum_even = 0;
-    u32 i, w, seed = SUMW(4 * b->end);
-
-    for (i = b->first; i < b->end; i++) {
-        w = SUMW(4 * i);
-        sum_rot += (w << 16) | (w >> 16);
-        if (i & 1) {
-            sum_odd += w ^ (seed + i);
-        } else {
-            sum_even += w ^ (seed + i);
-        }
-    }
-    out[0] = (seed ^ b->m0) + sum_rot;
-    out[1] = (seed ^ b->m1) + sum_odd;
-    out[2] = (seed ^ b->m2) + sum_even;
-}
-
-/* the combined words for the results as they stand in the image: 0x1EF4, 0x1EF8, 0x1EFC, then 0x1EF0 */
-static void Save_sum_combined(u32 out[4]) {
-    out[0] = ((SUMW(0x174) + SUMW(0x1B4)) ^ SUMW(0x170)) + ((SUMW(0x1F4) + SUMW(0x374)) ^ SUMW(0x1F0)) + ((SUMW(0x1D34) + SUMW(0x1EE4)) ^ SUMW(0x1D30));
-    out[1] = ((SUMW(0x178) + SUMW(0x1B8)) ^ SUMW(0x1B0)) + ((SUMW(0x1F8) + SUMW(0x378)) ^ SUMW(0x370)) + ((SUMW(0x1D38) + SUMW(0x1EE8)) ^ SUMW(0x1EE0));
-    out[2] = ((SUMW(0x17C) + SUMW(0x1BC)) ^ SUMW(0x170)) + ((SUMW(0x1FC) + SUMW(0x37C)) ^ SUMW(0x1B0)) + ((SUMW(0x1D3C) + SUMW(0x1EEC)) ^ SUMW(0x1F0));
-    out[3] = ~out[0] + (out[1] ^ 0xAAAAAAAA) + (out[2] ^ 0x55555555);
-}
-
 /* Seals the save image: a random word (two rand calls, the first the high half) at each seed word, the results of the six blocks after them and the combined
  * words. */
 void func_80065384(void) {
-    SaveSumBlock b;
-    u32 r[3], comb[4], hi;
-    s32 i;
+    u32 sum[3];
+    u32 *ring = (u32 *)Cd_sector_ring;
+    u32 i;
+    u32 w;
+    u32 hi;
+    u32 lo;
 
-/* a small const table would land in .sdata, which the nonmatching link has no input for: the six seed words are written one by one */
-#define SAVE_SEED(o)                   \
-    hi = rand();                       \
-    SUMW(o) = (hi << 16) | rand()
-    SAVE_SEED(0x170);
-    SAVE_SEED(0x1B0);
-    SAVE_SEED(0x1F0);
-    SAVE_SEED(0x370);
-    SAVE_SEED(0x1D30);
-    SAVE_SEED(0x1EE0);
+#define SAVE_SEED(n)  \
+    hi = rand();      \
+    lo = rand();      \
+    hi <<= 16;        \
+    hi |= lo;         \
+    ((u32 *)Cd_sector_ring)[n] = hi
+    SAVE_SEED(0x5C);
+    SAVE_SEED(0x6C);
+    SAVE_SEED(0x7C);
+    SAVE_SEED(0xDC);
+    SAVE_SEED(0x74C);
+    SAVE_SEED(0x7B8);
 #undef SAVE_SEED
-    for (i = 0; i < 6; i++) {
-        Save_sum_nth(i, &b);
-        Save_sum_results(&b, r);
-        SUMW(4 * b.end + 4) = r[0];
-        SUMW(4 * b.end + 8) = r[1];
-        SUMW(4 * b.end + 12) = r[2];
-    }
-    Save_sum_combined(comb);
-    SUMW(0x1EF4) = comb[0];
-    SUMW(0x1EF8) = comb[1];
-    SUMW(0x1EFC) = comb[2];
-    SUMW(0x1EF0) = comb[3];
+#define SAVE_SEAL(first, end, m0, m1, m2)      \
+    for (i = 0; i < 3; i++) {                  \
+        sum[i] = 0;                            \
+    }                                          \
+    for (i = first; i < end; i++) {            \
+        w = ring[i];                           \
+        sum[0] += (w << 16) | (w >> 16);       \
+        if (i & 1) {                           \
+            sum[1] += w ^ (ring[end] + i);     \
+        } else {                               \
+            sum[2] += w ^ (ring[end] + i);     \
+        }                                      \
+    }                                          \
+    ring[end + 1] = (ring[end] ^ m0) + sum[0]; \
+    ring[end + 2] = (ring[end] ^ m1) + sum[1]; \
+    ring[end + 3] = (ring[end] ^ m2) + sum[2]
+    SAVE_SEAL(0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757);
+    SAVE_SEAL(0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC);
+    SAVE_SEAL(0x70, 0x7C, 0x69696969, 0x2B2B2B2B, 0xB8B8B8B8);
+    SAVE_SEAL(0x80, 0xDC, 0x00000000, 0x1E1E1E1E, 0x75757575);
+    SAVE_SEAL(0xE0, 0x74C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC);
+    SAVE_SEAL(0x750, 0x7B8, 0x96969696, 0xB2B2B2B2, 0x8B8B8B8B);
+#undef SAVE_SEAL
+    ring[0x7BD] = ((ring[0x5D] + ring[0x6D]) ^ ring[0x5C]) + ((ring[0x7D] + ring[0xDD]) ^ ring[0x7C]) + ((ring[0x74D] + ring[0x7B9]) ^ ring[0x74C]);
+    ring[0x7BE] = ((ring[0x5E] + ring[0x6E]) ^ ring[0x6C]) + ((ring[0x7E] + ring[0xDE]) ^ ring[0xDC]) + ((ring[0x74E] + ring[0x7BA]) ^ ring[0x7B8]);
+    ring[0x7BF] = ((ring[0x5F] + ring[0x6F]) ^ ring[0x5C]) + ((ring[0x7F] + ring[0xDF]) ^ ring[0x6C]) + ((ring[0x74F] + ring[0x7BB]) ^ ring[0x7C]);
+    ring[0x7BC] = ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555);
 }
-#undef SUMW
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 #endif
@@ -900,7 +868,7 @@ void func_80065AA8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
 #endif
 
-/* Checks the save image's checksums in Cd_sector_ring (func_80065384 made them; the layout is described above Save_sum_nth): for each of the six blocks the
+/* Checks the save image's checksums in Cd_sector_ring (func_80065384 made them; the layout is described above it): for each of the six blocks the
  * three sums are taken again from its words and seed word and compared with the three result words after the seed, then the four combined words; 3 at the
  * first one that differs, else 0. Called by Card_slot_save_load after a load that read the file. The blocks are written out, one SAVE_CHECK each. */
 s32 Save_image_check(void) {

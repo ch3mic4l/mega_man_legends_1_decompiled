@@ -1,6 +1,6 @@
 /* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
 /* The oracle of the save image's checksums (func_80065384.c, Save_image_check.c; Group C of the card design), in two independent parts, neither sharing anything with
- * `Save_sum_nth` / `Save_sum_results` / `Save_sum_combined` (the production C's table of six blocks and its one summing routine):
+ * the production C (func_80065384's six SAVE_SEAL blocks and Save_image_check's six checks):
  *
  *   1. THE MODEL (`ss_pack`, `ss_verify`): the original's six blocks written out one by one, each with its own loop and its own literal bounds, seed word and masks, in the
  *      asm's load/store order (func_80065384.s, Save_image_check.s of the matching build's split): the words are read from, and the three results stored to, a local copy
