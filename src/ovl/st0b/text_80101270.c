@@ -2350,7 +2350,6 @@ void func_80106A70(StgRec *arg0) {
     PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x450))->f00 &= 0xFD; /* PS1-layout */
 }
 
-extern u8 D_800B5558[];
 extern s16 D_8011ABE4;
 extern s16 D_8011ABE6;
 extern s16 D_8011ABE8;
@@ -2368,7 +2367,7 @@ s32 func_80106B08(StgRec *arg0, s32 arg1) {
         n->f00 = 1;
         n->f03 = 4;
         n->f02 = 0;
-        n->fB8 = PS1_A(D_800B5558);
+        n->fB8 = PS1_A((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8); /* PS1-layout */
         m->pos = *(StgPos *)&arg0->f180[2];
         m->fix.x = (u32)m->pos.x << 16;
         m->fix.y = (u32)m->pos.y << 16;
