@@ -568,7 +568,7 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
   biased by 0xE.
 
 ### Boot-rung FUNCTIONAL functions: `game_8001F23C.c` and `game_80064060.c` (decomp7-r1)
-- `Stage_main_step` (0x18C): 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
+- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
   twice with separate `lui` (ours shares the address; a 0x40-byte struct pad that unshared it in a neighbour did not work here). Permuter best 625 from 793.
 - `func_8001F798` (0x88): loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
   `u8 pad[8]` all missed the frame and the load order.
@@ -974,3 +974,7 @@ Written up in `docs/hard-m7-sweep64.md`.
 ## m7-sweep65 (decomp lane, r1)
 
 Written up in `docs/hard-m7-sweep65.md`.
+
+## m7-swfix18 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix18.md` (same cap).
