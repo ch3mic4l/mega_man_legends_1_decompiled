@@ -212,7 +212,32 @@ void func_80108290(StgRec *obj, s32 *unused) /* the handler table passes a secon
     *(u32 *)((u8 *)grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_801086C8);
+extern u32 D_80115AFC[];
+
+void func_801086C8(StgRec *arg0, s32 *arg1) { /* a StgFn2 handler: the second argument is not used */
+    u8 *grp;
+
+    arg0->fAD = arg0->fAC;
+    grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group at 0x308 */
+    arg0->f15E = 0x4210;
+    if (arg0->f08 != 0) {
+        if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) { /* PS1-layout */
+            arg0->f308 = arg0->f308 | 1;
+        } else {
+            arg0->f308 = arg0->f308 & 0xFFFE;
+        }
+    }
+    PS1_FN(StgFn, D_80115AFC[arg0->f08])(arg0);
+    if (arg0->f08 == 0) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
+    } else {
+        func_800341BC(grp + 8 /* PS1-layout */, *(s16 *)(grp + 0x16) /* PS1-layout */, 0, 0x8000, arg0->f01, grp + 0x18 /* PS1-layout */, *(s32 *)(grp + 4) /* PS1-layout */, 0, 0);
+    }
+    if (arg0->fAD == (u8)arg0->fAC) { /* fAC is signed; the original compares it as unsigned (lbu) */
+        func_80032488(arg0);
+    }
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
+}
 
 extern u32 D_8008CE74;
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
