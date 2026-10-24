@@ -926,13 +926,30 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049C54);
 #ifdef NON_MATCHING
 #define SPH(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
+/* One ramp (types 8..0xB, and 0x10..0x13 the same): the start height moved back by the slope over the cell's extent `d`, then the height at the
+ * probe's distance `x` along the face, never below the start height; the marker when the far end is reached. Written out at each type, as the asm has it. */
+#define RAMP(lo, hi, d, x, mark)              \
+    den = (hi) - (lo);                        \
+    a2 -= ((a3 - a2) * (d)) / den;            \
+    q = a3 - a2;                              \
+    t2 = a2 + (q * (x)) / den;                \
+    if (t2 < start) {                         \
+        t2 = start;                           \
+    }                                         \
+    if (den < q) {                            \
+        t7 = mark;                            \
+    }
+
 /* Clips one face's box (halfwords: x0, x1, z0, z1, and the two heights box[4], box[5], the slope's ends along the face) against the probe point
  * (scratchpad 0xC0 x, 0xC4 z) and the cell's extent (scratchpad 0x124..0x12A): the type byte arg1 picks the shape: 8..0xB / 0x10..0x13 the four
  * ramps (the height at the probe along one axis, never below the start height; the marker byte 1..4 says which, 0 when the far end is not reached), 0xC / 0xD
  * the two-sided ones (marker 2 or 1 / 3 or 4 by which half the probe lies in), 0xE the four-quadrant one (marker 1..4), 0x18..0x55 the diagonals
  * (marker 5..8, the height at the probe's distance along both axes from one corner, from the start or mirrored from the end). Types 8..0xB leave the
  * result in box[4], 0x10..0x13 in box[5], the diagonals and 0xC..0xE in box[4]; both heights then lose the cell's offsets (scratchpad 0x12E, 0x12C) and the marker goes to
- * scratchpad 0xFE. Any other type only subtracts the offsets and zeroes the marker. */
+ * scratchpad 0xFE. Any other type only subtracts the offsets and zeroes the marker.
+ * FUNCTIONAL: 343 differing lines, 3112 B against 3116 B (score 2170; it was 21135 with 2600 B, the four ramps sharing one body). Residue: the
+ * original keeps the type in t9 and the switch index in a1, which shifts every register after it (box t6, marker t7, result t2); measured: the
+ * type as u8, u32 and s32, the switch on arg1 or on arg1 & 0xFF, the tail's range tests as compares, two declaration orders: none moves it. */
 void func_8004A060(s16 *box, u16 arg1) {
     s32 type = arg1 & 0xFF;
     s32 t0 = box[0];
@@ -941,56 +958,28 @@ void func_8004A060(s16 *box, u16 arg1) {
     s32 t5 = box[3];
     s32 a2 = box[4];
     s32 a3 = box[5];
+    s32 start = a2; /* the start height as read: a ramp moves a2 back */
     s32 t2 = 0;
     s32 t7 = 0;
-    s32 lo, hi, d, x, den, h, q;
-    u16 b5, off;
+    s32 x, den, h, q;
+    u16 hw, off; /* the halfword being adjusted, the offset */
 
     switch (type) {
     case 0x8:
     case 0x10:
+        RAMP(t4, t5, SPH(0x12A) - SPH(0x128), t5 - SPH(0xC4), 1);
+        break;
     case 0x9:
     case 0x11:
+        RAMP(t4, t5, SPH(0x12A) - SPH(0x128), SPH(0xC4) - t4, 2);
+        break;
     case 0xA:
     case 0x12:
+        RAMP(t0, t3, SPH(0x126) - SPH(0x124), SPH(0xC0) - t0, 3);
+        break;
     case 0xB:
     case 0x13:
-        switch (type & 3) {
-        case 0:
-            lo = t4;
-            hi = t5;
-            d = SPH(0x12A) - SPH(0x128);
-            x = t5 - SPH(0xC4);
-            break;
-        case 1:
-            lo = t4;
-            hi = t5;
-            d = SPH(0x12A) - SPH(0x128);
-            x = SPH(0xC4) - t4;
-            break;
-        case 2:
-            lo = t0;
-            hi = t3;
-            d = SPH(0x126) - SPH(0x124);
-            x = SPH(0xC0) - t0;
-            break;
-        default:
-            lo = t0;
-            hi = t3;
-            d = SPH(0x126) - SPH(0x124);
-            x = t3 - SPH(0xC0);
-            break;
-        }
-        den = hi - lo;
-        h = a2 - ((a3 - a2) * d) / den;
-        q = a3 - h;
-        t2 = h + (q * x) / den;
-        if (t2 < a2) {
-            t2 = a2;
-        }
-        if (den < q) {
-            t7 = (type & 3) + 1;
-        }
+        RAMP(t0, t3, SPH(0x126) - SPH(0x124), t3 - SPH(0xC0), 4);
         break;
     case 0xC:
         den = t5 - t4;
@@ -999,13 +988,16 @@ void func_8004A060(s16 *box, u16 arg1) {
         h = a3 - t2;
         if (t4 + den / 2 < x) {
             box[4] = t2 + (h * (x - t4)) / den;
+            if (box[4] < a2) {
+                box[4] = a2;
+            }
             t7 = 2;
         } else {
             box[4] = t2 + (h * (t5 - x)) / den;
+            if (box[4] < a2) {
+                box[4] = a2;
+            }
             t7 = 1;
-        }
-        if (box[4] < a2) {
-            box[4] = a2;
         }
         break;
     case 0xD:
@@ -1015,13 +1007,16 @@ void func_8004A060(s16 *box, u16 arg1) {
         h = a3 - t2;
         if (t0 + den / 2 < x) {
             box[4] = t2 + (h * (x - t0)) / den;
+            if (box[4] < a2) {
+                box[4] = a2;
+            }
             t7 = 3;
         } else {
             box[4] = t2 + (h * (t3 - x)) / den;
+            if (box[4] < a2) {
+                box[4] = a2;
+            }
             t7 = 4;
-        }
-        if (box[4] < a2) {
-            box[4] = a2;
         }
         break;
     case 0xE: {
@@ -1039,16 +1034,16 @@ void func_8004A060(s16 *box, u16 arg1) {
             k |= 1;
         }
         switch (k) {
-        case 1:
-            box[4] = t2 + ((a3 - t2) * zh) / zd;
-            if (zd < a3 - a2) {
-                t7 = 1;
-            }
-            break;
         case 0:
             box[4] = t2 + ((a3 - t2) * (xm - t0)) / w;
             if (w < a3 - a2) {
                 t7 = 3;
+            }
+            break;
+        case 1:
+            box[4] = t2 + ((a3 - t2) * zh) / zd;
+            if (zd < a3 - a2) {
+                t7 = 1;
             }
             break;
         case 2:
@@ -1111,14 +1106,16 @@ void func_8004A060(s16 *box, u16 arg1) {
     if ((u32)(type - 0x10) < 4) {
         box[5] = t2;
     }
-    box[4] = (u16)box[4] - (u16)SPH(0x12E);
+    hw = (u16)box[4] - (u16)SPH(0x12E);
+    box[4] = hw;
     /* box[5] and the offset are read before the marker's store, as the asm (the box can lie on the scratchpad's 0xFC..0xFF) */
-    b5 = (u16)box[5];
+    hw = (u16)box[5];
     off = (u16)SPH(0x12C);
     PS1_ORDER();
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) = t7;
-    box[5] = b5 - off;
+    box[5] = hw - off;
 }
+#undef RAMP
 #undef SPH
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004A060);
