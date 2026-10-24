@@ -568,7 +568,35 @@ s32 func_80112918(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112B5C);
+void func_80051BAC(u8 *);
+extern u32 D_8011E2A8[];
+
+void func_80112B5C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u16 sp28[4]; /* the 8-byte position source func_800341BC reads: x, y, z and one unwritten halfword */
+
+    PS1_FN(StgFn, D_8011E2A8[arg0->f08])(arg0);
+    if (!(arg0->f03 & 1)) {
+        arg0->f0F++;
+    }
+    if (*(s8 *)&arg0->f0F == 6) {
+        arg0->f0F = 0;
+    }
+    sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
+    sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
+    sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
+    PS1_RESIDUE(sp28[3]);
+    if (!(arg0->f03 & 1)) {
+        /* the call is repeated in each arm: one call with a shared mode local compiles differently */
+        if (arg0->state != 0) {
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+        } else {
+            func_800341BC((u8 *)sp28, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, 0x08000000, 0, 0x80);
+        }
+        func_80051BAC((u8 *)arg0);
+    }
+    func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112C84);
 
