@@ -65,7 +65,7 @@ void func_80117160(u8 *rec) {
     *(u16 *)((u8 *)arg0 + 0x4C0) = 0; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x4C2) = 0; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x4C8) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x4CC) = func_80048C60(&D_801258B8.x); /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x4CC) = func_80048C60((s16 *)&D_801258B8); /* PS1-layout: the whole position, the callee reads point[0] and point[2] */
     h = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[8] << 5; /* PS1-layout: descriptor byte +8 */
     arg0->f78 = PS1_A(D_801258AC);
     arg0->f08 = 1;
