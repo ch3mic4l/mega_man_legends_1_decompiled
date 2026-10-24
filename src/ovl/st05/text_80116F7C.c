@@ -759,7 +759,77 @@ void func_801179D4(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117AD8);
+extern s32 D_80131890[];
+extern s32 D_80131898;
+extern s32 D_801318A0;
+
+void func_80117AD8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 cnt = arg0->f0E;
+    s32 mode = arg0->f0D;
+
+    arg0->f0E = cnt + 1;
+    if ((s8)cnt == D_80131894[mode * 2]) {
+        switch (mode) {
+        case 0:
+            if ((rand() & 3) == 0) {
+                arg0->f0D = 1;
+                func_800322A8((u8 *)arg0, D_80131898, 0);
+                arg0->f0E = 0;
+                break;
+            }
+            if ((rand() & 3) == 0) {
+                arg0->f0D = 4;
+                arg0->f08 = 2;
+                func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+                arg0->f0E = 0;
+                break;
+            }
+            goto call_sound; /* case 0 without a roll shares the sound call at the end of case 3 (the original jumps into it) */
+        case 1:
+            arg0->f0D = 2;
+            func_800322A8((u8 *)arg0, D_801318A0, 0);
+            arg0->f0E = 0;
+            break;
+        case 2:
+            if ((rand() & 1) == 0) {
+                arg0->f0D = 3;
+            }
+            func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+            arg0->f0E = 0;
+            break;
+        case 3:
+            arg0->f0D = 0;
+            func_800322A8((u8 *)arg0, D_80131890[0], 0);
+call_sound:
+            func_8001A050(0x16F, &arg0->pos);
+            arg0->f0E = 0;
+            break;
+        default:
+            arg0->f0E = 0;
+            break;
+        }
+    } else {
+        if ((*(u32 *)((u8 *)arg0 + 0xC) & 0xFFFF00) /* PS1-layout: the bytes f0D, f0E compared as one word */ == 0x80200) {
+            func_8001A050(0x171, &arg0->pos);
+        }
+        func_80032488(arg0);
+    }
+    if (pl->f184 == PS1_A(arg0)) {
+        pl->f184 = 0;
+        arg0->f0D = 0;
+        func_800322A8((u8 *)arg0, D_80131890[0], 0);
+        if (func_8001DA58(0x640U) != 0) {
+            arg0->f08 = 4;
+            arg0->f0B = 0;
+        } else {
+            arg0->f08 = 3;
+            pl->f00 ^= 2;
+        }
+        arg0->f09 = 0;
+        pl->fBD |= 0x20;
+    }
+}
 
 void func_80117CFC(StgRec *arg0) {
     func_80032488(arg0);
@@ -875,7 +945,6 @@ void func_80117FC4(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
 
-extern s32 D_80131890[];
 u32 func_80118D74(StgPos *arg0, StgPos *arg1);
 extern s32 D_80138098;
 extern s32 D_801380AC;
