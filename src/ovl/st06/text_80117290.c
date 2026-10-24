@@ -2076,7 +2076,30 @@ void func_8011E7E8(StgRec *r, s32 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011EA08);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011ED24);
+void func_8011EEBC(StgRec *, void *);
+
+void func_8011ED24(StgRec *r, s32 *arg1) {
+    s16 *h = (s16 *)arg1;
+    u32 bob;
+
+    ((StgMove *)r)->pos2 = r->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    func_8011EEBC(r, arg1);
+    h[1] = (h[1] + 2) & 0xFFF;
+    r->f56 = (r->f56 + 2) & 0xFFF;
+    r->pos.x = (u32)(rsin(h[1]) * 0xB) >> 4;
+    r->pos.z = ((rcos(h[1]) * 0xB00) >> 0xC) + 0x1000;
+    /* the original loads the table entry as a signed halfword through this word (as in func_8011E7E8); a plain s16 expression gives lhu + sll/sra */
+    bob = D_800BBCF8[h[2]];
+    r->pos.y = ((s16)bob >> 8) - 0xC00;
+    h[2] = (h[2] + 1) & 0x3F;
+    r->f1C = (u32)(s32)r->pos.x << 16;
+    r->f20 = (u32)(s32)r->pos.y << 16;
+    r->f24 = (u32)(s32)r->pos.z << 16;
+    func_8011F1B4(r);
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011EEBC);
 
