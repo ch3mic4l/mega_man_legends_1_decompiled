@@ -941,7 +941,42 @@ void func_801113CC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801114D0);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
+void func_80051BAC(u8 *rec);
+
+void func_80111680(StgRec *arg0) {
+    s32 tx;
+    s32 ty;
+    s32 tz;
+    s32 lim = 0x3200; /* the limit in a local: the plain `> 0x3200` compiles to slti and changes 24 lines */
+
+    arg0->f1C += (u32)(s32)arg0->f44 << 8;
+    arg0->f20 += (u32)(s32)arg0->f46 << 8;
+    arg0->f24 += (u32)(s32)arg0->f48 << 8;
+    /* the position stores come before the velocity updates: the order that schedules like the original */
+    tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
+    ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
+    tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
+    arg0->pos.x = tx;
+    *(u16 *)((u8 *)arg0 + 0xAC) = tx; /* PS1-layout */
+    arg0->pos.y = ty;
+    arg0->fAE = ty;
+    arg0->pos.z = tz;
+    arg0->fB0 = tz;
+    arg0->f44 = arg0->f44 + arg0->f4C;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    arg0->f48 = arg0->f48 + arg0->f50;
+    if (lim < arg0->f46) {
+        arg0->f46 = lim;
+    }
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_801118B4(arg0);
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    arg0->state = 3;
+    func_80051BAC((u8 *)arg0);
+}
 
 void func_80111788(StgMove *arg0) {
     VECTOR vec;
@@ -1408,7 +1443,6 @@ void func_80113154(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
 
 /* ObjCallR handler (objhdr.h): no result. */
