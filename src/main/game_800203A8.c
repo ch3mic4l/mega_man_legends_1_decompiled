@@ -2050,8 +2050,6 @@ void func_80024BAC(void *block, s32 mode) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024BAC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024D4C);
-
 void func_80024F30(u32 *block);
 
 /* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
@@ -2060,6 +2058,40 @@ typedef struct {
     u32 w[1];
 } ScratchWords;
 PS1_LAYOUT(ScratchWords, 0xCC);
+
+/* The draw of a model block with a quad of 8-byte entries (func_80023CF0's walk, for a block whose head byte is the number of words to copy: the first n words
+ * after the head go to the scratchpad words from 0x1C8 as in func_80024E94); then the entries after them are drawn with func_80024F30, picked by the screen position as there. */
+void func_80024D4C(u8 *arg0, s32 arg1) {
+    u32 *block = (u32 *)arg0;
+    u16 *sp = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 i, n;
+
+    n = *arg0;
+    for (i = 0; i < n; i++) {
+        ((ScratchWords *)MEMMAP_PTR(SCRATCHPAD(0x100)))->w[i] = block[1 + i];
+    }
+    arg0 += n * 4 + 4;
+    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) < (s16)sp[0x20]) {
+        if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < (s16)sp[0x22]) {
+            func_80024F30((u32 *)arg0);
+            func_80024F30((u32 *)(arg0 + 0x18)); /* PS1-layout */
+        } else {
+            func_80024F30((u32 *)(arg0 + 0x10)); /* PS1-layout */
+            func_80024F30((u32 *)(arg0 + 0x18)); /* PS1-layout */
+        }
+    } else if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) < (s16)sp[0x22]) {
+        func_80024F30((u32 *)arg0);
+        func_80024F30((u32 *)(arg0 + 8)); /* PS1-layout */
+    } else {
+        func_80024F30((u32 *)(arg0 + 8)); /* PS1-layout */
+        func_80024F30((u32 *)(arg0 + 0x10)); /* PS1-layout */
+    }
+    func_80024F30((u32 *)(arg0 + 0x20)); /* PS1-layout */
+    if (*(s32 *)MEMMAP_PTR(SCRATCHPAD(0x1BC)) >= arg1) {
+        func_80024F30((u32 *)(arg0 + 0x28)); /* PS1-layout */
+    }
+}
+
 
 /* A ModelFn (reached through D_80089890; depth is unused). Runs a block of the form [header, n words, pairs...]: the header's low byte is
  * n and bits 8..13 (shifted right by 7, so twice the field) the pair-word count m. The n words go to the scratchpad words from 0x1C8;
