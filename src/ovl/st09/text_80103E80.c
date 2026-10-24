@@ -699,6 +699,46 @@ call_a0:
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105658);
+extern u32 D_8011DEB0[];
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+
+/* An actor slot's per-frame wrapper (PS1-layout: the matrices at +0x208, +0x228 and +0x248, the group at +0x348 and its record at +0x34C): as
+ * func_801062EC of st00, with the state handler row D_8011DEB0 and three matrices scaled when the group's flag 0x20 is set; func_8002C8CC (0x30, 0x200)
+ * runs with the record's flag 2 with the height halfword +0x16 raised by the group's halfword +0x44 around the call (and the word +0x20 kept as its
+ * high-half copy), and the effect func_800341BC (0x30) with record flag 1 and group flag 4. */
+void func_80105658(StgRec *arg0) {
+    StgTail348 *s;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011DEB0[arg0->f08])(arg0);
+    s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    if (arg0->fAD != *(u8 *)&arg0->fAC) {
+        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (s->flags & 0x20) {
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x208), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x228), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x248), (VECTOR *)((u8 *)s + 0x34)); /* PS1-layout */
+    }
+    if (arg0->f00 & 2) {
+        arg0->pos.y = arg0->pos.y + *(s16 *)((u8 *)s + 0x44); /* PS1-layout */
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+        arg0->pos.y = arg0->pos.y - *(s16 *)((u8 *)s + 0x44); /* PS1-layout */
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    }
+    if ((arg0->f00 & 1) && (s->flags & 4)) {
+        *(P8 *)((u8 *)s + 0xC) = *(P8 *)((u8 *)arg0 + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC, 0x30, 0, 0x8000, ((u8 *)arg0)[1], (u8 *)s + 0x14, *(u16 *)((u8 *)s + 8) | 0x4880000, 0x800000, 0);
+    }
+    *(u32 *)((u8 *)s + 0x14) = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
