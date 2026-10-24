@@ -454,46 +454,54 @@ void func_8010B8D0(ObjHdr *h) {
 
 extern u8 D_80114E20[];
 
-void func_8010B988(StgRec *arg0) {
-    s16 *p;
-    u8 *g;
-    s32 h;
+/* Sets up an actor of stage 29 (`actor` is its record; the set-up half of a per-frame step, caller not traced): clears the counters at +0x54 / +0x58 and
+ * the motion words +0x350 / +0x354, sets flag 2, copies the low nibble of byte +3 to byte +0xF and registers the record (func_8002F9C4, with the address of byte
+ * +0xF). The byte +0x3B4 gets 0x28 when the high nibble of byte +3 is clear, else 8; the group at +0x348 gets its halfword +0x66 cleared, the word +0x60
+ * the ground result of func_8004B414 and the halfword +0x64 the actor's heading (+0x56) turned by half a circle (+0x800, 12 bits). Byte +0x73 comes from byte +0xA of the
+ * per-kind record D_80098844[byte +2], the hit points +0x6E / +0xB0 / +0xB2 from its byte +8 shifted left 5; the animation number +0xAC and the state bytes
+ * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is D_80114E20 and the colour f15E = 0x4210; func_80036478 sets up the group's
+ * +0x360 record (7, -0x60) and func_800322A8 starts the animation. What the actor is is not decoded. */
 
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f00 |= 2;
-    arg0->f0F = arg0->f03 & 0xF;
-    g = (u8 *)arg0 + 0x348; /* PS1-layout: the group at +0x348 */
-    p = &arg0->f1D8; /* a pointer local set before the call: gcc keeps it in a saved register as the original does (formlint: a direct store is 12 B smaller) */
-    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x354) = 0; /* PS1-layout */
-    if (!(arg0->f03 & 0xF0)) {
-        *(s8 *)((u8 *)arg0 + 0x3B4) = 0x28; /* PS1-layout */
+void func_8010B988(StgRec *actor) {
+    s16 *clear_1D8;
+    u8 *group;
+    s32 hit_points;
+
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f00 |= 2;
+    actor->f0F = actor->f03 & 0xF;
+    group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
+    clear_1D8 = &actor->f1D8; /* a pointer local set before the call: gcc keeps it in a saved register as the original does (formlint: a direct store is 12 B smaller) */
+    func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
+    actor->f158 = 0x02000200;
+    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
+    if (!(actor->f03 & 0xF0)) {
+        *(s8 *)((u8 *)actor + 0x3B4) = 0x28; /* PS1-layout */
     } else {
-        *(s8 *)((u8 *)arg0 + 0x3B4) = 8; /* PS1-layout */
+        *(s8 *)((u8 *)actor + 0x3B4) = 8; /* PS1-layout */
     }
-    *(s16 *)(g + 0x66) = 0; /* PS1-layout */
-    *p = 0;
-    *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout */
-    func_80036478(g + 0x18, 7, -0x60);
-    h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 5;
-    arg0->fAC = 0;
-    arg0->f08 = 1;
-    arg0->f15E = 0x4210;
-    arg0->f78 = PS1_A(D_80114E20);
-    arg0->f09 = 0;
-    arg0->f74 = 0;
-    arg0->f44 = 0x140;
-    arg0->fAD = 0;
-    arg0->f6E = h;
-    arg0->fB0 = h;
-    arg0->fB2 = h;
-    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
-    *(u32 *)(g + 0x60) = func_8004B414((u8 *)arg0); /* PS1-layout */
-    *(s16 *)(g + 0x64) = (arg0->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    *(s16 *)(group + 0x66) = 0; /* PS1-layout */
+    *clear_1D8 = 0;
+    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
+    func_80036478(group + 0x18, 7, -0x60);
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
+    actor->fAC = 0;
+    actor->f08 = 1;
+    actor->f15E = 0x4210;
+    actor->f78 = PS1_A(D_80114E20);
+    actor->f09 = 0;
+    actor->f74 = 0;
+    actor->f44 = 0x140;
+    actor->fAD = 0;
+    actor->f6E = hit_points;
+    actor->fB0 = hit_points;
+    actor->fB2 = hit_points;
+    func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
+    *(u32 *)(group + 0x60) = func_8004B414((u8 *)actor); /* PS1-layout */
+    *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 
 void func_8010BAEC(StgRec *arg0) {
