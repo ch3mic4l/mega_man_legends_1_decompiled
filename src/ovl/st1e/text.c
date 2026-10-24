@@ -1198,6 +1198,24 @@ void func_80102818(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102940);
+extern u32 D_80105098[];
+extern u32 D_801050EC[];
+extern u32 D_80109910; /* stored address: cursor in a list of 6-byte triggers {u16 a, b, c}, ended by a first byte of 0xFF */
+extern u32 D_80109914;
+
+void func_80102940(void *arg0) {
+    u8 *sc = D_800C4C48; /* the scene base is formed at entry in the original (kept in a saved register); reading it at the use site changes the code */
+    if (*PS1_P(u8, D_80109910) != 0xFF && PS1_P(u16, D_80109910)[0] == *(u16 *)&D_800C4C50 /* PS1-layout: the pair D_800C4C50/D_800C4C51 read as one halfword */ && PS1_P(u16, D_80109910)[1] == D_800C4C64) {
+        D_80109900 = D_80105098[PS1_P(u16, D_80109910)[2]];
+        func_80102760(arg0);
+        D_80109910 += 6;
+    }
+    if (*PS1_P(u8, D_80109914) != 0xFF && PS1_P(u16, D_80109914)[0] == *(u16 *)(sc + 8) /* PS1-layout */ && PS1_P(u16, D_80109914)[1] == *(s32 *)(sc + 0x1C) /* PS1-layout */) {
+        D_80109908 = D_801050EC[PS1_P(u16, D_80109914)[2]];
+        func_801027BC(arg0);
+        D_80109914 += 6;
+    }
+    func_80102818(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102A88);
