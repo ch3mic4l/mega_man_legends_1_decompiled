@@ -1176,7 +1176,7 @@ void func_8004622C(u8 *rec) {
     StgPos dst;
     StgPos src;
     s32 hit;
-    u16 scale;
+    u32 scale;
 
     src = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
     *(u16 *)(rec + 0x38) += (*(u16 *)(rec + 0x2C) += *(u16 *)(rec + 0x32));
