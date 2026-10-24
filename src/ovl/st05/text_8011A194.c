@@ -5337,7 +5337,56 @@ void func_801260D0(StgRec *arg0) {
     func_801267B0(arg0, 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80126160);
+u8 *func_8001EB98(u8 *);
+extern u8 D_80132354[];
+
+void func_80126160(StgRec *arg0) {
+    StgRec *e;
+    StgRec *e3; /* its own pointer: reusing e makes the third effect record go through a3 (an extra move) instead of staying in v0 */
+    StgFx *fx;
+    u8 n;
+
+    if (arg0->f44 < 0x20 || func_8004B414((u8 *)arg0) != 0) {
+        e = (StgRec *)func_8001EB98(D_80132354);
+        ((StgMove *)e)->pos = ((StgMove *)arg0)->pos;
+        ((StgMove *)e)->fix = ((StgMove *)arg0)->fix;
+        ((StgMove *)e)->rot = ((StgMove *)arg0)->rot;
+        e->f56 = e->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
+        e->f46 = -0xC0;
+        e = (StgRec *)func_8001EB98(D_80132354);
+        ((StgMove *)e)->pos = ((StgMove *)arg0)->pos;
+        ((StgMove *)e)->fix = ((StgMove *)arg0)->fix;
+        ((StgMove *)e)->rot = ((StgMove *)arg0)->rot;
+        e->f56 = e->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
+        e->f46 = -0xC0;
+        e3 = (StgRec *)func_8001EB98(D_80132354 + 0x14);
+        e3->f38 = arg0->pos;
+        e3->f0F = (u8)arg0->f56 >> 6;
+        e = (StgRec *)func_8001EB98(D_80132354 + 0x28);
+        /* fB8 is read three times, once per copy: caching it in a local changes 57 lines and shrinks the function from 736 to 728 bytes */
+        ((StgMove *)e)->pos = ((StgMove *)PS1_P(StgRec, arg0->fB8))->pos;
+        ((StgMove *)e)->fix = ((StgMove *)PS1_P(StgRec, arg0->fB8))->fix;
+        ((StgMove *)e)->rot = ((StgMove *)PS1_P(StgRec, arg0->fB8))->rot;
+        func_8002FEA4((u8 *)e, 0, 0, -0xC80);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f38 = arg0->pos;
+            fx->f38.y = arg0->pos.y - 0x64;
+            arg0->fB8 = PS1_A(fx);
+            arg0->f44 = 0;
+            n = arg0->f0B + 1; /* read before the f00 update: the original loads f0B first (v1) and f00 second; the in-place increment after the update loads them the other way round */
+            arg0->f00 &= 0xFD;
+            arg0->f0B = n;
+        }
+    } else {
+        arg0->f56 = (arg0->f56 + 0x40) & 0xFFF;
+        arg0->f44 = arg0->f44 - 0x20;
+    }
+    func_801267B0(arg0, 1);
+}
 
 void func_80039820(void);
 
