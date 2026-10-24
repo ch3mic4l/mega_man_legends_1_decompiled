@@ -1003,7 +1003,67 @@ void func_8010E688(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E6A8);
+extern u32 D_80131E98[];
+
+void func_8010E6A8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *mover = (StgMove *)arg0;
+    u8 *temp_s1;
+    u8 *temp_s2;
+    s32 gh;
+    s32 hv;
+    s32 d;
+    s32 y0;
+
+    arg0->fAD = arg0->fAC;
+    mover->pos2 = mover->pos;
+    mover->fix2 = mover->fix;
+    mover->rot2 = mover->rot;
+    arg0->f15E = 0x4210;
+    *(u8 *)((u8 *)arg0 + 0x75) = *(u8 *)((u8 *)arg0 + 0x74); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_80131E98[arg0->f08])(arg0);
+    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    if (func_8003648C((u8 *)arg0 + 0x388, (u8 *)arg0) != 0) { /* PS1-layout */
+        *(u16 *)temp_s1 = *(u16 *)temp_s1 | 0x20;
+    } else {
+        *(u16 *)temp_s1 = *(u16 *)temp_s1 & 0xFFDF;
+    }
+    if (arg0->fAD != (u8)arg0->fAC) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    func_8004B414((u8 *)arg0);
+    gh = func_80048E6C((u8 *)arg0);
+    if (*(s8 *)((u8 *)arg0 + 0x74) == 0) { /* PS1-layout */
+        y0 = arg0->pos.y; /* read before the height is narrowed, as the original orders the loads */
+        hv = (s16)gh; /* narrowing to s16 is needed: without it 13 lines differ and the function shrinks from 828 to 824 bytes */
+        d = y0 - hv;
+        if ((d >= 0) ? (d >= 0x101) : (hv - arg0->pos.y >= 0x101)) {
+            arg0->f03 = 0;
+        }
+        if (arg0->pos.y >= (s16)gh || (arg0->pos.y += 0x28, (s16)gh < arg0->pos.y)) {
+            arg0->pos.y = gh;
+        }
+    }
+    func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    temp_s2 = temp_s1 + 0x18; /* PS1-layout */
+    if (*(u16 *)temp_s1 & 1) {
+        *(SVECTOR *)temp_s2 = arg0->f180[0];
+        func_800341BC(temp_s2, 0x6E, 0, 0x8000, arg0->f01, temp_s1 + 0x20 /* PS1-layout */, *(u16 *)(temp_s1 + 0x10) /* PS1-layout */ | 0x04880000, 0x800000, 0);
+        if (*(u16 *)temp_s1 & 2) {
+            *(u16 *)temp_s2 = *(u16 *)temp_s2 + ((rsin(arg0->f56 + 0x800) * 0x64) >> 0xC);
+            *(u16 *)(temp_s2 + 4) = *(u16 *)(temp_s2 + 4) + ((rcos(arg0->f56 + 0x800) * 0x64) >> 0xC); /* PS1-layout */
+            func_800341BC(temp_s2, 0x50, 0, 0x8000, arg0->f01, temp_s1 + 0x30 /* PS1-layout */, *(s16 *)(temp_s1 + 0x14) /* PS1-layout */ | 0x04880000, 0x800000, 0);
+        }
+    }
+    *(s32 *)(temp_s1 + 0x20) = 0; /* PS1-layout */
+    *(s32 *)(temp_s1 + 0x30) = 0; /* PS1-layout */
+}
 
 void func_8010E9E4(StgRec *arg0) {
     s32 m;
@@ -1563,9 +1623,9 @@ void func_8010FAB0(StgRec *r) {
     }
 }
 
-void func_8010FADC(u8 *arg0) {
-    func_80047148(arg0, arg0 + 0x180); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    func_80031824(arg0);
+void func_8010FADC(StgRec *arg0) {
+    func_80047148((u8 *)arg0, (u8 *)arg0 + 0x180); /* PS1-layout */
+    func_80031824((u8 *)arg0);
 }
 
 extern u32 D_80098844;
