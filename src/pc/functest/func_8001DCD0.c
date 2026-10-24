@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8001DCD0` (src/main/game_80017618.c): clears scenario flag `arg0` in the bit area Sce_flag and, for
+/* Equivalence test of `func_8001DCD0` (MATCHING since m7-swfix21; src/main/game_80017618.c): clears scenario flag `arg0` in the bit area Sce_flag and, for
  * the flags 0x500..0x51F, removes its entry (arg0 - 0x4FF) from the two lists D_800B5604 (32 bytes) and D_800B5600 (3 bytes).
  * The expectation comes from the original asm, read instruction by instruction (func_8001DCD0.s of the matching build's split):
  *

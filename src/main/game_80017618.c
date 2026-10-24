@@ -571,7 +571,7 @@ void Load_screen_begin_step(void) {
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
  * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
  * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task).
- * Name source: behaviour, and its slot: entry 1 of the step table D_800821BC, a near twin of entry 8 (func_8001840C, proposed
+ * Name source: behaviour, and its slot: entry 1 of the step table D_800821BC, a near twin of entry 8 (Load_screen_end_step, proposed
  * Load_screen_end_step) that also clears D_80098864 (m7-swfix19; the suffix as Load_screen_begin_step0's). */
 void Load_screen_end_step1(void) {
     switch (D_80098A6B) {
@@ -612,13 +612,13 @@ void Load_screen_end_step1(void) {
  * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag D_80098810 and the
  * fade's busy flag D_80098A72 and ends the loading task through func_80012ECC (the thread's end; it does not return to this step). No arguments, no result. Runs once per
  * frame while the loading task is in this step. The meaning of the flag D_80098824 is not traced (a flag the earlier steps set and this one waits to see clear).
- * Proposed name `Load_screen_end_step` (behaviour: resets the display records and ends the loading task); the rename waits for a match. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8001840C.c (pc_functest: every sub-state byte, the buffer byte and the flag D_80098824 at their edges, the thread end observed through a recording double). Not matched: 15 differing lines at the best form (score 175; the permuter's best 145 after 12 minutes): the original's frame is 8 bytes larger and it computes the next sub-state early (docs/hard-ptrorder.md). */
+ * Named `Load_screen_end_step` in m7-swfix21 (behaviour: resets the display records and ends the loading task). */
 /* Sub-state 0 waits for the frame's buffer byte (scratchpad 0) to turn nonzero, with D_80098824 cleared on the way (a
  * flag the earlier steps set), then resets the two display buffers' drawing offsets and clip rectangles (0x100 wide, flags 1), clears D_80098810 and D_80098824 and goes on;
  * sub-state 1 clears D_80098810 and the fade busy flag D_80098A72 and ends the task (func_80012ECC). */
-void func_8001840C(void) {
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 16 differing lines): the sub-state step is the block's last statement and written `++` (cc1 still adds early, from the
+ * switch's load, and stores last; `+= 1` there is 22 lines). Native test src/pc/functest/Load_screen_end_step.c (kept). */
+void Load_screen_end_step(void) {
     switch (D_80098A6B) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == 0) {
@@ -628,7 +628,6 @@ void func_8001840C(void) {
             break;
         }
         if (D_80098824 == 0) {
-            D_80098A6B += 1;
             D_800C0C66 = 0;
             D_800C0C5E = 0;
             D_800C0C4A = 0x100;
@@ -643,6 +642,7 @@ void func_8001840C(void) {
             D_800C0D03 = 1;
             D_80098810 = 0;
             D_80098824 = 0;
+            D_80098A6B++;
         }
         break;
     case 1:
@@ -652,9 +652,6 @@ void func_8001840C(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001840C);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
 
@@ -3275,18 +3272,18 @@ void func_8001DA8C(u32 n) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001DCD0.c (pc_functest: every flag 0..0xFFF, the range 0x500..0x51F, both lists with duplicates and neighbours); the title-rung RAM compare (M7) is pending.
- * Matching stopped at 7 differing lines (m7-farmperm4: the mask 0x80 kept in `i`; where the flag store lands is left: the farm permuter's hit needs a `flag++; flag--;` pair). */
 extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
 extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
 
 /* Clears scenario flag arg0; for the flags 0x500..0x51F it also removes its entry (arg0 - 0x4FF) from the two lists at D_800B5604
  * (0x20 bytes) and D_800B5600 (3 bytes). */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 7 differing lines): the flag byte's address formed as the base first, then the byte index added (`flag += arg0 >> 3`;
+ * `&Sce_flag[arg0 >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/func_8001DCD0.c (kept). */
 void func_8001DCD0(u32 arg0) {
-    u8 *flag = &Sce_flag[arg0 >> 3];
+    u8 *flag = Sce_flag;
     s32 i = 0x80;
 
+    flag += arg0 >> 3;
     *flag &= ~(i >> (arg0 & 7));
     if (arg0 - 0x500 < 0x20) {
         for (i = 0; i < 0x20; i++) {
@@ -3303,6 +3300,3 @@ void func_8001DCD0(u32 arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DCD0);
-#endif
