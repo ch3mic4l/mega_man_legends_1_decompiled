@@ -872,4 +872,24 @@ void func_80116C20(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80116D28);
+void func_8002F9EC(u8 *, u8 *);
+
+void func_80116D28(StgRec *arg0, u8 *arg1, u8 *arg2) {
+    s16 y; /* narrow: widening it to s32 changes 1 line (formlint) */
+
+    arg0->f00 |= 2;
+    func_8002F9EC((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: one word store over f15C/f15E, as the original does */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    arg0->fAC = 0;
+    arg0->fAD = 0xFF;
+    ((StgTabRec *)arg2)->f00 = 0;
+    y = ((StgMove *)arg0)->pos.y + func_80048E6C((u8 *)arg0);
+    ((StgMove *)arg0)->pos.y = y;
+    ((StgTabRec *)arg2)->f02 = y;
+    arg0->f09 = 0;
+    arg0->f20 = (u32)(s32)((StgMove *)arg0)->pos.y << 0x10;
+    arg0->f08++;
+}
