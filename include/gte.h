@@ -21,6 +21,8 @@
  *                               sequence of the original's inline loads (temporaries $12..$14: lw, lw, ctc2, ctc2, lw, lw, lw, ctc2 x3)
  *   gte_ctc2_tr(ptr)            CTC2 of control registers 5..7 (the translation) from the words at ptr + 20, + 24, + 28 (so one
  *                               ptr, the start of a rotation matrix and its translation, serves both)
+ *   gte_ctc2_tv(ptr)            CTC2 of control registers 5..7 (the translation) from the three words at ptr (a vector of its own), in
+ *                               the original's order: three loads into $12..$14, then the three ctc2
  *   gte_ld_wait()               the two-instruction spacing between a LWC2 (or MTC2) and the command that reads that register
  *                               (psx-spx, "GTE Load Delay Slots"): two nops on the PS1, nothing on the PC and for m2c
  *   gte_cmd(imm25)              any COP2 command: imm25 = GTE_IMM(fake, op, sf, mx, v, cv, lm)
@@ -69,6 +71,9 @@
 #define gte_ctc2_tr(ptr) \
     __asm__ volatile("lw $12, 20(%0)\n\tlw $13, 24(%0)\n\tctc2 $12, $5\n\tlw $14, 28(%0)\n\tctc2 $13, $6\n\tctc2 $14, $7" \
                      : : "r"(ptr) : "$12", "$13", "$14", "memory")
+#define gte_ctc2_tv(ptr) \
+    __asm__ volatile("lw $12, 0(%0)\n\tlw $13, 4(%0)\n\tlw $14, 8(%0)\n\tctc2 $12, $5\n\tctc2 $13, $6\n\tctc2 $14, $7" \
+                     : : "r"(ptr) : "$12", "$13", "$14", "memory")
 #define gte_ld_wait() __asm__ volatile("nop\n\tnop")
 
 #elif defined(VERSION_PC)
@@ -101,6 +106,11 @@ void pc_gte_cmd(u32 word);
         const u32 *gte_p_ = (const u32 *)(ptr); \
         pc_gte_ctc2(5, gte_p_[5]); pc_gte_ctc2(6, gte_p_[6]); pc_gte_ctc2(7, gte_p_[7]); \
     } while (0)
+#define gte_ctc2_tv(ptr) \
+    do { \
+        const u32 *gte_p_ = (const u32 *)(ptr); \
+        pc_gte_ctc2(5, gte_p_[0]); pc_gte_ctc2(6, gte_p_[1]); pc_gte_ctc2(7, gte_p_[2]); \
+    } while (0)
 
 #else /* M2CTX or PERMUTER */
 
@@ -131,6 +141,11 @@ void gte_cmd_(u32 imm25);
     do { \
         const u32 *gte_p_ = (const u32 *)(ptr); \
         gte_ctc2_(5, gte_p_[5]); gte_ctc2_(6, gte_p_[6]); gte_ctc2_(7, gte_p_[7]); \
+    } while (0)
+#define gte_ctc2_tv(ptr) \
+    do { \
+        const u32 *gte_p_ = (const u32 *)(ptr); \
+        gte_ctc2_(5, gte_p_[0]); gte_ctc2_(6, gte_p_[1]); gte_ctc2_(7, gte_p_[2]); \
     } while (0)
 
 #endif

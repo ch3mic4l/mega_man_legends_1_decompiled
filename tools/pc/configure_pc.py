@@ -194,7 +194,7 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80030058",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
-                        # func_80054E54's test: func_80061224 (C since m7-userpath58) and func_80060F84, func_80061064, func_80061144 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_func_80061224 ..)
+                        # Moji_cmd_97_choice_select's test: func_80061224 (C since m7-userpath58) and func_80060F84, func_80061064, func_80061144 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_func_80061224 ..)
                         "func_80061224", "func_80060F84", "func_80061064", "func_80061144",
                         # st05's func_80116A2C: the position rounding (src/pc/functest/st05_func_80116A2C.c; ft_hook_func_8002FFC4)
                         "func_8002FFC4",
@@ -208,7 +208,10 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func
                         # func_80023728's camera aim (game_80037534.c, cross-object; src/pc/functest/func_80023728.c)
                         "func_80037FB4",
                         # func_80023728 itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_func_801D8490.c)
-                        "func_80023728"]
+                        "func_80023728",
+                        # the thirteen library calls of the sound mixer func_8001AEF0 (stubs of src/pc/psyq/libsnd.c and libcd.c: other objects; src/pc/functest/func_8001AEF0.c, ft_hook_sndmix)
+                        "SsSetMVol", "SsSetSerialVol", "CdMix", "SsSetMono", "SsSetStereo", "func_80070634", "func_80070694", "func_80070974", "SsSetReservedVoice",
+                        "SsUtSetReverbType", "SsUtReverbOn", "SsUtSetReverbDepth", "SsSetRVol"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
@@ -244,7 +247,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_800364B0",
                       # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (Game_zenny_add is above)
                       "func_80043340",
-                      # func_8002FBF4's test (src/pc/functest/func_8002FBF4.c): the holders' reference clear and the five pool releases (ft_hook_pool; func_80031824 has its own hook, above)
+                      # Pool_free_below_entry_area's test (src/pc/functest/Pool_free_below_entry_area.c): the holders' reference clear and the five pool releases (ft_hook_pool; func_80031824 has its own hook, above)
                       "func_80052528", "func_8003187C", "func_80031930", "func_800318D8", "func_80031988", "func_80031A4C",
                       # st05 func_8011E92C's test (src/pc/functest/st05_func_8011E92C.c): the sound-effect starter and the effect-id lookup (ft_hook_anim; rand, func_800322A8 and func_80032488 are above)
                       "func_8002D320", "func_8002D404",

@@ -240,7 +240,7 @@ void SsVabClose(s16 vab_id) {
  * requested count changes, once at start-up). [R] the game ignores the result (func_8001AEF0 overwrites v0 at once; the study's C.4
  * said it compared it: it does not). [A] for any other argument: the original probably refuses a count above the 24 voices with -1
  * and returns the count it set otherwise; no game call passes more than 15. The count is kept for the tests. */
-s8 SsSetReservedVoice(s8 voices) {
+s8 SsSetReservedVoice(u8 voices) {
     pc_snd_note(PC_SND_SsSetReservedVoice, voices, 0, 0);
     reserved_voices = voices;
     return voices;
@@ -313,7 +313,7 @@ void SsSetSerialAttr(s32 s_num, s32 attr, s32 mode) {
     pc_snd_note(PC_SND_SsSetSerialAttr, s_num, attr, mode);
 }
 
-void SsSetSerialVol(s32 s_num, s32 l_vol, s32 r_vol) {
+void SsSetSerialVol(s32 s_num, s16 l_vol, s16 r_vol) {
     pc_snd_note(PC_SND_SsSetSerialVol, s_num, l_vol, r_vol);
 }
 
@@ -429,10 +429,10 @@ void SsSetMono(void) {
  * right) and the SEP kind through func_80070694 (access number, sequence, left, right). [M] func_80070694 was called 299 times, always
  * (0, 0, 0x64, 0x64), the v0 left 0 (ignored). func_80070634 was not called in the recorded runs ([A] the same shape). Volumes are
  * recorded and have no effect: no audio. */
-void func_80070634(s32 voice, s32 l, s32 r) {
+void func_80070634(s16 voice, s16 l, s16 r) {
     pc_snd_note(PC_SND_func_80070634, voice, l, r);
 }
 
-void func_80070694(s32 voice, s32 x, s32 l, s32 r) {
+void func_80070694(s16 voice, s16 x, s16 l, s16 r) {
     pc_snd_note4(PC_SND_func_80070694, voice, x, l, r);
 }
