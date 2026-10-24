@@ -527,7 +527,7 @@ void func_8010CE88(StgRec *arg0, s32 *h) {
     }
     arg0->f1C = (u32)arg0->pos.x << 0x10;
     arg0->f20 = (u32)arg0->pos.y << 0x10;
-    arg0->f24 = (u32)arg0->pos.z << 0x10;
+    arg0->f24 = (u32)arg0->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
 }
 
 void func_8010E7F8(StgRec *arg0, s32 *arg1);
@@ -1905,7 +1905,34 @@ INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003C0);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111AB8);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111D54);
+extern u32 D_8011C204[];
+void func_80112748(StgRec *, u8 *);
+
+/* The handlers of D_8011C204 take the effect slot as a StgFx. */
+typedef void StgFnFx(StgRec *, StgFx *);
+
+void func_80111D54(StgRec *arg0, s32 *arg1) {
+    s32 flags;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    *(s16 *)((u8 *)arg1 + 2) = rand(); /* PS1-layout */
+    PS1_FN(StgFnFx, D_8011C204[arg0->f03])(arg0, (StgFx *)arg1);
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
+    arg0->f24 = (u32)arg0->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 21 lines, 300 -> 296 B */
+    *(u16 *)&arg0->f90 = arg0->pos.x;
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    *(u16 *)&arg0->f94 = arg0->pos.z;
+    func_80112748(arg0, (u8 *)arg1);
+    flags = *(u8 *)arg1; /* PS1-layout */
+    if (flags & 1) {
+        *(u8 *)arg1 = flags & 0xFE; /* PS1-layout */
+        arg0->f08 = 2;
+        arg0->f09 = 0;
+    }
+}
 
 
 void func_80111E80(StgRec *r, s32 *unused) {
