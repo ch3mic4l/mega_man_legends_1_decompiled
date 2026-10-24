@@ -2989,7 +2989,8 @@ void func_80116B28(StgRec *arg0) {
     func_80116A9C(arg0);
 }
 
-void func_80116B5C(u8 *arg0) {
+void func_80116B5C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
