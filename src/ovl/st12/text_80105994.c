@@ -9,6 +9,7 @@
 #include "memmap.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "gauge.h"
 #include "scene.h"
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
@@ -498,7 +499,54 @@ void func_8010691C(u8 *arg0) {
     func_80106A34((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106A34);
+s32 func_80042238(u8 *);
+void func_80107668(StgRec *);
+extern u32 D_8010940C[];
+extern u8 D_801094A0[];
+
+void func_80106A34(u8 *arg0) {
+    StgSubCC *sub;
+    PL_WORK *pl;
+    u8 idx; /* narrow local: u32/s32 shrinks the function from 456 to 452 bytes (4 differing lines) */
+
+    sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    if (((StgRec *)arg0)->f0C == 0) {
+        func_80107668((StgRec *)arg0);
+        PS1_FN(StgFn, D_8010940C[((StgRec *)arg0)->f09])((StgRec *)arg0);
+        /* PS1-layout: the byte at 0xF0 is read as a byte (StgRec fF0 is a word) */
+        if (*(u8 *)((u8 *)arg0 + 0xF0) == 0 && D_800B521E[0] < (s16)D_800B5260[0] / 2 && !(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x15);
+            *(u8 *)((u8 *)arg0 + 0xF0) = 1; /* PS1-layout */
+        }
+        /* pl->f71 is read twice, as the original does: caching it in a local changes 11 lines and shrinks the function from 456 to 444 bytes */
+        if (sub->f25 != 0) {
+            if (pl->f71 >= 0) {
+                sub->f25 = 0;
+            }
+        }
+        if (pl->f71 < 0) {
+            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                func_80053A08(0, D_801094A0[sub->f26]);
+                idx = sub->f26; /* sub->f26 is read twice, as the original does: caching it changes 57 lines (456 -> 472 bytes) */
+                sub->f25 = 1;
+                if (idx != 2) {
+                    sub->f26 = idx + 1;
+                }
+            }
+        }
+        if (pl->f184 == PS1_A(arg0)) {
+            pl->f184 = 0;
+            if (!(D_80098A58 & 0x08000000)) {
+                pl->fBD |= 0x40;
+                func_80042238((u8 *)pl);
+                func_80053A08(0, 0x13);
+                ((StgRec *)arg0)->f08 = 3;
+                ((StgRec *)arg0)->f09 = 0;
+            }
+        }
+    }
+}
 
 void func_80106BFC(u8 *arg0) {
     func_800318D8(arg0);
