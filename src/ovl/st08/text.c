@@ -219,7 +219,35 @@ void func_801008D8(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80100984);
+u8 *func_80031734(void);
+
+void func_80100984(StgRec *r) {
+    u8 *arg0 = (u8 *)r;
+    u8 *e;
+    u16 id; /* narrow, as in func_801008D8 */
+    u8 *obj;
+
+    e = D_8011297C;
+    id = *(u16 *)e;
+    if (id != 0xFFFF) {
+        do {
+            if (func_8001DA58(id) != 0) {
+                func_8001DDE4(e[2]);
+                return;
+            }
+            e += 4;
+            id = *(u16 *)e;
+        } while (id != 0xFFFF);
+    }
+    if (arg0[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+        obj = func_80031734();
+        if (obj != NULL) {
+            obj[0] = 1; /* PS1-layout: first free pool record */
+            obj[2] = 0x33; /* PS1-layout */
+        }
+        arg0[4] = 0xFF; /* PS1-layout */
+    }
+}
 
 void func_8001DF10(void *);
 extern u8 D_80112F90[];
@@ -641,7 +669,6 @@ typedef struct {
 
 u8 *func_80031418(void);
 u8 *func_80031518(void);
-u8 *func_80031734(void);
 void func_80101478();
 
 void func_80101798(void) {
