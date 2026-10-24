@@ -814,6 +814,7 @@ void func_80065384(void) {
     SUMW(0x1EFC) = comb[2];
     SUMW(0x1EF0) = comb[3];
 }
+#undef SUMW
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 #endif
@@ -899,31 +900,55 @@ void func_80065AA8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065E08.c (pc_functest; the model is in savesum.h, written from the asm). */
-/* Checks the save image's checksums (func_80065384 made them): the same six blocks and combined words; 3 at the first one that differs, else 0. */
+/* Checks the save image's checksums in Cd_sector_ring (func_80065384 made them; the layout is described above Save_sum_nth): for each of the six blocks the
+ * three sums are taken again from its words and seed word and compared with the three result words after the seed, then the four combined words; 3 at the
+ * first one that differs, else 0. Called by Card_slot_save_load after a load that read the file. The blocks are written out, one SAVE_CHECK each. */
 s32 func_80065E08(void) {
-    SaveSumBlock b;
-    u32 r[3], comb[4];
-    s32 i;
+    u32 sum[3];
+    u32 *ring = (u32 *)Cd_sector_ring;
+    u32 i;
+    u32 w;
 
-    for (i = 0; i < 6; i++) {
-        Save_sum_nth(i, &b);
-        Save_sum_results(&b, r);
-        if (SUMW(4 * b.end + 4) != r[0] || SUMW(4 * b.end + 8) != r[1] || SUMW(4 * b.end + 12) != r[2]) {
-            return 3;
-        }
+#define SAVE_CHECK(first, end, m0, m1, m2)                     \
+    for (i = 0; i < 3; i++) {                                  \
+        sum[i] = 0;                                            \
+    }                                                          \
+    for (i = first; i < end; i++) {                            \
+        w = ring[i];                                           \
+        sum[0] += (w << 16) | (w >> 16);                       \
+        if (i & 1) {                                           \
+            sum[1] += w ^ (ring[end] + i);                     \
+        } else {                                               \
+            sum[2] += w ^ (ring[end] + i);                     \
+        }                                                      \
+    }                                                          \
+    if (ring[end + 1] != (ring[end] ^ m0) + sum[0]) {          \
+        return 3;                                              \
+    }                                                          \
+    if (ring[end + 2] != (ring[end] ^ m1) + sum[1]) {          \
+        return 3;                                              \
+    }                                                          \
+    if (ring[end + 3] != (ring[end] ^ m2) + sum[2]) {          \
+        return 3;                                              \
     }
-    Save_sum_combined(comb);
-    if (SUMW(0x1EF4) != comb[0] || SUMW(0x1EF8) != comb[1] || SUMW(0x1EFC) != comb[2] || SUMW(0x1EF0) != comb[3]) {
+    SAVE_CHECK(0x00, 0x5C, 0x00000000, 0xE1E1E1E1, 0x57575757)
+    SAVE_CHECK(0x60, 0x6C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC)
+    SAVE_CHECK(0x70, 0x7C, 0x69696969, 0x2B2B2B2B, 0xB8B8B8B8)
+    SAVE_CHECK(0x80, 0xDC, 0x00000000, 0x1E1E1E1E, 0x75757575)
+    SAVE_CHECK(0xE0, 0x74C, 0xFFFFFFFF, 0x33333333, 0xCCCCCCCC)
+    SAVE_CHECK(0x750, 0x7B8, 0x96969696, 0xB2B2B2B2, 0x8B8B8B8B)
+#undef SAVE_CHECK
+    if (ring[0x7BD] != ((ring[0x5D] + ring[0x6D]) ^ ring[0x5C]) + ((ring[0x7D] + ring[0xDD]) ^ ring[0x7C]) + ((ring[0x74D] + ring[0x7B9]) ^ ring[0x74C])) {
         return 3;
     }
-    return 0;
+    if (ring[0x7BE] != ((ring[0x5E] + ring[0x6E]) ^ ring[0x6C]) + ((ring[0x7E] + ring[0xDE]) ^ ring[0xDC]) + ((ring[0x74E] + ring[0x7BA]) ^ ring[0x7B8])) {
+        return 3;
+    }
+    if (ring[0x7BF] != ((ring[0x5F] + ring[0x6F]) ^ ring[0x5C]) + ((ring[0x7F] + ring[0xDF]) ^ ring[0x6C]) + ((ring[0x74F] + ring[0x7BB]) ^ ring[0x7C])) {
+        return 3;
+    }
+    return ring[0x7BC] != ~ring[0x7BD] + (ring[0x7BE] ^ 0xAAAAAAAA) + (ring[0x7BF] ^ 0x55555555) ? 3 : 0;
 }
-#undef SUMW
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065E08);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_800664BC.c (pc_functest: every stored field and the mode byte from the flag byte sign and the stage halfword); the boot-rung RAM compare (M7) is pending. */
