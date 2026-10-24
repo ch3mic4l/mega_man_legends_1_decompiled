@@ -8449,7 +8449,47 @@ void func_8005CEFC(u8 *arg0) {
     func_8005D298(D_8008D688 + 0x28 + off, left, ys, (u16)((*(u16 *)(D_8008D6BA + off) << 8) | filled));
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D0FC);
+extern u8 D_8008D750[];
+extern u16 D_8008D782[], D_8008D796[], D_8008D7AA[];
+extern s16 D_800C1B6C[], D_800C1B6E[];
+
+/* Draws the bar of the HUD record 5 (the twin of func_8005CEFC for the two values D_800C1B6C (capacity) and D_800C1B6E (value) instead of an object's; PS1-layout: +0xC the scale shift, +0xD set:
+ * +0x18/+0x1A offset the position, +0xE set: the position is at +0x14/+0x16, else (0, 0x18)). Sets bit 2 of D_80098B18; both values are shifted down by the scale, the capacity rounded up. Draws the block
+ * D_8008D750: its first sprite at the position, the second (+0x14) at the end of the filled part, then, when the capacity is not zero, the two sprites +0x3C / +0x50 at the ends of the capacity (given the
+ * capacity and the 1 as the size words) and last the sprite +0x28 at the position (size word: its table entry and the value). */
+void func_8005D0FC(u8 *arg0) {
+    s32 cap, mask, x, y, sh, units, filled, ys;
+
+    D_80098B18 |= 4;
+    sh = arg0[0xC]; /* PS1-layout */
+    mask = (1 << sh) - 1;
+    cap = D_800C1B6C[0];
+    if (cap > 0) {
+        units = (u32)(cap + mask) >> sh;
+    } else {
+        units = 0;
+    }
+    filled = D_800C1B6E[0] >> sh;
+    if (arg0[0xE] != 0) { /* PS1-layout */
+        x = *(s16 *)(arg0 + 0x14); /* PS1-layout */
+        y = *(s16 *)(arg0 + 0x16); /* PS1-layout */
+    } else {
+        x = 0;
+        y = 0x18;
+    }
+    if (arg0[0xD] != 0) { /* PS1-layout */
+        x += *(s16 *)(arg0 + 0x18); /* PS1-layout */
+        y += *(s16 *)(arg0 + 0x1A); /* PS1-layout */
+    }
+    ys = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
+    func_8005D298(D_8008D750, (s16)x, ys, 0);
+    func_8005D298(D_8008D750 + 0x14, (s16)(x + filled), ys, 0);
+    if (units > 0) {
+        func_8005D298(D_8008D750 + 0x3C, (s16)(x - 1), ys, (u16)((D_8008D796[0] << 8) | units));
+        func_8005D298(D_8008D750 + 0x50, (s16)(x + units - 1), ys, ((D_8008D7AA[0] << 8) | 1) & 0xFF01);
+    }
+    func_8005D298(D_8008D750 + 0x28, (s16)x, ys, (u16)((D_8008D782[0] << 8) | filled));
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005D298.c (pc_functest: every POLY_FT4 field, the size override, the 8-bit texture sums, the OT link and the advanced primitive pointer; its KSEG1 form comes back as KSEG0).
