@@ -1160,7 +1160,7 @@ void func_800176DC(void *, void *, s32);
  * area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at +0x14 is blended toward the one at
  * +0x18 by ticks_shown of entry_ticks per 5-bit channel, bit 15 set; with the flag clear the halfwords at +0x14 are copied in blocks of 32 bytes, only at tick 0. */
 void func_801134F4(StgRec *rec) {
-    s32 pad[4]; /* an unused local: the original keeps 16 more bytes of frame */
+    s32 pad[4]; /* an unused local: the original keeps 16 more bytes of frame (without it the frame is 0x20, not 0x30: 4 differing lines) */
     s32 i;
     s32 first_word;
     s32 red;
