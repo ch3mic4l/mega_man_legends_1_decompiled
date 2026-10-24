@@ -936,7 +936,36 @@ void func_8010ED0C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EE98);
+extern s8 D_80115DFC[6];
+extern s16 D_80115E04[6];
+
+void func_8010EE98(StgRec *arg0) {
+    u8 *rec = (u8 *)arg0 + 0x4E0; /* PS1-layout: the six 8-byte entries from +0x4E0 (positions at +0xC, near-object records at +0x3C), the words at +0x6C */
+    u8 *p;
+    u32 i;
+    s32 idx;
+
+    if (*(u32 *)((u8 *)arg0 + 0x560) /* PS1-layout */ == 0) {
+        D_80115E04[5] = 0x48;
+    } else {
+        D_80115E04[5] = 0xC0;
+    }
+    i = 0;
+    do {
+        p = rec + i * 8;
+        *(u32 *)(p + 0x3C) /* PS1-layout */ = 0;
+        idx = D_80115DFC[i];
+        *(StgPos *)(p + 0xC) /* PS1-layout */ = *(StgPos *)&arg0->f180[idx];
+        /* PS1-layout: rec + 0xC (position), rec + 0x3C (near-object record) and the word table at rec + 0x6C, as in the declaration of rec */
+        if (i == 0) { /* entry 0 is its own arm (offsets folded, last argument 0), kept for the match */
+            func_800341BC(rec + 0xC, D_80115E04[0], 0, 0x8000, arg0->f01, rec + 0x3C, *(u32 *)(rec + 0x6C) | 0x04080000, 0, 0);
+        } else {
+            /* PS1-layout: entry i's position (rec + 0xC + i * 8), near-object record (rec + 0x3C + i * 8) and word (rec + 0x6C + i * 4) */
+            func_800341BC(rec + (i * 8 + 0xC), D_80115E04[i], 0, 0x8000, arg0->f01, rec + (i * 8 + 0x3C), ((u32 *)(rec + 0x6C))[i] | 0x04080000, 0, 0x80);
+        }
+        i += 1;
+    } while (i < 6U);
+}
 
 void func_8010EFF8(StgRec *arg0) {
     u32 *flags = (u32 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
