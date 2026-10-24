@@ -591,15 +591,50 @@ void func_801086F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108750);
+extern u8 D_80117C64[];
+extern u8 D_80117C94[];
+extern u8 D_80117CC4[];
+extern u8 D_80117CC6[];
+
+void func_80108750(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos target = pl->pos;
+    s32 turn_rate = 0x20;
+    s32 dx;
+    s32 dz;
+    s32 radius;
+
+    target.x += arg0->f366;
+    target.z += arg0->f368;
+    if (*(u8 *)&arg0->fAC == 2) { /* the original loads fAC unsigned (lbu) */
+        turn_rate = 0xC8;
+    }
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&target, arg0->f56, turn_rate)) & 0xFFF;
+    arg0->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    func_80108D18(arg0);
+    dx = arg0->pos.x - target.x;
+    dz = arg0->pos.z - target.z;
+    radius = arg0->f364;
+    if (dx * dx + dz * dz < radius * radius) {
+        arg0->f08 = 1;
+        return;
+    }
+    /* f03 is reread for each use: caching it in a local changes 38 listing lines (540 -> 512 B); the & 0xFF mask is kept: without it 6 lines differ (540 -> 536 B) */
+    if (!(func_80108CAC(arg0->pos, *(StgPos *)((u8 *)arg0 + 0x348), *(s16 *)(D_80117CC4 + arg0->f03 * 0x38), *(s16 *)(D_80117CC6 + arg0->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x358) = PS1_A(D_80117C64); /* PS1-layout */
+        arg0->f08 = 1;
+        *(u32 *)((u8 *)arg0 + 0x354) = PS1_A(D_80117C94 + arg0->f03 * 0x38); /* PS1-layout */
+    }
+}
 
 extern u8 D_80117C54[];
 extern u8 D_80117C74[];
-extern u8 D_80117C94[];
 extern u8 D_80117CA4[];
 extern u8 D_80117CB4[];
-extern u8 D_80117CC4[];
-extern u8 D_80117CC6[];
 extern u8 D_80117CC8[];
 extern u8 D_80117CCA[];
 
