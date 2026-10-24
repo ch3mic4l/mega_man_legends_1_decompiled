@@ -649,7 +649,62 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801078B8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107B48);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107D04);
+void func_8010A448(u8 *);
+extern u32 D_8011C068[];
+
+/* The per-frame wrapper of an actor slot whose group sits at +0x4E0 (PS1-layout; the twin of func_80107B48, with the same state handler row D_8011C068): sets or clears
+ * group flag 0x20 from func_8003648C on the group's +0x24, runs func_8010A448 with group flag 2 and the handler; group flag 1 (state done) picks the next state (3 and 10:
+ * from +0xD; 4: 5 when +0x6E is not positive, else 8; any other: 8), clears +0xA and the flag. Counts the group halfwords +0xA and +0x3C down, runs func_8002C8CC
+ * (0x100, 0x200) with record flag bit 2 and, with record flag bit 1 and group flag 8, copies the 8 bytes at +0x180 to +0x4EC and starts the effect func_800341BC on them.
+ * Clears the word +0x4F4. */
+void func_80107D04(StgRec *obj) {
+    u8 *grp = (u8 *)obj + 0x4E0; /* PS1-layout: the group, flags at +0, countdowns at +0xA and +0x3C */
+
+    if (func_8003648C((u8 *)obj + 0x504, (u8 *)obj) != 0) { /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x4E0) = *(u16 *)((u8 *)obj + 0x4E0) | 0x20; /* PS1-layout */
+    } else {
+        *(u16 *)((u8 *)obj + 0x4E0) = *(u16 *)((u8 *)obj + 0x4E0) & 0xFFDF; /* PS1-layout */
+    }
+    if (*(u16 *)grp & 2) {
+        func_8010A448((u8 *)obj);
+    }
+    PS1_FN(StgFn, D_8011C068[obj->f09])(obj);
+    if (*(u16 *)grp & 1) {
+        switch (obj->f09) { /* read again after the handler (it changes the state); caching the earlier read in a local changes 34 lines (tools/formlint.py) */
+        case 3:
+        case 10:
+            obj->f09 = obj->f0D;
+            break;
+        case 4:
+            if (obj->f6E <= 0) {
+                obj->f09 = 5;
+            } else {
+                obj->f09 = 8;
+            }
+            break;
+        default:
+            obj->f09 = 8;
+            break;
+        }
+        ((StgStateHw *)obj)->state_f0B = 0;
+        *(u16 *)grp = *(u16 *)grp & 0xFFFE;
+    }
+    if (*(s16 *)(grp + 0xA) != 0) { /* PS1-layout */
+        *(s16 *)(grp + 0xA) = *(s16 *)(grp + 0xA) - 1; /* PS1-layout */
+    }
+    if (*(s16 *)(grp + 0x3C) != 0) { /* PS1-layout */
+        *(s16 *)(grp + 0x3C) = *(s16 *)(grp + 0x3C) - 1; /* PS1-layout */
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x100, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (*(u16 *)grp & 8)) {
+        *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
+        /* PS1-layout: group offsets +0xC, +0x14 and +8 */
+        func_800341BC(grp + 0xC, 0xD0, 0, 0x8000, ((u8 *)obj)[1], grp + 0x14, *(u16 *)(grp + 8) | 0x4880000, 0x800000, 0);
+    }
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107F00);
 
