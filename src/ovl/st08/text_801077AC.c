@@ -972,7 +972,37 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A54C);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A6F0);
+extern u32 D_80113FE0[];
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_8010A6F0(ObjHdr *h) {
+    VECTOR scale;
+    MATRIX *temp_s1;
+    u32 temp_a1;
+    s32 fx;
+    s32 fy;
+    s32 fz;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    /* fix is read into locals before fix2 is stored: the original loads all four words (fix, f28) first */
+    fx = ((StgMove *)h)->fix.x;
+    fy = ((StgMove *)h)->fix.y;
+    fz = ((StgMove *)h)->fix.z;
+    temp_a1 = ((StgRec *)h)->f28;
+    ((StgMove *)h)->fix2.x = fx;
+    ((StgMove *)h)->fix2.y = fy;
+    ((StgMove *)h)->fix2.z = fz;
+    ((StgRec *)h)->f40 = temp_a1;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFnPA, D_80113FE0[((StgRec *)h)->f08])((StgRec *)h, temp_a1);
+    temp_s1 = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), temp_s1); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s1, &scale);
+    func_80051B68((u8 *)h, 1, -1, 0x01000008U);
+}
 
 extern u8 D_80113FEC[];
 
