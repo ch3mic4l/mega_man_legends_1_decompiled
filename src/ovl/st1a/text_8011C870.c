@@ -1234,7 +1234,49 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121164);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121710);
+s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+u8 *func_80031618(void);
+
+s32 func_80121710(StgRec *arg0) {
+    StgFx *fx;
+    StgPos32 step; /* a struct, as the original: it lives on the stack (sp+0x10, reloaded every iteration) */
+    StgPos at;
+    StgPos from;
+    u8 i; /* narrow step count, as the original (andi 0xFF): a u32 or s32 changes 34-38 lines and shrinks the function from 448 to 440 bytes */
+    s32 sx;
+    s32 sy;
+    s32 sz;
+
+    PS1_RESIDUE(at.w); /* func_80049C54 copies eight bytes from each point, so the unwritten fourth halfword is read */
+    PS1_RESIDUE(from.w);
+    step.x = (s32)((u32)arg0->f44 << 8);
+    step.y = (s32)((u32)arg0->f46 << 8);
+    step.z = (s32)((u32)arg0->f48 << 8);
+    for (i = 0; i < (s8)arg0->f0F; i++) {
+        sx = step.x;
+        sy = step.y;
+        sz = step.z;
+        at.x = (((StgMove *)arg0)->fix.x + sx * (u8)(i + 1)) >> 16;
+        at.y = (((StgMove *)arg0)->fix.y + sy * (u8)(i + 1)) >> 16;
+        at.z = (((StgMove *)arg0)->fix.z + sz * (u8)(i + 1)) >> 16;
+        from.x = (((StgMove *)arg0)->fix.x + sx * i) >> 16;
+        from.y = (((StgMove *)arg0)->fix.y + sy * i) >> 16;
+        from.z = (((StgMove *)arg0)->fix.z + sz * i) >> 16;
+        if (func_80049C54((u8 *)&at, (u8 *)&from, &D_801330D0, 0xFFFF) != 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x1E;
+                fx->f3 = 1;
+                fx->f1C = from.x;
+                fx->f1E = from.y;
+                fx->f20 = from.z;
+            }
+            return i + 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_801218D0(StgRec *arg0) {
     s8 n = arg0->f0F;
