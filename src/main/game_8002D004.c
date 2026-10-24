@@ -748,21 +748,23 @@ void func_8002F3A8(u8 *rec, s32 arg1) {
     }
 }
 
+extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[]; /* the pools, as bytes */
+extern u32 D_800987E8[], D_80098B20[], D_800989F0[], D_800987CC[], D_800987EC[], D_800989CC[]; /* each pool's in-use bits (bit 31 - n: slot n) */
+extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
- * Not matched: 71 differing lines at the asm's size (1,124 B; score 813, `tools/diff.py --nonmatching`), all register choice. The in-use words are
- * `[]` externs (lui/lw as in the asm; as scalars they were gp-relative: 94 lines, 1,100 B). The asm keeps `v` in s4 and gives the loops over the
- * 64 records an outer counter in the single loops' counter register (s0), the inner one in s1 and the record pointer in s2; the shared `rec`, `i`,
- * `j` of this C take s1, s0, s4 there, with `v` in s3. Measured: outer `i` / inner `j` 112 lines; the bank word as `D_80098838[j]` 89 (score 563);
- * a record pointer of their own, either counter order, 98 to 141; the permuter (40 min) reached 505 only with changes of meaning (the bank
- * word's load moved into the loop). */
+ * Not matched: 95 differing lines at the asm's size (1,124 B; score 933, `tools/diff.py --nonmatching` with the linked ELF; 40 of the lines are
+ * relocation forms, the scratch object's `%lo(sym)` against the target's resolved offsets, and 71 remain when the ELF is stale and symbols are
+ * compared by name), the rest register choice. The in-use words are `[]` externs (lui/lw as in the asm; as scalars they were gp-relative: 94
+ * lines, 1,100 B, score 1,543). The asm keeps `v` in s4 and gives the loops over the 64 records an outer counter in the single loops' counter
+ * register (s0), the inner one in s1 and the record pointer in s2; the shared `rec`, `i`, `j` of this C take s1, s0, s4 there, with `v` in s3.
+ * Measured by name: outer `i` / inner `j` 112 lines; the bank word as `D_80098838[j]` 89; a record pointer of their own, either counter
+ * order, 98 to 141; the permuter (40 min) reached 505 only with changes of meaning (the bank word's load moved into the loop). */
 void func_8002F884(u8 *rec, s16 *v);
 void func_8002F928(u8 *rec, s16 *v);
 void func_8002F998(u8 *rec, s16 *v);
 void func_800319F4(u8 *rec);
-extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[]; /* the pools, as bytes */
-extern u32 D_800987E8[], D_80098B20[], D_800989F0[], D_800987CC[], D_800987EC[], D_800989CC[]; /* each pool's in-use bits (bit 31 - n: slot n) */
-extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 
 /* Releases or services the in-use slots of the pools `id` selects: 0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 the
  * 64 records of D_800A3B40 whose byte +2 is >= 0x80, 0x40 the same pool's records below 0x80, 0x80 D_800A2D08, 0x100 D_800BF118. A slot with
@@ -1005,9 +1007,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
 void func_80031930(u8 *rec);
-extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800BF118[]; /* the pools, as bytes */
-extern u32 D_800987E8[], D_80098B20[], D_800989F0[], D_800987CC[], D_800989CC[]; /* each pool's in-use bits (bit 31 - n: slot n) */
-extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
  * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
