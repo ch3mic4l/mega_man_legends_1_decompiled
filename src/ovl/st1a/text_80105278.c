@@ -818,7 +818,81 @@ void func_8010702C(void) {
     D_800B5319 = q->f0B;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107110);
+/* A full-screen fade: a TILE (0x140 x 0xF0, semi-transparent) and the DR_MODE after it, linked into the display buffer's ordering table. Mode 0 fades in to
+ * grey 0x32 over 0x19 frames, 2 fades out, 1 and 3 hold a level, any other mode leaves the colour as it is; the result is 1 once a fade is over. */
+s32 func_80107110(s32 mode) {
+    TILE *tile;
+    DR_MODE *dm;
+    StgDB *db;
+    s32 done;
+    s32 level;
+
+    tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    setlen(tile, 3);
+    tile->code = 0x60;
+    tile->w = 0x140;
+    tile->y0 = 0;
+    tile->x0 = 0;
+    tile->h = 0xF0;
+    tile->code |= 2;
+    done = 0;
+    switch (mode) {
+    case 0:
+        if ((u8)D_80139734 < 0x19) {
+            level = (u8)D_80139734 * 2;
+        } else {
+            done = 1;
+            level = 0x32;
+        }
+        tile->b0 = level;
+        tile->g0 = level;
+        tile->r0 = level;
+        if ((u8)D_80139734 < 0xFF) {
+            D_80139734 = (u8)D_80139734 + 1;
+        }
+        break;
+    case 1:
+        tile->b0 = 0x32;
+        tile->g0 = 0x32;
+        tile->r0 = 0x32;
+        break;
+    case 2:
+        if ((u8)D_80139734 < 0x19) {
+            level = 0x32 - (u8)D_80139734 * 2;
+            tile->b0 = level;
+            tile->g0 = level;
+            tile->r0 = level;
+        } else {
+            done = 1;
+            tile->b0 = 0;
+            tile->g0 = 0;
+            tile->r0 = 0;
+        }
+        if ((u8)D_80139734 < 0xFF) {
+            D_80139734 = (u8)D_80139734 + 1;
+        }
+        break;
+    case 3:
+        tile->b0 = 0x30;
+        tile->g0 = 0x30;
+        tile->r0 = 0x30;
+        break;
+    default:
+        break;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+    dm = PS1_P(DR_MODE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    if (mode != 3) {
+        SetDrawMode(dm, 0, 0, 0x4F, 0);
+    } else {
+        SetDrawMode(dm, 0, 0, 0x2F, 0);
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+    db = PS1_P(StgDB, D_80098934[0]);
+    addPrim(&db->ot, tile);
+    addPrim(&db->ot, dm);
+    return done;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107338);
 
