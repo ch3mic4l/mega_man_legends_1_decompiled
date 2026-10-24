@@ -44,6 +44,12 @@
 #undef func_8010324C
 
 _Static_assert(FT_SAME_TYPE(st00__func_8010324C, StgFn), "func_8010324C is a stage-object handler (StgFn)");
+/* the same function in four more overlays (identical asm under masking of the relocations, no unit-specific symbol): the test runs each */
+void st09__func_80104430(StgRec *);
+void st14__func_80106E00(StgRec *);
+void st1a__func_80108318(StgRec *);
+void st1d__func_80106560(StgRec *);
+static StgFn *g_fn; /* the unit under test */
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled (round(4096 * sin), the library's rule) */
 
 #define REC 0x001F0000u
@@ -587,7 +593,7 @@ static void run_case(const Case *c, const char *what) {
     g_log.n = 0;
     g_case = c;
     g_hook_rec_ok = 1;
-    st00__func_8010324C((StgRec *)(ps1ram + REC));
+    g_fn((StgRec *)(ps1ram + REC));
     mdl = want;
     d = sf_diff(&mdl);
     if (d != 0) {
@@ -662,7 +668,7 @@ static void scratch_write_control(void) {
         g_case = &rows[i].c;
         g_hook_rec_ok = 1;
         g_inject_sp = 1;
-        st00__func_8010324C((StgRec *)(ps1ram + REC));
+        g_fn((StgRec *)(ps1ram + REC));
         g_inject_sp = 0;
         d = sf_diff(&want);
         FT_CHECK(d == PS1_RAM_SIZE + INJECT_SP + 1u);
@@ -671,26 +677,14 @@ static void scratch_write_control(void) {
     FT_CHECK(0); /* no row makes a sound: the control did not run */
 }
 
-void functest_st00_func_8010324C(void) {
-    static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
+/* One unit: the literal rows, the flawed models and the seeded cases against `fn`. */
+static void run_unit(StgFn *fn) {
     Case c;
     unsigned i, w, flawed;
     unsigned nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
 
-    memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
-    memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
-    for (i = 0; i < 1025; i++) {
-        D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
-    }
-    for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
-        g_scratch[i] = (u8)(i * 37u + 11u); /* a pattern, not zeros: a store of zero into the scratchpad shows */
-    }
-    sf_snapshot();
-    ft_hook_func_8001A050 = h_sound;
-    ft_hook_func_8004B414 = h_probe;
-    ft_hook_func_80048E6C = h_height;
-    ft_gen_hook = h_gen;
-
+    g_fn = fn;
+    memset(c_paths, 0, sizeof(c_paths));
     /* (1) the literal rows against the model, and the C == the model on each */
     for (i = 0; i < nrows; i++) {
         SfImg pre, m;
@@ -772,6 +766,30 @@ void functest_st00_func_8010324C(void) {
     }
     FT_CHECK(c_paths[0] > 20 && c_paths[1] > 100 && c_paths[2] > 100 && c_paths[3] > 100 && c_paths[4] > 100 && c_paths[5] > 100);
     FT_CHECK(c_paths[6] > 50 && c_paths[7] > 50 && c_paths[8] > 50 && c_paths[9] > 50 && c_paths[10] > 50 && c_paths[11] > 100);
+}
+
+void functest_st00_func_8010324C(void) {
+    static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
+    static StgFn *const units[] = {st00__func_8010324C, st09__func_80104430, st14__func_80106E00, st1a__func_80108318, st1d__func_80106560};
+    unsigned i;
+
+    memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
+    memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
+    for (i = 0; i < 1025; i++) {
+        D_80092348[i] = (s16)lround(4096.0 * sin((double)i * 2.0 * M_PI / 4096.0));
+    }
+    for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
+        g_scratch[i] = (u8)(i * 37u + 11u); /* a pattern, not zeros: a store of zero into the scratchpad shows */
+    }
+    sf_snapshot();
+    ft_hook_func_8001A050 = h_sound;
+    ft_hook_func_8004B414 = h_probe;
+    ft_hook_func_80048E6C = h_height;
+    ft_gen_hook = h_gen;
+
+    for (i = 0; i < sizeof(units) / sizeof(units[0]); i++) {
+        run_unit(units[i]);
+    }
     ft_hook_func_8001A050 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
