@@ -2451,7 +2451,29 @@ s32 func_8010EBE8(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010ED90);
+/* The child record func_8010ED90 moves (PS1-layout view): a rotated offset vector (halfwords) at 0x14 and the 32-bit vector it is expanded into at 0x1C. */
+typedef struct {
+    u8 pad00[0x14];
+    SVECTOR off;    /* 0x14 */
+    VECTOR vec;     /* 0x1C */
+} StgOffChild;
+PS1_LAYOUT(StgOffChild, 0x2C);
+
+void func_8010ED90(StgRec *arg0, s32 arg1) {
+    u8 *tab = (u8 *)arg0 + 0x440; /* PS1-layout: the child address table is at 0x4C0 */
+    StgOffChild *c = PS1_P(StgOffChild, *(u32 *)(tab + (arg1 >> 3) * 4 + 0x80));
+
+    c->off.vx = 0;
+    c->off.vy = 0x7D0;
+    c->off.vz = 0;
+    ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x240 + arg1 * 0x20) /* PS1-layout: the matrices at 0x240 */, &c->off, &c->vec);
+    c->off.vx = ((u16)arg0->f180[arg1].vx + c->vec.vx);
+    c->off.vy = ((u16)arg0->f180[arg1].vy + c->vec.vy);
+    c->off.vz = ((u16)arg0->f180[arg1].vz + c->vec.vz);
+    c->vec.vx = (u32)(s32)c->off.vx << 0x10;
+    c->vec.vy = (u32)(s32)c->off.vy << 0x10;
+    c->vec.vz = (u32)(s32)c->off.vz << 0x10;
+}
 
 s32 func_8010EE60(StgRec *arg0, s32 arg1) {
     u8 *tab;
