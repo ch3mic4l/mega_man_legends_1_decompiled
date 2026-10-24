@@ -1,15 +1,15 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL spawner trio: `func_80108B70` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_80108B70),
- * `func_80104B38` of st14 (st14__func_80104B38) and `func_801196C0` of st09 (st09__func_801196C0). The three have the same asm under masking of the relocations (st09's copy keeps the
- * running count in $fp, so its frame is 8 bytes smaller: nothing else differs); one C body, three units, so one test calls all three with each unit's own data symbols (the stage table
- * and the offset table). The asm (func_80108B70.s of the matching build's split), step by step:
+/* Equivalence test of the FUNCTIONAL stage spawn pass: `func_80108B70` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_80108B70),
+ * `func_80104B38` of st14 (st14__func_80104B38), `func_801196C0` of st09 (st09__func_801196C0) and `func_801113A4` of st1d (st1d__func_801113A4; class byte 0x34 where the others have 0x2F). The four have
+ * the same asm under masking of the relocations (st09's copy keeps the running count in $fp, so its frame is 8 bytes smaller: nothing else differs); one C body, four units, so one test
+ * calls all four with each unit's own data symbols (the stage table and the offset table) and class byte. The asm (func_80108B70.s of the matching build's split), step by step:
  *   - sp50 = 1 and the found flag a2 = 0; if the first byte of the stage table T is 0xFF, jump to the found test; else t0 = lb Game_stage[0], and for each entry (8 bytes: stage byte,
  *     entry byte, a word at +4) until its stage byte is 0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], sp50 = the word at +4 (the list of spawn rows), a2 = 1, stop;
  *   - a2 == 0: return. Else sp40 = lbu D_800C1B8E (the count); the window of the scratchpad: x0 = lbu 0x1F800040, y0 = lbu 0x1F800041, x1 = lbu 0x1F800042, y1 = lbu 0x1F800043; if not (y0 < y1) return;
  *   - y from y0 while y < y1, x from x0 while x < x1 (signed compares, the first test hoisted): cell = lh at (lw 0x1F800048) + 2 * ((y - y0) * lhu 0x1F800044 + (x - x0)) [the word and the
  *     halfword are read again for every tile]; cell <= 0: next tile. Else off = 12 * cell, sp48 = the first word of the node (the word at D_8015C008 + off, an address), and, from the row s5 = sp50
  *     (a do-while: the first row is never tested for the end), while the word at s5 + 0 is not 0 afterwards: a row whose word at +4 equals sp48 makes two objects (s3 = 0, 1):
- *   - s1 = func_80031734(); 0: next. Else s1[0] = 5, s1[2] = 0x2F, s1[3] = lbu(row + 0xE + s3) >> 4, func_8002F9C4(s1, s1 + 3) [the byte store is in the delay slot of the call: before it], s1[0xD] = the count (the low
+ *   - s1 = func_80031734(); 0: next. Else s1[0] = 5, s1[2] = the class byte (0x2F; st1d: 0x34), s1[3] = lbu(row + 0xE + s3) >> 4, func_8002F9C4(s1, s1 + 3) [the byte store is in the delay slot of the call: before it], s1[0xD] = the count (the low
  *     byte of sp40), s1[0xC] = lbu(row + 0xE + s3) & 0xF; an 8-byte copy of the tile record (D_8015C000 + off) to the stack (dead); sh s1[0x38] = D_80117C84-table[4 * (s8 s1[0xC])] + lhu D_8015C000[off] + lhu row[8];
  *     sh s1[0x3C] = lhu D_8015C004[off] + lhu row[0xC] + table[4 * (s8 s1[0xC]) + 2]; sh s1[0x3A] = lhu D_8015C002[off] + lhu row[0xA]; the words 0x1000, 0, 0x1000, 0, 0x1000 at s1 + 0x18..0x28;
  *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = func_8003AC24(the word at row + 0);
@@ -40,6 +40,7 @@
 void st13__func_80108B70(void);
 void st14__func_80104B38(void);
 void st09__func_801196C0(void);
+void st1d__func_801113A4(void);
 u8 *func_80031734(void);
 s32 func_8003AC24(s32 key);
 void func_8002F9C4(u8 *, u8 *);
@@ -61,14 +62,16 @@ void func_8002F9C4(u8 *, u8 *);
 typedef struct {
     const char *name;
     void (*fn)(void);
-    u32 map; /* the stage table (D_80117B44 / D_80115878 / D_8011E55C) */
-    u32 ofs; /* the offset table (D_80117C84 / D_801159B8 / D_8011E5AC) */
+    u32 map; /* the stage table (D_80117B44 / D_80115878 / D_8011E55C / D_80114FD0) */
+    u32 ofs; /* the offset table (D_80117C84 / D_801159B8 / D_8011E5AC / D_80114FF0) */
+    u32 cls; /* the class byte the objects get (+2) */
 } Unit;
 
-static const Unit units[3] = {
-    {"st13 func_80108B70", st13__func_80108B70, 0x00117B44u, 0x00117C84u},
-    {"st14 func_80104B38", st14__func_80104B38, 0x00115878u, 0x001159B8u},
-    {"st09 func_801196C0", st09__func_801196C0, 0x0011E55Cu, 0x0011E5ACu},
+static const Unit units[4] = {
+    {"st13 func_80108B70", st13__func_80108B70, 0x00117B44u, 0x00117C84u, 0x2F},
+    {"st14 func_80104B38", st14__func_80104B38, 0x00115878u, 0x001159B8u, 0x2F},
+    {"st09 func_801196C0", st09__func_801196C0, 0x0011E55Cu, 0x0011E5ACu, 0x2F},
+    {"st1d func_801113A4", st1d__func_801113A4, 0x00114FD0u, 0x00114FF0u, 0x34},
 };
 
 static u32 sp_rd8(u32 off) { return ps1ram[off]; }
@@ -171,7 +174,7 @@ static void sp_model(const Unit *u, unsigned flaw) {
                                 s0 = s2 + (u32)k;
                                 kind = sp_rd8(sp_ps(s0 + 0xE));
                                 sp_wr8(s1 + 0, 5);
-                                sp_wr8(s1 + 2, 0x2F);
+                                sp_wr8(s1 + 2, u->cls);
                                 sp_wr8(s1 + 3, flaw == 2 ? (kind & 0xF) : (kind >> 4));
                                 func_8002F9C4(ps1ram + s1, ps1ram + s1 + 3);
                                 sp_wr8(s1 + 0xD, (u32)sp_cnt);
@@ -230,7 +233,7 @@ static u32 rn(Rng *r) {
 static const u32 KEYS[NODES] = {0x12340001u, 0x23450002u, 0x34560003u, 0x45670004u};
 
 /* the pool and the tables every case shares: byte 1 of each record is 0x10 (the class func_8002FA38 looks up), the entry table has an entry for each f03 value */
-static void sp_common(void) {
+static void sp_common(const Unit *u) {
     u32 k;
 
     memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
@@ -241,7 +244,7 @@ static void sp_common(void) {
     sp_wr32(O_ENT, 16);
     for (k = 0; k < 16; k++) {
         sp_wr8(O_ENT + 4u + 16u * k, 0x10);
-        sp_wr8(O_ENT + 5u + 16u * k, 0x2F);
+        sp_wr8(O_ENT + 5u + 16u * k, u->cls);
         sp_wr8(O_ENT + 6u + 16u * k, k);
         sp_wr8(O_ENT + 7u + 16u * k, 0);
         sp_wr32(O_ENT + 8u + 16u * k, A(0x00100010u + 0x100u * k));
@@ -257,7 +260,7 @@ static void sp_gen(const Unit *u, unsigned seed) {
     static const u32 used_pick[5] = {0u, 0xFFFFFFFFu, 0xFFFFFFFEu, 0xFFFFFFFCu, 0x7FFFFFFFu};
     unsigned w, x0, y0, x1, y1;
 
-    sp_common();
+    sp_common(u);
     sp_wr8(O_STAGE, rn(&r) % 0x15u);
     sp_wr8(O_STAGE + 1, rn(&r) % 6u);
     ne = rn(&r) % 4u;
@@ -402,7 +405,7 @@ static int sp_lits(const Unit *u) {
     unsigned i, k;
     u32 at, keyn = 0, kind_lo;
 
-    sp_common();
+    sp_common(u);
     sp_wr8(O_STAGE, 3);
     sp_wr8(O_STAGE + 1, 1);
     /* three table entries and the terminator: a stage that differs, an entry point that differs, the right one */
@@ -455,7 +458,7 @@ static int sp_lits(const Unit *u) {
         (void)keyn;
         kind_lo = 0;
         (void)kind_lo;
-        if (!(sp_rd8(rec) == 5 && sp_rd8(rec + 1) == 0x10 && sp_rd8(rec + 2) == 0x2F && sp_rd8(rec + 3) == obj[i].f03 && sp_rd8(rec + 6) == 3 && sp_rd8(rec + 0xC) == obj[i].turn &&
+        if (!(sp_rd8(rec) == 5 && sp_rd8(rec + 1) == 0x10 && sp_rd8(rec + 2) == u->cls && sp_rd8(rec + 3) == obj[i].f03 && sp_rd8(rec + 6) == 3 && sp_rd8(rec + 0xC) == obj[i].turn &&
               sp_rd8(rec + 0xD) == want_f0D[i])) {
             fprintf(stderr, "%s: literal object %u: header bytes %02X %02X %02X %02X +6 %02X +C %02X +D %02X\n", u->name, i, sp_rd8(rec), sp_rd8(rec + 1), sp_rd8(rec + 2), sp_rd8(rec + 3), sp_rd8(rec + 6),
                     sp_rd8(rec + 0xC), sp_rd8(rec + 0xD));
@@ -513,7 +516,7 @@ static int sp_lits(const Unit *u) {
 
 #define NCASE 240
 
-void functest_st13_func_80108B70(void) {
+void functest_stg_spawn_pass(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -531,7 +534,7 @@ void functest_st13_func_80108B70(void) {
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     ft_hook_func_8003AC24 = sp_lookup;
 
-    for (u = 0; u < 3; u++) {
+    for (u = 0; u < 4; u++) {
         char what[32];
 
         FT_CHECK(sp_lits(&units[u]));
