@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -206,10 +207,10 @@ def test_compile_sh_is_rewritten_and_cores_reach_the_permuter(env):
     assert env.run("--cores", "3") == 0
     job = env.st()["jobs"][0]
     assert job["opts"]["-c"] == "3" and job["opts"]["-e"].startswith("PF_TOOL=")
-    new = pf.farm_compile_sh((env.pkg / "compile.sh").read_bytes(), "mml").decode()
-    assert 'cd "$HOME/mml"' in new and "/home/someone" not in new
+    new = pf.farm_compile_sh((env.pkg / "compile.sh").read_bytes(), "/farm/home/chris/mml").decode()
+    assert "\ncd /farm/home/chris/mml\n" in new and "/home/someone" not in new
     with pytest.raises(ff.FarmError):
-        pf.farm_compile_sh(b"#!/bin/bash\n", "mml")
+        pf.farm_compile_sh(b"#!/bin/bash\n", "/farm/home/chris/mml")
 
 
 def test_lost_job_is_resubmitted_once(env, capsys):
@@ -257,6 +258,18 @@ def test_out_dir_beside_the_checkout_with_the_same_name_prefix(env, capsys):
         assert (sibling / "output-0-1/source.c").exists()
     finally:
         shutil.rmtree(sibling, ignore_errors=True)
+
+
+def test_compile_sh_enters_the_full_custom_toolchain_path(env, tmp_path):
+    other = tmp_path / "farm data" / "tool"            # outside any home, with a space: needs the quoting
+    other.mkdir(parents=True)
+    script = pf.farm_compile_sh(b'#!/usr/bin/env bash\ncd /home/someone/MML1\npwd > "$1"\n', str(other)).decode()
+    sh = tmp_path / "compile.sh"
+    sh.write_text(script)
+    out = tmp_path / "where.txt"
+    r = subprocess.run(["bash", str(sh), str(out)], env={"HOME": str(tmp_path / "other-home"), "PATH": os.environ["PATH"]}, capture_output=True)
+    assert r.returncode == 0, r.stderr
+    assert out.read_text().strip() == str(other)
 
 
 def test_deadline_cancels_the_job_and_removes_the_folder(env, capsys):

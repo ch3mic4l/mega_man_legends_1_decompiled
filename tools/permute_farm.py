@@ -99,13 +99,13 @@ def read_package(d):
     return files
 
 
-def farm_compile_sh(data, tool_name):
-    """compile.sh with its `cd <this tree>` line replaced by the toolchain folder as a farm job sees it ($HOME is /farm/home/chris there)."""
+def farm_compile_sh(data, tool_dir):
+    """compile.sh with its `cd <this tree>` line replaced by the toolchain folder as a farm job sees it: the full absolute path, shell-quoted."""
     lines = data.decode().split("\n")
     idx = [i for i, l in enumerate(lines) if l.startswith("cd ")]
     if len(idx) != 1:
         raise ff.FarmError("compile.sh has no single `cd` line: not sent")
-    lines[idx[0]] = f'cd "$HOME/{tool_name}"'
+    lines[idx[0]] = f"cd {shlex.quote(str(tool_dir))}"
     return "\n".join(lines).encode()
 
 
@@ -140,7 +140,7 @@ class Run:
     def stage(self):
         a = self.a
         files = {f"pkg/{n}": (d, 0o755 if n == "compile.sh" else 0o644) for n, d in self.files.items()}
-        files["pkg/compile.sh"] = (farm_compile_sh(self.files["compile.sh"], Path(a.tool_dir).name), 0o755)
+        files["pkg/compile.sh"] = (farm_compile_sh(self.files["compile.sh"], a.tool_dir), 0o755)
         files["pfjob.sh"] = (PFJOB.encode(), 0o755)
         blob = ff.make_tar(files)
         tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"permute-farm-{self.token}.tar"
