@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """decomp-permuter for one function on the compute farm (docs/commands.md; the farm twin of `tools/permute.sh`).
 
-  .venv/bin/python tools/permute_farm.py FUNC [--unit NAME] [--time 10m] [--cores 8] [--out DIR] [--remote USER@HOST] [--mem 1G] [--version us]
+  .venv/bin/python tools/permute_farm.py FUNC [--unit NAME] [--time 10m] [--cores 8] [--out DIR] [--deadline S] [--queue-wait S] [--remote USER@HOST] [--mem 1G] [--version us]
 
 Use it where you would run `tools/permute.sh FUNC --unit U --time T`: the same preparation (`permute.prepare`: base.c, compile.sh, settings.toml, target.o in
 `build/us/permute/FUNC/nonmatchings/FUNC/`), the search runs on the farm instead of this machine, and the answer lands in the same folder: `output-<score>-<n>/
@@ -21,8 +21,10 @@ records decide, only that id is ever cancelled (`farm cancel --wait --timeout 60
 `make pc-test-farm`) go at the same time: no lock, a token each.
 
 Cores: the account has 32 cores and 64 jobs for ALL lanes. `--cores` defaults to 8 (at most 16, the farm's per-job limit). When the farm is full the job queues
-(`farm ls` shows `queued`, `waiting 3m25s`): this tool simply keeps waiting (no extra output; `--deadline` seconds in all, default time + 30 min, then the job is
-cancelled and the exit is 2). A search of 10 minutes on 8 cores is about 80 core-minutes of the quota: use a short `--time` and a few cores for a first look.
+(`farm ls` shows `queued`, `waiting 3m25s`): this tool keeps waiting, and the time in the queue does not count against the run: `--queue-wait` seconds at most in
+the queue (default 6 h, then the job is cancelled and the exit is 2), then `--deadline` seconds from the job's START (default time + 30 min: the permuter's own
+`timeout` ends the search at `--time`, the deadline is only the safety net for a job that does not end; then the job is cancelled and the exit is 2). (Until
+2026-10-25 the deadline counted from the submit: runs that queued for 30 to 35 minutes were cancelled with 30 minutes of their search left.) A search of 10 minutes on 8 cores is about 80 core-minutes of the quota: use a short `--time` and a few cores for a first look.
 
 Exit 0 a result (or none better) came back, 2 a setup or farm error (no verdict; fall back to `tools/permute.sh`), 130 cancelled with the cleanup confirmed.
 """
@@ -193,17 +195,41 @@ class Run:
             raise ff.FarmError(f"submit not confirmed (the farm's records show {len(recs)} job(s) for key {key})")
         return recs[0]["id"]
 
-    def wait(self, job, deadline_at):
+    def started(self, job):
+        """The farm's record of `job` when it has left the queue (running, or already ended), else None; a failed `farm ls` counts as not yet."""
+        try:
+            rec = self.record(job)
+        except ff.FarmError as e:
+            self.say(f"cannot read the job's record ({e}); still waiting")
+            return None
+        if rec.get("started") or rec.get("state") in ("running", "done", "failed", "lost"):
+            return rec
+        return None
+
+    def wait(self, job):
+        """Wait for `job`: at most --queue-wait seconds while it is queued, then at most --deadline seconds from the moment it is seen running. Queue time is never run time."""
+        a = self.a
         errors = 0
+        submitted = time.monotonic()
+        limit_at, in_queue = submitted + a.queue_wait, True
         while True:
-            if time.monotonic() > deadline_at:
-                raise ff.FarmError(f"deadline: the job had not ended after {self.a.deadline:g} s (it is cancelled)")
-            left = max(1, min(WAIT_SECS, int(deadline_at - time.monotonic())))
+            if time.monotonic() > limit_at:
+                if in_queue:
+                    raise ff.FarmError(f"queue limit: the job was still waiting for a node after {a.queue_wait:g} s (it is cancelled)")
+                raise ff.FarmError(f"deadline: the job had not ended {a.deadline:g} s after it started (it is cancelled)")
+            left = max(1, min(WAIT_SECS, int(limit_at - time.monotonic())))
             rc, out, err = self.rem.farm(self.cwd, f"wait {ff.q(job)} --timeout {left}", timeout=left + 60)
             if rc in (0, 1):
                 return rc
             if rc == 124:
                 errors = 0
+                if in_queue:
+                    rec = self.started(job)
+                    if rec:
+                        in_queue = False
+                        now = time.monotonic()
+                        limit_at = now + a.deadline
+                        self.say(f"job {job} is running on {rec.get('node', '?')} after {int(now - submitted)} s in the queue; deadline {a.deadline:g} s from now")
                 continue
             errors += 1
             self.say(f"`farm wait` gave exit {rc}: {(err or out).strip()[:120]} ({errors}/10)")
@@ -290,14 +316,13 @@ class Run:
 
     def execute(self, dest):
         a = self.a
-        deadline_at = time.monotonic() + a.deadline
         self.check_tools()
         self.expire_stale()
         self.stage()
         mem = a.mem
         job = self.submit(1, mem)
         self.say(f"job {job} submitted ({a.cores} cores, {mem}, {self.seconds} s); waiting")
-        rc = self.wait(job, deadline_at)
+        rc = self.wait(job)
         rec = self.record(job)
         if rc != 0 or rec.get("state") not in ("done", None):
             reason = str(rec.get("reason") or "")
@@ -309,7 +334,7 @@ class Run:
             self.rem.text(f"cd {ff.q(self.cwd + '/pkg')} && rm -rf -- output-* permuter.log job.txt")
             job = self.submit(2, mem)
             self.say(f"resubmitted once: job {job}, {mem}")
-            if self.wait(job, deadline_at) != 0:
+            if self.wait(job) != 0:
                 rec = self.record(job)
                 raise ff.FarmError(f"job {job} {rec.get('state', 'failed')} again: {str(rec.get('reason') or '')[:200]}")
             rec = self.record(job)
@@ -340,7 +365,8 @@ def parse(argv):
     ap.add_argument("--mem", default="1G", help="memory cap of the job (default %(default)s, at most 6G)")
     ap.add_argument("--out", help="put the answer here instead of the prepared permuter folder")
     ap.add_argument("--version", default="us")
-    ap.add_argument("--deadline", type=float, default=None, help="seconds the whole run may wait (default --time + 30 min); then the job is cancelled, exit 2")
+    ap.add_argument("--deadline", type=float, default=None, help="seconds the job may run, counted from its start (default --time + 30 min); then it is cancelled, exit 2")
+    ap.add_argument("--queue-wait", type=float, default=6 * 3600, help="seconds the job may wait in the farm's queue (default %(default)s); then it is cancelled, exit 2")
     ap.add_argument("--remote", default=REMOTE, help="user@host of the container that has `farm` (default $FARM_REMOTE or %(default)s)")
     ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"))
     ap.add_argument("--runs-dir", default=RUNS_DIR)
@@ -366,6 +392,8 @@ def parse(argv):
     if a.seconds < 1 or a.seconds > 6 * 3600:
         ap.error("--time: 1 s .. 6 h")
     a.deadline = a.deadline or a.seconds + 1800
+    if a.queue_wait <= 0:
+        ap.error("--queue-wait: more than 0 seconds")
     a.ssh = shlex.split(a.ssh)
     return a
 

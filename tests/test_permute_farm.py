@@ -39,6 +39,19 @@ st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "
 cfg = json.load(open(cp))
 def save():
     json.dump(st, open(sp, "w"))
+def start(job):
+    """The job leaves the queue: it runs at once (and is done), or, with cfg hold, stays running."""
+    job.pop("pending", None)
+    job["started"] = time.time()
+    if cfg.get("hold"):
+        job.update(state="running")
+        return
+    env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS=job["opts"]["-c"])
+    for kv in [job["opts"].get("-e")] if job["opts"].get("-e") else []:
+        k, v = kv.split("=", 1)
+        env[k] = v
+    r = subprocess.run(job["argv"], env=env, capture_output=True, cwd=job["cwd"])
+    job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
 a = sys.argv[1:]
 st["calls"].append({{"argv": a, "cwd": os.getcwd()}})
 cmd = a[0]
@@ -58,7 +71,7 @@ if cmd == "run":
         print(existing[0]["id"]); save(); sys.exit(0)
     st["next"] += 1
     attempt = int(key.rsplit("-a", 1)[1])
-    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None}}
+    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None, "started": None}}
     st["jobs"].append(job)
     if cfg.get("lost") and attempt == 1:
         job.update(state="lost", active=False, reason="lost: node went offline")
@@ -66,15 +79,10 @@ if cmd == "run":
         job.update(state="failed", active=False, reason="out of memory (limit %s)" % opts.get("-m"), exit=137)
     elif cfg.get("broken"):
         job.update(state="failed", active=False, reason="exit code 3", exit=3)
-    elif cfg.get("hold"):
-        job.update(state="running")
+    elif cfg.get("queue_waits"):
+        job["pending"] = True
     else:
-        env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS=opts["-c"])
-        for kv in [opts.get("-e")] if opts.get("-e") else []:
-            k, v = kv.split("=", 1)
-            env[k] = v
-        r = subprocess.run(argv, env=env, capture_output=True)
-        job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
+        start(job)
     print(job["id"])
     save()
 elif cmd == "ls":
@@ -85,6 +93,11 @@ elif cmd == "ls":
     print(json.dumps(recs))
 elif cmd == "wait":
     st["waits"] += 1
+    for x in st["jobs"]:
+        if x.get("pending"):
+            if st["waits"] > cfg["queue_waits"]:
+                start(x)          # it starts during this wait: the caller's next poll sees it (as a real `farm wait --timeout` does)
+            save(); time.sleep(cfg.get("queue_sleep", 0.05)); sys.exit(124)
     targets = [x for x in a[1:] if not x.startswith("-") and not x.isdigit()]
     jobs = [x for x in st["jobs"] if x["id"] in targets]
     if cfg.get("wait_124", 0) >= st["waits"] or any(x["active"] for x in jobs):
@@ -327,6 +340,37 @@ def test_deadline_cancels_the_job_and_removes_the_folder(env, capsys):
     assert list(env.runs.iterdir()) == []
 
 
+def test_queue_time_does_not_count_against_the_deadline(env, capsys):
+    """The 2026-10-24 bug: --deadline ran from the submit, so a job that queued for 30+ minutes was cancelled with its search unfinished (jobs muk5n73i, muk5n8ga, mtfodt60)."""
+    env.cfg(queue_waits=4, queue_sleep=0.5, scores=[0])
+    assert env.run("--deadline", "1.5") == 0               # 4 waits of 0.5 s queued: more than the deadline, none of it counted
+    err = capsys.readouterr().err
+    assert "is running on fake-node after" in err and "s in the queue" in err
+    st = env.st()
+    assert st["cancels"] == [] and st["jobs"][0]["state"] == "done"
+    assert list(env.runs.iterdir()) == []
+
+
+def test_the_deadline_counts_from_the_start_of_the_run(env, capsys):
+    env.cfg(queue_waits=2, queue_sleep=0.3, hold=True)
+    assert env.run("--deadline", "1.5") == 2
+    err = capsys.readouterr().err
+    assert "is running on fake-node" in err and "deadline" in err and "after it started" in err
+    st = env.st()
+    assert len(st["cancels"]) == 1 and st["cancels"][0] == st["jobs"][0]["id"] and not st["jobs"][0]["active"]
+    assert list(env.runs.iterdir()) == []
+
+
+def test_a_job_queued_past_the_queue_limit_is_cancelled(env, capsys):
+    env.cfg(queue_waits=1000, queue_sleep=0.3)
+    assert env.run("--queue-wait", "1") == 2
+    err = capsys.readouterr().err
+    assert "queue limit" in err and "waiting for a node" in err and "is running" not in err
+    st = env.st()
+    assert len(st["cancels"]) == 1 and st["cancels"][0] == st["jobs"][0]["id"] and not st["jobs"][0]["active"]
+    assert list(env.runs.iterdir()) == []
+
+
 def test_unconfirmed_cancel_keeps_the_folder_and_exits_2(env, capsys):
     env.cfg(hold=True, cancel_fail=True)
     assert env.run("--deadline", "1") == 2
@@ -335,7 +379,7 @@ def test_unconfirmed_cancel_keeps_the_folder_and_exits_2(env, capsys):
     assert len(list(env.runs.iterdir())) == 1
 
 
-@pytest.mark.parametrize("bad", [["--cores", "17"], ["--cores", "0"], ["--mem", "7G"], ["--time", "0s"], ["--remote", "-oProxyCommand=x"], ["--runs-dir", "/a/../b"]])
+@pytest.mark.parametrize("bad", [["--cores", "17"], ["--cores", "0"], ["--mem", "7G"], ["--time", "0s"], ["--queue-wait", "0"], ["--remote", "-oProxyCommand=x"], ["--runs-dir", "/a/../b"]])
 def test_bad_arguments(bad):
     with pytest.raises(SystemExit):
         pf.parse(["func_X", *bad])
