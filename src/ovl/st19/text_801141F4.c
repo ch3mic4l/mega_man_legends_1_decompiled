@@ -755,7 +755,26 @@ void func_80114BDC(ObjHdr *h) {
     func_80114BA0((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114CC0);
+extern u32 D_80119D68[];
+void func_80115008(void *arg0, void *arg1);
+
+void func_80114CC0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    /* sub-record address taken before the handler call (the original keeps it in s1); passing (u8 *)arg0 + 0x4E0 at the last call changes 12 lines */
+    u8 *sub = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+
+    PS1_FN(StgFn, D_80119D68[arg0->f09])(arg0);
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+    } else {
+        func_80033A28((u8 *)arg0);
+        func_8003346C((u8 *)arg0);
+    }
+    func_80115008(arg0, sub);
+}
 
 typedef struct {
     s16 f00;
