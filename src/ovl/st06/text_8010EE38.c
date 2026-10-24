@@ -65,7 +65,50 @@ s32 func_8010F024(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F154);
+void func_8003346C(u8 *);
+s32 func_80110A54(StgRec *);
+extern u32 D_80125204[];
+
+void func_8010F154(ObjHdr *h) {
+    StgGrp328 *grp;
+    u8 anim; /* matching: narrow local; s32/u32 changes 2 lines (fAD != anim compares the byte as the original does) */
+
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    *(Bytes8 *)((u8 *)h + 0x2C) = *(Bytes8 *)&((StgRec *)h)->pos; /* PS1-layout */
+    *(Quad4 *)((u8 *)h + 0x34) = *(Quad4 *)&((StgRec *)h)->f1C; /* PS1-layout */
+    *(Bytes8 *)((u8 *)h + 0x5C) = *(Bytes8 *)((u8 *)h + 0x54); /* PS1-layout */
+    ((StgRec *)h)->f15E = 0x4210;
+    ((StgRec *)h)->f32E = rand();
+    PS1_FN(StgFn, D_80125204[((StgRec *)h)->f08])((StgRec *)h);
+    grp = (StgGrp328 *)((u8 *)h + 0x328); /* PS1-layout */
+    if ((((StgRec *)h)->f32C & 0x10) != 0) {
+        anim = ((StgRec *)h)->fAC;
+        if (((StgRec *)h)->fAD != anim) {
+            func_80032304((u8 *)h, anim, 0);
+        } else {
+            func_80032538(h);
+        }
+        if (((StgRec *)h)->f08 != 4) {
+            if ((grp->f04 & 0x100) != 0) {
+                grp->f38 = (grp->f38 + *(s8 *)((u8 *)grp + 0x3D) * 0x28) & 0xFFF; /* PS1-layout: the direction byte */
+                grp->f3A = (grp->f3A - *(s8 *)((u8 *)grp + 0x3D) * 0x28) & 0xFFF; /* PS1-layout */
+            } else {
+                /* matching: f44 is reread for each sum; caching it in a local changes 26 lines and grows the function from 520 to 524 bytes */
+                grp->f38 = (grp->f38 + ((s16)*(u16 *)&((StgRec *)h)->f44 >> 1)) & 0xFFF;
+                grp->f3A = (grp->f3A + ((s16)*(u16 *)&((StgRec *)h)->f44 >> 1)) & 0xFFF;
+            }
+            *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x150)) = grp->f38;
+            *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x158)) = *(u16 *)((u8 *)grp + 0x3A); /* PS1-layout; matching: read through a raw cast, not grp->f3A (the field read is hoisted above the scratchpad store above it) */
+        }
+        func_8003346C((u8 *)h);
+    } else {
+        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, ((StgRec *)h)->fA4);
+    }
+    if ((grp->f04 & 8) != 0) {
+        func_80110A54((StgRec *)h);
+    }
+    func_8002CA10(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);
+}
 
 extern u8 D_80125240[];
 
