@@ -579,7 +579,32 @@ void func_801118E0(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111AF0.c); not matched, 1 differing line (docs/hard-m7-sweep74.md). The tick of a tile-spawned object (class 0x35, state 3 of func_80111D78's objects): the matrix at +0x18 is the identity scaled to 0x1000 with its first halfword replaced by f0B << 8, then turned
+ * about Y by the turn f0C; f0B counts down, and at 0 the sound 0x10 plays, the state advances, bit 1 of f00 is cleared and the tile node the object had retargeted (f2C, from f44) is put back as f30. */
+void func_80111AF0(StgRec *obj) {
+    s32 off;
+
+    /* PS1-layout: the matrix words at 0x18..0x28 of the record and the word f44 */
+    *(s32 *)((u8 *)obj + 0x18) = 0x1000;
+    *(s32 *)((u8 *)obj + 0x20) = 0x1000;
+    *(s32 *)((u8 *)obj + 0x28) = 0x1000;
+    obj->f1C = 0;
+    obj->f24 = 0;
+    *(s16 *)((u8 *)obj + 0x18) = obj->f0B << 8;
+    RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18));
+    obj->f0B = obj->f0B - 1;
+    if (obj->f0B == 0) {
+        func_8001B2F0(0x10);
+        obj->f08 = obj->f08 + 1;
+        obj->f00 = obj->f00 & 0xFD;
+        off = *(s32 *)((u8 *)obj + 0x44) * 12;
+        IDX_TILE_NODE(off) = obj->f30;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111AF0);
+#endif
 
 void func_80111BA8(StgRec *arg0) {
     if (func_8001DA58(0x5F) != 0) {
