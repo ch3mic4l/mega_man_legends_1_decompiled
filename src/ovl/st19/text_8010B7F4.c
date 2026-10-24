@@ -1994,7 +1994,36 @@ void func_8010F354(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010F404);
+/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+void func_8010F404(StgRec *arg0) {
+    StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+
+    if (((StgFx *)arg0)->f09 < 7U) {
+        if (!(((StgFx *)arg0)->f09 & 3)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = ((StgFx *)arg0)->f2;
+                fx->f3 = ((StgFx *)arg0)->f3;
+                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f0D = 1;
+                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)arg0)->f0F;
+                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)arg0)->f1E;
+                fx->f14 = 0x3D48004E;
+                fx->f18 = 0x2E404040;
+                fx->f22 = 0x20;
+                fx->f23 = 0;
+                fx->f24 = (rand() & 0x1F) + 0xA0;
+            }
+        }
+        ((StgFx *)arg0)->f09 += rand() & 1;
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 void func_8010F530(StgRec *arg0) {
     if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
