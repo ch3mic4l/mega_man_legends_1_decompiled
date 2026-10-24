@@ -103,7 +103,12 @@ static int bx_run(const char *what, u32 x, u32 z, const u8 *b, s32 want, unsigne
     w0 = bx_model(x, z, b, 0);
     got = st1a__func_8012C1C0((StgRec *)(ps1ram + O_REC), (StgBlob4 *)(ps1ram + O_BLOB));
     if (got != w0 || (want >= 0 && got != want)) {
-        fprintf(stderr, "st1a func_8012C1C0(%s) x %04X z %04X b %02X %02X %02X %02X: got %d, model %d, row %d\n", what, x, z, b[0], b[1], b[2], b[3], got, w0, want); /* PS1-layout */
+        unsigned c0 = b[0]; /* PS1-layout */
+        unsigned c1 = b[1]; /* PS1-layout */
+        unsigned c2 = b[2]; /* PS1-layout */
+        unsigned c3 = b[3]; /* PS1-layout */
+
+        fprintf(stderr, "st1a func_8012C1C0(%s) x %04X z %04X b %02X %02X %02X %02X: got %d, model %d, row %d\n", what, x, z, c0, c1, c2, c3, got, w0, want);
         ok = 0;
     }
     if (memcmp(keep_ram, ps1ram, PS1_RAM_SIZE) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
