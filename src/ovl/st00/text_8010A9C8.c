@@ -1692,7 +1692,22 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E6E0);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E818);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E928);
+extern u8 D_8011C798[];
+extern u8 D_8011C7B0[];
+extern u32 D_801224A0;
+extern u32 D_801224A4;
+
+void func_8010E928(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f78 = 0;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: one word over f15C (0x200) and f15E (0x4210) */
+    func_800322A8((u8 *)arg0, 0, 0);
+    D_801224A0 = PS1_A(D_8011C798);
+    D_801224A4 = PS1_A(D_8011C7B0);
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_8010E9BC(void) {
 
