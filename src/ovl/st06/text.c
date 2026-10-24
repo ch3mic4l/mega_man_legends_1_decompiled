@@ -398,7 +398,7 @@ void func_801010E4(u8 *arg0) {
             d->f02 = src[1]; /* PS1-layout */
             d->f04 = src[2]; /* PS1-layout */
             d->f03 = 1;
-            *(u32 *)&d->pos.x = *(u32 *)(src + 0xC); /* PS1-layout */
+            *(u32 *)((u8 *)d + 0x14) = *(u32 *)(src + 0xC); /* PS1-layout: pos.x and pos.y as one word */
             *(u32 *)((u8 *)d + 0xC) = *(u32 *)(src + 0x8); /* PS1-layout */
             d->pos.z = p->z;
             m->rot.y = p->w;
