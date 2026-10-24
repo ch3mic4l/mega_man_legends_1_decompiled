@@ -196,7 +196,25 @@ void func_80113C40(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113CF4);
+extern u32 D_8012544C[];
+
+/* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B. */
+void func_80113CF4(ObjHdr *h) {
+    StgMove *m = (StgMove *)h;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    PS1_FN(StgFn, D_8012544C[((StgRec *)h)->f08])((StgRec *)h);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+    }
+    if (((StgRec *)h)->state != 0) {
+        func_80032488((StgRec *)h);
+        return;
+    }
+    ((StgRec *)h)->state = ((StgRec *)h)->state + 1;
+}
 
 void func_80113DE4(StgRec *arg0) {
     s16 h;
