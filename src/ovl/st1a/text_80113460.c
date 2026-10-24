@@ -507,7 +507,32 @@ void func_80114B70(StgRec *arg0, void *arg1) {
     ((StgInitB *)arg1)->f10 = (s8)((StgInitB *)arg1)->fF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114CB8);
+extern u32 D_801326D8[];
+void func_80115828(u8 *rec, void *cur);
+
+void func_80114CB8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    u8 temp_a1; /* unsigned copy of fAC (the field is s8): widening it to u32 or s32 changes 1 listing line (the original loads it with lbu) */
+    u8 *temp_s1;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    temp_s1 = arg0->f4E0;
+    PS1_FN(StgFnArgs, D_801326D8[arg0->f08])(arg0, D_800C4C48, temp_s1);
+    func_80115828((u8 *)arg0, temp_s1);
+    temp_a1 = arg0->fAC;
+    if (temp_a1 != arg0->fAD) {
+        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)((StgTabRec *)arg0->f4E0)->f02);
+    } else {
+        func_80032488(arg0);
+    }
+    if (temp_s1[0x12] != 0) { /* PS1-layout: byte +0x12 of f4E0 through a byte pointer */
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+}
 
 void func_80114DD8(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f00 |= 2;
