@@ -683,10 +683,41 @@ void func_80104F38(ObjHdr *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104F98);
-
+extern s32 D_800C4C58;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+u8 *func_80031618(void);
+
+void func_80104F98(StgRec *arg0) {
+    u8 i; /* narrow counters: the original masks them with 0xFF (andi/sltiu); widening them changes 2 lines and shrinks the function from 304 to 300 bytes */
+    u8 j;
+    StgFx *fx;
+
+    if (arg0->state == 0) {
+        arg0->f0C = 0;
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: f15C and f15E set as one word */
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, NULL);
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->state++;
+        for (i = 0; i < 3; i++) {
+            for (j = 0; j < 2; j++) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 1;
+                    fx->f2 = 0x1A;
+                    fx->f3 = 0;
+                    fx->f0C = arg0->f01; /* stored before f0D: the original loads f01, stores f0D, then f0C */
+                    fx->f0D = i + 1;
+                }
+            }
+        }
+    }
+    if (D_800C4C58 == 0xF) {
+        arg0->f0C++;
+    }
+}
 
 void func_801050C8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -760,7 +791,6 @@ void func_8010534C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011B0AC[arg0->f08])(arg0);
 }
 
-u8 *func_80031618(void);
 void func_80105388(StgRec *arg0) {
     u8 *p;
     s32 i;
