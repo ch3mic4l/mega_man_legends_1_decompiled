@@ -1632,7 +1632,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                     }
                 } else {
                     u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-                    u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* the masked address read through KUSEG, as the asm */
+                    u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout: the record's list at +8, the masked address read through KUSEG, as the asm */
 
                     if (*(u16 *)(rec + 6) & 0xFFF) {
                         ent = PS1_P(u8, *(u32 *)(ent + 4));
@@ -1652,7 +1652,7 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
                             box[1] = org[0] + *(u16 *)(ent + 2);
                             box[2] = org[2] + *(u16 *)(ent + 4);
                             box[3] = org[2] + *(u16 *)(ent + 6);
-                            part = PS1_P(u8, *(u32 *)(ent + 8));
+                            part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout: the box entry's part list at +8 */
                             type = *(u16 *)(part + 4); /* PS1-layout: a part record's type at +4 */
                             if (type >= 0x100) {
                                 moved = 0;
