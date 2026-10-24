@@ -870,7 +870,53 @@ void func_80104A54(StgRec *arg0) {
     func_80104C14(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104C14);
+u8 func_80107380(StgRec *, s32, s32);
+void func_801071D8(StgRec *arg0);
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+s32 func_80048E6C(u8 *arg0);
+typedef struct {
+    u8 b[8];
+} Bytes8;
+extern u32 D_80115994[];
+extern u32 D_80115EFC[];
+
+void func_80104C14(StgRec *arg0) {
+    StgMove *m;
+    StgSub *s2;
+    u32 *s1;
+
+    s1 = D_80115994 + arg0->f02 * 3;
+    s2 = &arg0->sub;
+    if (func_80107380(arg0, 0, arg0->f368)) {
+        m = (StgMove *)arg0;
+        arg0->fAD = ((u8 *)arg0)[0xAC]; /* PS1-layout */
+        *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+        m->fix2 = m->fix;
+        *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+        arg0->f15E = 0x4210;
+        if (s2->flags & 2) {
+            func_801071D8(arg0);
+        }
+        PS1_FN(StgFn, D_80115EFC[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)arg0->pos.y << 16;
+        }
+        if (arg0->fAD != ((u8 *)arg0)[0xAC]) { /* PS1-layout */
+            func_800322A8((u8 *)arg0, ((u8 *)arg0)[0xAC], 0); /* PS1-layout */
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, s1[0], s1[1], s1[2]);
+        }
+        if (s2->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_80104DD0(u8 *arg0) {
     func_80031824(arg0);
@@ -982,7 +1028,6 @@ void func_80105028(StgRec *arg0) {
     }
 }
 
-u8 func_80107380(StgRec *, s32, s32);
 void func_8010518C(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -1078,7 +1123,6 @@ void func_801054DC(StgRec *arg0) {
     }
 }
 
-u8 func_80107380(StgRec *, s32, s32);
 s32 func_801072F0(u8);
 void func_80105598(StgRec *arg0) {
     if (--arg0->f350 == 0) {
@@ -1264,7 +1308,6 @@ void func_80105B88(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)delta) & 0xFFF;
 }
 
-u8 func_80107380(StgRec *, s32, s32);
 void func_80105C30(StgRec *arg0) {
     if (--arg0->f350 == 0) {
         if (func_80107380(arg0, 0x40, 0x64)) {
