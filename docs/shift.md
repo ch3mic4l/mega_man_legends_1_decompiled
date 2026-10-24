@@ -313,7 +313,10 @@ neither occurs: 8,562 census `abs-sym` sites (overlay units included), 1 with an
 **The placement check** (`shift.py place`, an edge of the shifted tree: its stamp `DIR/main.placed` is an input of the census edge,
 so a failure stops everything downstream) compares the shifted tree's own `main.map` and `main.elf` with the prediction
 (original range + the input's delta): every non-empty input at its address with its size (the bss blob: the trimmed copy, cut
-before the zero tail), every empty one empty, the ten markers, `_gp` and the tail symbol. A mismatch is a line naming the input,
+before the zero tail; an input may be up to 3 bytes shorter than a span that ends on a multiple of 4, the rest of the span being
+the pad ld puts before the next input: `fills_span`, first needed for `game_80064060.c`'s `.sdata`, whose last string literal is
+7 bytes, m7-swfix25; `ld --nonmatching` takes the matching object's size for such an input), every empty one empty, the ten
+markers, `_gp` and the tail symbol. A mismatch is a line naming the input,
 for example `input text #6 game_80037534.c.o(.text) was linked at 0x80038534, predicted 0x80038544 (original 0x80037534 + delta
 0x1010)`: ld added alignment before it, or an input the yaml calls empty is not, or the manifest is not the one the tree was
 linked with. Section mode gets the same check.
