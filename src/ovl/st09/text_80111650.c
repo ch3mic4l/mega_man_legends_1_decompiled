@@ -462,7 +462,7 @@ void func_801120A8(StgRec *arg0) {
             seq->f04 = 0x14;
             /* falls through: state 1 ends by running state 2's code */
         } else {
-            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C), arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C), pl->rot.y, 0x800) == 0) { /* PS1-layout: VECTOR views from +0x1C of each record */
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
                 arg0->state = 4;
                 arg0->fAC = 9;
                 seq->f04 = 0xB;
@@ -526,7 +526,7 @@ count_down:
     case 4:
         seq->f04 = seq->f04 - 1;
         if ((s16)seq->f04 < 0) {
-            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C), arg0->f56, 0x80, (VECTOR *)((u8 *)pl + 0x1C), pl->rot.y, 0x800) != 0) { /* PS1-layout: VECTOR views from +0x1C of each record */
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x80, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) != 0) {
                 arg0->f09 = 2;
             } else {
                 arg0->f09 = 3;
@@ -562,7 +562,7 @@ void func_8011243C(StgRec *arg0) {
             seq->f04 = 0x14;
             /* falls through: state 1 ends by running state 2's code */
         } else {
-            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C), arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C), pl->rot.y, 0x800) == 0) { /* PS1-layout: VECTOR views from +0x1C of each record */
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C) /* PS1-layout: the 16-byte view from +0x1C of the record */, arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C) /* PS1-layout: the same view of the player */, pl->rot.y, 0x800) == 0) {
                 arg0->state = 4;
                 arg0->fAC = 9;
                 seq->f04 = 0xB;
