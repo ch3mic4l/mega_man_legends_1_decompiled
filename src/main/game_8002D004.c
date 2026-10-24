@@ -27,18 +27,21 @@
 
 void func_8002D0D0(u8 *block, u32 offset);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D004.c (pc_functest: the offset of every x below 700 and of edge and random 32-bit values, both blocks, the unused first argument varied).
- * Matching stopped at 30 differing lines: the original keeps the quotient remainder and the multiply-high word in a2/a3 as extra call
- * arguments (the callee overwrites both), which C cannot reproduce. */
 /* Offsets the two shift blocks by arg1 and arg2: each value x is split into x / 6 (rows of 0x33 << 8) and x % 6 (columns of 0x2A). arg0 is unused. */
 void func_8002D004(s32 arg0, u32 arg1, u32 arg2) {
-    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_A), (arg1 / 6) * 0x3300 | (arg1 % 6) * 0x2A);
-    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), (arg2 / 6) * 0x3300 | (arg2 % 6) * 0x2A);
+    u32 q, r;
+
+    q = arg1 / 6;
+    r = arg1 % 6;
+    q *= 0x33;
+    r *= 0x2A;
+    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_A), q << 8 | r);
+    q = arg2 / 6;
+    r = arg2 % 6;
+    q *= 0x33;
+    r *= 0x2A;
+    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), q << 8 | r);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D004);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D0D0.c (pc_functest: both loops' word positions and strides, the header counts, the offset sum; the block's pointer B is read after the first loop, as in the asm, so a block lying inside array A (loop A's store on that word) is followed, and the arrays are translated only when their count is not 0; docs/pc-port.md, "FUNCTIONAL equivalence tests").
