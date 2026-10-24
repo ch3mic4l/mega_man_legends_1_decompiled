@@ -196,6 +196,7 @@ Load_screen_end_step1 = 0x800182D4; // type:func
 Stage_idx_set_node = 0x8003ACF4; // type:func
 Player_hit_react = 0x8004174C; // type:func
 Contact_probe_floor = 0x80052674; // type:func
+Contact_move_target = 0x80052970; // type:func
 Load_screen_quads_init = 0x800196A0; // type:func
 Game_play_state = 0x800158F0; // type:func
 Actor_pose_build = 0x800325D4; // type:func

@@ -3916,12 +3916,12 @@ void func_80051BAC(u8 *rec) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* The jump table is at 4 mod 8 of the file's .rodata, so this cannot match yet (docs/rodata.md). */
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
-s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode);
+s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
 /* Runs the queued tests (the 12-byte records from D_800BC058 to D_80098894) against every queued target (the words from D_800BC360 to D_80098898):
- * a record about the target itself is skipped; kinds 0 and 2 call func_80052970 (mode 0 / 1) and 1 and 3 func_80051F08 (flag 0 / 1) on the record,
+ * a record about the target itself is skipped; kinds 0 and 2 call Contact_move_target (mode 0 / 1) and 1 and 3 func_80051F08 (flag 0 / 1) on the record,
  * kinds 4..7 first copy the object's three halfwords (+0x38..+0x3C) and two words (+0x14, +0x44) into the work block D_8009A784 (each halfword
- * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 func_80052970 with -1 and mode 1; kinds 5, 7
+ * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 Contact_move_target with -1 and mode 1; kinds 5, 7
  * func_80051F08 with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
  * same target is tested again, up to nine times, then the next one. Last empties both queues. */
 void func_80051BE4(void) {
@@ -3943,13 +3943,13 @@ void func_80051BE4(void) {
                     if (rec->obj != *tgt) {
                         switch ((u32)rec->kind) {
                         case 0:
-                            hit = func_80052970(rec->obj, *tgt, rec->arg, 0);
+                            hit = Contact_move_target(rec->obj, *tgt, rec->arg, 0);
                             break;
                         case 1:
                             hit = func_80051F08(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 0);
                             break;
                         case 2:
-                            hit = func_80052970(rec->obj, *tgt, rec->arg, 1);
+                            hit = Contact_move_target(rec->obj, *tgt, rec->arg, 1);
                             break;
                         case 3:
                             hit = func_80051F08(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 1);
@@ -3984,7 +3984,7 @@ void func_80051BE4(void) {
                             *(u32 *)(w + 0x74) = *(u32 *)(o + 0x14);
                             *(u32 *)(w + 0x64) = *(u32 *)(o + 0x44);
                             if ((rec->kind & 1) == 0) {
-                                hit = func_80052970(PS1_A(w - 0x14), *tgt, -1, 1);
+                                hit = Contact_move_target(PS1_A(w - 0x14), *tgt, -1, 1);
                             } else {
                                 hit = func_80051F08(PS1_A(w - 0x14), *tgt, rec->obj, -1, rec->val, 1);
                             }
@@ -4302,7 +4302,7 @@ typedef struct {
  * target's byte +1. When the floor probe finds ground, the target's current position (+0x1C..0x28) and its previous one (+0x34..0x40) are copied to the stack, carried along with the object's
  * move (func_800534E0) and moved by the collision (func_80052B04, whose result bits 0x300, 0xC00 and 0x3000 say that x, z and y were corrected): the corrected axes are stored back into the target
  * (+0x1C x, +0x24 z, +0x20 y), then func_80030150 rounds the position to the halfwords at +0x14. Returns the collision's answer (0 when there was no ground). */
-s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode) {
+s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
     u8 *tgt = PS1_P(u8, target);
     s32 pad0[8]; /* codegen: unused stack the original's frame holds below and above the four vectors (0x20 and 0x10 bytes) */
     s32 cur[4];
