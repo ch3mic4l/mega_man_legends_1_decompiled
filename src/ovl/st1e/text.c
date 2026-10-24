@@ -979,7 +979,30 @@ void func_80102468(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010258C);
+void func_8010258C(StgRec *arg0) {
+    switch (arg0->state) {
+    case 2:
+    case 4:
+        break;
+    case 0:
+        func_800322A8((u8 *)arg0, 0x13, 0);
+        arg0->f0D = 0;
+        arg0->state++;
+        break;
+    case 1:
+        if (*PS1_P(u8, arg0->f98) == 0x18) {
+            func_800322A8((u8 *)arg0, 0x14, 0);
+            arg0->state++;
+        }
+        break;
+    case 3:
+        if (*PS1_P(u8, arg0->f98) == 0xB) {
+            func_800322A8((u8 *)arg0, 0x15, 0);
+            arg0->state++;
+        }
+        break;
+    }
+}
 
 void func_8010264C(StgRec *arg0) {
     if (arg0->state == 0) {
