@@ -246,7 +246,23 @@ void func_8011505C(StgRec *arg0, s32 arg1) {
     arg0->f2C8.f10 &= ~(1 << arg1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115078);
+extern u32 D_80125538[];
+
+/* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter schedules the a0 save differently (5 differing lines). */
+void func_80115078(ObjHdr *h) {
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x30, 0x100, 0);
+    }
+    PS1_FN(StgFn, D_80125538[((StgRec *)h)->f08])((StgRec *)h);
+    ((StgRec *)h)->f0E++;
+    if ((s8)((StgRec *)h)->f0E >= 3) {
+        ((StgRec *)h)->f0E = 0;
+        ((StgRec *)h)->fFC++;
+        if (((StgRec *)h)->fFC >= 5) {
+            ((StgRec *)h)->fFC = 1;
+        }
+    }
+}
 
 void func_80115128(StgRec *r) {
     u8 v;
