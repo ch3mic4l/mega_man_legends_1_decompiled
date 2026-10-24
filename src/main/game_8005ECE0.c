@@ -464,7 +464,29 @@ void func_8005F608(u32 *state_word) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8005F9E8);
+void func_8005F9E8(u32 *state_word) {
+    switch ((s8)ST(2)) {
+    case 0:
+        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+            if ((D_800B531B[0] & 2)) {
+                func_8005382C(0, START_TEXT, 0x3F);
+            } else {
+                func_8005382C(0, START_TEXT, 0x3E);
+            }
+            D_800B531B[0] ^= 2;
+        } else {
+            func_8001A008(0x83, 1, 0);
+        }
+        ST(2)++;
+        break;
+    case 1:
+        if ((D_80098A58 & 0x08000000) == 0) {
+            ST(1) = 2;
+            ST(2) = 0;
+        }
+        break;
+    }
+}
 
 
 /* The choice handler of func_8005F210 for the choices 5 to 13 (byte 5 of the state word is the text entry the caller stored, byte 4 the choice): its own step (byte 2): 0 asks the scene flag
