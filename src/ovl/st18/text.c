@@ -30,7 +30,7 @@ void func_80101B60(StgRec *);
 void func_80101644();
 void func_80101918(StgRec *);
 
-void func_80100AE8();
+void func_80100AE8(StgRec *);
 void func_801010FC(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
@@ -290,7 +290,29 @@ void func_801009A0(StgRec *arg0) {
     func_80100878(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
+extern u8 D_801023C8[];
+extern u8 D_80102418[];
+
+void func_80100AE8(StgRec *arg0) {
+    s32 bright;
+    s32 i;
+    u8 *p;
+
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C/f15E */
+    D_801078C4 = PS1_A(D_801023C8);
+    D_801078C8 = PS1_A(D_80102418);
+    bright = 0x4210;
+    i = 0x17;
+    p = (u8 *)arg0 + 0xB8; /* PS1-layout: walks the 24 vectors from the end */
+    for (; i >= 0; i--) {
+        *(u16 *)(p + 0x186) = bright; /* PS1-layout: the brightness halfword of 24 vectors from 0x186 (f180 holds 11) */
+        p -= 8;
+    }
+    *(u16 *)((u8 *)arg0 + 0xE) = 0; /* PS1-layout: halfword over f0E/f0F */
+    arg0->f08++;
+}
 
 void func_80100B74(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -510,7 +532,7 @@ void func_801010FC(StgRec *arg0) {
 /* An object-loop handler (D_80101E1C[5][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801012D8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80100AE8();
+        func_80100AE8((StgRec *)h);
     }
     func_801010FC((StgRec *)h);
 }
