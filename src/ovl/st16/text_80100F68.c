@@ -34,10 +34,10 @@ void func_80100668(StgHdlRec *arg0);
 void func_80100970(s8 arg0);
 void func_80100A74(void);
 void func_80100C44(StgHdlRec *arg0);
-void func_80100F60(void);
+void func_80100F60(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80100F68);
 
-void func_801010CC(void) {}
+void func_801010CC(StgRec *arg0) {}
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
