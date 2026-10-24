@@ -1522,7 +1522,34 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801060C0);
+void func_8003346C(u8 *);
+void func_80033A28(u8 *);
+
+void func_801060C0(StgRec *arg0) {
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->pos.x = arg0->pos.x + arg0->f44; /* pos.x is read back below: a cached local changes 24 lines and shrinks the function 344 -> 340 B */
+    arg0->pos.y = arg0->pos.y + arg0->f46; /* pos.y is read back below: a cached local changes 27 lines and shrinks the function 344 -> 340 B */
+    arg0->pos.z = arg0->pos.z + arg0->f48; /* pos.z is read back below: a cached local changes 18 lines and shrinks the function 344 -> 340 B */
+    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 16;
+    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 16;
+    if (arg0->pos.y < -0x257) {
+        func_80031824((u8 *)arg0);
+        return;
+    }
+    if (arg0->f44 > 0) {
+        arg0->f54 = arg0->f54 + 0x400;
+    } else {
+        arg0->f54 = arg0->f54 - 0x400;
+    }
+    func_80032538(arg0);
+    func_80033A28((u8 *)arg0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = arg0->f54;
+    func_8003346C((u8 *)arg0);
+    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+}
 
 extern u32 D_80113AB4[];
 
