@@ -249,10 +249,26 @@ void func_80103378(StgRec *arg0) {
     PS1_FN(StgFn, D_80105BB0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801033B4);
-
+extern u32 D_80105AA0[]; /* the animation script addresses */
+extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_801036AC(StgAnim *a);
 void func_800319F4(u8 *);
+
+/* Table handler typed StgRec *; the StgAnim view is cast at each access because a StgAnim * local changes the register use (13 differing lines, 168 bytes instead of 156). */
+void func_801033B4(StgRec *r) {
+    StgAnimCmd *c;
+
+    ((StgAnim *)r)->script = ((StgAnim *)r)->entry = D_80105AA0[((StgAnim *)r)->script_id];
+    ((StgAnim *)r)->entry_ticks = PS1_P(StgAnimCmd, ((StgAnim *)r)->entry)->dur;
+    c = PS1_P(StgAnimCmd, ((StgAnim *)r)->script); /* statement order kept for the match: script is reloaded here, before the ticks_shown store */
+    ((StgAnim *)r)->ticks_shown = 0;
+    ((StgAnim *)r)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
+    if (func_801036AC((StgAnim *)r) != 0) {
+        func_800319F4((u8 *)r);
+    }
+    ((StgAnim *)r)->f08 = 1;
+}
+
 void func_801034B8(StgRec *);
 void func_80103450(StgRec *arg0) {
     arg0->f0D++;
@@ -266,7 +282,6 @@ void func_80103450(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801034B8);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_801036AC(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
