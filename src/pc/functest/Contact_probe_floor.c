@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
-/* Equivalence test of `func_80052674` (MATCHING since m7-swfix20; src/main/game_800485E4.c, include/actorhit.h): the ground probe of the contact test func_80051F08. The expectation comes
- * from the original asm, read instruction by instruction (func_80052674.s of the matching build's split); S is the scratchpad, AC the three words D_80098AC0.. (RAM 0x98AC0):
+/* Equivalence test of `Contact_probe_floor` (MATCHING since m7-swfix20; src/main/game_800485E4.c, include/actorhit.h): the ground probe of the contact test func_80051F08. The expectation comes
+ * from the original asm, read instruction by instruction (Contact_probe_floor.s of the matching build's split); S is the scratchpad, AC the three words D_80098AC0.. (RAM 0x98AC0):
  *
  *   - s5 = 0x7FFF is the best (lowest) floor; the fourth argument is the flag, the fifth (the flip) is not read;
  *   - flag 0: AC+0 = word t+0x1C, AC+4 = word t+0x20, AC+8 = word t+0x24; rot = {-lhu(o+0x54), -lhu(o+0x56), -lhu(o+0x58)} (halfwords); RotMatrix(rot, m); func_800301A8(m, AC, vec);
@@ -563,7 +563,7 @@ static void report_diff(const char *what, const char *which, const u8 *a, const 
 
     for (i = 0; i < PS1_RAM_SIZE; i++) {
         if (a[i] != b[i]) {
-            fprintf(stderr, "func_80052674: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
+            fprintf(stderr, "Contact_probe_floor: %s: %s: ram differs at 0x%X: 0x%02X vs 0x%02X\n", what, which, i, a[i], b[i]);
             return;
         }
     }
@@ -579,8 +579,8 @@ static int scratch_ok(const u8 *res, const u8 *init) {
     u8 t[PS1_SCRATCH_SIZE];
 
     memcpy(t, res, sizeof(t));
-    memcpy(t + 0xC0, init + 0xC0, 8);
-    memcpy(t + 0xE0, init + 0xE0, 8);
+    memcpy(t + 0xC0, init + 0xC0, 8); /* PS1-layout: the scratchpad image, 0xC0 and 0xE0 */
+    memcpy(t + 0xE0, init + 0xE0, 8); /* PS1-layout */
     return memcmp(t, init, sizeof(t)) == 0;
 }
 
@@ -622,7 +622,7 @@ static void run_c(const Case *cs) {
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
     reset_run(cs, &c_log);
     install();
-    c_ret = func_80052674(A_(cs->t), A_(cs->o), vecarr, cs->flag, cs->mode);
+    c_ret = Contact_probe_floor(A_(cs->t), A_(cs->o), vecarr, cs->flag, cs->mode);
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -715,7 +715,7 @@ static void check_case(const Lit *lit, int with_flaws) {
             }
         }
         if (!ok) {
-            fprintf(stderr, "func_80052674: literal row \"%s\": the call list or the result (%d, want %d) differs\n", cs->name, (int)c_ret, (int)lit->ret);
+            fprintf(stderr, "Contact_probe_floor: literal row \"%s\": the call list or the result (%d, want %d) differs\n", cs->name, (int)c_ret, (int)lit->ret);
             dump_log("C", &c_log);
         }
         FT_CHECK(ok);
@@ -729,7 +729,7 @@ static void check_case(const Lit *lit, int with_flaws) {
         }
         FT_CHECK(memcmp(c_ram, exp_ram, PS1_RAM_SIZE) == 0);
         if (memcmp(c_scr, exp_scr, PS1_SCRATCH_SIZE) != 0) {
-            fprintf(stderr, "func_80052674: literal row \"%s\": the scratchpad differs\n", cs->name);
+            fprintf(stderr, "Contact_probe_floor: literal row \"%s\": the scratchpad differs\n", cs->name);
         }
         FT_CHECK(memcmp(c_scr, exp_scr, PS1_SCRATCH_SIZE) == 0);
         stray_controls(c_ram, exp_ram, cs, 1);
@@ -748,7 +748,7 @@ static void check_case(const Lit *lit, int with_flaws) {
             int eq = logs_equal(&c_log, &m_log) && c_ret == m_ret && memcmp(c_ram, m_ram, PS1_RAM_SIZE) == 0 && memcmp(c_scr, m_scr, PS1_SCRATCH_SIZE) == 0;
 
             if (!eq) {
-                fprintf(stderr, "func_80052674: %s (t 0x%X, o 0x%X, flag %d): the C and the asm model differ (result %d vs %d)\n", cs->name, cs->t, cs->o, cs->flag, (int)c_ret, (int)m_ret);
+                fprintf(stderr, "Contact_probe_floor: %s (t 0x%X, o 0x%X, flag %d): the C and the asm model differ (result %d vs %d)\n", cs->name, cs->t, cs->o, cs->flag, (int)c_ret, (int)m_ret);
                 dump_log("C", &c_log);
                 dump_log("model", &m_log);
                 report_diff(cs->name, "model vs C", m_ram, c_ram);
@@ -1155,7 +1155,7 @@ static void sweep(u32 n) {
     }
 }
 
-void functest_func_80052674(void) {
+void functest_Contact_probe_floor(void) {
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -1175,14 +1175,14 @@ void functest_func_80052674(void) {
     literal_rows();
     sweep(6000);
     FT_CHECK(ft_gen_hook == NULL && ft_hook_RotMatrix == NULL && ft_hook_RotMatrixYXZ == NULL && ft_hook_func_800301A8 == NULL && ft_hook_func_8004A060 == NULL);
-    printf("func_80052674: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
+    printf("Contact_probe_floor: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_FLAG_INV; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);
     }
     printf("\n");
     for (i = F_FLAG_INV; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_80052674: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Contact_probe_floor: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

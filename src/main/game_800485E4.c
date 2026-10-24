@@ -1430,7 +1430,7 @@ void func_8004B3C0(Vec3i *vec) {
 
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
-extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_80098AC0, declared where func_80052674 uses it */
+extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_80098AC0, declared where Contact_probe_floor uses it */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain func_8004B3C0, func_8002FE74, func_8004B6AC, func_8004BDC8 and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
 /* The position update of an actor record after its collision move: func_8004B6AC moves the working position of the record's (x, y, z) at +0x14
@@ -4021,7 +4021,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051BE4);
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80051F08.c (pc_functest: recording doubles for the six callees that are asm or in another
  * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants); not matched (a 0xF8-byte frame with twelve saved words, three copies of the
  * axis test, the double read of the scratchpad bytes +0xF6/+0xF7). */
-/* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe func_80052674 first says
+/* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
  * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
  * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through func_800301A8; the result is 0x4000. With a
  * contact: both position vectors and the working vectors (func_800536B0) are set up, func_800534E0 and func_80052B04 move the position (cur, written back to +0x1C/+0x24); a positive
@@ -4063,7 +4063,7 @@ s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
     vec = *(u32 *)(t + 0x78);
     func_8004B3C0(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
     flip = (func_8002FE74(t[1]) == 0) << 15;
-    if (func_80052674(target, obj, v1, flag, flip) == 0) {
+    if (Contact_probe_floor(target, obj, v1, flag, flip) == 0) {
         if (*(s8 *)(t + 0x76) == 0 || obj2 != *(u32 *)(t + 0xC0)) {
             return 0;
         }
@@ -4137,7 +4137,7 @@ s32 func_80051F08(u32 obj, u32 target, u32 obj2, s32 arg, u32 val, s32 flag) {
     }
     *(s32 *)(t + 0x1C) = cur[0];
     *(s32 *)(t + 0x24) = cur[2];
-    if (func_80052674(target, obj, v1, flag, flip) != 0) {
+    if (Contact_probe_floor(target, obj, v1, flag, flip) != 0) {
         s32 h = *(s32 *)(t + 0x20);
 
         if (D_80098AC4[0] - 0x40000 < h && h < D_80098AC4[0] + 0x200000 && *(s8 *)(t + 0x74) == 0) {
@@ -4228,8 +4228,8 @@ extern VECTOR D_80098AC0;
 /* codegen: the vector is written as fields of D_80098AC0 (the height is its +4 word, D_80098AC4): gcc then forms the tail call's &D_80098AC0
  * from the address it keeps for +4, as the original does. obj is converted at each use (a local copy moves its register copy in the
  * prologue), and a box that fails the test steps to the next one by itself (the original has that second add). */
-s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
-    u8 *t = PS1_P(u8, target);
+s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
+    u8 *tgt = PS1_P(u8, target);
     s16 box[6];
     MATRIX m;
     SVECTOR rot;
@@ -4238,9 +4238,9 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
 
     best = 0x7FFF;
     if (flag == 0) {
-        D_80098AC0.vx = *(s32 *)(t + 0x1C); /* PS1-layout */
-        D_80098AC0.vy = *(s32 *)(t + 0x20); /* PS1-layout */
-        D_80098AC0.vz = *(s32 *)(t + 0x24); /* PS1-layout */
+        D_80098AC0.vx = *(s32 *)(tgt + 0x1C); /* PS1-layout */
+        D_80098AC0.vy = *(s32 *)(tgt + 0x20); /* PS1-layout */
+        D_80098AC0.vz = *(s32 *)(tgt + 0x24); /* PS1-layout */
         rot.vx = -*(u16 *)(PS1_P(u8, obj) + 0x54);
         rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
@@ -4248,7 +4248,7 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
         func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
         func_80030150((s32 *)&D_80098AC0, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))); /* PS1-layout: the three words of the vector */
     } else {
-        *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(t + 0x14);
+        *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(tgt + 0x14); /* PS1-layout */
     }
     func_80030150(vec, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
     ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
@@ -4306,7 +4306,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
 /* The push-out of the contact test (func_80051F08): moves the target's current position `cur` (a 16.16 position vector) out of the object's boxes, the way func_8004B6AC does for the floor
  * and the cell boxes, and says in which direction it moved. `v1` is the vector the probe uses (the object's frame offset), `sav` the target's previous position; flag 0 turns both by the
  * matrix of the negated object angles (+0x54..+0x58) about v1 first, and `cur` back at the end. The three vectors go to the scratchpad as halfwords: v1 to 0xE0.., sav to 0xC8, cur to 0xC0
- * (also kept in a local, the starting point). A pass walks the boxes of the object's list (the table whose address is stored at +0x88, as func_80052674 does) with the working position at 0xC0..:
+ * (also kept in a local, the starting point). A pass walks the boxes of the object's list (the table whose address is stored at +0x88, as Contact_probe_floor does) with the working position at 0xC0..:
  * the motion 0xD0..0xD4 is the working position less the previous one; a box that D_8008AA24 accepts hands each of its parts (a part whose halfword +6 has bit 15 set is skipped unless
  * `mode` has it set) to func_8004BDC8, which puts its correction in the scratchpad (0x100.. and 0x10C..); a nonzero result ends the pass. After a pass that hit something the corrections
  * move on (0x106..0x10A are added to the working position, the others shift into 0x106.. and 0x112..) and the next pass starts; the 9th returns 0x80000000. `hit` keeps its value across passes

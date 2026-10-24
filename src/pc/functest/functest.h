@@ -73,7 +73,7 @@ void functest_func_800323FC(void);
 void functest_func_80031EF0(void);
 void functest_func_80031DCC(void);
 void functest_func_80051F08(void);
-void functest_func_80052674(void);
+void functest_Contact_probe_floor(void);
 void functest_func_80052B04(void);
 void functest_func_8001F828(void);
 void functest_func_8001DA8C(void);
