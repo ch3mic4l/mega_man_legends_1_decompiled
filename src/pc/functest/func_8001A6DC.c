@@ -1,4 +1,4 @@
-/* Equivalence test of `func_8001A6DC` (MATCHING since m7-farmperm3) (src/main/game_80017618.c): linear interpolation between func_8001A63C(arg0) and
+/* Equivalence test of the FUNCTIONAL `func_8001A6DC` (src/main/game_80017618.c): linear interpolation between func_8001A63C(arg0) and
  * func_8001A63C(arg0 + 1), `arg1` out of 128 (func_8001A63C is C in both builds: the pitch ratio 2^(n/12) in 16.16 from two 12-entry tables).
  * The expectation comes from the original asm of both functions, read instruction by instruction (func_8001A6DC.s, func_8001A63C.s):
  *

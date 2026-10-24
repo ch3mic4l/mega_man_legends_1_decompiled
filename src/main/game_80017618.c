@@ -1573,20 +1573,24 @@ s32 func_8001A63C(s32 arg0) {
     return scale >> 16;
 }
 
-/* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128 (the division rounds toward zero).
- * MATCHING (m7-farmperm3, a farm permuter hit): the second lookup and the difference sit in a `do { } while (0)` block, which the compiler schedules as the original
- * does (it keeps the first value in its own saved register); without the block it is 9 differing lines, 104 vs 96 bytes. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001A6DC.c
+ * (pc_functest: the rounding of /128 toward zero, the sign crossing at n = -1, tables of offsets and random tables).
+ * Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. The farm permuter's hit (m7-farmperm3) put the second
+ * lookup in a `do { } while (0)` block, a scheduling device that is not accepted as MATCHING C (review 2026-10-23). */
+/* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128 (the division rounds toward zero). */
 s32 func_8001A6DC(s32 arg0, s32 arg1) {
     s32 a, b, d;
 
     a = func_8001A63C(arg0);
-    do {
-        b = func_8001A63C(arg0 + 1);
-        d = b - a;
-    } while (0);
+    b = func_8001A63C(arg0 + 1);
+    d = b - a;
     d *= arg1;
     return a + d / 128;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A6DC);
+#endif
 
 /* The libspu voice attribute block (SpuVoiceAttr's public layout, 0x40 bytes), only the fields this file sets. */
 typedef struct {
@@ -1927,10 +1931,12 @@ void func_8001B314(void) {
 }
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Matching stopped at 9 differing lines (the scheduler moves the two pointer steps; written as `seq += 8, i++, voice += 4` it is 13 -> 9). The farm permuter's form
+ * (m7-farmperm4) needs a copy of the slot pointer and an empty `do { } while (0)` before the sequence call, a scheduling device that is not accepted as MATCHING C. */
 /* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
- * otherwise with its sequence number. Matching form (farm permuter, m7-farmperm4): the slot pointer is copied into `cur` inside the loop and
- * the empty `do { } while (0)` sits in front of the sequence call; without the copy and the empty block it is 9 differing lines (the scheduler
- * moves the pointer steps), with the increments written as `seq += 8, i++, voice += 4`. */
+ * otherwise with its sequence number. */
 void func_8001B33C(void) {
     s32 i;
     s32 mode;
@@ -1938,18 +1944,18 @@ void func_8001B33C(void) {
     u8 *seq = D_80098AFC;
 
     for (i = 0; i < 4; seq += 8, i++, voice += 4) { /* PS1-layout: 8 bytes per slot */
-        u8 *cur = seq;
-
-        if (*voice != -1 && (mode = (s8)cur[-2]) != -1) {
+        if (*voice != -1 && (mode = (s8)seq[-2]) != -1) {
             if (mode == 0) {
                 func_80070114(*voice);
             } else {
-                do { } while (0);
-                _SsSndPlay_8007013c(*voice, *cur);
+                _SsSndPlay_8007013c(*voice, *seq);
             }
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
+#endif
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
 typedef struct CdRequest {
