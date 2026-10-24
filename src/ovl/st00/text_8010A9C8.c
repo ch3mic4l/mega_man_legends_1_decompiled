@@ -1536,7 +1536,12 @@ void func_8010E20C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E248);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E29C);
+void func_8010E29C(StgRec *arg0) {
+    arg0->fAC = 0x1A;
+    func_800322A8((u8 *)arg0, 0x1A, 0);
+    arg0->f0C = 0x2C;
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E2E8);
 
