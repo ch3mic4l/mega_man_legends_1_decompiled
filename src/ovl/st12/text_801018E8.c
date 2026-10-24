@@ -623,7 +623,74 @@ void func_80102DE8(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80102E44);
+extern u8 D_801092D4[];
+extern u8 D_801092E4[];
+extern u8 D_801092F4[];
+extern u8 D_80109304[];
+extern u8 D_80109314[];
+
+/* The idle-choice step of an actor, the body of st03 func_80108EC0 with st12's tables (see there for the description). */
+/* matching form: dx is built in two steps and the compare of the z term goes through a u16 copy (found by the permuter); both change only the order cc1 schedules the loads in */
+void func_80102E44(StgRec *obj) {
+    StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
+    u8 *pick;
+    u8 *calm;
+    u8 *wait;
+    u8 action; /* the table byte: u8 is what the lbu/andi 0xFF and the 0xFF test of the failed box need */
+    s32 dx;
+    s32 dz;
+    u16 dz16; /* the z term as a halfword: a word here compares the full sum and the code shrinks by 4 bytes */
+    s32 w;
+    s16 h; /* the box depth is a signed halfword: as a word the sign extension is not emitted and 8 lines differ */
+
+    if (obj->f02 == 0x2A) {
+        pick = D_801092E4;
+        calm = D_80109304;
+        wait = D_80109314;
+    } else {
+        pick = D_801092D4;
+        calm = D_801092F4;
+        wait = D_80109314;
+    }
+    action = pick[rand() & 0xF];
+    switch (action) {
+    case 0:
+        if ((obj->f0D & 8) || calm[rand() & 0xF] != 0) {
+            obj->fAC = 2;
+            obj->f44 = func_80104420(obj, 2);
+        } else {
+            obj->fAC = func_801043E0(obj->f02);
+            obj->f44 = func_80104420(obj, 1);
+        }
+        break;
+    case 1:
+        obj->fAC = func_801043D0(obj->f02);
+        break;
+    case 2:
+        dx = (u16)obj->pos.x - *(u16 *)((u8 *)t + 0xC); /* PS1-layout */
+        w = t->f14;
+        dx = dx + (w >> 1);
+        h = t->f16;
+        dz = (u16)obj->pos.z - *(u16 *)((u8 *)t + 0x10) + (h >> 1); /* PS1-layout */
+        dz16 = dz;
+        if ((u16)dx < w && dz16 < h) { /* the compare is of the low halfword of dx: without the cast cc1 compares the full word and the code shrinks by 4 bytes */
+            obj->f44 = func_80104420(obj, 1);
+            obj->fAC = 2;
+        } else {
+            action = 0xFF;
+        }
+        break;
+    default:
+        obj->f64 = rand() & 0xFFF;
+        obj->fAC = func_801043E0(obj->f02);
+        t->f1E = 1;
+        break;
+    }
+    t->f8 = wait[rand() & 0xF];
+    if (action != 0xFF) {
+        obj->state += action + 1;
+    }
+}
 
 void func_8010306C(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
