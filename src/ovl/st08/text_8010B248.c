@@ -1317,7 +1317,209 @@ void func_8010D600(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010D908);
+s32 func_8004324C(s8 *);
+void func_8010DF3C(void);
+extern u32 D_8008CE0C;
+extern u16 D_80114150[]; /* four 4-byte entries, the halfword at each entry start is used */
+
+void func_8010D908(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *p;
+    u32 *m;
+
+    switch (arg0->state) {
+    case 0:
+        pl->fBD |= 0x40;
+        if (func_8004324C((s8 *)pl) == 0) {
+            pl->f09 = 0x10;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 1:
+        if (arg0->f0C & 2) {
+            arg0->state = 0x1E;
+        } else if (rand() & 1) {
+            func_8010DFE8(arg0->f0D, 1);
+            arg0->state = 0x14;
+            arg0->f0C |= 2;
+        } else {
+            arg0->f0E = 0x10;
+            arg0->state = 0xA;
+        }
+        break;
+    case 10:
+        if (*(s8 *)&arg0->f0E == 0) {
+            func_8001A050(0x13E, &arg0->f38);
+            arg0->f0E = 0x10;
+            arg0->state++;
+        } else {
+            arg0->f0E = *(s8 *)&arg0->f0E - 1;
+        }
+        break;
+    case 11:
+        if (*(s8 *)&arg0->f0E == 0) {
+            func_8005382C(0, D_8008CE00, -1);
+            arg0->state++;
+        } else {
+            arg0->f0E = *(s8 *)&arg0->f0E - 1;
+        }
+        break;
+    case 12:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f09 = 0x14;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            func_8005382C(0, D_8008CE04, -1);
+            func_8001A050(0x13F, &arg0->f38);
+            func_80043340(pl->fB0, 0);
+            arg0->state++;
+        }
+        break;
+    case 13:
+        if (pl->fA7 < 0) {
+            arg0->state++;
+        }
+        break;
+    case 14:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001E3F0(0);
+            arg0->state++;
+        }
+        break;
+    case 15:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8005382C(0, D_8008CE3C, -1);
+            pl->f09 = 0x13;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 16:
+        if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
+            pl->f09 = 0x10;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 17:
+        if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
+            arg0->state = 0x28;
+        }
+        break;
+    case 20:
+        arg0->f03 += 4;
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+        m = (u32 *)((u8 *)arg0 + 0x18); /* PS1-layout */
+        m[0] = 0x1000;
+        m[1] = 0;
+        m[2] = 0x1000;
+        m[3] = 0;
+        m[4] = 0x1000;
+        m[5] = 0;
+        m[6] = 0;
+        m[7] = 0;
+        RotMatrixY((arg0->f03 & 3) << 10, (MATRIX *)m);
+        arg0->f0B = 0;
+        arg0->state++;
+        func_8001A050(0xA4, &arg0->f38);
+        break;
+    case 21:
+        p = func_80031618();
+        if (p != NULL) {
+            /* PS1-layout: the new pool record's bytes 0, 2, 3, 9, 0xC, 0xD, 0xE, 0xF and halfwords 0x1C, 0x1E, 0x20 */
+            p[0] = 1;
+            p[2] = 0xB;
+            p[3] = 3;
+            p[0xE] = 0x14;
+            p[0xC] = 0;
+            p[0xD] = 0;
+            p[0xF] = 8;
+            *(s16 *)(p + 0x1C) = arg0->f38.x + D_80114150[(arg0->f03 & 3) * 2]; /* PS1-layout */
+            *(s16 *)(p + 0x1E) = arg0->f38.y - 0xC8; /* PS1-layout */
+            *(u16 *)(p + 0x20) = arg0->f38.z; /* PS1-layout */
+            p[9] = 4;
+            arg0->f0E = 2;
+            arg0->state++;
+        }
+        break;
+    case 22:
+        if (*(s8 *)&arg0->f0E != 0) {
+            arg0->f0E = *(s8 *)&arg0->f0E - 1;
+        } else if (arg0->f0B < 8) {
+            arg0->state--;
+            arg0->f0B++;
+        } else {
+            arg0->f0B = 0;
+            arg0->state++;
+        }
+        break;
+    case 23:
+        func_8005382C(0, D_8008CE0C, -1);
+        arg0->state++;
+        break;
+    case 24:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->state = 0x28;
+        }
+        break;
+    case 30:
+        p = func_80031618();
+        if (p != NULL) {
+            /* PS1-layout: the new pool record's bytes 0, 2, 3, the position at 0x38 and the halfword at 0x3A */
+            p[0] = 5;
+            p[2] = 0x80;
+            p[3] = 0x41;
+            *(StgPos *)(p + 0x38) = arg0->f38; /* PS1-layout */
+            *(s16 *)(p + 0x3A) = arg0->f38.y - 0x64; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(p); /* PS1-layout */
+            arg0->f00 &= 0xFD;
+            if (!(arg0->f0C & 8)) {
+                func_8010DF3C();
+            }
+            func_8001E3F0(1);
+            arg0->f0C |= 4;
+            func_8010DFE8(arg0->f0D, 0);
+            arg0->state++;
+        }
+        break;
+    case 31:
+        p = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44)); /* PS1-layout */
+        if (*(s8 *)p == 0) {
+            arg0->state = 0x28;
+        }
+        break;
+    case 40:
+        if (func_8003A13C() == 0) {
+            if (!(arg0->f0C & 8)) {
+                pl->f09 = 0x10;
+                *(u8 *)((u8 *)pl + 0xA) = 2; /* PS1-layout */
+                pl->f184 = 0;
+                pl->fBD &= 0xBF;
+            }
+            arg0->state++;
+        }
+        break;
+    case 41:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        if (arg0->f0C & 4) {
+            func_80031A4C((u8 *)arg0);
+        }
+        break;
+    }
+    if ((u32)(pl->f09 - 0xB) < 2U) {
+        func_80053A30();
+        pl->f184 = 0;
+        pl->fBD &= 0xBF;
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0;
+        if (arg0->f0C & 4) {
+            func_80031A4C((u8 *)arg0);
+        }
+    }
+}
 
 u8 func_8010DE88(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
