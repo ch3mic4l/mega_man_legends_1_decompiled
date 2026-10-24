@@ -2,6 +2,7 @@
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgrowspawn.h"
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "stgqueue.h"
@@ -1393,7 +1394,16 @@ call_last:
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st13_func_80108090.c, which runs this copy and its two siblings: st0e func_8010C968, st13 func_80108090, st14
+ * func_80104058; identical asm under masking of the relocations, 700 bytes). The honest form measures 708 bytes against 700 (docs/hard-m7-families4.md; the register split of the skip flag and the
+ * place of the 0xE0 arm). The walker is in include/ovl/stgrowspawn.h. */
+void func_8010C968(StgRec *rec, s32 table) {
+    Stg_row_spawn_walk(rec, (u32)table);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010C968);
+#endif
 
 typedef struct {
     s8 f00;

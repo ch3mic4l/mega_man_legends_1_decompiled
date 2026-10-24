@@ -206,6 +206,7 @@ void functest_st03_func_8010A4EC(void);
 void functest_st03_func_8010D3E4(void);
 void functest_st13_func_80107D40(void);
 void functest_stg_spawn_pass(void);
+void functest_st13_func_80108090(void);
 void functest_st1d_func_80111D78(void);
 void functest_st1d_func_80111AF0(void);
 void functest_st1a_func_8012C1C0(void);
