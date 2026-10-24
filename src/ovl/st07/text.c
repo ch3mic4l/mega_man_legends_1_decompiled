@@ -1970,7 +1970,47 @@ void func_801043B4(StgRec *arg0) {
 
 void func_801043F0(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801043F8);
+void func_801043F8(StgRec *r) {
+    switch (r->state) {
+    case 0:
+        r->f44 = 0;
+        *(s16 *)((u8 *)r + 0xC) = 0; /* PS1-layout: the halfwords at +0xC and +0xE */
+        *(s16 *)((u8 *)r + 0xE) = 0xC00; /* PS1-layout */
+        r->state += 1;
+        /* fallthrough */
+    case 1:
+        r->f44 += 0x40;
+        if (r->f44 >= 0xC0) {
+            r->f0B = 5;
+            r->state += 1;
+        }
+        break;
+    case 2:
+        r->f0B -= 1;
+        if (r->f0B == 0) {
+            r->state += 1;
+        }
+        break;
+    case 3:
+        r->f44 -= 0x40;
+        if (r->f44 < -0xBF) {
+            r->state = 0;
+            r->f0B = 5;
+        }
+        break;
+    case 4:
+        r->f0B -= 1;
+        if (r->f0B == 0) {
+            r->state = 1;
+        }
+        break;
+    }
+    r->f38.x += 5;
+    r->f38.y += 1;
+    if (r->f38.x >= 0x181) {
+        r->f09 = 0;
+    }
+}
 
 void func_80104520(StgRec *arg0) {
     *(u16 *)&arg0->f0C += 0x18; /* PS1-layout */
