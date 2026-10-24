@@ -212,7 +212,50 @@ void func_80103F60(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text_80103F60", func_801040E0);
+void func_801040E0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    switch (arg0->f08) {
+    case 0:
+        func_801043CC(arg0);
+        arg0->f08 += 1;
+        break;
+    case 1:
+        if (func_80104490(arg0) != 0) {
+            arg0->f08 += 1;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
+        arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+        if ((s16)turn == 0) {
+            if (func_8003A13C() == 0) {
+                func_80063BC8((s32)PS1_A(&arg0->pos), 3, 0, 1);
+                func_800322A8((u8 *)arg0, 8, 0);
+                arg0->f09 = 0;
+                arg0->f08 += 1;
+            }
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            Camera_move_end_scene_restore();
+            arg0->f08 += 1;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+            arg0->f03 = 0;
+            func_8001DA8C(0x204);
+        }
+        break;
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+}
 
 void func_8001E390(u32 which);
 void func_8001E3F0(s32 which);
