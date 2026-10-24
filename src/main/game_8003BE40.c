@@ -2968,8 +2968,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800411DC);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800414F0);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8004174C.c. */
+/* MATCHING (m7-swfix20; was FUNCTIONAL, 26 differing lines): the asm's forms, each measured in place: the amount re-tested through the
+ * flags word (`flags & 0xFFFFFF`, not `dmg`, keeps the original's second test of it), `v` an s8 and `h` an s16 (narrow locals take the
+ * frame's 16 bytes the old `s32 pad[4]` stood for), the health re-read after its store, the heading as s16 (`+= r - 0x80`). Equivalence
+ * test src/pc/functest/func_8004174C.c (kept). */
 extern u8 D_800C4C48[]; /* extent unknown; incomplete array preserves absolute addressing */
 s32 func_8005D8C4(s32 arg0);
 s32 func_8005D938(void);
@@ -2980,14 +2982,12 @@ void func_80041A44(u8 *rec, u32 flags);
 void func_8004174C(u8 *rec) {
     u32 flags;
     s32 dmg;
-    s32 v;
+    s8 v; /* codegen: s8 (as s32: 14 differing lines; the asm tests the byte and keeps a copy for the 0x7F test) */
     s32 ang;
     u8 *p;
-    u8 t;
+    u8 t; /* codegen: u8 (as u32 or s32: 11 differing lines, 764 vs 760 B) */
     s32 r;
-    s32 pad[4];
-    s32 h;
-    s32 h2;
+    s16 h; /* codegen: s16 (as s32: 13 differing lines); the narrow locals also give the frame its 16 bytes of locals */
 
     if (D_800C4C48[0] != 0) {
         return;
@@ -2998,7 +2998,7 @@ void func_8004174C(u8 *rec) {
     if (dmg == 0 && (flags & 0x1000000) == 0) {
         goto small;
     }
-    if (dmg != 0) {
+    if (flags & ((1 << 24) - 1)) {
         dmg = dmg - ((dmg * *(s8 *)(rec + 0x16C)) >> 2);
         if (dmg == 0) {
             dmg = 1;
@@ -3038,9 +3038,8 @@ void func_8004174C(u8 *rec) {
     if (func_8005D8C4(0) != 0 || func_8005D938() != 0) {
         h = *(s16 *)(rec + 0x6E);
         if (h > 0) {
-            h2 = h - dmg;
-            *(s16 *)(rec + 0x6E) = h2;
-            if ((s16)h2 <= 0) {
+            *(s16 *)(rec + 0x6E) = h - dmg; /* PS1-layout */
+            if (*(s16 *)(rec + 0x6E) <= 0) { /* PS1-layout */
                 *(s16 *)(rec + 0x6E) = 0;
                 func_8005D98C();
             }
@@ -3049,7 +3048,7 @@ void func_8004174C(u8 *rec) {
         }
         t = rec[0x73] + dmg;
         rec[0x73] = t;
-        if (((*(s8 *)(rec + 0x16A) + 1) << 4) < (s8)t) {
+        if ((s8)t > ((*(s8 *)(rec + 0x16A) + 1) << 4)) { /* PS1-layout */
             rec[9] = 0xC;
             rec[0xA] = 1;
         } else {
@@ -3064,7 +3063,7 @@ void func_8004174C(u8 *rec) {
         func_80041A44(rec, flags);
     }
     r = rand() & 0x100;
-    *(u16 *)(rec + 0x56) = *(u16 *)(rec + 0x56) - 0x80 + r;
+    *(s16 *)(rec + 0x56) += r - 0x80; /* PS1-layout */
     if ((rec[0x71] & 0x7F) == 1) {
         rec[0xB] = 1;
     } else {
@@ -3080,9 +3079,6 @@ small:
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8004174C);
-#endif
 
 void func_80041A44(u8 *rec, u32 flags) {
     s32 v;

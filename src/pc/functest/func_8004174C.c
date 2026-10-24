@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits, table addresses and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8004174C` (src/main/game_8003BE40.c): the hit reaction of an object record `rec` (the damage word at +0x188, the
+/* Equivalence test of `func_8004174C` (MATCHING since m7-swfix20; src/main/game_8003BE40.c): the hit reaction of an object record `rec` (the damage word at +0x188, the
  * hit direction vector at +0x190, health at +0x6E). The asm is func_8004174C.s of the matching build's split. In words (n = D_800C4C48, f = the word at
  * +0x188, D = f & 0xFFFFFF in the asm's own mask, 24 bits, L = 0x1000000):
  *
