@@ -748,6 +748,7 @@ Matched in m7-userpath25 r1 (`make check` byte-identical; the commit `0a35ec70`)
 FUNCTIONAL (`NON_MATCHING` C, test `src/pc/functest/func_80019210.c`): stage-load step 5, the two-bar closing wipe (sub-state 0 builds the bars' primitive headers and the draw-mode packets of both buffers, sub-state 1 moves the bars by the counter and links them into the frame's ordering table, then ends the step when the counter reaches 0). Built 27 differing lines at the best form (score 160); the permuter's best was 90 after 37 minutes. What stays different is the register allocation: the display-buffer pointer and the ring offset swap their registers. The data stores and the control flow are the asm's. Time box (45 min + 30 min permuter) used.
 
 ### `func_8001840C` (m7-card-t9p)
+MATCHING since m7-swfix21: the sub-state step `D_80098A6B++` as the last statement of its block; the notes below are the old state.
 FUNCTIONAL (`NON_MATCHING` C, test `src/pc/functest/func_8001840C.c`): stage-load step 8 (waits for the frame's buffer byte, resets the two display records' offsets and clip flags, then ends the thread through `func_80012ECC`). Built 288 B against 296 B, 15 differing lines (score 175); the permuter's best was 145. The asm's frame is 0x20 where the C's is 0x18 (the compiler keeps the sub-state in a stack slot the C does not need); a padding local gave 292 B and a worse score (365), and moving the `D_80098A6B += 1` or spelling it `= D_80098A6B + 1` did not change the frame. Time box used.
 
 ### `func_8003A744` (m7-card-t9p)

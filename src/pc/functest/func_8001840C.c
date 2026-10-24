@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8001840C` (src/main/game_80017618.c): stage-load step 8, the last, which waits for the frame's buffer byte and then resets the two
+/* Equivalence test of `func_8001840C` (MATCHING since m7-swfix21; src/main/game_80017618.c): stage-load step 8, the last, which waits for the frame's buffer byte and then resets the two
  * display buffers' offsets and clip flags. The expectation comes from the original asm, read instruction by instruction (func_8001840C.s of the matching build's split):
  *
  *   - the sub-state is the signed byte at D_80098A6B: 0 and 1 are handled, anything else returns with nothing written (the frame is 0x20 bytes);
