@@ -790,49 +790,49 @@ void func_80107334(StgRec *arg0) {
         i = 0;
         do {
             o = func_80031618();
-            *(u32 *)(g + 0x50 + i * 4) = PS1_A(o);
+            *(u32 *)(g + 0x50 + i * 4) = PS1_A(o); /* PS1-layout */
             if (o != NULL) {
                 *o = 9;
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[2] = 0xF;
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[3] = 1;
-                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[0xC] = ((u8 *)arg0)[3] >> 4;
+                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[2] = 0xF; /* PS1-layout */
+                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[3] = 1; /* PS1-layout */
+                PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))[0xC] = ((u8 *)arg0)[3] >> 4; /* PS1-layout */
             } else {
                 func_80031824((u8 *)arg0);
                 while (i == 0) {
                     i = i - 1;
-                    func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4)));
+                    func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
                 }
                 return;
             }
             i = i + 1;
         } while (i < 4);
-        arg0->f0D = PS1_P(u8, *(u32 *)(g + 0x58))[1];
-        arg0->f0E = PS1_P(u8, *(u32 *)(g + 0x5C))[1];
+        arg0->f0D = PS1_P(u8, *(u32 *)(g + 0x58))[1]; /* PS1-layout */
+        arg0->f0E = PS1_P(u8, *(u32 *)(g + 0x5C))[1]; /* PS1-layout */
         n = func_80031418();
-        *(u32 *)(g + 0x4C) = PS1_A(n);
+        *(u32 *)(g + 0x4C) = PS1_A(n); /* PS1-layout */
         if (n != NULL) {
             row = D_8011C9A0 + arg0->f0C * 0x14;
             *n = row[0];
-            PS1_P(u8, *(u32 *)(g + 0x4C))[2] = row[2];
-            PS1_P(u8, *(u32 *)(g + 0x4C))[3] = row[3];
-            PS1_P(u8, *(u32 *)(g + 0x4C))[4] = row[4];
-            PS1_P(u8, *(u32 *)(g + 0x4C))[5] = row[5];
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0xC) = *(u32 *)(row + 8);
-            m = PS1_P(u8, *(u32 *)(g + 0x4C));
-            *(P8 *)(m + 0x2C) = *(P8 *)(row + 0xC);
-            *(P8 *)(m + 0x14) = *(P8 *)(m + 0x2C);
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x1C) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x34) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x14) << 16;
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x20) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x38) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x16) << 16;
-            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x24) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x3C) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x18) << 16;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x54) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x5C) = 0;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x56) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x5E) = row[7] << 4;
-            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x58) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x60) = 0;
-            PS1_P(u8, *(u32 *)(g + 0x4C))[0xD] = ((u8 *)arg0)[1];
+            PS1_P(u8, *(u32 *)(g + 0x4C))[2] = row[2]; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(g + 0x4C))[3] = row[3]; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(g + 0x4C))[4] = row[4]; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(g + 0x4C))[5] = row[5]; /* PS1-layout */
+            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0xC) = *(u32 *)(row + 8); /* PS1-layout */
+            m = PS1_P(u8, *(u32 *)(g + 0x4C)); /* PS1-layout */
+            *(P8 *)(m + 0x2C) = *(P8 *)(row + 0xC); /* PS1-layout */
+            *(P8 *)(m + 0x14) = *(P8 *)(m + 0x2C); /* PS1-layout */
+            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x1C) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x34) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x14) << 16; /* PS1-layout */
+            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x20) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x38) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x16) << 16; /* PS1-layout */
+            *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x24) = *(u32 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x3C) = (u32)(s32)*(s16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x18) << 16; /* PS1-layout */
+            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x54) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x5C) = 0; /* PS1-layout */
+            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x56) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x5E) = row[7] << 4; /* PS1-layout */
+            *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x58) = *(u16 *)(PS1_P(u8, *(u32 *)(g + 0x4C)) + 0x60) = 0; /* PS1-layout */
+            PS1_P(u8, *(u32 *)(g + 0x4C))[0xD] = ((u8 *)arg0)[1]; /* PS1-layout */
         } else {
             func_80031824((u8 *)arg0);
             i = 0;
             do {
-                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4)));
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50 + i * 4))); /* PS1-layout */
                 i = i + 1;
             } while (i < 4);
             return;
@@ -847,18 +847,18 @@ void func_80107334(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
     *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    *(u32 *)(g + 0x34) = 0;
-    *(u32 *)(g + 0x38) = 0;
-    *(u32 *)(g + 0x3C) = 0;
-    *(u32 *)(g + 0x40) = 0;
-    *(u32 *)(g + 0x44) = 0;
-    *(u32 *)(g + 0x48) = 0;
+    *(u32 *)(g + 0x34) = 0; /* PS1-layout */
+    *(u32 *)(g + 0x38) = 0; /* PS1-layout */
+    *(u32 *)(g + 0x3C) = 0; /* PS1-layout */
+    *(u32 *)(g + 0x40) = 0; /* PS1-layout */
+    *(u32 *)(g + 0x44) = 0; /* PS1-layout */
+    *(u32 *)(g + 0x48) = 0; /* PS1-layout */
     *(u16 *)g = 6;
-    *(u32 *)(g + 4) = 0;
-    *(u32 *)(g + 8) = 0;
-    *(u32 *)(g + 0x14) = 0;
-    *(u32 *)(g + 0x18) = 0;
-    *(u32 *)(g + 0x28) = 0;
+    *(u32 *)(g + 4) = 0; /* PS1-layout */
+    *(u32 *)(g + 8) = 0; /* PS1-layout */
+    *(u32 *)(g + 0x14) = 0; /* PS1-layout */
+    *(u32 *)(g + 0x18) = 0; /* PS1-layout */
+    *(u32 *)(g + 0x28) = 0; /* PS1-layout */
     k = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
     arg0->f78 = PS1_A(D_8011DF24);
     arg0->fB2 = arg0->fB0 = arg0->f6E = k;
