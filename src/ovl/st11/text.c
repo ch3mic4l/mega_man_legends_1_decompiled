@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgrect.h"
 #include "objhdr.h"
 #include "psyq/libc.h"
 #include "memmap.h"
@@ -54,7 +55,43 @@ void func_801000B4(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801096C4);
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_8010011C);
+extern u32 D_80109768[], D_801097BC[], D_80109820[], D_801098E4[];
+extern u32 D_80109824[], D_8010984C[]; /* 40-byte and 8-byte records, passed on by address */
+extern s8 D_800C356D[];
+extern s8 D_800B55FE[];
+void func_80100284(void);
+
+/* Draw set-up of the entry D_800C1B61 selects: the same as st01's Stg_entry_setup, with the flag byte D_800B55FE set to 1 before the
+ * clear area is stored. */
+void func_8010011C(void) {
+    s32 off;
+    s32 x, y, w, h;
+    s32 entry;
+    u32 *extra;
+    func_80022FD4(PS1_P(void, D_80109768[D_800C1B61[0]]));
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off); /* from here the offset local holds the entry's word (the form that matches, as in st01's Stg_entry_setup) */
+    D_800B55FE[0] = 1;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &D_80109820[D_800C1B61[0]]; /* the 0x50 word through a pointer made before the 0x48 store: read in place it is hoisted above the stores */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    func_8002EA50(PS1_P(void, D_801097BC[D_800C1B61[0]]), D_800C356D[0]);
+    entry = D_800C1B61[0];
+    func_800371A0((u8 *)&D_8010984C[D_801098E4[entry] * 2], (u8 *)&D_80109824[entry * 10]);
+    func_8005DC10(0);
+    func_80100284();
+}
 
 void func_80100284(void) {
     func_8001DEE4();
