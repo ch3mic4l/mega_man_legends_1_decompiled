@@ -2033,7 +2033,13 @@ void func_801101BC(StgRec *arg0, StgFx *arg1) {
     arg1->f38 = arg0->pos;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_801101F8);
+extern u32 D_8011C860[];
+typedef void StgU8Fn(u8 *);
+
+void func_801101F8(ObjHdr *h) {
+    PS1_FN(StgU8Fn, D_8011C860[((StgRec *)h)->f08])((u8 *)h);
+    ((StgRec *)h)->fD0 = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110244);
 
