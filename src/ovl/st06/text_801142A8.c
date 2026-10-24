@@ -344,7 +344,51 @@ void func_801152B0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115330);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_801153B0);
+void func_801153B0(StgRec *r) {
+    u8 step;
+    u8 cnt; /* narrow: widening it to u32/s32 changes 6 lines and shrinks the function from 308 to 304 bytes */
+    s32 idx;
+
+    step = r->f09;
+    idx = step;
+    if (idx != 1) {
+        /* two separate tests with the same exit, kept apart: a switch or one merged test orders the compares differently */
+        if (idx >= 2) {
+            func_80032488((u8 *)r);
+            return;
+        }
+        if (idx != 0) {
+            func_80032488((u8 *)r);
+            return;
+        }
+        r->f09 = step + 1;
+        r->state = 0x1E;
+        r->f0B = 3;
+        r->f46 = -0x40;
+        r->f44 = 0;
+        r->f4E = 2;
+    }
+    func_8002FEA4((u8 *)r, (s16)((u16)r->f44 * 0x10), (s16)((u16)r->f46 * 0x10), 0);
+    r->f46 = r->f46 + r->f4E;
+    if (func_8004B414((u8 *)r) & 0x1000) {
+        func_8001A050(0x155, &r->pos);
+        cnt = r->f0B - 1;
+        r->f46 = -0x40;
+        r->f4E = (u16)r->f4E * 2;
+        r->f0B = cnt;
+        if (cnt == 0) {
+            r->f09 = r->f09 + 1;
+        }
+    }
+    if (r->state == 0) {
+        func_8001DA8C(0x640);
+        func_8001DA8C(0x51);
+        r->state = r->state + 1;
+    } else {
+        r->state = r->state - 1;
+    }
+    func_80032488((u8 *)r);
+}
 
 void func_801154E4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
