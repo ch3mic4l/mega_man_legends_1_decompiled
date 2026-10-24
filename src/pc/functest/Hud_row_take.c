@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, row offsets and field values derived by hand from the asm. */
-/* Equivalence test of `func_8005D620` (MATCHING since m7-swfix24) (src/main/game_800485E4.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (the rows
- * 2..4 of the HUD records). The expectation comes from the original asm (func_8005D620.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of `Hud_row_take` (MATCHING since m7-swfix24) (src/main/game_800485E4.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (the rows
+ * 2..4 of the HUD records). The expectation comes from the original asm (Hud_row_take.s of the matching build's split), read instruction by instruction:
  *
  *   - if D_80098AF0 (a word) is not below 3 as an unsigned number (so also a negative one), nothing happens;
  *   - otherwise the rows are scanned in order (offset 0x48, then + 0x24, up to three): the first whose state byte (lb at D_800BBD78 + offset) is zero is taken; no zero state: nothing happens;
@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void Hud_row_take(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 
 #define ROW0 0x000BBDC0u /* D_800BBD78 + 0x48: the first row of the table */
 #define CNT 0x00098AF0u  /* D_80098AF0 */
@@ -115,7 +115,7 @@ static int one_case(const char *what, u32 a1, u32 a2, u32 a3, u32 a4, int report
     u32 a0 = PS1_KSEG0_BASE + OBJ;
 
     memcpy(ps1ram, base, PS1_RAM_SIZE);
-    func_8005D620(ps1ram + OBJ, (s32)a1, (s32)a2, (s32)a3, (s32)a4);
+    Hud_row_take(ps1ram + OBJ, (s32)a1, (s32)a2, (s32)a3, (s32)a4);
     memcpy(want, base, PS1_RAM_SIZE);
     model(want, a0, a1, a2, a3, a4, F_NONE);
     ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
@@ -124,7 +124,7 @@ static int one_case(const char *what, u32 a1, u32 a2, u32 a3, u32 a4, int report
 
         for (k = 0; k < PS1_RAM_SIZE; k++) {
             if (ps1ram[k] != want[k]) {
-                fprintf(stderr, "func_8005D620(%s): RAM byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, ps1ram[k], want[k]);
+                fprintf(stderr, "Hud_row_take(%s): RAM byte 0x%X: got 0x%02X want 0x%02X\n", what, (unsigned)k, ps1ram[k], want[k]);
                 break;
             }
         }
@@ -177,7 +177,7 @@ static u32 rng(void) { /* xorshift32, a fixed seed */
     return rng_state;
 }
 
-void functest_func_8005D620(void) {
+void functest_Hud_row_take(void) {
     static u8 saved[PS1_RAM_SIZE];
     static const u8 STV[] = {0, 1, 3, 0x7F, 0x80, 0xFF};
     static const u32 CNV[] = {0, 1, 2, 3, 4, 0x7FFFFFFFu, PS1_KSEG0_BASE, 0xFFFFFFFFu};
@@ -198,7 +198,7 @@ void functest_func_8005D620(void) {
             base[ROW0 + j * RSZ] = w->st[j];
         }
         memcpy(ps1ram, base, PS1_RAM_SIZE);
-        func_8005D620(ps1ram + OBJ, (s32)w->a1, (s32)w->a2, (s32)w->a3, (s32)w->a4);
+        Hud_row_take(ps1ram + OBJ, (s32)w->a1, (s32)w->a2, (s32)w->a3, (s32)w->a4);
         memcpy(want, base, PS1_RAM_SIZE);
         if (w->row >= 0) {
             u8 *row = want + ROW0 + (u32)w->row * RSZ;
@@ -214,7 +214,7 @@ void functest_func_8005D620(void) {
         }
         ok = memcmp(ps1ram, want, PS1_RAM_SIZE) == 0;
         if (!ok) {
-            fprintf(stderr, "func_8005D620 row \"%s\"\n", w->name);
+            fprintf(stderr, "Hud_row_take row \"%s\"\n", w->name);
         }
         FT_CHECK(ok);
         FT_CHECK(one_case(w->name, w->a1, w->a2, w->a3, w->a4, 1));
@@ -272,7 +272,7 @@ void functest_func_8005D620(void) {
         put32(base + CNT, 0);
         base[ROW0] = base[ROW0 + RSZ] = base[ROW0 + 2 * RSZ] = 0;
         memcpy(ps1ram, base, PS1_RAM_SIZE);
-        func_8005D620(obj, 0, 0x14, 0x51, 0x7080);
+        Hud_row_take(obj, 0, 0x14, 0x51, 0x7080);
         memcpy(want, base, PS1_RAM_SIZE);
         model(want, word, 0, 0x14, 0x51, 0x7080, F_NONE);
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
@@ -280,7 +280,7 @@ void functest_func_8005D620(void) {
     }
     for (k = F_NONE + 1; k < F_NFLAW; k++) {
         if (rejected[k] == 0) {
-            fprintf(stderr, "func_8005D620: flawed model %u (%s) was never rejected\n", (unsigned)k, FLAW_NAME[k]);
+            fprintf(stderr, "Hud_row_take: flawed model %u (%s) was never rejected\n", (unsigned)k, FLAW_NAME[k]);
         }
         FT_CHECK(rejected[k] > 0);
     }

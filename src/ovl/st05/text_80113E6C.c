@@ -1220,13 +1220,13 @@ extern u32 D_80138080;
 extern u32 D_80138020;
 extern u8 D_801317CC[];
 extern s32 D_801317D0[];
-void func_8005D620(u8 *, s32, s32, s32, s32);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
 /* The hit reaction of a stage object with the sub-record at +0x308, the variant with a damage counter at +0x35C (the sibling of func_80116254, called by func_801144D4 while bit 1 of the sub-record's
  * flags is set). The word at +0x31C is the hit it took: the low 24 bits are the damage, bits 27 to 29 say the hit hurts (else only the sound 0xA3 plays). A hurting hit sets bit 0 of the byte +0xF of
  * the companion object (+0x33C) and takes the damage off the counter +0x35C; while the counter is above 0, or the companion's byte +0xE has bit 7, the sound is 0xA0. When it is used up the sound is
  * 0xA2, scene flag 0x605 is cleared and, if flag 0x610 was not set, the request (4, 5) of func_80053A08 is made, flag 0x610 is cleared and the globals D_80138078, D_80138080 and D_80138020 are set
  * to 0, 8 and the scratchpad byte 0. Either way the colour +0x15E is white (0x7FFF) and bit 1 of the companion's byte +0xF is set. Last, whenever scene flag 0x605 is set the object goes to mode 1,
- * state 5, its and the companion's state and halfword at +9 / +0xA are cleared and func_8005D620 is called (what that does is not known). It always returns 1. */
+ * state 5, its and the companion's state and halfword at +9 / +0xA are cleared and Hud_row_take is called (what that does is not known). It always returns 1. */
 s32 func_80116380(StgRec *obj) {
     s32 hit = *(s32 *)((u8 *)obj + 0x31C); /* PS1-layout: a word over f31C and f31E */
     s32 dmg = hit & 0x00FFFFFF; /* the damage taken, 24 bits */
@@ -1263,7 +1263,7 @@ s32 func_80116380(StgRec *obj) {
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
         PS1_P(u8, *(u32 *)(sub + 0x34))[9] = 0; /* PS1-layout */
         *(u16 *)(PS1_P(u8, *(u32 *)(sub + 0x34)) + 0xA) = 0; /* PS1-layout */
-        func_8005D620((u8 *)obj, 0, D_801317CC[obj->f03], 0x60, D_801317D0[obj->f03]);
+        Hud_row_take((u8 *)obj, 0, D_801317CC[obj->f03], 0x60, D_801317D0[obj->f03]);
     }
     return 1;
 }

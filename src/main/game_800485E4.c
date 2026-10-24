@@ -7989,7 +7989,7 @@ typedef struct {
     u8 pad4[4];
 } HudRec;
 PS1_LAYOUT(HudRec, 0x24);
-/* The same 0x24 bytes as the rows that func_8005D620 takes (2..4) and func_8005D844 sets up (5) write them. */
+/* The same 0x24 bytes as the rows that Hud_row_take takes (2..4) and func_8005D844 sets up (5) write them. */
 typedef struct {
     s8 mode;      /* 0x00: 0 free, 3 taken */
     u8 pad1[0xB];
@@ -8672,7 +8672,7 @@ extern s32 D_800BBDC0[]; /* the words of rows 2..4 (func_8005D7C0 clears them) *
  * code). func_8005D7C0 clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as
  * func_8005D7C0 writes it: as D_800BBD78[0].row[i + 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184
  * against 200 B; m7-swfix24). */
-void func_8005D620(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
+void Hud_row_take(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
     u32 i;
 
     if ((u32)D_80098AF0 >= 3) {
@@ -8718,7 +8718,7 @@ void func_8005D7C0(void) {
     }
 }
 
-/* The sixth 0x24-byte row of the D_800BBD78 table of func_8005D620 (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
+/* The sixth 0x24-byte row of the D_800BBD78 table of Hud_row_take (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
  * func_8005D87C, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
  * where func_8005D844 stores them. */
 extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[], D_800BBE40[], D_800BBE44[], D_800BBE48[];

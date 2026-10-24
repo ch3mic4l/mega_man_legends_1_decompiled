@@ -445,7 +445,7 @@ void func_80053A30(void);
 void func_80053AA4(s32);
 void func_8005D4D4(void);
 void func_8005D4E8(void);
-void func_8005D620(u8 *, s32, s32, s32, s32);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_80063BA8(void);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801004B4(void);

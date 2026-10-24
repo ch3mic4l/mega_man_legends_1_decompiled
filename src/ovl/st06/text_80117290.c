@@ -515,7 +515,7 @@ s32 func_801188E4(StgRec *arg0) {
         func_80030150((s32 *)&((StgMove *)temp_v0)->fix, (s16 *)&((StgMove *)temp_v0)->pos);
         temp_v0->fB0 = 0;
         temp_v0->f6E = 0;
-        func_8005D620((u8 *)temp_v0, 0, 0, 0x50, 0x305880);
+        Hud_row_take((u8 *)temp_v0, 0, 0, 0x50, 0x305880);
     } else {
         return 1;
     }

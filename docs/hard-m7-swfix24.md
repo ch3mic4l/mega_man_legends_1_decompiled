@@ -6,8 +6,8 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `func_8005D620` (`game_800485E4.c`, 200 B), 30 lines before (docs/hard.md, m7-card-t9zn). The HUD block `D_800BBD78` gets a row view: `Hud`
-  is now a union of its six `HudRec`s and six `HudRow`s (the field layout `func_8005D620` and `func_8005D844` write: mode +0, bytes +0xC /
+- `Hud_row_take` (`game_800485E4.c`, 200 B), 30 lines before (docs/hard.md, m7-card-t9zn). The HUD block `D_800BBD78` gets a row view: `Hud`
+  is now a union of its six `HudRec`s and six `HudRow`s (the field layout `Hud_row_take` and `func_8005D844` write: mode +0, bytes +0xC /
   +0xD, the word +0x10, halfwords +0x18 / +0x1A, the object address +0x20). Each store is `D_800BBD78[0].row[i + 2].field`, so cc1
   strength-reduces `(i + 2) * 0x24` into one running offset from 0x48, as the asm does, and keeps the symbol's `%hi` / `%lo` addressing.
   The word +0x10 goes through `D_800BBDC0[i * 9 + 4]` (`extern s32 D_800BBDC0[]`, the row words `func_8005D7C0` clears through the
@@ -106,6 +106,6 @@ Not tried, with the reason:
 - **Re-read what the asm re-reads.** A byte the asm loads again after each byte store (it may alias them) is written as the expression
   at each use, not cached in a local (`func_80017B24`, 61 -> 21).
 - **A row view as a union member, not a cast.** `D_800BBD78[0].row[i + 2]` keeps absolute `%hi` / `%lo` addressing with a running offset;
-  `((HudRow *)D_800BBD78)[i + 2]` puts the base in a register (`func_8005D620`).
+  `((HudRow *)D_800BBD78)[i + 2]` puts the base in a register (`Hud_row_take`).
 - **An unexplained 0x10 frame in a leaf** came with the plain `for` loop form in `func_8002D320` (the do-while form has no frame); it is
   a sign that the loop's form is right, not something to imitate with an unused local.

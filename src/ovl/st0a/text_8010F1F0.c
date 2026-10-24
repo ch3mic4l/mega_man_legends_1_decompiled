@@ -293,7 +293,7 @@ STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 s32 func_8010E8A0(StgRecF440 *arg0);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
-void func_8005D620(u8 *, s32, s32, s32, s32);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_8010F0D4(void *arg0);
 typedef struct {
     u8 pad0[7];

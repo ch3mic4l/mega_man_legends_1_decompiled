@@ -774,7 +774,7 @@ void func_80119320(StgRec *arg0) {
     arg0->f09 = 0;
     ((StgStateHw *)arg0)->state_f0B = 0; /* matching: the combined state/f0B halfword clear (two named byte clears change three listing lines and add 4 bytes) */
     func_800322A8((u8 *)arg0, 0, 0);
-    func_8005D620((u8 *)arg0, 0, 0, 0x81, 0x805058);
+    Hud_row_take((u8 *)arg0, 0, 0, 0x81, 0x805058);
     func_80119714(arg0);
 }
 

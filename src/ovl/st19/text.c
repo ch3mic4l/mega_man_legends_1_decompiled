@@ -2003,7 +2003,7 @@ void func_80105474(ObjHdr *h) {
 void func_80032304(u8 *, s32, s32);
 u8 *func_80031418(void);
 void func_80036478(u8 *, u8, u32);
-void func_8005D620(u8 *, s32, s32, s32, s32);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
 extern u8 D_80117ACC[];
 
@@ -2089,7 +2089,7 @@ void func_8010556C(u8 *h) {
     *(u32 *)(sub + 0x4) = 0; /* PS1-layout */
     *(u16 *)(sub + 0x74) = 0; /* PS1-layout */
     *(u16 *)(sub + 0x6E) = 0x68; /* PS1-layout */
-    func_8005D620((u8 *)arg0, 0, 0, 0x60, 0x2C786060);
+    Hud_row_take((u8 *)arg0, 0, 0, 0x60, 0x2C786060);
 }
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80105818);
