@@ -784,7 +784,30 @@ hit:
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113490);
+void func_80113490(StgRec *arg0) {
+    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f7C = 0;
+    *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    /* f0F is read again for each lookup: caching it in a local changes 31 lines and grows the function from 332 to 336 bytes */
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_8011E290[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011E292[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_8011E278[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011E27A[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    arg0->f00 |= 2;
+}
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
