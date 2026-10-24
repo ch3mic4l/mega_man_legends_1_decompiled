@@ -1396,7 +1396,54 @@ void func_8010DE08(StgRec *arg0) {
     PS1_FN(StgFn, D_80110C10[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DE44);
+typedef struct St0eSparkInit {
+    u8 f0;
+    u8 pad1;
+    u16 f2;
+    u16 f4;
+    u16 pad6;
+} St0eSparkInit;
+PS1_LAYOUT(St0eSparkInit, 8);
+
+/* one spark of the record's table at 0x28 (stride 8) */
+typedef struct St0eSpark {
+    u8 f0;
+    u8 f1;
+    u8 f2;
+    u8 f3;
+    u8 f4;
+    u8 pad5;
+    u16 f6;
+} St0eSpark;
+PS1_LAYOUT(St0eSpark, 8);
+
+extern St0eSparkInit D_80110C00[];
+
+void func_8010DE44(StgRec *arg0) {
+    u8 i; /* narrow loop index: u32/s32 changes 22 lines and shrinks 272 -> 256 B (formlint) */
+    St0eSpark *sp;
+    St0eSpark *tab;
+
+    tab = (St0eSpark *)((u8 *)arg0 + 0x28) /* PS1-layout */;
+    i = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    do {
+        tab[i].f0 = rand() & 0x1F; /* the record address is formed after the first rand: the original order */
+        sp = tab + i;
+        sp->f1 = rand() & 0xF;
+        sp->f2 = (rand() & 0x3F) + 1;
+        sp->f3 = D_80110C00[arg0->f03].f0 + (rand() & 0x1F);
+        sp->f4 = D_80110C00[arg0->f03].f2;
+        i++;
+        sp->f6 = D_80110C00[arg0->f03].f4 + (rand() & 0x3F);
+    } while (i < 4);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DF54);
 
