@@ -298,7 +298,7 @@ void func_8010179C(StgHdlRec *h) {
         break;
     }
     if (arg0->f06) {
-        D_800BC7D4 = D_8011A2C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
+        D_800BC7D4 = (u32)(s32)D_8011A2C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
     }
 }
 
