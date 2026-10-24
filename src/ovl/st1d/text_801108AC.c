@@ -508,7 +508,76 @@ void func_80111830(StgRec *arg0) {
 }
 
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801118E0);
+extern u32 D_800987E8;
+extern u32 D_80098B20[];
+
+/* The stage object's idle tick (the object 0x66-0x68 / 0x616-0x618 pair of the entry point): while f0E is 0 and neither pad word D_800987E8 nor D_80098B20 has a bit set, scenario flag 0x616 / 0x617 / 0x618
+ * is set by entry point 0 / 1 / 2. A first-generation object (f03 = 0) counts f0E down; at 0, if a pad bit is set and scenario flag 0x66-0x68 (by entry point, see func_80111830) is clear, it
+ * lets go of the player when the player is bound to it (f184) and sets flag 0x65 once with a message; otherwise it goes to state 3 (f0B = 0x10, effect 0x105 at its position, flag 0x66-0x68). Any other object
+ * releases the player when bound and, the first time (fBD bit 0x40), sets flag 0x5F and goes to state 6. */
+void func_801118E0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 flag = 0;
+    s8 cnt; /* s8: an s32 gives 17 differing lines (528 -> 524 B) */
+
+    if ((s8)arg0->f0E == 0 && D_800987E8 == 0 && D_80098B20[0] == 0) {
+        switch (D_800C1B61[0]) {
+        case 0:
+            func_8001DA8C(0x616);
+            break;
+        case 1:
+            func_8001DA8C(0x617);
+            break;
+        case 2:
+            func_8001DA8C(0x618);
+            break;
+        }
+    }
+    if (arg0->f03 == 0) {
+        switch (D_800C1B61[0]) {
+        case 0:
+        case 3:
+            flag = 0x66;
+            break;
+        case 1:
+        case 4:
+            flag = 0x67;
+            break;
+        case 2:
+        case 5:
+            flag = 0x68;
+            break;
+        }
+        cnt = arg0->f0E;
+        if (cnt == 0) {
+            if ((D_800987E8 == 0 && D_80098B20[0] == 0) || func_8001DA58(flag) != 0) {
+                arg0->f08 = 3;
+                arg0->f0B = 0x10;
+                func_8001A050(0x105, &arg0->f38);
+                func_8001DA8C(flag);
+                return;
+            }
+            if (pl->f184 == PS1_A(arg0)) {
+                pl->f184 = 0;
+                if (func_8001DA58(0x65) == 0) {
+                    func_80053A08(0, 2);
+                    func_8001DA8C(0x65);
+                }
+            }
+        } else {
+            arg0->f0E = cnt - 1;
+        }
+    } else if (pl->f184 == PS1_A(arg0)) {
+        pl->f184 = 0;
+        if ((pl->fBD & 0x40) == 0) {
+            pl->fBD |= 0x40;
+            func_80017C30(0xA);
+            func_8001DA8C(0x5F);
+            arg0->f08 = 6;
+            arg0->f09 = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111AF0);
 
