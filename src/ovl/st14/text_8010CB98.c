@@ -2195,9 +2195,54 @@ void func_80111FB8(StgRec *arg0) {
     PS1_FN(StgFn, D_80115ED8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111FF4);
-
+extern u8 D_80115ECC[];
 void func_801123AC(StgRec *arg0);
+
+void func_80111FF4(StgRec *r) {
+    SVECTOR rot;
+    VECTOR scale;
+    MATRIX *m;
+
+    r->f78 = PS1_A(D_80115ECC);
+    m = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
+    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
+    r->fC0 = 0;
+    r->fC4 = 0;
+    *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    r->f00 |= 6;
+    rot.vx = (r->f64 + 0x400) & 0xFFF;
+    rot.vy = r->f66 & 0xFFF;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, m);
+    scale.vz = 0x100;
+    scale.vx = 0x100;
+    scale.vy = 0x200;
+    ScaleMatrix(m, &scale);
+    r->f44 = (u32)(-rsin(r->f66) * 0x19) >> 11;
+    r->f46 = 0;
+    r->f48 = (u32)(-rcos(r->f66) * 0x19) >> 11;
+    /* pos is reread from memory below (the original reloads each coordinate after its store): caching x, y, z in locals changes 26-31 lines and shrinks the function from 476 to 468 bytes */
+    r->pos.x = r->pos.x + r->f44;
+    r->pos.y = r->pos.y + r->f46;
+    r->pos.z = r->pos.z + r->f48;
+    r->f4C = 0;
+    r->f4E = 0;
+    r->f50 = 0;
+    *(u16 *)((u8 *)r + 0xAC) = r->pos.x; /* PS1-layout */
+    r->fAE = r->pos.y; /* store order (AE before B0) and the vx, vy, vz order of rot above are kept for the register match */
+    r->fB0 = r->pos.z;
+    r->f1C = (u32)(s32)r->pos.x << 16;
+    r->f20 = (u32)(s32)r->pos.y << 16;
+    r->f24 = (u32)(s32)r->pos.z << 16;
+    *(StgPos32 *)&r->f34 /* PS1-layout */ = *(StgPos32 *)&r->f1C /* PS1-layout */;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    r->fB4 = 0x02808080;
+    func_8002F9C4((u8 *)r, 0);
+    func_801123AC(r);
+    r->f0F = 0;
+    r->f08 = r->f08 + 1;
+}
+
 void func_801121D0(StgRec *r) {
     SVECTOR rot;
     VECTOR scale;
