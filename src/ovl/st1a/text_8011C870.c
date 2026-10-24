@@ -1543,4 +1543,48 @@ void func_8012369C(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801236A4);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80123A64);
+void func_80123A64(StgRec *arg0) {
+    StgSubBC *s1 = (StgSubBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    u32 y;
+    s32 idx; /* the row offset is a local so the pointer and the offset load into the original's registers */
+    s32 floor;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        floor = func_80048E6C((u8 *)PS1_P(StgRec, arg0->fF0)) + 0x20; /* the +0x20 is added before the subtraction; the u8 * is the callee's record argument, not a layout view (PS1-layout) */
+        /* fF0 is read from the record at each use: caching it in a local shrinks the function from 412 to 408 bytes and changes 38 lines */
+        arg0->f4E = (PS1_P(StgRec, arg0->fF0)->pos.y - floor) / 8;
+        *(s16 *)&arg0->fC0 = 8;
+        /* fallthrough */
+    case 1:
+        if ((s16)s1->f4 != 0) {
+            arg0->pos.y -= arg0->f4E;
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            s1->f4 = s1->f4 - 1;
+            return;
+        }
+        if (*(s8 *)&PS1_P(StgRec, s1->f34)->f0F & 0x80) {
+            arg0->state++;
+            s1->f4 = 8;
+            return;
+        }
+        return;
+    case 2:
+        if (*(s16 *)&arg0->fC0 != 0) {
+            /* f4E is read again here (a local would shrink the function from 412 to 404 bytes and change 11 lines) */
+            arg0->pos.y += arg0->f4E;
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            /* decremented in place: a cached local would grow the function from 412 to 420 bytes and change 24 lines */
+            (*(s16 *)&arg0->fC0)--;
+            return;
+        }
+        idx = arg0->f0D * 8;
+        y = *(u16 *)((u8 *)PS1_P(StgRec, arg0->fF0) + idx + 0x182); /* PS1-layout */
+        arg0->pos.y = y;
+        arg0->fBC = arg0->fBC | 0x11;
+        arg0->f20 = y << 16;
+        PS1_P(StgRec, arg0->fF0)->f0F = PS1_P(StgRec, arg0->fF0)->f0F | 0x10;
+        break;
+    }
+}
