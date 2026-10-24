@@ -40,6 +40,7 @@ static const struct {
     {"Camera_yaw_distance", functest_Camera_yaw_distance},
     {"func_80031824", functest_func_80031824},
     {"func_8001A6DC", functest_func_8001A6DC},
+    {"func_8001AEF0", functest_func_8001AEF0},
     {"func_80031418", functest_func_80031418},
     {"func_80031734", functest_func_80031734},
     {"func_800316BC", functest_func_800316BC},

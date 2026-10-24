@@ -297,4 +297,14 @@ enum { FTT_B360 = 1, FTT_B540, FTT_B8B0, FTT_BA58 };
 typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
 extern FtNumDraw *ft_hook_func_80062028;
 
+/* func_8001AEF0.c (the sound mixer): its thirteen library calls (the stubs of src/pc/psyq/libsnd.c and libcd.c, other objects than its own game_80017618.c,
+ * so `ld --wrap` reaches them: FUNCTEST_FIXED_WRAPS), all through one recording hook, which replaces the stub while it is set; NULL outside that test.
+ * The arguments as the callee receives them (16-bit ones sign-extended); CdMix gives its four bytes in a..d (the PS1 address of the record is ft_sndmix_atv). */
+typedef void FtSndMix(int kind, s32 a, s32 b, s32 c, s32 d);
+enum {
+    FTS_MVOL = 1, FTS_SERIALVOL, FTS_CDMIX, FTS_MONO, FTS_STEREO, FTS_70634, FTS_70694, FTS_70974, FTS_RESERVED, FTS_RVTYPE, FTS_RVON, FTS_RVDEPTH, FTS_RVOL
+};
+extern FtSndMix *ft_hook_sndmix;
+extern u32 ft_sndmix_atv;
+
 #endif

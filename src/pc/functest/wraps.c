@@ -19,6 +19,9 @@
 #include "ovl/st05obj.h"
 #include "scene.h"
 #include "islandmap.h"
+#include "ps1ptr.h"
+#include "psyq/libcd.h"
+#include "psyq/libsnd.h"
 
 #include <stdint.h>
 
@@ -1253,3 +1256,69 @@ _Static_assert(FT_SAME_TYPE(st05__func_8010FF58, StgFn), "st05__func_8010FF58 vs
 _Static_assert(FT_SAME_TYPE(st05__func_80116B70, func_80116B70), "st05__func_80116B70 (the FTG_D double) vs func_80116B70");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_80116B70, func_80116B70), "__real_st05__func_80116B70 vs func_80116B70");
 _Static_assert(FT_SAME_TYPE(st05__func_80116B70, StgFn), "st05__func_80116B70 vs the StgFn of the state tables");
+
+/* func_8001AEF0's library calls (wraps.h, FtSndMix): the hook records each call in place of the stub; without it the stub runs */
+FtSndMix *ft_hook_sndmix;
+u32 ft_sndmix_atv;
+#define FTS_V(K, NAME, PARAMS, CALL, A, B, C, D)                             \
+    void __real_##NAME PARAMS;                                               \
+    void __wrap_##NAME PARAMS {                                              \
+        if (ft_hook_sndmix != NULL) {                                        \
+            ft_hook_sndmix(K, A, B, C, D);                                   \
+        } else {                                                             \
+            __real_##NAME CALL;                                              \
+        }                                                                    \
+    }
+FTS_V(FTS_MVOL, SsSetMVol, (s16 l, s16 r), (l, r), l, r, 0, 0)
+FTS_V(FTS_SERIALVOL, SsSetSerialVol, (s32 n, s16 l, s16 r), (n, l, r), n, l, r, 0)
+FTS_V(FTS_MONO, SsSetMono, (void), (), 0, 0, 0, 0)
+FTS_V(FTS_STEREO, SsSetStereo, (void), (), 0, 0, 0, 0)
+FTS_V(FTS_70634, func_80070634, (s16 v, s16 l, s16 r), (v, l, r), v, l, r, 0)
+FTS_V(FTS_70694, func_80070694, (s16 v, s16 x, s16 l, s16 r), (v, x, l, r), v, x, l, r)
+FTS_V(FTS_70974, func_80070974, (s32 a), (a), a, 0, 0, 0)
+FTS_V(FTS_RVON, SsUtReverbOn, (void), (), 0, 0, 0, 0)
+FTS_V(FTS_RVDEPTH, SsUtSetReverbDepth, (s16 l, s16 r), (l, r), l, r, 0, 0)
+FTS_V(FTS_RVOL, SsSetRVol, (s16 l, s16 r), (l, r), l, r, 0, 0)
+#undef FTS_V
+void __real_CdMix(CdlATV *vol);
+void __wrap_CdMix(CdlATV *vol) {
+    if (ft_hook_sndmix != NULL) {
+        ft_sndmix_atv = PS1_A(vol);
+        ft_hook_sndmix(FTS_CDMIX, vol->val0, vol->val1, vol->val2, vol->val3);
+    } else {
+        __real_CdMix(vol);
+    }
+}
+s16 __real_SsUtSetReverbType(s16 type);
+s16 __wrap_SsUtSetReverbType(s16 type) {
+    if (ft_hook_sndmix != NULL) {
+        ft_hook_sndmix(FTS_RVTYPE, type, 0, 0, 0);
+        return 0;
+    }
+    return __real_SsUtSetReverbType(type);
+}
+s8 __real_SsSetReservedVoice(u8 voices);
+s8 __wrap_SsSetReservedVoice(u8 voices) {
+    if (ft_hook_sndmix != NULL) {
+        ft_hook_sndmix(FTS_RESERVED, voices, 0, 0, 0);
+        return 0;
+    }
+    return __real_SsSetReservedVoice(voices);
+}
+#define FTS_TYPES(NAME)                                                                          \
+    _Static_assert(FT_SAME_TYPE(__real_##NAME, NAME), "__real_" #NAME " vs its declaration"); \
+    _Static_assert(FT_SAME_TYPE(__wrap_##NAME, NAME), "__wrap_" #NAME " vs its declaration");
+FTS_TYPES(SsSetMVol)
+FTS_TYPES(SsSetSerialVol)
+FTS_TYPES(CdMix)
+FTS_TYPES(SsSetMono)
+FTS_TYPES(SsSetStereo)
+FTS_TYPES(func_80070634)
+FTS_TYPES(func_80070694)
+FTS_TYPES(func_80070974)
+FTS_TYPES(SsSetReservedVoice)
+FTS_TYPES(SsUtSetReverbType)
+FTS_TYPES(SsUtReverbOn)
+FTS_TYPES(SsUtSetReverbDepth)
+FTS_TYPES(SsSetRVol)
+#undef FTS_TYPES

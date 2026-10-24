@@ -1805,7 +1805,7 @@ s32 func_8001AE6C(s32 arg0, u16 *arg1) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
+/* FUNCTIONAL: equivalence test src/pc/functest/func_8001AEF0.c (the asm modelled, the library calls logged in order). Not
  * matched (docs/hard-m7-lane6.md): 26 differing lines, 1,028 vs 1,024 bytes, score 270 (m7-lane6big2; 101, 1,036 B, 4,250 before): the
  * voice loop (the asm walks one pointer at +4 of each slot, mode at -2 and sequence at 0, where the C indexes the mode) and the reverb's last
  * store (the asm stores the pointer it read through; storing it back from `rev` is 23 lines but needs PS1_A's round trip). The sound mixer, once a frame while D_80098958 is nonzero: step the four fades the bit pairs

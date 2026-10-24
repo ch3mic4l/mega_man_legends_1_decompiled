@@ -30,6 +30,7 @@ void functest_func_80037890(void);
 void functest_Camera_yaw_distance(void);
 void functest_func_80031824(void);
 void functest_func_8001A6DC(void);
+void functest_func_8001AEF0(void);
 void functest_func_80031418(void);
 void functest_func_80031734(void);
 void functest_func_800316BC(void);
