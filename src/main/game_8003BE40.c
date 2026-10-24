@@ -232,29 +232,28 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C07C);
 
 void func_8003C4EC(u8 *rec);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * attempted as MATCHING: the original addresses each record byte through its own lui-addressed symbol (D_800B51B6, D_800B55F9, ... outside
- * the gp window), which the record walk here does not reproduce. */
 /* For each of the two player records (Player_work, 0x5F4 bytes apart) that is live (bit 0 of the flag byte and of the mask byte at +6): updates
  * it with func_8003C4EC, and unless the bytes at +0x449 and +0x110 are set starts func_800341BC on the record's +0x3E8 block with the
- * record's byte +1 and its +0x188 block (the second record passes 0x2000 where the first passes 0). */
+ * record's byte +1 and its +0x188 block (the second record passes 0x2000 where the first passes 0).
+ * The two records written out, as the asm has them: cc1 reaches each field of D_800B51B0[i] by its own absolute address (D_800B51B6,
+ * D_800B55F9, ...) and keeps only the record's address in s0. As a loop over a record pointer: 69 differing lines, 200 against 320 B; unrolled
+ * through one record pointer: 4 lines. */
+#define PL(i) (((PL_WORK *)D_800B51B0)[i])
 void func_8003C2D8(void) {
-    u8 *rec = D_800B51B0;
-    s32 k;
-
-    for (k = 0; k < 2; k++, rec += 0x5F4) { /* PS1-layout */
-        if ((s8)rec[0] & rec[6] & 1) {
-            func_8003C4EC(rec);
-            if (rec[0x449] == 0 && rec[0x110] == 0) {
-                func_800341BC(rec + 0x3E8, 0x20, 0, k * 0x2000, rec[1], rec + 0x188, 0x02000000, 0x800000, 0);
-            }
+    if ((s8)PL(0).f00 & PL(0).f06 & 1) {
+        func_8003C4EC((u8 *)&PL(0));
+        if ((s8)PL(0).f449 == 0 && (s8)PL(0).f110 == 0) {
+            func_800341BC((u8 *)&PL(0) + 0x3E8, 0x20, 0, 0, ((u8 *)&PL(0))[1], (u8 *)&PL(0) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
+        }
+    }
+    if ((s8)PL(1).f00 & PL(1).f06 & 1) {
+        func_8003C4EC((u8 *)&PL(1));
+        if ((s8)PL(1).f449 == 0 && (s8)PL(1).f110 == 0) {
+            func_800341BC((u8 *)&PL(1) + 0x3E8, 0x20, 0, 0x2000, ((u8 *)&PL(1))[1], (u8 *)&PL(1) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C2D8);
-#endif
+#undef PL
 
 /* The part of an actor record (PS1-layout) that func_8003C418 reads and writes. */
 typedef struct {
