@@ -477,12 +477,59 @@ s32 func_8010ABFC(StgRec *arg0) {
     return temp_v0 != NULL;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010AD14);
+extern u32 D_8011DFFC[];
+
+void func_8010AD14(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 *s2;
+    u8 *s1;
+
+    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x40) = arg0->f28; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0x5C) = *(StgPos *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f1DA = rand();
+    s2 = (u8 *)arg0 + 0x348 /* PS1-layout */;
+    s1 = (u8 *)arg0 + 0x64 /* PS1-layout */;
+    if (arg0->f03 == 2) {
+        if (arg0->f08 != 0) { /* f08 is reread here and at the dispatch, not cached in a local: a local changes 27 lines and shrinks the function from 472 to 464 bytes */
+            arg0->f00 |= 2;
+        }
+    }
+    PS1_FN(StgU8Fn, D_8011DFFC[arg0->f08])((u8 *)arg0);
+    if (arg0->f03 == 2) {
+        if (arg0->f08 != 0) {
+            if (*(s8 *)(s1 + 3) != 0) { /* PS1-layout */
+                if (*(s8 *)s1 == 0) {
+                    func_8001A050(0x190, &arg0->pos);
+                    *(s8 *)(s1 + 3) = 0; /* PS1-layout */
+                }
+            }
+            if (*(s8 *)(s1 + 3) == 0) { /* PS1-layout */
+                if (*(s8 *)s1 > 0) {
+                    func_8001A050(0x191, &arg0->pos);
+                    *(s8 *)(s1 + 3) = 1; /* PS1-layout */
+                }
+            }
+            if ((*(s16 *)&arg0->f15E & 0x8000) && (*(s8 *)(s1 + 2) == 0)) { /* signed halfword load, as the original */ /* PS1-layout */
+                arg0->f00 &= 0xFD;
+            }
+        }
+        if ((arg0->f03 == 2) && (*(u32 *)(s2 + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout */
+            arg0->f15E = 0x7FFF;
+        }
+    }
+    *(u32 *)(s2 + 8) = 0; /* PS1-layout */
+}
 
 extern u8 D_8011DFF0[];
-void func_8010B084(StgRec *);
+void func_8010B084(u8 *);
 void func_8003354C(void);
-void func_8010AEEC(StgRec *arg0) {
+void func_8010AEEC(u8 *hdr) {
+    StgRec *arg0 = (StgRec *)hdr;
     u8 *rec;
     s16 h;
     u8 tblB;
@@ -533,13 +580,14 @@ void func_8010AEEC(StgRec *arg0) {
     arg0->f4E = 0x30;
     func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
     *(s32 *)(rec + 8) = 0; /* PS1-layout */
-    func_8010B084(arg0);
+    func_8010B084((u8 *)arg0);
 }
 
 void func_8010D4FC(StgRec *arg0);
 extern u32 D_8011E00C[];
 
-void func_8010B084(StgRec *arg0) {
+void func_8010B084(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
     s16 sp28[4];
     VECTOR sp30;
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
@@ -755,7 +803,8 @@ void func_8010B998(u8 *arg0) {
 }
 
 extern s8 Game_stage;
-void func_8010B9B8(StgRec *arg0) {
+void func_8010B9B8(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 *temp_s1;
 
     void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
