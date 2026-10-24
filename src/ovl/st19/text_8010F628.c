@@ -656,7 +656,30 @@ void func_80110200(StgRec *h) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_80110220);
+extern s8 D_801184B9[];
+extern s8 D_801184BA[];
+extern s8 D_801184BB[];
+extern s8 D_801184BC[];
+extern s8 D_801184BD[];
+extern s8 D_801184BE[];
+extern s8 D_801184BF[];
+
+void func_80110220(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    s8 i; /* narrow index: s32 changes 14 differing lines and shrinks the function from 352 to 348 bytes (the original sign-extends the byte) */
+
+    if (*(s8 *)&arg0->f0E > 0) {
+        i = arg0->f0C + arg0->f3 * 2;
+        arg0->f1C += D_801184B9[i * 16] + (D_801184BD[i * 16] & rand());
+        arg0->f1E -= D_801184BA[i * 16] + (D_801184BE[i * 16] & rand());
+        arg0->f20 += D_801184BB[i * 16] + (D_801184BF[i * 16] & rand());
+        arg0->f24 += D_801184BC[i * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
+        arg0->f18 += 0xFFFEFEFF;
+        arg0->f0E--;
+        return;
+    }
+    func_80031988((u8 *)h);
+}
 
 void func_80110380(StgRec *h) {
     u8 *arg0 = (u8 *)h;
