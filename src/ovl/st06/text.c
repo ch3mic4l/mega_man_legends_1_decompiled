@@ -4,6 +4,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgrect.h"
 #include "stgqueue.h"
 #include "ovl/st06_decls.h"
 #include "ovl/stgrect.h"
@@ -87,7 +88,46 @@ void func_80100764(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_80100804);
+void func_80100804(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *r;
+
+    switch (arg0->f04) {
+    case 0:
+        if (func_8001DA58(0x47) != 0) {
+            func_8010214C(1);
+            arg0->f04 = 0xFF;
+        } else if (func_8001DA58(2) != 0) {
+            func_8001DDE4(0x62);
+            func_8001DA8C(0x47);
+            arg0->f04 = 0xFF;
+        } else {
+            func_8010214C(0);
+            arg0->f04 = 1;
+        }
+        break;
+    case 1:
+        r = PS1_P(StgRec, D_8012BE94);
+        r->f03 = 1;
+        r->f04 = 3;
+        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: a word over f08..f0B */
+        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        r = PS1_P(StgRec, D_8012BE98);
+        r->f04 = 3;
+        r->f03 = 0;
+        *(u32 *)((u8 *)r + 0x8) = 0; /* PS1-layout: a word over f08..f0B */
+        *(u32 *)((u8 *)r + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+        arg0->f04 = 2;
+        break;
+    case 2:
+        if (func_8001DA58(0x605) != 0) {
+            func_8001DDE4(0xD);
+            SCENE_STATE_BYTE = 0;
+            arg0->f04 = 3;
+        }
+        break;
+    }
+}
 
 void func_80100928(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -104,7 +144,49 @@ void func_80100928(TitleCtl *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801009AC);
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
+u8 *func_800316BC(void);
+
+void func_801009AC(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *o;
+
+    switch (arg0->f04) {
+    case 0:
+        if (func_8001DA58(0x641) != 0) {
+            arg0->f04 = 2;
+            return;
+        }
+        func_8001E460(5, 1, 0);
+        func_8001E460(0, 1, 0);
+        func_8001DA8C(0x620);
+        func_8001DDE4(0xF);
+        o = (StgRec *)func_800316BC();
+        if (o != NULL) {
+            o->f00 = 1;
+            o->f02 = 8;
+        }
+        arg0->f04 = 1;
+        break;
+    case 1:
+        if (func_8001DA58(0x621) != 0) {
+            func_8001DDE4(0x10);
+            return;
+        }
+        if (func_8001DA58(0x640) != 0) {
+            if (func_8001DA58(0x630) == 0) {
+                func_8001DA8C(0x641);
+                func_8001DDE4(0x11);
+            }
+            arg0->f04 = 2;
+        }
+        break;
+    case 2:
+        func_8001DDE4(0x13);
+        arg0->f04 = 0xFF;
+        break;
+    }
+}
 
 void func_80100ADC(TitleCtl *h) {
     if (((StgRec *)h)->f04 == 0) {
@@ -290,7 +372,35 @@ s32 func_801010C4(TitleCtl *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text", func_801010E4);
+void func_801010E4(u8 *arg0) {
+    s32 i;
+    u8 *src;
+    StgRec *d;
+    StgMove *m;
+    StgPos *p;
+
+    src = arg0;
+    for (i = 0; i < 2; i++) {
+        d = (StgRec *)func_80031418();
+        if (d != NULL) {
+            m = (StgMove *)d;
+            p = (StgPos *)(src + 0x0C); /* PS1-layout */
+            PS1_P(u32, PS1_A(&D_8012BEC8))[i] = PS1_A(d); /* PS1-layout: D_8012BEC8 and D_8012BECC are the two slots of one table */
+            d->f00 = 1;
+            d->f02 = src[1]; /* PS1-layout */
+            d->f04 = src[2]; /* PS1-layout */
+            d->f03 = 1;
+            *(u32 *)((u8 *)d + 0x14) = *(u32 *)(src + 0xC); /* PS1-layout: pos.x and pos.y as one word */
+            *(u32 *)((u8 *)d + 0xC) = *(u32 *)(src + 0x8); /* PS1-layout */
+            d->pos.z = p->z;
+            m->rot.y = p->w;
+            m->fix.x = (s32)((u32)p->x << 16);
+            m->fix.y = (s32)((u32)p->y << 16);
+            m->fix.z = (s32)((u32)p->z << 16); /* p->z is read again here: caching it in a local changes 27 lines and shrinks the function from 244 to 232 bytes */
+        }
+        src += 0x14;
+    }
+}
 
 void func_801011D8(s32 *arg0) {
     StgRec *src;

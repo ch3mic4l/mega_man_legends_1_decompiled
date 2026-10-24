@@ -274,7 +274,40 @@ void func_80102CE8(StgRec *arg0) {
     arg0->f00 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010246C", func_80102D54);
+void func_8001F580(s32 a, s32 b, s32 c);
+extern u8 D_801234AC[];
+
+void func_80102D54(StgRec *arg0) {
+    PL_WORK *pl;
+
+    pl = (PL_WORK *)D_800B51B0;
+    func_8002EE90(0x1A, 0x80);
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = D_801238CC[arg0->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
+    ((StgHdlRec *)arg0)->fA4 = D_801238E0[arg0->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
+    *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
+    pl->kind = 3;
+    pl->f09 = 1;
+    pl->savedPos.x = 0x200;
+    pl->savedPos.y = -1;
+    pl->savedFix.x = 0x02000000;
+    pl->savedFix.y = -0x10000;
+    pl->savedPos.z = 0;
+    pl->savedFix.z = 0;
+    pl->savedRot.x = 0;
+    pl->savedRot.y = 0x800;
+    pl->savedRot.z = 0;
+    pl->f448 = 0;
+    pl->f00 &= ~2;
+    pl->fBD |= 0x10;
+    func_8001EAE8(D_801234AC);
+    arg0->state = 0x80;
+    func_8001F580(0x60, 0, 1);
+    arg0->f05 = 0;
+    arg0->f04 += 1;
+    func_8001EC0C();
+    func_8001F070();
+}
 
 void func_80102EB8(StgRec *arg0) {
     if (func_8001DE84() != 0) {

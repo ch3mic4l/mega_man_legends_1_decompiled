@@ -304,7 +304,38 @@ void func_80117300(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80117354);
+#define IDX_ROW(i) (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i])
+
+/* Walks the three entries (bytes 5 and 8 per entry, the tile index at 0xC + 2 * i). The tile index is read as `((u16 *)r + i)[6]` and the
+ * state tested by a switch: a stepped 2-byte cursor folds the 0xC into its base register, and an if/else chain puts the state-1 test between
+ * the two bodies. */
+void func_80117354(StgRec *arg0) {
+    u8 *r = (u8 *)arg0;
+    u32 i;
+
+    for (i = 0; i < 3; i++) {
+        u8 *e = r + i; /* PS1-layout: per-entry bytes at 5 (delay) and 8 (state) */
+
+        if (e[5] != 0) { /* PS1-layout */
+            e[5] -= 1; /* PS1-layout */
+            continue;
+        }
+        switch (*(s8 *)(e + 8)) { /* PS1-layout */
+        case 0:
+            IDX_ROW(((u16 *)r + i)[6]).b -= 3; /* PS1-layout */
+            if ((s16)IDX_ROW(((u16 *)r + i)[6]).b < -0x2FF) { /* PS1-layout */
+                e[8] = 1; /* PS1-layout */
+            }
+            break;
+        case 1:
+            IDX_ROW(((u16 *)r + i)[6]).b += 3; /* PS1-layout */
+            if ((s16)IDX_ROW(((u16 *)r + i)[6]).b >= -0x180) { /* PS1-layout */
+                e[8] = 0; /* PS1-layout */
+            }
+            break;
+        }
+    }
+}
 
 extern u32 D_8011E41C[];
 

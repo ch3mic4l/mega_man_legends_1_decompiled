@@ -93,12 +93,16 @@ def main_range(a, b):
     try:
         for c in (a, b):
             git("rev-parse", "--verify", "--quiet", c + "^{commit}")
-        names = [p for p in git("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").split() if p.endswith(".c")]
+        names = {}                                        # path in B -> its path in A (a renamed file's old text is its source's)
+        for row in git("diff", "--name-status", "-M", "--diff-filter=AMR", a, b, "--", "src").splitlines():
+            f = row.split("\t")
+            if f[-1].endswith(".c"):
+                names[f[-1]] = f[1] if f[0].startswith("R") else f[-1]
         bad = 0
-        for p in names:
+        for p, src in names.items():
             d = p.rsplit("/", 1)[0]
             try:
-                old = git("show", f"{a}:{p}")
+                old = git("show", f"{a}:{src}")
             except RuntimeError:
                 old = ""                                  # a new file: every declaration counts
             sibs = [s for s in git("ls-tree", "--name-only", b, d + "/").split() if s.endswith(".c") and s != p]

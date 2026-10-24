@@ -65,9 +65,98 @@ s32 func_8010F024(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F154);
+void func_8003346C(u8 *);
+s32 func_80110A54(StgRec *);
+extern u32 D_80125204[];
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F35C);
+void func_8010F154(ObjHdr *h) {
+    StgGrp328 *grp;
+    u8 anim; /* matching: narrow local; s32/u32 changes 2 lines (fAD != anim compares the byte as the original does) */
+
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    *(Bytes8 *)((u8 *)h + 0x2C) = *(Bytes8 *)&((StgRec *)h)->pos; /* PS1-layout */
+    *(Quad4 *)((u8 *)h + 0x34) = *(Quad4 *)((u8 *)h + 0x1C); /* PS1-layout */
+    *(Bytes8 *)((u8 *)h + 0x5C) = *(Bytes8 *)((u8 *)h + 0x54); /* PS1-layout */
+    ((StgRec *)h)->f15E = 0x4210;
+    ((StgRec *)h)->f32E = rand();
+    PS1_FN(StgFn, D_80125204[((StgRec *)h)->f08])((StgRec *)h);
+    grp = (StgGrp328 *)((u8 *)h + 0x328); /* PS1-layout */
+    if ((((StgRec *)h)->f32C & 0x10) != 0) {
+        anim = ((StgRec *)h)->fAC;
+        if (((StgRec *)h)->fAD != anim) {
+            func_80032304((u8 *)h, anim, 0);
+        } else {
+            func_80032538(h);
+        }
+        if (((StgRec *)h)->f08 != 4) {
+            if ((grp->f04 & 0x100) != 0) {
+                grp->f38 = (grp->f38 + *(s8 *)((u8 *)grp + 0x3D) * 0x28) & 0xFFF; /* PS1-layout: the direction byte */
+                grp->f3A = (grp->f3A - *(s8 *)((u8 *)grp + 0x3D) * 0x28) & 0xFFF; /* PS1-layout */
+            } else {
+                /* matching: f44 is reread for each sum; caching it in a local changes 26 lines and grows the function from 520 to 524 bytes */
+                grp->f38 = (grp->f38 + ((s16)*(u16 *)&((StgRec *)h)->f44 >> 1)) & 0xFFF;
+                grp->f3A = (grp->f3A + ((s16)*(u16 *)&((StgRec *)h)->f44 >> 1)) & 0xFFF;
+            }
+            *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x150)) = grp->f38;
+            *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x158)) = *(u16 *)((u8 *)grp + 0x3A); /* PS1-layout; matching: read through a raw cast, not grp->f3A (the field read is hoisted above the scratchpad store above it) */
+        }
+        func_8003346C((u8 *)h);
+    } else {
+        func_800322A8((u8 *)h, (u8)((StgRec *)h)->fAC, ((StgRec *)h)->fA4);
+    }
+    if ((grp->f04 & 8) != 0) {
+        func_80110A54((StgRec *)h);
+    }
+    func_8002CA10(&((StgRec *)h)->f180[0], 0xC0, 0x200, 0);
+}
+
+extern u8 D_80125240[];
+
+void func_8010F35C(StgRec *arg0) {
+    u16 type_size; /* halfword copy of f6E: s32/u32 here changes 1 line (formlint) */
+    u8 flags; /* byte copy of f0C: s32/u32 here changes 1 line (formlint) */
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) /* PS1-layout: a word store over two halfwords */ = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) /* PS1-layout: a word store over two halfwords */ = 0x200;
+    arg0->f32C = 0x5E;
+    *(u32 *)((u8 *)arg0 + 0x330) /* PS1-layout: a word store over two halfwords */ = 0;
+    *(u32 *)((u8 *)arg0 + 0x334) /* PS1-layout: a word store over two halfwords */ = 0;
+    arg0->f340 = 0;
+    arg0->f344 = 0;
+    *(u32 *)&arg0->f354 = 0;
+    arg0->f362 = 0;
+    arg0->f360 = 0;
+    /* f02 is read in both arms: caching it in a local changes 9 lines and shrinks the function from 308 to 304 bytes (formlint) */
+    if (arg0->f03 == 0) {
+        arg0->f6E = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4;
+    } else {
+        arg0->f6E = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 3;
+    }
+    type_size = arg0->f6E;
+    flags = arg0->f0C;
+    arg0->f78 = PS1_A(D_80125240);
+    arg0->fB0 = type_size;
+    arg0->fB2 = type_size;
+    /* f09 = 0 is stored in each arm: one store after the if leaves the sb after the call arguments (4 lines differ) */
+    if (flags & 2) {
+        arg0->f08 = 4;
+        arg0->f09 = 0;
+    } else if (flags & 0x10) {
+        arg0->f08 = 3;
+        arg0->f09 = 0;
+    } else {
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+    }
+    ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f15E = 0x4210;
+}
 
 void func_8010F490(StgRec *arg0) {
     u16 flags;
@@ -86,9 +175,93 @@ void func_8010F490(StgRec *arg0) {
     arg0->f340 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F53C);
+void func_80047148(void *, void *);
+void func_80052528(s32 arg0);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010F618);
+void func_8010F53C(StgRec *arg0) {
+    s32 st = arg0->state; /* signed: slti, not sltiu, in the original */
+
+    if (st != 1) {
+        if (st >= 2) {
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        arg0->f330 = 0xF;
+        if (arg0->f09 != 0) {
+            arg0->fAC = 0xB;
+        }
+        arg0->state++;
+        return;
+    }
+    arg0->f330--;
+    if (!(arg0->f330 & 3)) {
+        func_80110734((StgPos *)&arg0->f180[arg0->f330 >> 2]);
+    }
+    if (arg0->f330 == 0) {
+        func_80052528(PS1_A(arg0));
+        func_80047148(arg0, &arg0->f180);
+        arg0->f0C |= 1;
+        arg0->state++;
+    }
+}
+
+void func_80110498(StgRec *);
+
+void func_8010F618(StgRec *arg0) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
+    s32 hit;
+
+    switch (arg0->f0D) {
+    case 0:
+        arg0->fAC = 1;
+        break;
+    case 1:
+        arg0->fAC = 1;
+        switch (arg0->state) {
+        case 0:
+            arg0->f44 = 0x80;
+            func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+            if (arg0->pos.x < 0) {
+                arg0->f330 = 0x80;
+                arg0->state = arg0->state + 1;
+            }
+            break;
+        case 1:
+            arg0->f56 = (arg0->f56 + 0x10) & 0xFFF;
+            *(u8 *)((u8 *)arg0 + 0x365) = 1; /* PS1-layout */
+            /* matching: f330 is reread for the shift test (sll); caching it in a local changes 13 lines and shrinks the function from 464 to 460 bytes */
+            arg0->f330 = arg0->f330 - 1;
+            if (((u32)arg0->f330 << 16) == 0) {
+                arg0->state = arg0->state + 1;
+            }
+            break;
+        case 2:
+            arg0->f44 = 0x80;
+            func_8002FEA4((u8 *)arg0, 0x80, 0, 0);
+            break;
+        }
+        if ((s16)grp->f0A == 0x3E8) {
+            arg0->f00 &= 0xFD;
+        }
+        break;
+    case 2:
+        func_80110498(arg0);
+        hit = arg0->f332;
+        if (hit == 0 || hit == 0x578) {
+            arg0->f00 &= 0xFD;
+        }
+        if ((s16)grp->f0A == 0x3E8) {
+            arg0->f00 |= 2;
+        }
+        break;
+    case 3:
+        arg0->f00 &= 0xFD;
+        break;
+    }
+    grp->f0A = grp->f0A + 1;
+}
 
 void func_8010F7E8(StgRec *arg0) {
     if (arg0->f32C & 2) {

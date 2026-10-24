@@ -223,7 +223,61 @@ void func_80104B80(StgHdlRec *arg0) {
 
 void func_80104CFC(StgHdlRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80104D04);
+void func_8001F158(void);
+extern u32 D_800C4C6C[];
+extern u32 D_800C4C70;
+extern u32 D_80098A58;
+
+void func_80104D04(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)arg0;
+    u8 *scene = D_800C4C48;
+
+    switch ((s8)pl->f0D) {
+    case 0:
+        pl->savedPos.x = 0x16F7;
+        pl->savedPos.y = -1;
+        pl->savedPos.z = 0x4E9A;
+        pl->savedRot.y = 0xC1C;
+        pl->f448 = 0x30;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f184 = 0;
+        pl->savedFix.x = (u32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)pl->savedPos.z << 16;
+        pl->f0D++;
+        break;
+    case 1:
+        pl->savedRot.y = (pl->savedRot.y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C70)->pos, pl->rot.y, 0x800)) & 0xFFF;
+        pl->f0D++;
+        /* fallthrough */
+    case 2:
+        if (scene[9] == 1) {
+            func_80053A08(0, 0xB3);
+            pl->f0D++;
+        }
+        break;
+    case 4:
+        if (scene[9] == 5) {
+            pl->savedRot.y = (pl->savedRot.y + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&PS1_P(StgMove, D_800C4C6C[0])->pos, pl->rot.y, 0x800)) & 0xFFF;
+            pl->f0D++;
+        }
+        break;
+    case 5:
+        if (scene[9] == 6) {
+            func_80053A08(0, 0xB8);
+            pl->f0D++;
+        }
+        break;
+    case 3:
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f0D++;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 extern u32 D_80116860[];
 
@@ -360,7 +414,7 @@ void func_80105178(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105360);
 
-void func_80107878(StgRec *);
+s32 func_80107878(StgRec *);
 s32 func_80107978(StgRec *);
 
 void func_80105694(StgRec *arg0) {
@@ -1242,7 +1296,62 @@ void func_8010758C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80107878);
+extern u8 D_801168BC[8];
+extern u8 D_801168C4[6];
+
+s32 func_80107878(StgRec *arg0) {
+    s16 sum; /* s16: the original sign-extends the running sum (sll/sra 16); s32 changes 20 lines and shrinks it from 256 to 244 B */
+    s16 i; /* s16: the original sign-extends the index (sll/sra 16); s32 changes 26 lines and shrinks it from 256 to 240 B */
+    u8 *tab;
+    StgSub *sub;
+
+    sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
+    tab = D_801168C4;
+    if (arg0->f03 & 1) {
+        tab = D_801168BC;
+    }
+    sum = 0;
+    i = 0;
+    while (1) { /* exit test in the middle of the body: the sum is tested before the index is stepped */
+        sum = sum + *tab;
+        if ((*(u16 *)((u8 *)arg0 + 0x34A) /* PS1-layout */ & 0xF) < sum) {
+            break;
+        }
+        i++;
+        if (i >= 6) {
+            break;
+        }
+        tab++;
+    }
+    switch (i) {
+    case 0:
+        arg0->f66 = 0;
+        break;
+    case 1:
+        arg0->f66 = 6;
+        break;
+    case 2:
+        arg0->f66 = -6;
+        break;
+    case 3: /* the two arms repeat the tail stores; the original shares them via a jump, cc1 re-merges them */
+        arg0->f09 = 4;
+        arg0->f66 = 0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        sub->f4 = 0x40;
+        break;
+    case 4:
+        arg0->f09 = 4;
+        arg0->f66 = -0x10;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        sub->f4 = 0x40;
+        break;
+    default:
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+        break;
+    }
+    return 1;
+}
 
 extern SVECTOR D_80100244;
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
@@ -2038,7 +2147,6 @@ void func_80109448(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern u32 D_80098A58;
 extern s8 D_800987B0;
 void func_80109534(StgRec *arg0) {
     StgSub *sub = &arg0->sub;

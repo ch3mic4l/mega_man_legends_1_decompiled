@@ -79,7 +79,43 @@ void func_8010031C(void) {
     PS1_FN(StgFn, PS1_P(u32, D_8010FF04[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100370);
+void func_8001E460(s32 a, s32 b, s32 c);
+extern s16 D_800C1CA4[];
+
+void func_80100370(StgRec *arg0) {
+    if (func_8001DA58(0x7B0) != 0) {
+        func_8001DDE4(0);
+        return;
+    }
+    switch (arg0->f04) {
+    case 0:
+        D_800C1CA4[0] = 0;
+        arg0->f04 = 1;
+        break;
+    case 1:
+        if (func_8001DA58(0x43) == 0) {
+            func_8001E460(3, 1, 0);
+            arg0->f04 = 2;
+        } else {
+            arg0->f04 = 3;
+        }
+        break;
+    case 2:
+        if (func_8001DA58(0x43) != 0) {
+            func_8001E460(3, 0, 0);
+            arg0->f04 = 3;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x1E) != 0) {
+            func_8001DDE4(0x19);
+            arg0->f04 = 0xFF;
+        }
+        break;
+    case 0xFF: /* the finished state: an empty arm kept so the compare tree takes the original shape (without it the tree is rooted at 1 and 22 lines differ) */
+        break;
+    }
+}
 
 void func_80100474(StgRec *arg0) {
     if (func_8001DA58(0x7B0) != 0) {
@@ -115,7 +151,79 @@ void func_80100564(StgRec *arg0) {
     PS1_FN(StgFn, D_8010FF44[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801005A0);
+#include "cdqueue.h"
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32 x, s32 y, s32 z);
+u8 *func_8001EAE8(u8 *arg0);
+void func_8001F1DC(void);
+extern u8 D_80098788;
+extern u32 D_800BC7F0;
+extern u8 D_8010FF50[];
+extern u8 D_8010FF78[];
+extern u8 D_8010FFC8[];
+extern u32 D_80110118[];
+extern u32 D_80110128[];
+
+void func_801005A0(StgRec *arg0) {
+    u8 next; /* narrow like the byte it holds: widening it to u32 or s32 changes 5 lines */
+
+    switch (arg0->f05) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8001D854(0x10);
+            arg0->f05 += 1;
+        }
+        break;
+    case 1:
+        if (D_80098788 == 0) {
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            func_8002EE90(0x56, 5);
+            func_8002EE90(0x28, 0x80);
+            func_8001E6C0(0, 0, 0);
+            arg0->state = 2;
+            *(u32 *)((u8 *)arg0 + 0x0C) = 0; /* PS1-layout */
+            D_800BC7F0 = PS1_A(D_8010FF78);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80110118);
+            func_8001EAE8(D_8010FF50);
+            func_8001EAE8(D_8010FF50 + 0x14);
+            func_8001EC0C();
+            func_8001F070();
+            arg0->f05 += 1;
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            arg0->f05 += 1;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    case 3:
+        Cd_enqueue_4_id(0x20000016);
+        func_80017C30(1);
+        func_8001EC0C();
+        func_8001F070();
+        arg0->f05 += 1;
+        break;
+    case 4:
+        if ((func_8001D878() != 0) && (D_80098A72 == 0)) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_8010FFC8);
+            next = arg0->f04 + 1; /* read before the store to fA4, as the original does (a plain f04 += 1 at the end reads it after the stores: 5 lines differ) */
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80110128);
+            arg0->f05 = 0;
+            arg0->state = arg0->state & 3;
+            arg0->f04 = next;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->state |= 1;
+    }
+}
 
 /* The call and the two stores are written in each of the three arms: the shared-tail form (a goto to one call, or a local for the argument) compiles to a different register use (frame 0x20, s1). */
 s32 func_8001DE84(void);

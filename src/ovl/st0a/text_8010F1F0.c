@@ -893,7 +893,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110D60);
 
-void func_80111788();
+void func_80111788(StgMove *arg0);
+void func_801118B4(StgRec *arg0);
 void func_80111864(StgRec *);
 extern u32 D_801164EC[];
 
@@ -902,7 +903,7 @@ void func_8011105C(ObjHdr *h) {
     StgPos tmp;
 
     if (((StgRec *)h)->f08 != 0) {
-        func_80111788();
+        func_80111788((StgMove *)h);
     }
     PS1_FN(StgFn, D_801164EC[((StgRec *)h)->f08])((StgRec *)h);
     func_80111864((StgRec *)h);
@@ -914,15 +915,118 @@ void func_8011105C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111118);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801112C0);
+void func_801112C0(StgRec *arg0) {
+    s32 tx;
+    s32 ty;
+    s32 tz;
+    u8 cnt; /* u8: a u32/s32 local changes 26 lines and shrinks the function from 268 to 264 bytes */
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801113CC);
+    arg0->f1C += (u32)(s32)arg0->f44 << 8;
+    arg0->f20 += (u32)(s32)arg0->f46 << 8;
+    arg0->f24 += (u32)(s32)arg0->f48 << 8;
+    cnt = arg0->f0B - 1;
+    arg0->f0B = cnt;
+    /* the position stores come before the velocity updates: the order that schedules like the original */
+    tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
+    ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
+    tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
+    arg0->pos.x = tx;
+    *(u16 *)((u8 *)arg0 + 0xAC) = tx; /* PS1-layout */
+    arg0->pos.y = ty;
+    arg0->fAE = ty;
+    arg0->pos.z = tz;
+    arg0->fB0 = tz;
+    arg0->f44 = arg0->f44 + arg0->f4C;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    arg0->f48 = arg0->f48 + arg0->f50;
+    if (cnt == 0) {
+        arg0->f08++;
+        arg0->f0B = (rand() & 0xF) + 0x28;
+    }
+    arg0->state++;
+    if (arg0->state >= 3) {
+        arg0->state = 0;
+    }
+}
+
+void func_801113CC(StgRec *arg0) {
+    SVECTOR *pos;
+
+    pos = (SVECTOR *)&arg0->pos;
+    arg0->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, arg0->f56 & 0xFFF, 0x40);
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        arg0->f08++;
+        arg0->f0B = (rand() & 0x1F) + 0x64;
+        arg0->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, arg0->f56 & 0xFFF, 0x800);
+    }
+    arg0->state++;
+    if (arg0->state >= 3) {
+        arg0->state = 0;
+    }
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 2) {
+        func_8001A050(0xFA, &arg0->pos);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801114D0);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
+void func_80051BAC(u8 *rec);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111788);
+void func_80111680(StgRec *arg0) {
+    s32 tx;
+    s32 ty;
+    s32 tz;
+    s32 lim = 0x3200; /* the limit in a local: the plain `> 0x3200` compiles to slti and changes 24 lines */
+
+    arg0->f1C += (u32)(s32)arg0->f44 << 8;
+    arg0->f20 += (u32)(s32)arg0->f46 << 8;
+    arg0->f24 += (u32)(s32)arg0->f48 << 8;
+    /* the position stores come before the velocity updates: the order that schedules like the original */
+    tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
+    ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
+    tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
+    arg0->pos.x = tx;
+    *(u16 *)((u8 *)arg0 + 0xAC) = tx; /* PS1-layout */
+    arg0->pos.y = ty;
+    arg0->fAE = ty;
+    arg0->pos.z = tz;
+    arg0->fB0 = tz;
+    arg0->f44 = arg0->f44 + arg0->f4C;
+    arg0->f46 = arg0->f46 + arg0->f4E;
+    arg0->f48 = arg0->f48 + arg0->f50;
+    if (lim < arg0->f46) {
+        arg0->f46 = lim;
+    }
+    arg0->f0B--;
+    if (arg0->f0B == 0) {
+        func_801118B4(arg0);
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    arg0->state = 3;
+    func_80051BAC((u8 *)arg0);
+}
+
+void func_80111788(StgMove *arg0) {
+    VECTOR vec;
+    MATRIX *mtx;
+
+    if ((((StgRec *)arg0)->fC4 & 0x1A000000) || (func_80049C24((u8 *)arg0) != 0) || (((StgRec *)arg0)->f7C != 0)) {
+        func_801118B4((StgRec *)arg0);
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    arg0->fix2 = arg0->fix;
+    arg0->pos2 = arg0->pos;
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&arg0->rot, mtx);
+    /* Matching form: the scale vector is stored z, y, x (x, y, z order changes three store instructions). */
+    vec.vz = 0x200;
+    vec.vy = 0x200;
+    vec.vx = 0x200;
+    ScaleMatrix(mtx, &vec);
+}
 
 
 void func_80111864(StgRec *arg0) {
@@ -1044,11 +1148,75 @@ body:
 }
 #undef FX
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111EB0);
+#define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
+void func_80111EB0(StgRec *arg0) {
+    s32 tx;
+    s32 ty;
+    s32 tz;
+    StgFx *spawned;
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
+
+    tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
+    ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
+    tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
+    arg0->f88 = 0x3D48000E;
+    FX(arg0)->f8C = 0x2C808080;
+    arg0->pos.x = tx;
+    FX(arg0)->f90 = tx;
+    arg0->pos.y = ty;
+    FX(arg0)->f92 = ty;
+    arg0->pos.z = tz;
+    FX(arg0)->f94 = tz;
+    /* f0F is read again for each table byte, as the original does: caching it in a local changes 20 lines and shrinks the function from 268 to 248 bytes */
+    if (arg0->f03 & 0x80) {
+        FX(arg0)->f96 = D_80116518[(s8)arg0->f0F * 2];
+        FX(arg0)->f97 = D_8011651A[(s8)arg0->f0F * 2];
+    } else {
+        FX(arg0)->f96 = D_80116500[(s8)arg0->f0F * 2];
+        FX(arg0)->f97 = D_80116502[(s8)arg0->f0F * 2];
+    }
+    FX(arg0)->f98 = 0x20;
+    spawned = (StgFx *)func_80031618();
+    if (spawned != NULL) {
+        func_8011272C(arg0, spawned);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
+#undef FX
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111FBC);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112250);
+typedef struct {
+    u32 w[4];
+} Words16; /* a 16-byte word copy unit: the struct assignment loads all four words, then stores them */
+PS1_LAYOUT(Words16, 0x10);
+
+void func_80112250(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
+
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->f7C = 0;
+    *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    /* the saved halfwords are stored x, y, z: with z before y the loads schedule differently */
+    ((StgFxView *)((u8 *)arg0 + 0x8C))->f90 = arg0->pos.x; /* PS1-layout */
+    ((StgFxView *)((u8 *)arg0 + 0x8C))->f92 = arg0->pos.y - 0x10; /* PS1-layout */
+    ((StgFxView *)((u8 *)arg0 + 0x8C))->f94 = arg0->pos.z; /* PS1-layout */
+    *(Words16 *)((u8 *)arg0 + 0x34) = *(Words16 *)((u8 *)arg0 + 0x1C); /* PS1-layout: the 16-byte copy of the fix block 0x1C..0x28 */
+    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout: the copy of the position at +0x2C */
+    /* f0F is read again from the record for each table entry: caching it in a local changes 13 lines and shrinks the function from 332 to 300 bytes */
+    if (arg0->f03 & 0x80) {
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f96 = D_80116518[(s8)arg0->f0F * 2]; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f97 = D_8011651A[(s8)arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f96 = D_80116500[(s8)arg0->f0F * 2]; /* PS1-layout */
+        ((StgFxView *)((u8 *)arg0 + 0x8C))->f97 = D_80116502[(s8)arg0->f0F * 2]; /* PS1-layout */
+    }
+    ((StgFxView *)((u8 *)arg0 + 0x8C))->f98 = 0x20; /* PS1-layout */
+    arg0->f00 = arg0->f00 | 2;
+}
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
@@ -1369,7 +1537,6 @@ void func_80113154(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
 
 /* ObjCallR handler (objhdr.h): no result. */

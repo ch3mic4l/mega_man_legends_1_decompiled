@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_800557B8` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_800557B8.s of the matching build's
+/* Equivalence test of the MATCHING `Moji_cmd_A4_wait_frames` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_cmd_A4_wait_frames.s of the matching build's
  * split): the "timed wait" command of the message windows, a MojiCmdFn on a text slot (m7-userpath14).
  * The expectation comes from the asm, read instruction by instruction (R = the slot, flags = the word +0, cnt = the halfword +4, pos = the word +0x6C):
  *   - flags loaded (F); bit 0x01000000 clear (first call): pos loaded (P), flags stored F | 0x01000000, Moji_read_u16(P + 1) reads the bytes P+1 and P+2 (**after**
@@ -20,7 +20,7 @@
 
 #include <stdlib.h>
 
-s32 func_800557B8(MojiSlot *arg0);
+s32 Moji_cmd_A4_wait_frames(MojiSlot *arg0);
 
 #define SCR 0x00130000u
 #define SCR_LEN 0x40u
@@ -101,7 +101,7 @@ static void scratch_random(void) {
 }
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_800557B8: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram",
+    fprintf(stderr, "Moji_cmd_A4_wait_frames: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram",
             d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
@@ -114,7 +114,7 @@ static int run_case(SfImg *pre, u32 slot, int fl) {
     want = *pre;
     wret = model(&want, r, fl);
     sf_to_ram(pre);
-    ret = func_800557B8((MojiSlot *)(ps1ram + r));
+    ret = Moji_cmd_A4_wait_frames((MojiSlot *)(ps1ram + r));
     if (fl == 0) {
         ncalls++;
         d = sf_diff(&want);
@@ -127,7 +127,7 @@ static int run_case(SfImg *pre, u32 slot, int fl) {
         FT_CHECK(ret == wret);
         if ((ncalls & 63u) == 0) {
             sf_to_ram(pre);
-            func_800557B8((MojiSlot *)(ps1ram + r));
+            Moji_cmd_A4_wait_frames((MojiSlot *)(ps1ram + r));
             at = sf_rng() % PS1_SCRATCH_SIZE;
             g_scratch[at] ^= 0x10u;
             FT_CHECK(sf_diff(&want) == PS1_RAM_SIZE + at + 1u);
@@ -218,11 +218,11 @@ static void literal_rows(void) {
         mi = pre;
         FT_CHECK(model(&mi, r, 0) == w->ret);
         if (sf_diff_img(&mi, &want) != 0) {
-            fprintf(stderr, "func_800557B8: model differs from literal row %u at 0x%X\n", i, sf_diff_img(&mi, &want) - 1u);
+            fprintf(stderr, "Moji_cmd_A4_wait_frames: model differs from literal row %u at 0x%X\n", i, sf_diff_img(&mi, &want) - 1u);
         }
         FT_CHECK(sf_diff_img(&mi, &want) == 0);
         sf_to_ram(&pre);
-        ret = func_800557B8((MojiSlot *)(ps1ram + r));
+        ret = Moji_cmd_A4_wait_frames((MojiSlot *)(ps1ram + r));
         d = sf_diff(&want);
         if (d != 0 || ret != w->ret) {
             char what[32];
@@ -232,21 +232,21 @@ static void literal_rows(void) {
         }
         FT_CHECK(d == 0 && ret == w->ret);
         sf_to_ram(&pre);
-        func_800557B8((MojiSlot *)(ps1ram + r));
+        Moji_cmd_A4_wait_frames((MojiSlot *)(ps1ram + r));
         ps1ram[r + 0x30u] ^= 0x01u;
         FT_CHECK(sf_diff(&want) == r + 0x30u + 1u);
         for (k = 0; k < 3; k++) {
             static const u32 SP_AT[3] = {0, 0x40, 0x1FFF};
 
             sf_to_ram(&pre);
-            func_800557B8((MojiSlot *)(ps1ram + r));
+            Moji_cmd_A4_wait_frames((MojiSlot *)(ps1ram + r));
             g_scratch[SP_AT[k]] ^= 0x01u;
             FT_CHECK(sf_diff(&want) == PS1_RAM_SIZE + SP_AT[k] + 1u);
             c_sp_ctl++;
         }
         for (fl = 1; fl <= FLAW_MAX; fl++) {
             sf_to_ram(&pre);
-            ret = func_800557B8((MojiSlot *)(ps1ram + r));
+            ret = Moji_cmd_A4_wait_frames((MojiSlot *)(ps1ram + r));
             {
                 SfImg fw = pre;
                 s32 wret = model(&fw, r, (int)fl);
@@ -327,7 +327,7 @@ static u32 sweep(u32 n, int fl) {
     return bad;
 }
 
-void functest_func_800557B8(void) {
+void functest_Moji_cmd_A4_wait_frames(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     u32 fl, bad;
 
@@ -340,7 +340,7 @@ void functest_func_800557B8(void) {
     sf_snapshot();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_800557B8: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Moji_cmd_A4_wait_frames: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
@@ -348,7 +348,7 @@ void functest_func_800557B8(void) {
     FT_CHECK(ncalls >= 5000);
     FT_CHECK(c_sp_ctl > 70 + 18);
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "func_800557B8: first %u skip %u dec %u fin_cnt %u fin_bit %u neg %u own %u\n", c_first, c_skip, c_dec, c_fin_cnt, c_fin_bit, c_neg, c_own);
+        fprintf(stderr, "Moji_cmd_A4_wait_frames: first %u skip %u dec %u fin_cnt %u fin_bit %u neg %u own %u\n", c_first, c_skip, c_dec, c_fin_cnt, c_fin_bit, c_neg, c_own);
     }
     FT_CHECK(c_first > 1000 && c_skip > 1500 && c_dec > 300 && c_fin_cnt > 500 && c_fin_bit > 300 && c_neg > 300 && c_own > 700);
     for (fl = 1; fl <= FLAW_MAX; fl++) {
@@ -356,7 +356,7 @@ void functest_func_800557B8(void) {
         bad = sweep(500, (int)fl);
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_800557B8: flaw %u not detected by the sweep\n", fl);
+            fprintf(stderr, "Moji_cmd_A4_wait_frames: flaw %u not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }

@@ -715,7 +715,45 @@ void func_801019B4(StgRec *ctl) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80101A60);
+extern u8 D_80098788;
+
+void func_80101A60(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        func_8002EE90(0x56, 0x80);
+        Cd_enqueue_2(0, 1, 0);
+        if (arg0->state & 1) {
+            func_8003697C();
+        }
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 1:
+        if (D_80098788 == 0 && D_80098A72 == 0) {
+            func_80042314(D_800B51B0);
+            D_800A395C = 1;
+            func_80039820();
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 2:
+        /* D_800C356C is stored first: in the original order (after 356E/3560/3562) the 2 for it is
+         * loaded after the 0xB instead of in the branch delay slot */
+        D_800C356C = 2;
+        D_800C356E[0] = 0xB;
+        D_800C3560 = 0x3200;
+        D_800C3562 = -0x262;
+        D_800C356F[0] = 2;
+        D_800C3564 = 0x400;
+        D_800C356A = 0x400;
+        D_800C356D = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 2;
+        ((PL_WORK *)D_800B51B0)->f76 = 0;
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 void func_80101BE0(void) {}
 

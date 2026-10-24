@@ -19,6 +19,12 @@ done_markers:
     result: '^VERDICT: (APPROVE|CHANGES REQUESTED)$'
     ending: "a line `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then a last line `REVIEW: DONE`"
 
+# Codex keeps its session id through /new: an unchanged id is accepted as a reset only when the counter moved and the screen ends exactly like a fresh start:
+# the banner at the top of the screen (`>_ OpenAI Codex (v...`, nothing before it), the empty prompt, the footer, and no transcript line (a line starting with a bullet,
+# a corner or a prompt arrow, or one naming "OpenAI Codex") in between or below. Checked against a real fresh screen (Codex v0.163.0, /new on mml-reviewer, 2026-10-23).
+codex:
+  fresh_screen: '(?ms)\A\s*[^\n]*>_ OpenAI Codex \(v[^\n]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*^›[ \t]*Ask Codex to do anything[ \t]*\n(?:(?!^[ \t]*(?:•|└|›)|[^\n]*OpenAI Codex).)*\Z'
+
 # Every coder task carries a lane (--lane): the lane names the worktree and branch the brief tells the coder to work in; refused at `add` otherwise.
 require_lane: {tiers: [haiku, sonnet, opus]}
 
@@ -55,7 +61,12 @@ panes:
   mml-reviewer6:
     {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
 
-farm: {host: chris@chris, cwd: /farm/home/chris/mml}   # `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory
+# `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory. The web page's Farm section shows the running and queued jobs (`show`
+# defaults to them) with a short label: label_strip drops the permuter keys' `mml-pf-<hash>-<stamp>-<pid>-sN-` prefix, so `func_80029B10-a0` shows.
+farm:
+  host: chris@chris
+  cwd: /farm/home/chris/mml
+  label_strip: '^mml-pf-[0-9a-f]+-\d+-\d+-s\d+-'
 
 jobs:
   runner:                      # servbot job launch --kind command --type runner --arg rev=SHA [--arg steps=base|all|LIST] [--arg wait=SECS] --task ID

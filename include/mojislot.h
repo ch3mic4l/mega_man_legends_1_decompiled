@@ -34,7 +34,7 @@ typedef struct {
     u8 b73;
     s32 w74;
     u8 shade;
-    u8 b79, b7A, b7B; /* the cursor memory of func_80054E54 (one per direction flag) */
+    u8 b79, b7A, b7B; /* the cursor memory of Moji_cmd_97_choice_select (one per direction flag) */
     u8 endIdx;
     u8 b7D;
     u8 wcells, hcells;
@@ -62,7 +62,7 @@ void func_8005AB78(MojiSlot *arg0);
 
 /* The message-window background (a MojiDrawFn: the frame and the fill of a window), shared with its native test. */
 void func_8005ACA8(MojiSlot *arg0);
-s32 func_80054E54(MojiSlot *arg0);
+s32 Moji_cmd_97_choice_select(MojiSlot *arg0);
 
 /* The message command that patches the 8 bytes after itself with one of three templates (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/func_8005851C.c, which asserts it against MojiCmdFn). */
 s32 func_8005851C(MojiSlot *slot);

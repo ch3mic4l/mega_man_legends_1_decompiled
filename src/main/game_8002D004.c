@@ -502,7 +502,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E3D0);
  * are cleared too. */
 extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
 extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C;
-extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;
+extern u32 D_800989F0[], D_800987E8[], D_80098B20[], D_800987CC[], D_8009883C, D_800987EC[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
 extern s32 D_800988C8[], D_80098838[];
 
 /* PS1-layout: the pools are records of `stride` bytes (the callers' sizes), byte +1 of each is the kind/index byte; the
@@ -520,16 +520,16 @@ void func_8002E7A8(s32 arg0) {
     if (arg0 != 0) {
         Pool_reset(D_800B51B0, 0xBE8, 2, 0x5F4, 0x00);
     }
-    D_800989F0 = 0;
+    D_800989F0[0] = 0;
     D_80098A60 = 0;
     Pool_reset(D_800BFB20, 0x10C0, 0x10, 0x10C, 0x10);
-    D_800987E8 = 0;
+    D_800987E8[0] = 0;
     D_8009880C = 0;
     Pool_reset(D_8009F108, 0x3C00, 0x10, 0x3C0, 0x20);
-    D_80098B20 = 0;
+    D_80098B20[0] = 0;
     D_80098B64 = 0;
     Pool_reset(D_800C3580, 0x1690, 4, 0x5A4, 0x40);
-    D_800987CC = 0;
+    D_800987CC[0] = 0;
     D_80098808 = 0;
     Pool_reset(D_8009CF88, 0x2180, 0x20, 0x10C, 0x60);
     D_80098838[0] = 0;
@@ -537,10 +537,10 @@ void func_8002E7A8(s32 arg0) {
     D_800988C8[0] = 0;
     D_800988CC = 0;
     Pool_reset(D_800A3B40, 0x1200, 0x40, 0x48, 0x80);
-    D_800987EC = 0;
+    D_800987EC[0] = 0;
     D_80098818 = 0;
     Pool_reset(D_800A2D08, 0x240, 0x10, 0x24, 0xC0);
-    D_800989CC = 0;
+    D_800989CC[0] = 0;
     D_80098A4C = 0;
     Pool_reset(D_800BF118, 0xA00, 0x20, 0x50, 0xE0);
     func_800177CC(D_800BBA90, D_800BBA90 + 0x264);
@@ -679,15 +679,16 @@ void func_8002EA50(u8 *list, s32 place) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002EA50);
 #endif
 
+void func_8003187C(u8 *rec);
+void func_800318D8(u8 *rec);
+void func_80031988(u8 *rec);
+void func_80031A4C(u8 *rec);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002EE90.c (pc_functest: every pool block, the kill and the hand-over, the holders' reference clear, six windows of literal images, 41 mutations of this C caught); the title-rung RAM compare (M7) is pending. */
 void func_8002F3A8(u8 *rec, s32 flags);
 void func_80052528(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
-void func_8003187C(u8 *rec);
-void func_800318D8(u8 *rec);
-void func_80031988(u8 *rec);
 void func_800319F4(u8 *rec);
-void func_80031A4C(u8 *rec);
 
 /* One pool of `count` records of `stride` bytes at base (PS1-layout, each pool is its own RAM array): a record is live when bit 31 - n of the
  * pool's bit word is set; KILL runs on a live record when arg1 has bit 7, else func_8002F3A8 does (arg1 = the hold/release flags). */
@@ -719,26 +720,26 @@ void func_8002EE90(s32 arg0, s32 arg1) {
         });
     }
     if (arg0 & 2) {
-        POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8, {
+        POOL_STEP(D_8009F108, 0x10, 0x3C0, D_800987E8[0], {
             func_80052528(PS1_A(rec));
             func_80031824(rec);
         });
     }
     if (arg0 & 4) {
-        POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20, {
+        POOL_STEP(D_800C3580, 4, 0x5A4, D_80098B20[0], {
             func_80052528(PS1_A(rec));
             func_8003187C(rec);
         });
     }
     if (arg0 & 8) {
-        POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0, {
+        POOL_STEP(D_800BFB20, 0x10, 0x10C, D_800989F0[0], {
             func_80052528(PS1_A(rec));
             func_80031930(rec);
         });
     }
     if (arg0 & 0x10) {
         u8 *rec = D_8009CF88;
-        u32 b = D_800987CC;
+        u32 b = D_800987CC[0];
         s32 i;
 
         for (i = 0; i < 0x20; i++, rec += 0x10C) {
@@ -789,10 +790,10 @@ void func_8002EE90(s32 arg0, s32 arg1) {
         }
     }
     if (arg0 & 0x80) {
-        POOL_STEP(D_800A2D08, 0x10, 0x24, D_800987EC, { func_800319F4(rec); });
+        POOL_STEP(D_800A2D08, 0x10, 0x24, D_800987EC[0], { func_800319F4(rec); });
     }
     if (arg0 & 0x100) {
-        POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC, {
+        POOL_STEP(D_800BF118, 0x20, 0x50, D_800989CC[0], {
             func_80052528(PS1_A(rec));
             func_80031A4C(rec);
         });
@@ -845,17 +846,23 @@ void func_8002F3A8(u8 *rec, s32 arg1) {
     }
 }
 
+extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[]; /* the pools, as bytes */
+extern u32 D_800987E8[], D_80098B20[], D_800989F0[], D_800987CC[], D_800987EC[], D_800989CC[]; /* each pool's in-use bits (bit 31 - n: slot n) */
+extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
- * Not matched: the file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw), and the asm's loops over the 64
- * records keep the address of byte +6 in a register of their own (the built code is 24 bytes smaller). */
+ * Not matched: 95 differing lines at the asm's size (1,124 B; score 933, `tools/diff.py --nonmatching` with the linked ELF; 40 of the lines are
+ * relocation forms, the scratch object's `%lo(sym)` against the target's resolved offsets, and 71 remain when the ELF is stale and symbols are
+ * compared by name), the rest register choice. The in-use words are `[]` externs (lui/lw as in the asm; as scalars they were gp-relative: 94
+ * lines, 1,100 B, score 1,543). The asm keeps `v` in s4 and gives the loops over the 64 records an outer counter in the single loops' counter
+ * register (s0), the inner one in s1 and the record pointer in s2; the shared `rec`, `i`, `j` of this C take s1, s0, s4 there, with `v` in s3.
+ * Measured by name: outer `i` / inner `j` 112 lines; the bank word as `D_80098838[j]` 89; a record pointer of their own, either counter
+ * order, 98 to 141; the permuter (40 min) reached 505 only with changes of meaning (the bank word's load moved into the loop). */
 void func_8002F884(u8 *rec, s16 *v);
 void func_8002F928(u8 *rec, s16 *v);
 void func_8002F998(u8 *rec, s16 *v);
 void func_800319F4(u8 *rec);
-extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[]; /* the pools, as bytes */
-extern u32 D_800987E8, D_80098B20, D_800989F0, D_800987CC, D_800987EC, D_800989CC; /* each pool's in-use bits (bit 31 - n: slot n) */
-extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
 
 /* Releases or services the in-use slots of the pools `id` selects: 0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 the
  * 64 records of D_800A3B40 whose byte +2 is >= 0x80, 0x40 the same pool's records below 0x80, 0x80 D_800A2D08, 0x100 D_800BF118. A slot with
@@ -870,7 +877,7 @@ void func_8002F420(s32 id, s16 *v) {
 
     if (id & 2) {
         rec = D_8009F108;
-        bits = D_800987E8;
+        bits = D_800987E8[0];
         for (i = 0; i < 0x10; i++, rec += 0x3C0) { /* PS1-layout */
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -885,7 +892,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 4) {
         rec = D_800C3580;
-        bits = D_80098B20;
+        bits = D_80098B20[0];
         for (i = 0; i < 4; i++, rec += 0x5A4) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -900,7 +907,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 8) {
         rec = D_800BFB20;
-        bits = D_800989F0;
+        bits = D_800989F0[0];
         for (i = 0; i < 0x10; i++, rec += 0x10C) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -915,7 +922,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 0x10) {
         rec = D_8009CF88;
-        bits = D_800987CC;
+        bits = D_800987CC[0];
         for (i = 0; i < 0x20; i++, rec += 0x10C) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -966,7 +973,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 0x80) {
         rec = D_800A2D08;
-        bits = D_800987EC;
+        bits = D_800987EC[0];
         for (i = 0; i < 0x10; i++, rec += 0x24) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -981,7 +988,7 @@ void func_8002F420(s32 id, s16 *v) {
     }
     if (id & 0x100) {
         rec = D_800BF118;
-        bits = D_800989CC;
+        bits = D_800989CC[0];
         for (i = 0; i < 0x20; i++, rec += 0x50) {
             if ((s32)(bits << i) < 0) {
                 if (rec[6] & 0x20) {
@@ -1108,11 +1115,6 @@ s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FA38);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_8002FBF4.c (pc_functest). Not matched (docs/hard.md): the
- * file declares the in-use words as scalars (gp-relative loads where the asm uses lui/lw): 30 differing lines, 620 bytes against 640, score 675 with --nonmatching (a full build, linked ELF). With the
- * words as arrays (an experiment, not committed; measured in T9zm r1 without the ELF's relocations, not re-run) the code is the original's except that in the bank loop the record
- * pointer and the slot counter swap their registers (9 differing lines, score 60). */
 void func_80052528(s32 arg0);
 void func_80031824(u8 *rec);
 void func_80031930(u8 *rec);
@@ -1120,24 +1122,24 @@ void func_80031930(u8 *rec);
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
  * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and D_800BF118 first call func_80052528 with the record's address, then
  * every one calls its pool's release function; the 64 records of D_800A3B40 (two banks of 32, the bank's in-use word D_80098838[bank]) are only released.
- * Each in-use word is read once, before its loop. */
-void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the player's record, which is ignored */
+ * Each in-use word is read once, before its loop. Equivalence test (kept from the FUNCTIONAL stage): src/pc/functest/Pool_free_below_entry_area.c. */
+void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05 passes the player's record, which is ignored */
     u8 *rec;
+    u8 *bank_rec; /* the 64-record pool's own pointer (sharing `rec` gives it another register: 49 differing lines) */
     u32 bits;
     s32 i;
     s32 j;
 
     rec = D_8009F108;
-    bits = D_800987E8;
+    bits = D_800987E8[0];
     for (i = 0; i < 0x10; i++, rec += 0x3C0) {
-        j = ENTRY_AREA_BELOW;
-        if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= j) { /* PS1-layout */
+        if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
             func_80031824(rec);
         }
     }
     rec = D_800C3580;
-    bits = D_80098B20;
+    bits = D_80098B20[0];
     for (i = 0; i < 4; i++, rec += 0x5A4) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
@@ -1145,7 +1147,7 @@ void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the p
         }
     }
     rec = D_800BFB20;
-    bits = D_800989F0;
+    bits = D_800989F0[0];
     for (i = 0; i < 0x10; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
@@ -1153,24 +1155,24 @@ void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the p
         }
     }
     rec = D_8009CF88;
-    bits = D_800987CC;
+    bits = D_800987CC[0];
     for (i = 0; i < 0x20; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
             func_800318D8(rec);
         }
     }
-    rec = D_800A3B40;
+    bank_rec = D_800A3B40;
     for (i = 0; i < 2; i++) {
         bits = D_80098838[i];
-        for (j = 0; j < 0x20; j++, rec += 0x48) {
-            if ((s32)(bits << j) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-                func_80031988(rec);
+        for (j = 0; j < 0x20; j++, bank_rec += 0x48) {
+            if ((s32)(bits << j) < 0 && *(u32 *)(bank_rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
+                func_80031988(bank_rec);
             }
         }
     }
     rec = D_800BF118;
-    bits = D_800989CC;
+    bits = D_800989CC[0];
     for (i = 0; i < 0x20; i++, rec += 0x50) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             func_80052528(PS1_A(rec));
@@ -1178,9 +1180,6 @@ void func_8002FBF4(u8 *unused) { /* the asm takes no argument; st05 passes the p
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002FBF4);
-#endif
 
 s32 func_8002FE74(u32 arg0) {
     s32 var_a0;
@@ -1301,7 +1300,22 @@ void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
     a->vz = b->vz + r.vz;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030254);
+/* The part of an actor record that holds its position (three halfwords at +0x14). */
+typedef struct {
+    u8 pad[0x14];
+    s16 x, y, z;
+} Pos14;
+
+/* The distance between the positions of two actor records: SquareRoot0 of the sum of the squared per-axis differences (kept as halfwords on the stack, as the asm does). */
+s32 func_80030254(Pos14 *a, Pos14 *b) {
+    SVECTOR d;
+    s32 dx, dy, dz;
+
+    dx = d.vx = b->x - a->x;
+    dy = d.vy = b->y - a->y;
+    dz = d.vz = b->z - a->z;
+    return SquareRoot0(dx * dx + dy * dy + dz * dz);
+}
 
 /* The distance in 3D between the points a and b (three halfwords each): SquareRoot0 of the sum of the squares of the differences. */
 s32 func_800302E4(u8 *a, u8 *b) {
@@ -1594,9 +1608,18 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CB8);
+s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c);
+s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* asm: a step of the position triple `from` toward `to` (halfwords x, y, z) */
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030CF0);
+/* The step of func_80030CF0 with the last argument fixed at 0x100. */
+s16 func_80030CB8(u8 *obj, u8 *pl, s16 a, s16 b) {
+    return func_80030CF0(obj, pl, a, b, 0x100);
+}
+
+/* Steps the position at +0x14 of obj toward the position at +0xC4 of pl (the stage-object records of the overlays, see func_80030418) with func_80030D30; the answer is its answer. */
+s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
+    return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
 
@@ -1679,4 +1702,51 @@ s32 func_8003129C(void *a, void *b) {
     return (0x1000 - ratan2(dist, to->vy - from->vy)) & 0xFFF;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80031324);
+/* The part of the record func_80031324 fills (`dst`): a position (x, y, z halfwords at +0x14, doubled at +0xAC and as 16.16 words at +0x1C), two 16-byte table rows, a word from the owner's
+ * +0x88 record, a colour word and the owner pointer. */
+typedef struct {
+    u8 pad0[0xB];
+    u8 f0B;
+    u8 padC[8];
+    s16 x, y, z; /* 0x14 */
+    u8 pad1A[2];
+    s32 sx, sy, sz; /* 0x1C */
+    u8 pad28[0x88 - 0x28];
+    u32 f88;
+    Row16x4 a, b; /* 0x8C, 0x9C */
+    s16 x2, y2, z2; /* 0xAC */
+    u8 padB2[2];
+    u32 fB4;
+    u32 objB8; /* a PS1 address */
+} Dst31324;
+PS1_LAYOUT(Dst31324, 0xBC);
+typedef struct { s16 x, y, z, pad; } Pos8;
+typedef struct { Row16x4 a, b; } Row32;
+/* The part of the owner record func_80031324 reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
+typedef struct {
+    u8 pad0[0x88];
+    u32 p88; /* a PS1 address */
+    u8 pad8C[0xF9 - 0x8C];
+    s8 fl[0x180 - 0xF9];
+    Pos8 pos[8]; /* 0x180 */
+} Obj31324;
+PS1_LAYOUT(Obj31324, 0x1C0);
+/* Loads entry i of an owner record into the destination record dst: copies the 32-byte row at +0x240 + 32 * i, sets the pointer at +0x88 (the owner's table at +0x70, entry i + 1 of 20 bytes), the colour word
+ * 0x808080 and the owner pointer, copies the position i (+0x180 + 8 * i) to dst twice (current and saved) and as 16.16 fixed point, and takes the flag byte at +0xF9 + 4 * i into dst->f0B, leaving -1 in
+ * the owner. The owner and the destination are not identified yet, so the function keeps its address name. */
+void func_80031324(Obj31324 *obj, Dst31324 *dst, s16 i) {
+    dst->a = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
+    dst->b = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->b;
+    dst->f88 = *(u32 *)(PS1_P(u8, obj->p88) + 0x70) + (i + 1) * 20;
+    dst->fB4 = 0x808080;
+    dst->objB8 = PS1_A(obj);
+    dst->x2 = dst->x = obj->pos[i].x;
+    dst->y2 = dst->y = obj->pos[i].y;
+    dst->z2 = dst->z = obj->pos[i].z;
+    dst->sx = (u32)(s32)dst->x << 16;
+    dst->sy = (u32)(s32)dst->y << 16;
+    dst->sz = (u32)(s32)dst->z << 16;
+    obj = (Obj31324 *)((u8 *)obj + i * 4);
+    dst->f0B = obj->fl[0];
+    obj->fl[0] = -1;
+}

@@ -17,6 +17,7 @@
 #include "playerpos.h"
 #include "bearing.h"
 #include "psyq/libc.h"
+#include "rec16.h"
 #include "psyq/libgpu.h"
 #include "scene.h"
 #include "actorhelpers.h"
@@ -80,7 +81,7 @@ u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
-void func_8002FBF4(u8 *);
+void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 void func_80101ED0(StgHdlRec *h);
 typedef struct {
@@ -842,7 +843,50 @@ void func_8012AA30(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(StgRec *arg0);
 void func_8012B298(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B314);
+void func_8012B314(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+            arg0->state = 0;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x34;
+        arg0->state = 0;
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 2:
+        if (arg0->state >= 0x11U) {
+            u8 next = arg0->f09 + 1; /* read first, stored last: the plain `f09 = f09 + 1` in any statement order swaps v0/v1 or the andi/addiu order */
+
+            arg0->state = 0;
+            arg0->f00 &= 0xFD;
+            arg0->f09 = next;
+        } else {
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 3:
+        if (pl->fA7 < 0) {
+            func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x38), 2, 0, 0x45); /* PS1-layout */
+            func_8001DA8C(0x546);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80042314((u8 *)pl);
+            func_80031A4C((u8 *)arg0);
+        }
+        break;
+    }
+}
 
 void func_8012B44C(StgRec *arg0) {
     VECTOR sc;
@@ -880,7 +924,46 @@ void func_8012B484(StgRec *owner, s16 x, s16 z, u8 sub, u8 flat, u8 slot) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B544);
+/* A six-byte entry of the list that D_801379E4 points to (ends at x == 0): position, object kind and the flag func_8012B484 takes as `flat`. */
+typedef struct {
+    s16 x;
+    s16 z;
+    u8 sub;
+    u8 flat;
+} Ent6;
+PS1_LAYOUT(Ent6, 6);
+
+extern u32 D_801379E4[];
+extern u32 D_801379E8[];
+
+void func_8012B544(StgRec *r) {
+    Ent6 *e;
+    s16 *rec;
+    s32 i;
+    u16 x; /* the entry's x as the original keeps it, a halfword loaded unsigned: a u32/s32 local changes 29 lines and shrinks the function from 316 to 308 bytes */
+
+    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F * 13]);
+    x = e->x;
+    i = 0;
+    if (e->x != 0) {
+        do {
+            /* the call is repeated in both arms: one call with a shared flat argument compiles differently (the original stores 0 or the flag at 0x10(sp) per arm, and the first arm passes the cached x) */
+            if (e->flat == 0) {
+                func_8012B484(r, (s16)x, e->z, e->sub, 0, i & 0xFF);
+            } else {
+                func_8012B484(r, e->x, e->z, e->sub, e->flat, i & 0xFF);
+            }
+            i++;
+            e++;
+            x = e->x;
+        } while (e->x != 0);
+    }
+    rec = PS1_P(s16, D_801379E8[*(s8 *)&r->f0F * 13]);
+    while (*rec != 0) {
+        func_8012B484(r, (s16)(u16)*rec, rec[1], 4, 0, 0);
+        rec += 2;
+    }
+}
 
 extern u8 D_800B51B9;
 extern s32 D_800B55D8;
@@ -931,7 +1014,36 @@ void func_8012B8FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012BA14);
+/* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
+typedef struct {
+    u16 h[8];
+} Row16;
+PS1_LAYOUT(Row16, 16);
+extern Row16 D_800C1B98[];
+
+s32 func_8012BA14(StgRec *r) {
+    s32 j;
+    s32 k;
+    s32 n;
+    s32 m;
+
+    for (j = 0; j < 3; j++) {
+        /* r->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
+        if (*(u32 *)((u8 *)r + 0x48) /* PS1-layout */ <= D_800C1B94[*(s8 *)&r->f0F * 3 + j].a) {
+            for (n = 2; j < n; n--) {
+                m = *(s8 *)&r->f0F * 3 + n;
+                D_800C1B94[m].a = D_800C1B94[m - 1].a;
+                for (k = 0; k < 4; k++) {
+                    /* the record index is rebuilt here (not kept in m): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (n - 1) from folding into the base */
+                    D_800C1B98[*(s8 *)&r->f0F * 3 + n].h[k] = D_800C1B98[*(s8 *)&r->f0F * 3 + n - 1].h[k];
+                }
+            }
+            D_800C1B94[*(s8 *)&r->f0F * 3 + j].a = *(u32 *)((u8 *)r + 0x48) /* PS1-layout */;
+            return j & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
+        }
+    }
+    return 3;
+}
 
 extern u32 D_800989CC;
 extern u8 D_800BF118[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */

@@ -19,5 +19,6 @@ char *strcpy(char *, const char *);
 char *strcat(char *, const char *);
 #endif
 int rand(void);
+int abs(int); /* a builtin of both compilers (inline on the PS1: bgez, negu), not a library call; the host prototype is the same */
 
 #endif /* PSYQ_LIBC_H */

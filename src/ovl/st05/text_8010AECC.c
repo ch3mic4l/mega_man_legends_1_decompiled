@@ -79,7 +79,7 @@ u8 *func_8001EAE8(u8 *arg0);
 void func_801019DC(StgRec *arg0);
 void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
-void func_8002FBF4(u8 *);
+void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 void func_80101ED0(StgHdlRec *h);
 typedef struct {
@@ -997,4 +997,61 @@ void func_8010C664(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010C6D0);
+void func_8010C6D0(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    u16 countdown; /* narrow: widening it to u32 or s32 changes 2 lines (the 16-bit shift pair on the countdown) */
+    s32 next_countdown;
+    s32 rise;
+    s32 hit;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = obj->state + 1;
+        obj->fAC = 0x21;
+        obj->f44 = 0xD;
+        obj->f46 = -0x18;
+        obj->f110 = 7;
+        obj->sub.f4 = 4;
+        obj->f350 = 0;
+        obj->sub.flags = obj->sub.flags & 0xFFF7;
+    case 1:
+        countdown = sub->f4 - 1;
+        sub->f4 = countdown;
+        if ((s16)countdown >= 0) {
+            if ((s16)countdown < 2) {
+                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8004B414((u8 *)obj);
+            }
+            return;
+        }
+        sub->f4 = 7;
+        obj->fAC = 0x22;
+        obj->state = obj->state + 1;
+    case 2:
+        next_countdown = *(u16 *)&sub->f4 - 1;
+        rise = 4 - next_countdown;
+        sub->f4 = next_countdown;
+        obj->f46 = rise * 8;
+        func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        hit = func_8004B414((u8 *)obj);
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                obj->f44 = 0;
+            }
+            if ((hit & 0x1000) && sub->f4 <= 0) {
+                sub->f4 = 0x12;
+                obj->fAC = 0x23;
+                obj->state = obj->state + 1;
+            }
+        }
+        break;
+    case 3:
+        countdown = obj->sub.f4 - 1;
+        obj->sub.f4 = countdown;
+        if ((s16)countdown < 0) {
+            obj->f110 = 6;
+            obj->sub.flags = obj->sub.flags | 9;
+        }
+        break;
+    }
+}
