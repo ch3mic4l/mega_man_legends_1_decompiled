@@ -732,7 +732,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
             org[1] = *(u16 *)(rec + 2);
             org[2] = *(u16 *)(rec + 4);
             for (; *(u32 *)(ent + 8) != 0; ent += 0x10) { /* PS1-layout */
-                u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                u8 *part;
                 s32 cnt;
                 u8 *q;
 
@@ -740,16 +740,17 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
                 box[1] = org[0] + *(u16 *)(ent + 2) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
                 box[2] = org[2] + *(u16 *)(ent + 4) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
                 box[3] = org[2] + *(u16 *)(ent + 6) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+                part = PS1_P(u8, *(u32 *)(ent + 8));
                 switch (dir) {
                 case 0:
                 case 2:
-                    if (!(box[0] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1])) {
-                        continue;
+                    if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) > box[0] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < box[1]) {
+                        break;
                     }
-                    break;
+                    continue;
                 case 1:
                 case 3:
-                    if (!(box[2] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3])) {
+                    if (!(*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) > box[2] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < box[3])) {
                         continue;
                     }
                     break;
@@ -764,12 +765,12 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
                         if (box[4] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
                             switch (dir) {
                             case 0:
-                                if (best < box[3] && box[2] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4))) {
+                                if (best < box[3] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) > box[2]) {
                                     best = box[3];
                                 }
                                 break;
                             case 1:
-                                if (best < box[1] && box[0] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) {
+                                if (best < box[1] && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) > box[0]) {
                                     best = box[1];
                                 }
                                 break;
