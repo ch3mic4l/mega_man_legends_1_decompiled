@@ -654,7 +654,7 @@ code still gets a Codex review.
 
 ## Remote check runner (`tools/ci_remote.sh`)
 
-**Not used directly since 2026-10-24 (user):** chris-compiler is now the farm node `chris-box` (16 threads, 58 GB; farm guide section 14), and
+**Not used directly since 2026-10-24 (user):** chris-compiler is now the farm node `chris-box` (22 threads, 58 GB; farm guide section 14), and
 every heavy run goes through the farm: final tests are `make pc-test-farm` and `make pc-san-test-farm`; builds and `make check` stay in the
 lane's own tree. The text below describes the script, kept for when the user asks for it again.
 
