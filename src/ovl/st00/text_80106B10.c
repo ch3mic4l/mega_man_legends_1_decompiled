@@ -409,7 +409,34 @@ void func_80106B10(StgRec *obj) {
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106F48);
+typedef void StgFnU8(u8 *); /* the row D_8011C028 holds handlers over the record as bytes (func_80107384 is one, declared so in other files of the overlay) */
+extern u32 D_8011C028[];
+
+void func_80106F48(StgRec *arg0) {
+    u8 *s;
+
+    arg0->fAD = arg0->fAC;
+    s = (u8 *)arg0 + 0x308; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    if (arg0->f08 != 0) {
+        if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) { /* PS1-layout */
+            arg0->f308 = arg0->f308 | 1;
+        } else {
+            arg0->f308 = arg0->f308 & 0xFFFE;
+        }
+    }
+    PS1_FN(StgFnU8, D_8011C028[arg0->f08])((u8 *)arg0);
+    if (arg0->f08 == 0) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
+    } else {
+        /* PS1-layout: the effect record at +0x310, its halfword +0x31E, the word +0x30C and the word +0x320 of the record, through s = record + 0x308 */
+        func_800341BC(s + 8, *(s16 *)(s + 0x16), 0, 0x8000, ((u8 *)arg0)[1], s + 0x18, *(s32 *)(s + 4), 0, 0);
+    }
+    if (arg0->fAD == *(u8 *)&arg0->fAC) {
+        func_80032488(arg0);
+    }
+    *(u32 *)(s + 0x18) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
 
@@ -418,7 +445,8 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801071C0);
 void func_80107488(void *);
 s32 func_801075D0(void *);
 
-void func_80107230(StgRec *obj) {
+void func_80107230(u8 *arg0) { /* typed over bytes as the row D_8011C028 calls it (func_80107384 of the same row is declared so in other files) */
+    StgRec *obj = (StgRec *)arg0;
     u16 *flags = &obj->f308; /* kept as a pointer set before the switch: reading obj->f308 directly in the arm does not match: the original has the address in a0 before the jump */
 
     switch (obj->f09) {
