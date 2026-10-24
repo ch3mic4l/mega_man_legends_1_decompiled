@@ -799,7 +799,40 @@ void func_80102290(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801022DC);
+extern u8 D_8012F710[][7];
+
+void func_801022DC(s32 arg0, s32 arg1) {
+    u32 sel;
+    u8 shade; /* narrow: widening shade to u32/s32 changes 16 lines */
+    u32 *prim_ptr;
+    TILE *t;
+    DR_MODE *dm;
+    StgDB *db;
+
+    /* rows are 7 bytes apart but the column is rand() & 7 (0..7), so a pick of 7 reads the next row's first byte: the original's indexing, kept */
+    sel = D_8012F710[arg1][rand() & 7];
+    if (sel != 0) {
+        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        shade = sel & 0x7F;
+        t = PS1_P(TILE, *prim_ptr);
+        setTile(t);
+        t->w = 0x140;
+        t->y0 = 0;
+        t->x0 = 0;
+        t->h = 0xF0;
+        t->b0 = shade;
+        t->g0 = shade;
+        t->r0 = shade;
+        setSemiTrans(t, 1);
+        dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
+        *prim_ptr = PS1_A(dm);
+        SetDrawMode(dm, 0, 0, (((sel >> 7) + 1) << 5) | 0xF, NULL);
+        *prim_ptr += 0x28;
+        db = PS1_P(StgDB, D_80098934[0]);
+        addPrim(&db->ot, t);
+        addPrim(&db->ot, dm);
+    }
+}
 
 void func_80102438(s32 arg0) {
     u32 *p = &D_8012F74C[arg0];
