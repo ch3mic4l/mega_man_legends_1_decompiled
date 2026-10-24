@@ -347,12 +347,14 @@ void func_80037F60(void) {
     }
 }
 
+extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
+extern s32 D_800A39F0[]; /* the camera block: 16 bytes */
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
 extern s32 D_80098688, D_8009868C, D_80098690;
-extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
-extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
+extern s32 D_800A3A00[]; /* a 16-byte block; D_800A39F0 receives the negated offset after the copy to it */
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
 s32 rsin(s32 a);
@@ -453,7 +455,38 @@ void func_800384A4(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
     func_80038370(eye, target);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_800384F0);
+extern s32 D_800A39F4[], D_800A39F8[]; /* words 1 and 2 of D_800A39F0 */
+
+typedef struct {
+    u32 w[8];
+} Words32;
+
+/* Sets the camera view from the eye position `eye` (three words) and the angles pitch and yaw: stores the angles (yaw negated) in D_800A3A10, builds the rotation in the scratchpad (0xC0) and its transpose
+ * (0xE0), rotates the negated eye by it into 0xF4, keeps the result as halfwords at 0x28..0x2C and as words in the camera block D_800A39F0, and copies the transpose to the matrix at 0x08. */
+void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
+    VECTOR pos;
+    s32 x, y, z;
+
+    D_800A3A10[0].vx = -yaw & 0xFFF;
+    D_800A3A10[0].vy = pitch & 0xFFF;
+    D_800A3A10[0].vz = 0;
+    RotMatrixYXZ(&D_800A3A10[0], (MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
+    TransposeMatrix((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
+    pos.vx = -eye[0];
+    pos.vy = -eye[1];
+    pos.vz = -eye[2];
+    ApplyMatrixLV((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xE0)), &pos, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
+    x = -pos.vx;
+    y = -pos.vy;
+    z = -pos.vz;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x28)) = x;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) = y;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) = z;
+    *(Words32 *)MEMMAP_PTR(SCRATCHPAD(8)) = *(Words32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+    D_800A39F0[0] = (s16)x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
+    D_800A39F4[0] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
+    D_800A39F8[0] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
