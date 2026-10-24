@@ -812,7 +812,69 @@ void func_8012A0DC(StgRec *arg0) {
     PS1_FN(StgFn, D_80138EE8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A118);
+extern u8 D_80138E10[];
+extern u8 D_80138E12[];
+
+void func_8012A118(StgRec *arg0) {
+    u32 sp10;
+    u32 t;
+    u32 row;
+    s32 rowoff;
+    u32 e46;
+    u32 a;
+
+    row = arg0->f03 & 0xF;
+    arg0->f00 = arg0->f00 | 2;
+    sp10 = row;
+    rowoff = row * 0x10;
+    arg0->f44 = *(u16 *)(D_80138E10 + arg0->f0D * 4 + rowoff);
+    e46 = *(u16 *)(D_80138E12 + arg0->f0D * 4 + rowoff);
+    /* f03 is read twice (here and above) and f0D twice (once per table): caching either in a local changes 23 / 14 lines (the second one shrinks the function from 344 to 332 bytes); e46 is read before the stores as in the original. */
+    a = arg0->f03;
+    arg0->f40 = 0x02808080;
+    arg0->state = 0;
+    arg0->f38.w = 0;
+    /* PS1-layout: the MATRIX at 0x18 of the record, set to a word-wise identity, then the diagonal halfwords cleared. */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000;
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    *(s16 *)((u8 *)arg0 + 0x28) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x20) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+    arg0->f46 = e46;
+    if (a & 0x80) {
+        sp10 = 4;
+    } else {
+        t = a & 0xF;
+        sp10 = t;
+        /* the two range tests (t >= 7, t < 4) share one body; written as one `||` condition cc1 merges them into a single (t - 4) < 3 test */
+        if (t >= 7) {
+            goto pick_state;
+        }
+        if (t < 4) {
+        pick_state:
+            if (~arg0->f38.y < 0x1E) {
+                sp10 = 4;
+            } else {
+                sp10 = 5;
+            }
+        }
+    }
+    if ((s8)arg0->f0E == 0) {
+        sp10 = sp10 + 2;
+    }
+    func_8002F9C4((u8 *)arg0, (u8 *)&sp10);
+    arg0->f0B = 0;
+    arg0->f08 = arg0->f08 + 1;
+    if (arg0->f0C != 0) {
+        func_8001A050(0xA1, &arg0->f38);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A270);
 
