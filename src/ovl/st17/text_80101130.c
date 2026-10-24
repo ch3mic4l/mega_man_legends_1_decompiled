@@ -249,7 +249,24 @@ void func_80101870(StgRec *arg0) {
     arg0->pos.z -= 0x20;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801018BC);
+void func_801018BC(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->pos.y = -0x1F40;
+        arg0->pos.x = 0;
+        arg0->pos.z = -0x1B58;
+        arg0->state++;
+    }
+    if (D_800C4C58 < 0x6E) {
+        arg0->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
+    } else if (D_800C4C58 < 0x86) {
+        arg0->f58 += 3;
+    } else if (D_800C4C58 < 0xA6) {
+        arg0->f58 -= 6;
+        arg0->pos.x -= 0xA;
+    } else {
+        arg0->pos.x -= 0x19;
+    }
+}
 
 void func_80101990(StgRec *arg0) {
     StgFx *fx;
