@@ -3,6 +3,7 @@
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
+#include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "psyq/libc.h"
 #include "memmap.h"
@@ -1169,7 +1170,9 @@ u8 func_80104470(StgRec *rec, s32 dist, s32 range) {
 
 extern u32 D_80109378[];
 
-void func_80104518(StgRec *arg0) {
+void func_80104518(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;

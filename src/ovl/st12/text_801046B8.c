@@ -484,7 +484,26 @@ void func_801051A0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105218);
+extern u32 D_80109394[];
+
+/* Matching form: the casts of the ObjHdr at each use (an `StgRec *arg0 = (StgRec *)h` local takes a second saved register: 12 differing lines, 252 vs 240 B). */
+void func_80105218(ObjHdr *h) {
+    u8 cnt;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_80109394[((StgRec *)h)->f08])((StgRec *)h);
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+    }
+    cnt = ((StgRec *)h)->f0B;
+    if (cnt != 0) {
+        func_80032488(h);
+        return;
+    }
+    ((StgRec *)h)->f0B = cnt + 1;
+}
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80105308(StgRec *arg0, s32 arg1) {
