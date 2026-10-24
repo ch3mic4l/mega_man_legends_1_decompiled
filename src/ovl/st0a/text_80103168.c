@@ -512,7 +512,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104030);
 #include "nearobj.h"
 #include "actoranim.h"
 s32 func_8003648C(void *, u8 *);
-void func_8010490C(u8 *);
+s32 func_8010490C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -681,7 +681,37 @@ void func_801043F8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104740);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_8010490C);
+extern u32 D_80098844[];
+
+s32 func_8010490C(u8 *arg0) {
+    u32 w = ((StgRec *)arg0)->f33C;
+    u32 amt = w & 0x00FFFFFF;
+    u16 face; /* narrow: u32 or s32 here changes 1 line (the 0x56 halfword is kept in a u16) */
+
+    if (amt != 0) {
+        if (w & 0x38000000) {
+            if (((StgRec *)arg0)->f328 & 8) {
+                ((StgRec *)arg0)->f332 = ((StgRec *)arg0)->f332 + amt;
+                if ((((StgRec *)arg0)->f33C & 0x20000000) || (((StgRec *)arg0)->f332 >= PS1_P(u8, PS1_P(u32, D_80098844[0])[((StgRec *)arg0)->f02])[0x29] /* PS1-layout */)) {
+                    func_8001A050(0xA2, &((StgRec *)arg0)->pos);
+                    face = PS1_P(StgRec, *(u32 *)(arg0 + 0x368))->f56; /* PS1-layout */
+                    ((StgRec *)arg0)->f09 = 1;
+                    *(u16 *)(arg0 + 0xA) = 0; /* PS1-layout */
+                    ((StgRec *)arg0)->f332 = 0;
+                    ((StgRec *)arg0)->f56 = (face + 0x800) & 0xFFF;
+                } else {
+                    func_8001A050(0xA0, &((StgRec *)arg0)->pos);
+                }
+            } else {
+                func_8001A050(0xA0, &((StgRec *)arg0)->pos);
+            }
+            ((StgRec *)arg0)->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &((StgRec *)arg0)->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_80115EF0[];
 
