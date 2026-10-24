@@ -428,6 +428,7 @@ void func_80102064(ObjHdr *h) {
 }
 
 extern u32 D_80098844;
+void func_801021D4(StgRec *arg0);
 
 /* Initialiser of a stage object: clears the motion words f54/f58/f44..f48 and the animation
  * number fAC, sets bit 1 of f00 and state f08 to 1, sets the colour words at 0x158..0x15E (f15E 0x4210), points f10 and
@@ -461,7 +462,7 @@ void func_80102104(StgRec *obj) {
     func_801021D4(obj);
 }
 
-void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2) {
+void func_801021D4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0_3;
     StgFx *temp_v0;

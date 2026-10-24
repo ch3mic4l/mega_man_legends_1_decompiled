@@ -14,6 +14,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "stgreq_ids.h"
+#include "cdqueue.h"
 
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -698,6 +699,8 @@ extern s32 D_8010D278[0x13]; /* the script words */
 extern s32 D_8010D2C4[0x5B]; /* the script words */
 extern u32 D_8010D430[4]; /* the handler table */
 
+void func_80101E04(s8 arg0);
+
 /* A phase of the st0d controller (a switch on its step f05; func_801019B4 is the next phase):
  * 0 starts func_8001D854(0x10), 1 waits for func_80042238 on the player and parks it (kind 3, f09 0), 2 queues the script
  * records at D_8010CF60 and picks the f0B variant from a script flag (0x12), 3 puts the player at (0x700, -0x25C, -0x4AA)
@@ -893,7 +896,6 @@ void func_80101A60(StgRec *arg0) {
 void func_80101BE0(StgRec *arg0) {}
 
 extern s32 D_8010CF74;
-void func_80101E04(s8 arg0);
 
 void func_80101BE8(StgRec *arg0) {
     if (arg0->f10 == 0) {
