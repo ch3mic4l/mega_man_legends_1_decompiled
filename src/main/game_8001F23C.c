@@ -38,7 +38,9 @@ typedef struct {
     s16 sound_entry;   /* 0x6A */
     u8 pad6C[0x4];
     s16 sound_last[3]; /* 0x70: the sound id last queued for each of func_8001F5E4's three settings */
-    u8 pad76[0xFE];
+    u8 pad76[0x8];
+    u8 b7E;      /* 0x7E: cleared by func_8001F3C8 every frame */
+    u8 pad7F[0xF5];
     u32 tbl[16]; /* 0x174 */
     u8 pad1B4[0x5C];
 } StepWork;
@@ -168,7 +170,7 @@ s32 func_8001F3C8(void) {
     Nearobj_state_clear();
     func_800629E0();
     func_800179FC();
-    ((u8 *)&D_800C1B10)[0x7E] = 0; /* PS1-layout */
+    D_800C1B10.b7E = 0;
     func_8001DCD0(0x1FF);
     return 0;
 }
