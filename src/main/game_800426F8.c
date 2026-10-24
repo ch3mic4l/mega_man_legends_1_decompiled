@@ -167,7 +167,8 @@ void func_80042A40(u8 *rec) {
 void func_80042B58(u8 *rec) {
     s32 phase = *(s8 *)(rec + 0x178); /* PS1-layout */
     s32 row = *(s8 *)(rec + 0x170); /* PS1-layout */
-    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 1 differing line, same size (formlint) */ /* PS1-layout */
+    /* held is u16: as u32 or s32, 1 differing line, same size (formlint) */
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
     switch (phase) {
     case 0:
@@ -184,9 +185,10 @@ void func_80042B58(u8 *rec) {
         off = row * 12;
         if (rec[0x100] >= D_80089A86[off]) { /* PS1-layout */
             Actor_anim_start(rec, rec[0xAC], D_80089A85[off]); /* PS1-layout */
-            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[off]); /* PS1-layout */
+            /* PS1-layout: the bytes +0x174 and +0x104 */
+            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[off]);
         }
-        if (!(held & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + (row << 3) + 0x4FA) <= 0) { /* PS1-layout */
+        if (!(held & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
             rec[0x110] = 0; /* PS1-layout */
             rec[0x178] += 1; /* PS1-layout */
         }
@@ -196,7 +198,8 @@ void func_80042B58(u8 *rec) {
         s32 off = row * 12;
 
         Actor_anim_start(rec, rec[0xAC], D_80089A86[off]); /* PS1-layout */
-        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[off]); /* PS1-layout */
+        /* PS1-layout: the bytes +0x174 and +0x104 */
+        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[off]);
         rec[0x110] = 0; /* PS1-layout */
         rec[0x178] += 1; /* PS1-layout */
         break;
