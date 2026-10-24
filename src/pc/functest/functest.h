@@ -161,7 +161,7 @@ void functest_func_80046F38(void);
 void functest_func_80062028(void);
 void functest_func_8005B5D8(void);
 void functest_func_8005B85C(void);
-void functest_func_800564C8(void);
+void functest_Moji_draw_D6_text_request(void);
 void functest_func_800566CC(void);
 void functest_func_800598C8(void);
 void functest_func_8005A634(void);

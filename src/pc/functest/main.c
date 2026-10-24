@@ -172,7 +172,7 @@ static const struct {
     {"func_80062028", functest_func_80062028},
     {"func_8005B5D8", functest_func_8005B5D8},
     {"func_8005B85C", functest_func_8005B85C},
-    {"func_800564C8", functest_func_800564C8},
+    {"Moji_draw_D6_text_request", functest_Moji_draw_D6_text_request},
     {"func_800566CC", functest_func_800566CC},
     {"func_800598C8", functest_func_800598C8},
     {"func_8005A634", functest_func_8005A634},

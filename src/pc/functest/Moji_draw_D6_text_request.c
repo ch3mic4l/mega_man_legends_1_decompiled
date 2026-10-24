@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of `func_800564C8` (MATCHING since m7-swfix22; src/main/game_800485E4.c, 144 bytes, a message window's text-request draw command, m7-userpath32): one MojiSlot (include/mojislot.h) whose draw
- * position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is func_800564C8.s of the matching build's split, in the order of its accesses (b = the slot):
+/* Equivalence test of `Moji_draw_D6_text_request` (MATCHING since m7-swfix22; src/main/game_800485E4.c, 144 bytes, a message window's text-request draw command, m7-userpath32): one MojiSlot (include/mojislot.h) whose draw
+ * position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is Moji_draw_D6_text_request.s of the matching build's split, in the order of its accesses (b = the slot):
  *
  *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 (unsigned); entry = (pos[2] + that) & 0xFF; num = pos[1]; text = the word +0x44;
  *     else: pos = the word +0x14; the byte +0x71 as a SIGNED byte; num = pos[1]; text = the word D_8008CACC[pos[2] + that] (a 32-bit word table, the index may be negative or above 255); entry = 0xFF;
@@ -23,7 +23,7 @@
 #include "wraps.h"
 
 /* the function is the handler at D_8008AE1C of the draw table: the one handler type MojiDrawFn */
-_Static_assert(FT_SAME_TYPE(func_800564C8, MojiDrawFn), "func_800564C8 vs MojiDrawFn");
+_Static_assert(FT_SAME_TYPE(Moji_draw_D6_text_request, MojiDrawFn), "Moji_draw_D6_text_request vs MojiDrawFn");
 
 #define OFF_CACC 0x0008CACCu /* D_8008CACC */
 #define ROW_SLOT 0x00130000u
@@ -108,7 +108,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
         n_entry_checks++;
         if (!fm_equal(&im_now, &im_call)) {
             if (entry_bad == 0)
-                (void)fm_cmp("func_800564C8", "the image at the call", &im_call, &im_now);
+                (void)fm_cmp("Moji_draw_D6_text_request", "the image at the call", &im_call, &im_now);
             entry_bad++;
         }
     }
@@ -213,7 +213,7 @@ static int row_run(const Row *r, unsigned idx) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    func_800564C8(PS1_P(MojiSlot, PS1(c.slot)));
+    Moji_draw_D6_text_request(PS1_P(MojiSlot, PS1(c.slot)));
     snapmode = 0;
     ft_gen_hook = NULL;
     fm_save(&im_c);
@@ -225,7 +225,7 @@ static int row_run(const Row *r, unsigned idx) {
     ok = ok && same_log(&lg, &r->want) && same_log(&log_m, &r->want) && entry_bad == 0;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_800564C8: row %u (%s) failed (calls %u: num %d text 0x%X entry 0x%X)\n", idx + 1, r->name, lg.n, lg.num[0], lg.text[0], lg.entry[0]);
+        fprintf(stderr, "Moji_draw_D6_text_request: row %u (%s) failed (calls %u: num %d text 0x%X entry 0x%X)\n", idx + 1, r->name, lg.n, lg.num[0], lg.text[0], lg.entry[0]);
     }
     FT_CHECK(ok);
     n_far_ok += (unsigned)fm_far_controls(&im_want, &im_c, &im_m, &n_far);
@@ -280,13 +280,13 @@ static void run_case(void) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    func_800564C8(PS1_P(MojiSlot, PS1(c.slot)));
+    Moji_draw_D6_text_request(PS1_P(MojiSlot, PS1(c.slot)));
     snapmode = 0;
     ft_gen_hook = NULL;
     fm_save(&im_c);
     ok = fm_equal(&im_c, &im_m) && same_log(&lg, &log_m) && lg.n == 1;
     if (!ok) {
-        fprintf(stderr, "func_800564C8: random case %u (w44 0x%X b71 0x%X c1 0x%X c2 0x%X): the C and the model differ (calls %u/%u)\n", n_cases, c.w44, c.b71, c.c1, c.c2, lg.n, log_m.n);
+        fprintf(stderr, "Moji_draw_D6_text_request: random case %u (w44 0x%X b71 0x%X c1 0x%X c2 0x%X): the C and the model differ (calls %u/%u)\n", n_cases, c.w44, c.b71, c.c1, c.c2, lg.n, log_m.n);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
         n_bad++;
     }
@@ -321,7 +321,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_800564C8(void) {
+void functest_Moji_draw_D6_text_request(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
 
@@ -344,10 +344,10 @@ void functest_func_800564C8(void) {
         if (f == F_B71_SIGNED_A)
             continue; /* equal by construction: the entry is masked to a byte */
         if (rej[f] < 3)
-            fprintf(stderr, "func_800564C8: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Moji_draw_D6_text_request: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_800564C8: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Moji_draw_D6_text_request: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

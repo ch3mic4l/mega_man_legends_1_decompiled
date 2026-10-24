@@ -5982,9 +5982,10 @@ void func_800563A8(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-/* A text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data
- * with the entry (the byte at +2 plus the signed byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71] with no entry (0xFF). Steps the draw position by 3. Proposed name: Moji_draw_text_request. */
-void func_800564C8(MojiSlot *slot) {
+/* A MojiDrawFn of opcode 0xD6 (draw table slot 0x8008AE1C, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1
+ * (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71 as a
+ * signed byte] with no entry (0xFF). Steps the draw position by 3. The plain twin of Moji_draw_DE_list_text_request and Moji_draw_E3_scenario_text_request (no list entry added). */
+void Moji_draw_D6_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
     s32 entry;
@@ -6005,7 +6006,7 @@ void func_800564C8(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-/* A MojiDrawFn of opcode 0xDE (draw table slot 0x8008AE3C), a text-script command (3 bytes: the command, a slot, an index), the answer-list twin of func_800564C8 (START-CROSS path): starts the text of the slot named by the byte at +1 (func_8005382C) with the
+/* A MojiDrawFn of opcode 0xDE (draw table slot 0x8008AE3C), a text-script command (3 bytes: the command, a slot, an index), the answer-list twin of Moji_draw_D6_text_request (START-CROSS path): starts the text of the slot named by the byte at +1 (func_8005382C) with the
  * index (the byte at +2) plus the answer D_800BE2F8[b71 + D_8009899C]: when the slot's message data word (+0x44) is set, that data with the sum as the entry (a byte); else the text D_8008CACC[the sum, the
  * answer as a signed byte] with no entry (0xFF). Steps the draw position by 3. */
 void Moji_draw_DE_list_text_request(MojiSlot *slot) {
@@ -6062,7 +6063,7 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-/* A MojiDrawFn of a text-script command (3 bytes: the command, a slot, an entry), the twin of func_800564C8 whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
+/* A MojiDrawFn of a text-script command (3 bytes: the command, a slot, an entry), the twin of Moji_draw_D6_text_request whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
  * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
  * else the text D_8008CAC8[the byte at +2 plus the list entry] with no entry (0xFF). Steps the draw position by 3.
  * FUNCTIONAL: 17 lines off in the NON_MATCHING build (the plain form: 10), register numbering (the original keeps the draw pointer of the first branch in v1 and the signed byte in v0; the best permuter forms stay at 3 to 7 lines or need a dead `if (pos)`

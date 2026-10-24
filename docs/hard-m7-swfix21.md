@@ -59,7 +59,7 @@ score 0 only with the swap block inside a `do { } while (0)`: a device.
 Written as a `for` loop with `arg1++; arg0++;` at the end of the body it is 6 lines (score 38), the counter and the second pointer in
 `s2` / `s1` swapped; with `i` unsigned or `int`, `+= 1` steps, or a `while` loop the same or worse (8 to 13).
 
-### `func_800564C8` (`game_800485E4.c`): 9 differing lines, unchanged
+### `Moji_draw_D6_text_request` (`game_800485E4.c`): 9 differing lines, unchanged
 
 Its sibling `Moji_draw_DE_list_text_request` matches only with `do { entry = 0xFF; } while (0)`. That form without the device, with the
 pointer shared as in the sibling and the `0xFF` store in each of four positions, is 17 lines.
