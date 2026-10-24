@@ -194,7 +194,30 @@ void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4) {
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80100788);
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801008D8);
+extern u8 D_8011297C[];
+
+void func_801008D8(StgRec *r) {
+    u8 *arg0 = (u8 *)r;
+    u8 *e;
+    u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
+
+    e = D_8011297C;
+    id = *(u16 *)e;
+    if (id != 0xFFFF) {
+        do {
+            if (func_8001DA58(id) != 0) {
+                func_8001DDE4(e[2]);
+                return;
+            }
+            e += 4;
+            id = *(u16 *)e;
+        } while (id != 0xFFFF);
+    }
+    if (arg0[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+        func_8001DDE4(0x51);
+        arg0[4] = 0xFF; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80100984);
 
