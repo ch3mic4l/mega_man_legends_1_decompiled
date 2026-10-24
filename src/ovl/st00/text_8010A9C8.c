@@ -1634,7 +1634,17 @@ void func_8010E3A8(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */); /* three words from 0x1C, three halfwords at 0x14 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E3FC);
+void func_8010E3FC(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->f1C = 0x01F40000;
+        arg0->f20 = 0xE5EA0000;
+        arg0->f24 = 0xFB2C0000;
+        arg0->fAC = 0x1B;
+        func_800322A8((u8 *)arg0, 0x1B, 0);
+        arg0->state++;
+    }
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: three words from 0x1C */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout: three halfwords at 0x14 */);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E474);
 
