@@ -1770,7 +1770,27 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EBA8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EBE4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EC54);
+void func_8010E818(StgRec *);
+void func_8010E928(StgRec *);
+void func_8010EBE4(void);
+
+void func_8010EC54(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+
+    ((PL_WORK *)D_800B51B0)->pos2.x = arg0->pos.x;
+    ((PL_WORK *)D_800B51B0)->pos2.y = arg0->pos.y;
+    ((PL_WORK *)D_800B51B0)->pos2.z = arg0->pos.z;
+    if (arg0->f08 != 0) {
+        func_8010EBE4();
+    } else {
+        func_8010E928(arg0);
+    }
+    func_8010E818(arg0);
+    ((PL_WORK *)D_800B51B0)->pos.x = arg0->pos.x;
+    ((PL_WORK *)D_800B51B0)->pos.y = arg0->pos.y;
+    ((PL_WORK *)D_800B51B0)->pos.z = arg0->pos.z;
+}
 
 void func_8010ECF0(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, 0);
