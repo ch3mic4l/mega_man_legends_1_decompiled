@@ -989,6 +989,10 @@ Written up in `docs/hard-m7-swfix18.md` (same cap).
 
 Written up in `docs/hard-m7-swfix19.md` (same cap), with the `-G0` measurement of `game_80031618.c`.
 
+## m7-swfix20 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C` and `func_80030058`'s `s16` match that needs one `src/ovl/st04` line.
+
 ## m7-farmhits3 (farmhits lane, r1)
 
 Written up in `docs/hard-m7-farmhits3.md`.
