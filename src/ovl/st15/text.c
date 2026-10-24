@@ -899,9 +899,22 @@ void func_80101B64(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
 }
 
-void func_80101B8C(void) {}
+void func_80101B8C(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B94);
+extern u32 D_80102EB4[];
+
+void func_80101B94(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
+        func_8002F9C4((u8 *)h, (u8 *)0);
+        ((StgRec *)h)->f158 = 0xC800C8;
+        *(u32 *)((u8 *)h + 0x15C) /* PS1-layout */ = 0x421000C8;
+        func_800322A8((u8 *)h, 0, 0);
+        ((StgRec *)h)->f08 += 1;
+    }
+    PS1_FN(StgFn, D_80102EB4[((StgRec *)h)->f09])((StgRec *)h);
+    func_80030150((s32 *)((u8 *)h + 0x1C) /* PS1-layout */, (s16 *)((u8 *)h + 0x14) /* PS1-layout */);
+    func_80032488(h);
+}
 
 void func_80101C40(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, (u8 *)0);
