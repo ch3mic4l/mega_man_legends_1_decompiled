@@ -996,7 +996,28 @@ void func_800196A0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800196A0);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019760);
+typedef struct {
+    s16 x, y;
+} Pt16;
+
+extern Pt16 D_8008214C[], D_80099190[]; /* the 18 source points and the rotated copies */
+
+void func_80019760(s16 cx, s16 cy, s16 angle, s16 scale) {
+    s32 i;
+    s32 dx;
+    s32 dy;
+    s32 c;
+    s32 s;
+
+    for (i = 0; i < 18; i++) {
+        dx = D_8008214C[i].x - cx;
+        dy = D_8008214C[i].y - cy;
+        c = rcos(angle);
+        D_80099190[i].x = cx + ((scale * ((dx * c - dy * rsin(angle)) >> 8)) >> 16);
+        s = rsin(angle);
+        D_80099190[i].y = cy + ((scale * ((dx * s + dy * rcos(angle)) >> 8)) >> 16);
+    }
+}
 
 extern s16 D_8008222A[]; /* the halfwords D_8008222A[0] down to [-5]: not $gp in the asm: [] */
 
