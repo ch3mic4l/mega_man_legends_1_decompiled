@@ -2429,9 +2429,68 @@ void func_8011E7E8(StgRec *r, s32 *arg1) {
     func_8002C8CC((u8 *)r, 0x12C, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011EA08);
-
 void func_8011EEBC(StgRec *, void *);
+
+void func_8011EA08(StgRec *r, s32 *arg1) {
+    s16 *h = (s16 *)arg1;
+    u32 bob; /* the original loads the table entry as a signed halfword through this word (as in func_8011E7E8); a plain s16 expression gives lhu + sll/sra */
+
+    ((StgMove *)r)->pos2 = r->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    func_8011EEBC(r, arg1);
+    switch (r->f09) {
+    case 0:
+        r->pos.y = -0xC00;
+        r->f09++;
+        break;
+    case 1:
+        r->pos.x -= 0xC;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->pos.x < 0) {
+            r->pos.x = 0;
+            h[1] = 0x800;
+            r->f09++;
+        }
+        break;
+    case 2:
+        h[1] = (h[1] + 2) & 0xFFF;
+        r->f56 = (r->f56 + 2) & 0xFFF;
+        r->pos.x = (u32)(rsin(h[1]) * 0xB) >> 4;
+        r->pos.z = ((rcos(h[1]) * 0xB00) >> 0xC) + 0x7D8;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->f56 == 0x800) {
+            r->f09++;
+        }
+        break;
+    case 3:
+        r->pos.z += 0xC;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->pos.z > 0x1000) {
+            r->pos.x = -0xB00;
+            r->pos.y = -0xC00;
+            r->pos.z = 0x1000;
+            r->f56 = 0x800;
+            r->f54 = 0;
+            r->f58 = 0;
+            h[1] = 0xC00;
+            r->f09 = 0;
+            r->f08 += 1;
+        }
+        break;
+    }
+    r->f1C = (u32)(s32)r->pos.x << 16;
+    r->f20 = (u32)(s32)r->pos.y << 16;
+    r->f24 = (u32)(s32)r->pos.z << 16;
+    func_8011F1B4(r);
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+}
 
 void func_8011ED24(StgRec *r, s32 *arg1) {
     s16 *h = (s16 *)arg1;
