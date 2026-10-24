@@ -1453,8 +1453,9 @@ extern u8 D_801044CC[];
  * f38 from the row and points f10 at D_801044CC, then continues in step 1. Step 1 (every frame) builds the object's matrix at
  * +0x18 from the row's y rotation (RotMatrixYXZ, then ScaleMatrix by 0x200 on each axis) and, while the player record's f184 holds
  * this object, calls func_80063BC8 with the position f38 and f0C + 0x3C. Argument: obj, the stage object record. No return
- * value. The object kind is not known, so the name stays func_. */
-void func_801034C8(StgRec *obj) {
+ * value. Called through D_801037E4, so its type is the ObjHdr handler's (objhdr.h). The object kind is not known, so the name stays func_. */
+void func_801034C8(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
     VECTOR scale;
     SVECTOR rot;
     MATRIX *mtx;
