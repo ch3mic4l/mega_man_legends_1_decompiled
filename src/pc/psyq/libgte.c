@@ -478,8 +478,10 @@ void NormalColorCol(SVECTOR *v0, CVECTOR *v1, CVECTOR *v2) {
  * so LZCS and LZCR are left as S and its count); idx = (S << (n & ~1)) >> 24 (64 .. 255), IR0 = vnorm_table[idx - 64]; IR1 .. IR3 reloaded with the
  * halfwords; GPF (sf 0): MAC = IR * IR0, IR and the colour FIFO as that command leaves them; v1 = MAC >> ((31 - n) >> 1) (arithmetic), as words
  * (VectorNormal) or as halfwords (VectorNormalS: the fourth halfword is not written). VectorNormal returns S; VectorNormalS's result is not used.
- * [A] S = 0 (a zero vector, or components that are multiples of 0x10000): the original never comes back (measured as a hang) and the PC stops with
- * a message; the same for the overflow trap (S >= 2^31). */
+ * S = 0 (a zero vector, or components that are multiples of 0x10000): n = 32, the table index is -0x40 (the library reads a halfword before its table
+ * into IR0), GPF of the zero IR gives MAC = 0 whatever IR0 is, and the shift count (31 - 32) >> 1 is -1 (srav takes its low five bits): v1 = 0, 0, 0 and the
+ * return value is 0 (measured on Redux, tools/pc/redux_gtemat.py with a zero vector: ret 0, o all zero; sweep72), and IR0 reads 0x1C6C after the call (the same
+ * for every zero vector: that halfword is what the library holds before its table). [A] The overflow trap (S >= 2^31) stops the PC with a message. */
 /* The two lookup tables are computed on first use (no array of the library's results is kept in the repository, docs/legal.md): VectorNormal's
  * scale for the index idx (64 .. 255) is floor(32768 / sqrt(idx)) = isqrt(2^30 / idx) (integer arithmetic, [M] all 192 indices); ratan2's
  * entry i (0 .. 1024) is floor(atan((i + 0.367) / 1024) * 2048 / pi + 0.505) [M] (all 1,025 ratios, the probe plan's `(i, 1024)`; the closest
@@ -524,7 +526,13 @@ static s32 vector_normal(const VECTOR *v0, s32 out[3]) {
         ps1_fatal("VectorNormal: the sum of squares 0x%llx overflows 31 bits (the original takes an overflow trap)", (unsigned long long)total);
     }
     if (total == 0) {
-        ps1_fatal("VectorNormal: the sum of squares is zero (the original does not return)");
+        gte_mtc2(DREG_LZCS, 0);
+        gte_mtc2(8, 0x1C6Cu); /* IR0: the halfword the library reads at table index -0x40 */
+        gte_gpf(0);
+        for (i = 0; i < 3; i++) {
+            out[i] = (s32)gte_mfc2(DREG_MAC1 + i);
+        }
+        return 0;
     }
     init_tables();
     gte_mtc2(DREG_LZCS, (u32)total);
