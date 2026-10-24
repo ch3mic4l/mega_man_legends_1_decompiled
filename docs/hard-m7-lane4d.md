@@ -1,6 +1,6 @@
 # Hard functions of m7-lane4d (lane 4, r1, 2026-10-23)
 
-Plain `INCLUDE_ASM` functions of main tried in `tools/next.py --segment main` order after lane4c's; all still asm. Thirty-five functions were converted to MATCHING in this round
+Plain `INCLUDE_ASM` functions of main tried in `tools/next.py --segment main` order after lane4c's; all still asm. Thirty-seven functions were converted to MATCHING in this round
 (the report lists them); these were not.
 
 | Function | Unit | Result | What was tried |
