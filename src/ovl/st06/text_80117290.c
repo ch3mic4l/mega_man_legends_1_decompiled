@@ -153,7 +153,98 @@ void func_801177A4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801177D0);
+s32 func_80030374(s16 *a, s16 *b);
+
+void func_801177D0(StgRec *arg0) {
+    StgTail440 *t = (StgTail440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 q;
+    s16 k; /* the clamped speed, a halfword: s32 changes 18 lines and shrinks the function from 1056 to 1052 bytes */
+    s16 y; /* narrow: the product and the store use the sign-extended halfword; s32 changes 25 lines and shrinks the function from 1056 to 1052 bytes */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 7;
+        arg0->state = arg0->state + 1;
+        t->f04 = 0x1E;
+        t->f00 = t->f00 | 0x20;
+        func_8001A050(0xFD, &arg0->pos);
+        t->f88 = 0;
+        /* fall through */
+    case 1:
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->state = arg0->state + 1;
+            t->f04 = 0x10;
+            t->f00 = t->f00 & 0xFFDF;
+        }
+        break;
+    case 2:
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x40)) & 0xFFF;
+        /* PS1-layout: the player's position copied to +0x38 of the tail, then its three fixed-point words to +0x40 */
+        *(StgPos *)((u8 *)t + 0x38) = pl->pos;
+        *(StgPos32 *)((u8 *)t + 0x40) = pl->fix;
+        func_8002FFC4((s16 *)((u8 *)t + 0x38), (s32 *)((u8 *)t + 0x40), func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) & 0xFFF, 0x1100, 0, 0);
+        q = func_80030374((s16 *)&arg0->pos, (s16 *)((u8 *)t + 0x38)) / (t->f04 + 1);
+        arg0->f4C = q;
+        k = q;
+        if ((s16)q >= 0x41) {
+            k = 0x40;
+        }
+        arg0->f4C = k;
+        y = (u16)pl->pos.y - ((u16)arg0->pos.y + 0x40);
+        arg0->f4E = y;
+        func_8002FEA4((u8 *)arg0, arg0->f4C * 0x10, (D_800BBCF8[t->f04] * y) >> 0xC, 0);
+        if (func_80118708(arg0) != 0) {
+            arg0->state = 5;
+            t->f00 = t->f00 | 0x20;
+            break;
+        }
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->state = arg0->state + 1;
+            t->f00 = t->f00 | 0x20;
+            t->f04 = 0x10;
+            t->f00 = t->f00 | 0xC0;
+        }
+        break;
+    case 3:
+        if (arg0->fA6 != 0) {
+            func_8001A050(0xFE, &arg0->pos);
+        }
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->state = arg0->state + 1;
+            t->f04 = 0x10;
+            t->f00 = t->f00 & 0xFF3F;
+        }
+        break;
+    case 4:
+        if (t->f00 & 0x400) {
+            t->f50 = D_801258B8;
+        } else {
+            t->f50 = pl->pos;
+        }
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&t->f50, arg0->f56, 0x20)) & 0xFFF;
+        y = ((u16)arg0->pos.y + 0x400) - func_80048E6C((u8 *)arg0);
+        arg0->f4E = y;
+        func_8002FEA4((u8 *)arg0, 0, (D_800BBD38[t->f04] * y) >> 0xC, 0);
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->f0D = 6;
+            t->f0C = 0x1E;
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    case 5:
+        if (arg0->fA7 < 0) {
+            arg0->f0D = 5;
+            t->f0C = 0x1E;
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    }
+}
 
 void func_80117BF0(StgRec *arg0) {
     u8 *p = (u8 *)arg0 + 0x440; /* PS1-layout */
