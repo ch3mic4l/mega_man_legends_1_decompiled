@@ -334,7 +334,8 @@ void func_8001E550(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E550);
 #endif
 
-extern u8 D_800A395C, D_800BC738;
+extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
+extern u8 D_800BC738;
 extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, D_800A3968, D_800A3964;
 extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
@@ -348,7 +349,7 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     s32 x, y, a, ang2;
 
     D_800BC7D0 = (u32)arg0 << 16;
-    D_800A395C = 3;
+    D_800A395C[0] = 3;
     x = D_800A39A0;
     y = D_800A39A4;
     a = D_800A396C;

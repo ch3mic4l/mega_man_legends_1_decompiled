@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_800179FC` (src/main/game_80017618.c): writes the darkened copy of two 128-colour runs of the palette image
+/* Equivalence test of `func_800179FC` (MATCHING since m7-swfix23) (src/main/game_80017618.c): writes the darkened copy of two 128-colour runs of the palette image
  * D_8008F168. The expectation comes from the original asm, read instruction by instruction (func_800179FC.s of the matching build's split):
  *
  *   - the fade level is a signed halfword (lh) at D_800C1B70; the two thresholds are unsigned compares (sltiu) against 0x41 and 0x21 of that

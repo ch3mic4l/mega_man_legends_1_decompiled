@@ -225,14 +225,16 @@ void func_80017994(void) {
 
 extern u16 D_800C1B70[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
 extern u16 D_8008F168[];     /* 16-bit (5-5-5, bit 15 the mask) colours, 256 per row; the darkened copy is 0x2000 colours further */
-extern u8 D_80097A38[];      /* with D_80097A3A, two 4-byte entries (halfwords): x and y of a 128-colour run in D_8008F168 */
-extern u8 D_80097A3A[];
+typedef struct {
+    u16 x; /* of a 128-colour run in D_8008F168 */
+    u16 y;
+} PalRun;
+PS1_LAYOUT(PalRun, 4);
+extern PalRun D_80097A38[]; /* two runs */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800179FC.c
- * (pc_functest: every colour at both thresholds, the table stride, run 1 reading run 0's output).
- * Matching stopped at 53 differing lines (the original reloads the run offsets from D_80097A38/3A for each store and keeps two base
- * pointers; 284 vs 296 bytes). */
+/* MATCHING (m7-swfix23; was FUNCTIONAL). The run table read per field (as bytes at D_80097A38 / D_80097A3A cc1 kept both addresses in
+ * registers: 53 differing lines) and the destination pointer declared inside the inner loop (a farm permuter find): declared with `base`,
+ * cc1 computes the `lvl < 0x41` test once before the loops, the original on every colour (14 lines). Native test src/pc/functest/func_800179FC.c (kept). */
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
  * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
 void func_800179FC(void) {
@@ -240,25 +242,25 @@ void func_800179FC(void) {
     u32 j;
     u32 i;
     u16 *base = D_8008F168;
-    u16 *dst = base + 0x2000;
 
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 0x80; i++) {
-            u16 p = base[(*(u16 *)(D_80097A3A + j * 4) << 8) + (i + *(u16 *)(D_80097A38 + j * 4))]; /* PS1-layout */
+            u32 p = base[(D_80097A38[j].y << 8) + (i + D_80097A38[j].x)];
             s32 r = p & 0x1F;
             s32 g = (p >> 5) & 0x1F;
             s32 b = (p >> 10) & 0x1F;
             s32 m = p & 0x8000;
+            u16 *dst = base + 0x2000;
 
             if ((u32)lvl < 0x41) {
-                if ((u32)lvl < 0x21) {
-                    r -= 0x12;
-                    g -= 0x12;
-                    b -= 0x12;
-                } else {
+                if ((u32)lvl >= 0x21) {
                     r -= 8;
                     g -= 8;
                     b -= 8;
+                } else {
+                    r -= 0x12;
+                    g -= 0x12;
+                    b -= 0x12;
                 }
                 if (r < 0) {
                     r = 0;
@@ -269,15 +271,12 @@ void func_800179FC(void) {
                 if (b < 0) {
                     b = 0;
                 }
-                p = m | (b << 10) | (g << 5) | r;
+                p = m | ((u32)b << 10) | ((u32)g << 5) | r;
             }
-            dst[(*(u16 *)(D_80097A3A + j * 4) << 8) + (i + *(u16 *)(D_80097A38 + j * 4))] = p;
+            dst[(D_80097A38[j].y << 8) + (i + D_80097A38[j].x)] = p;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800179FC);
-#endif
 
 extern s16 D_80098A70[]; /* nonzero: the fade overlay is drawn */
 extern u16 D_80098A76; /* its colour (one value for r, g and b) */
@@ -1269,8 +1268,10 @@ PS1_LAYOUT(SndSlot, 8);
 extern SndSlot D_800C1CC8[5];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Not attempted for a match (decomp7 time box). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
+ * 25 differing lines, sizes equal (m7-swfix23; 39 with the slot loop counting slots, `[i * 8]`: cc1 then keeps a pointer per array, the
+ * original one byte offset): left is the order of the 0x7F volume stores against the D_80098788 / D_80098958 clears and the 0xF load (the
+ * original loads 0x7F early into v1); chained or reordered stores do not change it. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
 extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD150[], D_800AD152[];
@@ -1326,9 +1327,9 @@ void func_80019DE0(void) {
         D_800C1CC8[i].v = -1;
         D_800C1CC8[i].id = 0xFF;
     }
-    for (i = 0; i < 4; i++) {
-        D_80098AFA[i * 8] = -1;
-        D_80098AD0[i * 8] = 0xFF;
+    for (i = 0; i < 0x20; i += 8) { /* i: the slot's byte offset */
+        D_80098AFA[i] = -1;
+        D_80098AD0[i] = 0xFF;
     }
     D_80098A50 = PS1_A(D_800B51B0);
     env.mask = 1;

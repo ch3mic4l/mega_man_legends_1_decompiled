@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (addresses, widths and seeded synthetic bytes only). */
-/* Equivalence test of the FUNCTIONAL `func_80065AA8` (src/main/game_80064060.c; asm: asm/us/main/nonmatchings/game_80064060/func_80065AA8.s, 864 bytes): the load's
+/* Equivalence test of `func_80065AA8` (MATCHING since m7-swfix23) (src/main/game_80064060.c; asm: asm/us/main/nonmatchings/game_80064060/func_80065AA8.s, 864 bytes): the load's
  * unpacker, which copies fields of the loaded save image (the areas 0x000B5ED8..0x000B5FB7 and 0x000B7AB0..0x000B7AD2) into Game_work (0x000C1B1C..0x000C1B8D, the
  * stage Game_stage 0x000C1B60 among them) and the bytes at 0x000C356A..0x000C3570 (m7-card-t9a). The expectation is the asm's every data load and store, in the asm's
  * order, on an image of ps1ram (`model`: the helpers ld8/ld16/ld32 and st8/st16/st32 and one temporary per register the asm uses, no memmove and no table):
