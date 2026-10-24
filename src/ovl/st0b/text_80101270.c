@@ -2000,7 +2000,14 @@ void func_80105790(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DC8);
+void func_80105DC8(StgRec *arg0) {
+    u8 *ent = (u8 *)arg0 + *((u8 *)arg0 + 0x38E) * 8; /* PS1-layout */
+
+    ent += 0x424; /* separate add: folded into the three accesses (offsets 0x424/0x428/0x42A) cc1 drops the addiu and the function is 40 B, not 44 */
+    *(u16 *)(ent + 4) = 0; /* PS1-layout */
+    *(u16 *)(ent + 6) = 0; /* PS1-layout */
+    ent[0] = ent[0] + 1; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
 
