@@ -172,7 +172,52 @@ void func_80113670(u8 *arg0) {
     *(u32 *)&temp_s1[0x18] = 0; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (arg0 is a u8 * parameter) */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
+extern u32 D_8008CE74;
+
+void func_80113788(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group record at +0x308 */
+
+    switch (arg0->f09) {
+    case 0:
+        func_8011309C(arg0);
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 1:
+        if (pl->f184 == PS1_A(arg0)) {
+            if (func_80113B18(arg0) & 0xFF) { /* matching form: low-byte mask; without it 11 lines differ and the function shrinks from 352 to 348 bytes */
+                arg0->f09 = arg0->f09 + 1;
+            } else {
+                pl->f184 = 0;
+            }
+        }
+        break;
+    case 2:
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 3:
+        func_8005382C(4, D_8008CE74, -1);
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_8001A050(0x103, &arg0->pos);
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 4:
+        pl->f184 = 0;
+        arg0->state = 1;
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 5:
+        arg0->state = arg0->state - 1;
+        if (arg0->state == 0) { /* matching form: the state byte is re-read after the store; a cached local changes 8 lines (352 -> 348 bytes) */
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->state = 0x2D;
+            *(u32 *)(grp + 4) = 0x048C0002; /* PS1-layout: the word +0x30C */
+        }
+        break;
+    }
+}
 
 void func_80113BB0(StgRec *);
 s32 func_80113CF8(StgRec *);
