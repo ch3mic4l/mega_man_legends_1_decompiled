@@ -151,7 +151,79 @@ void func_80100564(StgRec *arg0) {
     PS1_FN(StgFn, D_8010FF44[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801005A0);
+#include "cdqueue.h"
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+void func_8001E6C0(s32 x, s32 y, s32 z);
+u8 *func_8001EAE8(u8 *arg0);
+void func_8001F1DC(void);
+extern u8 D_80098788;
+extern u32 D_800BC7F0;
+extern u8 D_8010FF50[];
+extern u8 D_8010FF78[];
+extern u8 D_8010FFC8[];
+extern u32 D_80110118[];
+extern u32 D_80110128[];
+
+void func_801005A0(StgRec *arg0) {
+    u8 next; /* narrow like the byte it holds: widening it to u32 or s32 changes 5 lines */
+
+    switch (arg0->f05) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8001D854(0x10);
+            arg0->f05 += 1;
+        }
+        break;
+    case 1:
+        if (D_80098788 == 0) {
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            func_8002EE90(0x56, 5);
+            func_8002EE90(0x28, 0x80);
+            func_8001E6C0(0, 0, 0);
+            arg0->state = 2;
+            *(u32 *)((u8 *)arg0 + 0x0C) = 0; /* PS1-layout */
+            D_800BC7F0 = PS1_A(D_8010FF78);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80110118);
+            func_8001EAE8(D_8010FF50);
+            func_8001EAE8(D_8010FF50 + 0x14);
+            func_8001EC0C();
+            func_8001F070();
+            arg0->f05 += 1;
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            arg0->f05 += 1;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    case 3:
+        Cd_enqueue_4_id(0x20000016);
+        func_80017C30(1);
+        func_8001EC0C();
+        func_8001F070();
+        arg0->f05 += 1;
+        break;
+    case 4:
+        if ((func_8001D878() != 0) && (D_80098A72 == 0)) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_8010FFC8);
+            next = arg0->f04 + 1; /* read before the store to fA4, as the original does (a plain f04 += 1 at the end reads it after the stores: 5 lines differ) */
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80110128);
+            arg0->f05 = 0;
+            arg0->state = arg0->state & 3;
+            arg0->f04 = next;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->state |= 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801007A8);
 
