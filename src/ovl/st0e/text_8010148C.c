@@ -427,7 +427,34 @@ void func_80102064(ObjHdr *h) {
     PS1_FN(StgFn3, D_801102E0[idx])(arg0, temp_a1, temp_a2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
+extern u32 D_80098844;
+
+void func_80102104(StgRec *arg0) {
+    s32 h;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
+    arg0->f08 = 1;
+    arg0->f15E = 0x4210;
+    arg0->f74 = 1;
+    arg0->f78 = (s32)PS1_A(D_801102C8);
+    arg0->f10 = (s32)PS1_A(D_801102C8);
+    arg0->fAC = 0;
+    arg0->f6E = h;
+    arg0->fB0 = h;
+    arg0->fB2 = h;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f48 = 0;
+    arg0->f4E = 0x30;
+    func_801021D4(arg0);
+}
 
 void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -564,7 +591,6 @@ void func_8010254C(ObjHdr *h) {
     *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout: record +0x350: a word over f350 and f352 */
 }
 
-extern u32 D_80098844;
 extern u8 D_801102EC[];
 void func_801028BC(StgRec *);
 void func_8003354C(void);
