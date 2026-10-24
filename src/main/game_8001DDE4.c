@@ -14,6 +14,7 @@
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "objhdr.h"
 #include "stgreq_ids.h"
 #include "ovl/titlectl.h"
 
@@ -133,7 +134,47 @@ void func_8001DFEC(u32 *list, s32 idx) {
     D_800ACD40[slot] = word;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E068);
+/* Walks the mask D_800988E8 (bit 31 - slot; func_8001DFEC sets them) from slot 0 up while it is not empty: for a flagged slot, the actor D_800ACD40[slot] is set to
+ * state 2 (byte 8) and its handler is called, picked from the scratchpad tables 0x58 / 0x5C (by the bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40,
+ * 0x60 and 0xE0 of its animation set (byte +1); class 0x20 with byte +2 = 0x10 is released with func_80031824 instead. The slot's bit is cleared after. */
+void func_8001E068(void) {
+    s32 slot = 0;
+
+    if (D_800988E8 != 0) {
+        do {
+            if (D_800988E8 & ((1U << 31) >> slot)) {
+                ObjHdr *o = PS1_P(ObjHdr, D_800ACD40[slot]);
+                u8 *rec = (u8 *)o; /* PS1-layout: the bytes +1 and +8 of the actor */
+                s32 class = func_8002FE74(rec[1]);
+
+                switch (class) {
+                case 0x40:
+                    rec[8] = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[o->kind])[o->sub])(o);
+                    break;
+                case 0x20:
+                    if (o->kind != 0x10) {
+                        rec[8] = 2;
+                        PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[o->kind])[o->sub])(o);
+                    } else {
+                        func_80031824(rec);
+                    }
+                    break;
+                case 0x60:
+                    rec[8] = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[o->kind])(o);
+                    break;
+                case 0xE0:
+                    rec[8] = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[o->kind])(o);
+                    break;
+                }
+                D_800988E8 &= ~((1U << 31) >> slot);
+            }
+            slot++;
+        } while (D_800988E8 != 0);
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E20C);
 
