@@ -26,7 +26,7 @@
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
  * 1024-literal limit as more of its functions became C. */
-void func_8010D718(u8 *);
+void func_8010D718(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_801069B8(StgRec *arg0);
@@ -3832,7 +3832,7 @@ void func_8010D4C4(StgRec *obj) {
     }
 }
 
-void func_8010D88C(u8 *);
+void func_8010D88C(StgRec *arg0);
 
 void func_8010D5B0(StgRec *arg0) {
     s8 timer;
@@ -3847,7 +3847,7 @@ void func_8010D5B0(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_8010D88C((u8 *)arg0);
+        func_8010D88C((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -3879,7 +3879,8 @@ void func_8010D5B0(StgRec *arg0) {
     }
 }
 
-void func_8010D718(u8 *arg0) {
+void func_8010D718(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -3943,7 +3944,8 @@ void func_8010D85C(StgRec *arg0) {
     arg0->f385--;
 }
 
-void func_8010D88C(u8 *arg0) {
+void func_8010D88C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
     /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
@@ -4404,8 +4406,9 @@ void func_8010EC98(StgRec *arg0) {
     temp_s1[2] = 0x10;
 }
 
-void func_8010ED4C(u8 *arg0) {
-    func_8010D718(arg0);
+void func_8010ED4C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_8010D718(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     arg0[0x387] = 1;
     arg0[0x64] = 0x10;

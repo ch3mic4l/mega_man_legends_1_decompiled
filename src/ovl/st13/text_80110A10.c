@@ -17,7 +17,7 @@
 #include "bearing.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-void func_8010D718(u8 *);
+void func_8010D718(StgRec *arg0);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
 void func_80053A30(void);
@@ -211,7 +211,7 @@ void func_8010E12C(StgRec *arg0);
 void func_8010E148(StgRec *arg0);
 void func_8010E170(StgRec *arg0);
 void func_8010E6E8(StgRec *arg0);
-void func_8010ED4C(u8 *arg0);
+void func_8010ED4C(StgRec *arg0);
 extern u32 D_80118570[];
 void func_8010FB74(StgRec *arg0);
 void func_801109F0(StgRec *arg0);
