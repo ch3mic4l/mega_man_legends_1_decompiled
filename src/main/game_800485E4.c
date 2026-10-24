@@ -6,6 +6,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "mojislot.h"
+#include "ovl/stgrect.h"
 #include "debugtext.h"
 #include "playerpos.h"
 #include "scene.h"
@@ -324,7 +325,27 @@ s16 Map_tile_by_index(s32 cell) {
     return PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)))[cell];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048D08);
+/* The map value at the position pos (halfwords x at +0 and z at +4, in 512ths after a 0x8000 bias) in the entry n of the table at STAGE_RECT_TABLE (include/ovl/stgrect.h: x origin, z origin, width
+ * and height in tiles, and a word, the PS1 address of the map's halfwords): 0 when the tile lies outside the entry's width or height, else the halfword of its row-major cell. */
+s32 func_80048D08(s32 n, s16 *pos) {
+    s32 o = (u32)n << 3;
+    s32 bias = 0x8000;
+    u32 w = STAGE_RECT_W(o);
+    u32 dx = ((pos[0] + bias) >> 9) - STAGE_RECT_X(o);
+    u32 h;
+    u32 dz;
+
+    if (dx >= w) {
+        return 0;
+    }
+    h = STAGE_RECT_H(o);
+    dz = ((pos[2] + bias) >> 9) - STAGE_RECT_Y(o);
+    if (dz < h) {
+        return PS1_P(s16, STAGE_RECT_WORD(o) + dx * 2)[dz * w];
+    } else {
+        return 0;
+    }
+}
 
 /* Tests whether the point (halfwords x at 0 and z at 4, as Map_cell_index takes them) lies inside the map: 0 when it does, -1 when it does not. */
 s32 func_80048DAC(StgPos *point) {
@@ -6048,7 +6069,25 @@ void func_800566CC(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800566CC);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056778);
+extern u8 D_800987F8, D_80098850, D_80098830;
+
+/* A MojiCmdFn of the answer list: stores the byte D_800987F8 in the command's byte +5, picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index byte +0x72] (plus 0x20 when
+ * D_80098850 is not 0), sets the slot's flags 0x402000, clears the halfword +0xBC, steps the index byte +0x72 and the parse position (+0x6C) by 3. Returns 1. */
+s32 func_80056778(MojiSlot *slot) {
+    u8 *script = PS1_P(u8, slot->w6C);
+
+    script[5] = D_800987F8; /* PS1-layout: the command's parameter bytes (+1..+5) */
+    if (D_80098850 == 0) {
+        D_80098830 = D_800BE2F8[D_8009899C + (s8)slot->b72]; /* codegen: slot->b72 is read again below; caching it in a local gives 15 differing lines, 168 -> 160 B */
+    } else {
+        D_80098830 = D_800BE2F8[D_8009899C + (s8)slot->b72] + 0x20;
+    }
+    slot->flags |= 0x402000;
+    slot->hBC = 0;
+    slot->b72++;
+    slot->w6C += 3;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056820);
 
@@ -6142,7 +6181,6 @@ void func_8005753C(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057574);
 
-extern u8 D_80098830;
 extern s32 D_8008CBA4[]; /* per D_80098830: the PS1 address of a text */
 
 /* A MojiCmdFn: the parse-side twin of Moji_draw_C1_call: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps the parse position to the entry of D_8008CBA4 that
@@ -7001,7 +7039,33 @@ void func_80059E24(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E74);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A598);
+extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
+
+/* A MojiCmdFn, the jump on the fade level: [cmd, lo, hi, entry in range, entry out of range]. The entry is the byte at +3 when the fade level D_800C1B70 lies in lo..hi (the bytes at +1 and +2),
+ * else the byte at +4; 0xFF steps the parse position (+0x6C) past the 5 bytes. Any other entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the window's
+ * text start (+0x44); that address becomes the text start (+0x48) and the parse position (Moji_cmd_BF_jump's jump). Returns 1. */
+s32 func_8005A598(MojiSlot *slot) {
+    u8 *script = PS1_P(u8, slot->w6C);
+    s32 lvl = (s16)D_800C1B70[0];
+    u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (11 differing lines, 156 -> 152 B) */
+    s32 text_base, text_pos;
+
+    if (lvl >= script[1] && script[2] >= lvl) { /* PS1-layout: the command's parameter bytes (+1..+4) */
+        entry = script[3]; /* PS1-layout */
+    } else {
+        entry = PS1_P(u8, slot->w6C)[4];
+    }
+    if (entry == 0xFF) {
+        slot->w6C = slot->w6C + 5;
+    } else {
+        text_base = slot->w44;
+        slot->sC2 = entry;
+        text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+        slot->w6C = text_pos;
+        slot->w48 = text_pos;
+    }
+    return 1;
+}
 
 /* A MojiCmdFn of the answer list with a swap, the sibling of func_800598C8 (which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the delay
  * counter to 5, keeps the cursor byte +0x79 as +0x71 and stores 0xFF in D_80098851 (the marked entry; 0xFF = none). Every call clears flag 0x400000. While the counter is above 0 it counts down. Then both
@@ -8098,13 +8162,11 @@ void func_8005CEFC(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D0FC);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005D298.c (pc_functest: every POLY_FT4 field, the size override, the 8-bit texture sums, the OT link and the advanced primitive pointer; its KSEG1 form comes back as KSEG0).
- * Matched byte for byte only through the unsized-extern read of the display-buffer pointer (D_80098934[0], a scalar word), which the []
- * ruling does not allow as a new MATCHING body. */
 /* Draws the 2D sprite record `rec` as a textured quad (POLY_FT4) at offset (x, y), linked into layer 2 of the display buffer's table. The
  * record holds the colour/code word (+0), the offset (s16 at +4, +6), the texture size (s16 at +8, +0xA), the (u, v, clut) word (+0xC) and
- * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size. */
+ * the texture page (u16 at +0x12). `size` (low half: width, high byte of it: height) overrides the on-screen size; 0 keeps the texture size.
+ * MATCHING (m7-farmperm3; was FUNCTIONAL): the display buffer pointer is read through the unsized extern D_80098934[] (an object outside the
+ * -G32 gp window, reached through lui), the form docs/compiler.md ("Extern redeclaration") prescribes. */
 void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     s32 offx = *(s16 *)(rec + 4); /* PS1-layout */
     s32 offy = *(s16 *)(rec + 6);
@@ -8152,9 +8214,6 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size) {
     disp = D_80098934;
     addPrim(&PS1_P(DispBuf, disp[0])->ot, p);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D298);
-#endif
 
 /* Draws the 2D sprite record `rec` like func_8005D298 (a POLY_FT4 at the offset (x, y), `size` overriding the on-screen size), but with the colour word `extra` (its low 24 bits: red, green, blue)
  * instead of the record's own. The reads of the texture page before the sums and of the display buffer pointer after the vertex stores are the order the permuter found. */

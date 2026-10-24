@@ -1576,8 +1576,9 @@ s32 func_8001A63C(s32 arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001A6DC.c
  * (pc_functest: the rounding of /128 toward zero, the sign crossing at n = -1, tables of offsets and random tables).
- * Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. */
-/* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128. */
+ * Matching stopped at 9 differing lines: the target keeps the first value in its own saved register. The farm permuter's hit (m7-farmperm3) put the second
+ * lookup in a `do { } while (0)` block, a scheduling device that is not accepted as MATCHING C (review 2026-10-23). */
+/* Linear interpolation between func_8001A63C(arg0) and func_8001A63C(arg0 + 1), arg1 out of 128 (the division rounds toward zero). */
 s32 func_8001A6DC(s32 arg0, s32 arg1) {
     s32 a, b, d;
 
@@ -1932,7 +1933,8 @@ void func_8001B314(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 13 differing lines (register assignment of the two walking pointers; permuter 6 min found nothing better). */
+ * Matching stopped at 9 differing lines (the scheduler moves the two pointer steps; written as `seq += 8, i++, voice += 4` it is 13 -> 9). The farm permuter's form
+ * (m7-farmperm4) needs a copy of the slot pointer and an empty `do { } while (0)` before the sequence call, a scheduling device that is not accepted as MATCHING C. */
 /* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
  * otherwise with its sequence number. */
 void func_8001B33C(void) {
@@ -1941,7 +1943,7 @@ void func_8001B33C(void) {
     s16 *voice = D_80098AF8;
     u8 *seq = D_80098AFC;
 
-    for (i = 0; i < 4; i++, voice += 4, seq += 8) { /* PS1-layout: 8 bytes per slot */
+    for (i = 0; i < 4; seq += 8, i++, voice += 4) { /* PS1-layout: 8 bytes per slot */
         if (*voice != -1 && (mode = (s8)seq[-2]) != -1) {
             if (mode == 0) {
                 func_80070114(*voice);
@@ -2782,19 +2784,19 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
- * matched (docs/hard.md). Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position
- * and size of file `file` and install Cd_ready_cb_ring. */
+/* Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file `file` and install Cd_ready_cb_ring.
+ * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
 extern u8 D_80098814[]; /* the read position (CdlLOC) */
 extern s32 D_80098A7C;
 extern s32 D_8009881C;
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
 void func_8001CF98(s32 file) {
+    u8 *pos;
     s32 i;
     s32 lba;
 
+    pos = D_80098814;
     for (i = 0; i < 10; i++) {
         Cd_ring_flags[i] = 0;
     }
@@ -2806,14 +2808,11 @@ void func_8001CF98(s32 file) {
     D_80098964 = 0;
     Cd_ring_write_idx = 0;
     D_80098A7C = lba;
-    CdIntToPos(lba, D_80098814);
+    CdIntToPos(lba, pos);
     D_8009881C = Cd_file_table[file].size;
     CdReadyCallback(Cd_ready_cb_ring);
     Cd_control_b_retry(6, D_80098814, D_80098A98);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CF98);
-#endif
 
 /* CdReady callback of the ring reader: stores each data-ready sector (checked against the expected position, error 0x40) in the next slot of Cd_sector_ring and marks it in Cd_ring_flags (a slot still full is error 1, another interrupt error 4); when the remaining size D_8009881C is used up, or on an error, it removes the callbacks and pauses the drive. */
 void Cd_ready_cb_ring(u8 intr, u8 *result) {
@@ -3254,17 +3253,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001DCD0.c (pc_functest: every flag 0..0xFFF, the range 0x500..0x51F, both lists with duplicates and neighbours); the title-rung RAM compare (M7) is pending.
- * Matching stopped at 22 differing lines (register allocation of the two search loops and where the flag store lands). */
+ * Matching stopped at 7 differing lines (m7-farmperm4: the mask 0x80 kept in `i`; where the flag store lands is left: the farm permuter's hit needs a `flag++; flag--;` pair). */
 extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
 extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
 
 /* Clears scenario flag arg0; for the flags 0x500..0x51F it also removes its entry (arg0 - 0x4FF) from the two lists at D_800B5604
  * (0x20 bytes) and D_800B5600 (3 bytes). */
 void func_8001DCD0(u32 arg0) {
-    s32 i;
     u8 *flag = &Sce_flag[arg0 >> 3];
+    s32 i = 0x80;
 
-    *flag &= ~(0x80 >> (arg0 & 7));
+    *flag &= ~(i >> (arg0 & 7));
     if (arg0 - 0x500 < 0x20) {
         for (i = 0; i < 0x20; i++) {
             if (D_800B5604[i] == arg0 - 0x4FF) {

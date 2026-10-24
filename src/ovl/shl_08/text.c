@@ -206,7 +206,7 @@ typedef struct {
 } ShlTrailLine;
 PS1_LAYOUT(ShlTrailLine, 0x20);
 
-void *func_8002D4B8(void);
+u32 *func_8002D4B8(void);
 extern u32 D_800D90F8[5]; /* the trail colours, brightest first */
 
 /* Draws the record's trail as four shaded 3D lines: from the position +0x14 to the first saved position (+0xD4), then between the

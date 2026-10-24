@@ -267,22 +267,20 @@ extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC75
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void func_800398E0(s32 arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8001E6C0.c (pc_functest: all 18 stores with every input edge, the byte store at D_800BC738, the swapped angles); the title-rung RAM compare (M7) is pending.
- * Matching stopped at 23 differing lines (load scheduling only; the permuter reached score 100 of 1015 with a no-op, 4 min). */
 /* Starts the scene's camera move to the target (arg0, arg1, arg2) (each a 16.16 value from a halfword): mode 3, clears the two three-word
  * rate groups and the flag, copies the current vector D_800A39A0.. and the three angles (low 12 bits) to the move's start values and calls
- * func_800398E0(0). */
+ * func_800398E0(0). Matching form (farm permuter, m7-farmperm4): the first target word is stored before the mode byte, and the third angle
+ * is masked into `ang2` ahead of the last clear (the original schedules those loads and stores so); without the two moves it is 2 differing lines (23 in the first spelling). */
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
-    s32 x, y, a;
+    s32 x, y, a, ang2;
 
+    D_800BC7D0 = (u32)arg0 << 16;
     D_800A395C = 3;
     x = D_800A39A0;
     y = D_800A39A4;
-    D_800BC7D0 = arg0 << 16;
     a = D_800A396C;
-    D_800BC7D4 = arg1 << 16;
-    D_800BC7D8 = arg2 << 16;
+    D_800BC7D4 = (u32)arg1 << 16;
+    D_800BC7D8 = (u32)arg2 << 16;
     D_800BC758 = 0;
     D_800BC754 = 0;
     D_800BC750 = 0;
@@ -291,19 +289,17 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     D_800BC780 = 0;
     D_800BC7B8 = 0;
     D_800BC7B4 = 0;
+    ang2 = D_800A3964 & 0xFFF;
     D_800BC7B0 = 0;
     D_800BC738 = 0;
-    D_800BC740 = x << 16;
-    D_800BC774 = (a & 0xFFF) << 16;
-    D_800BC744[0] = y << 16;
+    D_800BC740 = (u32)x << 16;
+    D_800BC744[0] = (u32)y << 16;
     D_800BC748 = D_800A39A8 << 16;
     D_800BC770 = (D_800A3968 & 0xFFF) << 16;
-    D_800BC778 = (D_800A3964 & 0xFFF) << 16;
+    D_800BC774 = (a & 0xFFF) << 16;
+    D_800BC778 = (u32)ang2 << 16;
     func_800398E0(0);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E6C0);
-#endif
 
 extern s32 D_800BC740;
 extern s32 D_800BC748;

@@ -1434,7 +1434,7 @@ void func_8010D7EC(ObjHdr *h) {
 
     PS1_FN(StgFn, D_80110BF0[arg0->f08])(arg0);
     if (arg0->f03 != 0) {
-        temp_v0 = func_8002D464();
+        temp_v0 = (u8 *)func_8002D464();
         *(s32 *)(temp_v0 + 4) = *(s32 *)((u8 *)arg0 + 0x18); /* PS1-layout: a word inside pos */
         *(s32 *)(temp_v0 + 8) = arg0->f1C; /* PS1-layout: +0x8 of the u8 * that func_8002D464 returns: no record type */
         *(s32 *)(temp_v0 + 0x10) = (s32)arg0->f20; /* PS1-layout: +0x10 of the u8 * that func_8002D464 returns: no record type */
