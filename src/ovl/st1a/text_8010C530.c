@@ -2633,7 +2633,36 @@ void func_80111D88(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80111E44);
+void func_80111E44(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, NULL);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+        ((StgMove *)arg0)->rot.x = 0;
+        *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over f64/f66 */
+        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: word over f44/f46 */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word over f48/f4A */
+        *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout; matching: the original stores f64 twice */
+        arg0->f70 = 0;
+        *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+        ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix2.x = (u32)((StgMove *)arg0)->pos.x << 16;
+        /* matching: z is written before y (in source order y-before-z loads pos.z first and swaps the registers, 6 lines); each value is stored to fix2 then fix */
+        ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix2.z = (u32)((StgMove *)arg0)->pos.z << 16;
+        ((StgMove *)arg0)->fix.y = ((StgMove *)arg0)->fix2.y = (u32)((StgMove *)arg0)->pos.y << 16;
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f08++;
+        /* fallthrough */
+    case 1:
+        func_80033A28((u8 *)arg0);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = arg0->f58;
+        func_8003346C((u8 *)arg0);
+        return;
+    }
+}
 
 void func_80111F40(StgRec *arg0, s32 arg1) {
     u32 v;
