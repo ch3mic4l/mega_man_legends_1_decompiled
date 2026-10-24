@@ -949,18 +949,16 @@ void func_801112C0(StgRec *arg0) {
     }
 }
 
-extern u8 D_800B5558[];
-
 void func_801113CC(StgRec *arg0) {
     SVECTOR *pos;
 
     pos = (SVECTOR *)&arg0->pos;
-    arg0->f56 += func_80031BEC(pos, (SVECTOR *)D_800B5558, arg0->f56 & 0xFFF, 0x40);
+    arg0->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, arg0->f56 & 0xFFF, 0x40);
     arg0->f0B--;
     if (arg0->f0B == 0) {
         arg0->f08++;
         arg0->f0B = (rand() & 0x1F) + 0x64;
-        arg0->f56 += func_80031BEC(pos, (SVECTOR *)D_800B5558, arg0->f56 & 0xFFF, 0x800);
+        arg0->f56 += func_80031BEC(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, arg0->f56 & 0xFFF, 0x800);
     }
     arg0->state++;
     if (arg0->state >= 3) {
