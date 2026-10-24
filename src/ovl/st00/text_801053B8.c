@@ -608,7 +608,16 @@ s32 func_80105DEC(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010602C);
+void func_80106218(StgRec *arg0);
+void func_8010606C(StgRec *arg0);
+/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+void func_8010602C(ObjHdr *h) {
+    if (((StgRec *)h)->f08 != 0) {
+        func_80106218((StgRec *)h);
+        return;
+    }
+    func_8010606C((StgRec *)h);
+}
 
 typedef struct StgInitRow {
     s16 x, y, z, yaw, f44, f1D8, amp, period; /* 16 bytes, indexed by the record's byte +3 */

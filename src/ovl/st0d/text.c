@@ -1525,7 +1525,45 @@ void func_80103DB0(StgRec *arg0, s32 *arg1) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80103EDC);
+extern s8 Game_stage[];
+void func_8002F9EC(u8 *, u8 *);
+/* The same function as st0b's func_80111A9C (identical asm: tools/families.py). */
+void func_80103EDC(StgRec *arg0, s32 *arg1) {
+    StgFx *fx;
+    u16 *halves = (u16 *)arg1; /* the table's StgFn2 passes the record's sub-record as s32 *; its first two halfwords are used here */
+
+    arg0->f00 |= 6;
+    if (Game_stage[0] == 0xD) {
+        func_8002F9EC((u8 *)arg0, NULL);
+    } else {
+        func_8002F9C4((u8 *)arg0, NULL);
+    }
+    arg0->fB4 = 0x808080;
+    arg0->f10 = 0;
+    halves[0] = 0;
+    halves[1] = arg0->pos.y;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 0;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+        fx->f0D = 0;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 1;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+    }
+    arg0->f08++;
+}
 
 extern s16 D_800BBCF8[];
 void func_80103FF4(StgRec *r, s32 *h) {
@@ -1657,13 +1695,11 @@ void func_8010494C(StgRec *arg0, s32 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104A48);
 
-extern s8 Game_stage[];
-void func_8002F9EC(u8 *, u8 *);
 extern u8 D_8010DC08[];
 void func_80104BE0(StgRec *arg0, s16 *arg1) {
     arg0->f00 |= 6;
     if (Game_stage[0] == 0xD) {
-        func_8002F9EC((u8 *)arg0, NULL);
+        func_8002F9EC((u8 *)arg0, 0);
     } else {
         func_8002F9C4((u8 *)arg0, NULL);
     }

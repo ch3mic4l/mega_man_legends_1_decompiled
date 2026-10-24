@@ -718,7 +718,59 @@ void func_8010B6C8(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B8CC);
+/* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u16 f02;        /* 0x02 */
+    s16 timer;      /* 0x04 */
+    u16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    u8 pad0A[0xA];
+    u32 f14;        /* 0x14 */
+    u8 pad18[0x20];
+    u16 f38;        /* 0x38 */
+    u16 f3A;        /* 0x3A */
+    u16 f3C;        /* 0x3C */
+    s16 ground;     /* 0x3E */
+} StgLiftSub;
+PS1_LAYOUT(StgLiftSub, 0x40);
+/* The same function as st13's func_80112A54 (identical asm: tools/families.py). */
+void func_8010B8CC(StgRec *arg0) {
+    StgLiftSub *sub;
+
+    sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xE;
+        sub->timer = 3;
+        sub->f08 = 0;
+        sub->flags &= 0xFFFB;
+        /* fall through */
+    case 1:
+        sub->timer--;
+        if (sub->timer < 0) {
+            arg0->state = 2;
+            arg0->fAC = 0x10;
+            sub->timer = 0x11;
+    case 2:
+            sub->timer--;
+            if (sub->timer < 0) {
+                if (arg0->f6E > 0) {
+                    arg0->state = 3;
+                    arg0->fAC = 0x13;
+                    sub->timer = 0x13;
+                }
+    case 3:
+                sub->timer--;
+                if (sub->timer < 0) {
+                    sub->flags |= 5;
+                }
+            }
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B9DC);
 
@@ -1471,11 +1523,37 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D934);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D9A8);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DAE0);
+extern u32 D_80122488;
+void func_8010D8C0(StgRec *, s32);
+extern u32 D_8012248C;
+void func_8010D9A8(StgRec *);
+void func_8010D934(StgRec *, s32);
+/* The two cursors D_80122488 / D_8012248C walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
+ * The same function as st00's func_8010C820 (identical asm: tools/families.py). */
+void func_8010DAE0(StgRec *a) {
+    u8 *w = D_800C4C48;
+    StgTrig *t = PS1_P(StgTrig, D_80122488);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+        func_8010D8C0(a, t->f4);
+        D_80122488 += 6;
+    }
+    t = PS1_P(StgTrig, D_8012248C);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        func_8010D934(a, t->f4);
+        D_8012248C += 6;
+    }
+    func_8010D9A8(a);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DBF0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DC84);
+/* The same function as st00's func_80104764 (identical asm: tools/families.py). */
+void func_8010DC84(StgRec *arg0) {
+    /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DCAC);
 
@@ -1501,7 +1579,14 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DF5C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DFB0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E004);
+/* The same function as st00's func_8010CEB8 (identical asm: tools/families.py). */
+void func_8010E004(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->fAC = 0x16;
+        func_800322A8((u8 *)arg0, 0x16, 0);
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E058);
 
@@ -1511,7 +1596,11 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E144);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E198);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E1E4);
+/* The same function as st00's func_80104764 (identical asm: tools/families.py). */
+void func_8010E1E4(StgRec *arg0) {
+    /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E20C);
 
@@ -1519,7 +1608,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E248);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E29C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E2E8);
+/* The same function as st00's func_8010CB7C (identical asm: tools/families.py). */
+void func_8010E2E8(StgRec *arg0) {
+    if (--arg0->f0C == 0) {
+        arg0->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E31C);
 
@@ -1541,13 +1635,39 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E66C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E6E0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E818);
+extern u32 D_801224A0;
+void func_8010E5F8(StgRec *, s32);
+extern u32 D_801224A4;
+void func_8010E6E0(StgRec *);
+void func_8010E66C(StgRec *, s32);
+/* The two cursors D_801224A0 / D_801224A4 walk a list of 6-byte triggers {u16 a, b, c}, terminated by a first byte of 0xFF: a
+ * trigger fires when its a and b equal the scene record's pair (D_800C4C50/D_800C4C64 for the first list, the record
+ * D_800C4C48's +8 and +0x1C for the second), runs its handler with c and the cursor moves on.
+ * The same function as st00's func_8010C820 (identical asm: tools/families.py). */
+void func_8010E818(StgRec *a) {
+    u8 *w = D_800C4C48;
+    StgTrig *t = PS1_P(StgTrig, D_801224A0);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == D_800C4C64) { /* PS1-layout: byte 0 of f0 */
+        func_8010E5F8(a, t->f4);
+        D_801224A0 += 6;
+    }
+    t = PS1_P(StgTrig, D_801224A4);
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        func_8010E66C(a, t->f4);
+        D_801224A4 += 6;
+    }
+    func_8010E6E0(a);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E928);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E9BC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E9C4);
+/* The same function as func_8010EDD4 (identical asm: tools/families.py). */
+void func_8010E9C4(StgRec *arg0) {
+    func_800322A8((u8 *)arg0, 0x10, 0);
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EA04);
 
@@ -1574,7 +1694,11 @@ void func_8010ED88(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EDD4);
+/* The same function as func_8010E9C4 (identical asm: tools/families.py). */
+void func_8010EDD4(StgRec *arg0) {
+    func_800322A8((u8 *)arg0, 0x10, 0);
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EE14);
 
@@ -1599,7 +1723,16 @@ void func_8010EFB8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F004);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F074);
+void func_8010F004(StgRec *arg0);
+void func_8010ECF0(StgRec *arg0);
+/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+void func_8010F074(ObjHdr *h) {
+    if (((StgRec *)h)->f08 != 0) {
+        func_8010F004((StgRec *)h);
+        return;
+    }
+    func_8010ECF0((StgRec *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F0B4);
 
@@ -1618,7 +1751,16 @@ void func_8010F260(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F2AC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F314);
+void func_8010F2AC(StgRec *arg0);
+void func_8010F0B4(StgRec *arg0);
+/* The same function as st00's func_80104474 (identical asm: tools/families.py). */
+void func_8010F314(ObjHdr *h) {
+    if (((StgRec *)h)->f08 != 0) {
+        func_8010F2AC((StgRec *)h);
+        return;
+    }
+    func_8010F0B4((StgRec *)h);
+}
 
 extern u32 D_8011C84C[];
 void func_80051BAC(u8 *);
@@ -1981,7 +2123,38 @@ void func_801101BC(StgRec *arg0, StgFx *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_801101F8);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110244);
+void func_80036470(u8 *block);
+extern u8 D_8011C880[];
+void func_8011032C(StgRec *arg0);
+/* The same function as st09's func_80114400 (identical asm: tools/families.py). */
+void func_80110244(StgRec *arg0) {
+    arg0->fF0 = PS1_A(func_80036294(arg0->f0C));
+    if (!(arg0->f0E & 1)) {
+        arg0->f00 |= 2;
+    }
+    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f88 = *(s32 *)(PS1_P(u8, arg0->fF0) + 0x88); /* PS1-layout */
+    arg0->fB2 = arg0->f0D;
+    arg0->fBC = 0x10;
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    arg0->fD0 = 0;
+    func_80036470((u8 *)arg0 + 0xE0); /* PS1-layout */
+    arg0->fF4 = 0x1000;
+    arg0->fF8 = 0x1000;
+    *(s32 *)((u8 *)arg0 + 0xFC) = 0x1000; /* PS1-layout */
+    arg0->f6E = 0x400;
+    arg0->f78 = PS1_A(D_8011C880);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+    arg0->fB4 = 0x808080;
+    func_8011032C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011032C);
 
@@ -1995,11 +2168,83 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110BA0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110D24);
+/* The part of the record from 0xBC on that func_80114EE0 works on: a flag halfword, the phase timer, the scale vector at 0xF4. */
+typedef struct {
+    u16 flags;      /* 0x00 (record 0xBC) */
+    u8 pad2[0x2];
+    u16 timer;      /* 0x04 (record 0xC0) */
+    u8 pad6[0x2];
+    u8 f08;         /* 0x08 (record 0xC4) */
+    u8 pad9[0x2F];
+    VECTOR scale;   /* 0x38 (record 0xF4) */
+} Stg114Scale;
+PS1_LAYOUT(Stg114Scale, 0x48);
+/* The same function as st09's func_80114EE0 (identical asm: tools/families.py). */
+void func_80110D24(StgRec *arg0) {
+    Stg114Scale *p = (Stg114Scale *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        p->timer = 0xA;
+        p->f08 = 0;
+        p->scale.vx = 0x1000;
+        p->scale.vy = 0x1000;
+        p->scale.vz = 0x1000;
+        /* fall through */
+    case 1:
+        if ((s16)--p->timer >= 0) {
+            p->scale.vy += 0x199;
+            break;
+        }
+        arg0->state = 2;
+        p->timer = 0x1E;
+        p->scale.vy = 0x2000;
+        /* fall through */
+    case 2:
+        if ((s16)--p->timer >= 0) {
+            break;
+        }
+        arg0->state = 3;
+        p->timer = 0xF;
+        /* fall through */
+    case 3:
+        if ((s16)--p->timer < 0) {
+            p->scale.vy = 0x1000;
+            p->flags |= 1;
+        } else {
+            p->scale.vy -= 0x111;
+        }
+        break;
+    }
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &p->scale); /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110E58);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80111634);
+/* The same function as st09's func_801157F0 (identical asm: tools/families.py). */
+s32 func_80111634(StgRec *arg0) {
+    s32 v = arg0->fD0;
+    s32 dmg = v & 0x00FFFFFF;
+
+    if (dmg != 0) {
+        if (v & 0x38000000) {
+            /* `arg0->f6E` is read 2 times: cached in a local it gives 5 differing lines (formlint) */
+            arg0->f6E = arg0->f6E - dmg;
+            if (arg0->f6E <= 0) {
+                arg0->f09 = 1;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                func_8001A050(0xA2, &arg0->pos);
+            } else {
+                func_8001A050(0xA0, &arg0->pos);
+            }
+            arg0->fB4 = 0x00FFFFFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_8011C88C[];
 

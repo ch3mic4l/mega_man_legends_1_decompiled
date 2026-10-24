@@ -83,7 +83,29 @@ void func_8010706C(StgRec *arg0) {
     arg0->state = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80106F04", func_80107114);
+/* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+s32 func_80107114(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR *pos;
+    SVECTOR *ppos;
+
+    if (D_800B5334 == PS1_A(arg0)) {
+        pos = (SVECTOR *)&arg0->pos;
+        ppos = (SVECTOR *)&pl->pos;
+        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
+                                                                     : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
+        pl->f184 = 0;
+        pl->f00 &= 0xFD;
+        pl->fBD |= 0x40;
+        D_80113E74[0] = arg0->f180[0].vx;
+        D_80113E74[1] = arg0->f180[0].vy - 0x20;
+        D_80113E74[2] = arg0->f180[0].vz;
+        Camera_move_start_scene_hold(D_80113E74, 0x100, func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800, D_800A396C);
+        return 1;
+    }
+    return 0;
+}
 
 void func_80107244(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;

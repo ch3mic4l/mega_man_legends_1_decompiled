@@ -1595,14 +1595,76 @@ void func_801106D8(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C104[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80110774);
+extern u8 D_8011C0EC[12];
+extern u8 D_8011C0ED[11];
+extern u8 D_8011C0F8[12];
+extern u8 D_8011C0F9[11];
+/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+ * texture bytes: 0x40 / 0x80, or the first pair of D_8011C0EC (flag 8 clear) / D_8011C0F8 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
+ * The same function as st05's func_80120560 (identical asm: tools/families.py). */
+void func_80110774(StgRec *arg0) {
+    u32 flags;
+
+    arg0->f00 |= 0x22;
+    *(u16 *)((u8 *)arg0 + 0x9A) = 0; /* PS1-layout */
+    /* `arg0->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
+    flags = arg0->f0F;
+    if (!(flags & 1)) {
+        *((u8 *)arg0 + 0x96) = 0x40; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = 0x80; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f8C = 0x2C808080;
+        } else {
+            arg0->f8C = 0x2C6060C0;
+        }
+        arg0->f88 = 0x3D08000E;
+    } else {
+        if (!(flags & 8)) {
+            *((u8 *)arg0 + 0x96) = D_8011C0EC[0]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_8011C0ED[0]; /* PS1-layout */
+        } else {
+            *((u8 *)arg0 + 0x96) = D_8011C0F8[0]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_8011C0F9[0]; /* PS1-layout */
+        }
+        arg0->f8C = 0x2C808080;
+        arg0->f88 = 0x3D48000E;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    if (!(arg0->f0F & 2)) {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+        if (!(arg0->f0F & 0x10)) {
+            arg0->f0E = 4;
+        } else {
+            arg0->f0E = 0x20;
+        }
+    } else {
+        *(u16 *)((u8 *)arg0 + 0x98) = 0x10; /* PS1-layout */
+        arg0->f0E = 8;
+    }
+    if (!(arg0->f0F & 0x20)) {
+        arg0->f0B = 0xF0;
+    } else {
+        arg0->f0B = 0x4B;
+    }
+    arg0->f10 = 0;
+    arg0->f78 = 0;
+    *(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ = 0;
+    func_800341BC((u8 *)&arg0->pos, *(u16 *)((u8 *)arg0 + 0x98) /* PS1-layout */, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */,
+                  *(s8 *)&arg0->f0E | 0x08000000, 0, 0x80);
+    if (func_80049C24((u8 *)arg0) != 0) {
+        arg0->f08 = 2;
+    } else {
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 void func_8002CA10(void *, s32, s32, s32);
 void func_80030150(s32 *fix, s16 *pos);
 void func_80037738(s32 a, s32 b);
-extern u8 D_8011C0EC[];
 extern u8 D_8011C0ED[]; /* element 1 of D_8011C0EC (the pairs are read at idx and idx + 1) */
-extern u8 D_8011C0F8[];
 extern u8 D_8011C0F9[]; /* element 1 of D_8011C0F8 */
 
 void func_80110938(StgRec *r) {
@@ -2209,7 +2271,43 @@ void Stg_near_obj_register(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80112F88);
+/* Spawns the effect record kind 1 / 0x85 for a shot (called by the shot's set-up st05's Stg_shot_init with mode 0 and by its step with 1): the position (+0x14) goes to +0x1C of the new record and the
+ * velocity (+0x44, +0x46, +0x48) to +0x30. The shot kinds 0x40..0x42 (byte +3) give the new record's byte +3 as mode + 0x10, the others mode; its word +0x40 is the shot's
+ * yaw (+0x64) turned a quarter turn (+0x400 for 0x40 and the others, -0x400 for 0x41; & 0xFFF), or 0xFFFF for the kind 0x42.
+ * The same function as st05's Stg_shot_fx_spawn (identical asm: tools/families.py). */
+void func_80112F88(StgRec *rec, s32 mode) {
+    u32 kind; /* the kind byte f03, read once */
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x85;
+        fx->f1C = *(u16 *)&rec->pos.x;
+        fx->f1E = *(u16 *)&rec->pos.y;
+        fx->f20 = *(u16 *)&rec->pos.z;
+        *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
+        *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
+        *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
+        /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
+         * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
+        kind = rec->f03;
+        if (kind == 0x40) {
+            /* `rec->f64` is read 3 times: cached in a local it gives 36 differing lines (256 -> 264 B) (formlint) */
+            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
+            fx->f3 = mode + 0x10;
+        } else if (kind == 0x41) {
+            fx->f40 = (rec->f64 - 0x400) & 0xFFF;
+            fx->f3 = mode + 0x10;
+        } else if (kind == 0x42) {
+            fx->f40 = 0xFFFF;
+            fx->f3 = mode + 0x10;
+        } else {
+            fx->f40 = (rec->f64 + 0x400) & 0xFFF;
+            fx->f3 = mode;
+        }
+    }
+}
 
 extern u32 D_8011C250[];
 

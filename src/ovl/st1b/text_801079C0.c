@@ -350,7 +350,50 @@ void func_80108820(StgRec *arg0) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113E9C), 0x2A, 0x33, 6));
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_8010887C);
+/* The same function as st07's func_801031F0 (identical asm: tools/families.py). */
+void func_8010887C(void *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
+    s16 cnt;
+
+    dur = PS1_P(s16, D_80113E94)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80113E94; /* read-modify-write through the global's address, as the original does (plain `D_80113E94 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_801087C4(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80113E98; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80113E94)[1]) { /* PS1-layout: duration halfword */
+                D_80113E94 += 4;
+                func_801087C4(arg0);
+            }
+        }
+    }
+    dur = PS1_P(s16, D_80113E9C)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80113E9C; /* read-modify-write through the global's address, as the original does (plain `D_80113E9C += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80108820(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80113EA0; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80113E9C)[1]) { /* PS1-layout: duration halfword */
+                D_80113E9C += 4;
+                func_80108820(arg0);
+            }
+        }
+    }
+}
 
 void func_801089A4(void *arg0) {
     SceneEnt *e;
@@ -625,7 +668,49 @@ void func_8010947C(StgRec *arg0) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113EB4), 0x33, 0x37, 5));
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_801094D8);
+/* The same function as st07's func_801031F0 (identical asm: tools/families.py). */
+void func_801094D8(StgRec *arg0) {
+    s32 dur;
+    /* s16 kept: widening `cnt` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
+    s16 cnt;
+
+    dur = PS1_P(s16, D_80113EAC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80113EAC; /* read-modify-write through the global's address, as the original does (plain `D_80113EAC += ...` is cached) */
+
+            *pos += dur * 4;
+            func_80109420(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80113EB0; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80113EAC)[1]) { /* PS1-layout: duration halfword */
+                D_80113EAC += 4;
+                func_80109420(arg0);
+            }
+        }
+    }
+    dur = PS1_P(s16, D_80113EB4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    if (dur != 0) {
+        if (dur < 0) {
+            u32 *pos = &D_80113EB4; /* read-modify-write through the global's address, as the original does (plain `D_80113EB4 += ...` is cached) */
+
+            *pos += dur * 4;
+            func_8010947C(arg0); /* the call is written in each arm: cc1 cross-jumps the tails */
+        } else {
+            s16 *ctr = &D_80113EB8; /* through the counter's address, as the original */
+
+            cnt = *ctr + 1;
+            *ctr = cnt;
+            if (cnt == PS1_P(s16, D_80113EB4)[1]) { /* PS1-layout: duration halfword */
+                D_80113EB4 += 4;
+                func_8010947C(arg0);
+            }
+        }
+    }
+}
 
 void func_80109600(StgRec *arg0) {
     SceneEnt *e;

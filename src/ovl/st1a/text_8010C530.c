@@ -519,7 +519,25 @@ s32 func_8010D4B4(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D54C);
+/* The same function as st09's func_8010AAB4 (identical asm: tools/families.py).
+ * The same function as st00's func_80107488 (identical asm: tools/families.py). */
+void func_8010D54C(StgRec *arg0) {
+    u32 temp_a2;
+    u32 temp_v1;
+
+    temp_v1 = *(u32 *)&arg0->f320; /* vx and vy as one word */
+    temp_a2 = temp_v1 & (0x1000000 - 1); /* low 24 bits: the damage amount */
+    if ((temp_a2 != 0) && (temp_v1 & 0x38000000)) {
+        arg0->fB2 = arg0->f6E;
+        arg0->f6E -= temp_a2;
+        arg0->f30A = 0xA;
+        if (arg0->f6E <= 0) {
+            arg0->f08 = 4;
+            arg0->f09 = 0;
+        }
+        arg0->f15E = 0x7FFF;
+    }
+}
 
 void *func_8010D5B4(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     StgPos in;
@@ -2543,6 +2561,7 @@ void func_80111C40(StgRec *arg0, u8 *cursors) {
     }
     arg1->prev1 = arg1->cur1;
     idx2 = arg1->idx2;
+    /* `arg1->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
     c2 = PS1_P(s8, arg1->str2)[idx2 + 1];
     if (c2 != 0x7E) {
         if (c2 == 0x7F) {

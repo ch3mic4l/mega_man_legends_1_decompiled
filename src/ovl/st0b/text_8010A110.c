@@ -459,9 +459,64 @@ void func_8010A604(StgRec *arg0, s32 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A70C);
+/* The same function as st17's func_80102470 (identical asm: tools/families.py). */
+void func_8010A70C(u8 *arg0, u8 *arg1) {
+    s32 r;
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010A834);
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - (((s16)r >> 2) & 0x3F);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 4) & 0x3F);
+        return;
+    }
+    ((StgSpark *)arg1)->step += 1;
+    ((StgSpark *)arg1)->life -= 1;
+    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    ((StgSpark *)arg1)->f8 += 3;
+    ((StgSpark *)arg1)->fA -= 0xC + (r & 7);
+    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
+
+/* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+ * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
+ * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
+ * The same function as st17's func_80102598 (identical asm: tools/families.py). */
+void func_8010A834(u8 *arg0, u8 *arg1) {
+    s32 r;
+    s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
+
+    r = rand();
+    if (((StgSpark *)arg1)->phase == 0) {
+        ((StgSpark *)arg1)->phase++;
+        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
+        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        ((StgSpark *)arg1)->step = 0;
+        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0x3F);
+        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
+        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 6) & 0x3F);
+        return;
+    }
+    ((StgSpark *)arg1)->step += 1;
+    life = ((StgSpark *)arg1)->life;
+    life -= 1;
+    ((StgSpark *)arg1)->life = life;
+    ((StgSpark *)arg1)->f8 += 3;
+    ((StgSpark *)arg1)->fA += 0xC + (r & 7);
+    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)arg1)->life == 0) {
+        ((StgSpark *)arg1)->phase = 0;
+    }
+}
 
 void func_8010A95C(StgRec *arg0, s32 arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
@@ -3084,7 +3139,42 @@ void func_80111970(StgRec *arg0, s32 *arg1) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111A9C);
+void func_80111A9C(StgRec *arg0, s32 *arg1) {
+    StgFx *fx;
+    u16 *halves = (u16 *)arg1; /* the table's StgFn2 passes the record's sub-record as s32 *; its first two halfwords are used here */
+
+    arg0->f00 |= 6;
+    if (Game_stage[0] == 0xD) {
+        func_8002F9EC((u8 *)arg0, 0);
+    } else {
+        func_8002F9C4((u8 *)arg0, NULL);
+    }
+    arg0->fB4 = 0x808080;
+    arg0->f10 = 0;
+    halves[0] = 0;
+    halves[1] = arg0->pos.y;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 0;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+        fx->f0D = 0;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 1;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+    }
+    arg0->f08++;
+}
 
 void func_80111BB4(StgRec *r, s32 *h) {
     u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
@@ -3690,13 +3780,136 @@ void func_80113A60(ObjHdr *h) {
     PS1_FN(StgFn, fn)(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113ACC);
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
+/* Step of a short-lived spark effect record (called by the pool dispatcher func_800172F4 once a frame): every 4th count of its age (f09 below 7) it takes a free record
+ * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
+ * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
+ * The same function as st05's func_8012CC84 (identical asm: tools/families.py). */
+void func_80113ACC(StgRec *rec) {
+    StgFx *child;
+    u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113BC4);
+    if (age < 7) {
+        if ((age & 3) == 0) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = FX(rec)->f2;
+                child->f3 = FX(rec)->f3;
+                child->f0C = FX(rec)->f0C;
+                child->f0D = 1;
+                child->f0E = 8;
+                child->f20 = FX(rec)->f20;
+                child->f1C = FX(rec)->f1C;
+                child->f1E = FX(rec)->f1E;
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 1) + 1;
+            }
+        }
+        FX(rec)->f09 += rand() & 1;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113D00);
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
+/* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
+ * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
+ * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
+ * The same function as st05's func_8012CD7C (identical asm: tools/families.py). */
+void func_80113BC4(StgRec *rec) {
+    s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113E24);
+    if (life > 0) {
+        if (life % 3 == 0 && FX(rec)->f22 < 0x80) {
+            FX(rec)->f22 += 0x20;
+        }
+        FX(rec)->f1C += rand() & 1;
+        FX(rec)->f20 += rand() & 1;
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f1E -= 2 + (rand() & 1);
+        } else {
+            FX(rec)->f1E -= 1 + (rand() & 1);
+        }
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f24 += 1;
+        }
+        FX(rec)->f18 += 0xFFFDFDFE;
+        FX(rec)->f0E--;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
+
+/* The same step with a longer life (age below 0x30, a trail record every 16th count): the new kind-3 record lives 0x10 frames, its position is the parent's plus a random
+ * 0..3 on each axis, its size is 2 or 3, and the age advances by 0..3 a frame.
+ * The same function as st05's func_8012CEB8 (identical asm: tools/families.py). */
+void func_80113D00(StgRec *rec) {
+    StgFx *child;
+    s32 r;
+    u32 age = FX(rec)->f09; /* frames the record has lived (f09) */
+
+    if (age < 0x30) {
+        if ((age & 0xF) == 0) {
+            child = (StgFx *)func_80031618();
+            if (child != NULL) {
+                child->kind = 3;
+                child->f2 = FX(rec)->f2;
+                child->f3 = FX(rec)->f3;
+                child->f0C = FX(rec)->f0C;
+                child->f0D = 1;
+                child->f0E = 0x10;
+                child->f20 = FX(rec)->f20 + (rand() & 3);
+                child->f1C = FX(rec)->f1C + (rand() & 3);
+                r = rand();
+                child->f1E = FX(rec)->f1E + (r & 3);
+                child->f14 = 0x3D48004E;
+                child->f18 = 0x2E404040;
+                child->f22 = 0x20;
+                child->f23 = 0;
+                child->f24 = (rand() & 1) + 2;
+            }
+        }
+        FX(rec)->f09 += rand() & 3;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
+
+/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+#define FX(r) ((StgFx *)(r))
+/* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
+ * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
+ * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
+ * The same function as st05's func_8012CFDC (identical asm: tools/families.py). */
+void func_80113E24(StgRec *rec) {
+    s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
+
+    if (life > 0) {
+        if (life % 6 == 0 && FX(rec)->f22 < 0x80) {
+            FX(rec)->f22 += 0x20;
+        }
+        FX(rec)->f1C += rand() & 1;
+        FX(rec)->f20 += rand() & 1;
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f1E += -2 - (rand() & 1);
+        } else {
+            FX(rec)->f1E += -1 - (rand() & 1);
+        }
+        if ((FX(rec)->f0E & 1) == 0) {
+            FX(rec)->f24 += 1;
+        }
+        FX(rec)->f18 += -0x20202;
+        FX(rec)->f0E--;
+    } else {
+        func_80031988((u8 *)rec);
+    }
+}
 
 void func_80113F64(StgRec *r) {
     StgFx *arg0 = (StgFx *)r;
@@ -3756,7 +3969,36 @@ void func_8011408C(StgRec *h) {
     func_80031988((u8 *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8011413C);
+/* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
+void func_8011413C(StgRec *arg0) {
+    StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+
+    if (((StgFx *)arg0)->f09 < 7U) {
+        if (!(((StgFx *)arg0)->f09 & 3)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 3;
+                fx->f2 = ((StgFx *)arg0)->f2;
+                fx->f3 = ((StgFx *)arg0)->f3;
+                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                fx->f0D = 1;
+                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
+                fx->f0F = ((StgFx *)arg0)->f0F;
+                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
+                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
+                fx->f1E = ((StgFx *)arg0)->f1E;
+                fx->f14 = 0x3D48004E;
+                fx->f18 = 0x2E404040;
+                fx->f22 = 0x20;
+                fx->f23 = 0;
+                fx->f24 = (rand() & 0x1F) + 0xA0;
+            }
+        }
+        ((StgFx *)arg0)->f09 += rand() & 1;
+        return;
+    }
+    func_80031988((u8 *)arg0);
+}
 
 void func_80114268(StgRec *arg0) {
     if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {

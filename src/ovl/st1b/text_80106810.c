@@ -91,7 +91,14 @@ void func_80106A34(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80106810", func_80106A54);
+/* The same function as st1b's func_80106228 (identical asm: tools/families.py). */
+void func_80106A54(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over two halfwords */
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_80106AB0(StgRec *arg0) {
     if (arg0->state == 0) {

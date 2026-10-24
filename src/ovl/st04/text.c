@@ -1447,7 +1447,87 @@ void func_8010343C(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80103498);
+/* The tail at 0x348 of the record as func_8010E73C sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
+ * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u8 padA[0x2];
+    StgPos pos;     /* 0x0C (StgRec f354) */
+    u16 f14;        /* 0x14 (StgRec f35C) */
+    u16 f16;        /* 0x16 (StgRec f35E) */
+    u8 pad18[0x6];
+    u16 f1E;        /* 0x1E (StgRec f366) */
+} StgSubBox;
+PS1_LAYOUT(StgSubBox, 0x20);
+extern u8 D_8010C8E0[];
+extern u8 D_8010C900[];
+extern u8 D_8010C8D0[];
+extern u8 D_8010C8F0[];
+extern u8 D_8010C910[];
+/* Picks the next action of the st05 enemy from a random row (D_8010C8E0 for kind 0x2A, else D_8010C8D0): 0 = walk (toward the player, func_80104A34, or
+ * away when f0D bit 3 or a second random row says so), 1 = turn (func_80104A24), 2 = return to the home position when the object is outside its box
+ * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_8010C910 and adds the action to the state.
+ * The same function as st05's func_8010E73C (identical asm: tools/families.py). */
+void func_80103498(StgRec *arg0) {
+    StgSubBox *t = (StgSubBox *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u8 *row;
+    u8 *away;
+    u8 *wait;
+    s32 hx;
+    s32 hz;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
+    u16 dz;
+    u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+
+    if (arg0->f02 == 0x2A) {
+        row = D_8010C8E0;
+        away = D_8010C900;
+        wait = D_8010C910; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+    } else {
+        row = D_8010C8D0;
+        away = D_8010C8F0;
+        wait = D_8010C910;
+    }
+    s = row[rand() & 0xF];
+    switch (s) {
+    case 0:
+        if ((arg0->f0D & 8) || away[rand() & 0xF] != 0) {
+            arg0->fAC = 2;
+            arg0->f44 = func_80104A74(arg0, 2);
+        } else {
+            arg0->fAC = func_80104A34(arg0->f02);
+            arg0->f44 = func_80104A74(arg0, 1);
+        }
+        break;
+    case 1:
+        arg0->fAC = func_80104A24(arg0->f02);
+        break;
+    case 2:
+        hx = t->f14;
+        hz = t->f16;
+        dx = arg0->pos.x - t->pos.x + ((s16)hx >> 1);
+        dz = arg0->pos.z - t->pos.z + ((s16)hz >> 1);
+        if (dx < (s16)hx && dz < (s16)hz) {
+            arg0->f44 = func_80104A74(arg0, 1);
+            arg0->fAC = 2;
+        } else {
+            s = 0xFF;
+        }
+        break;
+    default:
+        arg0->f64 = rand() & 0xFFF;
+        arg0->fAC = func_80104A34(arg0->f02);
+        t->f1E = 1;
+        break;
+    }
+    t->f8 = wait[rand() & 0xF];
+    if (s != 0xFF) {
+        s32 st = arg0->state + 1;
+
+        arg0->state = s + st;
+    }
+}
 
 void func_801036C0(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */

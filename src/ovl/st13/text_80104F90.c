@@ -23,6 +23,7 @@
 #include "mojislot.h"
 #include "bearing.h"
 #include "stgreq_ids.h"
+#include "playerpos.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
  * 1024-literal limit as more of its functions became C. */
@@ -740,7 +741,72 @@ void func_80105F14(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106248);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106408);
+extern s32 D_800B55DC;
+extern u16 D_800B55EA;
+extern s16 D_800B5206[];
+extern u8 D_800B526D;
+void func_80042314(u8 *);
+
+/*
+ * A ramp step of a stage object (st13; the same code as st0e's func_8010A798 and st14's func_801028D8): the position's y (f38.y) moves by the signed step f0E each frame
+ * toward the limit in f2C. Stages 0xE, 0x14 and 0x13 also move the player's counter (Player_work +0x43A, mirrored shifted up 16 into +0x42C); the other stages move
+ * the globals D_800B55EA / D_800B55DC instead. On reaching the limit the player is released (func_80042314, the 0x40 flag of +0xBD or D_800B526D), the state clears and
+ * the sound 0x177 plays at the object. Once the game is past the first phase (f05 high nibble set) the step only runs while the heading D_800B5206 is 0x7FF and ends by
+ * distance (0x460) instead of at the limit, remembering the position in D_800C1CAA.
+ * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword at +0x3A (the named f38.y lets cc1 hoist
+ * the D_800B55EA load above the store; the halfword view keeps the original's order).
+ */
+void func_80106408(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 *p2c = &arg0->f2C;
+    s32 d;
+
+    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+        arg0->f38.y += (s8)arg0->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
+        *(s32 *)((u8 *)pl + 0x42C) = (*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)arg0->f0E) << 16; /* PS1-layout */
+        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) { /* PS1-layout */
+            func_80042314((u8 *)pl);
+            pl->fBD &= 0xBF;
+            *(s16 *)((u8 *)arg0 + 0x3A) = *p2c; /* PS1-layout */
+            arg0->f09 = 0;
+            arg0->state = 0;
+            func_8001A050(0x177, &arg0->f38);
+        }
+    } else if (!(arg0->f05 & 0xF0)) {
+        /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
+        *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout */
+        D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
+        if (*(s16 *)((u8 *)arg0 + 0x3A) >= (s32)*p2c) { /* PS1-layout */
+            func_80042314((u8 *)pl);
+            arg0->f09 = 0;
+            D_800B526D &= 0xBF;
+            arg0->state = 0;
+            arg0->f05 = (arg0->f05 & 0xF0) | 1;
+            func_8001A050(0x177, &arg0->f38);
+            if (arg0->f0B == 0) {
+                D_800C1CA6 = 0;
+                return;
+            }
+            D_800C1CA8 = 0;
+        }
+    } else {
+        if (D_800B5206[0] == 0x7FF) {
+            /* (s8) needed: without it 22 lines differ, 676 -> 668 B */
+            *(s16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout */
+            D_800B55DC = (D_800B55EA += (s8)arg0->f0E) << 16;
+        }
+        d = *(s16 *)((u8 *)arg0 + 0x3A) - (s32)arg0->f2C; /* PS1-layout */
+        if ((d < 0 ? -d : d) >= 0x460) {
+            func_80042314((u8 *)pl);
+            arg0->f09 = 0;
+            D_800B526D &= 0xBF;
+            arg0->state = 0;
+            D_800C1CAA = *(u16 *)((u8 *)arg0 + 0x3A); /* PS1-layout */
+            arg0->f05 = (arg0->f05 & 0xF0) | 1;
+            func_8001A050(0x177, &arg0->f38);
+        }
+    }
+}
 
 /* The request record at D_800C3558 (PS1-layout, the same bytes as st0d's St0dReq). */
 typedef struct {
@@ -798,7 +864,6 @@ void func_801066AC(StgRec *arg0) {
 }
 
 extern s16 D_80098A72;
-void func_80042314(u8 *);
 void func_80106834(StgRec *arg0) {
     if (D_800C356C == 2 && D_80098A72 == 0) {
         D_800C356C += 1;
@@ -997,7 +1062,6 @@ void func_80106F6C(StgRec *arg0) {
     PS1_FN(StgFn, D_80117784[arg0->f09])(arg0);
 }
 
-extern s16 D_800B5206[];
 s32 func_800302E4(u8 *, u8 *);
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
@@ -1231,7 +1295,6 @@ void Stg_obj_init_child(u8 *obj_raw) {
     func_80107640((u8 *)obj);
 }
 
-extern u8 D_800B526D;
 
 void func_80107640(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
@@ -2451,7 +2514,87 @@ void func_8010A1F4(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010A250);
+/* The tail at 0x348 of the record as func_8010E73C sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
+ * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
+typedef struct {
+    u8 pad0[0x8];
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u8 padA[0x2];
+    StgPos pos;     /* 0x0C (StgRec f354) */
+    u16 f14;        /* 0x14 (StgRec f35C) */
+    u16 f16;        /* 0x16 (StgRec f35E) */
+    u8 pad18[0x6];
+    u16 f1E;        /* 0x1E (StgRec f366) */
+} StgSubBox;
+PS1_LAYOUT(StgSubBox, 0x20);
+extern u8 D_801183AC[];
+extern u8 D_801183CC[];
+extern u8 D_8011839C[];
+extern u8 D_801183BC[];
+extern u8 D_801183DC[];
+/* Picks the next action of the st05 enemy from a random row (D_801183AC for kind 0x2A, else D_8011839C): 0 = walk (toward the player, func_8010B7EC, or
+ * away when f0D bit 3 or a second random row says so), 1 = turn (func_8010B7DC), 2 = return to the home position when the object is outside its box
+ * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_801183DC and adds the action to the state.
+ * The same function as st05's func_8010E73C (identical asm: tools/families.py). */
+void func_8010A250(StgRec *arg0) {
+    StgSubBox *t = (StgSubBox *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u8 *row;
+    u8 *away;
+    u8 *wait;
+    s32 hx;
+    s32 hz;
+    u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
+    u16 dz;
+    u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+
+    if (arg0->f02 == 0x2A) {
+        row = D_801183AC;
+        away = D_801183CC;
+        wait = D_801183DC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+    } else {
+        row = D_8011839C;
+        away = D_801183BC;
+        wait = D_801183DC;
+    }
+    s = row[rand() & 0xF];
+    switch (s) {
+    case 0:
+        if ((arg0->f0D & 8) || away[rand() & 0xF] != 0) {
+            arg0->fAC = 2;
+            arg0->f44 = func_8010B82C(arg0, 2);
+        } else {
+            arg0->fAC = func_8010B7EC(arg0->f02);
+            arg0->f44 = func_8010B82C(arg0, 1);
+        }
+        break;
+    case 1:
+        arg0->fAC = func_8010B7DC(arg0->f02);
+        break;
+    case 2:
+        hx = t->f14;
+        hz = t->f16;
+        dx = arg0->pos.x - t->pos.x + ((s16)hx >> 1);
+        dz = arg0->pos.z - t->pos.z + ((s16)hz >> 1);
+        if (dx < (s16)hx && dz < (s16)hz) {
+            arg0->f44 = func_8010B82C(arg0, 1);
+            arg0->fAC = 2;
+        } else {
+            s = 0xFF;
+        }
+        break;
+    default:
+        arg0->f64 = rand() & 0xFFF;
+        arg0->fAC = func_8010B7EC(arg0->f02);
+        t->f1E = 1;
+        break;
+    }
+    t->f8 = wait[rand() & 0xF];
+    if (s != 0xFF) {
+        s32 st = arg0->state + 1;
+
+        arg0->state = s + st;
+    }
+}
 
 void func_8010A478(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -2969,7 +3112,32 @@ s16 func_8010B82C(StgRec *arg0, s32 arg1) {
     return D_8011818C[arg0->f02];
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010B87C);
+/* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
+ * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
+ * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
+ * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
+u8 func_8010B87C(StgRec *obj, s32 ahead, s32 margin) {
+    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 lim;
+    u16 dx; /* matching: u16 (a wider local gives 164 B) */
+    s32 dz;
+    s32 offset_x;
+    s32 offset_z;
+
+    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    offset_x = ((s16 *)offset)[1];
+    offset_z = ((s16 *)offset)[5];
+    dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);
+    dz = margin + ((u16)obj->pos.z + offset_z - (u16)D_800B51C8[0]);
+    lim = (u16)margin << 1;
+    if (dx < lim) {
+        if ((u16)dz < lim) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 extern u32 D_80118440[];
 
@@ -4310,7 +4478,25 @@ void func_8010E7CC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E83C);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EB10);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+/* The same function as st0e's func_801048F8 (identical asm: tools/families.py).
+ * The same function as st09's func_8010D0C0 (identical asm: tools/families.py). */
+void func_8010EB10(StgRec *arg0) {
+    StgFx *temp_v0;
+
+    temp_v0 = (StgFx *)func_80031618();
+    if (temp_v0 != NULL) {
+        ((ObjHdr *)temp_v0)->flag = 5;
+        ((ObjHdr *)temp_v0)->kind = 0x80;
+        temp_v0->f3 = 0x40;
+        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)&arg0->f180[0];
+        func_80047148(arg0, &arg0->f180[0]);
+    }
+    arg0->f08 = 2;
+    arg0->f00 &= 0xFD;
+}
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EB98);
 
@@ -4359,7 +4545,24 @@ void func_8010ED8C(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0x66) = 0x10; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EDF4);
+/* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
+void func_8010EDF4(StgRec *arg0) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x200000U) {
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        if (arg0->f380 < arg0->f56) {
+            arg0->fAC = 0xE;
+        } else {
+            arg0->fAC = 0xD;
+        }
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        arg0->state = 4;
+        tail->u38.h.f380 = (arg0->f56 + 0x800) & 0xFFF;
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+}
 
 void func_8010EEAC(StgRec *arg0) {
     /* kept s16: an s32 local changes twelve instructions and shrinks the function by 8 bytes */
@@ -5075,7 +5278,7 @@ s32 func_8011043C(StgRec *arg0) {
         u32 left;
         /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
         arg0->f354.w = (u16)arg0->f354.w + step;
-        arg0->fB2 = (u16)arg0->f6E;
+        arg0->fB2 = arg0->f6E;
         left = (u16)arg0->f6E - step;
         arg0->f6E = left;
         if ((s16)left < 0) {
@@ -5126,6 +5329,7 @@ s8 func_801105BC(StgRec *arg0) {
         if (hit & 0xFFFF0000) {
             *(u32 *)&arg0->f354 = hit + 0x800;
         }
+        /* (u16) kept: without it 1 differing line (formlint) */
         ang = (u16)arg0->f354.x;
         *(u32 *)&arg0->f354 = ang;
         if (lim < arg0->f35E || (*(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */ & 0x20000000)) {
