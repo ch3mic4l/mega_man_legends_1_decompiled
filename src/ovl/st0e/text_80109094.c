@@ -1058,12 +1058,53 @@ void func_8010BF78(StgRec *arg0) {
     PS1_FN(StgFn, D_801106C4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BFB4);
+u8 *Model_table_entry(u32, u32);
+void Model_table_entry_set(u32 model, u32 idx, u8 *colour);
+extern s32 D_80110698;
+extern StgPos D_80110CF4[4][16];
+extern u16 D_80110F42[][25];
 
-void Model_table_entry_set(u32 model, s32 idx, u8 *colour);
+void func_8010BFB4(StgRec *arg0) {
+    StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
+    u32 i;
+    u16 *vtx;
+    u8 *model;
+
+    arg0->f30 = 0x400;
+    arg0->f34 = 0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    arg0->f40 = 0x02808080;
+    if (func_8001DA58(0x62D) != 0) {
+        for (i = 0; i < 0x10; i++) {
+            col = D_80110CF4[arg0->f03][i];
+            Model_table_entry_set(*(u32 *)&arg0->pos, i | 0x10000, (u8 *)&col);
+        }
+    }
+    if (arg0->f03 == 3) {
+        func_8001DA8C(0x62D);
+    }
+    for (i = 0; i < 0x10; i++) {
+        D_80110CF4[arg0->f03][i] = *(StgPos *)Model_table_entry(*(u32 *)&arg0->pos, i | 0x10000);
+    }
+    model = PS1_P(u8, *(u32 *)&arg0->pos);
+    model = PS1_P(u8, *(u32 *)(model + 0x70) /* PS1-layout */);
+    vtx = PS1_P(u16, *(u32 *)(model + 0x24) /* PS1-layout */);
+    for (i = 0; i < 0x19; i++) {
+        D_80110F42[arg0->f03][i] = vtx[1];
+        vtx += 4;
+    }
+    arg0->state = (arg0->f03 - 1) * 0x10;
+    *(s32 *)((u8 *)arg0 + 0x44) /* PS1-layout */ = func_80048C60((s16 *)&arg0->f38);
+    *(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[*(s32 *)((u8 *)arg0 + 0x44) /* PS1-layout */].node;
+    arg0->f2C = func_8003AC24(D_80110698);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->f0B = 0;
+}
+
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
-extern u16 D_80110F42[][25];
 
 void func_8010C1C0(StgRec *arg0) {
     SVECTOR sp10;
