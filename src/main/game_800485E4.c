@@ -7920,21 +7920,22 @@ void func_8005C868(u8 *rec) {
 extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches it by (lui-addressed, so []) */
 extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] keeps lui addressing) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8005C8A4.c (pc_functest: the player gate, the limit byte 7, both H cases, the byte counter wrap and the step lookup); the title-rung RAM compare (M7) is pending.
- * Matching stopped at 23 differing lines (register assignment and the player-record address, which the original reloads from a separate
- * symbol). */
+/* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines in place, 236 vs 212 B): Player_work held in one PL_WORK pointer local (the
+ * original keeps it in a saved register and reaches +0x171 from it at the store, not from a separate address), `step` an s32 (an s16
+ * re-narrows it), and the store's index shifted (`<< 3`: `* 8` swaps the operands of its addu, 1 differing line). Equivalence test
+ * src/pc/functest/func_8005C8A4.c (kept). */
 /* Menu repeat step for the actor record arg0 (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
  * must be 1) has a nonzero step from func_80037604, the counter advances and, at its limit (0x11, or 0 when the record's byte +0x4F5 is 7),
  * restarts and stores the step in the record's halfword at +0x4FA. */
 void func_8005C8A4(u8 *arg0) {
-    s16 step;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 step;
     s32 limit;
     s32 who;
 
-    step = func_80037604(D_800B51B0, 1);
+    step = func_80037604((u8 *)pl, 1);
     who = D_800B5321[0];
-    limit = -((s8)D_800B51B0[who * 8 + 0x4F5] != 7) & 0x11; /* PS1-layout: per-player words 8 bytes apart */
+    limit = -(*((s8 *)pl + who * 8 + 0x4F5) != 7) & 0x11; /* PS1-layout: per-player bytes 8 apart */
     if (who == 1) {
         if (D_800B56B2[0] == 0) {
             if (step < 2) {
@@ -7946,13 +7947,10 @@ void func_8005C8A4(u8 *arg0) {
         arg0[0xF]++;
         if (arg0[0xF] >= limit) {
             arg0[0xF] = 0;
-            *(s16 *)(D_800B51B0 + (s8)D_800B51B0[0x171] * 8 + 0x4FA) = step;
+            *(s16 *)((u8 *)pl + ((u32)(s32)pl->f171 << 3) + 0x4FA) = step; /* PS1-layout: per-player halfwords 8 apart */
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C8A4);
-#endif
 
 typedef void HudRowFn(u8 *row);
 extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
