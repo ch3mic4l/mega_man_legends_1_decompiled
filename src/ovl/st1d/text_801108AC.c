@@ -293,7 +293,39 @@ void func_8011174C(ObjHdr *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111830);
+extern u8 D_80115294[];
+
+/* A stage object's first tick (state f08 becomes 7, the data pointer f10 D_80115294, bit 1 of f00 set). A first-generation object (f03 = 0) looks up the scenario flag for the entry point
+ * (0x66 for entries 0 and 3, 0x67 for 1 and 4, 0x68 for 2 and 5; any other entry tests flag 0): f0E becomes 0 when it is set, else 0xA. */
+void func_80111830(StgRec *arg0) {
+    u32 flag = 0;
+
+    arg0->f08 = 7;
+    arg0->f10 = PS1_A(D_80115294);
+    arg0->f00 |= 2;
+    if (arg0->f03 == 0) {
+        switch (D_800C1B61[0]) {
+        case 0:
+        case 3:
+            flag = 0x66;
+            break;
+        case 1:
+        case 4:
+            flag = 0x67;
+            break;
+        case 2:
+        case 5:
+            flag = 0x68;
+            break;
+        }
+        if (func_8001DA58(flag) != 0) {
+            arg0->f0E = 0;
+        } else {
+            arg0->f0E = 0xA;
+        }
+    }
+}
+
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801118E0);
 
