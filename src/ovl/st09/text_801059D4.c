@@ -1057,10 +1057,98 @@ void func_80108098(StgRec *h) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_801080B8);
+s32 func_80053A08(s32, s32);
+void func_8001DCD0(u32 n);
+extern s32 D_800987E8;
+extern s32 D_80098A58;
+extern u8 D_8011DF64[4];
+
+/* One 0x3C0-byte slot of the 16-slot pool at D_8009F108 (PS1-layout): the kind byte at 2 and the position at 0x14. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 f2;
+    u8 pad3[0x11];
+    StgPos pos;
+    u8 pad1C[0x3A4];
+} Stg09PoolSlot;
+PS1_LAYOUT(Stg09PoolSlot, 0x3C0);
+
+extern Stg09PoolSlot D_8009F108[];
+
+void func_801080B8(StgRec *arg0) {
+    Stg09Tail *s;
+    PL_WORK *pl;
+    Stg09PoolSlot *p;
+    s16 i; /* narrow loop index: widening it to s32 changes 35 lines and shrinks the function from 716 to 700 bytes */
+    s32 st;
+    s32 dx;
+    s32 dz;
+
+    pl = (PL_WORK *)D_800B51B0;
+    s = (Stg09Tail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    st = arg0->state;
+    if (st != 1) {
+        if (st >= 2) { /* kept apart from the test below: with one test the compare chain changes (26 lines differ) */
+            return;
+        }
+        if (st != 0) {
+            return;
+        }
+        arg0->state++;
+        arg0->fAC = 0x14;
+        s->f4 = 0x3C;
+    }
+    p = D_8009F108;
+    for (i = 0; i < 16; i++) {
+        if ((D_800987E8 & ((1U << 31) >> i)) && (p->f2 != 0x13)
+            && ((u8)((p->pos.x >> 9) - D_8011DF64[0]) < D_8011DF64[2])
+            && ((u8)((p->pos.z >> 9) - D_8011DF64[1]) < D_8011DF64[3])) {
+            break;
+        }
+        p++;
+    }
+    if (i == 16) {
+        s->flags |= 8;
+    } else {
+        s->flags &= 0xFFF7;
+    }
+    if (s->f4 != 0) {
+        s->f4--;
+    }
+    dx = (pl->pos.x >> 9) - (s8)D_8011DF64[0];
+    dz = (pl->pos.z >> 9) - (s8)D_8011DF64[1];
+    if (pl->f184 == PS1_A(arg0)) {
+        pl->f184 = 0;
+        if (s->flags & 8) {
+            if (D_80098A58 >= 0) {
+                func_8001DA8C(0x60C);
+                arg0->f56 = 0x5D4;
+            }
+        } else if (D_80098A58 >= 0) {
+            s->f4 = 0x1C2;
+            func_80053A08(4, arg0->f0C + 4);
+        }
+    } else if (s->f14.w0 & 0x00FFFFFF) {
+        if (D_80098A58 >= 0) {
+            s->f4 = 0x1C2;
+            func_80053A08(4, arg0->f0C + 5);
+        }
+    } else if ((u32)dx >= D_8011DF64[2] || (u32)dz >= D_8011DF64[3]) {
+        if (s->f4 == 0) {
+            s->f4 = 0x1C2;
+            s->flags &= 0xFFFB;
+            func_80053A08(4, arg0->f0C);
+        }
+    } else if (!(s->flags & 4)) {
+        s->flags |= 4;
+        func_8001DCD0(0x60A);
+        func_8001DCD0(0x60B);
+        func_80053A08(4, arg0->f0C);
+    }
+}
 
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
-extern s32 D_80098A58;
 
 void func_80108384(StgRec *arg0) {
     u8 temp_a1;
