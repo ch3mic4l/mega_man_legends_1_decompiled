@@ -154,7 +154,31 @@ void func_801003A0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010043C);
+void func_8010043C(StgRec *arg0) {
+    StgRec *child; /* one local for the first two children, a separate one for the third: the form that matches the register choice */
+    StgRec *last;
+
+    if (arg0->f10 == 0) {
+        func_8010033C(1);
+        child = PS1_P(StgRec, arg0->f28);
+        child->f09 = 0;
+        child->state = 0;
+        child->f00 |= 2;
+        child = PS1_P(StgRec, arg0->f2C);
+        child->f09 = 0;
+        child->state = 0;
+        child->f00 |= 2;
+        last = PS1_P(StgRec, arg0->f30);
+        last->f09 = 2;
+        last->state = 0;
+        last->f00 |= 2;
+    }
+    if (arg0->f10 == 0xBA) {
+        /* arg0->f2C is read again (not cached in a local): caching it changes 13 lines and shrinks the function from 188 to 184 bytes */
+        child = PS1_P(StgRec, arg0->f2C);
+        child->state++;
+    }
+}
 
 void func_801004F8(StgRec *arg0) {
     StgRec *temp_v1;
