@@ -1273,7 +1273,22 @@ void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b) {
     a->vz = b->vz + r.vz;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030254);
+/* The part of an actor record that holds its position (three halfwords at +0x14). */
+typedef struct {
+    u8 pad[0x14];
+    s16 x, y, z;
+} Pos14;
+
+/* The distance between the positions of two actor records: SquareRoot0 of the sum of the squared per-axis differences (kept as halfwords on the stack, as the asm does). */
+s32 func_80030254(Pos14 *a, Pos14 *b) {
+    SVECTOR d;
+    s32 dx, dy, dz;
+
+    dx = d.vx = b->x - a->x;
+    dy = d.vy = b->y - a->y;
+    dz = d.vz = b->z - a->z;
+    return SquareRoot0(dx * dx + dy * dy + dz * dz);
+}
 
 /* The distance in 3D between the points a and b (three halfwords each): SquareRoot0 of the sum of the squares of the differences. */
 s32 func_800302E4(u8 *a, u8 *b) {
