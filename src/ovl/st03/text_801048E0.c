@@ -258,7 +258,56 @@ void func_80104FB4(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80104FF4);
+void func_8003A264(void);
+
+void func_80104FF4(StgHdlRec *arg0) {
+    u32 link; /* one local holds each linked object's address in turn (f28, then f24); two reads straight into the calls give 3 differing lines */
+    /* the state byte f04, the flag byte f00 and the links f24/f28 are StgRec fields of the same record: cast at each use */
+    switch (((StgRec *)arg0)->f04) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_80104F1C(arg0);
+            func_8001EC0C();
+            ((StgRec *)arg0)->f04++;
+        }
+        break;
+    case 1:
+        if (PS1_P(u8, arg0->fA4)[0] == 0xFF) {
+            ((StgRec *)arg0)->f04++;
+        }
+        if (func_8001DE84() != 0) {
+            ((StgRec *)arg0)->f04 = 0xA;
+        }
+        /* fallthrough */
+    case 2:
+        func_80104FB4(arg0);
+        func_80104EBC((StgRec *)D_800B51B0);
+        func_8001EC0C();
+        func_8001F070();
+        if (((StgRec *)arg0)->f04 == 2) {
+            ((StgRec *)arg0)->f04 = 0xB;
+        }
+        break;
+    case 10:
+        func_80053AA4(0);
+        Cd_enqueue_2(0, 1, 0);
+        D_800A395C = 1;
+        func_80039820();
+        link = ((StgRec *)arg0)->f28;
+        func_80031824(PS1_P(u8, link));
+        link = ((StgRec *)arg0)->f24;
+        PS1_P(StgRec, link)->f08 = 8;
+        func_8001DA8C(0x52A);
+        ((StgRec *)arg0)->f04++;
+        break;
+    case 11:
+        func_80042314(D_800B51B0);
+        D_800A395C = 1;
+        func_8003A264();
+        ((StgRec *)arg0)->f00 = 0;
+        break;
+    }
+}
 
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
