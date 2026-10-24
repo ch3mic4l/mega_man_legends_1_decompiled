@@ -413,95 +413,95 @@ void func_80017E94(void) {
     PS1_FN(ModeFn, D_80082140[D_80098A68.kind])();
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_80098A69;
 void func_80012E98(s32 arg0);
 
+/* MATCHING (m7-swfix19; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Fade_task` with the #ifdef dropped:
+ * MATCH). */
 
 /* The fade task (never returns): sets the fade colour D_80098A76 from the sign of the fade-in count, then yields every frame while it steps
  * the level hE by the rate hC: mode 0 down to 0, mode 1 up to 0xFF (each then loads the next rate from the scratchpad byte 1 and goes to mode 2),
- * mode 2 counts the rate down and, at 0, clears the busy flag h8 if hA is 1, clears hA and calls func_80012ECC. */
-void func_80017ED0(void) {
-    FadeCtl *c = &D_80098A68;
+ * mode 2 counts the rate down and, at 0, clears the busy flag h8 if hA is 1, clears hA and calls func_80012ECC.
+ * Name source: behaviour (the task that steps the fade level of its control record FadeCtl D_80098A68; m7-swfix19). */
+void Fade_task(void) {
+    FadeCtl *fade = &D_80098A68;
 
-    if (c->hA > 0) {
-        c->mode = 0;
-        c->hE = 0xFF;
+    if (fade->hA > 0) { /* codegen: fade->hA is read again for the mode-2 test; one local for both reads: 29 differing lines, 384 -> 396 B */
+        fade->mode = 0;
+        fade->hE = 0xFF;
     } else {
-        c->mode = 1;
-        c->hE = 0;
+        fade->mode = 1;
+        fade->hE = 0;
     }
-    c->b4 = 0;
-    c->h8 = 1;
+    fade->b4 = 0;
+    fade->h8 = 1;
     for (;;) {
-        switch (c->mode) {
+        switch (fade->mode) {
         case 0:
-            c->hE -= c->hC;
-            if ((s16)c->hE <= 0) {
-                c->hE = 0;
-                c->mode = 2;
-                c->hC = *(u8 *)MEMMAP_PTR(SCRATCHPAD(1));
+            fade->hE -= fade->hC;
+            if ((s16)fade->hE <= 0) {
+                fade->hE = 0;
+                fade->mode = 2;
+                fade->hC = *(u8 *)MEMMAP_PTR(SCRATCHPAD(1));
             }
             break;
         case 1:
-            c->hE += c->hC;
-            if ((s16)c->hE >= 0x100) {
-                c->hE = 0xFF;
-                c->mode = 2;
-                c->hC = *(u8 *)MEMMAP_PTR(SCRATCHPAD(1));
+            fade->hE += fade->hC;
+            if ((s16)fade->hE >= 0x100) {
+                fade->hE = 0xFF;
+                fade->mode = 2;
+                fade->hC = *(u8 *)MEMMAP_PTR(SCRATCHPAD(1));
             }
             break;
         case 2:
-            if ((s16)c->hC == 0) {
-                if (c->hA == 1) {
-                    c->h8 = 0;
+            if ((s16)fade->hC == 0) {
+                if (fade->hA == 1) {
+                    fade->h8 = 0;
                 }
-                c->hA = 0;
+                fade->hA = 0;
                 func_80012ECC();
             } else {
-                c->hC = (s16)c->hC - 1;
+                fade->hC = fade->hC - 1;
             }
             break;
         }
         func_80012E98(1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017ED0);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Never
- * returns (a task entry). */
 extern u32 D_800821BC[]; /* code addresses of the stage-load steps */
 extern u8 D_800821E0[];  /* step numbers, four per phase D_80098A69, indexed by D_80098A6A */
 
-/* The stage-load task (never returns): runs the step routine the tables name for the phase (D_80098A69) and step (D_80098A6A), then yields a frame. */
-void func_80018050(void) {
+/* MATCHING (m7-swfix19; was FUNCTIONAL, 2 lines off): the step table is held in a local and its phase row formed first, (steps + phase * 4)[step];
+ * indexing D_800821E0[phase * 4 + step] directly adds the step to the row offset before the table (the two addu swapped). Never returns (a task
+ * entry). */
+
+/* The stage-load task (never returns): runs the step routine the tables name for the phase (D_80098A69) and step (D_80098A6A), then yields a frame.
+ * Name source: behaviour (the loading task that runs the Load_screen_* steps of D_800821BC; m7-swfix19). */
+void Load_screen_task(void) {
+    u8 *steps = D_800821E0;
+
     for (;;) {
-        PS1_FN(ModeFn, D_800821BC[D_800821E0[(s8)D_80098A69 * 4 + D_80098A6A]])();
+        PS1_FN(ModeFn, D_800821BC[(steps + (s8)D_80098A69 * 4)[D_80098A6A]])();
         func_80012E98(1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018050);
-#endif
 
-/* the stage-load steps func_800180D4 and Load_screen_begin_step (declared outside the NON_MATCHING block: Load_screen_begin_step is plain C) */
+/* the stage-load steps Load_screen_begin_step0 and Load_screen_begin_step (declared outside the NON_MATCHING block: Load_screen_begin_step is plain C) */
 extern s32 D_80098810, D_80098824, D_80098864;
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
 void func_800196A0(void);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Load_screen_begin_step0` with the #ifdef dropped: MATCH)
+ * and its jump table now sits in the file's .rodata where the original has it (`make check` byte-identical), so the recorded blocker
+ * (docs/rodata.md) no longer holds. */
 
-/* Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
+/* Entry 0 of the loading task's step table D_800821BC, the same code as entry 7, Load_screen_begin_step (hence the name).
+ * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
  * and flags, calls func_80053A30, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
  * func_800196A0 and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
-void func_800180D4(void) {
+void Load_screen_begin_step0(void) {
     switch (D_80098A6B) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
@@ -529,14 +529,11 @@ void func_800180D4(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800180D4);
-#endif
 
-/* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task func_80018050 runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
+/* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
  * non-zero, then clears the drawing offsets and clip flags of the two display records, calls func_80053A30 (closes the message windows), sets the three busy flags D_80098810,
  * D_80098824 and D_80098864, builds the loading screen's primitives (func_800196A0) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
- * No arguments, no result. The same code as entry 0, func_800180D4 (which keeps its name until it matches: the compiler makes a jump table for that copy only). The names of the
+ * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
  * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
  * are not all traced.
  * Name source: behaviour (it starts a loading screen: the busy flags, the cleared display records and the screen's primitives). */
@@ -569,13 +566,14 @@ void Load_screen_begin_step(void) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
+/* MATCHING (m7-swfix19; was FUNCTIONAL): the sub-step advance written `D_80098A6B++` (found by a 15-min farm permuter run, reduced by hand);
+ * the switch compiles to branches, so the recorded jump-table blocker (docs/rodata.md) never applied (`make check` byte-identical). */
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
  * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears D_80098810 and goes to sub-step 1;
- * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task). */
-void func_800182D4(void) {
+ * sub-step 1 clears D_80098810 and D_80098A72 and calls func_80012ECC (ends the fade task).
+ * Name source: behaviour, and its slot: entry 1 of the step table D_800821BC, a near twin of entry 8 (func_8001840C, proposed
+ * Load_screen_end_step) that also clears D_80098864 (m7-swfix19; the suffix as Load_screen_begin_step0's). */
+void Load_screen_end_step1(void) {
     switch (D_80098A6B) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == 0) {
@@ -599,7 +597,7 @@ void func_800182D4(void) {
             D_80098810 = 0;
             D_80098824 = 0;
             D_80098864 = 0;
-            D_80098A6B += 1;
+            D_80098A6B++; /* codegen: with `+= 1` the add is scheduled after the 0x100 stores, which then come first: 22 differing lines, score 820 */
         }
         break;
     case 1:
@@ -609,9 +607,6 @@ void func_800182D4(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800182D4);
-#endif
 
 /* Loading-screen step (entry 8 of the step table D_800821BC), the last one: it waits until the frame's buffer byte (scratchpad 0) is non-zero, resets the drawing offsets and
  * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag D_80098810 and the
@@ -800,7 +795,7 @@ void func_80018BB8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
 #endif
 
-/* Loading-screen step (entry 5 of the step table D_800821BC that the loading task func_80018050 runs): two grey bands close over the picture, one from the top and one
+/* Loading-screen step (entry 5 of the step table D_800821BC that the loading task Load_screen_task runs): two grey bands close over the picture, one from the top and one
  * from the bottom edge of the screen, and when they meet the fade overlay is switched on and the task goes to its next step. No arguments, no result.
  * Runs once per frame while the loading task is in this step; the sub-step byte D_80098A6B says which half (0: set up, 1: animate). It reads the frame's buffer byte at
  * scratchpad 0 and the drawing environment D_80098934[0], and writes the four POLY_G4 bands per buffer (D_800991D8), the draw-mode packets D_80098160 and the counter

@@ -3427,44 +3427,40 @@ s32 func_80042208(void) {
 
 s32 func_8004324C(void *rec);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80042238.c (pc_functest: every branch of the record check, the flag byte, the want-check bytes, the 0x20D00 mask and the two key-offs); the title-rung RAM compare (M7) is pending.
- * Matches byte for byte (tested as plain C) with D_800C1B93 declared [] (a scalar outside the gp window); kept FUNCTIONAL per the []
- * ruling. */
+/* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with D_800C1B93 declared [] (a scalar outside the gp
+ * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80042238.c
+ * (pc_functest: every branch of the record check, the flag byte, the want-check bytes, the 0x20D00 mask and the two key-offs). */
 /* Per-frame check of an actor record: marks the record (+0x449 = -1, +0xBD |= 0x40) and, while it is live (bit 0 of byte 0) and in kind 1
  * with sub-kind 0 (or 0xE with D_800C1B93 set) asks func_8004324C whether it is still wanted. A record that ends (not live, wanted no more, or
  * kind 3) has its halfword at +0xB4 cleared, the sound voices 0x16 and 0x17 keyed off, and returns 1; otherwise 0. */
-s32 func_80042238(u8 *arg0) {
+s32 func_80042238(u8 *rec) {
     s32 k;
 
-    *(s8 *)(arg0 + 0x449) = -1; /* PS1-layout */
-    arg0[0xBD] |= 0x40;
-    if (!(arg0[0] & 1)) {
+    *(s8 *)(rec + 0x449) = -1; /* PS1-layout */
+    rec[0xBD] |= 0x40; /* PS1-layout */
+    if (!(rec[0] & 1)) { /* PS1-layout */
         goto done;
     }
-    if (arg0[8] == 1) {
-        k = arg0[9];
+    if (rec[8] == 1) { /* PS1-layout */
+        k = rec[9]; /* PS1-layout */
         if (k == 0 || (k == 0xE && D_800C1B93[0] != 0)) {
-            if (func_8004324C(arg0) == 0) {
+            if (func_8004324C(rec) == 0) {
                 goto done;
             }
         }
-        if ((*(u32 *)(arg0 + 8) & 0xFFFF00) == 0x20D00) {
-            arg0[0xA] = 6;
+        if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0x20D00) { /* PS1-layout */
+            rec[0xA] = 6; /* PS1-layout */
         }
     }
-    if (arg0[8] != 3) {
+    if (rec[8] != 3) { /* PS1-layout */
         return 0;
     }
 done:
-    *(s16 *)(arg0 + 0xB4) = 0;
+    *(s16 *)(rec + 0xB4) = 0; /* PS1-layout */
     func_8001B2F0(0x16);
     func_8001B2F0(0x17);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80042238);
-#endif
 
 /* Clears an actor record's work fields (its first argument is forwarded to func_8002D004 in a0). If the record is live (bit 0) it is
  * switched to state 3; a record that was not, or whose byte at +8 is not 3, gets 8 in +0xBD. */

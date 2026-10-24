@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8001F5E4` (src/main/game_8001F23C.c): keeps three sound ids in step with three Player_work settings. Title rung of
+/* Equivalence test of `func_8001F5E4` (src/main/game_8001F23C.c, MATCHING since m7-swfix18): keeps three sound ids in step with three Player_work settings. Title rung of
  * `build/pc/fncov/default.json`. Its callee Cd_enqueue_6 is C and runs for real; it is MATCHING, so its object code is its C (checked with objdump of the
  * built ELF: it writes 6 to the queue record at the tail word D_800989A4, the argument to the record's second word, and moves the tail on by 0x10).
  * The expectation comes from the original asm, read instruction by instruction (func_8001F5E4.s of the matching build's split):

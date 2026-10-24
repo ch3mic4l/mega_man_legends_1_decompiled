@@ -154,7 +154,48 @@ store:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D680);
+s32 func_8010D8A4(StgRec *);
+
+void func_8010D680(StgRec *r, s32 arg1) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 n;
+
+    switch (r->f08) {
+    case 0:
+        func_8010D7E8(r);
+        r->f08 = r->f08 + 1;
+        break;
+    case 1:
+        if (func_8010D8A4(r) != 0) {
+            r->f08 = r->f08 + 1;
+        }
+        break;
+    case 2:
+        n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        r->f56 = (r->f56 + n) & 0xFFF;
+        if ((s16)n == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, 0x48);
+            func_800322A8((u8 *)r, 8, 0);
+            r->f09 = 0;
+            r->f08 = r->f08 + 1;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            Camera_move_end_scene_restore();
+            r->f08 = r->f08 + 1;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            r->f08 = 1;
+        }
+        break;
+    }
+    func_80051B68((u8 *)r, 1, -1, 0);
+}
 
 void func_8010D7E8(StgRec *r) {
     s32 t;
@@ -185,7 +226,21 @@ void func_8010D7E8(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D8A4);
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D9D4);
+extern u32 D_801251B8[];
+
+void func_8010D9D4(ObjHdr *h) {
+    ((StgRec *)h)->f15E = 0x4210;
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+    }
+    PS1_FN(StgFn, D_801251B8[((StgRec *)h)->f03])((StgRec *)h);
+    /* one call per arm: a shared a1 local compiles to the other branch layout */
+    if (((StgRec *)h)->f09 != 0) {
+        func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
+    } else {
+        func_80051B68((u8 *)((StgRec *)h), 1, -1, 0);
+    }
+}
 
 void func_8010DA68(StgRec *arg0) {
     PS1_FN(StgFn, D_80125198[arg0->f08])(arg0);
@@ -351,7 +406,21 @@ void func_8010DF94(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E048);
+extern u32 D_801251E0[];
+
+void func_8010E048(ObjHdr *h) {
+    ((StgRec *)h)->f15E = 0x4210;
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+    }
+    PS1_FN(StgFn, D_801251E0[((StgRec *)h)->f03 & 0xF])((StgRec *)h);
+    /* one call per arm: a shared a1 local compiles to the other branch layout */
+    if (((StgRec *)h)->f0B != 0) {
+        func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
+    } else {
+        func_80051B68((u8 *)((StgRec *)h), 1, -1, 0);
+    }
+}
 
 void func_8010E0E0(StgRec *arg0) {
     PS1_FN(StgFn, D_801251CC[arg0->f08])(arg0);
@@ -423,4 +492,47 @@ void func_8010E234(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E34C);
+s32 func_8010EB68(void);
+
+void func_8010E34C(StgRec *r) {
+    s32 n;
+
+    n = func_80031D5C((s32)D_8012BA38, (s32)r->f56, (s32)r->f64);
+    r->f56 = ((u16)r->f56 + n) & 0xFFF;
+    if ((((u32)n << 0x10) == 0) && (func_8003A13C() == 0)) {
+        if (r->f03 & 0x80) {
+            /* the (s16) narrows the result like the original (sll 16); widening it changes 7 lines and shrinks the function from 376 to 372 bytes */
+            if ((s16)func_8010EB68() != 0) {
+                func_80053A08(0, 0x48);
+                r->f09 = 0xA;
+            } else {
+                func_80053A08(0, 0x7C);
+                r->f09 = 0xFF;
+            }
+        /* same (s16) narrowing as above */
+        } else if ((s16)func_8010EB68() != 0) {
+            /* one call per arm: a shared a1 local or ?: moves the a0 load out of the branch delay slots */
+            if (func_8001DA58(0x232) != 0 && func_8001DA58(0x233) == 0) {
+                func_80053A08(0, 0x66);
+            } else {
+                func_80053A08(0, 0x65);
+            }
+            r->f09 = 0;
+        } else {
+            /* one call per arm, as above */
+            if (func_8001DA58(0x232) != 0 && func_8001DA58(0x233) == 0) {
+                func_80053A08(0, 0x61);
+            } else {
+                func_80053A08(0, 0x60);
+            }
+            r->f09 = 8;
+        }
+        func_800322A8((u8 *)r, 8, 0);
+        r->f0E = 8;
+        r->f0D = 1;
+        r->f0B = 1;
+        r->f08 = r->f08 + 1;
+        return;
+    }
+    func_80032488(r);
+}
