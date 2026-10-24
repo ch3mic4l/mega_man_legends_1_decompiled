@@ -531,8 +531,8 @@ void func_8003354C(void);
 void func_8010AEEC(u8 *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
     u8 *rec;
-    s16 h;
-    u8 tblB;
+    s32 h;
+    u32 tblB;
 
     func_8003354C();
     arg0->f54 = 0;
@@ -597,7 +597,7 @@ void func_8010B084(u8 *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
     s32 r;
-    u8 st;
+    u8 st; /* narrow: widening it to s32 or u32 changes 16 lines and shrinks the function from 2324 to 2316 bytes (formlint) */
 
     arg0->fCA &= 0xF7;
     if (func_8003648C((u8 *)arg0 + 0x368 /* PS1-layout */, (u8 *)arg0) != 0) {
@@ -707,7 +707,7 @@ void func_8010B084(u8 *h) {
                                     arg0->f09 = 4;
                                     arg0->fAC = 5;
                                     c4[6] = (c4[6] | 3) & 0x7F; /* PS1-layout */
-                                    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+                                    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* fAC read back after its store, as the original does: caching it in a local changes 21 lines and shrinks the function from 2324 to 2320 bytes (formlint) */
                                 }
                             }
                         }
