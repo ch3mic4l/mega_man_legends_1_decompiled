@@ -57,7 +57,9 @@ WAIT_SECS = 300
 STALE_RUN_SECS = 12 * 3600
 RUN_RE = re.compile(r"^pf-[0-9a-f]{16}$")
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
-SIGNED = ("tools/maspsx/maspsx.py", "tools/decomp-permuter/permuter.py")     # compared with the toolchain folder's copies
+SIGNED = ("tools/maspsx/maspsx.py", "tools/decomp-permuter/permuter.py")     # always compared with the toolchain folder's copies (see toolchain_manifest for the rest)
+PY_TREES = ("tools/maspsx/maspsx", "tools/maspsx/aspsx", "tools/decomp-permuter/src", "tools/decomp-permuter/perm_pycparser")   # their modules decide the scores too
+CC1_RE = re.compile(r"bin/[A-Za-z0-9._+-]+/cc1\b")
 
 PFJOB = r'''#!/bin/bash
 # pfjob.sh SECS: the permuter on the package in this run folder (pkg/), under timeout; leaves pkg/permuter.log and pkg/job.txt. Nothing but the package is read.
@@ -99,6 +101,18 @@ def read_package(d):
     return files
 
 
+def toolchain_manifest(root, compile_sh):
+    """Sorted tree-relative paths of the files whose bytes decide a score: the two launchers, the maspsx and permuter modules, and the compiler binaries the
+    package's compile.sh names (every bin/gcc-*/cc1 when it names none)."""
+    root = Path(root)
+    rels = set(SIGNED)
+    for tree in PY_TREES:
+        rels.update(str(f.relative_to(root)) for f in (root / tree).rglob("*.py") if f.is_file() and "__pycache__" not in f.parts and "tests" not in f.parts and "test" not in f.parts)
+    named = CC1_RE.findall(compile_sh.decode(errors="replace"))
+    rels.update(named if named else (str(f.relative_to(root)) for f in root.glob("bin/gcc-*/cc1")))
+    return sorted(rels)
+
+
 def farm_compile_sh(data, tool_dir):
     """compile.sh with its `cd <this tree>` line replaced by the toolchain folder as a farm job sees it: the full absolute path, shell-quoted."""
     lines = data.decode().split("\n")
@@ -129,13 +143,15 @@ class Run:
     def check_tools(self):
         a, rem = self.a, self.rem
         tool = a.tool_dir
-        rc, out, err = rem.text(f"mkdir -p {ff.q(a.runs_dir)} && test -d {ff.q(tool + '/bin')} && test -x {ff.q(tool + '/.venv/bin/python')} && cd {ff.q(tool)} && sha1sum {' '.join(SIGNED)}")
+        rels = toolchain_manifest(ROOT, self.files["compile.sh"])
+        listing = " ".join(ff.q(r) for r in rels)
+        rc, out, err = rem.text(f"mkdir -p {ff.q(a.runs_dir)} && test -d {ff.q(tool + '/bin')} && test -x {ff.q(tool + '/.venv/bin/python')} && cd {ff.q(tool)} && {{ sha1sum -- {listing} 2>/dev/null || true; }}")
         if rc != 0:
             raise ff.FarmError(f"the toolchain folder {tool} on {a.remote} is missing or unreachable (exit {rc}): run `.team/swarm-next/permfarm.sh cluster-setup` ({err.strip()[:120]})")
-        theirs = {l.split()[1]: l.split()[0] for l in out.splitlines() if len(l.split()) == 2}
-        for rel in SIGNED:
+        theirs = {l.split(None, 1)[1].strip().lstrip("*"): l.split()[0] for l in out.splitlines() if len(l.split(None, 1)) == 2}
+        for rel in rels:
             if theirs.get(rel) != sha1_file(ROOT / rel):
-                raise ff.FarmError(f"{rel} differs from the toolchain folder's copy: re-run `permfarm.sh cluster-setup` (or use tools/permute.sh)")
+                raise ff.FarmError(f"{rel} differs from the toolchain folder's copy (or is missing there): re-run `permfarm.sh cluster-setup` (or use tools/permute.sh)")
 
     def stage(self):
         a = self.a

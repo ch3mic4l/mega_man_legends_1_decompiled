@@ -249,15 +249,35 @@ def test_toolchain_mismatch_is_refused_before_any_submit(env, capsys):
     assert env.st()["jobs"] == [] and list(env.runs.iterdir()) == []
 
 
-def test_out_dir_beside_the_checkout_with_the_same_name_prefix(env, capsys):
+def _both(env, rel, text_tree, text_tool):
+    for base, text in ((env.tree, text_tree), (env.tool, text_tool)):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text(text)
+
+
+@pytest.mark.parametrize("rel", ["tools/maspsx/maspsx/__init__.py", "tools/decomp-permuter/src/main.py", "tools/decomp-permuter/perm_pycparser/ast.py", "tools/maspsx/aspsx/assemble.py"])
+def test_toolchain_implementation_drift_is_refused(env, capsys, rel):
+    _both(env, rel, "same\n", "other\n")
+    assert env.run() == 2
+    assert rel in capsys.readouterr().err and env.st()["jobs"] == [] and list(env.runs.iterdir()) == []
+
+
+def test_toolchain_file_missing_on_the_farm_is_refused(env, capsys):
+    (env.tree / "tools/maspsx/maspsx").mkdir(parents=True)
+    (env.tree / "tools/maspsx/maspsx/extra.py").write_text("x\n")
+    assert env.run() == 2
+    assert "tools/maspsx/maspsx/extra.py" in capsys.readouterr().err and env.st()["jobs"] == []
+
+
+def test_the_named_compiler_binary_is_compared_and_equal_trees_pass(env, capsys):
+    (env.pkg / "compile.sh").write_text('#!/usr/bin/env bash\ncd /home/someone/MML1\nbin/gcc-2.7.2-psx/cc1 "$1" > "$3"\n')
+    _both(env, "bin/gcc-2.7.2-psx/cc1", "cc1-a\n", "cc1-b\n")
+    assert env.run() == 2
+    assert "bin/gcc-2.7.2-psx/cc1" in capsys.readouterr().err and env.st()["jobs"] == []
+    _both(env, "bin/gcc-2.7.2-psx/cc1", "cc1-a\n", "cc1-a\n")
+    _both(env, "tools/maspsx/maspsx/__init__.py", "same\n", "same\n")
     env.cfg(scores=[0])
-    sibling = Path(str(env.tmp) + "-results")          # shares the checkout's string prefix, is not inside it
-    try:
-        assert env.run("--out", str(sibling)) == 0
-        assert f"best result: {sibling}/output-0-1/source.c (permuter score 0)" in capsys.readouterr().out
-        assert (sibling / "output-0-1/source.c").exists()
-    finally:
-        shutil.rmtree(sibling, ignore_errors=True)
+    assert env.run() == 0 and len(env.st()["jobs"]) == 1
 
 
 def test_compile_sh_enters_the_full_custom_toolchain_path(env, tmp_path):
@@ -270,6 +290,17 @@ def test_compile_sh_enters_the_full_custom_toolchain_path(env, tmp_path):
     r = subprocess.run(["bash", str(sh), str(out)], env={"HOME": str(tmp_path / "other-home"), "PATH": os.environ["PATH"]}, capture_output=True)
     assert r.returncode == 0, r.stderr
     assert out.read_text().strip() == str(other)
+
+
+def test_out_dir_beside_the_checkout_with_the_same_name_prefix(env, capsys):
+    env.cfg(scores=[0])
+    sibling = Path(str(env.tmp) + "-results")          # shares the checkout's string prefix, is not inside it
+    try:
+        assert env.run("--out", str(sibling)) == 0
+        assert f"best result: {sibling}/output-0-1/source.c (permuter score 0)" in capsys.readouterr().out
+        assert (sibling / "output-0-1/source.c").exists()
+    finally:
+        shutil.rmtree(sibling, ignore_errors=True)
 
 
 def test_deadline_cancels_the_job_and_removes_the_folder(env, capsys):
