@@ -913,7 +913,50 @@ void func_8011105C(ObjHdr *h) {
     func_8002CA10(&tmp, 0x20, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111118);
+extern u8 D_801164E0[];
+
+void func_80111118(StgRec *arg0) {
+    VECTOR scale;
+    u8 i;
+    u8 *sub;
+
+    sub = (u8 *)arg0 + 0x88; /* PS1-layout; kept in its own register (s1) as in the original: reaching these offsets from arg0 swaps s0/s1 and changes 56 lines */
+    arg0->fC4 = 0;
+    *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f78 = PS1_A(D_801164E0);
+    arg0->f00 |= 6;
+    i = 0;
+    do {
+        arg0->f03 = i;
+        func_8002F9C4((u8 *)arg0, &i);
+        *(s32 *)((u8 *)arg0 + i * 4 + 0xCC) = *(s32 *)sub; /* PS1-layout: the word at 0xCC + 4 * i */
+        i++;
+    } while (i < 4);
+    ((StgMove *)arg0)->pos.w = 0;
+    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 16;
+    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 16;
+    *(StgPos *)(sub + 0x24) = arg0->pos; /* PS1-layout */
+    *(u32 *)(sub + 0x2C) = 0x808080; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)(sub + 4) /* PS1-layout */);
+    scale.vz = 0x200;
+    scale.vy = 0x200;
+    scale.vx = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, &scale);
+    arg0->f44 = (u32)(-rsin(arg0->f56) * 5) >> 2;
+    arg0->f46 = 0;
+    arg0->f48 = (u32)(-rcos(arg0->f56) * 5) >> 2;
+    arg0->f4C = 0;
+    arg0->f4E = -0x180;
+    arg0->f50 = 0;
+    arg0->state = 0;
+    arg0->f08 = arg0->f08 + 1;
+    arg0->f0B = (rand() & 7) + 0x14;
+    arg0->f0C = (rand() & 0x1F) + 0xA;
+    arg0->f7C = 0;
+    func_80111864(arg0);
+    func_8001A050(0xF9, &arg0->pos);
+}
 
 void func_801112C0(StgRec *arg0) {
     s32 tx;
