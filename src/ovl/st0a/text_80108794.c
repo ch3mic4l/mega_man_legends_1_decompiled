@@ -2201,7 +2201,104 @@ void func_8010E164(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E254);
+void func_8005D6E8(StgRec *);
+extern s16 D_80116290[];
+extern s16 D_80116292[];
+
+/* The record's block from 0x440 as func_8010E254 uses it (PS1-layout): the flag word, the counters at +4 and +6, the working copy of the position (0x4A8)
+ * and of the fixed-point position (0x4B0), the flag halfword at 0x532 and the blink counter at 0x536. */
+typedef struct {
+    u16 f0;         /* 0x440 */
+    u8 pad2[2];
+    u16 f4;         /* 0x444 */
+    s16 f6;         /* 0x446 */
+    u8 pad8[0x60];
+    StgPos pos68;   /* 0x4A8 */
+    StgPos32 fix70; /* 0x4B0 */
+    u8 pad80[0x72];
+    u16 fF2;        /* 0x532 */
+    u8 padF4[2];
+    s16 fF6;        /* 0x536 */
+} StgRecD440;
+PS1_LAYOUT(StgRecD440, 0xF8);
+
+void func_8010E254(StgRec *arg0) {
+    StgRecD440 *r = (StgRecD440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    StgFx *fx;
+    s32 i;
+    s32 nxt;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 0xC;
+        r->f4 = 5;
+        r->f6 = 0;
+        arg0->f0B = 0;
+        func_80053A08(0, 8);
+        r->fF2 |= 0x7E;
+        break;
+    case 1:
+        r->f4--;
+        if ((s16)r->f4 < 0) {
+            r->pos68 = arg0->pos;
+            r->fix70 = ((StgMove *)arg0)->fix;
+            func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, arg0->f56, 0xD00, -((u32)(s32)r->f6 << 9), 0);
+            i = arg0->f0B;
+            func_8002FFC4((s16 *)&r->pos68, (s32 *)&r->fix70, (u32)(s32)r->f6 << 9, D_80116290[i * 4], D_80116292[i * 4], 0);
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x41;
+                fx->f0C = 1;
+                fx->f0D = 0;
+                fx->f38 = r->pos68;
+            }
+            r->f6++;
+            if (r->f6 >= 8) {
+                arg0->f0B++;
+                if (arg0->f0B >= 4) {
+                    arg0->fAC = 8;
+                    arg0->state++;
+                    r->f0 &= 0xF7FD;
+                }
+                r->f6 = 0;
+            }
+            r->f4 = 2;
+        }
+        break;
+    case 2:
+        if (arg0->fA6 != 0) {
+            func_8001A050(0x151, &arg0->pos);
+            func_800398F8(0x10, 0x400, 0x2000, (s16 *)&arg0->pos);
+        }
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 9;
+            nxt = arg0->state + 1; /* a local for the new phase: state++ here loads the constant 9 after the phase byte and misses the delay-slot fill */
+            arg0->state = nxt;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f09 = 9;
+            func_8001DA8C(0x604);
+            func_80052528(PS1_A(arg0));
+            r->f0 = 0x200;
+            func_8005D6E8(arg0);
+        } else if (arg0->fA7 < 0) {
+            arg0->fAC = 8;
+            arg0->state--;
+        }
+        break;
+    }
+    if (r->fF6 >= 8) {
+        arg0->f15E = 0x7FFF;
+    } else {
+        arg0->f15E = 0x4210;
+    }
+    r->fF6 = (r->fF6 + 1) & 0xF;
+}
 
 void func_8010E584(StgRec *arg0) {
     arg0->fAC = 0xA;
