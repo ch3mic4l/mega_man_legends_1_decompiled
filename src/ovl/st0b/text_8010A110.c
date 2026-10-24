@@ -486,7 +486,7 @@ void func_8010A70C(u8 *arg0, u8 *arg1) {
     }
 }
 
-/* The step of a spark of the scatter effect (sibling of func_80102368 and func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
+/* The step of a spark of the scatter effect (sibling of st17's func_80102368 and st17's func_801064E4; the first parameter, the owner, is not used). Phase 0 starts it: life 0x40 - (rand & 7),
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
  * The same function as st17's func_80102598 (identical asm: tools/families.py). */

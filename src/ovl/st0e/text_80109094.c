@@ -1469,11 +1469,11 @@ void func_8010D8E4(StgRec *r) {
     }
 }
 
-/* State 2 of the effect record's state table D_8011BE20: counts the lifetime halfword at +0x30 down (at zero the state byte at +0x08 moves on),
+/* State 2 of the effect record's state table st0b's D_8011BE20: counts the lifetime halfword at +0x30 down (at zero the state byte at +0x08 moves on),
  * writes the record's packet colour word at +0x18 as code 0x2E with the remaining lifetime as a grey level (eight times it in each of the three
  * colour bytes: the effect fades out), and moves the record: its position halfwords +0x1C, +0x1E, +0x20 by the velocities +0x28, +0x2A, +0x2C,
  * the velocity +0x2A by the acceleration +0x2E first. Argument: the record. Runs once per frame from the record's object-loop handler
- * (func_80114E5C).
+ * (st0b's func_80114E5C).
  * The same function as st0b's Stg_effect_fade_step (identical asm: tools/families.py). */
 void func_8010D944(u8 *fx) {
     u32 ticks;

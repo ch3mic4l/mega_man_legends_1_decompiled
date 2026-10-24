@@ -499,7 +499,7 @@ extern u32 D_8009884C;
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8011860C[];
 s32 func_80049448(u8 *);
-/* Sets an actor slot up (PS1-layout; the twin of func_80102410 with the group at +0x4E0 and its record at +0x4E4..+0x51E): flag bit 1, size words 0x200, the group's
+/* Sets an actor slot up (PS1-layout; the twin of st00's func_80102410 with the group at +0x4E0 and its record at +0x4E4..+0x51E): flag bit 1, size words 0x200, the group's
  * flags 0x2E, func_80036478 on +0x504 with the descriptor byte +0xF of the table D_8009884C (by the byte +2, then the record index +0xD times 16), the group's
  * halfword +0x3C = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 = descriptor byte +8 * 16 (`life`), the state handler row D_8011860C. With the low bits of +3 clear: state 1, mode 1
  * and the height from func_80049448 (also in the group's +0x3E); else on the ground (func_80048E6C), mode 0.
