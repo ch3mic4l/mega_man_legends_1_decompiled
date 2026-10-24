@@ -8700,7 +8700,8 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8005E144.c (pc_functest: the early return, the cursor quad's corners, every cell test (the row and column bounds, the unsigned compares, the visited bit), all 20 tile cases and the default, the three draw areas and the OT links, the advanced primitive pointer; its KSEG1 form comes back as KSEG0; nine rows with a rect on a primitive or a primitive on D_80098034 / D_80098934 / D_800B51C4, whose words are the original asm's, check the order of the loads).
- * Not matched: see docs/hard-ptrorder.md (the 20-way jump table); the C as written is 259 differing lines, 2240 vs 2228 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped).
+ * Not matched (docs/hard-m7-lane6.md): 141 differing lines, 2224 vs 2228 bytes, score 1,020 (m7-lane6big2; 270, 2240 B, 6,087 before), all of it register
+ * choice: the prologue's temporaries, the cell loop's primitive pointer (the asm loads it into v1 and copies it to t0: the 4 bytes) and the tail's s0.
  * D_800B51C4/C8 and the stage table's halfwords are lui-addressed through [] externs, a MATCHING form (the m7-swfix17 ruling). */
 /* Draws the map overlay: `a` is the cursor's screen position, `b` the size in cells of the window of the map (x wide, y high), `c` its first cell
  * (the stage's map is the row D_8008D19C[D_80098794] of the stage table: width at +2, height at +3), `d` the frame's draw area (x, y, w, h;
@@ -8711,14 +8712,14 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
  * bitmap D_8009882C is clear (bitmap and tile map D_8009878C: `width` cells per row, the tile 0..19 picks the texture cell, any other is 0);
  * last the draw area `d` with its y moved down by 0x100 times the scratchpad byte 0. */
 void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
-    u32 *spp = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 mapw, maph;
     POLY_G4 *g;
     POLY_FT4 *q;
     DR_AREA *area;
     RECT r;
-    s32 scale, ang, ox, oy, i, j, idx, sp0, y3, p4, p8, a4, a6, ax, ay, cx0, cy0;
-    u32 half, dbp;
+    s32 scale, ang, ox, oy, i, j, idx, sp0, y3;
+    P_TAG *ot;
+    u32 *disp = D_80098934; /* the display-buffer index word */
 
     /* Every load below is made where the asm makes it, relative to the stores to the primitives (func_8005E144.s: 8005E17C d, 8005E1A0..1C8 the table row
      * and the pointer, the first stores, 8005E1E4 the row index again, 8005E204..284 the ten loads after the gouraud quad's five words, 8005E3A8..3B8 the
@@ -8731,8 +8732,8 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     }
     mapw = D_8008D19E[D_80098794 * 12];
     maph = D_8008D19F[D_80098794 * 12];
-    g = PS1_P(POLY_G4, *spp);
-    *spp = PS1_A(g + 1);
+    g = PS1_P(POLY_G4, *MOJI_PRIM_PTR);
+    *MOJI_PRIM_PTR = PS1_A(g + 1);
     *(u32 *)g = 0x08000000;
     PS1_ORDER();
     idx = D_80098794;
@@ -8742,40 +8743,33 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     *(u32 *)&g->r2 = 0xFF;
     *(u32 *)&g->r3 = 0xFF;
     PS1_ORDER();
-    p4 = D_800B51C4[0];
-    a4 = D_8008D1A4[idx * 6];
     scale = D_80098034;
-    cx0 = (s16)c->x;
-    p8 = D_800B51C8[0];
-    a6 = D_8008D1A6[idx * 6];
-    cy0 = (s16)c->y;
+    ox = (s16)a->x + (((D_800B51C4[0] - D_8008D1A4[idx * 6]) >> 9) - (s16)c->x) * scale + ((u32)scale >> 1);
+    oy = (s16)a->y - (((D_800B51C8[0] - D_8008D1A6[idx * 6]) >> 9) - (s16)c->y) * scale - ((u32)scale >> 1);
     ang = -D_800B5206[0];
-    ax = (s16)a->x;
-    ay = (s16)a->y;
-    half = (u32)scale >> 1;
-    ox = ax + (s32)((u32)(((p4 - a4) >> 9) - cx0) * (u32)scale) + (s32)half;
-    oy = ay - (s32)((u32)(((p8 - a6) >> 9) - cy0) * (u32)scale) - (s32)half;
-    g->x0 = ox + ((rsin(ang - 0x40) * 6 + 0x800) >> 12);
-    g->y0 = oy + ((rcos(ang - 0x40) * 6 + 0x800) >> 12);
-    g->x1 = ox + ((rsin(ang + 0x40) * 6 + 0x800) >> 12);
-    g->y1 = oy + ((rcos(ang + 0x40) * 6 + 0x800) >> 12);
-    g->x2 = ox + ((rsin(ang + 0x600) * 4 + 0x800) >> 12);
-    g->y2 = oy + ((rcos(ang + 0x600) * 4 + 0x800) >> 12);
-    g->x3 = ox + ((rsin(ang - 0x600) * 4 + 0x800) >> 12);
-    y3 = oy + ((rcos(ang - 0x600) * 4 + 0x800) >> 12);
-    dbp = D_80098934[0];
+    idx = rsin(ang - 0x40); /* the map index is dead from here; its variable takes the sine (a local of its own: 159 lines, this: 141) */
+    g->x0 = ((idx * 6 + 0x800) >> 12) + ox;
+    g->y0 = ((rcos(ang - 0x40) * 6 + 0x800) >> 12) + oy;
+    g->x1 = ((rsin(ang + 0x40) * 6 + 0x800) >> 12) + ox;
+    g->y1 = ((rcos(ang + 0x40) * 6 + 0x800) >> 12) + oy;
+    g->x2 = ((rsin(ang + 0x600) * 4 + 0x800) >> 12) + ox;
+    g->y2 = ((rcos(ang + 0x600) * 4 + 0x800) >> 12) + oy;
+    g->x3 = ((rsin(ang - 0x600) * 4 + 0x800) >> 12) + ox;
+    y3 = ((rcos(ang - 0x600) * 4 + 0x800) >> 12) + oy;
+    ot = &PS1_P(DispBuf, *disp)->ot;
     sp0 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     PS1_ORDER();
     g->y3 = y3;
     PS1_ORDER();
-    addPrim(&PS1_P(DispBuf, dbp)->ot, g);
+    addPrim(ot, g);
 
     PS1_ORDER();
-    area = PS1_P(DR_AREA, *spp);
-    *spp = PS1_A(area + 1);
+    area = PS1_P(DR_AREA, *MOJI_PRIM_PTR);
+    *MOJI_PRIM_PTR = PS1_A(area + 1);
     SetDrawArea(area, &D_80098050[sp0]);
     PS1_ORDER();
-    addPrim(&PS1_P(DispBuf, D_80098934[0])->ot, area);
+    ot = &PS1_P(DispBuf, *disp)->ot;
+    addPrim(ot, area);
 
     PS1_ORDER();
     for (j = 0; j < (s16)b->y; j++) {
@@ -8793,11 +8787,11 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
                 continue;
             }
             cell = (s32)mapw * ((s16)c->y + j) + (s32)cx;
-            if ((PS1_P(u8, D_8009882C)[cell >> 3] << (cx & 7)) & 0x80) {
+            if ((s8)(PS1_P(u8, D_8009882C)[cell >> 3] << (cx & 7)) < 0) {
                 continue;
             }
-            q = PS1_P(POLY_FT4, *spp);
-            *spp = PS1_A(q + 1);
+            q = PS1_P(POLY_FT4, *MOJI_PRIM_PTR);
+            *MOJI_PRIM_PTR = PS1_A(q + 1);
             *(u32 *)q = 0x09000000;
             PS1_ORDER();
             scale = D_80098034;
@@ -8811,8 +8805,9 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
             *(u32 *)&q->x2 = (y1 << 16) | (x0 & 0xFFFF);
             *(u32 *)&q->x3 = (y1 << 16) | (x1 & 0xFFFF);
             PS1_ORDER();
-            tile = PS1_P(u8, D_8009878C)[(s32)mapw * ((s16)c->y + j) + (s32)((s16)c->x + i)];
+            tile = *(PS1_P(u8, D_8009878C) + ((s16)c->y + j) * (s32)mapw + ((s16)c->x + i));
             switch (tile) {
+            case 0:
             default:
                 *(u32 *)&q->u0 = 0x3E748109;
                 *(u32 *)&q->u1 = 0xD810F;
@@ -8935,22 +8930,23 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
                 break;
             }
             PS1_ORDER();
-            addPrim(&PS1_P(DispBuf, D_80098934[0])->ot, q);
+            ot = &PS1_P(DispBuf, *disp)->ot;
+            addPrim(ot, q);
         }
     }
 
     PS1_ORDER();
-    area = PS1_P(DR_AREA, *spp);
-    *spp = PS1_A(area + 1);
+    area = PS1_P(DR_AREA, *MOJI_PRIM_PTR);
+    *MOJI_PRIM_PTR = PS1_A(area + 1);
     PS1_ORDER();
     r.x = d->x;
-    sp0 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    r.y = d->y + (sp0 << 8);
+    r.y = d->y + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 8);
     r.w = d->w;
     r.h = d->h;
     SetDrawArea(area, &r);
     PS1_ORDER();
-    addPrim(&PS1_P(DispBuf, D_80098934[0])->ot, area);
+    ot = &PS1_P(DispBuf, *disp)->ot;
+    addPrim(ot, area);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005E144);
