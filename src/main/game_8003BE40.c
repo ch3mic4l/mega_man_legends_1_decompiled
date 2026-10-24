@@ -1046,7 +1046,7 @@ void func_8003DC5C(u8 *rec) {
         } else {
             *(s16 *)(rec + 0x46) = -0x1C0;
         }
-        if (!(mask & *(u16 *)(rec + (*(s8 *)(rec + 0x112) << 3) + 0x148))) { /* PS1-layout */
+        if (!(mask & *(u16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x112) << 3) + 0x148))) { /* PS1-layout */
             *(s16 *)(rec + 0x48) = 0;
         }
         func_800423C8(rec);
