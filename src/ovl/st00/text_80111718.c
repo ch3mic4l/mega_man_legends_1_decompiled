@@ -3447,7 +3447,12 @@ void func_80118AA0(ObjHdr *h) {
     func_80118814((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118AE0);
+extern u32 D_8011CE60[];
+
+/* An effect pool slot's handler (D_8011A604, slot 0x64: main calls it through ObjCall): run the one the byte at +8 selects from D_8011CE60 (StgFxFn, on the slot viewed as a StgFx). */
+void func_80118AE0(ObjHdr *h) {
+    PS1_FN(StgFxFn, D_8011CE60[((StgFx *)h)->f08])((StgFx *)h);
+}
 
 INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", D_80100308);
 
