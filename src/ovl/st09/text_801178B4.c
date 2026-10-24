@@ -851,7 +851,7 @@ void func_801196C0(void) {
                             o->f20 = 0x1000;
                             o->f24 = 0;
                             o->f28 = 0x1000;
-                            RotMatrixY(o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
+                            RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
                             *(s32 *)((u8 *)o + 0x44) /* PS1-layout: a word over f44/f46 */ = cell;
                             o->f2C = IDX_TILE_NODE(off);
                             o->f30 = func_8003AC24(row->head);
