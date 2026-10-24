@@ -493,7 +493,48 @@ void func_8010957C(StgRec *arg0) {
     func_8010973C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010973C);
+extern u32 D_80131634[];
+extern u32 D_80131B9C[];
+
+void func_8010973C(StgRec *arg0) {
+    u32 *tab;
+    s32 y;
+    u8 anim; /* unsigned copy of fAC (the field is s8, the original loads it with lbu): widening it to u32/s32 changes 2 lines */
+    StgSub *sub; /* matching form: the address of the sub group is kept in a saved register (addiu s2, s0, 0x348) and the last flags test reads through it; set before the table address, as in the original */
+
+    sub = &arg0->sub;
+    tab = D_80131634 + arg0->f02 * 3;
+    if (func_8010BEA8(arg0, 0, arg0->f368)) {
+        arg0->fAD = arg0->fAC;
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        if (arg0->sub.flags & 2) {
+            func_8010BD00(arg0);
+        }
+        PS1_FN(StgFn, D_80131B9C[arg0->f09])(arg0);
+        if (!(arg0->f0D & 0x20)) {
+            y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = y;
+            ((StgMove *)arg0)->fix.y = (u32)y << 16;
+        }
+        anim = arg0->fAC;
+        if (arg0->fAD != anim) {
+            func_800322A8((u8 *)arg0, (s32)anim, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, (s32)tab[0], (s32)tab[1], (s32)tab[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)arg0, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+    }
+}
 
 void func_801098F8(u8 *arg0) {
     func_80031824(arg0);
