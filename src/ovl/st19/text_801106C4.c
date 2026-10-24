@@ -679,11 +679,57 @@ void func_8011122C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_8011125C);
-
-void func_80111B1C(s32, s32);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
+u8 *func_80031618(void);
+
+void func_8011125C(StgHdlRec *h) {
+    StgRec *r = (StgRec *)h;
+    StgFx *fx;
+
+    switch (r->f10) {
+    case 0:
+        /* r->f2C is read twice, as the original does: caching it in a local changes 8 lines and shrinks the function from 360 to 352 bytes */
+        PS1_P(StgRec, r->f2C)->f09 = 2;
+        PS1_P(StgRec, r->f2C)->state = 0;
+        /* likewise r->f30: a local changes 7 lines and shrinks the function from 360 to 356 bytes */
+        PS1_P(StgRec, r->f30)->f09 = 2;
+        PS1_P(StgRec, r->f30)->state = 0;
+        break;
+    case 0xA:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = 0x1C2;
+            fx->f1E = -0x26E;
+            fx->f0D = 0;
+            fx->f20 = 0x1D;
+        }
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 5;
+            fx->f0C = 5;
+            fx->f0E = 2;
+            fx->f1C = 0x1C2;
+            fx->f1E = -0x26E;
+            fx->f0D = 0;
+            fx->f20 = -0x20;
+        }
+        break;
+    case 0x3C:
+        r->f06++;
+        break;
+    }
+    if (r->f06 != 0) {
+        D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    }
+}
+
+void func_80111B1C(s32, s32);
 
 void func_801113C4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
