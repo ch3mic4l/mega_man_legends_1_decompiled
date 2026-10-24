@@ -21,7 +21,49 @@
 #include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
 #include "gamehelpers.h"
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124060);
+void func_80124158(StgRec *);
+extern u32 D_801331B4[];
+extern u8 D_8013975C[];
+extern u8 D_8013975D;
+extern s8 Game_stage[];
+
+void func_80124060(StgRec *arg0) {
+    arg0->f00 = 1;
+    /* the bytes 0x1C and 0x1D of the record, inside f1C */
+    *(s8 *)((u8 *)arg0 + 0x1D) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x1C) = -1; /* PS1-layout */
+    /* the words +0x14 and +0x18 lie inside pos */
+    *(u32 *)((u8 *)arg0 + 0x14) = PS1_P(u32, D_801331B4[Game_stage[0]])[D_800C1B61[0]]; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+    /* signed -1, kept in the register the two byte stores above use; the u8 form 0xFF loads a separate constant */
+    *(s8 *)D_8013975C = -1;
+    D_8013975D = 0xFF; /* a u8 0xFF: the original loads this constant separately from the -1 above */
+    switch (Game_stage[0]) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9: /* same call as case 14, kept as two arms so each ends in its own call (the original's table has distinct targets for the two) */
+        func_8001DCD0(0x610);
+        break;
+    case 14:
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_80124158(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124158);
 
@@ -72,7 +114,6 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124158);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_8013975C[];
 void func_80124618(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
