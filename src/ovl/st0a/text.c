@@ -1265,7 +1265,7 @@ void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2) {
         arg0->f00 |= 2;
         func_8002F9C4((u8 *)arg0, 0);
         arg0->f158 = 0x02000200;
-        *(u32 *)&arg0->f15C = 0x200; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
         arg0->f15E = 0x4210;
         arg0->fAC = 9;
         arg0->f78 = 0;

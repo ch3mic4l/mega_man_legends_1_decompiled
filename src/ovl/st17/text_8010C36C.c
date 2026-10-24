@@ -1244,7 +1244,7 @@ void func_8010F41C(StgRec *arg0, s32 *h) {
     arg0->f00 |= 2;
     func_8002F9EC((u8 *)arg0, (u8 *)0);
     arg0->f158 = 0x0C000C00;
-    *(u32 *)&arg0->f15C = 0xC00;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0xC00; /* PS1-layout */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     arg0->f0C = 0;
