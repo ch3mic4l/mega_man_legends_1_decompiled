@@ -117,6 +117,7 @@ typedef struct {
 } Rect;
 
 static void quad_rect(u8 *q, const Rect *r) {
+    /* PS1-layout: a POLY_FT4's corners, the x y halfwords at +8..+0x22 and the u v bytes at +0xC..+0x25 */
     put16(q + 8, r->xl);
     put16(q + 0xA, r->yt);
     put16(q + 0x10, r->xr);
@@ -136,6 +137,7 @@ static void quad_rect(u8 *q, const Rect *r) {
 }
 
 static void quad_head(u8 *q, u32 clut) {
+    /* PS1-layout: a POLY_FT4's length +3, colour +4..+6, code +7, page +0x16 and clut +0xE */
     q[3] = 9;
     q[4] = q[5] = q[6] = 0x80;
     q[7] = 0x2C;
@@ -180,6 +182,7 @@ static void by_construction(Img *m, s32 a) {
         a0 += 0x28;
     }
     y = on ? 0xD8 : 0xC8;
+    /* PS1-layout: the POLY_F4's length +3, colour +4..+6, code +7 and the x y halfwords at +8..+0x16 */
     q[3] = 5;
     q[4] = q[5] = q[6] = 0;
     q[7] = 0x2A;
@@ -232,9 +235,9 @@ static void run_st(u8 *q, const St *s, u32 n, u32 clut) {
 
     for (i = 0; i < n; i++) {
         if (s[i].size == 1) {
-            q[s[i].off] = (u8)s[i].val;
+            q[s[i].off] = (u8)s[i].val; /* PS1-layout */
         } else if (s[i].size == 2) {
-            put16(q + s[i].off, s[i].val);
+            put16(q + s[i].off, s[i].val); /* PS1-layout */
         } else if (s[i].val == TP) {
             put16(q + s[i].off, TPAGE);
         } else if (s[i].val == CL) {
@@ -281,6 +284,7 @@ static void asm_model(Img *m, s32 fp) {
             u8 v1;
             u32 y = get16(m->glb + GLB_FLAG) != 0 ? 0xD8u : 0xC8u; /* lhu again */
 
+            /* PS1-layout: the POLY_F4's length +3, colour +4..+6, code +7 and the x y halfwords at +8..+0x16 */
             q[7] = 0x28;
             v1 = q[7];
             q[3] = 5;
