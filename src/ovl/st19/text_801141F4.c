@@ -1233,4 +1233,38 @@ void func_80116060(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_8011A378[arg2];
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80116088);
+/* The same function as st17's func_801091EC (identical asm: tools/families.py).
+ * The same function as st0a's func_8010FA88 (identical asm: tools/families.py). */
+void func_80116088(u8 *h, StgTabRec *cur) {
+    StgRec *arg0 = (StgRec *)h;
+    StgScriptCur *arg1 = (StgScriptCur *)cur;
+    s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+
+    idx = arg1->fE;
+    if (PS1_P(s8, arg1->f04)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, arg1->f04)[idx + 1] == 0x7F) {
+            arg1->fE = 0;
+        } else {
+            arg1->fE = idx + 1;
+        }
+    }
+    arg1->fC = PS1_P(u8, arg1->f04)[arg1->fE];
+    if ((s8)arg1->fC != arg1->fD) {
+        func_8002D320(arg0->f88, 0x110010, func_8002D404((s8)arg1->fC, 0x2A, 0x40, 6));
+    }
+    arg1->fD = arg1->fC;
+    idx2 = arg1->f11;
+    if (PS1_P(s8, arg1->f08)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, arg1->f08)[idx2 + 1] == 0x7F) {
+            arg1->f11 = 0;
+        } else {
+            arg1->f11 = idx2 + 1;
+        }
+    }
+    arg1->fF = PS1_P(u8, arg1->f08)[arg1->f11];
+    if ((s8)arg1->fF != arg1->f10) {
+        func_8002D320(arg0->f88, 0x130012, func_8002D404((s8)arg1->fF, 0x2A, 0x40, 6));
+    }
+    arg1->f10 = arg1->fF;
+}
