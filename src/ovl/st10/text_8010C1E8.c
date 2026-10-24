@@ -795,7 +795,19 @@ void func_8010D2AC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010C1E8", func_8010D384);
+void func_8010D384(StgRec *arg0) {
+    /* the MATRIX at 0x18 is set to identity with word stores, as the original does */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    RotMatrixZ((s32)((u32)D_8011497C[arg0->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+    RotMatrixY(arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+}
 
 void func_8010D690(StgRec *arg0);
 
