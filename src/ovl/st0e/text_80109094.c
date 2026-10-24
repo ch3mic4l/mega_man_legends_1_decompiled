@@ -917,7 +917,42 @@ void func_8010BCA0(StgRec *arg0) {
     PS1_FN(StgFn, D_801106B0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BCDC);
+void func_8010BD90(StgRec *arg0);
+
+void func_8010BCDC(StgRec *arg0) {
+    u32 kind;
+
+    /* matching form: the matrix at 0x18 is set through words, as in the sibling initialisers */
+    *(u32 *)((u8 *)arg0 + 0x18) /* PS1-layout */ = 0x1000;
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    /* matching form: the halfword clears repeat part of the word clears above */
+    *(s16 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x2E) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    kind = arg0->f05;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f40 = 0x2C808080;
+    /* matching form: the halfword at +0x34 is stored in each arm; the original's single store merges them */
+    if (kind == 0) {
+        *(s16 *)((u8 *)arg0 + 0x34) = 0x605; /* PS1-layout */
+    } else if (kind == 1) {
+        *(s16 *)((u8 *)arg0 + 0x34) = 0x606; /* PS1-layout */
+    } else {
+        *(s16 *)((u8 *)arg0 + 0x34) = 0x604; /* PS1-layout */
+    }
+    func_8010BD90(arg0);
+}
 
 void func_8010BD90(StgRec *arg0) {
     s32 scale[3];
