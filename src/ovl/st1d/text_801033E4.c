@@ -601,30 +601,35 @@ s32 func_80105318(StgRec *arg0) {
 
 extern u32 D_80114C08[];
 
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
+ * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at f32A, runs the state handler
+ * D_80114C08[f08], restarts the animation when fAC changed or steps it, calls func_8002C8CC with 0x30 when f00 bit 1 is set,
+ * and with f00 bit 0 and group flag 4 fires func_800341BC (0x50) from the group at +0x328. The group word +0x14 is cleared
+ * every frame. */
 void func_80105580(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    St1dRec328 *s = (St1dRec328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    StgRec *obj = (StgRec *)h;
+    St1dRec328 *grp = (St1dRec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 
-    arg0->fAD = arg0->fAC;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->f15E = 0x4210;
-    arg0->f32A = rand();
-    PS1_FN(StgFn, D_80114C08[arg0->f08])(arg0);
-    if (arg0->fAD != (u8)arg0->fAC) {
-        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f32A = rand();
+    PS1_FN(StgFn, D_80114C08[obj->f08])(obj);
+    if (obj->fAD != (u8)obj->fAC) {
+        func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
     } else {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    if ((arg0->f00 & 1) && (s->flags & 4)) {
-        s->pos = *(StgPos *)&arg0->f180[0]; /* PS1-layout */
-        func_800341BC((u8 *)s + 0xC /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, (u8 *)s + 0x14 /* PS1-layout */, s->f08 | 0x04880000, 0x800000, 0);
+    if ((obj->f00 & 1) && (grp->flags & 4)) {
+        grp->pos = *(StgPos *)&obj->f180[0]; /* PS1-layout */
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x04880000, 0x800000, 0);
     }
-    s->f14 = 0;
+    grp->f14 = 0;
 }
 
 void func_80105724(StgRec *arg0) {

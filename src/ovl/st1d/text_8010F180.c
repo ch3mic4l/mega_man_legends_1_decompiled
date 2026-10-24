@@ -17,37 +17,40 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F454);
 
 extern u32 D_80114ED0[];
 
-void func_8010F4DC(StgRec *arg0) {
-    u8 *c;
-    s8 n; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
-    s32 r;
-    s32 g;
-    s32 b;
+/* Colour-fade step of a stage object (as func_801091F8): runs D_80114ED0[state]; while the byte f387 is non-zero it only
+ * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
+ * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
+void func_8010F4DC(StgRec *obj) {
+    u8 *rec;
+    s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
+    s32 red;
+    s32 green;
+    s32 blue;
 
-    PS1_FN(StgFn, D_80114ED0[arg0->state])(arg0);
-    c = (u8 *)arg0; /* PS1-layout: bytes at +0x64..0x66 */
-    n = *(s8 *)&arg0->f387;
-    if (n == 0) {
-        r = c[0x64] & 0x1F; /* PS1-layout */
-        g = c[0x65] & 0x1F; /* PS1-layout */
-        b = c[0x66] & 0x1F; /* PS1-layout */
-        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c[0x64] = c[0x64] - 4; /* PS1-layout */
-        c[0x65] = c[0x65] - 4; /* PS1-layout */
-        if ((s8)c[0x64] < 0) { /* PS1-layout */
-            c[0x64] = 0; /* PS1-layout */
-            c[0x65] = 0; /* PS1-layout */
-            arg0->f15E |= 0x8000;
+    PS1_FN(StgFn, D_80114ED0[obj->state])(obj);
+    rec = (u8 *)obj; /* PS1-layout: bytes at +0x64..0x66 */
+    hold = *(s8 *)&obj->f387;
+    if (hold == 0) {
+        red = rec[0x64] & 0x1F; /* PS1-layout */
+        green = rec[0x65] & 0x1F; /* PS1-layout */
+        blue = rec[0x66] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        rec[0x64] = rec[0x64] - 4; /* PS1-layout */
+        rec[0x65] = rec[0x65] - 4; /* PS1-layout */
+        if ((s8)rec[0x64] < 0) { /* PS1-layout */
+            rec[0x64] = 0; /* PS1-layout */
+            rec[0x65] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
         }
-        if ((s16)arg0->f15E & 0x8000) {
-            c[0x66] = c[0x66] - 1; /* PS1-layout */
-            if ((s8)c[0x66] < 0) { /* PS1-layout */
-                c[0x66] = 0; /* PS1-layout */
+        if ((s16)obj->f15E & 0x8000) {
+            rec[0x66] = rec[0x66] - 1; /* PS1-layout */
+            if ((s8)rec[0x66] < 0) { /* PS1-layout */
+                rec[0x66] = 0; /* PS1-layout */
             }
         }
     } else {
-        arg0->f387 = n - 1;
-        arg0->f15E = 0x4210;
+        obj->f387 = hold - 1;
+        obj->f15E = 0x4210;
     }
 }
 

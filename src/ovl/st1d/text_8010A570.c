@@ -1396,31 +1396,35 @@ void func_8010DD58(u8 *h) {
 
 extern u32 D_80114E78[];
 
-void func_8010DE14(StgRec *arg0) {
-    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at +0x64..+0x66 */
-    s32 t;
-    s32 a, b, d;
+/* Colour-fade step of a stage object: runs the state handler D_80114E78[state]; while f03 is 2 it packs the three 5-bit colour
+ * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
+ * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
+ * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
+void func_8010DE14(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at +0x64..+0x66 */
+    s32 level;
+    s32 red, green, blue;
 
-    PS1_FN(StgFn, D_80114E78[arg0->state])(arg0);
-    if (arg0->f03 == 2) {
+    PS1_FN(StgFn, D_80114E78[obj->state])(obj);
+    if (obj->f03 == 2) {
         /* PS1-layout: c[0], c[1] and c[2] are the bytes at +0x64, +0x65 and +0x66 */
-        a = c[0] & 0x1F; /* PS1-layout */
-        b = c[1] & 0x1F; /* PS1-layout */
-        d = c[2] & 0x1F; /* PS1-layout */
-        arg0->f15E = a | ((u32)b << 5) | ((u32)d << 10);
-        c[0] = c[0] - 4; /* PS1-layout */
-        c[1] = c[1] - 4; /* PS1-layout */
-        if ((s8)c[0] < 0) { /* PS1-layout */
-            c[0] = 0; /* PS1-layout */
-            c[1] = 0; /* PS1-layout */
-            arg0->f15E |= 0x8000;
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] = chan[0] - 4; /* PS1-layout */
+        chan[1] = chan[1] - 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
         }
-        if ((s16)arg0->f15E & 0x8000) {
+        if ((s16)obj->f15E & 0x8000) {
             /* PS1-layout: c[2] is the byte at +0x66 */
-            t = c[2] - 1; /* PS1-layout */
-            c[2] = t; /* PS1-layout */
-            if ((s8)t < 0) {
-                c[2] = 0; /* PS1-layout */
+            level = chan[2] - 1; /* PS1-layout */
+            chan[2] = level; /* PS1-layout */
+            if ((s8)level < 0) {
+                chan[2] = 0; /* PS1-layout */
             }
         }
     }
@@ -1680,50 +1684,55 @@ void func_8010E804(StgRec *arg0) {
     arg0->f44 = 0x80;
 }
 
-void func_8010E838(StgRec *arg0) {
-    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
-    u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
-    u8 *c4 = (u8 *)arg0 + 0xC4; /* PS1-layout */
-    u32 t;
+/* Fade-in step of a stage object (kind not shown): when fA6 is 0 it sets f382 to 0x20 and calls func_8010E278. While f03 is 2
+ * it packs the three 5-bit colour channels at +0x64..+0x66 into f15E, raises the third by one per frame with the top bit of
+ * f15E set, and at 0x10 clears that bit, fixes the third at 0x10 and raises the first two by 4 until the first reaches 0x10.
+ * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
+ * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
+void func_8010E838(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: three colour channel bytes */
+    u8 *tail = (u8 *)obj + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)obj + 0xC4; /* PS1-layout */
+    u32 color;
 
-    if (arg0->fA6 == 0) {
-        arg0->f382 = 0x20;
-        func_8010E278(arg0);
+    if (obj->fA6 == 0) {
+        obj->f382 = 0x20;
+        func_8010E278(obj);
     }
-    if (arg0->f03 == 2) {
+    if (obj->f03 == 2) {
         /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); with s32 locals the loads are scheduled differently */
-        u8 b0 = c[0] & 0x1F; /* PS1-layout */
-        u8 b1 = c[1] & 0x1F; /* PS1-layout */
-        u8 b2 = c[2] & 0x1F; /* PS1-layout */
+        u8 b0 = chan[0] & 0x1F; /* PS1-layout */
+        u8 b1 = chan[1] & 0x1F; /* PS1-layout */
+        u8 b2 = chan[2] & 0x1F; /* PS1-layout */
         u8 n; /* a u8 local: as an s32, 17 differing lines (formlint) */
 
-        arg0->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
-        n = c[2] + 1; /* PS1-layout */
-        c[2] = n; /* PS1-layout */
-        t = arg0->f15E | (-0x8000);
-        arg0->f15E = t;
-        if ((s8)c[2] >= 0x10) { /* PS1-layout */
-            arg0->f15E = t & 0x7FFF;
-            c[2] = 0x10; /* PS1-layout */
-            if ((s8)c[0] != 0x10) { /* PS1-layout */
-                c[0] = c[0] + 4; /* PS1-layout */
-                c[1] = c[1] + 4; /* PS1-layout */
+        obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+        n = chan[2] + 1; /* PS1-layout */
+        chan[2] = n; /* PS1-layout */
+        color = obj->f15E | (-0x8000);
+        obj->f15E = color;
+        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+            obj->f15E = color & 0x7FFF;
+            chan[2] = 0x10; /* PS1-layout */
+            if ((s8)chan[0] != 0x10) { /* PS1-layout */
+                chan[0] = chan[0] + 4; /* PS1-layout */
+                chan[1] = chan[1] + 4; /* PS1-layout */
             }
         }
     }
-    if (arg0->fA7 == -1) {
-        if (arg0->f03 != 2) {
-            c4[6] &= 0xFD; /* PS1-layout */
-            arg0->f44 = 0x80;
-            arg0->f09 = 0;
-            *(s16 *)(sub + 0x3A) = 0x10; /* PS1-layout */
-            sub[0x3E] = 0x3C; /* PS1-layout */
-            c4[7] = 0; /* PS1-layout */
-            c4[6] |= 0x80; /* PS1-layout */
+    if (obj->fA7 == -1) {
+        if (obj->f03 != 2) {
+            flags[6] &= 0xFD; /* PS1-layout */
+            obj->f44 = 0x80;
+            obj->f09 = 0;
+            *(s16 *)(tail + 0x3A) = 0x10; /* PS1-layout */
+            tail[0x3E] = 0x3C; /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
+            flags[6] |= 0x80; /* PS1-layout */
             return;
         }
-        arg0->f09 = 8;
-        *((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        obj->f09 = 8;
+        *((u8 *)obj + 0xA) = 0; /* PS1-layout */
     }
 }
 

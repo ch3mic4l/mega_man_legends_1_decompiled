@@ -91,15 +91,18 @@ void func_80112F64(ObjHdr *arg0) {
 
 extern u32 D_801155C4[];
 
+/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_801155C4[f03] and calls
+ * func_8002C8CC with 0xC and 0x200 when f00 bit 1 is set. */
 void func_80112FD0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_801155C4[arg0->f03])(arg0);
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0xC, 0x200, 0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn, D_801155C4[obj->f03])(obj);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
 }
 
