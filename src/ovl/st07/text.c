@@ -2459,7 +2459,6 @@ void func_80104FCC(StgRec *arg0) {
 extern u16 D_80106E60[];
 extern u16 D_80106E62[];
 extern u16 D_80106E64[];
-extern u8 D_800AD168[]; /* main's image-word table */
 void func_800176DC(void *, void *, s32);
 
 void func_80105034(StgRec *arg0) {
@@ -2494,7 +2493,6 @@ void func_80105034(StgRec *arg0) {
     }
 }
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80105228(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
