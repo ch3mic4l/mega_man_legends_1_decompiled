@@ -1376,7 +1376,60 @@ void func_8010D98C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DA30);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DC10);
+extern u16 D_801182C0[];
+
+void func_8010DC10(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        if (arg0->f0D != 1) {
+            func_8001A050(0x13C, &arg0->f38);
+        }
+        arg0->f0F = (arg0->f0B + 0x10) & 0x3F;
+        arg0->state++;
+        /* fallthrough */
+    case 1:
+        arg0->state++;
+        /* fallthrough */
+    case 2:
+        if ((s8)arg0->f0F != arg0->f0B) {
+            *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+            RotMatrixZ((s32)((u32)D_801182C0[arg0->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+            RotMatrixY(arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+            arg0->f0B = (arg0->f0B + 1) & 0x3F;
+            return;
+        }
+        if (arg0->state == 2) {
+            arg0->state++;
+        }
+        return;
+    case 3:
+        if (arg0->f0D == 1) {
+            s8 a3 = arg0->f0E; /* narrow local: the original compares and passes the sign-extended byte; an s32 local changes 1 line */
+
+            if (a3 != -1) {
+                func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, a3);
+            }
+        }
+        arg0->state++;
+        return;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f09 = 0;
+            arg0->state = 0;
+            *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+        }
+        break;
+    default:
+        return;
+    }
+}
 
 u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
