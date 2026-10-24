@@ -574,3 +574,21 @@ That compiles all 2,688 cells and prints the ranked configurations. Restrict wit
 `--function`, `--cc1`, `--aspsx`, `--g` and `--char`. `tools/compiler_matrix.py --diff <function>`
 prints a side-by-side comparison for one function. `tools/gpscan.py` produced the small-data window
 scan behind §2.
+
+## 7. Matching-form rulings
+
+Which C forms count as MATCHING (plain C) and which keep a function FUNCTIONAL. Briefs and reviews cite this list; a new case is ruled by the
+user and added here.
+
+- **Scheduling devices are not MATCHING** (2026-10-23): operations that cancel (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a
+  constant parked in a local, statement orders that nothing in the logic explains, `volatile` added only to steer the scheduler. A function whose
+  only matching form needs one stays FUNCTIONAL (or `INCLUDE_ASM`).
+- **A read of a never-assigned local is undefined behaviour** (2026-10-23): FUNCTIONAL, since the PC build compiles the same C (st13
+  `func_80107D40`).
+- **A defined but unused memory read is MATCHING** when its comment gives the reason (2026-10-23, `func_8002D22C`).
+- **Unsized `[]` externs reached by absolute address are MATCHING** (2026-10-23; section 4 prescribes them), and so is an extern given its real
+  type, e.g. a record declared as the array it is (`D_800987B0`, m7-dwaudit2).
+- **A dead variable reused as a loop counter is MATCHING** (user, 2026-10-24): e.g. `for (hdr = 0; hdr < 2; hdr++)` after `hdr`'s last read
+  (`func_8002D0D0`), with a comment that the reuse is NEEDED, when the variable is really dead there and the function uses no other device.
+- **A rename resolves the formlint findings it exposes in its callers** (2026-10-23); when that reaches another lane's files, the name stays a
+  proposal in `docs/naming.md`.
