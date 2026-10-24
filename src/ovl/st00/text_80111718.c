@@ -3202,7 +3202,8 @@ void func_80117368(StgFx *a) {
     a->f09++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174BC);
+void func_801174BC(StgFx *arg0) {
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174C4);
 
