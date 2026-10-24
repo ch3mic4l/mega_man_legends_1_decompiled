@@ -711,7 +711,47 @@ s32 func_801083E4(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80108498);
+extern u32 D_80114CB0[];
+
+void func_80108498(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s8 *temp_s1;
+    u8 *temp_s2;
+
+    *(Bytes8U *)((u8 *)arg0 + 0x2C) = *(Bytes8U *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    arg0->f34 = (u32)arg0->f1C;
+    ((StgMove *)arg0)->fix2.y = arg0->f20;
+    ((StgMove *)arg0)->fix2.z = arg0->f24;
+    arg0->f40 = arg0->f28;
+    *(Bytes8U *)((u8 *)arg0 + 0x5C) = *(Bytes8U *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    arg0->f15E = 0x4210;
+    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
+    arg0->f1DA = rand();
+    temp_s1 = (s8 *)arg0 + 0x64; /* PS1-layout: byte view at +0x64 */
+    if (arg0->f03 == 2 && arg0->f08 != 0) { /* f08 is read three times: cached in a local it gives 27 differing lines, size 472 -> 464 B */
+        arg0->f00 |= 2;
+    }
+    PS1_FN(StgFnU8, D_80114CB0[arg0->f08])((u8 *)arg0);
+    if (arg0->f03 == 2) {
+        if (arg0->f08 != 0) {
+            if (temp_s1[3] != 0 && temp_s1[0] == 0) { /* PS1-layout */
+                func_8001A050(0x190, &((StgMove *)arg0)->pos);
+                temp_s1[3] = 0; /* PS1-layout */
+            }
+            if (temp_s1[3] == 0 && temp_s1[0] > 0) { /* PS1-layout */
+                func_8001A050(0x191, &((StgMove *)arg0)->pos);
+                temp_s1[3] = 1; /* PS1-layout */
+            }
+            if ((*(s16 *)&arg0->f15E & 0x8000) && (temp_s1[2] == 0)) { /* PS1-layout; the signed halfword read (lh) */
+                arg0->f00 &= 0xFD;
+            }
+        }
+        if (arg0->f03 == 2 && (*(u32 *)(temp_s2 + 8) & PSX_TAG_ADDR_MASK)) { /* PS1-layout */
+            arg0->f15E = 0x7FFF;
+        }
+    }
+    *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout */
+}
 
 extern u32 D_80098844;
 extern u8 D_80114CA4[];
