@@ -175,7 +175,7 @@ void func_8010441C(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80104458(StgRec *arg0);
 extern u32 D_80098A58;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_80104544(StgRec *arg0);
 void func_80104618(StgRec *arg0);
 u8 func_801046BC(StgRec *);
@@ -604,14 +604,14 @@ void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: th
 
 void func_8010BBE0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 temp_a0 = arg0->state;
-    s32 temp_v1 = temp_a0 & 0xFF;
+    u8 temp_a0 = arg0->state; /* a byte: as u32 or s32 the match breaks (9 differing lines) */
+    s32 temp_v1 = temp_a0;
 
     switch (temp_v1) {
     case 0:
-        arg0->state = (u8)(temp_a0 + 1);
-        *(u32 *)&arg0->f44 = 0; /* PS1-layout */
-        *(u32 *)&arg0->f48 = 0; /* PS1-layout */
+        arg0->state = temp_a0 + 1;
+        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(arg0)) {
@@ -620,7 +620,7 @@ void func_8010BBE0(StgRec *arg0) {
         }
         return;
     case 2:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             arg0->state = 1;
         }
         break;

@@ -1653,33 +1653,33 @@ void func_80103A20(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_80103B0C(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!((u8)arg0->f0D & 0x40)) {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, sub->f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             arg0->fAC = func_80104984(arg0->f02);
             sub->cnt++;
         }
     }
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         sub->cnt = 3;
         sub->flags &= 0xFFFB;
         arg0->fAC = func_80104A24(arg0->f02);
     }
 }
 
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_80103BE0(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
     if (arg0->fA7 < 0) {
         arg0->fAC = func_80104A24(arg0->f02);
         arg0->sub.cnt--;
     }
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         arg0->sub.cnt = 3;
         arg0->sub.flags &= 0xFFFB;
         arg0->fAC = func_80104A24(arg0->f02);
@@ -1753,16 +1753,16 @@ void func_80103E08(StgRec *arg0) {
 
 void func_80103EF4(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!((u8)arg0->f0D & 0x40)) {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, sub->f6)) & 0xFFF;
+        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             arg0->fAC = func_80104984(arg0->f02);
             sub->cnt++;
         }
     }
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         sub->cnt = 3;
         sub->flags &= 0xFFFB;
         arg0->fAC = func_80104A24(arg0->f02);
@@ -1815,12 +1815,12 @@ void func_801040C8(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
 }
 
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 
 void func_8010421C(StgRec *arg0) {
     StgSub *s = &arg0->sub;
 
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         s->flags &= 0xFFFB;
         if (s->f6 != 0) {
             arg0->fAC = 5;
@@ -1892,10 +1892,8 @@ void func_8010446C(StgRec *arg0) {
 
 s32 Camera_move_end_scene_restore(void);
 void func_801044F4(StgRec *arg0) {
-    do {
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
-    } while (0);
-    if (D_800987B0 == 0) {
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    if (D_800987B0[0] == 0) {
         arg0->sub.flags &= 0xFFFB;
         arg0->sub.cnt += 2;
         arg0->fAC = func_80104A24(arg0->f02);
@@ -1952,14 +1950,12 @@ void func_80104714(StgRec *arg0) {
 }
 
 void func_801047FC(StgRec *arg0) {
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
-    do {
-        if (D_800987B0 == 0) {
-            arg0->fAC = 9;
-            arg0->sub.flags &= 0xFFFB;
-            arg0->sub.cnt++;
-        }
-    } while (0);
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    if (D_800987B0[0] == 0) {
+        arg0->fAC = 9;
+        arg0->sub.flags &= 0xFFFB;
+        arg0->sub.cnt++;
+    }
 }
 
 void func_8010487C(StgRec *arg0) {
@@ -2236,7 +2232,7 @@ void func_8010506C(StgRec *arg0) {
         break;
     }
     case 3:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
             arg0->f08++;
         }
@@ -2637,7 +2633,7 @@ void func_80105C08(StgRec *arg0) {
         }
         break;
     case 21:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             func_8001DA8C(0x613U);
             arg0->f08++;
         }
@@ -2651,7 +2647,7 @@ void func_80105C08(StgRec *arg0) {
         }
         break;
     case 23:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             func_8001DA8C(0x615U);
             arg0->f08++;
         }
