@@ -9086,7 +9086,7 @@ void Map_view_reset(void) {
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle func_8005E144 draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
     RectU16 pos, size, delta, frame;
-    u16 pad;
+    u32 pad;
     u32 w, h, ox, oy;
 
     if (D_80098004[0] & 2) {
