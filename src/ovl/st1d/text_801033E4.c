@@ -600,7 +600,38 @@ s32 func_80105318(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105580);
+extern u32 D_80114C08[];
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): copies fAC to fAD, saves the previous position,
+ * fixed-point position and rotation, sets f15E to 0x4210 and a random halfword at f32A, runs the state handler
+ * D_80114C08[f08], restarts the animation when fAC changed or steps it, calls func_8002C8CC with 0x30 when f00 bit 1 is set,
+ * and with f00 bit 0 and group flag 4 fires func_800341BC (0x50) from the group at +0x328. The group word +0x14 is cleared
+ * every frame. */
+void func_80105580(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    St1dRec328 *grp = (St1dRec328 *)((u8 *)obj + 0x328); /* PS1-layout */
+
+    obj->fAD = obj->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->f15E = 0x4210;
+    obj->f32A = rand();
+    PS1_FN(StgFn, D_80114C08[obj->f08])(obj);
+    if (obj->fAD != (u8)obj->fAC) {
+        func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
+    } else {
+        func_80032488(obj);
+    }
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    }
+    if ((obj->f00 & 1) && (grp->flags & 4)) {
+        grp->pos = *(StgPos *)&obj->f180[0]; /* PS1-layout */
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x04880000, 0x800000, 0);
+    }
+    grp->f14 = 0;
+}
 
 void func_80105724(StgRec *arg0) {
     StgGrp328 *s;
@@ -730,7 +761,8 @@ void func_80105914(StgRec *arg0) {
     }
 }
 
-void func_80105B78(u8 *arg0) {
+void func_80105B78(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

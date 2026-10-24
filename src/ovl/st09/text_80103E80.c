@@ -21,7 +21,7 @@ typedef struct {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8010BCC8(u8 *);
+void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -699,6 +699,56 @@ call_a0:
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105658);
+extern u32 D_8011DEB0[];
+
+/* The tail of the record from +0x348 as func_80105658 sees it (PS1-layout): StgTail348, the pad up to +0x44 and the height offset halfword at +0x44 (record +0x38C). */
+typedef struct {
+    StgTail348 base;
+    u8 pad3C[0x8];
+    u16 f44;
+} Stg09Tail;
+PS1_LAYOUT(Stg09Tail, 0x48);
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation, copies fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs the
+ * state handler D_8011DEB0[f08], restarts the animation when fAC changed or steps it. With tail flag 0x20 it rescales the
+ * three matrices at +0x208, +0x228 and +0x248 by the vector at tail+0x34; with f00 bit 1 it draws func_8002C8CC (0x30, 0x200)
+ * with y raised by the tail's f44; with f00 bit 0 and tail flag 4 it fires func_800341BC (0x30) from the tail position. The
+ * tail word +0x14 is cleared every frame. */
+void func_80105658(ObjHdr *obj) {
+    Stg09Tail *tail;
+
+    ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    ((StgRec *)obj)->f15E = 0x4210;
+    *(u16 *)((u8 *)obj + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011DEB0[((StgRec *)obj)->f08])((StgRec *)obj);
+    tail = (Stg09Tail *)((u8 *)obj + 0x348); /* PS1-layout */
+    if (((StgRec *)obj)->fAD != *(u8 *)&((StgRec *)obj)->fAC) {
+        func_800322A8((u8 *)obj, *(u8 *)&((StgRec *)obj)->fAC, 0);
+    } else {
+        func_80032488((StgRec *)obj);
+    }
+    if (tail->base.flags & 0x20) {
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x208) /* PS1-layout */, (VECTOR *)((u8 *)tail + 0x34) /* PS1-layout */);
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x228) /* PS1-layout */, (VECTOR *)((u8 *)tail + 0x34) /* PS1-layout */);
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x248) /* PS1-layout */, (VECTOR *)((u8 *)tail + 0x34) /* PS1-layout */);
+    }
+    if (((StgRec *)obj)->f00 & 2) {
+        ((StgRec *)obj)->pos.y += tail->f44;
+        ((StgRec *)obj)->f20 = (u32)((StgRec *)obj)->pos.y << 16;
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        ((StgRec *)obj)->pos.y -= tail->f44;
+        ((StgRec *)obj)->f20 = (u32)((StgRec *)obj)->pos.y << 16;
+    }
+    if ((((StgRec *)obj)->f00 & 1) && (tail->base.flags & 4)) {
+        *(Bytes8 *)((u8 *)tail + 0xC) = *(Bytes8 *)((u8 *)obj + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)tail + 0xC /* PS1-layout */, 0x30, 0, 0x8000, ((StgRec *)obj)->f01, (u8 *)tail + 0x14 /* PS1-layout */, *(u16 *)((u8 *)tail + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
+    }
+    *(u32 *)((u8 *)tail + 0x14) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);

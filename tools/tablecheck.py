@@ -32,7 +32,7 @@ unit's ELF as an absolute symbol): its definition is looked up in `src/main/*.c`
 (`--main-elf` names main's ELF, `--no-main-targets` leaves these out). A main function that dispatchers call through several types has
 a typed twin per other type on the PC (`PS1_FN_TWIN(fn, twin)` in the `pc_fn_twins` initializer of `src/pc/runtime/fntwins.c`, chosen by `PS1_FN`
 from the call type): a `PS1_FN` call of that type is not a finding. Only an entry that the PC preprocessor leaves in the initializer counts (a
-comment or a disabled branch registers nothing), only a twin type that `PS1_FN_KIND_LIST` (include/ps1ptr.h) gives a kind (else `PS1_FN` never
+comment or a disabled branch registers nothing; an overlay function is registered by its `<id>__` symbol, the name ovl_link gives it), only a twin type that `PS1_FN_KIND_LIST` (include/ps1ptr.h) gives a kind (else `PS1_FN` never
 selects it), and only a `PS1_FN` call (the parse sees it as `ps1_fn_mark`, `-DTABLECHECK`; the mark travels with the address through a local's initializer or assignment, each word keeps the type of the PS1_FN that produced it, which must be the call type): a plain cast or a declared pointer element stays a finding.
 
 A table whose dispatch is still asm, or is reached only from asm and scene scripts, is *unresolved* (`--verbose`
@@ -1141,8 +1141,9 @@ class UnitCheck:
                     continue
                 if same_type(dtype, ctype):
                     continue
-                if r.fn_text == ctext and r.func in main_c and ctext in self.main_defs.twin_types(r.func):
-                    continue                  # the PC build calls the twin of this type (src/pc/runtime/fntwins.c)
+                if r.fn_text == ctext and self.main_defs is not None and ctext in self.main_defs.twin_types(
+                        r.func if r.func in main_c else f"{self.unit}__{r.func}"):
+                    continue                  # the PC build calls the twin of this type (src/pc/runtime/fntwins.c; an overlay function by its `<id>__` name)
                 # --funcs selects a finding by its handler or by the function holding the call (a converted dispatcher
                 # that calls existing handlers). An unselected site is dropped before the dedup, so it cannot hide a selected one.
                 by_handler = only_funcs is None or r.func in only_funcs

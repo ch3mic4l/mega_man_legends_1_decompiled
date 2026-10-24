@@ -1407,6 +1407,13 @@ or has overlay callers that `tools/rename.py` would have to move together with t
 | `st09 0x8011A09C` | `func_8011A09C` (kept) | func | the stage spawn pass of st09 (the same asm as `st13:func_80108B70`, class 0x2F objects; st09's other pass `func_801196C0` makes class 0x21 ones; FUNCTIONAL, its test is the stg_spawn_pass test's fifth unit): proposed name `Stg_spawn_pass` with the family when it matches |
 | `st1d 0x8011174C`, `st1d 0x80111830`, `st1d 0x801108AC`, `st1d 0x801118E0`, `st1d 0x80111AF0`, `st1d 0x80111D78` | same (kept) | func | the stage object of the st1d overlay (the object `func_801108AC` sets up and its ticks and spawn pass; stage 29): set-up (class 1, the start word from `D_80114F30` by stage and entry point, the spawn list ended, the scenario flag cleared for stages 0/9/14/19/20/26/29), first tick (state 7, flag 0x66-0x68 by entry point), step (free, or the `D_80115000` handler and a colour word from the heading), idle tick (flags 0x616-0x618, the release of the player), the tick of a tile-spawned object and its spawn pass (class 0x35, two row groups; `func_80111D78` and `func_80111AF0` FUNCTIONAL with their tests); kept `func_`: what the object is in the game is not read. Locals and parameters are named (`obj`, `flag`, `start`, `cnt`, `off`) |
 
+### The m7-farmhits5 conversions (r1, 2026-10-24): names kept
+
+58 stage-overlay functions converted from the farm's HIT0 rows got their comments and readable parameters and locals ("The naming pass" above), one `[sym]` commit per unit.
+**None is renamed**: nearly all are per-frame steps, fades or state handlers of objects whose kind the code does not show, or controller phases of title-style screens whose
+purpose is not settled; the one-line behaviour is in each comment. Local names follow the role they play (`obj`, `tail`/`grp`/`blk` for the sub-record at a fixed offset, `mat` for the
+matrix, `chan`/`red`/`green`/`blue` for the 5-bit colour channels of the fade steps, `hp`/`damage`/`hit_word` in the two damage handlers).
+
 ### The m7-swfix18 conversions (r1, 2026-10-23): six names, six proposed
 
 Twelve main functions became MATCHING in m7-swfix18 (three with the C unchanged after the m7-swfix17 `[]` ruling, three more found plain by

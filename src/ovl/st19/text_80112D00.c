@@ -523,7 +523,29 @@ void func_80112D00(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113048);
+extern u32 D_80119858[];
+void func_80113A2C(void *arg0, void *arg1);
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_80119858[f09], saves
+ * the previous position, fixed-point position and rotation, then steps the animation with func_80032488 when f0D is 0 and with
+ * func_80033A28 and func_8003346C otherwise, and calls func_80113A2C for the object and the block at +0x4E0. */
+void func_80113048(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    u8 *blk;
+
+    blk = (u8 *)obj + 0x4E0; /* PS1-layout */
+    PS1_FN(StgFn, D_80119858[obj->f09])(obj);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    if (obj->f0D == 0) {
+        func_80032488((u8 *)obj);
+    } else {
+        func_80033A28((u8 *)obj);
+        func_8003346C((u8 *)obj);
+    }
+    func_80113A2C(obj, blk);
+}
 
 void func_8002F9C4(u8 *a, u8 *b);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -563,7 +585,8 @@ void func_80113134(StgRec *arg0) {
 
 extern s32 D_800C4C58;
 
-void func_801131F0(u8 *arg0) {
+void func_801131F0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     u8 *buf;
 
     buf = arg0 + 0x4E0;
@@ -621,7 +644,7 @@ void func_80113350(StgRec *arg0) {
 }
 
 
-void func_801133E0(void *arg0) {
+void func_801133E0(StgRec *arg0) {
     s32 var_a2;
     u8 *var_a1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
 

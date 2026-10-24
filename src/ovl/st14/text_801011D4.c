@@ -21,7 +21,7 @@
 #include "stgmove.h"
 #include "ovl/titlectl.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(u8 *);
+void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -44,11 +44,11 @@ void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
-void func_80100C94(void);
+void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
-void func_801010A0(void);
-void func_801010A8(StgRec *arg0);
+void func_801010A0(StgHdlRec *h);
+void func_801010A8(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801011D4);
@@ -876,10 +876,26 @@ void func_801032A4(StgRec *arg0) {
 
 void func_801032E0(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801032E8);
+extern u32 D_80115538[];
+
+/* Per-frame step of an effect record (StgFx): runs the state handler D_80115538[f08], then builds the matrix at +0x18 from the
+ * rotation at +0x30 and scales it by 0x1000 (unit scale). */
+void func_801032E8(StgFx *fx) {
+    VECTOR scale;
+    MATRIX *mat;
+
+    PS1_FN(StgFxFn, D_80115538[fx->f08])(fx);
+    mat = (MATRIX *)((u8 *)fx + 0x18) /* PS1-layout */;
+    RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x30) /* PS1-layout */, mat);
+    scale.vx = 0x1000;
+    scale.vy = 0x1000;
+    scale.vz = 0x1000;
+    ScaleMatrix(mat, &scale);
+}
 
 s32 func_80048D08(s32 arg0, s16 *arg1);
-void func_8010335C(StgRec *arg0) {
+void func_8010335C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     s16 sp10[3];
 
     *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
@@ -907,7 +923,8 @@ void func_8010335C(StgRec *arg0) {
 
 extern u32 D_80115544[];
 
-void func_8010343C(StgRec *arg0) {
+void func_8010343C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80115544[arg0->f09])(arg0);
 }
 
@@ -956,7 +973,8 @@ void func_801035A8(StgRec *arg0) {
 
 void func_801035DC(void) {}
 
-void func_801035E4(u8 *arg0) {
+void func_801035E4(StgFx *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
@@ -1002,13 +1020,32 @@ void func_80103694(u8 *arg0) {
     r->f2C = 0x1000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103718);
+extern u32 D_8011555C[];
+
+/* Reached through D_80115550 as a u8 * handler: the record is viewed in place; a StgRec * local copy of the parameter gives 3 differing lines. */
+/* Step of a stage object (kind not shown; r is the record): when the word at +0x48 is non-zero it sets f09 to 1, then fires
+ * func_800341BC (0x3C) from the position f38 lowered by 0x28 in y and 0x80 in z, runs the state handler D_8011555C[f09] and
+ * clears the word at +0x48. */
+void func_80103718(u8 *obj) {
+    StgPos spot;
+    u32 *flag_word = (u32 *)(obj + 0x48); /* PS1-layout */
+
+    if (*flag_word != 0) {
+        ((StgRec *)obj)->f09 = 1;
+    }
+    spot = ((StgRec *)obj)->f38;
+    spot.y -= 0x28;
+    spot.z -= 0x80;
+    func_800341BC((u8 *)&spot, 0x3C, 0, 0xC000, ((StgRec *)obj)->f01, (u8 *)flag_word, 0x04000000, 0, 0x80);
+    PS1_FN(StgFn, D_8011555C[((StgRec *)obj)->f09])((StgRec *)obj);
+    *flag_word = 0;
+}
 
 void func_801037E8(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-void func_80103808(void) {}
+void func_80103808(StgRec *arg0) {}
 
 void func_80103810(StgRec *arg0) {
     u32 *p = &arg0->f2C;
@@ -1946,7 +1983,7 @@ void func_80105FC4(u8 *h) {
     arg0->f15E = 0x4210;
 }
 
-void func_80107B60(StgRec *);
+s32 func_80107B60(StgRec *);
 s32 func_80107D64(StgRec *);
 u8 *func_80031618(void);
 extern u32 D_80115A8C[];

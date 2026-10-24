@@ -490,7 +490,37 @@ void func_80104498(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_8010483C);
+/* Damage handler of a stage object: the hit word at +0x28 of the block arg1 holds the damage in its low 24 bits and the kind
+ * of hit in its top bits (0x18000000: struck by the player's attack). The damage comes off the hit points f6E (the old value
+ * goes to fB2); at zero or below the block's flags get the bits 0x11; plays the sound 0xA0 and flashes (f15E = 0x7FFF); other
+ * hits play 0xA3. Bit 4 of the block's flag halfword at +4 is set when there was damage and cleared when there was none. */
+void func_8010483C(StgRec *obj, u8 *blk) {
+    u32 hit_word;
+    u32 damage;
+    u16 hp; /* a u16 local: as a u32 or an s32, 1 differing line (formlint) */
+    u32 flags;
+
+    hit_word = *(u32 *)(blk + 0x28); /* PS1-layout */
+    damage = hit_word & 0x00FFFFFF; /* the low 24 bits: the damage */
+    if (damage != 0) {
+        if (hit_word & 0x18000000) {
+            obj->fB2 = obj->f6E; /* f6E is read twice: cached in a local it gives 5 differing lines (formlint) */
+            hp = obj->f6E - damage;
+            obj->f6E = hp;
+            if ((s16)hp <= 0) {
+                *(u16 *)(blk + 4) = (*(u16 *)(blk + 4) & 0xFFF5) | 0x11; /* PS1-layout */
+            }
+            func_8001A050(0xA0, &obj->pos);
+            obj->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &obj->pos);
+        }
+        flags = *(u16 *)(blk + 4) | 4; /* PS1-layout */
+    } else {
+        flags = *(u16 *)(blk + 4) & 0xFFFB; /* PS1-layout */
+    }
+    *(u16 *)(blk + 4) = flags; /* PS1-layout */
+}
 
 void func_80104B34(s16 *arg0);
 

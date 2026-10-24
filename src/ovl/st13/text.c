@@ -19,7 +19,7 @@
 #include "gamehelpers.h"
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
-void func_8010D718(u8 *);
+void func_8010D718(StgRec *arg0);
 
 
 void func_80031988(u8 *arg0);

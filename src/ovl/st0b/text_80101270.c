@@ -31,7 +31,7 @@ void func_80053A30(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
-void func_801053B0(void *arg0);
+void func_801053B0(StgRec *arg0);
 void func_8001F158(void);
 void func_800319F4(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -1626,7 +1626,22 @@ void func_8010444C(void *arg0, void *arg1) {
     t->f08 = (s16)t->f06;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80104598);
+extern u32 D_8011AAF8[];
+
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_8011AAF8[f08], then
+ * clears the words at +0x464, +0x418, +0x398, +0x3AC, +0x3F0 and +0x404 (six per-part flags that other code sets during the
+ * frame; not read yet). */
+void func_80104598(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+
+    PS1_FN(StgFn, D_8011AAF8[obj->f08])(obj);
+    *(u32 *)((u8 *)obj + 0x464) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x418) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x398) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x3AC) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x3F0) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x404) = 0; /* PS1-layout */
+}
 
 void func_80036478(u8 *, u8, u32);
 void func_801048FC(StgRec *);
@@ -1876,9 +1891,9 @@ void func_80105118(StgRec *arg0) {
 
 void func_8003187C(u8 *arg0);
 
-void func_801053B0(void *arg0) {
+void func_801053B0(StgRec *arg0) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
-    func_8003187C(arg0);
+    func_8003187C((u8 *)arg0);
     func_80031824(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x450)));
 }
 

@@ -27,7 +27,7 @@
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
  * 1024-literal limit as more of its functions became C. */
-void func_8010D718(u8 *);
+void func_8010D718(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_801069B8(StgRec *arg0);
@@ -3968,9 +3968,39 @@ void func_8010D408(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D4C4);
+extern u32 D_801184B4[];
 
-void func_8010D88C(u8 *);
+/* Colour-fade step of a stage object: runs the state handler D_801184B4[state]; while f03 is 2 it packs the three 5-bit colour
+ * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
+ * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
+ * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
+void func_8010D4C4(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    s32 red, green, blue;
+
+    PS1_FN(StgFn, D_801184B4[obj->state])(obj);
+    if (obj->f03 == 2) {
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] -= 4; /* PS1-layout */
+        chan[1] -= 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
+        }
+        if ((s16)obj->f15E & 0x8000) {
+            chan[2]--; /* PS1-layout */
+            if ((s8)chan[2] < 0) { /* PS1-layout */
+                chan[2] = 0; /* PS1-layout */
+            }
+        }
+    }
+}
+
+void func_8010D88C(StgRec *arg0);
 
 void func_8010D5B0(StgRec *arg0) {
     s8 timer;
@@ -3985,7 +4015,7 @@ void func_8010D5B0(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_8010D88C((u8 *)arg0);
+        func_8010D88C((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -4017,7 +4047,8 @@ void func_8010D5B0(StgRec *arg0) {
     }
 }
 
-void func_8010D718(u8 *arg0) {
+void func_8010D718(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -4081,7 +4112,8 @@ void func_8010D85C(StgRec *arg0) {
     arg0->f385--;
 }
 
-void func_8010D88C(u8 *arg0) {
+void func_8010D88C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
     /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
@@ -4498,7 +4530,43 @@ void func_8010EB10(StgRec *arg0) {
     arg0->f00 &= 0xFD;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EB98);
+extern u32 D_8011850C[];
+
+/* Colour-fade step of a stage object (as func_8010D4C4): runs D_8011850C[state]; while the byte f387 is non-zero it only
+ * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
+ * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
+void func_8010EB98(StgRec *obj) {
+    u8 *chan;
+    s32 red, green, blue;
+    s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
+
+    PS1_FN(StgFn, D_8011850C[obj->state])(obj);
+    hold = *(s8 *)&obj->f387;
+    if (hold == 0) {
+        /* PS1-layout: c[0..2] are the record's bytes 0x64..0x66 (colour channels) */
+        chan = (u8 *)obj + 0x64; /* PS1-layout */
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] -= 4; /* PS1-layout */
+        chan[1] -= 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
+        }
+        if ((s16)obj->f15E & 0x8000) {
+            chan[2] -= 1; /* PS1-layout */
+            if ((s8)chan[2] < 0) { /* PS1-layout */
+                chan[2] = 0; /* PS1-layout */
+            }
+        }
+    } else {
+        obj->f387 = hold - 1;
+        obj->f15E = 0x4210;
+    }
+}
 
 void func_8010EC98(StgRec *arg0) {
     u8 *temp_s1;
@@ -4524,8 +4592,9 @@ void func_8010EC98(StgRec *arg0) {
     temp_s1[2] = 0x10;
 }
 
-void func_8010ED4C(u8 *arg0) {
-    func_8010D718(arg0);
+void func_8010ED4C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_8010D718(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     arg0[0x387] = 1;
     arg0[0x64] = 0x10;

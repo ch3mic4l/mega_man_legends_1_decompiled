@@ -312,7 +312,62 @@ void func_80104FB4(StgHdlRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80104FF4);
+void func_8003A264(void);
+
+/* Step of the title controller of the st03 screen (a switch on the state byte f04): state 0 waits for func_80042238, runs
+ * func_80104F1C and func_8001EC0C and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
+ * when func_8001DE84 reports an input, and falls into state 2, which runs func_80104FB4, func_80104EBC for the player,
+ * func_8001EC0C and func_8001F070 and moves to state 11 if the state is still 2; state 10 starts the leave (func_80053AA4,
+ * Cd_enqueue_2, func_80039820, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
+ * state 11 hands the player back (func_80042314), runs func_8003A264 and clears f00. */
+void func_80104FF4(StgHdlRec *ctl) {
+    u32 link; /* one local holds each linked object's address in turn (f28, then f24); two reads straight into the calls give 3 differing lines */
+    /* the state byte f04, the flag byte f00 and the links f24/f28 are StgRec fields of the same record: cast at each use */
+    switch (((StgRec *)ctl)->f04) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_80104F1C(ctl);
+            func_8001EC0C();
+            ((StgRec *)ctl)->f04++;
+        }
+        break;
+    case 1:
+        if (PS1_P(u8, ctl->fA4)[0] == 0xFF) {
+            ((StgRec *)ctl)->f04++;
+        }
+        if (func_8001DE84() != 0) {
+            ((StgRec *)ctl)->f04 = 0xA;
+        }
+        /* fallthrough */
+    case 2:
+        func_80104FB4(ctl);
+        func_80104EBC((StgRec *)D_800B51B0);
+        func_8001EC0C();
+        func_8001F070();
+        if (((StgRec *)ctl)->f04 == 2) {
+            ((StgRec *)ctl)->f04 = 0xB;
+        }
+        break;
+    case 10:
+        func_80053AA4(0);
+        Cd_enqueue_2(0, 1, 0);
+        D_800A395C = 1;
+        func_80039820();
+        link = ((StgRec *)ctl)->f28;
+        func_80031824(PS1_P(u8, link));
+        link = ((StgRec *)ctl)->f24;
+        PS1_P(StgRec, link)->f08 = 8;
+        func_8001DA8C(0x52A);
+        ((StgRec *)ctl)->f04++;
+        break;
+    case 11:
+        func_80042314(D_800B51B0);
+        D_800A395C = 1;
+        func_8003A264();
+        ((StgRec *)ctl)->f00 = 0;
+        break;
+    }
+}
 
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -2328,20 +2383,7 @@ void func_80109E94(StgRec *arg0) {
     arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, arg0->sub.f6)) & 0xFFF;
 }
 
-s32 Camera_move_end_scene_restore(void);
-void func_80109F1C(StgRec *arg0) {
-    do {
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
-    } while (0);
-    if (D_800987B0 == 0) {
-        arg0->sub.flags &= 0xFFFB;
-        arg0->sub.cnt += 2;
-        arg0->fAC = func_8010A44C(arg0->f02);
-        Camera_move_end_scene_restore();
-    } else if (D_800C1B10 == 6) {
-        arg0->sub.cnt++;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80109F1C);
 
 void func_80109FD4(StgRec *arg0) {
     if (D_800C1B10 == 3) {
@@ -2390,16 +2432,7 @@ void func_8010A13C(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
-void func_8010A224(StgRec *arg0) {
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
-    do {
-        if (D_800987B0 == 0) {
-            arg0->fAC = 9;
-            arg0->sub.flags &= 0xFFFB;
-            arg0->sub.cnt++;
-        }
-    } while (0);
-}
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010A224);
 
 void func_8010A2A4(StgRec *arg0) {
     s32 delta = func_80031D5C(arg0->sub.f4, arg0->f56, arg0->sub.f6);

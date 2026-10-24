@@ -13,7 +13,7 @@
 #include "gte.h"
 #include "psyq/libgpu.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(u8 *);
+void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -36,11 +36,11 @@ void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
-void func_80100C94(void);
+void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
-void func_801010A0(void);
-void func_801010A8(StgRec *arg0);
+void func_801010A0(StgHdlRec *h);
+void func_801010A8(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(StgRec *arg0);
 extern u32 D_801154B0[];
@@ -58,12 +58,12 @@ void func_80102EC4(u8 *arg0);
 void func_801032A4(StgRec *arg0);
 void func_801032E0(void);
 extern u32 D_80115544[];
-void func_8010343C(StgRec *arg0);
+void func_8010343C(StgFx *h);
 void func_801035DC(void);
-void func_801035E4(u8 *arg0);
+void func_801035E4(StgFx *h);
 void func_80103604(void);
 void func_801037E8(u8 *arg0);
-void func_80103808(void);
+void func_80103808(StgRec *arg0);
 void func_80103D84(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
@@ -551,7 +551,47 @@ void func_801079B0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107B60);
+extern u8 D_80115AE8[];
+
+/* Picks the next move of a stage object (returns 1): the running sum of D_80115AE8[0..3] is compared with a random nibble
+ * (f32A & 0xF) to pick a move 0..3; sets f09 to 2 and f66 to 0, 0x10 or -0x10 for moves 0, 1 and 2, f09 0 for move 3, and
+ * clears the state/f0B halfword. */
+s32 func_80107B60(StgRec *obj) {
+    s16 sum; /* a halfword sum: as an s32, 9 differing lines, size 204 -> 192 B (formlint) */
+    s16 move; /* a halfword index: as an s32, 19 differing lines, size 204 -> 176 B (formlint) */
+    s32 roll;
+
+    sum = 0;
+    roll = obj->f32A & 0xF;
+    move = 0;
+    while (1) {
+        sum += D_80115AE8[move];
+        if (roll < sum) {
+            break;
+        }
+        move++;
+        if (move >= 4) {
+            break;
+        }
+    }
+    obj->f09 = 2;
+    *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    switch (move) {
+    case 0:
+        obj->f66 = 0;
+        break;
+    case 1:
+        obj->f66 = 0x10;
+        break;
+    case 2:
+        obj->f66 = -0x10;
+        break;
+    default:
+        obj->f09 = 0;
+        break;
+    }
+    return 1;
+}
 
 u8 *func_80031518(void);
 void func_80107C2C(StgRec *arg0) {

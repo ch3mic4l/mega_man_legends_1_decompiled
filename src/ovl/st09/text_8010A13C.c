@@ -28,7 +28,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 void func_80032488(void *rec);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8010BCC8(u8 *arg0);
+void func_8010BCC8(StgRec *arg0);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_80031988(u8 *arg0);
@@ -60,7 +60,7 @@ void func_80100D14(s8 arg0);
 void func_80103A48(u8 *arg0);
 extern u8 D_8011DEA4[];
 s32 func_80105190(StgRec *arg0);
-void func_80105D20(u8 *arg0);
+void func_80105D20(StgRec *arg0);
 void func_801063A4(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
@@ -831,9 +831,39 @@ void func_8010B9B8(u8 *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BA74);
+extern u32 D_8011E030[];
 
-void func_8010BE3C(u8 *arg0);
+/* Colour-fade step of a stage object: runs the state handler D_8011E030[state]; while f03 is 2 it packs the three 5-bit colour
+ * channels kept in the bytes at +0x64..+0x66 into the colour halfword f15E (red | green << 5 | blue << 10), lowers the first
+ * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
+ * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
+void func_8010BA74(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    s32 red, green, blue;
+
+    PS1_FN(StgFn, D_8011E030[obj->state])(obj);
+    if (obj->f03 == 2) {
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[0] -= 4; /* PS1-layout */
+        chan[1] -= 4; /* PS1-layout */
+        if ((s8)chan[0] < 0) { /* PS1-layout */
+            chan[0] = 0; /* PS1-layout */
+            chan[1] = 0; /* PS1-layout */
+            obj->f15E |= 0x8000;
+        }
+        if ((s16)obj->f15E & 0x8000) {
+            chan[2]--; /* PS1-layout */
+            if ((s8)chan[2] < 0) { /* PS1-layout */
+                chan[2] = 0; /* PS1-layout */
+            }
+        }
+    }
+}
+
+void func_8010BE3C(StgRec *arg0);
 void func_8010BB60(StgRec *arg0) {
     s8 timer;
     s32 grp;
@@ -847,7 +877,7 @@ void func_8010BB60(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_8010BE3C((u8 *)arg0);
+        func_8010BE3C((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -879,7 +909,8 @@ void func_8010BB60(StgRec *arg0) {
     }
 }
 
-void func_8010BCC8(u8 *arg0) {
+void func_8010BCC8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -943,7 +974,8 @@ void func_8010BE0C(StgRec *arg0) {
     arg0->f385--;
 }
 
-void func_8010BE3C(u8 *arg0) {
+void func_8010BE3C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
     /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
@@ -1381,7 +1413,7 @@ void func_8010D248(u8 *h) {
 }
 
 void func_8010D2FC(u8 *arg0) {
-    func_8010BCC8(arg0);
+    func_8010BCC8((StgRec *)arg0);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     arg0[0x387] = 1;
     arg0[0x64] = 0x10;
@@ -1469,7 +1501,41 @@ void func_8010D584(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D5C0);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D6EC);
+extern u32 D_8011E0B4[];
+void func_8010D838(StgRec *r);
+void func_8010DB84(StgRec *r);
+void func_8010DAFC(StgRec *r);
+
+/* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets f15E
+ * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs func_8010D838; unless f08 is 2 it stores func_8003648C(sub,
+ * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
+ * func_8010DB84 and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
+void func_8010D6EC(StgRec *obj) {
+    StgMove *m = (StgMove *)obj;
+    StgSub *sub = &obj->sub;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    obj->f15E = 0x4210;
+    obj->fAD = obj->fAC;
+    *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
+    func_8010D838(obj);
+    if (obj->f08 != 2) {
+        *(s32 *)((u8 *)obj + 0x358) = func_8003648C(sub, (u8 *)obj); /* PS1-layout */
+        PS1_FN(StgFn, D_8011E0B4[obj->f09])(obj);
+        if ((u8)obj->fAC != obj->fAD) {
+            func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
+        } else {
+            func_80032488(obj);
+        }
+        func_8010DB84(obj);
+        func_8010DAFC(obj);
+        if (obj->f00 & 2) {
+            func_8002C8CC((u8 *)obj, 0x78, 0x200, 0);
+        }
+    }
+}
 
 void func_8010DA68(void *arg);
 
@@ -1837,7 +1903,7 @@ void func_8010E360(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-void func_8010E3B0(void) {}
+void func_8010E3B0(StgRec *arg0) {}
 
 void func_8010E3B8(StgRec *arg0) {
     arg0->f37C = 0x100;

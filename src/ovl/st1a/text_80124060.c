@@ -542,12 +542,53 @@ void func_80126288(StgRec *arg0, void *arg1, void *arg2) {
 
 void func_801262EC(StgRec *h, void *arg1, void *arg2) {
     StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801335C8[arg0->f3])(arg0);
+    PS1_FN(StgFxFnArgs, D_801335C8[arg0->f3])(arg0, arg1, arg2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80126328);
+/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until byte 9 of the part arg1 is
+ * 0x19 and its word at +0x10 is 5, then goes to state 1; state 1 lowers f38.y by 0x20 each frame and, at 0, goes to state 2. */
+void func_80126328(StgFx *fx, void *arg1, void *arg2) { /* a StgFxFnArgs handler: the third argument is not used */
+    u8 state = fx->f09; /* a u8 local: as a u32 or an s32, 7 differing lines, size 128 -> 124 B (formlint) */
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801263A8);
+    switch (state) {
+    case 0:
+        if (((u8 *)arg1)[9] == 0x19 && *(s32 *)((u8 *)arg1 + 0x10) == 5) { /* PS1-layout */
+            fx->f09 = state + 1;
+        }
+        break;
+    case 1:
+        fx->f38.y -= 0x20;
+        if (fx->f38.y == 0) {
+            fx->f09 = fx->f09 + 1;
+        }
+        break;
+    case 2: /* the state both earlier states lead to: nothing to do */
+        break;
+    }
+}
+
+/* Effect handler of D_801335C8 (StgFxFnArgs; the third argument is not used): state 0 waits until the scene record arg1 has
+ * f09 4 and f10 0x55, then goes to state 1; state 1 raises f38.y by 8 each frame and, at 0x100, goes to state 2. */
+void func_801263A8(StgFx *fx, void *arg1, void *arg2) { /* a StgFxFnArgs handler: the third argument is not used */
+    StgRec *scene = (StgRec *)arg1; /* the scene record the dispatcher func_801262EC passes on */
+    s32 state = fx->f09;
+
+    switch (state) {
+    case 0:
+        if (scene->f09 == 4 && scene->f10 == 0x55) {
+            fx->f09++;
+        }
+        break;
+    case 1:
+        fx->f38.y += 8;
+        if (fx->f38.y == 0x100) {
+            fx->f09++;
+        }
+        break;
+    case 2:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012642C);
 
