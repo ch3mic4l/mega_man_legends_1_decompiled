@@ -970,7 +970,37 @@ void func_801022F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010238C);
+void func_8010238C(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 0x11, 0);
+        arg0->f0D = 0;
+        arg0->state++;
+        break;
+    case 1:
+        /* f98 is re-read in each case: caching it in a local changes 15 lines and shrinks the function from 220 to 212 bytes */
+        if (*PS1_P(u8, arg0->f98) == 9) {
+            arg0->f0D = 1;
+            arg0->state++;
+        }
+        break;
+    case 3:
+        arg0->f0D = 0;
+        if (*PS1_P(u8, arg0->f98) == 0x14) {
+            arg0->state++;
+        }
+        break;
+    case 4:
+        arg0->f1C += 0x28000;
+        if (*PS1_P(u8, arg0->f98) == 0x3D) {
+            arg0->state++;
+        }
+        break;
+    case 2:
+    case 5:
+        break;
+    }
+}
 
 void func_80102468(StgRec *arg0) {
     switch (arg0->state) {
