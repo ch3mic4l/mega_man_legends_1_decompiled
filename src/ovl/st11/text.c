@@ -71,10 +71,10 @@ extern u32 D_80109904[], D_80109944[];
  * test checks is not read yet. */
 void func_801002D0(void) {
     if (func_8001DA58(0x1FFU) == 0) {
-        PS1_FN(TitleFn, D_80109944[D_800C1B61[0]])(D_800989F8);
+        PS1_FN(StgFn, D_80109944[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (func_8001DA58(0x1FFU) != 0) {
-        PS1_FN(TitleFn, PS1_P(u32, D_80109904[D_800C1B62])[D_800C1B61[0]])(D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, D_80109904[D_800C1B62])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -128,7 +128,7 @@ void func_8001EB98(u8 *);
 extern u8 D_8010E1B8[];
 extern u8 D_8010E1CC[];
 
-s32 func_80100578(void) {
+s32 func_80100578(StgRec *h) {
     if (*(u8 *)&D_800989FC == 0) {
         if ((func_8001DA58(0x21BU) != 0) && (func_8001DA58(0x22BU) == 0)) {
             func_8001EB98(D_8010E1B8);
