@@ -25,3 +25,8 @@ then restored with `git checkout`). Nothing from these attempts is committed.
   stores), and with arrays cc1 keeps each address in a register (180 vs 188 B, 31 differing lines). Declaring them `u8` scalars
   gives 28 lines (184 B) here and breaks `func_801007E0` (8 lines, 68 vs 84 B). Reaching both needs the two functions to see the bytes as
   different types (separate originals), which one unit cannot express without a cast hack. Left as ASM.
+- **248 B x 3, st0e `func_8010E2D4` (with st14 `func_80105D28`, st1a `func_801292AC`).** A line-slot creator `(s32 a0, u16 a1, s32 a2, s16 a3, u8 a4)`:
+  three `((rand() & 7) + 6) * a4`, then a slot from `func_8002D4B8` filled in the order 0x00, 0x0C, 0x08, 0x04, 0x18, 0x10 (the same
+  shape as shl_08's `ShlTrailLine`). The target leaves a0..a3 in their argument home slots (`sw a0..a3` at entry, `lw` at the use) and
+  uses only s0-s2; every C form tried keeps the arguments in s1-s6 (frame 0x30 vs 0x20, 256 vs 248 B, 42 differing lines, score 3228) and
+  hoists `(a3 << 16)` ahead of the later `rand` calls. The permuter (8 min) best was 1460. Left as ASM.
