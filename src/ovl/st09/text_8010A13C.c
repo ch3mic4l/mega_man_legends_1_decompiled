@@ -2373,27 +2373,26 @@ void func_8010F3A0(StgRec *arg0) {
         if (*(u32 *)((u8 *)arg0 + 0x378) & 0x38000000) { /* PS1-layout: word over f378/f37A */
             func_8001A050(0xA3, &arg0->pos);
         }
-        goto dispatch; /* shared dispatch tail: the sound branch and the res > 0 branch both skip the state changes */
-    }
-    res = func_8010FA68(arg0);
-    if (res != 0) {
-        if (res < 0) {
-            arg0->f08 = 4;
-            arg0->f09 = 0;
-            arg0->fAC = 9;
-            arg0->sub.f4 = 0;
-            arg0->sub.flags &= 0xFFFD;
-            return;
+    } else {
+        res = func_8010FA68(arg0);
+        if (res != 0) {
+            if (res < 0) {
+                arg0->f08 = 4;
+                arg0->f09 = 0;
+                arg0->fAC = 9;
+                arg0->sub.f4 = 0;
+                arg0->sub.flags &= 0xFFFD;
+                return;
+            }
+        } else {
+            /* tests bit 7 of the result as a sign (sll 24, bgez); "& 0x80" compiles to andi/beqz instead */
+            if ((s32)((u32)func_8010F8E8(arg0) << 24) < 0) {
+                arg0->f08 = 5;
+                arg0->f09 = 0;
+                return;
+            }
         }
-        goto dispatch;
     }
-    /* tests bit 7 of the result as a sign (sll 24, bgez); "& 0x80" compiles to andi/beqz instead */
-    if ((s32)((u32)func_8010F8E8(arg0) << 24) < 0) {
-        arg0->f08 = 5;
-        arg0->f09 = 0;
-        return;
-    }
-dispatch:
     PS1_FN(StgFn, D_8011E144[arg0->f09])(arg0);
 }
 
