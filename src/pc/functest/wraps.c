@@ -19,6 +19,7 @@
 #include "ovl/st05obj.h"
 #include "scene.h"
 #include "islandmap.h"
+#include "hud.h"
 #include "ps1ptr.h"
 #include "psyq/libcd.h"
 #include "psyq/libsnd.h"
@@ -668,6 +669,15 @@ FTG_V(FTG_51B68, func_80051B68, (u8 * a, s32 b, s32 c, u32 d), (a, b, c, d), a, 
 FTG_D(FTG_62880, func_80062880, (void), (), 0, 0, 0)
 FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 
+/* func_8005C2B8's callees (func_8005C2B8.c): the update and draw routines of the HUD records, C in its own unit (include/hud.h: doubles) */
+FTG_D(FTG_5C868, func_8005C868, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5C720, func_8005C720, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5C9BC, func_8005C9BC, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5CCF4, func_8005CCF4, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5C978, func_8005C978, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5CEFC, func_8005CEFC, (u8 * rec), (rec), rec, 0, 0)
+FTG_D(FTG_5D0FC, func_8005D0FC, (u8 * rec), (rec), rec, 0, 0)
+
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
 FTG_V(FTG_2A160, func_8002A160, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
@@ -963,6 +973,13 @@ _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
 _Static_assert(FT_SAME_TYPE(__real_func_80062880, func_80062880), "__real_func_80062880 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005C868, func_8005C868), "__real_func_8005C868 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005C720, func_8005C720), "__real_func_8005C720 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005C9BC, func_8005C9BC), "__real_func_8005C9BC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005CCF4, func_8005CCF4), "__real_func_8005CCF4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005C978, func_8005C978), "__real_func_8005C978 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005CEFC, func_8005CEFC), "__real_func_8005CEFC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_func_8005D0FC, func_8005D0FC), "__real_func_8005D0FC vs its declaration");
 
 /* the doubles, wrappers and real aliases of the weapon tests (support_Support_roll_change_weapon.c, support_Support_roll_enhance_weapon.c): the SUPPORT routines have support.h's Support_step_fn type (the doubles of the
  * overlay's C functions and the --wrap functions of its asm ones), the main routines and the CD query the type of their shared declaration (gamehelpers.h, cdqueue.h) */
