@@ -36,7 +36,6 @@ void Island_map_reset(void) {
     }
 }
 
-#ifdef NON_MATCHING
 extern s16 D_8008DB28[]; /* the CD file of each page of the two-page mode */
 extern s16 D_8008DB2C[]; /* the same for the three-page mode */
 
@@ -46,54 +45,54 @@ extern s16 D_8008DB2C[]; /* the same for the three-page mode */
  * wrapping to page 0 after the last (3 pages when the mode is above 0, else 2), L1 or LEFT (0x480, none of 0x4828) to the previous one, wrapping to the last when it goes below 0, both with sound 0x82 and on to
  * step 1; both groups together or neither do nothing. Step 1 queues the CD file of the new page (D_8008DB28 for mode 0, D_8008DB2C otherwise) and goes to step 2, which waits for the CD to be idle and clears the
  * step (the page picture is redrawn by step 0). Any other step returns 0 and does nothing.
- * FUNCTIONAL: the original keeps &D_800987F0 in a register but reaches the cursor and the mode by an absolute lui per access (see Island_map_reset); equiv: src/pc/functest/func_800625DC.c. */
+ * Through a pointer to the state, as the asm keeps &D_800987F0 in s1 (cc1 still reaches the step at +0 gp-relative and the mode and cursor by an absolute lui, see Island_map_reset;
+ * the global named at every access: 47 differing lines, 500 against 508 B). One Cd_enqueue_6 call per mode (cc1 cross-jumps the `jal`), the wrap of the turned-back page as one
+ * store of a conditional value, and the turned-forward page in an s32 (the asm sign-extends it once, before the mode test). Tested with src/pc/functest/func_800625DC.c. */
 s32 func_800625DC(void) {
-    s8 step = D_800987F0.step;
-    u16 pad = D_800C0C2A[0];
+    IslandMap *map = &D_800987F0;
+    s32 pad = D_800C0C2A[0];
 
-    if (step == 1) {
-        s16 file;
-
-        if (D_800987F0.mode == 0) {
-            file = D_8008DB28[D_800987F0.cursor];
-        } else {
-            file = D_8008DB2C[D_800987F0.cursor];
-        }
-        Cd_enqueue_6(file);
-        D_800987F0.step = D_800987F0.step + 1;
-    } else if (step == 0) {
+    switch (map->step) {
+    case 0:
         func_80062880();
         Island_map_draw();
         if (pad & 0x1009) {
             func_8001A008(0x83, 1, 0);
             return 1;
         }
-        if (((pad & 0x4828) == 0) == ((pad & 0x480) == 0)) {
-            return 0;
-        }
-        if ((pad & 0x480) == 0) {
-            D_800987F0.cursor = D_800987F0.cursor + 1;
-            if (D_800987F0.mode > 0 ? D_800987F0.cursor >= 3 : D_800987F0.cursor >= 2) {
-                D_800987F0.cursor = 0;
+        if (((pad & 0x4828) == 0) != ((pad & 0x480) == 0)) {
+            if (pad & 0x480) {
+                map->cursor--;
+                if (map->cursor < 0) {
+                    map->cursor = (map->mode > 0) ? 2 : 1;
+                }
+            } else {
+                s32 cur = ++map->cursor;
+
+                if (map->mode > 0 ? cur >= 3 : cur >= 2) {
+                    map->cursor = 0;
+                }
             }
+            func_8001A008(0x82, 1, 0);
+            map->step++;
+        }
+        break;
+    case 1:
+        if (map->mode == 0) {
+            Cd_enqueue_6(D_8008DB28[map->cursor]);
         } else {
-            D_800987F0.cursor = D_800987F0.cursor - 1;
-            if (D_800987F0.cursor < 0) {
-                D_800987F0.cursor = (D_800987F0.mode > 0) ? 2 : 1;
-            }
+            Cd_enqueue_6(D_8008DB2C[map->cursor]);
         }
-        func_8001A008(0x82, 1, 0);
-        D_800987F0.step = D_800987F0.step + 1;
-    } else if (step == 2) {
+        map->step++;
+        break;
+    case 2:
         if (Cd_is_busy() == 0) {
-            D_800987F0.step = 0;
+            map->step = 0;
         }
+        break;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_800625DC);
-#endif
 
 
 typedef struct {
