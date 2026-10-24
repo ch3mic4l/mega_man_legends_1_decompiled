@@ -88,7 +88,39 @@ void func_80105278(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105488);
+void func_80105488(StgRec *h) {
+    TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
+    u8 flags; /* a u8 local: as a u32 or an s32, 10 differing lines, size 272 -> 264 B (formlint) */
+
+    switch (arg0->sub) {
+    case 1:
+        PS1_FN(TitleFn, PS1_P(u32, arg0->cb)[1])(arg0);
+        break;
+    case 2:
+        if (arg0->f08 == 0xFF) {
+            arg0->state = 2;
+            arg0->sub = 0;
+            break;
+        }
+        /* fall through */
+    case 0:
+        /* the callback word is read in both arms: cached in a local, 9 differing lines, size 272 -> 264 B (formlint) */
+        PS1_FN(TitleFn, PS1_P(u32, arg0->cb)[1])(arg0);
+        flags = arg0->f0A;
+        if (!(flags & 0x80) && (flags & 1)) {
+            func_80017C30(8);
+            arg0->state = 2;
+            arg0->sub = 0;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->f0A |= 1;
+    }
+    func_8010702C();
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105598);
 
