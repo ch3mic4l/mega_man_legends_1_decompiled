@@ -1430,7 +1430,7 @@ void func_8004B3C0(Vec3i *vec) {
 
 s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
-extern s32 D_80098AC4[]; /* the probe's height; D_80098AC0 (the vector it belongs to) and D_80098AC8 are declared where func_80052674 uses them */
+extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_80098AC0, declared where func_80052674 uses it */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain func_8004B3C0, func_8002FE74, func_8004B6AC, func_8004BDC8 and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
 /* The position update of an actor record after its collision move: func_8004B6AC moves the working position of the record's (x, y, z) at +0x14
@@ -4224,16 +4224,12 @@ typedef struct {
     u8 b[8];
 } Bytes8;
 extern VECTOR D_80098AC0;
-extern s32 D_80098AC8[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052674.c (pc_functest: literal rows, an asm-order model on 6,000 cases, 33 flawed models each rejected,
- * capped hand mutants of this body) and by make nonmatching-check. Best match so far 630 of 870 (the permuter's run): the tail wants `D_80098AC4` stored through `lui at` while
- * `&D_80098AC4` is formed separately, which none of the declaration forms tried gives (probes at this unit's cc1 settings: an unsized array is CSEd with the address; a scalar or a small array goes gp-relative; arrays of 36 and 68 bytes
- * are materialised absolutely but the store and the address expression are still combined; impossibility for every declaration or source form is not shown), and the register order of s1..s3 differs. */
+/* codegen: the vector is written as fields of D_80098AC0 (the height is its +4 word, D_80098AC4): gcc then forms the tail call's &D_80098AC0
+ * from the address it keeps for +4, as the original does. obj is converted at each use (a local copy moves its register copy in the
+ * prologue), and a box that fails the test steps to the next one by itself (the original has that second add). */
 s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     u8 *t = PS1_P(u8, target);
-    u8 *o = PS1_P(u8, obj);
     s16 box[6];
     MATRIX m;
     SVECTOR rot;
@@ -4242,12 +4238,12 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
 
     best = 0x7FFF;
     if (flag == 0) {
-        D_80098AC0.vx = *(s32 *)(t + 0x1C);
-        D_80098AC4[0] = *(s32 *)(t + 0x20);
-        D_80098AC8[0] = *(s32 *)(t + 0x24);
-        rot.vx = -*(u16 *)(o + 0x54);
-        rot.vy = -*(u16 *)(o + 0x56);
-        rot.vz = -*(u16 *)(o + 0x58);
+        D_80098AC0.vx = *(s32 *)(t + 0x1C); /* PS1-layout */
+        D_80098AC0.vy = *(s32 *)(t + 0x20); /* PS1-layout */
+        D_80098AC0.vz = *(s32 *)(t + 0x24); /* PS1-layout */
+        rot.vx = -*(u16 *)(PS1_P(u8, obj) + 0x54);
+        rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
+        rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
         func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
         func_80030150((s32 *)&D_80098AC0, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))); /* PS1-layout: the three words of the vector */
@@ -4255,11 +4251,12 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
         *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(t + 0x14);
     }
     func_80030150(vec, (s16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
-    ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(o + 0x88)));
+    ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
     if (*(u32 *)(ent + 8) != 0) {
         do {
             u8 *part;
-            u16 type;
+            u8 *q;
+            u32 type;
             s32 cnt;
 
             box[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) + *(u16 *)(ent + 0);
@@ -4268,40 +4265,38 @@ s32 func_80052674(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
             box[3] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) + *(u16 *)(ent + 6);
             part = PS1_P(u8, *(u32 *)(ent + 8));
             type = *(u16 *)(part + 4);
-            if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                u8 *q = part + 4;
-
-                cnt = *(s32 *)(ent + 0xC);
-                do {
-                    box[4] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(part + 0);
-                    box[5] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(q - 2);
-                    func_8004A060(box, *(u16 *)q);
-                    if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) <= box[5]) {
-                        best = box[4];
-                    }
-                    q += 8;
-                    part += 8;
-                } while (--cnt != 0);
+            if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) == 0) {
+                ent += 0x10;
+                continue;
             }
+            cnt = *(s32 *)(ent + 0xC);
+            q = part + 4; /* PS1-layout: a part is 8 bytes, q its +4 */
+            do {
+                box[4] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(part + 0);
+                box[5] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xE2)) + *(u16 *)(q - 2);
+                func_8004A060(box, *(u16 *)q);
+                if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) <= box[5]) {
+                    best = box[4];
+                }
+                q += 8;
+                part += 8;
+            } while (--cnt != 0);
             ent += 0x10;
         } while (*(u32 *)(ent + 8) != 0);
     }
     if (best == 0x7FFF || *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < best - 0x20) {
         return 0;
     }
-    D_80098AC4[0] = (u32)best << 16;
+    D_80098AC0.vy = (u32)best << 16;
     if (flag == 0) {
-        rot.vx = -(u16)rot.vx;
-        rot.vz = -(u16)rot.vz;
-        rot.vy = -(u16)rot.vy;
+        rot.vx = -rot.vx;
+        rot.vy = -rot.vy;
+        rot.vz = -rot.vz;
         RotMatrixYXZ(&rot, &m);
         func_800301A8(&m, &D_80098AC0, (VECTOR *)vec);
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052674);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
 

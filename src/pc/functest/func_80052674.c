@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80052674` (src/main/game_800485E4.c, include/actorhit.h): the ground probe of the contact test func_80051F08. The expectation comes
+/* Equivalence test of `func_80052674` (MATCHING since m7-swfix20; src/main/game_800485E4.c, include/actorhit.h): the ground probe of the contact test func_80051F08. The expectation comes
  * from the original asm, read instruction by instruction (func_80052674.s of the matching build's split); S is the scratchpad, AC the three words D_80098AC0.. (RAM 0x98AC0):
  *
  *   - s5 = 0x7FFF is the best (lowest) floor; the fourth argument is the flag, the fifth (the flip) is not read;
