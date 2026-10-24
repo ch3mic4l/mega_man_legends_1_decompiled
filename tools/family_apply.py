@@ -195,7 +195,8 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     mapping[src["name"]] = tgt["name"]
     full = dict(mapping)                                  # includes the symbols both spell the same: their declarations are checked too
     mapping = {a: b for a, b in mapping.items() if a != b}
-    code = re.sub(r"/\*.*?\*/", "", body, flags=re.S)           # a symbol named only in a comment is not a reference
+    mblocks = {n: b for n, b in macro_blocks(stext).items() if re.search(r"\b%s\b" % re.escape(n), body)}
+    code = re.sub(r"/\*.*?\*/", "", body + "".join(mblocks.values()), flags=re.S)           # a symbol named only in a comment is not a reference; the macros the body uses count
     for s in sorted(set(SYMBOL_LIKE.findall(code)) - set(ssyms) - set(src["syms"]) - {src["name"]}):
         warns.append(f"UNMAPPED {s}: the source names it but its asm sequence does not")
     new = rename_text(body, mapping)
@@ -216,18 +217,19 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     # what the copy's unit declares *above* the copy (a declaration further down the file is no use to it): the headers whole, the file up to the line
     tsrc = "\n".join(t if pp != tfile else t[:line.start()] for pp, t in collect_pieces(tfile, root, limit=line.start()))
     tclean = tsrc
-    add, incs = [], []
+    add, incs, remove = [], [], []
     # types the source's own file defines (not a header) and the body uses, unless the copy's unit has the name already
     types, macros = [], []
-    for name, block in macro_blocks(stext).items():
-        if re.search(r"\b%s\b" % re.escape(name), body) and not re.search(r"\b%s\b" % re.escape(name), tsrc):
-            macros.append((name, block))
-    uses = body + "".join(b for _, b in macros)
+    for name, block in mblocks.items():
+        if not re.search(r"\b%s\b" % re.escape(name), tsrc):
+            macros.append((name, rename_text(block, mapping)))      # the macro's symbols are renamed like the body's, and declared below
+    uses = body + "".join(b for _, b in mblocks.items() if b)
+    reach = new + "".join(b for _, b in macros)                     # the text that must see each declaration: the body and the macros copied with it
     for name, block in type_blocks(stext).items():
         if re.search(r"\b%s\b" % re.escape(name), uses) and not re.search(r"\b%s\b" % re.escape(name), tsrc.replace(line.group(0), "")):
             types.append((name, block))
     for s, t in full.items():
-        if s in (src["name"], current_name(src["unit"], src["name"], root)) or not re.search(r"\b%s\b" % re.escape(t), new):
+        if s in (src["name"], current_name(src["unit"], src["name"], root)) or not re.search(r"\b%s\b" % re.escape(t), reach):
             continue
         origin, lines = next(((pp, decl_lines(tt, s)) for pp, tt in spieces if decl_lines(tt, s)), (None, []))
         if not lines:
@@ -235,6 +237,19 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
             continue
         want = rename_text(lines[0], {s: t})
         theirs = sym_forms(tclean, t)
+        if not theirs:
+            # a declaration further down the copy's own file: move it above the copy (one declaration per name), if it is a line of its own
+            tail = ttext[line.end():]
+            later = [ln for ln in decl_lines(tail, t) if re.search(r"^%s\n" % re.escape(ln), tail, re.M)]
+            if later:
+                mine = sym_forms(ssrc, s)
+                forms = [f for ln in later for f in sym_forms(ln + "\n", t)]
+                if mine and forms and not any(xdeclcheck.compatible(f, g) for f in mine for g in forms):
+                    warns.append(f"TYPE {t}: the unit declares {xdeclcheck.show(t, forms[0])} below the copy, the source {xdeclcheck.show(t, mine[0])}")
+                elif later[0] not in add:
+                    add.append(later[0])
+                    remove.append(later[0])
+                continue
         if theirs:
             mine = sym_forms(ssrc, s)
             if mine and not any(xdeclcheck.compatible(f, g) for f in mine for g in theirs):
@@ -248,7 +263,7 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
             add.append(want)
     hdr = root / "include/ovl" / f"{tgt['unit']}_decls.h"
     in_header = hdr.is_file() and f"ovl/{tgt['unit']}_decls.h" in ttext
-    return {"body": new, "line": line, "ttext": ttext, "tfile": tfile, "add": add, "incs": incs, "types": types, "macros": macros, "hdr": hdr if in_header else None, "warns": warns}
+    return {"body": new, "line": line, "ttext": ttext, "tfile": tfile, "add": add, "incs": incs, "types": types, "macros": macros, "hdr": hdr if in_header else None, "remove": remove, "warns": warns}
 
 
 def write_copy(p: dict):
@@ -260,7 +275,10 @@ def write_copy(p: dict):
         new = "".join(b.rstrip("\n") + "\n" for _, b in p["macros"]) + new
     if p["types"]:
         new = "".join(b.rstrip("\n") + "\n" for _, b in p["types"]) + new
-    ttext = ttext[:p["line"].start()] + new + ttext[p["line"].end():]
+    tail = ttext[p["line"].end():]
+    for ln in p.get("remove", []):                        # a declaration that moved above the copy leaves its old place
+        tail = re.sub(r"^%s\n" % re.escape(ln), "", tail, count=1, flags=re.M)
+    ttext = ttext[:p["line"].start()] + new + tail
     if p["incs"]:
         last = [m for m in re.finditer(r'^#include\s+"[^"]+"\n', ttext, re.M) if m.end() <= p["line"].start()][-1]
         ttext = ttext[:last.end()] + "".join(f'#include "{i}"\n' for i in p["incs"]) + ttext[last.end():]

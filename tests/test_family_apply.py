@@ -114,3 +114,39 @@ def test_current_name_follows_a_renamed_symbol(tmp_path):
     assert fa.current_name("st90", "func_80100010", tmp_path) == "Stg_thing"
     assert fa.current_name("st90", "func_80100020", tmp_path) == "func_80100020"
     assert fa.current_name("st90", "Other_name", tmp_path) == "Other_name"
+
+
+def test_plan_copy_renames_and_declares_what_a_copied_macro_uses(tmp_path):
+    """review P2 1 (m7-families1): a `#define VALUE D_80100000` copied with the body is renamed like the body, and the symbol is declared in the copy."""
+    src, tgt = make_tree(tmp_path)
+    s = tmp_path / "src/ovl/st90/text.c"
+    s.write_text(s.read_text().replace("s32 func_80100010(s32 a) {", "#define VALUE D_80100000\ns32 func_80100010(s32 a) {").replace(
+        "return D_80100000 + a", "return VALUE + a"))
+    t = tmp_path / "src/ovl/st91/text.c"
+    t.write_text('#include "common.h"\n\nINCLUDE_ASM("asm/us/ovl/st91/nonmatchings/text", func_80200010);\n')
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert [n for n, _ in p["macros"]] == ["VALUE"] and "#define VALUE D_80200008" in p["macros"][0][1]
+    assert "extern s32 D_80200008;" in p["add"]
+    fa.write_copy(p)
+    out = t.read_text()
+    assert "#define VALUE D_80100000" not in out and "extern s32 D_80200008;" in out and out.index("extern s32 D_80200008;") < out.index("return VALUE")
+
+
+def test_plan_copy_moves_a_declaration_below_the_copy_instead_of_duplicating_it(tmp_path):
+    """review P2 4 (m7-families1): the copy's file already declares the symbol further down: one declaration, moved above the copy."""
+    src, tgt = make_tree(tmp_path)
+    t = tmp_path / "src/ovl/st91/text.c"
+    t.write_text('#include "common.h"\n\nINCLUDE_ASM("asm/us/ovl/st91/nonmatchings/text", func_80200010);\n\nextern s32 D_80200008;\nvoid other(void) {\n}\n')
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert p["add"] == ["extern s32 D_80200008;"] and p["remove"] == ["extern s32 D_80200008;"]
+    fa.write_copy(p)
+    out = t.read_text()
+    assert out.count("extern s32 D_80200008;") == 1 and out.index("extern s32 D_80200008;") < out.index("func_80200010(s32 a)")
+
+
+def test_plan_copy_reports_a_type_disagreement_with_a_declaration_below_the_copy(tmp_path):
+    src, tgt = make_tree(tmp_path)
+    t = tmp_path / "src/ovl/st91/text.c"
+    t.write_text('#include "common.h"\n\nINCLUDE_ASM("asm/us/ovl/st91/nonmatchings/text", func_80200010);\n\nextern u8 D_80200008;\n')
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert any(w.startswith("TYPE D_80200008") for w in p["warns"]) and p["remove"] == []
