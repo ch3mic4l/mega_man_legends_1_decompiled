@@ -365,7 +365,7 @@ void func_80104838(StgRec *arg0) {
             arg0->f328 |= 9;
             return;
         }
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 0x80);
         arg0->f36C = turn;
         arg0->f56 = (arg0->f56 + turn) & 0xFFF;
         break;
