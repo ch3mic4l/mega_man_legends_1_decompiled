@@ -53,7 +53,6 @@ void func_80100314(void) {
 }
 
 void func_801004E4(void);
-extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 extern u32 D_8011499C[], D_801149C8[], D_80114A14[], D_80114AD8[];
 extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on by address */
@@ -81,7 +80,7 @@ void func_8010037C(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     off = STAGE_RECT_WORD(off);
-    D_800B55FE[0] = 1;
+    ((PL_WORK *)D_800B51B0)->f44E = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     extra = &D_80114A14[entry]; /* the 0x50 word through a pointer made before the 0x48 store: read in place it is hoisted above the stores */
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
@@ -276,7 +275,7 @@ void func_80100860(StgRec *arg0) {
         break;
     case 3:
         D_800C0F96[0] = 0;
-        D_800B526D |= 0x20;
+        pl->fBD |= 0x20;
         arg0->state = 0x80;
         arg0->f0B = 0;
         arg0->f06 = 0;
