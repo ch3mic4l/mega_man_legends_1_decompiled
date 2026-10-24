@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# The launch command of Servbot's `farmtest` job type (config/servbot.yaml): a lane's final tests of one commit, run while the lane parks
+# its task and takes the next one (user 2026-10-24). tools/ci_local.sh builds the commit in a clean tree of its own (so the lane's worktree
+# may move on) and runs the steps; the function tests go to the compute farm. At most SLOTS (default 2) such runs build on this machine at
+# once: a run waits for a free slot (flock on ~/.cache/mml-ci/farmtest-slot-N.lock), so six lanes parking together do not overload it.
+# Usage: tools/servbot_farmtest.sh REV [STEPS]   (STEPS default pc-check,pc-test-farm,pc-san-test-farm; exit status = ci_local.sh's)
+set -u
+[[ $# -ge 1 && $# -le 2 ]] || { echo "usage: $0 REV [STEPS]" >&2; exit 2; }
+rev=$1 steps=${2:-pc-check,pc-test-farm,pc-san-test-farm}
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+slots=${FARMTEST_SLOTS:-2}
+lockdir="${XDG_CACHE_HOME:-$HOME/.cache}/mml-ci"
+mkdir -p "$lockdir"
+echo "farmtest: $rev waiting for one of $slots build slots"
+while :; do
+  for ((i = 1; i <= slots; i++)); do
+    exec {fd}>"$lockdir/farmtest-slot-$i.lock"
+    if flock -n "$fd"; then
+      echo "farmtest: slot $i"
+      cd "$root" && JOBS=${JOBS:-6} nice tools/ci_local.sh --rev "$rev" --steps "$steps"
+      exit $?
+    fi
+    exec {fd}>&-
+  done
+  sleep 30
+done
