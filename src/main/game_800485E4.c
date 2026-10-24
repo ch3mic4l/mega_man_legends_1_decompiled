@@ -8009,15 +8009,15 @@ typedef struct {
     HudRec rec5;
 } Hud;
 PS1_LAYOUT(Hud, 0xD8);
-extern Hud D_800BBD78;
+extern Hud D_800BBD78[]; /* one block; an incomplete array keeps the absolute addressing and passes it as an address */
 extern u8 D_800BBD9C[]; /* extent unknown; an incomplete array preserves absolute addressing */
 extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
 
 /* Resets a state block: clears the range D_800BBD78 .. +0xD4 (func_800177CC), sets the bytes D_800BBD78[0] and D_800BBD9C[0] to 3 and D_8009800C to 5, and
  * zeroes D_80098AF0, the first byte of Scene_work, D_80098008 and D_8009801C. */
 void func_8005C258(void) {
-    func_800177CC((u8 *)&D_800BBD78, (u8 *)&D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
-    D_800BBD78.rec0.flags = 3;
+    func_800177CC((u8 *)D_800BBD78, (u8 *)D_800BBD78 + 0xD4); /* PS1-layout: a 0xD8-byte state block */
+    D_800BBD78[0].rec0.flags = 3;
     D_800BBD9C[0] = 3;
     D_80098AF0 = 0;
     D_8009800C = 5;
@@ -8035,7 +8035,7 @@ extern s32 D_80098010, D_80098014, D_80098018;
 extern s8 D_800B5321[];
 
 /* Record i of the HUD block D_800BBD78 (the six HudRec in a row: PS1-layout) and its fields. */
-#define HREC(i) ((HudRec *)&D_800BBD78 + (i))
+#define HREC(i) ((HudRec *)D_800BBD78 + (i))
 #define H_VIS(i) (HREC(i)->own_pos)
 #define H_X(i) (HREC(i)->x)
 #define H_Y(i) (HREC(i)->y)
@@ -8063,11 +8063,11 @@ void func_8005C2B8(void) {
     u32 i;
 
     func_8005C868(D_800BBD9C);
-    if (D_800BBD78.rec0.count0 > 0) {
-        D_800BBD78.rec0.count0 -= 1;
+    if (D_800BBD78[0].rec0.count0 > 0) {
+        D_800BBD78[0].rec0.count0 -= 1;
     }
-    if (D_800BBD78.rec0.count1 > 0) {
-        D_800BBD78.rec0.count1 -= 1;
+    if (D_800BBD78[0].rec0.count1 > 0) {
+        D_800BBD78[0].rec0.count1 -= 1;
     }
     D_80098B18 = 0;
     if (D_80098008 != D_800C4C48[0]) {
@@ -8166,11 +8166,11 @@ void func_8005C2B8(void) {
         func_8005CCF4((u8 *)HREC(1));
     }
     for (i = 0; i < 3; i++) {
-        if (D_800BBD78.rows[i].flags & 1) {
-            func_8005C978((u8 *)&D_800BBD78.rows[i]);
+        if (D_800BBD78[0].rows[i].flags & 1) {
+            func_8005C978((u8 *)&D_800BBD78[0].rows[i]);
         }
-        if (D_800BBD78.rows[i].flags & 2) {
-            func_8005CEFC((u8 *)&D_800BBD78.rows[i]);
+        if (D_800BBD78[0].rows[i].flags & 2) {
+            func_8005CEFC((u8 *)&D_800BBD78[0].rows[i]);
         }
     }
     if (HREC(5)->flags & 2) {
@@ -8688,7 +8688,7 @@ void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     }
     for (i = 0; i < 3; i++) {
         cur = off;
-        if (*(s8 *)((u8 *)&D_800BBD78 + cur) == 0) {
+        if (*(s8 *)((u8 *)D_800BBD78 + cur) == 0) {
             goto found;
         }
         off = cur + 0x24;
@@ -8698,7 +8698,7 @@ found:
     *(s16 *)((u8 *)D_800BBD90 + off) = arg1;
     *(s16 *)((u8 *)D_800BBD92 + off) = arg2;
     D_80098AF0 += 1;
-    *(s8 *)((u8 *)&D_800BBD78 + off) = 3;
+    *(s8 *)((u8 *)D_800BBD78 + off) = 3;
     *((u8 *)D_800BBD85 + off) = 1;
     *((u8 *)D_800BBD84 + off) = arg3;
     *(s32 *)((u8 *)D_800BBDD0 + i * 0x24) = arg4;
