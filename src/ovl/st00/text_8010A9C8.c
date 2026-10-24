@@ -1679,7 +1679,38 @@ void func_8010E3FC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E474);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E500);
+void func_8010DAE0(StgRec *);
+void func_8010E474(void);
+
+void func_8010E500(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 mode;
+
+    ((PL_WORK *)D_800B51B0)->pos2.x = arg0->pos.x;
+    ((PL_WORK *)D_800B51B0)->pos2.y = arg0->pos.y;
+    ((PL_WORK *)D_800B51B0)->pos2.z = arg0->pos.z;
+    if (arg0->f08 != 0) {
+        func_8010E474();
+        func_8010DAE0(arg0);
+    } else {
+        func_8010DBF0(arg0);
+    }
+    mode = arg0->f0B;
+    /* the original tests mode != 0 before == 1; the single == 1 test is 240 bytes, not 248 */
+    if (mode != 0 && mode == 1) {
+        arg0->f0D++;
+        if (arg0->f0D == 4) {
+            arg0->f0D = 0;
+            arg0->f15E += 0x421;
+            if ((s16)arg0->f15E == 0x4210) {
+                arg0->f0B = 0;
+            }
+        }
+    }
+    ((PL_WORK *)D_800B51B0)->pos.x = arg0->pos.x;
+    ((PL_WORK *)D_800B51B0)->pos.y = arg0->pos.y;
+    ((PL_WORK *)D_800B51B0)->pos.z = arg0->pos.z;
+}
 
 extern u32 D_8011C784[];
 extern volatile u32 D_80122490; /* stored address (u32 slot) */
