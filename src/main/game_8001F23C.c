@@ -671,7 +671,7 @@ void func_8001FDE4(ObjHdr *h) {
  * four header bytes taken from arg0 (bit 8, the low byte, bits 9..16, bits 17..19), then fmt formatted, then a 0 byte. In the format: `%` [flag - + space 0]
  * [width digits or *] [l] then b c d i o s u x X (numbers through func_800207F8, which writes at the cursor and returns the length), `%%`, `$$` (a `$`) and `$A`..`$d`
  * (the letter +0x3E, so 0x7F..0x9A); any other `$` is dropped. */
-extern s32 D_80098A58[], D_80098824;
+extern s32 D_80098A58, D_80098824;
 extern s8 D_800987D4, D_800987DC;
 extern u32 D_8009893C;
 extern s8 D_800BEF88[]; /* the end of the buffer: an incomplete array, only its address is used */
@@ -693,7 +693,7 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
     s32 width, a1, r;
     const u8 *src;
 
-    if ((D_80098A58[0] & 0x400000) != 0 || D_80098824 != 0) {
+    if ((D_80098A58 & 0x400000) != 0 || D_80098824 != 0) {
         return;
     }
     if (D_800987D4 != 0 && D_800987D4 != D_800987DC) {
