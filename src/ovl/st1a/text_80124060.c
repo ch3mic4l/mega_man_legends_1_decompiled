@@ -469,7 +469,28 @@ void func_80126328(StgFx *arg0, void *arg1, void *arg2) { /* a StgFxFnArgs handl
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801263A8);
+void func_801263A8(StgFx *arg0, void *arg1, void *arg2) { /* a StgFxFnArgs handler: the third argument is not used */
+    StgRec *scn = (StgRec *)arg1; /* the scene record the dispatcher func_801262EC passes on */
+    s32 s = arg0->f09;
+
+    /* the compare chain (== 1, >= 2, != 0) is the original's two-case switch; a plain switch or if/else-if chain compiles to other branches */
+    if (s != 1) {
+        if (s >= 2) {
+            return;
+        }
+        if (s != 0) {
+            return;
+        }
+        if (scn->f09 == 4 && scn->f10 == 0x55) {
+            arg0->f09++;
+        }
+        return;
+    }
+    arg0->f38.y += 8;
+    if (arg0->f38.y == 0x100) {
+        arg0->f09++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012642C);
 
