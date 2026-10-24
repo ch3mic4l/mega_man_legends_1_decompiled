@@ -2939,7 +2939,17 @@ void func_80116750(StgRec *obj) {
 }
 #undef W
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A08);
+void func_80116A08(StgRec *arg0) {
+    u32 n = arg0->f0B;
+    u32 lo = n << 3;
+    u32 hi = n << 0x13;
+    u32 mid = (n << 0xB) | 0x02000000;
+
+    arg0->f40 = hi | mid | lo;
+    if (--arg0->f0B == 0) {
+        arg0->f08 = 9;
+    }
+}
 
 void func_80116A54(StgRec *obj) {
     obj->f08++;
