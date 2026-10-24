@@ -3542,7 +3542,16 @@ void func_80117FF8(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118050);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118190);
+void func_80118050(StgRec *);
+/* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
+void func_80118190(StgRec *arg0) {
+    if (arg0->f0D == 0) {
+        if (arg0->f08 == 0) {
+            func_80117FF8((StgFx *)arg0);
+        }
+        func_80118050(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801181E4);
 
