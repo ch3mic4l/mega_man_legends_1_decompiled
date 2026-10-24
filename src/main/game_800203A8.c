@@ -1592,7 +1592,7 @@ void func_80023C08(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023C08);
 #endif
 
-void func_80023EA8(u8 *arg0);
+void func_80023EA8(u8 *pair);
 
 /* The draw of a model block with a quad of 8-byte entries after the head (the walk of func_80023E1C, but picked by the screen position): copies the three words after the head word into the scratchpad words
  * 0x1C8..0x1D0, then calls func_80023EA8 for two of the first four entries, chosen by comparing the scratchpad halfwords 0x28 and 0x2C with 0x140 and 0x144 (the other order of the pair when
@@ -1688,18 +1688,18 @@ u32 func_8002466C(void);
  * only), and then either one POLY_FT4 of 0x28 bytes, or, for a big or skewed one (bit 29 only near), the 3 x 3 split func_8002466C, linked into the ordering table
  * at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it: the asm would write through address 1, a chained face
  * first in an entry, which traps on the PS1). */
-void func_80023EA8(u8 *arg0) {
+void func_80023EA8(u8 *pair) {
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
-    u32 w1 = ((u32 *)arg0)[1];
-    u32 w0 = ((u32 *)arg0)[0];
-    u32 n = w1 >> 24;
-    s32 *rec = PS1_KUSEG_P(s32, w1 & PSX_TAG_ADDR_MASK) + 1;
-    u32 *col = PS1_KUSEG_P(u32, w0 & PSX_TAG_ADDR_MASK);
-    u32 clutw = SW(0x1C8 + ((w0 >> 22) & 0x3C));
+    u32 facew = ((u32 *)pair)[1];
+    u32 colw = ((u32 *)pair)[0];
+    u32 nfaces = facew >> 24;
+    s32 *rec = PS1_KUSEG_P(s32, facew & PSX_TAG_ADDR_MASK) + 1;
+    u32 *col = PS1_KUSEG_P(u32, colw & PSX_TAG_ADDR_MASK);
+    u32 clutw = SW(0x1C8 + ((colw >> 22) & 0x3C));
     s32 scale = *(u8 *)SPAD(0x74);
-    s32 sh = (w0 >> 28) + scale;
+    s32 sh = (colw >> 28) + scale;
     s32 fogsh = scale + 9;
-    s32 x, y, z;
+    s32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
@@ -1707,30 +1707,30 @@ void func_80023EA8(u8 *arg0) {
     u32 tag9;
 
     tag9 = 9 << PSX_TAG_LEN_SHIFT;
-    SW(0x1FC) = n;
+    SW(0x1FC) = nfaces;
     SW(0x158) = clutw & 0xFFFF0000;
     SW(0x15C) = clutw << 16;
-    x = SHL(*(s16 *)SPAD(0x140), scale);
-    y = SHL(*(s16 *)SPAD(0x142), scale);
-    z = SHL(*(s16 *)SPAD(0x144), scale);
-    while (n != 0) {
+    ox = SHL(*(s16 *)SPAD(0x140), scale);
+    oy = SHL(*(s16 *)SPAD(0x142), scale);
+    oz = SHL(*(s16 *)SPAD(0x144), scale);
+    while (nfaces != 0) {
         fl = rec[-1];
-        n--;
+        nfaces--;
         if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
             goto next;
         }
         z1 = rec[0];
-        wk->v[0][0] = SHL(SB(z1, 0), sh) + x;
-        wk->v[0][1] = y - SHL(UB(z1, 1), sh);
-        wk->v[0][2] = SHL(SB(z1, 2), sh) + z;
-        wk->v[1][0] = SHL(SB(z1, 3), sh) + x;
+        wk->v[0][0] = SHL(SB(z1, 0), sh) + ox;
+        wk->v[0][1] = oy - SHL(UB(z1, 1), sh);
+        wk->v[0][2] = SHL(SB(z1, 2), sh) + oz;
+        wk->v[1][0] = SHL(SB(z1, 3), sh) + ox;
         z1 = rec[1];
-        wk->v[1][1] = y - SHL((u8)z1, sh);
-        wk->v[1][2] = SHL(SB(z1, 1), sh) + z;
-        wk->v[2][0] = SHL(SB(z1, 2), sh) + x;
-        wk->v[2][1] = y - SHL(UB(z1, 3), sh);
+        wk->v[1][1] = oy - SHL((u8)z1, sh);
+        wk->v[1][2] = SHL(SB(z1, 1), sh) + oz;
+        wk->v[2][0] = SHL(SB(z1, 2), sh) + ox;
+        wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
         z1 = rec[2];
-        wk->v[2][2] = SHL(SB(z1, 0), sh) + z;
+        wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_lwc2(0, wk->v[0], 0);
         gte_lwc2(1, wk->v[0], 4);
         gte_lwc2(2, wk->v[0], 8);
@@ -1739,9 +1739,9 @@ void func_80023EA8(u8 *arg0) {
         gte_lwc2(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = SHL(SB(z1, 1), sh) + x;
-        wk->v[3][1] = y - SHL(UB(z1, 2), sh);
-        wk->v[3][2] = SHL(SB(z1, 3), sh) + z;
+        wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
+        wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
+        wk->v[3][2] = SHL(SB(z1, 3), sh) + oz;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
@@ -2060,7 +2060,7 @@ void func_80024BAC(void *block, s32 mode) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024BAC);
 #endif
 
-void func_80024F30(u32 *block);
+void func_80024F30(u32 *pair);
 
 /* The scratchpad from 0x100: the words the block's first n words are copied to start 0xC8 in. */
 typedef struct {
@@ -2149,16 +2149,16 @@ void func_80024E94(u8 *data, s32 depth) {
  * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by func_80024E94 once per pair. */
 void func_80024F30(u32 *pair) {
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
-    u32 w1 = pair[1];
-    u32 w0 = pair[0];
-    u32 n = w1 >> 24;
-    s32 *rec = PS1_KUSEG_P(s32, w1 & PSX_TAG_ADDR_MASK) + 1;
-    u32 *col = PS1_KUSEG_P(u32, w0 & PSX_TAG_ADDR_MASK);
-    u32 clutw = SW(0x1C8 + ((w0 >> 22) & 0x3C));
+    u32 facew = pair[1];
+    u32 colw = pair[0];
+    u32 nfaces = facew >> 24;
+    s32 *rec = PS1_KUSEG_P(s32, facew & PSX_TAG_ADDR_MASK) + 1;
+    u32 *col = PS1_KUSEG_P(u32, colw & PSX_TAG_ADDR_MASK);
+    u32 clutw = SW(0x1C8 + ((colw >> 22) & 0x3C));
     s32 scale = *(u8 *)SPAD(0x74);
-    s32 sh = (w0 >> 28) + scale;
+    s32 sh = (colw >> 28) + scale;
     s32 fogsh = scale + 9;
-    s32 x, y, z;
+    s32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
@@ -2166,30 +2166,30 @@ void func_80024F30(u32 *pair) {
     u32 tag9;
 
     tag9 = 9 << PSX_TAG_LEN_SHIFT;
-    SW(0x1FC) = n;
+    SW(0x1FC) = nfaces;
     SW(0x158) = clutw & 0xFFFF0000;
     SW(0x15C) = clutw << 16;
-    x = SHL(*(s16 *)SPAD(0x140), scale);
-    y = SHL(*(s16 *)SPAD(0x142), scale);
-    z = SHL(*(s16 *)SPAD(0x144), scale);
-    while (n != 0) {
+    ox = SHL(*(s16 *)SPAD(0x140), scale);
+    oy = SHL(*(s16 *)SPAD(0x142), scale);
+    oz = SHL(*(s16 *)SPAD(0x144), scale);
+    while (nfaces != 0) {
         fl = rec[-1];
-        n--;
+        nfaces--;
         if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
             goto next;
         }
         z1 = rec[0];
-        wk->v[0][0] = SHL(SB(z1, 0), sh) + x;
-        wk->v[0][1] = y - SHL(UB(z1, 1), sh);
-        wk->v[0][2] = SHL(SB(z1, 2), sh) + z;
-        wk->v[1][0] = SHL(SB(z1, 3), sh) + x;
+        wk->v[0][0] = SHL(SB(z1, 0), sh) + ox;
+        wk->v[0][1] = oy - SHL(UB(z1, 1), sh);
+        wk->v[0][2] = SHL(SB(z1, 2), sh) + oz;
+        wk->v[1][0] = SHL(SB(z1, 3), sh) + ox;
         z1 = rec[1];
-        wk->v[1][1] = y - SHL((u8)z1, sh);
-        wk->v[1][2] = SHL(SB(z1, 1), sh) + z;
-        wk->v[2][0] = SHL(SB(z1, 2), sh) + x;
-        wk->v[2][1] = y - SHL(UB(z1, 3), sh);
+        wk->v[1][1] = oy - SHL((u8)z1, sh);
+        wk->v[1][2] = SHL(SB(z1, 1), sh) + oz;
+        wk->v[2][0] = SHL(SB(z1, 2), sh) + ox;
+        wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
         z1 = rec[2];
-        wk->v[2][2] = SHL(SB(z1, 0), sh) + z;
+        wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_lwc2(0, wk->v[0], 0);
         gte_lwc2(1, wk->v[0], 4);
         gte_lwc2(2, wk->v[0], 8);
@@ -2198,9 +2198,9 @@ void func_80024F30(u32 *pair) {
         gte_lwc2(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = SHL(SB(z1, 1), sh) + x;
-        wk->v[3][1] = y - SHL(UB(z1, 2), sh);
-        wk->v[3][2] = SHL(SB(z1, 3), sh) + z;
+        wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
+        wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
+        wk->v[3][2] = SHL(SB(z1, 3), sh) + oz;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
@@ -2393,7 +2393,7 @@ void func_80024F30(u32 *pair) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80024F30);
 #endif
 
-void func_80025900(u8 *arg0);
+void func_80025900(u8 *pair);
 
 /* The twin of func_80023CF0 for a third model draw: the same walk and tests with func_80025900 for the entries. */
 void func_80025748(u8 *arg0, s32 arg1) {
@@ -2476,18 +2476,18 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
  * the DPCS colour with the fog byte from the table at scratchpad 0x100 (a head face only), a tint when a face with flags > 0 nearer than the word at 0x1C0 lies over the
  * screen centre, and then either one POLY_FT4 of 0x28 bytes, or, for a big or skewed one (bit 29 only near), the 3 x 3 split func_8002466C, linked into the
  * ordering table at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it). */
-void func_80025900(u8 *arg0) {
+void func_80025900(u8 *pair) {
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
-    u32 w1 = ((u32 *)arg0)[1];
-    u32 w0 = ((u32 *)arg0)[0];
-    u32 n = w1 >> 24;
-    s32 *rec = PS1_KUSEG_P(s32, w1 & PSX_TAG_ADDR_MASK) + 1;
-    u32 *col = PS1_KUSEG_P(u32, w0 & PSX_TAG_ADDR_MASK);
-    u32 clutw = SW(0x1C8 + ((w0 >> 22) & 0x3C));
+    u32 facew = ((u32 *)pair)[1];
+    u32 colw = ((u32 *)pair)[0];
+    u32 nfaces = facew >> 24;
+    s32 *rec = PS1_KUSEG_P(s32, facew & PSX_TAG_ADDR_MASK) + 1;
+    u32 *col = PS1_KUSEG_P(u32, colw & PSX_TAG_ADDR_MASK);
+    u32 clutw = SW(0x1C8 + ((colw >> 22) & 0x3C));
     s32 scale = *(u8 *)SPAD(0x74);
-    s32 sh = (w0 >> 28) + scale;
+    s32 sh = (colw >> 28) + scale;
     s32 fogsh = scale + 9;
-    s32 x, y, z;
+    s32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
@@ -2495,30 +2495,30 @@ void func_80025900(u8 *arg0) {
     u32 tag9;
 
     tag9 = 9 << PSX_TAG_LEN_SHIFT;
-    SW(0x1FC) = n;
+    SW(0x1FC) = nfaces;
     SW(0x158) = clutw & 0xFFFF0000;
     SW(0x15C) = clutw << 16;
-    x = SHL(*(s16 *)SPAD(0x140), scale);
-    y = SHL(*(s16 *)SPAD(0x142), scale);
-    z = SHL(*(s16 *)SPAD(0x144), scale);
-    while (n != 0) {
+    ox = SHL(*(s16 *)SPAD(0x140), scale);
+    oy = SHL(*(s16 *)SPAD(0x142), scale);
+    oz = SHL(*(s16 *)SPAD(0x144), scale);
+    while (nfaces != 0) {
         fl = rec[-1];
-        n--;
+        nfaces--;
         if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
             goto next;
         }
         z1 = rec[0];
-        wk->v[0][0] = SHL(SB(z1, 0), sh) + x;
-        wk->v[0][1] = y - SHL(UB(z1, 1), sh);
-        wk->v[0][2] = SHL(SB(z1, 2), sh) + z;
-        wk->v[1][0] = SHL(SB(z1, 3), sh) + x;
+        wk->v[0][0] = SHL(SB(z1, 0), sh) + ox;
+        wk->v[0][1] = oy - SHL(UB(z1, 1), sh);
+        wk->v[0][2] = SHL(SB(z1, 2), sh) + oz;
+        wk->v[1][0] = SHL(SB(z1, 3), sh) + ox;
         z1 = rec[1];
-        wk->v[1][1] = y - SHL((u8)z1, sh);
-        wk->v[1][2] = SHL(SB(z1, 1), sh) + z;
-        wk->v[2][0] = SHL(SB(z1, 2), sh) + x;
-        wk->v[2][1] = y - SHL(UB(z1, 3), sh);
+        wk->v[1][1] = oy - SHL((u8)z1, sh);
+        wk->v[1][2] = SHL(SB(z1, 1), sh) + oz;
+        wk->v[2][0] = SHL(SB(z1, 2), sh) + ox;
+        wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
         z1 = rec[2];
-        wk->v[2][2] = SHL(SB(z1, 0), sh) + z;
+        wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_lwc2(0, wk->v[0], 0);
         gte_lwc2(1, wk->v[0], 4);
         gte_lwc2(2, wk->v[0], 8);
@@ -2527,9 +2527,9 @@ void func_80025900(u8 *arg0) {
         gte_lwc2(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = SHL(SB(z1, 1), sh) + x;
-        wk->v[3][1] = y - SHL(UB(z1, 2), sh);
-        wk->v[3][2] = SHL(SB(z1, 3), sh) + z;
+        wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
+        wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
+        wk->v[3][2] = SHL(SB(z1, 3), sh) + oz;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
