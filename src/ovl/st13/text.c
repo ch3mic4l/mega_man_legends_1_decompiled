@@ -960,17 +960,63 @@ void func_80101F60(ObjHdr *h) {
     func_8002C8CC((u8 *)h, 0x3C, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102088);
-
-void func_80102D70(StgRec *arg0, StgFx *arg1);
-
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
 extern u16 D_8011754C[12];
 extern u16 D_8011754E[11];
 extern u16 D_80117564[];
 extern u16 D_80117566[];
-void func_80102C7C(StgRec *arg0);
 s32 func_801029E0(StgRec *arg0);
+
+void func_80102088(StgRec *arg0) {
+    s32 sp10[4]; /* unused: the original frame is 16 bytes larger (matching form) */
+
+    arg0->f0B = 0;
+    arg0->state = 0;
+    arg0->f0C = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f7C = 0;
+    arg0->f44 = (u32)(-rsin(arg0->f64) * arg0->f9C) >> 4;
+    arg0->f46 = -arg0->fA0 << 8;
+    arg0->f48 = (u32)(-rcos(arg0->f64) * arg0->f9C) >> 4;
+    arg0->f4C = 0;
+    arg0->f50 = 0;
+    arg0->f9C = 0;
+    arg0->f88 = 0x3D48000E;
+    arg0->f4E = 0x200;
+    arg0->f8C = 0x2C808080;
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x - ((u32)(s32)arg0->f44 << 10);
+    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
+    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z - ((u32)(s32)arg0->f48 << 10);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
+    arg0->f78 = 0;
+    /* f0F is reread for each of the four table lookups: caching it in a local changes 34 lines and grows the function from 504 to 516 bytes */
+    if (arg0->f03 & 0x80) {
+        *((u8 *)arg0 + 0x96) = D_80117564[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_80117566[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_8011754C[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011754E[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    arg0->f74 = 1;
+    arg0->f00 |= 2;
+    if ((func_801029E0(arg0) << 0x10) != 0) {
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    /* store order kept for the match: the scheduler places the loads of pos.y and pos.z by it */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    arg0->f0E &= 0xFB;
+    arg0->f08++;
+}
+
+void func_80102D70(StgRec *arg0, StgFx *arg1);
+
+void func_80102C7C(StgRec *arg0);
 
 void func_80102280(StgRec *arg0) {
     StgFx *fx;
