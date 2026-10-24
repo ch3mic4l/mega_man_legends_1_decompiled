@@ -752,17 +752,17 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
 #endif
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003D124.c. */
 /* The turn-by-buttons step of an actor record: the row idx (8 bytes each from +0x148) holds a button mask and a select mask; when the held buttons (+0x11C) meet part of the mask
  * (some but not all of it) the halfword +0x48 becomes -0x140 (a select button held) or +0x140, and, unless the held buttons meet +0x128 | +0x12A, +0xB4 becomes 0x40 / -0x40; else
- * +0x48 = 0. Then func_80041E90(rec, +0x44, 0, +0x48). */
+ * +0x48 = 0. Then func_80041E90(rec, +0x44, 0, +0x48). MATCHING (m7-farmperm3: a farm permuter hit): the mask and select words are s32 locals; as u16 locals the test
+ * of the held buttons against them compiled differently (`held` stays u16 too: s32 or u32 there is 10 differing lines). */
 /* PS1-layout */
 void func_8003D124(u8 *rec, s16 idx) {
     u8 *row = rec + idx * 8;
-    u16 held = *(u16 *)(rec + 0x11C);
-    u16 mask = *(u16 *)(row + 0x148);
-    u16 sel = *(u16 *)(row + 0x14A);
+    /* held is u16: u32 or s32 is 10 differing lines */
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    s32 mask = *(u16 *)(row + 0x148); /* PS1-layout */
+    s32 sel = *(u16 *)(row + 0x14A); /* PS1-layout */
     s32 both = held & mask;
     s32 x, z;
 
@@ -785,9 +785,6 @@ void func_8003D124(u8 *rec, s16 idx) {
     x = *(s16 *)(rec + 0x48);
     func_80041E90(rec, z, 0, x);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D124);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
 
@@ -924,8 +921,6 @@ void func_8003D960(u8 *rec) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003DA34.c. */
 void func_8003E068(u8 *rec, s16 idx);
 
 /* One step of the scripted action of a player record by its phase byte +0xA (the action +9 is the one func_8003E068 sets to 8 with phase 6 when the feet leave the ground).
@@ -933,10 +928,13 @@ void func_8003E068(u8 *rec, s16 idx);
  * first). Phase 1, once the signed byte +0xA7 is -1: +0x74 = 1, +0xAD = +0xAC, +0x46 = -0x320 or -0x1C0 by bit 0 of +0x16B, animation 0x11, one stick step (E068 with index 0), sound 0x92.
  * Phase 2 steps the stick with the index +0x112; with the mask meeting +0x138 it adds 0x30 to +0x46 and, when that is not negative, starts animation 0x12 and skips to phase 4, else
  * phase 3. Phase 3 steps and adds 0x240 to +0x46 while -h >= 0x241, else animation 0x12, +0x46 = 0, phase 5. Phase 4 starts animation 0x12 and runs phase 5, which steps and adds 0x30
- * to +0x46. Phase 6 and anything above: nothing. The mask is the halfword loaded at entry. */
+ * to +0x46. Phase 6 and anything above: nothing. The mask is the halfword loaded at entry.
+ * MATCHING (m7-farmperm3, from a farm permuter best of score 5; the native test src/pc/functest/func_8003DA34.c stays). Two things made it: an explicit `case 6:` before default (the original's
+ * table has seven entries; without it the range test is `sltiu 6`), and phase 2's sum stored and kept in one expression, h = (*(s16 *)(rec + 0x46) = ... + 0x30). */
 /* PS1-layout */
 void func_8003DA34(u8 *rec) {
-    u16 mask = *(u16 *)(rec + 0x11C);
+    /* mask is u16 (u32 or s32 is 2 differing lines) and h is s16 (s32 is 31 differing lines: the sign extension of the stored sum) */
+    u16 mask = *(u16 *)(rec + 0x11C); /* PS1-layout */
     s16 h;
 
     switch (rec[0xA]) {
@@ -970,8 +968,7 @@ void func_8003DA34(u8 *rec) {
     case 2:
         func_8003E068(rec, *(s8 *)(rec + 0x112));
         if (mask & *(u16 *)(rec + 0x138)) {
-            h = *(u16 *)(rec + 0x46) + 0x30;
-            *(s16 *)(rec + 0x46) = h;
+            h = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
             if (h >= 0) {
                 func_80041DDC(rec, 0x12, 0, 1);
                 rec[0xA] = rec[0xA] + 2;
@@ -999,13 +996,11 @@ void func_8003DA34(u8 *rec) {
         func_8003E068(rec, *(s8 *)(rec + 0x112));
         *(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30;
         break;
+    case 6:
     default:
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003DA34);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 1,036 B in the asm, over the 1,000 B line, so no match attempt (docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003DC5C.c. */

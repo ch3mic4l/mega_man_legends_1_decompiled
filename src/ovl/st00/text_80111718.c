@@ -21,6 +21,7 @@
 #include "stgscroll.h"
 #include "actoranim.h"
 #include "stgqueue.h"
+#include "ovl/stgwatch.h"
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
@@ -444,20 +445,6 @@ extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
 s32 func_8002FE74(u32 arg0);
 void func_8001DA8C(u32);
-
-/* An 12-byte entry of the list the record's word +0x14 addresses (PS1-layout); the halfword -1 at +0 ends the list. */
-typedef struct {
-    s16 end;     /* 0x00 */
-    s16 key;     /* 0x02: compared with the record's signed byte +0x1C */
-    s8 x, z;     /* 0x04, 0x05: the corner of the player's cell box (the player's position >> 9) */
-    u8 w, h;     /* 0x06, 0x07: its size */
-    u32 targets; /* 0x08: the PS1 address of 24-byte records, the flag number at +0x14 of each */
-} StgWatch;
-PS1_LAYOUT(StgWatch, 12);
-
-/* The pad class code selects (func_8002FE74: 0x20, 0x40, 0x60, 0xE0 pick D_800987E8, D_80098B20, D_800987CC, D_800989CC) against the copy of it the
- * last call kept (D_801224E0, D_801224DC, D_801224E4, D_801224E8): the bit 31 - (code & 0x1F) when it was set in the copy and has changed. */
-#define STG_EDGE(cur, prev, code) ((((cur) ^ (prev)) & (prev)) & ((1u << 31) >> ((code) & 0x1F)))
 
 /* Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes D_801224EC
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_801224ED, which is 0xFF for an empty list):
@@ -3276,17 +3263,16 @@ void func_80117720(u8 *arg0) {
     func_80031988(arg0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/st00_func_80117740.c); compiled by make pc-check. Matching
- * stopped at 2 differing lines (the sign shift of i / 12 is scheduled after the andi of the third rand() result; 15 min of the permuter, best
- * score 60 of 3500, or 15 with a register difference). */
 /* Spawns up to 0x18 kind-3 effects (sub-kind 4) around the effect a: f20 is a's about 0x40 lower for the first 12 and about 0x40 higher for the
  * rest, f1C is a's moved by the slot ((i % 12) * 0x40) and a random 0x3F, f1E is a's; f22 and f09 start from the byte table D_8011CDCC. A
- * missing record (the pool is full) skips its slot without drawing any random number. */
+ * missing record (the pool is full) skips its slot without drawing any random number.
+ * MATCHING (m7-farmperm3; was FUNCTIONAL, 5 lines, the farm permuter's form): the third rand() is read into a local before the slot sum; with the call
+ * inside the mask the sign shift of i / 12 is scheduled after the andi (2 differing lines). */
 void func_80117740(StgFx *a) {
     s16 i;
     StgFx *e;
     s32 r;
+    s32 rnd;
     for (i = 0; i < 0x18; i++) {
         e = (StgFx *)func_80031618();
         if (e == NULL) {
@@ -3307,9 +3293,10 @@ void func_80117740(StgFx *a) {
             r = (rand() & 7) + 8;
         }
         e->f0E = r;
+        rnd = rand();
         {
-            s32 t3 = (rand() & 0x3F) - 0x180;
             s32 t4 = (s16)(i % 12) * 64 + 0x40;
+            s32 t3 = (rnd & 0x3F) - 0x180;
             e->f1C = (u16)a->f1C + t4 + t3 - 0x1F;
         }
         e->f1E = a->f1E;
@@ -3323,9 +3310,6 @@ void func_80117740(StgFx *a) {
         e->f0A = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117740);
-#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117904);
 

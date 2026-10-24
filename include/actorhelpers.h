@@ -30,7 +30,7 @@ s32 func_8004AC8C(SVECTOR *spd, s32 mask);
  * D_800A2F50 (func_8003545C, asm: the record and the 23 bit address of the row; the result's sign bit tells "none") and fills the record from the actor `rec`'s hit slot of the side `side`
  * (0 or 1). `vec` and `found` are not used. */
 u8 *func_80031598(void);
-s8 func_8003545C(u8 *fx, s32 addr);
+s32 func_8003545C(u8 *fx, s32 addr);
 void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
 /* A halfword of a table row chosen by the byte +0x4F7 of the slot arg1 of the record (the sibling of func_800375D4, func_80037604, func_80037634): declared as
  * returning the int the caller func_80042F78 adds with (an s16 return would add a sign extension at its call; the definition's code is the same). */

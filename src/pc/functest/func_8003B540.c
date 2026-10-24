@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record numbers and bit patterns derived by hand from the asm of the original. */
-/* Equivalence test of the FUNCTIONAL `func_8003B540` (src/main/game_80037534.c): sets the 2-bit choice of the stage window record `rec` in the stage's group of choices. The asm is
+/* Equivalence test of `func_8003B540` (MATCHING since m7-farmperm3) (src/main/game_80037534.c): sets the 2-bit choice of the stage window record `rec` in the stage's group of choices. The asm is
  * func_8003B540.s of the matching build's split. In words:
  *
  *   - rec < 0: return -1 at once (nothing read, nothing written);

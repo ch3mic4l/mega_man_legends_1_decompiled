@@ -799,7 +799,7 @@ void func_80111D60(StgRec *h) {
     ((u8 *)h)[0x1A] = temp_v1;
 }
 
-void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* One table per slot, 29 (frame, ticks) pairs; a frame of 0xFF wraps the slot to its first pair. As a pair array the

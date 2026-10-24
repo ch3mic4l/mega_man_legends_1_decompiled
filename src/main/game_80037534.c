@@ -1680,30 +1680,23 @@ void func_8003A918(u8 *item) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A918);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_8003AC24.c). Matching stopped; this source differs by 15 lines
- * (C 108 bytes, original 120; an earlier variant reached 13 lines and 116 bytes, the permuter's best score 165 in 27 minutes, and was not kept): the asm
- * tests the first node, then sets up the walk, and keeps the byte offset in one register beside the record pointer in another; cc1 reduces the node loads
- * to a second pointer or hoists the walk's set-up above the first test. */
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key arg0: the first record whose key word equals it, going on
- * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none. */
+ * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none.
+ * MATCHING (m7-farmperm3, a farm permuter best of score 10; the functest src/pc/functest/func_8003AC24.c stays): the table is addressed from the literal at each of the three uses,
+ * not through a pointer local (15 differing lines). */
 s32 func_8003AC24(s32 arg0) {
-    HedRecord *h = (HedRecord *)MEMMAP_PTR(STAGE_HED);
     u32 i;
 
-    for (i = 0; h[i].node != 0; i++) {
+    for (i = 0; ((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].node != 0; i++) {
         if (i >= 0x800) {
             return 0;
         }
-        if ((s32)h[i].key == arg0) {
-            return (s32)h[i].node;
+        if ((s32)((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].key == arg0) {
+            return (s32)((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].node;
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AC24);
-#endif
 
 /* Replaces the address word of record `slot` of the IDX records (12 bytes each from STAGE_IDX, the node word at +8: D_8015C008) with the node
  * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
@@ -1987,9 +1980,6 @@ s32 func_8003B420(s32 arg0) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B540.c (pc_functest). Not matched: the best C found (the permuter reached 15 of 35) keeps the group row and the word
- * address in other registers than the original (docs/hard-ptrorder.md, m7-userpath47). */
 /* Sets the 2-bit choice of the stage window record `rec` to `state` (not masked: a state above 3 reaches the neighbouring pairs) in the stage's group of D_800BD3B8; returns 1, or -1 for a
  * negative record or a stage without a group. */
 s32 func_8003B540(s32 stage, s32 rec, s32 state) {
@@ -2005,11 +1995,8 @@ s32 func_8003B540(s32 stage, s32 rec, s32 state) {
         return -1;
     }
     row = (u8 *)D_800BD3B8 + ((u32)stage << 9); /* PS1-layout: a group is 0x200 bytes */
-    word = (u32 *)row + (rec >> 4);
+    word = (u32 *)row - -(rec >> 4); /* subtracting the negated index: the one form that keeps the original's register for the word address (farm permuter hit); + (rec >> 4), the u32 cast and a byte offset all leave 5 lines */
     sh = (rec & 0xF) * 2;
     *word = (*word & ~(3 << sh)) | ((u32)state << sh);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B540);
-#endif

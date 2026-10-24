@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
-/* Equivalence test of the FUNCTIONAL `func_8003DA34` (src/main/game_8003BE40.c): one step of an actor record's scripted action by its phase byte +0xA. The asm is read from
+/* Equivalence test of the MATCHING `func_8003DA34` (src/main/game_8003BE40.c): one step of an actor record's scripted action by its phase byte +0xA. The asm is read from
  * func_8003DA34.s of the matching build's split (a jump table of seven entries behind an unsigned compare of the byte against 7; the halfword +0x11C is loaded into a saved
  * register at entry and kept; `E068` is func_8003E068, `41DDC` func_80041DDC):
  *

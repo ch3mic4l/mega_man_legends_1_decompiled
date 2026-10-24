@@ -16,6 +16,10 @@
 #include "mojislot.h"
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
+
+/* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
+ * hygiene check's 1024-literal limit as more of its functions became C. */
+
 /* The state handler of an interactive stage object (the same machine as st00 func_80106B10, st09 func_8010A13C, st13 func_8010BB8C and st14 func_80108290: identical asm).
  * State byte +8: 0 runs the set-up func_801012F0 and goes on; 1 starts animation 0 when func_80101D20 answers nonzero, else animation 2 (speed 0x10) and sets group
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets func_80101D6C end the wait (nonzero: next state; zero: the player is released);
@@ -2622,7 +2626,51 @@ void func_80107C58(StgRec *arg0) {
     PS1_FN(StgFn, D_801104D4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107C94);
+/* The set-up of the stage object that func_80107DE0 steps (the one that can be hurt): copies the position to +0xAC, clears the x and z angles (+0x54, +0x58; the heading at +0x56
+ * is kept), the speeds (+0x44, +0x48), +0x64 and +0x70..+0x77, sets bits 1 and 2 of the flags byte, registers the record in the stage bank (func_8002F9C4), builds the matrix at
+ * +0x8C from the angles with unit scale, sets the light colour 0x808080, state 1 and hit points 1 and clears the hit word (+0xD4). A heading of 0 or not picks one of two
+ * requests (func_8003AC9C with the key 0x31802 or 0x31702 and a 3-halfword offset passed to func_80048D08). What the +0xFB flag byte and the keys mean is not known. */
+void func_80107C94(StgRec *arg0) {
+    s32 sp10[3];
+    s16 sp20[3];
+    MATRIX *mtx;
+    u8 *sub;
+
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)&arg0->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
+    *(u16 *)&arg0->f54 = 0;
+    *(u16 *)&arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x70) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), mtx); /* PS1-layout */
+    sp10[0] = 0x1000;
+    sp10[1] = 0x1000;
+    sp10[2] = 0x1000;
+    ScaleMatrix(mtx, (VECTOR *)sp10);
+    arg0->fB4 = 0x808080;
+    arg0->f08 = 1;
+    arg0->f6E = 1;
+    arg0->f78 = 0;
+    *((u8 *)arg0 + 0xFB) = 1; /* PS1-layout */
+    sub = (u8 *)arg0 + 0xCC; /* PS1-layout: the sub-record at +0xCC */
+    if (arg0->f56 == 0) {
+        sp20[0] = -0xB00;
+        sp20[1] = -0x181;
+        sp20[2] = -0xD00;
+        func_8003AC9C(func_80048D08(1, sp20), 0x31802);
+    } else {
+        sp20[0] = -0x1B00;
+        sp20[1] = -0x181;
+        sp20[2] = -0x1100;
+        func_8003AC9C(func_80048D08(1, sp20), 0x31702);
+    }
+    *(u32 *)(sub + 8) = 0; /* PS1-layout: fD4 */
+}
 
 /* The per-frame step of a stage object that can be hurt (st0e; a handler of the overlay's object table). The word at +0xD4 is the hit word: the low 24 bits are the
  * damage taken this frame and bit 0x20000000 marks a hit that only changes the state. With damage the hit sound 0xA0 plays at the object's position and, when the

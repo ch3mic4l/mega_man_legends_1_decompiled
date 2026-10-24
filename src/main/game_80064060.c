@@ -1688,10 +1688,9 @@ void func_80067D10(void) {
     D_8008FA88[0] = D_80098124[D_80098800[0]];
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* Matching: scalar models are unsupported (docs/hard.md, func_80067E18); needs object evidence or the D1 decision. */
-extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[]; /* beyond the gp window: incomplete arrays only so the NON_MATCHING build links */
+/* Sets the four words at 0x800BE428..0x800BE434 (0x3F00, 0x18, 0x80, 0): scene work, purpose unknown. MATCHING (m7-farmperm3, farm permuter base score 0): the words lie beyond the
+ * gp window, so they are unsized `[]` externs, which keep the lui/sw addressing (docs/compiler.md, "Extern redeclaration"). */
+extern s32 D_800BE428[], D_800BE42C[], D_800BE430[], D_800BE434[];
 
 void func_80067E18(void) {
     D_800BE428[0] = 0x3F00;
@@ -1699,9 +1698,6 @@ void func_80067E18(void) {
     D_800BE430[0] = 0x80;
     D_800BE434[0] = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067E18);
-#endif
 
 /* Sets scene flag 0x4C0. */
 void func_80067E4C(void) {
