@@ -5561,7 +5561,36 @@ s32 Moji_cmd_9C_sce_flag_branch(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800554E4);
+s32 func_800554E4(MojiSlot *slot) {
+    s32 total;
+    s32 cnt;
+
+    if (!(slot->flags & 0x01000000)) {
+        slot->flags |= 0x01000000;
+        slot->cnt = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
+        slot->b3B++;
+    }
+    slot->flags |= 0x10000000;
+    total = (s8)slot->b3B * 12;
+    slot->cnt--;
+    cnt = slot->cnt;
+    if (cnt < 0) {
+        if (cnt * (s8)slot->b3A < -total) {
+            slot->b71 = 0;
+            slot->b72 = 0;
+            slot->b73 = 0;
+            slot->b3B = 0;
+            slot->lineh += total;
+            slot->flags &= 0xFEFFFFFF;
+            slot->w6C += 3;
+            slot->w48 = slot->w6C;
+            slot->colorSet = slot->color;
+        } else {
+            slot->lineh -= (s8)slot->b3A; /* codegen: the cast (b3A is signed) is needed: without it 15 differing lines, 272 -> 276 B */
+        }
+    }
+    return 0;
+}
 
 /* A MojiDrawFn: the glyph cursor x (+0x10) advances by the halfword after the command byte at the draw position (+0x14), which steps by 3. */
 void Moji_draw_A0_advance_x(MojiSlot *slot) {
@@ -5985,7 +6014,26 @@ s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800563A8);
+extern u8 D_800987F8, D_80098850, D_80098830;
+
+void func_800563A8(MojiSlot *slot) {
+    u32 text;
+
+    if (D_80098850 == 0) {
+        D_80098830 = D_800BE2F8[D_8009899C + slot->b71];
+    } else {
+        D_80098830 = D_800BE2F8[D_8009899C + slot->b71] + 0x20;
+    }
+    if (slot->flags & 0x2000) {
+        text = slot->w44;
+        if (text != 0) {
+            func_8005382C(PS1_P(u8, slot->draw)[1], text, (PS1_P(u8, slot->draw)[2] + D_800BE2F8[D_8009899C + slot->b71]) & 0xFF);
+        } else {
+            func_8005382C(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + D_800BE2F8[D_8009899C + slot->b71]], 0xFF);
+        }
+    }
+    slot->draw += 3;
+}
 
 /* A text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data
  * with the entry (the byte at +2 plus the signed byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71] with no entry (0xFF). Steps the draw position by 3. Proposed name: Moji_draw_text_request.
@@ -6108,8 +6156,6 @@ void func_800566CC(MojiSlot *slot) {
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800566CC);
 #endif
-
-extern u8 D_800987F8, D_80098850, D_80098830;
 
 /* A MojiCmdFn of the answer list: stores the byte D_800987F8 in the command's byte +5, picks the entry D_80098830 = the answer D_800BE2F8[D_8009899C + the signed index byte +0x72] (plus 0x20 when
  * D_80098850 is not 0), sets the slot's flags 0x402000, clears the halfword +0xBC, steps the index byte +0x72 and the parse position (+0x6C) by 3. Returns 1. */
@@ -6299,7 +6345,23 @@ void func_8005753C(MojiSlot *slot) {
     slot->draw = PS1_A(next);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057574);
+extern u16 D_8008FD7C[]; /* the second price table (D_80098850 set) */
+
+/* The index below may reach D_800BE2F7, the byte before the answer list D_800BE2F8 (the slot's signed byte +0x73 is negative then). */
+void func_80057574(MojiSlot *slot) {
+    if (func_8001DA58(0x2EE) != 0) {
+        if (D_80098850 == 0) {
+            Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
+        } else {
+            Moji_write_number(0, D_8008FD7C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
+        }
+    } else if (D_80098850 == 0) {
+        Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
+    } else {
+        Moji_write_number(0, D_8008FD7C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]], slot->draw + 1);
+    }
+    slot->draw++;
+}
 
 extern s32 D_8008CBA4[]; /* per D_80098830: the PS1 address of a text */
 
