@@ -2,3 +2,4 @@
 Stg_obj_init_links = 0x8010329C; // type:func
 Stg_anim_start = 0x8011276C; // type:func
 Stg_entry_setup = 0x801002F8; // type:func
+Stg_anim_palette_step = 0x80112870; // type:func
