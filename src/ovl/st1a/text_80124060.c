@@ -1272,8 +1272,8 @@ void func_8012742C(StgRec *arg0) {
 }
 
 u8 *func_80031734(void);
-/* A companion object of kind 0x36 (state 5) above the record: x and z as the record's, y 0x300 above (0x200 when the record's byte +3 is 4);
- * the two point at each other through the word at +0x44 (PS1-layout). */
+/* A companion object of kind 0x36 (state 5) whose position is the record's f38 with x moved by 0x300 (0x200 when the record's byte +3 is 4)
+ * and y and z copied; the two point at each other through the word at +0x44 (PS1-layout). */
 void func_8012748C(StgRec *arg0) {
     StgRec *obj = (StgRec *)func_80031734();
 
