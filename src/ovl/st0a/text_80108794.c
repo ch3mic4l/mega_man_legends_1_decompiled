@@ -662,7 +662,7 @@ void func_801094F8(u8 *h) {
     arg0->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
     if (*(u16 *)Game_stage == 0xA) {
-        func_8002F9EC((u8 *)arg0, NULL);
+        func_8002F9EC((u8 *)arg0, 0);
     } else {
         func_8002F9C4((u8 *)arg0, NULL);
     }
