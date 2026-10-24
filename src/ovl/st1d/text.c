@@ -941,7 +941,50 @@ void func_8010253C(u8 *arg0) {
     *(s16 *)&arg0[0x430] = (s16)(temp_v0 + 1); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102614);
+void func_80102614(u8 *arg0) {
+    s32 temp_a0;
+    u8 *temp_s0;
+    s32 temp_v1;
+
+    temp_v1 = arg0[0x43A]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+    if (temp_v1 == 0xFF) {
+        if (arg0[0xA6] & 8) { /* PS1-layout */
+            func_8001A050(0x1C5, (StgPos *)(arg0 + 0x14)); /* PS1-layout */
+        }
+        if ((s8)arg0[0xA7] == -1) { /* PS1-layout */
+            arg0[0xA] = 0; /* PS1-layout */
+            *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
+            arg0[0xAC] = 1; /* PS1-layout */
+            arg0[0xC] = arg0[0xC] & 0xFE; /* PS1-layout */
+            func_800322A8(arg0, 1, 0);
+        }
+    } else if (((s8)arg0[0xE] == temp_v1) || (temp_a0 = (s8)arg0[0xD], (temp_a0 == temp_v1))) { /* PS1-layout; the comma expression keeps the loaded byte for the else arm's temp_a0 > 0 test */
+        temp_s0 = func_80036294(temp_v1);
+        if (temp_s0[0xA6] & 8) { /* PS1-layout: +0xA6 of the u8 * that func_80036294 returns */
+            func_8001A050(0x1C5, (StgPos *)(temp_s0 + 0x14)); /* PS1-layout */
+        }
+        if ((s8)temp_s0[0xA7] == -1) { /* PS1-layout */
+            temp_s0[0xE] = temp_s0[0xE] & 0xDF; /* PS1-layout */
+            arg0[0xA] = 0; /* PS1-layout */
+            *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
+            arg0[0xAC] = 1; /* PS1-layout */
+            arg0[0xC] = arg0[0xC] & 0xFE; /* PS1-layout */
+            func_800322A8(arg0, 1, 0);
+            if ((s8)arg0[0xE] == arg0[0x43A]) { /* PS1-layout */
+                temp_s0 = func_80036294((s8)arg0[0xD]); /* PS1-layout */
+                temp_s0[0xE] = temp_s0[0xE] & 0xFB; /* PS1-layout */
+            }
+        }
+    } else {
+        if (temp_a0 > 0) {
+            temp_s0 = func_80036294(temp_a0);
+            temp_s0[0xE] = temp_s0[0xE] & 0xFB; /* PS1-layout */
+        }
+        arg0[0xA] = 0; /* PS1-layout */
+        *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
+        arg0[0xC] = (arg0[0xC] & 0xFE) | 0x40; /* PS1-layout */
+    }
+}
 
 void func_801027AC(StgRec *h) {
     u8 *arg0 = (u8 *)h;
