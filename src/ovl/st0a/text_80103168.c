@@ -507,13 +507,53 @@ void func_80103FE4(ObjHdr *arg0) {
     r->f33C = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104030);
+void func_80036478(u8 *, u8, u32);
+u8 *func_80036294(s32 id);
+void func_800322A8(u8 *, s32, s32);
+void func_80104154(u8 *);
+extern u32 D_80098844[];
+extern u8 D_80115988[];
+
+void func_80104030(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 tabval;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout; word store then the overlapping f15E store, as in func_80107700 */
+    arg0->f15E = 0x4210;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    arg0->f328 = 0xE;
+    *(u32 *)((u8 *)arg0 + 0x32C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x330) = 0; /* PS1-layout */
+    arg0->f33C = 0;
+    arg0->f340 = 0;
+    func_80036478((u8 *)arg0 + 0x34C, 0, -0x60U); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0x35C) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x364) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x368) = PS1_A(func_80036294(arg0->f0C)); /* PS1-layout */
+    tabval = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[0x28]; /* PS1-layout */
+    arg0->f78 = PS1_A(D_80115988);
+    arg0->f08 = 1;
+    arg0->f10 = 0;
+    arg0->f09 = 2;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    arg0->f6E = tabval;
+    arg0->fB0 = tabval;
+    arg0->fB2 = tabval;
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_80104154((u8 *)arg0);
+}
 
 #include "nearobj.h"
 #include "actoranim.h"
 s32 func_8003648C(void *, u8 *);
 s32 func_8010490C(u8 *);
-void func_800322A8(u8 *, s32, s32);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_8011597C[];
@@ -680,8 +720,6 @@ void func_801043F8(StgRec *arg0) {
 }
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104740);
-
-extern u32 D_80098844[];
 
 s32 func_8010490C(u8 *arg0) {
     u32 w = ((StgRec *)arg0)->f33C;
@@ -1728,7 +1766,6 @@ s16 func_80107330(StgRec *arg0, s32 arg1) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80107380);
 
 void func_8002F9EC(u8 *, s32);
-void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
