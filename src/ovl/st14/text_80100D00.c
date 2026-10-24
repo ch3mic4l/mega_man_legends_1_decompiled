@@ -34,7 +34,24 @@ extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100D00);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100EF0);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+
+void func_80100EF0(StgRec *arg0) {
+    if (arg0->f08 == 0xFF) {
+        arg0->f05 = 0;
+        arg0->f04 += 1;
+    } else {
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])((StgHdlRec *)arg0);
+        if (func_8001DE84() != 0 || arg0->state == 1) {
+            arg0->f05 = 0;
+            arg0->f04 += 1;
+        }
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(s16, s32, s32);
