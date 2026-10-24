@@ -687,7 +687,133 @@ void func_80101608(StgRec *arg0) {
     PS1_FN(StgFn, D_8010CF54[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80101644);
+s32 Cd_is_busy(void);
+extern u8 D_8010CF60[0x28]; /* two 0x14-byte scene records */
+extern u8 D_8010CF88[0x28]; /* two 0x14-byte scene records */
+extern s32 D_8010D000[0x13]; /* the script words */
+extern u32 D_8010D04C[4]; /* the handler table */
+extern s32 D_8010D05C[0x7F]; /* the script words */
+extern u32 D_8010D258[8]; /* the handler table */
+extern s32 D_8010D278[0x13]; /* the script words */
+extern s32 D_8010D2C4[0x5B]; /* the script words */
+extern u32 D_8010D430[4]; /* the handler table */
+
+void func_80101644(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 var_a0;
+    u8 next; /* a u32 or s32 here is 4 differing lines */
+    u32 bd;
+
+    switch (arg0->f05) {
+    case 0:
+        func_8001D854(0x10);
+        arg0->f05 = arg0->f05 + 1;
+        /* fallthrough */
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 2:
+        func_8002EE90(0x56, 0x80);
+        arg0->state = 0x80;
+        if (func_8001DA58(0x12) == 0) {
+            arg0->f0B = 0;
+            func_8001DA8C(0x12);
+        } else {
+            arg0->f0B = 1;
+        }
+        func_8001DCD0(0x604);
+        func_8001EAE8(D_8010CF60);
+        func_80101E04(5);
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 3:
+        pl->kind = 3;
+        pl->savedPos.x = 0x700;
+        pl->savedPos.y = -0x25C;
+        bd = pl->fBD | 0x10;
+        pl->f09 = 1;
+        pl->savedPos.z = -0x4AA;
+        pl->f76 = 1;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0;
+        pl->f74 = 0;
+        pl->fBD = bd;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        pl->fC0 = arg0->f24;
+        func_8001E6C0(0, 0, 0);
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: one word over f0C..f0F */
+        if (arg0->f0B == 0) {
+            D_800BC7F0 = PS1_A(D_8010D000);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D04C);
+            func_8001EAE8(D_8010CF88);
+            func_8001EAE8(D_8010CF88 + 0x14);
+            Cd_enqueue_6(0x8A);
+        } else {
+            D_800BC7F0 = PS1_A(D_8010D278);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D04C);
+        }
+        func_80017C30(2);
+        func_8001EC0C();
+        func_8001F070();
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 4:
+        if (func_8001DE84() != 0) {
+            arg0->state = arg0->state | 1;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        if (arg0->f0B == 0) {
+            if (D_80098A72 != 0) {
+                break;
+            }
+            if (Cd_is_busy() != 0) {
+                break;
+            }
+            var_a0 = 0x20000014;
+        } else {
+            if (D_80098A72 != 0) {
+                break;
+            }
+            var_a0 = 0x20000015;
+        }
+        Cd_enqueue_4_id(var_a0);
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 5:
+        if (func_8001DE84() != 0) {
+            arg0->state = arg0->state | 1;
+        }
+        pl->fBD = pl->fBD | 0x20;
+        func_8001EC0C();
+        func_8001F070();
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            if (arg0->f0B == 0) {
+                D_800BC7F0 = PS1_A(D_8010D05C);
+                ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D258);
+            } else {
+                D_800BC7F0 = PS1_A(D_8010D2C4);
+                ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D430);
+            }
+            next = arg0->f04 + 1;
+            arg0->f05 = 0;
+            arg0->f06 = 0;
+            arg0->f07 = 0;
+            arg0->state = arg0->state & 0x7F;
+            arg0->f04 = next;
+        }
+        break;
+    }
+}
 
 /* The next phase of the same st0d controller: sets state bit 1 when func_8001DE84 reports an input; while f08 is not 0xFF it
  * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays func_80017C30
