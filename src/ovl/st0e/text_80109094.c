@@ -1768,7 +1768,21 @@ void func_8010EB78(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ECB0);
+s32 func_8010ECB0(void *arg0, void *arg1) {
+    /* PS1-layout: arg1 is a 4-byte entry of the box table D_80110C90 (x, z, width, height) */
+    StgRec *r = (StgRec *)arg0;
+    u8 *box = (u8 *)arg1;
+    u16 dx = (s8)r->pos.x - (s8)box[0]; /* u16 locals: a wider local changes 13 lines and shrinks the function from 100 to 84 B (the (s8) of a load folds into lb) */
+    u16 dz; /* u16 as dx: u32/s32 changes 10 lines, 100 -> 80 B */
+
+    if (dx < box[2]) { /* PS1-layout */
+        dz = (s8)r->pos.z - (s8)box[1]; /* PS1-layout */
+        if (dz < box[3]) { /* PS1-layout */
+            return 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_8010ED14(StgRec *arg0) {
     if (func_8001DA58(0x604U) != 0) {
