@@ -1666,27 +1666,29 @@ typedef struct {
     s16 x2, y2, z2; /* 0xAC */
     u8 padB2[2];
     u32 fB4;
-    void *objB8;
+    u32 objB8; /* a PS1 address */
 } Dst31324;
+PS1_LAYOUT(Dst31324, 0xBC);
 typedef struct { s16 x, y, z, pad; } Pos8;
 typedef struct { Row16x4 a, b; } Row32;
 /* The part of the owner record func_80031324 reads: the byte at +0xF9 + 4 * i (set to -1 here), 8-byte positions from +0x180 and 32-byte rows from +0x240. */
 typedef struct {
     u8 pad0[0x88];
-    u8 *p88;
+    u32 p88; /* a PS1 address */
     u8 pad8C[0xF9 - 0x8C];
     s8 fl[0x180 - 0xF9];
     Pos8 pos[8]; /* 0x180 */
 } Obj31324;
+PS1_LAYOUT(Obj31324, 0x1C0);
 /* Loads entry i of an owner record into the destination record dst: copies the 32-byte row at +0x240 + 32 * i, sets the pointer at +0x88 (the owner's table at +0x70, entry i + 1 of 20 bytes), the colour word
  * 0x808080 and the owner pointer, copies the position i (+0x180 + 8 * i) to dst twice (current and saved) and as 16.16 fixed point, and takes the flag byte at +0xF9 + 4 * i into dst->f0B, leaving -1 in
  * the owner. The owner and the destination are not identified yet, so the function keeps its address name. */
 void func_80031324(Obj31324 *obj, Dst31324 *dst, s16 i) {
     dst->a = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->a; /* PS1-layout: the rows start at +0x240; a local row pointer costs the order of the index add (1 line) */
     dst->b = ((Row32 *)((u8 *)obj + i * 32 + 0x240))->b;
-    dst->f88 = *(u32 *)(obj->p88 + 0x70) + (i + 1) * 20;
+    dst->f88 = *(u32 *)(PS1_P(u8, obj->p88) + 0x70) + (i + 1) * 20;
     dst->fB4 = 0x808080;
-    dst->objB8 = obj;
+    dst->objB8 = PS1_A(obj);
     dst->x2 = dst->x = obj->pos[i].x;
     dst->y2 = dst->y = obj->pos[i].y;
     dst->z2 = dst->z = obj->pos[i].z;
