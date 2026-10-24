@@ -258,7 +258,39 @@ void func_801048F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010493C);
+void func_8010493C(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (obj->f10) {
+    case 0:
+        PS1_P(StgRec, obj->f24)->f00 &= 0xFD;
+        func_80103B34(2, 0, -0xC1, 0x898, 0x800U);
+        D_800B51B8 = 3;
+        D_800B51B9 = 1;
+        *(s16 *)&D_800B55EA = -0xC1; /* the signed view makes cc1 load -0xC1 (li -0xC1), not 0xFF3F, as the original does; D_800B55EA is u16 */
+        D_800B55EC = 0x898;
+        D_800B55DC = 0xFF3F0000;
+        D_800B55E0 = 0x08980000;
+        D_800B55F2 = 0x800;
+        D_800B55E8 = 0;
+        D_800B55D8 = 0;
+        D_800B55F0 = 0;
+        D_800B55F4 = 0;
+        D_800B55F8 = 0x83;
+        D_800B5226 = 0;
+        D_800B5224 = 0;
+        pl->f00 |= 3;
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        func_80103A14(3);
+        func_801039DC(3);
+        break;
+    case 0x3C:
+        func_801039DC(6);
+        break;
+    }
+    func_80103A4C();
+    func_80103B9C(0x50);
+}
 
 void func_80104A80(StgRec *arg0) {
     s16 sp18[3];
