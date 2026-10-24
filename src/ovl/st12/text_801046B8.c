@@ -607,7 +607,6 @@ void func_8010563C(StgRec *arg0) {
 
 extern u32 D_801093B4[];
 void func_8002C8CC(u8 *, s32, s32, s32);
-void func_80051B68(u8 *, s32, s32, u32);
 
 void func_80105690(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -631,7 +630,7 @@ void func_80105690(ObjHdr *h) {
         func_80051B68((u8 *)arg0, 2, -1, 0);
     }
     if (arg0->f08 == 1) {
-        *(StgPos *)&t->f14 = arg0->pos; /* PS1-layout: f14..f1A as one position */
+        *(StgPos *)((u8 *)t + 0x14) = arg0->pos; /* PS1-layout: f14..f1A as one position */
         t->f16 = t->f16 - 0x1E;
     }
     t->fC = 0;
