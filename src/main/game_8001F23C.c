@@ -240,11 +240,6 @@ void func_8001F740(void) {
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001F798.c
- * (pc_functest: all 64 stages, signed counts, KSEG1, the smear, and copies onto the stage's own entry: the source, destination and count words
- * are re-read per element like the asm does). */
-/* Matching stopped on the loop shape and an 8-byte frame (docs/hard.md). */
 typedef struct {
     s32 count; /* halfwords to copy */
     u32 src;   /* PS1 address */
@@ -255,20 +250,18 @@ extern StageCopy D_80089248[]; /* per stage */
 
 /* Copy the stage's list of halfwords from its source to its destination. */
 void func_8001F798(s32 stage) {
-    StageCopy *c = &D_80089248[stage];
     s32 i;
 
-    /* like the asm, the source and destination words are loaded again for every element, before the halfword is read and stored; the count after */
-    for (i = 0; i < c->count; i++) {
-        u16 *src = PS1_P(u16, c->src);
-        u16 *dst = PS1_P(u16, c->dst);
+    /* as the asm, the source and destination words are loaded again for every element, before the halfword is read and stored, the count after
+     * (through a StageCopy pointer cc1 keeps the record's address in a register: 24 lines) */
+    for (i = 0; i < D_80089248[stage].count; i++) {
+        u16 *src = PS1_P(u16, D_80089248[stage].src);
+        u16 *dst = PS1_P(u16, D_80089248[stage].dst);
 
         dst[i] = src[i];
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F798);
-#endif
+
 /* ObjCall handlers (D_80089820 / D_80089858 entries); the argument is unused. */
 void func_8001F820(ObjHdr *h) {
 }

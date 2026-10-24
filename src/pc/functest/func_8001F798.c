@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8001F798` (src/main/game_8001F23C.c): copies a stage's list of halfwords from its source to its destination.
+/* Equivalence test of `func_8001F798` (MATCHING since m7-swfix23) (src/main/game_8001F23C.c): copies a stage's list of halfwords from its source to its destination.
  * The expectation comes from the original asm, read instruction by instruction (func_8001F798.s of the matching build's split):
  *
  *   - the stage's entry is 12 bytes at D_80089248 + 12 * stage (the index times 3, times 4): {count (word), source address, destination address};
