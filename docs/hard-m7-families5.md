@@ -19,3 +19,14 @@ outside the used slots), 14 model-only controls (each differs on at least 18 cas
 swapped, the 0x60C clear left out or asked as 0x60D, the word +0x1C from the wrong halfword, the byte 7 shifted by 3, the end test `f00 > 0`, the 0xE0 halfwords swapped, the 0x20 object from the 0x60 pool, the word +0x18 from the
 wrong halfword, a negated query, the selector 3 for 2, the other kinds keeping `skip`, the 0x60 arm setting `skip`, a wrong byte in each object, the 0xE0 record without its first byte, the 0x35 test without its sub-kind.
 (An equivalent mutant exists and is not counted: sign-extending or zero-extending the halfword before `<< 16` gives the same word.)
+
+### 2. The stage spawn pass copies (the stops the sweeps reached after 1): FUNCTIONAL
+
+The re-run of the two stages (forged card, 60,000 frames, `ssweep.sh N 60000 600`, on the tree with only the walker converted) stopped where the brief's list did not point:
+stage 14 at `st0e:func_8010D448` (932 B, ASM) and stage 26 at `st1a:func_80125E80` (932 B, ASM). Both have the asm of `st13:func_80108B70` under masking (`diff` of the normalised splits is empty), so they take the
+same readable body as `st13`, `st14` and `st09:func_8011A09C` with their own tables (st0e `D_801109D4` / `D_80110B14`, st1a `D_80133458` / `D_80133598`, class 0x2F), and `stg_spawn_pass` runs them as its sixth and seventh units
+(400 seeded scenes and the literal scene each; 1,705 checks in all). Hand mutants caught (st0e): the class byte 0x2F -> 0x2E (the run aborts in the entry lookup, which the fixture leaves without an entry for the wrong class),
+the nibbles of the kind byte swapped, the z position from the tile's y; (st1a): the offset table's z entry one halfword off, the counter `D_800C1B8E` not bumped, the x bound inclusive, one object instead of two.
+`st1a:func_80125840` (the 756 B GTE step the brief names for stage 26) is not the stop any more: it is MATCHING on this tree since m7-families1 (`docs/hard-m7-families3.md`); the sweep logs of 74/75 were taken before that merge.
+
+Stages 14 and 26 after the two commits (same command): stage 14 stops at `st0e:func_80109094` (248 B, ASM, in no family: `tools/families.py` lists no copy), stage 26 at `st1a:func_8012748C` (144 B, ASM, in no family).
