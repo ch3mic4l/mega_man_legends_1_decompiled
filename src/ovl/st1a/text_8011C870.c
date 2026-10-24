@@ -1289,7 +1289,68 @@ void func_801210B8(StgRec *arg0) {
     func_80121418(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121164);
+void func_80121164(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    MATRIX *mat = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    u8 *obj;
+    MATRIX base;
+    VECTOR vec;
+    SVECTOR rot;
+    StgPos opos;
+    s32 hx;
+    s32 hy;
+    s32 hz;
+
+    obj = func_80036294(arg0->f0C);
+    base = *(MATRIX *)(obj + 0x8C); /* PS1-layout */
+    opos = *(StgPos *)(obj + 0x14); /* PS1-layout */
+    *(s32 *)&mat->m[0][0] = 0x1000; /* a word over m[0][0] and m[0][1] (the plain field store f8C is scheduled 3 instructions later, 2 lines differ) */
+    arg0->f90 = 0;
+    arg0->f94 = 0x1000;
+    arg0->f98 = 0;
+    arg0->f9C = 0x1000;
+    mat->t[0] = 0;
+    mat->t[1] = 0;
+    mat->t[2] = 0;
+    rot.vx = 0x400;
+    rot.vy = 0;
+    rot.vz = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0xF) << 8;
+    RotMatrixYXZ(&rot, mat);
+    vec.vz = 0x1000;
+    vec.vy = 0x1000;
+    vec.vx = 0x1000;
+    ScaleMatrix(mat, &vec);
+    MulMatrix2(&base, mat);
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = -0x1000;
+    ApplyMatrix(mat, &rot, &vec);
+    arg0->f44 = vec.vx * 15;
+    arg0->f46 = vec.vy * 15;
+    arg0->f48 = vec.vz * 15;
+    m->fix.x = ((u32)(s32)opos.x << 16) + ((u32)(s32)arg0->f44 << 8);
+    m->fix.y = ((u32)(s32)opos.y << 16) + ((u32)(s32)arg0->f46 << 8);
+    m->fix.z = ((u32)(s32)opos.z << 16) + ((u32)(s32)arg0->f48 << 8);
+    hx = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    hy = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    hz = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    m->pos.x = hx;
+    *(u16 *)((u8 *)arg0 + 0xAC) = hx; /* PS1-layout */
+    m->pos.y = hy;
+    arg0->fAE = hy;
+    m->pos.z = hz;
+    arg0->fB0 = hz;
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    /* vec is read again here, not cached in a local: caching vec.vx/vy/vz changes 10 to 16 lines and shrinks the function from 692 to 680-684 bytes */
+    arg0->f44 = (u32)(vec.vx * 0x2F) >> 1;
+    arg0->f46 = (u32)(vec.vy * 0x2F) >> 1;
+    arg0->f48 = (u32)(vec.vz * 0x2F) >> 1; /* vec.vz read again: a cached local changes 16 lines, 692 -> 680 bytes */
+    vec.vy = 0x1400;
+    vec.vx = 0x1400;
+    vec.vz = (u32)(s32)*(s8 *)&arg0->f0F << 6; /* a signed byte (lb) of the unsigned field */
+    ScaleMatrix(mat, &vec);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
 
