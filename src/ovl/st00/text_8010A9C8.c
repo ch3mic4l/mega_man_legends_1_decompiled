@@ -2150,7 +2150,28 @@ void func_80110D24(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110E58);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80111634);
+/* The same function as st09's func_801157F0 (identical asm: tools/families.py). */
+s32 func_80111634(StgRec *arg0) {
+    s32 v = arg0->fD0;
+    s32 dmg = v & 0x00FFFFFF;
+
+    if (dmg != 0) {
+        if (v & 0x38000000) {
+            arg0->f6E = arg0->f6E - dmg;
+            if (arg0->f6E <= 0) {
+                arg0->f09 = 1;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B cleared by one halfword store; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+                func_8001A050(0xA2, &arg0->pos);
+            } else {
+                func_8001A050(0xA0, &arg0->pos);
+            }
+            arg0->fB4 = 0x00FFFFFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_8011C88C[];
 
