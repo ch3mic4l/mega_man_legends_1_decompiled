@@ -5,7 +5,7 @@
  *
  * From the original asm (func_80025900.s of the matching build's split): a face is a flag word and three words of byte offsets (x, y subtracted, z); RTPT of the first three
  * corners and RTPS of the fourth; NCLIP of the first three screen points: zero drops the face, a positive one is a front face, a negative one a back face, which is kept
- * (as a dark colour, at the depth of its farthest corner) when the word at scratchpad 0x1C0 is less than its nearest depth and flag bit 25 is clear, and bit 30 would
+ * (as a dark colour, at the depth of its farthest corner) when the word at scratchpad 0x1C0 is less than its nearest depth and flag bit 24 is clear (bit 25 until m7-lane6big7: rows "back face, bit 24 / 25"), and bit 30 would
  * make either facing count. The depth of an ordinary face is (far + the mean of the four) / 2. A face with a small area (NCLIP <= 0x200) goes to the drawing step. The two links
  * of that step are the asm's whole-word pairs: in the slot case `lw v0, [slot]; or v0, s7, v0; sw v0, 0(prim); and v0, prim, s6; sw v0, 0(slot)` (s7 = 9 << 24, s6 = 0xFFFFFF),
  * in the chained case the same with the head primitive's tag word in place of the slot and `or v0, v0, s7` on the stored head word, so the head keeps length 9.
@@ -20,7 +20,7 @@
  * pointer and the fill behind the last primitive, and nothing else. NOT covered: the other words of the primitives and the colour / fog words, the paths through the tint
  * test and the size test, the 3 x 3 split path (a face with an area over 0x200), which calls func_8002466C (FUNCTIONAL C, src/main/game_8001F23C.c:1687, with no pc_functest
  * test of its own; its own link is the bit-field `addPrims`, which is what its asm does: `and 0xFF000000`, `and 0xFFFFFF`, `or`), the faces dropped on the screen test or
- * the depth test, the bit-24 slot-only head, the GTE registers afterwards and the asm's instruction-by-instruction model. Hand mutation of the C under test (restoring `setlen` / `addPrim` at the slot site) that this test fails is listed in the commit. */
+ * the depth test, the GTE registers afterwards and the asm's instruction-by-instruction model. Hand mutation of the C under test (restoring `setlen` / `addPrim` at the slot site) that this test fails is listed in the commit. */
 #include "linktest.h"
 
 #include "psyq/libgpu.h"
@@ -91,7 +91,41 @@ static void row(const char *what, int dirty) {
     lt_check(what, before, dirty, l, n, 0xA0, 1);
 }
 
+/* the back face again, flagged: bit 24 drops it (the asm's `sll v0, s1, 7; bltz` after the 0x1C0 test), so the head is lost and the chained face after it
+ * is skipped before anything is written; bit 25 (an earlier C's test) is only a colour-code bit and keeps the face as in row() */
+static void row_flag(const char *what, u32 backfl, int dropped) {
+    u8 before[LT_WIN_LEN];
+    LtLink l[4];
+    int n = 0;
+    LtLink chained;
+
+    scene(1);
+    put_face(FACES + 0x00, 0x00000000, FRONT_A, FRONT_B, FRONT_C);
+    put_face(FACES + 0x10, backfl, BACK_A, BACK_B, BACK_C);
+    put_face(FACES + 0x20, 0x10000000, FRONT_A, FRONT_B, FRONT_C);
+    put_face(FACES + 0x40, 0x00000000, FRONT_A, FRONT_B, FRONT_C);
+    put_entry(0, FACES, 3);
+    put_entry(1, FACES + 0x40, 1);
+    memcpy(before, ps1ram + LT_WIN, LT_WIN_LEN);
+    l[n++] = LT_LINK(lt_slotoff(0x20), LT_PRIM + 0x00, 9);
+    if (dropped) {
+        l[n++] = LT_LINK(lt_slotoff(0x28), LT_PRIM + 0x28, 9); /* entry 1's face takes the next primitive */
+    } else {
+        l[n++] = LT_LINK(lt_slotoff(0x20), LT_PRIM + 0x28, 9);
+        chained = LT_LINK(LT_PRIM + 0x28, LT_PRIM + 0x50, 9);
+        chained.newtop = 9;
+        l[n++] = chained;
+        l[n++] = LT_LINK(lt_slotoff(0x28), LT_PRIM + 0x78, 9);
+    }
+    func_80025900(ps1ram + ENTRY);
+    lt_wr(g_scratch, 0x144, 0x40);
+    func_80025900(ps1ram + ENTRY + 8);
+    lt_check(what, before, 1, l, n, dropped ? 0x50 : 0xA0, 1);
+}
+
 void functest_func_80025900(void) {
     row("dirty", 1);
     row("clean", 0);
+    row_flag("back face, bit 24", 0x01000000, 1);
+    row_flag("back face, bit 25", 0x02000000, 0);
 }

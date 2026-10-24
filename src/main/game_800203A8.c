@@ -2399,7 +2399,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the link-path test src/pc/functest/func_80025900.c (pc_functest);
+ * the title-rung RAM compare (M7) is pending. m7-lane6big7 brought it from score 45,990 to 174 differing lines, score 6,735,
+ * 2,416 B against 2,412 (tools/diff.py --nonmatching; the PC guard on a chained first face, head < 2, is the extra word: head == 0 gives 6,440 at 2,412 B): the flag bits as shift tests (the asm's `sll; bltz`), the five stack words as separate scalars (13,596 -> 9,776:
+ * the asm's frame has them at 0x18..0x28, apart), the scratchpad block at 0x100 through one base (the asm's s0), the corner words through a pointer one past the
+ * flag word, the size test's two skews computed before the test, the tag 9 << 24 in a local (the asm keeps it in s7). It also fixed the back-face test, which
+ * read bit 25 where the asm reads bit 24. The residue, measured: the asm keeps the corner word in a register across the six LWC2 loads, so its load had
+ * no memory clobber (gte.h's has one; without it 6,191 -> 5,929 in a draft), it stores SZ0..SZ3 from four address registers built first (a four-store
+ * form gave 6,816 -> 6,191), and the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2409,245 +2416,262 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
  * shift / the clut word index and the face count; the clut / tpage word comes from the table func_80025874 filled at scratchpad 0x1C8). The cell origin is the three
  * halfwords at scratchpad 0x140; a face is a flag word and 12 bytes of corner offsets (x / y / z bytes, y subtracted, shifted by the entry's shift plus the
  * scale byte of scratchpad 0x74) with two uv words from the colour list. Per face: RTPT (RTPS for the fourth corner) at scratchpad 0x198, NCLIP (zero drops it;
- * a negative one is the back face: kept only when its nearest depth is over the word at scratchpad 0x1C0, and then as a fixed dark colour; bit 30 makes either
+ * a negative one is the back face: kept only when its nearest depth is over the word at scratchpad 0x1C0 and bit 24 is clear, and then as a fixed dark colour; bit 30 makes either
  * facing count), the corners' screen xy at 0x160 (dropped when no corner and neither diagonal's midpoint is on the 320 x 240 screen), the depth that orders it (bit 31:
  * the deepest corner, else the average of the deepest and the mean unless bit 27 gives the deepest - 0x10; a face not deeper than 0xC0 is dropped, bit 31 not),
  * the DPCS colour with the fog byte from the table at scratchpad 0x100 (a head face only), a tint when a face with flags > 0 nearer than the word at 0x1C0 lies over the
  * screen centre, and then either one POLY_FT4 of 0x28 bytes, or, for a big or skewed one (bit 29 only near), the 3 x 3 split func_8002466C, linked into the
  * ordering table at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it). */
 void func_80025900(u8 *arg0) {
-    u32 w0 = *(u32 *)arg0;
+    s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
     u32 w1 = *(u32 *)(arg0 + 4);
+    u32 w0 = *(u32 *)arg0;
     u32 n = w1 >> 24;
-    u8 *rec = PS1_P(u8, (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
-    u8 *col = PS1_P(u8, (w0 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    s32 *rec = PS1_KUSEG_P(s32, w1 & PSX_TAG_ADDR_MASK) + 1;
+    u32 *col = PS1_KUSEG_P(u32, w0 & PSX_TAG_ADDR_MASK);
     u32 clutw = SW(0x1C8 + ((w0 >> 22) & 0x3C));
     s32 scale = *(u8 *)SPAD(0x74);
     s32 sh = (w0 >> 28) + scale;
-    s32 fogsh = 9 + scale;
-    s32 x = *(s16 *)SPAD(0x140) << scale;
-    s32 y = *(s16 *)SPAD(0x142) << scale;
-    s32 z = *(s16 *)SPAD(0x144) << scale;
+    s32 fogsh = scale + 9;
+    s32 x, y, z;
     u32 head = 1;
-    SVECTOR *V = SPAD(0x198);
-    s16 *sc = SPAD(0x160);
+    s32 fl, near, far, n2, f2, dx, dy;
+    u32 *p;
+    u8 *wk = SPAD(0x100); /* the scratchpad block from 0x100: wk + 0x98 is scratchpad 0x198 */
+    u32 tag9;
 
+    tag9 = 9 << PSX_TAG_LEN_SHIFT;
     SW(0x1FC) = n;
     SW(0x158) = clutw & 0xFFFF0000;
     SW(0x15C) = clutw << 16;
-    while (n != 0) {
-        u32 fl = *(u32 *)rec;
-        u32 A = *(u32 *)(rec + 4);
-        u32 B = *(u32 *)(rec + 8);
-        u32 C = *(u32 *)(rec + 12);
-        u32 u0, u1;
-        u32 *p;
-        s32 mac, zs[4], depth, near, far, i, minx, maxx, miny, maxy;
-
+    x = *(s16 *)SPAD(0x140) << scale;
+    y = *(s16 *)SPAD(0x142) << scale;
+    z = *(s16 *)SPAD(0x144) << scale;
+    while (n != 0) { /* the flag tests are shifts: (fl << k) < 0 is bit 31 - k */
+        fl = rec[-1];
         n--;
-        if ((fl & 0x10000000) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (((fl << 3) < 0) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
             goto next;
         }
-        V[0].vx = (SB(A, 0) << sh) + x;
-        V[0].vy = y - (UB(A, 1) << sh);
-        V[0].vz = (SB(A, 2) << sh) + z;
-        V[1].vx = (SB(A, 3) << sh) + x;
-        V[1].vz = (SB(B, 1) << sh) + z;
-        V[2].vx = (SB(B, 2) << sh) + x;
-        V[1].vy = y - (UB(B, 0) << sh);
-        V[2].vy = y - (UB(B, 3) << sh);
-        V[2].vz = (SB(C, 0) << sh) + z;
-        gte_lwc2(0, V, 0);
-        gte_lwc2(1, V, 4);
-        gte_lwc2(2, V, 8);
-        gte_lwc2(3, V, 12);
-        gte_lwc2(4, V, 16);
-        gte_lwc2(5, V, 20);
+        z1 = rec[0];
+        *(s16 *)(wk + 0x98) = ((z1 << 24 >> 24) << sh) + x;
+        *(s16 *)(wk + 0x9A) = y - (((z1 >> 8) & 0xFF) << sh);
+        *(s16 *)(wk + 0x9C) = ((z1 << 8 >> 24) << sh) + z;
+        *(s16 *)(wk + 0xA0) = ((z1 >> 24) << sh) + x;
+        z1 = rec[1];
+        *(s16 *)(wk + 0xA2) = y - ((u8)z1 << sh);
+        *(s16 *)(wk + 0xA4) = ((z1 << 16 >> 24) << sh) + z;
+        *(s16 *)(wk + 0xA8) = ((z1 << 8 >> 24) << sh) + x;
+        *(s16 *)(wk + 0xAA) = y - (((u32)z1 >> 24) << sh);
+        z1 = rec[2];
+        *(s16 *)(wk + 0xAC) = ((z1 << 24 >> 24) << sh) + z;
+        gte_lwc2(0, wk + 0x98, 0);
+        gte_lwc2(1, wk + 0x98, 4);
+        gte_lwc2(2, wk + 0x98, 8);
+        gte_lwc2(3, wk + 0x98, 12);
+        gte_lwc2(4, wk + 0x98, 16);
+        gte_lwc2(5, wk + 0x98, 20);
         gte_ld_wait();
         gte_rtpt();
-        V[3].vx = (SB(C, 1) << sh) + x;
-        V[3].vy = y - (UB(C, 2) << sh);
-        V[3].vz = (SB(C, 3) << sh) + z;
+        *(s16 *)(wk + 0xB0) = ((z1 << 16 >> 24) << sh) + x;
+        *(s16 *)(wk + 0xB2) = y - (((z1 >> 16) & 0xFF) << sh);
+        *(s16 *)(wk + 0xB4) = ((z1 >> 24) << sh) + z;
         gte_ld_wait();
         gte_nclip();
         SW(0x14C) = fl;
-        mac = gte_mfc2(24);
-        if (mac == 0) {
+        gte_swc2(24, &opz, 0);
+        if (opz == 0) {
             goto cull;
         }
-        if (mac < 0 && (fl & 0x40000000)) {
-            mac = -mac;
+        if (opz < 0 && ((fl << 1) < 0)) {
+            opz = -opz;
         }
         p = PS1_P(u32, SW(0x70));
         gte_swc2(12, p, 8);
         gte_swc2(13, p, 0x10);
         gte_swc2(14, p, 0x18);
-        gte_swc2(12, SPAD(0x160), 0);
-        gte_swc2(13, SPAD(0x164), 0);
-        gte_swc2(14, SPAD(0x168), 0);
-        gte_lwc2(0, V, 24);
-        gte_lwc2(1, V, 28);
+        gte_swc2(12, wk + 0x60, 0);
+        gte_swc2(13, wk + 0x60, 4);
+        gte_swc2(14, wk + 0x60, 8);
+        gte_lwc2(0, wk + 0xB0, 0);
+        gte_lwc2(1, wk + 0xB0, 4);
         gte_ld_wait();
         gte_rtps();
-        SW(0x154) = (fl & 0x2FFFFFF) | 0x2C000000;
-        gte_swc2(14, p, 0x20);
-        gte_swc2(14, SPAD(0x16C), 0);
-        zs[0] = gte_mfc2(16);
-        zs[1] = gte_mfc2(17);
-        zs[2] = gte_mfc2(18);
-        zs[3] = gte_mfc2(19);
-        {
-            s32 on = 0;
-
-            for (i = 0; i < 4; i++) {
-                if ((u16)sc[2 * i] < 0x140 && (u16)sc[2 * i + 1] < 0xF0) {
-                    on = 1;
-                }
+        *(u32 *)(wk + 0x54) = (fl & 0x2FFFFFF) | 0x2C000000;
+        gte_swc2(14, p + 8, 0);
+        gte_swc2(14, wk + 0x6C, 0);
+        gte_swc2(16, &z0, 0);
+        gte_swc2(17, &z1, 0);
+        gte_swc2(18, &z2, 0);
+        gte_swc2(19, &z3, 0);
+        if ((*(u16 *)SPAD(0x160) < 0x140 && *(u16 *)SPAD(0x162) < 0xF0) ||
+            (*(u16 *)SPAD(0x164) < 0x140 && *(u16 *)SPAD(0x166) < 0xF0) ||
+            (*(u16 *)SPAD(0x168) < 0x140 && *(u16 *)SPAD(0x16A) < 0xF0) ||
+            (*(u16 *)SPAD(0x16C) < 0x140 && *(u16 *)SPAD(0x16E) < 0xF0)) {
+        } else if ((u32)((*(s16 *)SPAD(0x160) + *(s16 *)SPAD(0x16C)) >> 1) < 0x140 &&
+                   (u32)((*(s16 *)SPAD(0x162) + *(s16 *)SPAD(0x16E)) >> 1) < 0xF0) {
+        } else if ((u32)((*(s16 *)SPAD(0x164) + *(s16 *)SPAD(0x168)) >> 1) >= 0x140 ||
+                   (u32)((*(s16 *)SPAD(0x166) + *(s16 *)SPAD(0x16A)) >> 1) >= 0xF0) {
+            goto cull;
+        }
+        if (z0 < z1) {
+            n2 = z0;
+            f2 = z1;
+        } else {
+            n2 = z1;
+            f2 = z0;
+        }
+        if (z2 < z3) {
+            near = z2;
+            far = z3;
+        } else {
+            near = z3;
+            far = z2;
+        }
+        if (n2 < near) {
+            near = n2;
+        }
+        if (far < f2) {
+            far = f2;
+        }
+        if (fl < 0) {
+            if (!((fl << 4) < 0)) {
+                z0 = far;
             }
-            if (!on) {
-                if ((u32)((sc[0] + sc[6]) >> 1) < 0x140 && (u32)((sc[1] + sc[7]) >> 1) < 0xF0) {
-                    on = 1;
-                } else if ((u32)((sc[2] + sc[4]) >> 1) < 0x140 && (u32)((sc[3] + sc[5]) >> 1) < 0xF0) {
-                    on = 1;
-                }
-            }
-            if (!on) {
+        } else {
+            if (far < 0xC1) {
                 goto cull;
             }
+            if ((fl << 4) < 0) {
+                z0 = far - 0x10;
+            } else {
+                z0 = (far + ((z0 + z1 + z2 + z3) >> 2)) >> 1;
+            }
         }
-        near = zs[0] < zs[1] ? zs[0] : zs[1];
-        far = zs[0] < zs[1] ? zs[1] : zs[0];
-        {
-            s32 n2 = zs[2] < zs[3] ? zs[2] : zs[3];
-            s32 f2 = zs[2] < zs[3] ? zs[3] : zs[2];
-
+        if (!((fl << 3) < 0)) {
+            gte_lwc2(6, wk + 0x54, 0);
+            gte_ld_wait();
+            gte_dpcs();
+            *(u32 *)(wk + 0x48) = *((u8 *)SPAD(0x100) + ((z0 >> fogsh) & 0x1F)) << 16;
+            gte_swc2(22, wk + 0x54, 0);
+        }
+        if (fl < 0 && ((fl << 4) < 0)) {
+            z0 = 0x3E80;
+        }
+        z2 = col[0];
+        z3 = col[1];
+        if (opz < 0) {
+            if (!((s32)SW(0x1C0) < near) || ((fl << 7) < 0)) {
+                goto cull;
+            }
+            opz = -opz;
+            if (!((fl << 1) < 0)) {
+                *(u32 *)(wk + 0x54) = 0x2C010101;
+                z0 = far;
+                goto draw;
+            }
+        }
+        if (((fl << 2) < 0) && near >= 0x181) {
+            goto draw;
+        }
+        if (fl > 0 && far < (s32)SW(0x1C0)) {
+            if (*(s16 *)SPAD(0x160) < *(s16 *)SPAD(0x164)) {
+                n2 = *(s16 *)SPAD(0x160);
+                f2 = *(s16 *)SPAD(0x164);
+            } else {
+                n2 = *(s16 *)SPAD(0x164);
+                f2 = *(s16 *)SPAD(0x160);
+            }
+            if (*(s16 *)SPAD(0x168) < *(s16 *)SPAD(0x16C)) {
+                near = *(s16 *)SPAD(0x168);
+                far = *(s16 *)SPAD(0x16C);
+            } else {
+                near = *(s16 *)SPAD(0x16C);
+                far = *(s16 *)SPAD(0x168);
+            }
             if (n2 < near) {
                 near = n2;
             }
             if (far < f2) {
                 far = f2;
             }
-        }
-        depth = zs[0];
-        if ((s32)fl < 0) {
-            if (!(fl & 0x08000000)) {
-                depth = far;
+            if (far >= 0x97 && near < 0xAA) {
+                if (*(s16 *)SPAD(0x162) < *(s16 *)SPAD(0x166)) {
+                    n2 = *(s16 *)SPAD(0x162);
+                    f2 = *(s16 *)SPAD(0x166);
+                } else {
+                    n2 = *(s16 *)SPAD(0x166);
+                    f2 = *(s16 *)SPAD(0x162);
+                }
+                if (*(s16 *)SPAD(0x16A) < *(s16 *)SPAD(0x16E)) {
+                    near = *(s16 *)SPAD(0x16A);
+                    far = *(s16 *)SPAD(0x16E);
+                } else {
+                    near = *(s16 *)SPAD(0x16E);
+                    far = *(s16 *)SPAD(0x16A);
+                }
+                if (n2 < near) {
+                    near = n2;
+                }
+                if (far < f2) {
+                    far = f2;
+                }
+                if (far >= 0x79 && near < 0xA0) {
+                    *(u32 *)(wk + 0x54) |= SW(0x7C);
+                }
             }
-        } else {
-            if (far < 0xC1) {
-                goto cull;
-            }
-            if (fl & 0x08000000) {
-                depth = far - 0x10;
-            } else {
-                depth = (far + ((zs[0] + zs[1] + zs[2] + zs[3]) >> 2)) >> 1;
-            }
         }
-        if (!(fl & 0x10000000)) {
-            gte_mtc2(6, SW(0x154));
-            gte_ld_wait();
-            gte_dpcs();
-            SW(0x148) = (u32) * ((u8 *)SPAD(0x100) + ((depth >> fogsh) & 0x1F)) << 16;
-            SW(0x154) = gte_mfc2(22);
+        if (opz < 0x201) {
+            goto draw;
         }
-        if ((s32)fl < 0 && (fl & 0x08000000)) {
-            depth = 0x3E80;
-        }
-        u0 = *(u32 *)col;
-        u1 = *(u32 *)(col + 4);
-        if (mac < 0) {
-            if (!((s32)SW(0x1C0) < near) || (fl & 0x02000000)) {
-                goto cull;
-            }
-            mac = -mac;
-            if (!(fl & 0x40000000)) {
-                SW(0x154) = 0x2C010101;
-                depth = far;
+        if (opz < 0x801) {
+            dx = (*(s16 *)(wk + 0x60) + *(s16 *)(wk + 0x6C) - *(s16 *)(wk + 0x64) - *(s16 *)(wk + 0x68)) >> 1;
+            dy = (*(s16 *)(wk + 0x62) + *(s16 *)(wk + 0x6E) - *(s16 *)(wk + 0x66) - *(s16 *)(wk + 0x6A)) >> 1;
+            if ((u32)(dx + 3) < 7 && (u32)(dy + 3) < 7) {
                 goto draw;
             }
         }
-        if ((fl & 0x20000000) && near >= 0x181) {
-            goto draw;
-        }
-        if ((s32)fl > 0 && far < (s32)SW(0x1C0)) {
-            minx = sc[0] < sc[2] ? sc[0] : sc[2];
-            maxx = sc[0] < sc[2] ? sc[2] : sc[0];
-            near = sc[4] < sc[6] ? sc[4] : sc[6];
-            far = sc[4] < sc[6] ? sc[6] : sc[4];
-            if (near < minx) {
-                minx = near;
-            }
-            if (maxx < far) {
-                maxx = far;
-            }
-            if (maxx >= 0x97 && minx < 0xAA) {
-                miny = sc[1] < sc[3] ? sc[1] : sc[3];
-                maxy = sc[1] < sc[3] ? sc[3] : sc[1];
-                near = sc[5] < sc[7] ? sc[5] : sc[7];
-                far = sc[5] < sc[7] ? sc[7] : sc[5];
-                if (near < miny) {
-                    miny = near;
-                }
-                if (maxy < far) {
-                    maxy = far;
-                }
-                if (maxy >= 0x79 && miny < 0xA0) {
-                    SW(0x154) |= SW(0x7C);
-                }
-            }
-        }
-        if (mac < 0x201) {
-            goto draw;
-        }
-        if (mac < 0x801 && (u32)(((sc[0] + sc[6] - sc[2] - sc[4]) >> 1) + 3) < 7 && (u32)(((sc[1] + sc[7] - sc[3] - sc[5]) >> 1) + 3) < 7) {
-            goto draw;
-        }
-        /* the 3 x 3 split, linked into the OT slot of the depth or after the head primitive */
-        if (fl & 0x10000000) {
-            SW(0x13C) = head;
+        if ((fl << 3) < 0) {
+            *(u32 *)(wk + 0x3C) = head;
         } else {
-            SW(0x13C) = SW(0x3C) + ((depth >> 3) << 2);
+            *(u32 *)(wk + 0x3C) = SW(0x3C) + ((z0 >> 3) << 2);
         }
-        SW(0x188) = u0;
-        SW(0x18C) = u1;
-        {
-            u32 last = func_8002466C();
-
-            if (!(fl & 0x10000000)) {
-                head = last;
-            }
+        *(u32 *)(wk + 0x88) = z2;
+        *(u32 *)(wk + 0x8C) = z3;
+        p = PS1_P(u32, func_8002466C());
+        if (!((fl << 3) < 0)) {
+            head = PS1_A(p);
         }
         goto next;
     draw:
-        p[5] = (u0 >> 16) | SW(0x15C);
-        p[7] = u1 & 0xFFFF;
-        p[9] = u1 >> 16;
-        if (fl & 0x10000000) {
+        p[5] = ((u32)z2 >> 16) | *(u32 *)(wk + 0x5C);
+        p[7] = z3 & 0xFFFF;
+        p[9] = (u32)z3 >> 16;
+        if ((fl << 3) < 0) {
             u32 *hp = PS1_P(u32, head);
 
-            setaddr(p, getaddr(hp));
-            setlen(p, getlen(hp) | 9);
-            catPrim(hp, p);
-            setlen(hp, 9);
+            PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
+            PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
         } else {
-            u32 *slot = PS1_P(u32, SW(0x3C)) + (depth >> 3);
+            u32 *slot = PS1_P(u32, SW(0x3C)) + (z0 >> 3);
 
-            addPrimLen(slot, p, 9);
+            PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(slot);
+            PSX_TAG_WORD(slot) = PSX_LINK(p);
         }
-        p[3] = (u0 & 0xFFFF) | SW(0x158) | SW(0x148);
-        if (!(fl & 0x10000000)) {
+        p[3] = (z2 & 0xFFFF) | *(u32 *)(wk + 0x58) | *(u32 *)(wk + 0x48);
+        if (!((fl << 3) < 0)) {
             head = PS1_A(p);
         }
-        p[1] = SW(0x154);
+        p[1] = *(u32 *)(wk + 0x54);
         SW(0x70) += 0x28;
         goto next;
     cull:
-        if (!(fl & 0x10000000)) {
+        if (!((fl << 3) < 0)) {
             head = 0;
         }
     next:
-        rec += 0x10;
-        col += 8;
+        rec += 4;
+        col += 2;
     }
 }
 #undef UB
