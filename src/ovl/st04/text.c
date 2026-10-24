@@ -783,16 +783,6 @@ void func_80101B80(StgRec *arg0) {
 }
 
 extern s8 D_800A395C;
-extern s8 D_800B51B8;
-extern s8 D_800B5257;
-extern u8 D_800B526D;
-extern s32 D_800B55D8;
-extern s32 D_800B55DC;
-extern s32 D_800B55E0;
-extern s16 D_800B55F0;
-extern s16 D_800B55F2;
-extern s16 D_800B55F4;
-extern s8 D_800B55F8;
 extern u8 D_8010BFD8[];
 extern u8 D_8010BFE8[];
 extern u32 D_80098A58;
@@ -810,17 +800,17 @@ void func_80101C1C(StgRec *arg0) {
             func_8001E6C0(0, 0, 0);
             D_800BC7F0 = PS1_A(D_8010BFE8);
             ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010BFD8);
-            D_800B51B8 = 3;
-            D_800B51B9 = 1;
-            D_800B55D8 = 0xFFE00000;
-            D_800B55DC = 0xFFFF0000;
-            D_800B55E0 = 0x01300000;
-            D_800B526D |= 0x10;
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->savedFix.x = 0xFFE00000;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.z = 0x01300000;
+            pl->fBD |= 0x10;
             func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos);
-            D_800B55F0 = 0;
-            D_800B55F2 = 0;
-            D_800B55F4 = 0;
-            D_800B55F8 = 0x30;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0;
+            pl->savedRot.z = 0;
+            pl->f448 = 0x30;
             *(s32 *)((u8 *)arg0 + 0xC) = 0xA; /* PS1-layout */
             arg0->f06 += 1;
             func_80053A08(1, 0);
@@ -829,7 +819,7 @@ void func_80101C1C(StgRec *arg0) {
     case 1:
         *(s32 *)((u8 *)arg0 + 0xC) -= 1; /* PS1-layout */
         if (*(s32 *)((u8 *)arg0 + 0xC) < 0) { /* PS1-layout */
-            D_800B55F8 = 0x32;
+            pl->f448 = 0x32;
             arg0->f06 += 1;
         }
         /* the same release test ends states 1 and 2; written in both arms (the original shares one tail, which cc1 merges) */
@@ -840,7 +830,7 @@ void func_80101C1C(StgRec *arg0) {
         }
         break;
     case 2:
-        if (D_800B5257 < 0) {
+        if (pl->fA7 < 0) {
             *(s32 *)((u8 *)arg0 + 0xC) = (rand() & 0x1F) + 0x10; /* PS1-layout */
             arg0->f06 -= 1;
         }

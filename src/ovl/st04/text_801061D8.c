@@ -1263,14 +1263,13 @@ typedef struct {
     u32 w0, w1, w2, w3;
 } St04Quad;
 PS1_LAYOUT(St04Quad, 0x10);
-extern s16 D_800B5206[];
 void func_801088BC(StgRec *arg0);
 s32 func_80108794(StgRec *arg0);
 
 /* Per-frame step of a thrown object: saves the previous fixed-point (+0x1C..+0x28 to +0x34..+0x40) and 16-bit (+0x14 to +0x2C) positions, runs func_801088BC, spins
  * the rotation (f54/f56 += f64/f66, mod 0x1000) while the state byte is nonzero, rebuilds the matrix at +0x8C scaled to 0x200 and runs the collision step func_80108794.
- * When bit 29 of the word at +0xBC is set it launches the object away from the player's heading D_800B5206 (the player's rotation y; kept as the symbol: the original holds
- * its address in a register across the two rsin/rcos calls, which PL_WORK access does not give): random speed, f44/f48 = -sin/-cos * speed >> 4, f46 up, state 1, sound 0x138. */
+ * When bit 29 of the word at +0xBC is set it launches the object away from the player's heading (PL_WORK rot.y, its address held across the two rsin/rcos calls):
+ * random speed, f44/f48 = -sin/-cos * speed >> 4, f46 up, state 1, sound 0x138. */
 void func_801085EC(StgRec *arg0) {
     MATRIX *m;
     VECTOR scale;
@@ -1297,7 +1296,7 @@ void func_801085EC(StgRec *arg0) {
     if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x20000000) { /* PS1-layout */
         s32 a = (rand() & 0xF) + 0x20;
         s32 b = (rand() & 0xF) + 0x28;
-        s16 *heading = D_800B5206;
+        s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
         arg0->f44 = (-rsin(*heading) * a) >> 4;
         arg0->f46 = -b * 0x100;
         arg0->f48 = (-rcos(*heading) * a) >> 4;
