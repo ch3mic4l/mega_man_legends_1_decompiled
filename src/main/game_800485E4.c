@@ -3818,44 +3818,38 @@ extern s8 D_800C1B62[];
 
 /* The pickup of a trigger entry by its kind (halfword at +2): kind 1 (while the byte D_800C1B62 is 0, and flag 0x2C is set) and kinds 2 and 3
  * (flag 0x28 / 0x29 clear, which sets it) start the scene 0x1B / 0x18 / 0x27 through func_8001DDE4 and return 1; anything else returns 0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL (the switch's block order differs from the original's; permuter 8 minutes, best score 830): the native test src/pc/functest/func_80051A78.c. */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 17 differing lines): kind 0 shares the default's return (the case tree tests 1 first, then < 2), and each
+ * case makes its own func_8001DDE4 call and return 1, which cc1 merges into one tail. Native test src/pc/functest/func_80051A78.c (kept). */
 s32 func_80051A78(Stg_ent *ent) {
-    s32 scene;
-
     switch (ent->kind) {
-    case 1:
-        if (D_800C1B62[0] == 0) {
-            if (func_8001DA58(0x2C) != 0) {
-                scene = 0x1B;
-                goto start;
-            }
-        }
-        return 0;
-    case 2:
-        if (func_8001DA58(0x28) == 0) {
-            func_8001DA8C(0x28);
-            scene = 0x18;
-            goto start;
-        }
-        return 0;
-    case 3:
-        if (func_8001DA58(0x29) == 0) {
-            func_8001DA8C(0x29);
-            scene = 0x27;
-            goto start;
-        }
-        return 0;
+    case 0:
     default:
         return 0;
+    case 1:
+        if (D_800C1B62[0] != 0) {
+            return 0;
+        }
+        if (func_8001DA58(0x2C) == 0) {
+            return 0;
+        }
+        func_8001DDE4(0x1B);
+        return 1;
+    case 2:
+        if (func_8001DA58(0x28) != 0) {
+            return 0;
+        }
+        func_8001DA8C(0x28);
+        func_8001DDE4(0x18);
+        return 1;
+    case 3:
+        if (func_8001DA58(0x29) != 0) {
+            return 0;
+        }
+        func_8001DA8C(0x29);
+        func_8001DDE4(0x27);
+        return 1;
     }
-start:
-    func_8001DDE4(scene);
-    return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80051A78);
-#endif
 
 extern u32 D_80098894[], D_80098898[]; /* pointer variables (C1: u32); [] keeps lui addressing (outside the gp window) */
 extern u8 D_800BC058[], D_800BC360[]; /* extents unknown */

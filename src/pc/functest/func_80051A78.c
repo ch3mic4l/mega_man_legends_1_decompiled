@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80051A78` (src/main/game_800485E4.c): the pickup of a trigger entry by its kind. The expectation comes from the
+/* Equivalence test of `func_80051A78` (MATCHING since m7-swfix21; src/main/game_800485E4.c): the pickup of a trigger entry by its kind. The expectation comes from the
  * original asm of func_80051A78 and of its callees func_8001DA58, func_8001DA8C and func_8001DDE4 (their .s files in the matching build's split), read
  * instruction by instruction; E is the entry, its kind the signed halfword E+2:
  *
