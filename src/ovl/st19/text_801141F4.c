@@ -412,10 +412,10 @@ typedef struct {
 PS1_LAYOUT(St19Rec14, 0x14);
 void func_801139E4(void *, St19Rec14 *, s32);
 void func_80113134(StgRec *arg0);
-void func_801131F0(u8 *arg0);
+void func_801131F0(StgRec *arg0);
 void func_8011327C(StgRec *arg0);
 void func_80113350(StgRec *arg0);
-void func_801133E0(void *arg0);
+void func_801133E0(StgRec *arg0);
 void func_80113460(StgRec *arg0);
 void func_801134E4(StgRec *arg0);
 void func_80113548(StgRec *arg0);

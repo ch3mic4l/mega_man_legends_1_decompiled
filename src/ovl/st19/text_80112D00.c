@@ -585,7 +585,8 @@ void func_80113134(StgRec *arg0) {
 
 extern s32 D_800C4C58;
 
-void func_801131F0(u8 *arg0) {
+void func_801131F0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     u8 *buf;
 
     buf = arg0 + 0x4E0;
@@ -643,7 +644,7 @@ void func_80113350(StgRec *arg0) {
 }
 
 
-void func_801133E0(void *arg0) {
+void func_801133E0(StgRec *arg0) {
     s32 var_a2;
     u8 *var_a1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
 
