@@ -1607,9 +1607,9 @@ void func_8011C1E8(StgRec *arg0) {
     arg0->fD0 = D_8012B61C[arg0->f0C];
     arg0->fD4 = D_8012B648[arg0->f0C];
     arg0->f00 |= 2;
-    ((StgMove *)arg0)->pos.x = (ST06_ENT(arg0)[0] - 0x40) << 9;
+    ((StgMove *)arg0)->pos.x = (s32)((u32)(ST06_ENT(arg0)[0] - 0x40) << 9);
     ((StgMove *)arg0)->pos.y = 0;
-    ((StgMove *)arg0)->pos.z = (ST06_ENT(arg0)[1] - 0x40) << 9;
+    ((StgMove *)arg0)->pos.z = (s32)((u32)(ST06_ENT(arg0)[1] - 0x40) << 9);
     ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
     arg0->f54 = 0; /* store order kept for the match: here, after fix.y, the halfword store lands where the asm has it */
     ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
