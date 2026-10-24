@@ -842,7 +842,40 @@ void func_80116570(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_8011661C);
+extern s16 D_8012BA98;
+
+void func_8011661C(StgRec *r) {
+    StgTabRec *tab;
+
+    tab = (StgTabRec *)((u8 *)r + 0x4E0); /* PS1-layout */
+    if (r->state == 0) {
+        func_800322A8((u8 *)r, 0xA, 0);
+        func_80116A8C(r, tab, 6);
+        D_8012BA98 = 0x400;
+        r->f56 = 0x400;
+        r->state++;
+    }
+    switch (D_800C4C58) {
+    case 0x10E:
+        func_80116A8C(r, tab, 0x13);
+        break;
+    case 0x15E:
+        func_80116A8C(r, tab, 7);
+        break;
+    }
+    if (r->f56 == 0) {
+        r->f56 = 0xFF0;
+    } else {
+        r->f56 = r->f56 - 0x10;
+    }
+    if (D_8012BA98 == 0x1000) {
+        D_8012BA98 = 0;
+    } else {
+        D_8012BA98 += 0x10;
+    }
+    r->pos.x = ((s32)((u32)rcos(D_8012BA98) << 7) >> 12) + 0x32;
+    r->pos.z = ((s32)((u32)rsin(D_8012BA98) << 7) >> 12) - 0xFA;
+}
 
 void func_80116760(StgRec *arg0) {
     StgTabRec *temp_s1;
