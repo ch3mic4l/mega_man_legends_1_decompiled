@@ -3205,7 +3205,8 @@ void func_80117368(StgFx *a) {
 void func_801174BC(StgFx *arg0) {
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174C4);
+void func_801174C4(StgFx *arg0) {
+}
 
 /* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
  * next entry is -1, advances f08. */
