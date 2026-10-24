@@ -1,5 +1,6 @@
 #include "common.h"
 #include "gamehelpers.h"
+#include "taskrec.h"
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "psyq/libapi.h"
@@ -646,14 +647,7 @@ void func_8001326C(s8 *state) {
     (*state)++;
 }
 
-typedef struct {
-    s8 state; /* 0x00, indexes D_80080950 */
-    s8 sub;   /* 0x01 */
-    u8 pad2[10];
-} TaskRec;
-PS1_LAYOUT(TaskRec, 12);
-
-extern TaskRec D_80098AA8; /* one 12-byte record */
+/* D_80098AA8 is the TaskRec of include/taskrec.h (one 12-byte record) */
 extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
 void func_80013420(void);
 
@@ -695,7 +689,7 @@ typedef void TaskFn(u8 *r);
 
 /* The title screen's task (func_800133D8, state 1 of func_800131FC's table, installs it; the exits of several screens in main, st01, st07
  * and st15 start it again through func_80012F78): sets the scratchpad byte 1 to 2, clears D_80098AB4 and three Game_work bytes, queues CD request 0x14 and runs the screen's set-up
- * calls, then each frame runs the handler of the title object's kind (obj->state, table D_80080950: kind 4 is Title_menu_step) and
+ * calls, then each frame runs the handler of the title object's kind (obj->b.state, table D_80080950: kind 4 is Title_menu_step) and
  * yields. In kind 2 a confirm press (pad bits 0x4008) plays sound 0x82 and switches to the menu (kind 4), at step 1 when the fade-in
  * countdown D_80098A72 is positive or the countdown and the fade overlay flag D_80098A70 are both 0, else at step 0.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and D_80098A70 as incomplete arrays (8 differing lines as
@@ -718,16 +712,16 @@ void func_80013420(void) {
     func_80063EF0();
     func_80017994();
     for (;;) {
-        if (obj->state == 2 && (D_800C0C2A[0] & 0x4008)) {
+        if (obj->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
             func_8001A008(0x82, 1, 0);
             if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && D_80098A70[0] == 0)) {
-                obj->sub = 1;
+                obj->b.sub = 1;
             } else {
-                obj->sub = 0;
+                obj->b.sub = 0;
             }
-            obj->state = 4;
+            obj->b.state = 4;
         }
-        PS1_FN(TaskFn, D_80080950[obj->state])((u8 *)obj);
+        PS1_FN(TaskFn, D_80080950[obj->b.state])((u8 *)obj);
         func_80031AA4();
         func_80012E98(1);
     }

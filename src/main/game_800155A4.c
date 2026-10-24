@@ -3,6 +3,7 @@
 #include "cdqueue.h"
 #include "gamehelpers.h"
 #include "support.h"
+#include "taskrec.h"
 #include "memmap.h"
 #include "objhdr.h"
 #include "plwork.h"
@@ -70,7 +71,6 @@ void func_80038648(void);
 extern GameRec D_800C1B10;
 extern u16 D_800C1B1A, D_800C0C26, D_80098910;
 extern s16 D_80098A70[];
-extern s16 D_80098AA8;
 void func_80063BA8(void);
 void func_800665E8(void);
 void func_80013420(void);
@@ -800,7 +800,7 @@ wait:
         break;
     case 6:
         func_8001DCD0(0x1FE);
-        D_80098AA8 = 1;
+        D_80098AA8.state_sub = 1;
         func_80012F78(func_80013420);
         break;
     }
@@ -868,7 +868,7 @@ wait:
         break;
     case 6:
         func_8001DCD0(0x1FE);
-        D_80098AA8 = 1;
+        D_80098AA8.state_sub = 1;
         func_80012F78(func_80013420);
         break;
     }
@@ -904,7 +904,7 @@ void func_80016BF4(void) {
                 D_80098A70[0] = 0;
                 func_80017C30(8);
                 func_8001DCD0(0x1FE);
-                D_80098AA8 = 1;
+                D_80098AA8.state_sub = 1;
                 func_80012F78(func_80013420);
             }
         } else {
