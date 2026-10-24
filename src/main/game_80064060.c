@@ -1108,8 +1108,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066764);
  * sub-state 5 once D_80098A58 holds bit 19. Returns 0 when it leaves for another sub-state from step 1, else 1.
  * MATCHING (m7-lane6big2): the steps end in `break` to one `return 1` (the asm shares the step++ and sub-state 5 tails), case 5 follows the
  * default, the chained stores write the record before the slot's buffer, the flag +7 is an s8 (lb). Equivalence test (kept from the FUNCTIONAL
- * stage): src/pc/functest/func_8006689C.c. */
-s32 func_8006689C(ScreenWork *w) {
+ * stage): src/pc/functest/Card_load_slots.c. */
+s32 Card_load_slots(ScreenWork *w) {
     s16 i;         /* the halfwords are the asm's (sll/sra 16 at each step); as s32: 101 differing lines, 1,164 B */
     s16 res;       /* as s32: 29 lines, 1,212 B */
     s16 n_missing; /* as s32: 16 lines, 1,212 B */

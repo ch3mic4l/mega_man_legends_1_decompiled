@@ -188,3 +188,4 @@ Actor_pose_build = 0x800325D4; // type:func
 Actor_joint_pose_build = 0x80033598; // type:func
 Moji_cmd_97_choice_select = 0x80054E54; // type:func
 Pool_free_below_entry_area = 0x8002FBF4; // type:func
+Card_load_slots = 0x8006689C; // type:func

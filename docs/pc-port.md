@@ -2474,7 +2474,7 @@ the orders differ only for a record holding the global's own address, invalid on
 bytes of asm, from `func_8003450C`; listed FUNCTIONAL-first by the user, 2026-10-07).
 m7-card-t8 (lane 3, r1-r4): the card screens in C. `func_80013CA0` (the title's Continue object) and nine of the screens' dispatch and sub-state
 functions matched (no test); six FUNCTIONAL with a test each (`docs/pc-card.md`, "T8: the screens in C"): `func_8005382C` (the text starter) 3,775,222 checks,
-`func_80066764` (the card choice) 357,414, `func_8006689C` (the load screen) 3,257,253, `func_80065384` and `func_80065E08` (the save image's checksums) 527 and
+`func_80066764` (the card choice) 357,414, `Card_load_slots` (the load screen) 3,257,253, `func_80065384` and `func_80065E08` (the save image's checksums) 527 and
 9,424, `func_80067174` (the save screen) 4,928,472; 12,328,312 in all. Each compares all of `ps1ram` against its pre-image plus the expected changes, has a
 stray-store control and complete literal-image rows; the checksum tests judge an independent unrolled model and 18 literal images whose words were computed
 by running the original asm on synthetic formula data; `func_80066764` runs both its models from each literal row's pre-image; `func_80067174`'s save row takes
