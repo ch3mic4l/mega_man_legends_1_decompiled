@@ -6199,7 +6199,19 @@ s32 func_80057184(MojiSlot *slot) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005721C);
+extern u8 D_80098930, D_80098B6C; /* in the $gp window */
+extern u16 D_8008FD3C[]; /* per index: a price */
+
+s32 func_8005721C(MojiSlot *slot) {
+    D_80098930 = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
+    if (func_8001DA58(0x2EE) == 0 && func_8004327C(-D_8008FD3C[D_80098930]) != 0) {
+        D_80098B6C = 1;
+    } else {
+        D_80098B6C = 0;
+    }
+    slot->w6C += 2;
+    return 1;
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800572C8);
 
@@ -6310,7 +6322,20 @@ s32 func_80057744(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800577FC);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057924);
+s32 func_80057924(MojiSlot *slot) {
+    u32 count;
+
+    if (PS1_P(u8, slot->w6C)[1] == 0) {
+        Game_zenny_add(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10), 0, 0);
+        count = D_800C1B8D[0];
+    } else {
+        Game_zenny_add(-D_800C1B2C[0], 0, 0);
+        count = D_800C1B8D[0];
+    }
+    D_800C1B8C[0] = count;
+    slot->w6C += 2;
+    return 1;
+}
 
 /* A MojiDrawFn: steps the draw position past the opcode and fills the number field there, in mode 1 (the glyph of 0 follows the digits: the Zenny count is in tens), with the difference
  * of the counts D_800C1B8D and D_800C1B8C times 10. No result. */
