@@ -832,12 +832,39 @@ void func_80108998(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
+void func_801091EC(StgRec *arg0, void *cur);
+extern u32 D_8011B844[];
+/* A message-script record (PS1-layout): the same view as text_80108BD4.c, whose handler of this row takes it as the third parameter. */
+typedef struct {
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    u8 pad4[0x10];
+} StgMsgCur;
+PS1_LAYOUT(StgMsgCur, 0x14);
+typedef void StgSceneFn(StgRec *, StgRec *, StgMsgCur *);
+
+void func_80108A28(ObjHdr *h) {
+    u8 *sub;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    sub = (u8 *)h + 0x4E0; /* PS1-layout */
+    PS1_FN(StgSceneFn, D_8011B844[((StgRec *)h)->f08])((StgRec *)h, (StgRec *)D_800C4C48, (StgMsgCur *)sub); /* the handlers of this row are defined with the scene as a StgRec * */
+    func_801091EC((StgRec *)h, sub);
+    /* fAC is read as an unsigned byte (lbu); the s8 field would compile to lb */
+    if (*(u8 *)&((StgRec *)h)->fAC != ((StgRec *)h)->fAD) {
+        func_800322A8((u8 *)h, *(u8 *)&((StgRec *)h)->fAC, *(s16 *)((u8 *)h + 0x4E2)); /* PS1-layout */
+    } else {
+        func_80032488(h);
+    }
+}
 
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
-void func_80108B28(StgRec *arg0, void *unused, void *arg2) {
+void func_80108B28(StgRec *arg0, StgRec *unused, StgMsgCur *arg2) {
     arg0->f00 |= 0x2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
