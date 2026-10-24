@@ -1555,17 +1555,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800238B4);
 void func_80024BAC(void *block, s32 mode);
 void func_800267AC(void *block, s32 mode);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 33 differing lines (244 vs 232 bytes): cc1 merges the common call tails of modes 2 and 3 in the original, not in
- * this C. */
 /* Resets the scratchpad halfword at +4 (to 0x400 in the default mode, else 0) and runs the per-mode set-up on the two 0x100-byte blocks that
  * start at STAGE_CLEAR_LOW_FIRST (contents not identified), the mode being the scratchpad byte at 0x75: 1 and the default use
- * func_80024BAC (the default takes the second block as mode 1 too), 2 and 3 use func_800267AC. */
+ * func_80024BAC (the default takes the second block as mode 1 too), 2 and 3 use func_800267AC. The default (mode 0 named with it) comes first, as
+ * the asm lays it out: cc1 cross-jumps its second call into mode 1's and mode 2's last call into mode 3's. Without `case 0:` the dispatch tree
+ * pivots on 2, not 1 (19 differing lines, 236 against 232 bytes); with the cases in value order the tails are not shared (35 lines, 244 B). */
 void func_80023C08(void) {
-    u8 mode = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75));
+    s32 mode = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75));
 
     switch (mode) {
+    case 0:
+    default:
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0x400;
+        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 0);
+        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 1);
+        break;
     case 1:
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0;
         func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 1);
@@ -1581,16 +1585,8 @@ void func_80023C08(void) {
         func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 3);
         func_800267AC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 3);
         break;
-    default:
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(4)) = 0x400;
-        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), 0);
-        func_80024BAC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100), 1);
-        break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023C08);
-#endif
 
 void func_80023EA8(u8 *arg0);
 
