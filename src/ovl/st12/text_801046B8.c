@@ -622,7 +622,44 @@ void func_8010563C(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_80105690);
+/* The tail block of the record from +0x348 as this handler keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's f354
+ * and the position at +0x35C). */
+typedef struct {
+    u8 pad0[0xC];
+    s32 fC;         /* 0x0C (StgRec f354) */
+    u8 pad10[0x4];
+    StgPos pos;     /* 0x14 */
+} StgTail690;
+STATIC_ASSERT(sizeof(StgTail690) == 0x1C, stgtail690_size);
+extern u32 D_801093B4[];
+
+void func_80105690(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgTail690 *t;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    PS1_FN(StgFn, D_801093B4[arg0->f08])(arg0);
+    t = (StgTail690 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    if (arg0->f0B != 0) {
+        func_80032488(arg0);
+    } else {
+        arg0->f0B++;
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    }
+    if (arg0->f08 != 7) {
+        func_80051B68((u8 *)arg0, 2, -1, 0);
+    }
+    if (arg0->f08 == 1) {
+        t->pos = arg0->pos;
+        t->pos.y -= 0x1E;
+    }
+    t->fC = 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_801057F4);
 
