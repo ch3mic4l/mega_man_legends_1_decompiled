@@ -8,6 +8,8 @@
 #include "stagedata.h"
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
+#include "psyq/libgte.h"
+#include "psyq/libc.h"
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 void func_80102C50(StgRec *);
@@ -654,7 +656,74 @@ void func_8010244C(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_801024B8);
+extern u8 D_80103C70[];
+extern u8 D_80103C71[];
+
+void func_801024B8(StgFx *arg0) {
+    s32 mtx[8];
+    SVECTOR in;
+    SVECTOR out;
+    StgRec *src;
+    u16 yaw; /* narrow: widening it to u32/s32 changes 7 lines and shrinks the function from 532 to 528 bytes (the yaw is read, passed as s16 and stored as a halfword) */
+    u8 *n;
+    s32 cnt;
+    s32 rx;
+    s16 rz; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
+
+    src = PS1_P(StgRec, arg0->f28);
+    yaw = src->f56;
+    in.vx = *(u16 *)((u8 *)arg0 + 0x2C); /* PS1-layout */
+    in.vy = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+    mtx[0] = 0x1000;
+    in.vz = *(u16 *)((u8 *)arg0 + 0x30); /* PS1-layout */
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)yaw, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    arg0->f1C = ((s32)src->f1C >> 16) + (u16)out.vx;
+    arg0->f1E = ((s32)src->f20 >> 16) + (u16)out.vy;
+    arg0->f20 = ((s32)src->f24 >> 16) + (u16)out.vz;
+    if ((s32)arg0->f34 <= 0x8FFFFF) {
+        arg0->f34 = arg0->f34 + 0x170A3;
+        *(s32 *)((u8 *)arg0 + 0x38) = *(s32 *)((u8 *)arg0 + 0x38) + 0x8000; /* PS1-layout */
+        *(s32 *)((u8 *)arg0 + 0x3C) = *(s32 *)((u8 *)arg0 + 0x3C) - 0x147A; /* PS1-layout */
+    }
+    arg0->f26 = (arg0->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
+    arg0->f24 = (s32)arg0->f34 >> 16;
+    arg0->f22 = D_80103C70[arg0->f26 * 4];
+    cnt = arg0->f0E + 1; /* the incremented count is kept in a local and f23 is stored before it: matches the original's load order */
+    arg0->f23 = D_80103C71[arg0->f26 * 4];
+    arg0->f0E = cnt;
+    if ((s8)cnt == 4) {
+        StgFx *fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 6;
+            fx->f3 = 0;
+            fx->f0C = 6;
+            fx->f0D = 1;
+            rx = rand() & 0xFFF;
+            rz = (rand() & 0x1F) + 0x64;
+            fx->f14 = 0x3C48002E;
+            fx->f24 = 0x12;
+            fx->f22 = 0x80;
+            fx->f18 = 0x2E202020;
+            fx->f23 = 0xA0;
+            fx->f28 = (s32)PS1_A(arg0);
+            *(u16 *)((u8 *)fx + 0x2C) = rx; /* PS1-layout */
+            *(u16 *)((u8 *)fx + 0x2E) = rz; /* PS1-layout */
+            *(u16 *)((u8 *)fx + 0x30) = yaw; /* PS1-layout */
+            *(s32 *)((u8 *)fx + 0x34) = *(s32 *)((u8 *)arg0 + 0x38); /* PS1-layout */
+            *(s32 *)((u8 *)fx + 0x38) = *(s32 *)((u8 *)arg0 + 0x3C); /* PS1-layout */
+        }
+        arg0->f0E = 0;
+    }
+}
 
 void func_801024B8(StgFx *);
 void func_801026CC(StgRec *arg0) {
