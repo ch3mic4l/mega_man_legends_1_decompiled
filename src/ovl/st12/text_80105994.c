@@ -428,25 +428,54 @@ void func_80106798(StgFx *arg0) {
     PS1_FN(StgFxFn, D_801093F4[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801067D4);
+void func_8002C8CC(u8 *, s32, s32, s32);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_801093FC[];
+typedef void StgPtrFn(u8 *);
+
+void func_801067D4(StgFx *arg0) {
+    VECTOR scale;
+    MATRIX *temp_s0;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
+    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
+    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
+    ((StgRec *)arg0)->f40 = ((StgRec *)arg0)->f28;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgPtrFn, D_801093FC[((StgRec *)arg0)->f08])((u8 *)arg0);
+    temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), temp_s0); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s0, &scale);
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
+    if (((StgRec *)arg0)->f00 & 1) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000008U);
+    }
+    if (((StgRec *)arg0)->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x104, 0x200, 1);
+    }
+}
 
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
 void func_80106A34(u8 *);
-void func_8010691C(StgRec *arg0) {
+void func_8010691C(u8 *arg0) {
     s32 sp10[3];
 
-    *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
-    arg0->f54 = 0;
-    arg0->f56 = 0;
-    arg0->f58 = 0;
+    *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgRec *)arg0)->pos; /* PS1-layout */
+    ((StgRec *)arg0)->f54 = 0;
+    ((StgRec *)arg0)->f56 = 0;
+    ((StgRec *)arg0)->f58 = 0;
     *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    arg0->f70 = 0;
+    ((StgRec *)arg0)->f70 = 0;
     *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    arg0->f4C = 2;
+    ((StgRec *)arg0)->f4C = 2;
     func_8002F9C4((u8 *)arg0, NULL);
     *(u8 *)((u8 *)arg0 + 0xEC) = 1; /* PS1-layout */
     *(s16 *)((u8 *)arg0 + 0xEA) = 0x140; /* PS1-layout */
@@ -455,12 +484,12 @@ void func_8010691C(StgRec *arg0) {
     sp10[1] = 0x200;
     sp10[2] = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
-    arg0->f6E = 0x400;
-    arg0->f78 = (s32)PS1_A(D_801094A4);
-    arg0->f10 = (s32)PS1_A(D_801094B0);
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->fB4 = 0x808080;
+    ((StgRec *)arg0)->f6E = 0x400;
+    ((StgRec *)arg0)->f78 = (s32)PS1_A(D_801094A4);
+    ((StgRec *)arg0)->f10 = (s32)PS1_A(D_801094B0);
+    ((StgRec *)arg0)->f08 = 1;
+    ((StgRec *)arg0)->f09 = 0;
+    ((StgRec *)arg0)->fB4 = 0x808080;
     *(u8 *)((u8 *)arg0 + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xEF) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
