@@ -1602,16 +1602,19 @@ void func_8010444C(void *arg0, void *arg1) {
 
 extern u32 D_8011AAF8[];
 
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_8011AAF8[f08], then
+ * clears the words at +0x464, +0x418, +0x398, +0x3AC, +0x3F0 and +0x404 (six per-part flags that other code sets during the
+ * frame; not read yet). */
 void func_80104598(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj = (StgRec *)h;
 
-    PS1_FN(StgFn, D_8011AAF8[arg0->f08])(arg0);
-    *(u32 *)((u8 *)arg0 + 0x464) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x418) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x398) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x3AC) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x3F0) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x404) = 0; /* PS1-layout */
+    PS1_FN(StgFn, D_8011AAF8[obj->f08])(obj);
+    *(u32 *)((u8 *)obj + 0x464) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x418) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x398) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x3AC) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x3F0) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)obj + 0x404) = 0; /* PS1-layout */
 }
 
 void func_80036478(u8 *, u8, u32);
