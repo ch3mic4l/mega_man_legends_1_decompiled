@@ -27,7 +27,7 @@ Fix (`1acf307a`): `src/pc/psyq/libgte.c` returns 0 with a zero vector (and IR0 0
 
 | stage | result |
 |---|---|
-| 6 | `st06:func_8010051C` (412 B), after the VectorNormal fix |
+| 6 | `st06:Stg_entry_setup` (412 B), after the VectorNormal fix |
 | 9 | `st09:func_80119A5C` (756 B; a family copy of the st13 `func_80108530` GTE step, coder3's `m7-families1`) |
 | 18 | abort, the forged card (above) |
 | 19 | `st13:func_80105088` (1216 B) |
@@ -35,4 +35,4 @@ Fix (`1acf307a`): `src/pc/psyq/libgte.c` returns 0 with a zero vector (and IR0 0
 | 26 | `st1a:func_80125840` (756 B; a family copy, coder3's) |
 | 29 | `st1d:func_8011174C` (228 B) |
 
-Next stops, easiest first: `st14:func_801011D4` (248 B), `st1d:func_8011174C` (228 B), `st06:func_8010051C` (412 B), `st13:func_80105088` (1216 B). The two 756 B stops are the families lane's.
+Next stops, easiest first: `st14:func_801011D4` (248 B), `st1d:func_8011174C` (228 B), `st06:Stg_entry_setup` (412 B), `st13:func_80105088` (1216 B). The two 756 B stops are the families lane's.

@@ -24,7 +24,7 @@ void func_801006B8(void);
 
 /* The draw set-up of the entry D_800C1B61 selects (the family skeleton, see st10 Stg_entry_setup). The entry-specific part: D_800B55FE becomes 1 for entry 2 of
  * scene D_800C1B62 == 0, else 0. */
-void func_8010051C(void) {
+void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry, rec;
