@@ -338,7 +338,89 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void func_801103DC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801106C4);
+void func_8001A008(s16, s32, s32);
+void func_8003697C(void);
+void func_80039820(void);
+void func_80042314(u8 *);
+extern s8 D_800A395C;
+s32 Cd_is_busy(void);
+void Cd_enqueue_2(s32, s32, s32);
+void Cd_enqueue_6(s32 arg0);
+void func_8003786C(s32);
+void func_80111D50(void);
+extern s8 D_800C356C;
+extern s16 D_800C3564;
+extern s16 D_800C3562;
+extern s16 D_800C3560;
+extern s16 D_800C356A;
+extern s8 D_800C356D[];
+extern u8 D_800C3571;
+extern u8 D_800C3570;
+
+void func_801106C4(StgRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            Cd_enqueue_2(0, 1, 0);
+            func_8002EE90(0x7E, 0x80);
+            arg0->f05++;
+        }
+        break;
+    case 1:
+        func_80042314((u8 *)pl);
+        pl->f76 = 0;
+        pl->f00 |= 3;
+        arg0->f05++;
+        break;
+    case 2:
+        if (arg0->f0B == 0) {
+            Cd_enqueue_6(0xB5);
+        }
+        arg0->f05++;
+        break;
+    case 3:
+        if (arg0->f0B == 0 && Cd_is_busy() != 0) {
+            break;
+        }
+        arg0->f05++;
+        break;
+    case 4:
+        func_8003697C();
+        D_800A395C = 1;
+        func_80039820();
+        D_800C356C = -1;
+        D_800C356E[0] = 0x19;
+        D_800C3560 = -0xCE4;
+        D_800C3562 = -1;
+        D_800C3564 = -0x99C;
+        D_800C356A = 0xC00;
+        D_800C356F[0] = 0;
+        D_800C356D[0] = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 0xFF;
+        arg0->f05++;
+        break;
+    case 5:
+        func_8003786C(0x1B);
+        func_8003786C(0x1C);
+        func_8003786C(0x1D);
+        func_8003786C(0x25);
+        func_8003786C(0x26);
+        func_8003786C(0x27);
+        func_80111D50();
+        func_8001A008(0x26, 0, 0);
+        func_80017C30(2U);
+        arg0->f00 = 0;
+        break;
+    }
+    if (arg0->state != 0) {
+        func_8001EC0C();
+        func_8001F070();
+    }
+}
 
 void func_80111C6C(u8 *);
 
@@ -784,7 +866,6 @@ void func_80111564(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
 
 void func_80111634(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -816,11 +897,7 @@ void func_80111634(StgHdlRec *h) {
     }
 }
 
-s32 Cd_is_busy(void);
-void Cd_enqueue_2(s32, s32, s32);
-void Cd_enqueue_6(s32 arg0);
 void func_8001F158(void);
-void func_8003786C(s32);
 void func_80111DE4(s32 arg0);
 
 void func_801117A8(StgHdlRec *h) {
@@ -912,14 +989,6 @@ void func_80111A78(StgHdlRec *h) {
     }
 }
 
-extern s8 D_800C356C;
-extern s16 D_800C3564;
-extern s16 D_800C3562;
-extern s16 D_800C3560;
-extern s16 D_800C356A;
-extern s8 D_800C356D[];
-extern u8 D_800C3571;
-extern u8 D_800C3570;
 void func_80111B1C(s32 arg0, s32 arg1) {
     StgPos tab[3] = {{0, 0, 0, 0}, {-340, 0, 200, 0x800}, {-3200, 0, -2200, 0x800}};
     s16 *w_ptr; /* taken early: inlining tab[arg0].w at the final store changes ten listing lines */
