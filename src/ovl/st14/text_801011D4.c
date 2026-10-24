@@ -21,7 +21,7 @@
 #include "stgmove.h"
 #include "ovl/titlectl.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(u8 *);
+void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -44,11 +44,11 @@ void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
-void func_80100C94(void);
+void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
-void func_801010A0(void);
-void func_801010A8(StgRec *arg0);
+void func_801010A0(StgHdlRec *h);
+void func_801010A8(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801011D4);
@@ -723,7 +723,8 @@ void func_801032E8(StgFx *fx) {
 }
 
 s32 func_80048D08(s32 arg0, s16 *arg1);
-void func_8010335C(StgRec *arg0) {
+void func_8010335C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     s16 sp10[3];
 
     *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
@@ -751,7 +752,8 @@ void func_8010335C(StgRec *arg0) {
 
 extern u32 D_80115544[];
 
-void func_8010343C(StgRec *arg0) {
+void func_8010343C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80115544[arg0->f09])(arg0);
 }
 
@@ -801,7 +803,8 @@ void func_801035A8(StgRec *arg0) {
 
 void func_801035DC(void) {}
 
-void func_801035E4(u8 *arg0) {
+void func_801035E4(StgFx *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
@@ -872,7 +875,7 @@ void func_801037E8(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-void func_80103808(void) {}
+void func_80103808(StgRec *arg0) {}
 
 void func_80103810(StgRec *arg0) {
     u32 *p = &arg0->f2C;

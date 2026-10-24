@@ -6,7 +6,7 @@
 #include "memmap.h"
 #include "plwork.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(u8 *);
+void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -29,7 +29,7 @@ void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
-void func_80100C94(void);
+void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100D00);
@@ -80,7 +80,8 @@ void func_80100F7C(StgRec *arg0) {
     arg0->f00 = 0;
 }
 
-void func_80101024(StgRec *arg0) {
+void func_80101024(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *temp_a0;
 
     temp_a0 = PS1_P(StgRec, arg0->f24);
@@ -101,9 +102,10 @@ void func_80101024(StgRec *arg0) {
     }
 }
 
-void func_801010A0(void) {}
+void func_801010A0(StgHdlRec *h) {}
 
-void func_801010A8(StgRec *arg0) {
+void func_801010A8(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *temp_a0;
 
     switch (arg0->f10) {

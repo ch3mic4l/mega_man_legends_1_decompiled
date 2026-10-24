@@ -9,7 +9,7 @@
 
 s32 func_8003648C(void *, u8 *);
 
-void func_80109E1C(u8 *);
+void func_80109E1C(StgRec *arg0);
 
 
 void func_8010F888(StgRec *arg0);
@@ -304,7 +304,8 @@ void func_80100A54(StgRec *arg0) {
     }
 }
 
-void func_80100B88(StgRec *arg0) {
+void func_80100B88(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *obj;
 
     switch (arg0->f10) {
@@ -339,9 +340,10 @@ void func_80100B88(StgRec *arg0) {
     }
 }
 
-void func_80100C94(void) {}
+void func_80100C94(StgHdlRec *h) {}
 
-void func_80100C9C(StgRec *arg0) {
+void func_80100C9C(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *child;
 
     if (arg0->f10 == 0x1E) {

@@ -18,7 +18,7 @@
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
 s32 func_8003648C(void *, u8 *);
-void func_80109E1C(u8 *arg0);
+void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
 void func_800319F4(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -41,11 +41,11 @@ void func_801004B4(StgRec *arg0);
 void func_801004E4(StgRec *arg0);
 extern u32 D_80115088[];
 void func_80100748(StgRec *arg0);
-void func_80100C94(void);
+void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
-void func_801010A0(void);
-void func_801010A8(StgRec *arg0);
+void func_801010A0(StgHdlRec *h);
+void func_801010A8(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(StgRec *arg0);
 extern u32 D_801154B0[];
@@ -63,12 +63,12 @@ void func_80102EC4(u8 *arg0);
 void func_801032A4(StgRec *arg0);
 void func_801032E0(void);
 extern u32 D_80115544[];
-void func_8010343C(StgRec *arg0);
+void func_8010343C(StgFx *h);
 void func_801035DC(void);
-void func_801035E4(u8 *arg0);
+void func_801035E4(StgFx *h);
 void func_80103604(void);
 void func_801037E8(u8 *arg0);
-void func_80103808(void);
+void func_80103808(StgRec *arg0);
 void func_80103D84(u8 *arg0);
 void func_801047EC(StgRec *arg0);
 extern u32 D_801159E0[];
@@ -365,7 +365,8 @@ void func_80108A8C(StgRec *arg0) {
     }
 }
 
-void func_80108B04(u8 *arg0) {
+void func_80108B04(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -854,7 +855,7 @@ void func_80109BC8(StgRec *obj) {
     }
 }
 
-void func_80109F90(u8 *arg0);
+void func_80109F90(StgRec *arg0);
 void func_80109CB4(StgRec *arg0) {
     s8 timer;
     s32 grp;
@@ -868,7 +869,7 @@ void func_80109CB4(StgRec *arg0) {
             arg0->fAC = 0xD;
         }
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        func_80109F90((u8 *)arg0);
+        func_80109F90((StgRec *)arg0);
         return;
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -900,7 +901,8 @@ void func_80109CB4(StgRec *arg0) {
     }
 }
 
-void func_80109E1C(u8 *arg0) {
+void func_80109E1C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r;
     s16 next;
 
@@ -964,7 +966,8 @@ void func_80109F60(StgRec *arg0) {
     arg0->f385--;
 }
 
-void func_80109F90(u8 *arg0) {
+void func_80109F90(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
     /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
     s16 heading = r->f56;
@@ -1404,8 +1407,9 @@ void func_8010B39C(StgRec *arg0) {
     temp_s1[2] = 0x10;
 }
 
-void func_8010B450(u8 *arg0) {
-    func_80109E1C(arg0);
+void func_8010B450(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    func_80109E1C(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
     arg0[0x387] = 1;
     arg0[0x64] = 0x10;
