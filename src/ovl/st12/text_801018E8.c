@@ -108,38 +108,41 @@ typedef struct {
 PS1_LAYOUT(St12Model, 0x44);
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Step of a model object (the St12Model view): state 0 calls func_8002F9C4 with the kind byte f03, sets f40 to 0x808080 and
+ * goes to state 1; state 1 builds the object's matrix (an identity turned by f0C about x and D_80108BA0[f03] about y,
+ * multiplied into the matrix at m) and runs D_80108B94[f09]. Other states do nothing. The frame holds an unused 16-byte local. */
 void func_801019EC(ObjHdr *h) {
-    St12Model *o = (St12Model *)(StgRec *)h;
+    St12Model *model = (St12Model *)(StgRec *)h;
     s32 pad[4]; /* the original's frame is 16 bytes larger than the locals (an unused local) */
     SVECTOR rot;
     MATRIX mat;
-    u8 sp48;
+    u8 kind;
     u32 ang;
-    s32 step = o->f08;
+    s32 state = model->f08;
 
-    if (step != 1) {
-        if (step >= 2) {
+    if (state != 1) {
+        if (state >= 2) {
             return;
         }
-        if (step != 0) {
+        if (state != 0) {
             return;
         }
-        sp48 = o->f03;
-        func_8002F9C4((u8 *)o, &sp48);
-        o->f40 = 0x808080;
-        o->f08 = o->f08 + 1;
+        kind = model->f03;
+        func_8002F9C4((u8 *)model, &kind);
+        model->f40 = 0x808080;
+        model->f08 = model->f08 + 1;
         return;
     }
-    o->m[0] = 0x1000;
-    o->m[1] = 0;
-    o->m[2] = 0x1000;
-    o->m[3] = 0;
-    o->m[4] = 0x1000;
-    o->m[5] = 0;
-    o->m[6] = 0;
-    o->m[7] = 0;
-    rot.vx = o->f0C;
-    ang = D_80108BA0[o->f03];
+    model->m[0] = 0x1000;
+    model->m[1] = 0;
+    model->m[2] = 0x1000;
+    model->m[3] = 0;
+    model->m[4] = 0x1000;
+    model->m[5] = 0;
+    model->m[6] = 0;
+    model->m[7] = 0;
+    rot.vx = model->f0C;
+    ang = D_80108BA0[model->f03];
     ((s32 *)&mat)[0] = 0x1000;
     rot.vz = 0;
     ((s32 *)&mat)[1] = 0;
@@ -151,8 +154,8 @@ void func_801019EC(ObjHdr *h) {
     ((s32 *)&mat)[7] = 0;
     rot.vy = ang;
     RotMatrixYXZ(&rot, &mat);
-    MulMatrix((MATRIX *)o->m, &mat);
-    PS1_FN(StgFn, D_80108B94[o->f09])((StgRec *)h);
+    MulMatrix((MATRIX *)model->m, &mat);
+    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)h);
 }
 
 extern u32 D_80109140[];

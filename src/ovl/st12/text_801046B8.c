@@ -488,19 +488,23 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_80109394[];
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter; a StgRec * local copy of it gives 12 differing lines, size 252 vs 240 B. */
-void func_80105218(ObjHdr *h) {
-    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
-    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_80109394[((StgRec *)h)->f08])((StgRec *)h);
-    if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_80109394[f08], calls func_8002C8CC
+ * with 0xC and 0x200 when f00 bit 1 is set, and after the first frame (f0B is 0 and is set to 1) calls func_80032488 each
+ * frame. */
+void func_80105218(ObjHdr *obj) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    PS1_FN(StgFn, D_80109394[((StgRec *)obj)->f08])((StgRec *)obj);
+    if (((StgRec *)obj)->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
     }
-    if (((StgRec *)h)->f0B != 0) {
-        func_80032488((StgRec *)h);
+    if (((StgRec *)obj)->f0B != 0) {
+        func_80032488((StgRec *)obj);
         return;
     }
-    ((StgRec *)h)->f0B++;
+    ((StgRec *)obj)->f0B++;
 }
 
 void func_8002F9C4(u8 *, u8 *);
@@ -633,32 +637,36 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgTail690) == 0x1C, stgtail690_size);
 extern u32 D_801093B4[];
 
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
+ * position and rotation, copies fAC to fAD, runs the state handler D_801093B4[f08]; the first frame only sets f0B to 1, later
+ * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
+ * In state 1 it copies the position into the tail at +0x348 and lowers its y by 0x1E; the tail word fC is cleared every frame. */
 void func_80105690(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgTail690 *t;
+    StgRec *obj = (StgRec *)h;
+    StgTail690 *tail;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fAD = arg0->fAC;
-    PS1_FN(StgFn, D_801093B4[arg0->f08])(arg0);
-    t = (StgTail690 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    if (arg0->f0B != 0) {
-        func_80032488(arg0);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->fAD = obj->fAC;
+    PS1_FN(StgFn, D_801093B4[obj->f08])(obj);
+    tail = (StgTail690 *)((u8 *)obj + 0x348); /* PS1-layout */
+    if (obj->f0B != 0) {
+        func_80032488(obj);
     } else {
-        arg0->f0B++;
+        obj->f0B++;
     }
-    if (arg0->f00 & 2) {
-        func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+    if (obj->f00 & 2) {
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }
-    if (arg0->f08 != 7) {
-        func_80051B68((u8 *)arg0, 2, -1, 0);
+    if (obj->f08 != 7) {
+        func_80051B68((u8 *)obj, 2, -1, 0);
     }
-    if (arg0->f08 == 1) {
-        t->pos = arg0->pos;
-        t->pos.y -= 0x1E;
+    if (obj->f08 == 1) {
+        tail->pos = obj->pos;
+        tail->pos.y -= 0x1E;
     }
-    t->fC = 0;
+    tail->fC = 0;
 }
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_801057F4);
