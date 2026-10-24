@@ -3451,7 +3451,33 @@ void func_80118560(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801185BC);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118648);
+void func_80118648(s16 *arg0, s16 arg1, s16 arg2, s32 arg3, u8 arg4) {
+    StgFx *e;
+
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        e->kind = 1; /* init order kept for the register allocation (1, 9, 0x1E) */
+        e->f2 = 9;
+        e->f0C = 9;
+        e->f3 = arg4;
+        e->f0D = 1;
+        e->f0E = 0x1E;
+        e->f14 = 0x3D48002E;
+        e->f22 = ((rand() & 3) << 5) + 0x20;
+        e->f23 = 0;
+        e->f18 = 0x2E202020;
+        e->f24 = 6;
+        arg0[0] = (u16)arg0[0] + (rand() & 3);
+        arg0[1] = (u16)arg0[1] + (rand() & 3);
+        arg0[2] = (u16)arg0[2] + (rand() & 3);
+        e->f28 = (u32)(s32)arg0[0] << 0x10;
+        e->f2C = (u32)(s32)arg0[1] << 0x10;
+        e->f30 = (u32)(s32)arg0[2] << 0x10; /* stored before the f38 fields: the original's store order */
+        e->f38.x = arg1;
+        e->f38.y = arg2;
+        *(s32 *)&e->f38.z = arg3;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011877C);
 
