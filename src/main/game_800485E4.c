@@ -20,6 +20,7 @@
 #include "gauge.h"
 #include "rec16.h"
 #include "bearing.h"
+#include "hud.h"
 
 extern s8 Game_stage[]; /* the stage number and its sub-number, two bytes */
 
@@ -8013,13 +8014,6 @@ extern u32 D_80098B18;
  * jump table (the switch on D_8009800C). */
 extern s32 D_80098010, D_80098014, D_80098018;
 extern s8 D_800B5321[];
-void func_8005C720(u8 *arg0);
-void func_8005C868(u8 *arg0);
-void func_8005C978(u8 *arg0);
-void func_8005C9BC(u8 *arg0);
-void func_8005CCF4(u8 *arg0);
-void func_8005CEFC(u8 *arg0);
-void func_8005D0FC(u8 *arg0);
 
 /* The six 0x24-byte records of the HUD block D_800BBD78 (PS1-layout): byte +0 flags (bit 0 = update, bit 1 = draw), +0xE a visible byte, the
  * halfwords +0x14 / +0x16 the screen position, +0x1C / +0x1E countdowns of the first record. */
