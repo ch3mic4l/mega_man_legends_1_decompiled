@@ -779,7 +779,6 @@ extern s8 D_800BBBA8;
 
 void func_801015B0(StgHdlRec *h) {
     StgRec *obj;
-    u16 *q;
 
     if (((StgRec *)h)->f10 == 0) {
         s32 mask = ~2; /* matching form: the mask in a local; the literal ~2 in each &= changes 5 lines */
@@ -815,8 +814,7 @@ void func_801015B0(StgHdlRec *h) {
         D_8010A5E0 = 0;
     }
     if (((StgRec *)h)->f10 < 0x16) {
-        q = D_800BBB92; /* matching form: the address in a local; the plain `D_800BBB92[0] += 0xFE` changes 7 lines */
-        *q += 0xFE;
+        D_800BBB92[0] += 0xFE;
         D_800BBBCA += 0xFE;
     }
     if (((StgRec *)h)->f10 == 0x16) {
