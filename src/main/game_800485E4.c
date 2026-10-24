@@ -6035,7 +6035,7 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
 extern u8 D_800B5604[];
 extern u32 D_8008CAC8[];
 
-/* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of func_800566CC: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
+/* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of Moji_draw_E5_short_list_text_request: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
  * (the byte at +2) plus the list entry D_800B5604[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
  * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. */
 void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
@@ -6063,10 +6063,10 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     slot->draw += 3;
 }
 
-/* A MojiDrawFn of a text-script command (3 bytes: the command, a slot, an entry), the twin of Moji_draw_D6_text_request whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
+/* A MojiDrawFn of opcode 0xE5 (draw table slot 0x8008AE58, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an entry), the twin of Moji_draw_D6_text_request whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
  * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
  * else the text D_8008CAC8[the byte at +2 plus the list entry] with no entry (0xFF). Steps the draw position by 3. */
-void func_800566CC(MojiSlot *slot) {
+void Moji_draw_E5_short_list_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
     s32 entry;

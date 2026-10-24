@@ -1507,6 +1507,13 @@ Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comm
 | `0x80058EA0` | same | func | kept (m7-swfix21, MATCHING): a message command (a `MojiCmdFn` of the START-CROSS path): sets the window's flags 0x402800, steps the position counter `b72` and the parse position `w6C` by 5, stores 0xFF in the marked entry `D_80098851` and clears the window's bit (0x20000 << window number) of `D_80098B30`. Which opcode and command this is is not identified, so no name. Its one local is the parameter `slot`, already named |
 | `0x80058788` | same | func | kept (m7-swfix21, MATCHING): the sibling of `func_80058EA0` without the byte store (START-DOWN path; flags 0x400800). Not identified either; the parameter `slot` is already named |
 
+### The m7-swfix22 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x800566CC` | `Moji_draw_E5_short_list_text_request` (was `func_800566CC`) | func | behaviour (m7-swfix22, MATCHING): MojiDrawFn of opcode 0xE5 (slot 0x8008AE58: (0x8008AE58 − 0x8008AAC4) / 4 = 0xE5, read from `build/us/main.elf`'s data): starts the text of the slot named by the command's byte 1 with `func_8005382C`, the index being the command's byte 2 plus the entry of the 3-byte scenario-flag list `D_800B5600` picked by the signed byte +0x71 (with the message data word +0x44: that data with the sum less 1 as the entry; else the text `D_8008CAC8[sum]` with no entry); steps the draw position by 3. "short_list" for the 3-byte list, against `Moji_draw_E3_scenario_text_request`, which reads the 0x20-byte list `D_800B5604`; renamed with `tools/rename.py` (the functest moved with it). Locals `cmd`, `text`, `entry`, `num` already had role names |
+| `0x800564C8` | `Moji_draw_D6_text_request` (was `func_800564C8`) | func | m7-swfix22, MATCHING: see the row at the top of this file |
+
 ### m7-lane4e r1 (2026-10-24): names kept
 Three main functions converted to MATCHING (`func_8001E068`, `func_8001E20C`, `func_80042B58`) got their comments and readable locals in the conversion commits; **none is renamed**. The first two are the per-slot dispatch of the actors in the mask `D_800988E8` (class tables in the scratchpad), the third the actor-record step with the animation select; the subsystem is not settled and no Capcom name is attested, so `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
 

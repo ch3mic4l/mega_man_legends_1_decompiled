@@ -82,8 +82,8 @@ void func_8005B5D8(MojiSlot *slot);
 /* The text-request draw command (opcode 0xD6) of src/main/game_800485E4.c (MATCHING, test src/pc/functest/Moji_draw_D6_text_request.c). */
 void Moji_draw_D6_text_request(MojiSlot *slot);
 
-/* The index-list twin of that command (FUNCTIONAL, test src/pc/functest/func_800566CC.c). */
-void func_800566CC(MojiSlot *slot);
+/* The index-list twin of that command (opcode 0xE5; MATCHING, test src/pc/functest/Moji_draw_E5_short_list_text_request.c). */
+void Moji_draw_E5_short_list_text_request(MojiSlot *slot);
 
 /* The two-way answer command with a list swap, a MojiCmdFn (the table slot 0x8008ACAC; FUNCTIONAL, test src/pc/functest/func_800598C8.c). */
 s32 func_800598C8(MojiSlot *slot);
