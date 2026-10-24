@@ -1544,7 +1544,7 @@ void func_80103DB0(StgRec *arg0, s32 *arg1) {
     temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
     ScaleMatrix(temp_s1, &sp10);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) /* PS1-layout */ = *(Bytes8 *)((u8 *)arg0 + 0x14) /* PS1-layout */;
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
@@ -1678,7 +1678,29 @@ void func_8010494C(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80104A48);
+extern u32 D_8010DBF0[];
+
+void func_80104A48(StgRec *arg0, s32 *arg1) {
+    StgMove *m = (StgMove *)arg0;
+    VECTOR sp10;
+    MATRIX *temp_s1;
+
+    sp10 = D_801000F0;
+    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+    m->fix2 = m->fix;
+    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+    PS1_FN(StgFn2, D_8010DBF0[arg0->f08])(arg0, arg1);
+    m->pos.y = ((u16 *)arg1)[1] + ((D_800BBCF8[((u16 *)arg1)[0] & 0x3F] * 5) >> 12);
+    ((u16 *)arg1)[0] = ((u16 *)arg1)[0] + 1;
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    m->fix.x = (u32)m->pos.x << 16;
+    m->fix.y = (u32)m->pos.y << 16;
+    m->fix.z = (u32)m->pos.z << 16;
+    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
+    ScaleMatrix(temp_s1, &sp10);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) /* PS1-layout */ = *(Bytes8 *)((u8 *)arg0 + 0x14) /* PS1-layout */;
+    func_80051B68((u8 *)arg0, 1, -1, 0U);
+}
 
 extern s8 Game_stage[];
 void func_8002F9EC(u8 *, u8 *);
