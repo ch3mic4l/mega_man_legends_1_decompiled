@@ -3272,18 +3272,18 @@ void func_8001DA8C(u32 n) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001DCD0.c (pc_functest: every flag 0..0xFFF, the range 0x500..0x51F, both lists with duplicates and neighbours); the title-rung RAM compare (M7) is pending.
- * Matching stopped at 7 differing lines (m7-farmperm4: the mask 0x80 kept in `i`; where the flag store lands is left: the farm permuter's hit needs a `flag++; flag--;` pair). */
 extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
 extern u8 D_800B5604[]; /* a 0x20-byte list of the same */
 
 /* Clears scenario flag arg0; for the flags 0x500..0x51F it also removes its entry (arg0 - 0x4FF) from the two lists at D_800B5604
  * (0x20 bytes) and D_800B5600 (3 bytes). */
+/* MATCHING (m7-swfix21; was FUNCTIONAL, 7 differing lines): the flag byte's address formed as the base first, then the byte index added (`flag += arg0 >> 3`;
+ * `&Sce_flag[arg0 >> 3]` adds them the other way round), and the mask 0x80 in `i` (m7-farmperm4). Native test src/pc/functest/func_8001DCD0.c (kept). */
 void func_8001DCD0(u32 arg0) {
-    u8 *flag = &Sce_flag[arg0 >> 3];
+    u8 *flag = Sce_flag;
     s32 i = 0x80;
 
+    flag += arg0 >> 3;
     *flag &= ~(i >> (arg0 & 7));
     if (arg0 - 0x500 < 0x20) {
         for (i = 0; i < 0x20; i++) {
@@ -3300,6 +3300,3 @@ void func_8001DCD0(u32 arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DCD0);
-#endif
