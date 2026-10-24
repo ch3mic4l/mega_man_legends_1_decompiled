@@ -11,6 +11,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "ovl/titlectl.h"
 
 void func_8001DEE4(void);
 extern s32 D_800989FC;
@@ -62,7 +63,17 @@ void func_80100284(void) {
     D_800989FC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801002D0);
+extern TitleCtl D_800989F8[];
+extern u32 D_80109904[], D_80109944[];
+
+void func_801002D0(void) {
+    if (func_8001DA58(0x1FFU) == 0) {
+        PS1_FN(TitleFn, D_80109944[D_800C1B61[0]])(D_800989F8);
+    }
+    if (func_8001DA58(0x1FFU) != 0) {
+        PS1_FN(TitleFn, PS1_P(u32, D_80109904[D_800C1B62])[D_800C1B61[0]])(D_800989F8);
+    }
+}
 
 void func_80100370(StgRec *arg0) {
     if (arg0->f04 == 0) {
