@@ -1038,8 +1038,6 @@ void func_8011311C(StgRec *arg0) {
     }
 }
 
-extern u8 D_8011747C[16];
-
 void func_80113188(StgRec *arg0) {
     s32 pad[4]; /* unused: the original's frame is 0x10 larger */
     s32 i;

@@ -1275,7 +1275,6 @@ void func_80110D70(u8 *h) {
     func_80110E88((u8 *)arg0);
 }
 
-s32 func_80042238(u8 *);
 void func_80111ABC(StgRec *arg0);
 extern u32 D_80117364[];
 extern u8 D_801173F8[];
