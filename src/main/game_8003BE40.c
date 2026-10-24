@@ -1754,6 +1754,9 @@ s32 func_8003F224(u8 *rec, s32 arg1) {
     return 1;
 }
 
+/* A three-state step on the byte +0xA of a record (PS1-layout). State 0 starts the animation 0x80 (func_80041DDC) and goes on to state 1. State 1 saves three fields, the 8 bytes at +0x14, the 16 at +0x1C
+ * and the 8 at +0x54, to +0x2C, +0x34 and +0x5C (and the byte +0xAC to +0xAD), then reloads those three from +0x438, +0x428 and +0x440; it stays in state 1, so it repeats each step. State 2 sets the
+ * byte +9 to 0xC and the state to 0. What the fields are was not read. */
 void func_8003F288(u8 *rec) {
     switch (rec[0xA]) {
     case 0:

@@ -160,6 +160,10 @@ void func_80042A40(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042B58);
 
+/* Another sibling of func_80042A40: a four-phase record step (PS1-layout: phase = the signed byte +0x178, row = the signed byte +0x170 into the 12-byte rows of D_80089A84, animation byte +0x100, flags +0x174,
+ * turn +0x44). Phase 0: when the animation reaches row byte +0, the phase goes to 1 and bit 4 of +0x174 is set; the turn is 0 when D_800C1B93 is 1, else 0x90. Phase 1: bits 4 and 5 of +0x174 are cleared;
+ * at row byte +1 the turn is 0 and the phase goes up. Phase 2: from row byte +2 on, the turn is 0 (D_800C1B93 is 1) or 0x60, and the phase goes up. Phase 3: +0x103 = -1 clears +0x174, +0x177 and the turn.
+ * Every step passes the turn to func_80041E90(rec, turn, 0, 0). */
 void func_80042DF8(u8 *rec) {
     s8 state = rec[0x178]; /* PS1-layout: the record's bytes */
     s32 row = (s8)rec[0x170];

@@ -6202,6 +6202,8 @@ s32 func_80057184(MojiSlot *slot) {
 extern u8 D_80098930, D_80098B6C; /* in the $gp window */
 extern u16 D_8008FD3C[]; /* per index: a price */
 
+/* A MojiDrawFn (a script op of two bytes): looks up the entry D_800BE2F8[D_8009899C + slot->b71] plus the operand byte as an index D_80098930 into the price table D_8008FD3C, and
+ * (when the flag 0x2EE is clear) tries to pay that price with func_8004327C; D_80098B6C is 1 when it paid, else 0. Steps the script two bytes. */
 s32 func_8005721C(MojiSlot *slot) {
     D_80098930 = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
     if (func_8001DA58(0x2EE) == 0 && func_8004327C(-D_8008FD3C[D_80098930]) != 0) {
@@ -6322,6 +6324,8 @@ s32 func_80057744(MojiSlot *slot) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800577FC);
 
+/* A MojiDrawFn (a script op of two bytes): takes Zenny away: with operand byte 0 the difference of the counts D_800C1B8D and D_800C1B8C times 10, else D_800C1B2C; then D_800C1B8C is set to
+ * D_800C1B8D. Steps the script two bytes. */
 s32 func_80057924(MojiSlot *slot) {
     u32 count;
 

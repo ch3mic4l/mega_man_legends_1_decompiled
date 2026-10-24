@@ -916,6 +916,8 @@ void func_8004569C(u8 *rec) {
 void func_80045AB4(u8 *rec);
 void func_80045BC8(u8 *rec);
 
+/* A handler step: sets bit 1 of the record's first byte at random (one in two), registers the record in the stage bank (func_8002F9C4), steps its state byte (+8), plays the sound 0x9B at the
+ * position at +0x38 and runs the two record handlers func_80045AB4 and func_80045BC8. */
 void func_800456D8(u8 *rec) {
     if (rand() & 1) {
         rec[0] |= 2;
