@@ -793,13 +793,14 @@ extern StgSpawnMap D_8011E55C[];
 extern u16 D_8011E5AC[];
 extern u8 D_800C1B8E[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 167 to 181 differing lines against 932 B
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 167 to 181 differing lines against 924 B
  * (docs/hard-m7-sweep71.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass (the shape of st0e func_8010D448 and st1a func_80125E80, include/ovl/stgspawnpass.h): when the table D_8011E55C has an entry for the stage
- * and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0, the entry's list of spawn
- * rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x2F, state 5; the high nibble of
- * kind[k] is f03, the low nibble the turn f0C in quarters), placed at the tile's position plus the row's offsets and the turn's offset pair, with the matrix at +0x18 turned about Y. The counter
- * D_800C1B8E is bumped once per row, and the running count goes into each object's f0D. */
+ * The stage spawn pass in the shape of st0e func_8010D448 and st1a func_80125E80 (include/ovl/stgspawnpass.h), but NOT the st13/st14/st1d body: the objects differ. When the table D_8011E55C
+ * has an entry for the stage and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0,
+ * the entry's list of spawn rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x21, state 5): the
+ * object's index k (0, 1) is its f03, and the whole byte kind[k] of the row is its f0C, the turn (a signed byte, in quarters). The position is the tile's plus the row's offsets plus the pair
+ * of the table D_8011E5AC at the byte offset 4 * f03 + 8 * f0C (st13 indexes it by the turn alone), with the matrix at +0x18 turned about Y. The counter D_800C1B8E is bumped once per row,
+ * and the running count goes into each object's f0D. */
 void func_801196C0(void) {
     StgSpawnMap *m;
     StgSpawnRow *row;
@@ -838,13 +839,13 @@ void func_801196C0(void) {
                             if (o == NULL)
                                 continue;
                             o->f00 = 5;
-                            o->f02 = 0x2F;
-                            o->f03 = row->kind[k] >> 4;
+                            o->f02 = 0x21;
+                            o->f03 = k;
                             func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
                             o->f0D = cnt;
-                            o->f0C = row->kind[k] & 0xF;
-                            o->f38.x = D_8011E5AC[o->f0C * 2] + IDX_TILE_X(off) + row->dx;
-                            o->f38.z = D_8011E5AC[o->f0C * 2 + 1] + IDX_TILE_Z(off) + row->dz;
+                            o->f0C = row->kind[k];
+                            o->f38.x = D_8011E5AC[o->f03 * 2 + o->f0C * 4] + IDX_TILE_X(off) + row->dx;
+                            o->f38.z = D_8011E5AC[o->f03 * 2 + o->f0C * 4 + 1] + IDX_TILE_Z(off) + row->dz;
                             o->f38.y = IDX_TILE_Y(off) + row->dy;
                             *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
                             o->f1C = 0;

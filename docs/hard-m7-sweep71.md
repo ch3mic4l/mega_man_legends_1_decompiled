@@ -6,7 +6,7 @@ A pure 104 B step that fills a four-field block (the 4-byte rodata copy `StgBlob
 (permuter score 395): register choices only. Four permuter runs (10 to 25 min, `nice`, -j8) reached a best score of 120 with a form that is not an honest MATCHING one (formlint would not accept it),
 so no zero. A FUNCTIONAL form needs an overlay functest for a 104 B leaf; not made. The 395-score form is the place to start.
 
-## The spawner trio: st13 `func_80108B70`, st14 `func_80104B38` (identical asm), st09 `func_801196C0` (the same function with `count` in `fp`)
+## The spawner trio: st13 `func_80108B70`, st14 `func_80104B38` (identical asm), st09 `func_801196C0` (the same pass with `count` in `fp`, but NOT the same stores: class 0x21, `f03 = k`, `f0C` the whole kind byte, the table at `4 * f03 + 8 * (s8)f0C`; corrected in m7-sweep73)
 
 932 B each. Three hand drafts of the C, from the asm and the data layout of the `func_80108530` port, are 872 to 976 B and 167 to 181 differing lines against 932 B. Far past the point where the
 permuter helps (it was not run on them); a new idea for the loop's shape is needed first. If one copy matches, the other two follow by the same text. Left `INCLUDE_ASM`.
