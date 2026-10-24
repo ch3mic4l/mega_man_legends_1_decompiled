@@ -704,7 +704,68 @@ void func_80106B50(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106BC8);
+void func_80106BC8(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgMove *target;
+
+    switch (obj->f10) {
+    case 0:
+        /* the stores keep the original's order (the match needs it): savedPos.y, .z, savedFix.y, savedPos.x, savedFix.x, .z */
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedPos.y = -0xC1;
+        pl->savedPos.z = 0x640;
+        pl->savedFix.y = -0xC10000;
+        pl->savedPos.x = 0;
+        pl->savedFix.x = 0;
+        pl->savedFix.z = 0x06400000;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0;
+        pl->savedRot.z = 0;
+        pl->f00 |= 2;
+        pl->fBD |= 0x10;
+        obj->f06 = 0;
+        break;
+    case 0xB:
+        pl->f448 = 0x8D;
+        break;
+    case 0x14:
+        func_80106FBC(0x14);
+        func_80106FF4(0x12);
+        break;
+    case 0x1E:
+        func_80106FBC(0xA);
+        func_80106FF4(0xA);
+        break;
+    case 0x3E:
+        pl->f448 = 0x8E;
+        break;
+    case 0x50:
+        func_80106FBC(0x15);
+        break;
+    case 0x8C:
+        func_80106FBC(0x15);
+        func_80106FF4(0x13);
+        break;
+    case 0x98:
+        func_80106FF4(0xA);
+        break;
+    case 0xA4:
+        func_80106FBC(0xB);
+        pl->f448 = 0x8F;
+        break;
+    case 0xA9:
+        obj->f06 = 1;
+        break;
+    }
+    if (obj->f06 == 1) {
+        pl->savedPos.z -= 0x10;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        target = PS1_P(StgMove, obj->f24);
+        target->pos.z -= 0x10;
+        target->fix.z = (u32)(s32)target->pos.z << 16;
+    }
+}
 
 extern s16 D_800AD144[];
 extern u16 D_801315A0[];
