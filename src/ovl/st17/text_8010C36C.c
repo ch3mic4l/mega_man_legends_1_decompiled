@@ -1224,16 +1224,19 @@ void func_8010F23C(ObjHdr *h) {
 extern u32 D_8011BED8[];
 void func_8010F600(StgRec *arg0, u8 *arg1);
 
+/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8011BED8[f08] (with the block at
+ * +0x400), then calls func_8010F600 for the object and that block. */
 void func_8010F35C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    u8 *s;
+    StgRec *obj = (StgRec *)h;
+    u8 *blk;
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    s = (u8 *)arg0 + 0x400; /* PS1-layout */
-    PS1_FN(StgFn2, D_8011BED8[arg0->f08])(arg0, (s32 *)s);
-    func_8010F600(arg0, s);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    blk = (u8 *)obj + 0x400; /* PS1-layout */
+    PS1_FN(StgFn2, D_8011BED8[obj->f08])(obj, (s32 *)blk);
+    func_8010F600(obj, blk);
 }
 
 void func_8010F41C(StgRec *arg0, u8 *arg1) {
