@@ -160,7 +160,49 @@ void func_80042A40(u8 *rec) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042B58);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_80042DF8);
+void func_80042DF8(u8 *rec) {
+    s8 state = rec[0x178]; /* PS1-layout: the record's bytes */
+    s32 row = (s8)rec[0x170];
+
+    switch (state) {
+    case 0:
+        if (rec[0x100] == D_80089A84[row * 12]) {
+            rec[0x178] = state + 1;
+            rec[0x174] |= 0x10;
+        }
+        if (D_800C1B93[0] == 1) {
+            *(s16 *)&rec[0x44] = 0;
+        } else {
+            *(s16 *)&rec[0x44] = 0x90;
+        }
+        break;
+    case 1:
+        rec[0x174] &= 0xCF;
+        if (rec[0x100] == D_80089A85[row * 12]) {
+            *(s16 *)&rec[0x44] = 0;
+            rec[0x178]++;
+        }
+        break;
+    case 2:
+        if (rec[0x100] >= D_80089A86[row * 12]) {
+            if (D_800C1B93[0] == 1) {
+                *(s16 *)&rec[0x44] = 0;
+            } else {
+                *(s16 *)&rec[0x44] = 0x60;
+            }
+            rec[0x178]++;
+        }
+        break;
+    case 3:
+        if ((s8)rec[0x103] == -1) {
+            rec[0x174] = 0;
+            rec[0x177] = 0;
+            *(s16 *)&rec[0x44] = 0;
+        }
+        break;
+    }
+    func_80041E90(rec, *(s16 *)&rec[0x44], 0, 0);
+}
 
 /* A phase machine on a player record (PS1-layout; the phase is the signed byte +0x178, the row the signed byte +0x171 into the 12-byte rows of D_80089A84,
  * and the animation byte +0x100 is compared with the row's bytes +0..+2). Phase 0: at row byte +0 the phase goes up by 2 and bit 5 of +0x174 is set. Phase 1:
