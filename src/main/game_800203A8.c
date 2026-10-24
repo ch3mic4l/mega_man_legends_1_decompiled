@@ -31,7 +31,7 @@
  * record of x (2 bytes), y, colour, then text up to a 0 byte; D_8009893C is the end) as 8x8 SPRT_8 glyphs, then empty the queue. Control
  * codes: 7 toggles the cycling colour, 8/9 move x by -8/+0x20, 0xA is CR+LF, 0xB LF, 0xC/0xD are skipped, 0x20 is a space. The pad bits
  * step a cursor, D_800987DC, through 0..0x1E with auto-repeat. */
-extern s32 D_80098A58[], D_80098824;
+extern s32 D_80098A58, D_80098824;
 extern s8 D_800987DC;
 extern u32 D_8009893C;
 extern s8 D_800BEAD8[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
@@ -55,7 +55,7 @@ void func_800203A8(void) {
     DR_MODE *mode;
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
 
-    if ((D_80098A58[0] & 0x400000) != 0 || D_80098824 != 0) {
+    if ((D_80098A58 & 0x400000) != 0 || D_80098824 != 0) {
         return;
     }
     held = D_800C0D8E[0];
