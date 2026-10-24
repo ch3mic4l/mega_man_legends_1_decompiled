@@ -1787,7 +1787,20 @@ void func_8010F004(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F074);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F0B4);
+void func_8010F0B4(StgRec *arg0) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    /* store order kept for the match: f78 and f158 first fix the order of the constant loads and of these two stores */
+    arg0->f78 = 0;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C/f15E */
+    *(s8 *)((u8 *)arg0 + 0x10B) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x107) = -1; /* PS1-layout */
+    *((u8 *)arg0 + 0x103) = 0; /* PS1-layout */
+    *((u8 *)arg0 + 0x128) = 0xD; /* PS1-layout */
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f08++;
+}
 
 void func_800334C4(u8 *);
 
