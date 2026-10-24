@@ -55,10 +55,10 @@ extern u32 D_80115414[];
 void func_80101198(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801011D4);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its sixth unit). */
 extern u8 D_80116260[];
 extern u8 D_80116261;
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its sixth unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[];
 extern u32 D_80116250, D_80116254, D_80116258, D_8011625C;
@@ -264,7 +264,6 @@ PS1_LAYOUT(StgSpawnHdr, 12);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_80116260[];
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);

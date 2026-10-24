@@ -222,7 +222,7 @@ void func_801062D4(StgRec *arg0) {
  * and +0x20 with the fall speed +0x46 += +0x4E unless the height func_80048E6C equals +0x16) and func_8004B414's hit mask is kept in group +0x48: a hit of 0x100 / 0x200 (else-if)
  * bounces +0x44 and of 0x400 / 0x800 (else-if) bounces +0x48, with the sound 0xDE. Phase 2 counts the counter down; below 0 it clears +0x6E and group +0x38 and sets the flags 0x41. */
 void func_80106560(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x328;
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s32 hit;
     s32 hit_x;
     s32 hit_z;
@@ -251,12 +251,12 @@ void func_80106560(StgRec *rec) {
         if (rec->fA6 == 1) {
             func_8001A050(0xB5, &rec->pos);
         }
-        *(u16 *)(grp + 4) -= 1;
-        count = (s16)*(u16 *)(grp + 4);
-        if (count < 0 || (*(u32 *)(grp + 0x14) & 0x02000000)) {
-            *(s16 *)(grp + 8) = 0;
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        count = (s16)*(u16 *)(grp + 4); /* PS1-layout */
+        if (count < 0 || (*(u32 *)(grp + 0x14) & 0x02000000)) { /* PS1-layout */
+            *(s16 *)(grp + 8) = 0; /* PS1-layout */
             rec->state = 2;
-            *(s16 *)(grp + 4) = 2;
+            *(s16 *)(grp + 4) = 2; /* PS1-layout */
             goto phase2;
         }
         if (rec->f6E <= 0) {
@@ -273,17 +273,17 @@ void func_80106560(StgRec *rec) {
                 rec->f46 = 0x20;
             }
             rec->f24 = rec->f24 + ((u32)rec->f48 << 16);
-            func_80030150((s32 *)((u8 *)rec + 0x1C), (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: the callee reads three words from +0x1C and writes three halfwords from +0x14 */
+            func_80030150((s32 *)((u8 *)rec + 0x1C) /* PS1-layout */, (s16 *)((u8 *)rec + 0x14) /* PS1-layout: the callee reads three words from +0x1C and writes three halfwords from +0x14 */);
         }
         hit = func_8004B414((u8 *)rec);
-        *(s32 *)(grp + 0x48) = hit;
+        *(s32 *)(grp + 0x48) = hit; /* PS1-layout */
         if (hit == 0) {
             break;
         }
         if (hit & 0xF00) {
             func_8001A050(0xDE, &rec->pos);
         }
-        hit_x = *(s32 *)(grp + 0x48);
+        hit_x = *(s32 *)(grp + 0x48); /* PS1-layout */
         if (hit_x & 0x100) {
             abs_x = rec->f44;
             if (abs_x < 0) {
@@ -301,7 +301,7 @@ void func_80106560(StgRec *rec) {
         store44:
             rec->f44 = new_x;
         }
-        hit_z = *(s32 *)(grp + 0x48);
+        hit_z = *(s32 *)(grp + 0x48); /* PS1-layout */
         if (hit_z & 0x400) {
             abs_z_dn = rec->f48;
             if (abs_z_dn < 0) {
@@ -318,10 +318,10 @@ void func_80106560(StgRec *rec) {
         break;
     case 2:
     phase2:
-        *(u16 *)(grp + 4) -= 1;
-        if ((s16)*(u16 *)(grp + 4) < 0) {
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
             rec->f6E = 0;
-            *(s16 *)(grp + 0x38) = 0;
+            *(s16 *)(grp + 0x38) = 0; /* PS1-layout */
             *(u16 *)grp |= 0x41;
         }
         break;
