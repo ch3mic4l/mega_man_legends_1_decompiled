@@ -978,3 +978,7 @@ Written up in `docs/hard-m7-sweep65.md`.
 ## m7-swfix18 (swfix lane, r1)
 
 Written up in `docs/hard-m7-swfix18.md` (same cap).
+
+## m7-swfix19 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix19.md` (same cap), with the `-G0` measurement of `game_80031618.c`.
