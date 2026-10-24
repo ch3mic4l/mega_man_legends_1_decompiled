@@ -1047,3 +1047,7 @@ Written up in `docs/hard-m7-lane4g.md`.
 ## m7-lane4h (lane 4, r1)
 
 Written up in `docs/hard-m7-lane4h.md`.
+
+## m7-lane4i (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4i.md`.
