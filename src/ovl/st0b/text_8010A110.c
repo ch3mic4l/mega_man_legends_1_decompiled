@@ -2901,7 +2901,84 @@ void func_80110DD0(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
+void func_80110EDC(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
+    u32 flags = arg0->f9C;
+    s16 *yaw;
+    s16 m; /* holds a state byte and later a small signed selector as a halfword: an s32 local changes the code and the size */
+    s32 age;
+    u8 *fx;
+
+    if (flags & 0x20000000) {
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in a register across the rsin/rcos calls, direct field expressions reload it */
+        arg0->f44 = (-rsin(*yaw) * 0x20) >> 4;
+        arg0->f46 = -0x1000;
+        arg0->f48 = (-rcos(*yaw) * 0x20) >> 4;
+        arg0->state = 1;
+        arg0->f08 = 1;
+        arg0->f4C = 0;
+        arg0->f4E = 0x200;
+        arg0->f50 = 0;
+        arg0->f9C = 0;
+    } else {
+        m = arg0->state;
+        if (m != 0) {
+            if (flags & 0x1C000000) {
+                arg0->f9C = 0;
+                goto spawn_fx_and_free;
+            }
+        } else if (flags & 0x1A000000) {
+            /* both arms alike: the shape that makes the cross-jumped tail of the two mask tests come out in the original's order */
+            if (arg0->f0B) {
+                arg0->f9C = 0;
+                goto spawn_fx_and_free;
+            } else {
+                arg0->f9C = 0;
+                goto spawn_fx_and_free;
+            }
+        }
+    }
+    arg0->f9C = 0;
+    if ((*(u32 *)((u8 *)arg0 + 0x44) != 0) || (arg0->f48 != 0)) { /* PS1-layout: the words +0x44/+0x46 */
+        if (arg0->f03 & 0x80) {
+            /* f0F is reread for each table access, as the original does: caching it in a local changes 39 lines and grows the function from 660 to 664 bytes */
+            *(u8 *)((u8 *)arg0 + 0x96) = D_8011B740[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)arg0 + 0x97) = D_8011B742[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        } else {
+            *(u8 *)((u8 *)arg0 + 0x96) = D_8011B728[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+            *(u8 *)((u8 *)arg0 + 0x97) = D_8011B72A[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        }
+    }
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    func_80111558(arg0);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+    func_801112BC(arg0);
+    age = arg0->f0D;
+    *(u16 *)((u8 *)arg0 + 0x90) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = ((StgMove *)arg0)->pos.z; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = ((StgMove *)arg0)->pos.y - 0x10; /* PS1-layout */
+    if (age < 0x1E) {
+        m = age < 0xF ? 1 : -1;
+        if (age & m) {
+            if (*(u8 *)&arg0->f8C == 0xFF) {
+                arg0->f8C = 0x2C808080;
+            } else {
+                arg0->f8C = 0x2CFFFFFF;
+            }
+        }
+        arg0->f0D = (u8)arg0->f0D + 1;
+        return;
+    }
+spawn_fx_and_free:
+    fx = func_80031618();
+    if (fx != NULL) {
+        func_8011164C(arg0, (StgFx *)fx);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
 
 void func_80111170(StgRec *arg0) {
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
