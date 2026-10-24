@@ -23,7 +23,7 @@
 /* the game's data words and tables */
 extern s32 D_80098708, D_8009870C, D_80098710, D_80098714, D_80098718, D_8009871C, D_80098720, D_80098724;
 extern u32 D_8008FA5C[];
-extern u8 D_8008F9BC[], D_8008FA3C[], D_8009808C[], D_80098094[];
+extern u8 D_8008F9BC[], D_8008FA3C[];
 
 void Card_init(void);
 s32 func_80064A7C(s32 slot);
@@ -139,8 +139,8 @@ void cf_set_ready(unsigned mask) {
     cf_nrec = 0;
 }
 
-/* the game's data the card layer reads, in ps1ram: the device prefixes behind the table D_8008FA5C (PS1 addresses), the two search patterns in
- * .sdata (7 bytes each: a word, a halfword, a byte), the icon and the palette of the save header */
+/* the game's data the card layer reads, in ps1ram: the device prefixes behind the table D_8008FA5C (PS1 addresses), the icon and the palette of
+ * the save header (func_80064C08's two search patterns are string literals of its C, since m7-swfix25) */
 #define PREFIX_OFF 0x1F8000u
 
 static void put_game_data(void) {
@@ -150,8 +150,6 @@ static void put_game_data(void) {
     memcpy(ps1ram + PREFIX_OFF + 8, "bu10:", 6);
     D_8008FA5C[0] = PS1_KSEG0_BASE + PREFIX_OFF;
     D_8008FA5C[1] = PS1_KSEG0_BASE + PREFIX_OFF + 8;
-    memcpy(D_8009808C, "bu00:*", 7);
-    memcpy(D_80098094, "bu10:*", 7);
     for (i = 0; i < 0x80; i++) {
         D_8008F9BC[i] = (u8)(i * 5 + 3);
     }
@@ -473,36 +471,23 @@ static int m_present(int slot) {                 /* TIMEOUT 0, NEW 1, IOE 1, ERR
     return r == 1 ? 0 : (r == 2 ? 1 : (r == 0 ? 1 : -1));
 }
 
-/* the asm of func_80064C08: the 7-byte pattern is copied to the stack from three symbols per slot (lw the word, lh the halfword, lb the byte; sw/sh/sb
- * into the buffer), the slot test is `bnez a0` (nonzero = the second set), the size is subtracted as a 32-bit word (subu) from 0x1E000 and the result
- * is shifted with srl (logical) */
-extern u8 D_80098090[], D_80098092[], D_80098098[], D_8009809A[];
-
+/* the asm of func_80064C08: the 7-byte pattern ("bu00:*" for slot 0, "bu10:*" otherwise: the 16 bytes at 0x8009808C, string literals of the
+ * function's file) is copied to the stack (lw/lh/lb, sw/sh/sb), the slot test is `bnez a0` (nonzero = the second), the size is subtracted as a
+ * 32-bit word (subu) from 0x1E000 and the result is shifted with srl (logical) */
 static int m_free_blocks(int slot) {
     DIRENTRY buf;
     char pat[7];
-    const u8 *w = slot ? D_80098094 : D_8009808C;
-    const u8 *h = slot ? D_80098098 : D_80098090;
-    const u8 *b = slot ? D_8009809A : D_80098092;
     u32 left = 0x1E000;
 
     FT_CHECK(offsetof(DIRENTRY, size) == 0x18);
-    memcpy(pat, w, 4);
-    memcpy(pat + 4, h, 2);
-    memcpy(pat + 6, b, 1);
-    if (cf_wrong == 15) {                        /* control 15: the pattern taken as the literal of the real data, not read from the symbols */
-        memcpy(pat, slot ? "bu10:*" : "bu00:*", 7);
-    }
-    if (cf_wrong == 17) {                        /* control 17: the word from the symbol, the halfword and the byte as the literal */
-        memcpy(pat + 4, ":*", 3);
-    }
+    memcpy(pat, slot ? "bu10:*" : "bu00:*", 7);
     if (t_firstfile(pat, &buf) == &buf) {
         left -= (u32)buf.size;
         while (t_nextfile(&buf) == &buf) {
             left -= (u32)buf.size;
         }
     }
-    if (cf_wrong == 16) {                        /* control 16: an arithmetic shift of the signed word */
+    if (cf_wrong == 15) {                        /* control 15: an arithmetic shift of the signed word */
         return (s32)left >> 13;
     }
     return (int)(left >> 13);

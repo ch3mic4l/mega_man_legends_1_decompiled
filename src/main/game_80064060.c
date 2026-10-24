@@ -442,27 +442,21 @@ s32 func_80064BB4(s32 slot) {
     return -1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-m7-swfix23.md): the
- * 0x60 frame (the entry at 0x10, a 24-byte buffer at 0x38) and the lw/lh/lb copy are a block move of the 7-byte pattern, as gcc expands a
- * strcpy of a string literal; here a memcpy of the .sdata words (10 differing lines). The asm reaches the pattern's halfword and byte $gp-relative,
- * which maspsx (like aspsx) does for a symbol plus an offset only when the symbol is defined in the unit: the literals were this file's .sdata,
- * which the split keeps in one shared segment. (The Pat7 struct copy before it: 17 lines, a 0x50 frame.) Free blocks of the card in slot 0/1:
- * 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry firstfile/nextfile return. */
-extern u32 D_8009808C[2], D_80098094[2]; /* the search patterns "bu00:*" and "bu10:*" (7 bytes each, word-aligned) in .sdata */
-
+/* Free blocks of the card in slot 0/1: 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry firstfile/nextfile return.
+ * codegen (MATCHING since m7-swfix25): the patterns are string literals, which cc1 puts in this file's .sdata at -G32 (the split gives the
+ * file the 16 bytes at 0x8009808C, config/splat.us.main.yaml) and copies with a block move, reached $gp-relative. */
 s32 func_80064C08(s32 slot) {
     DIRENTRY ent;
-    u32 pat[6];
+    char pat[24];
     u32 left;
 
     left = 0x1E000;
     if (slot == 0) {
-        memcpy(pat, D_8009808C, 7);
+        strcpy(pat, "bu00:*");
     } else {
-        memcpy(pat, D_80098094, 7);
+        strcpy(pat, "bu10:*");
     }
-    if (firstfile((char *)pat, &ent) == &ent) {
+    if (firstfile(pat, &ent) == &ent) {
         left -= ent.size;
         while (nextfile(&ent) == &ent) {
             left -= ent.size;
@@ -470,13 +464,9 @@ s32 func_80064C08(s32 slot) {
     }
     return left >> 13;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064C08);
-#endif
 
 /* Still asm in the PS1 build and called from the C below (the PC build links the stubs). */
 s32 func_80064A7C(s32 slot);
-s32 func_80064C08(s32 slot);
 
 /* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
 extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */

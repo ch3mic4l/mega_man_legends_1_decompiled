@@ -93,6 +93,8 @@ segments:
       - [0x59838, asm, psyq_text]
       - [0x70ec8, data, data]
       - [0x88064, sdata, sdata]
+      - [0x8888c, .sdata, game_80064060] # func_80064C08's patterns "bu00:*" / "bu10:*" (0x8009808C..0x8009809C), string literals of that file
+      - [0x8889c, sdata, sdata_8009809C]
       - { start: 0x88958, type: bss, vram: 0x80098158 }
   - name: shl_slot
     type: code
