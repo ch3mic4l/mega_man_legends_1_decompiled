@@ -2050,46 +2050,8 @@ void func_80106030(StgRec *arg0) {
     func_80106288(arg0);
 }
 
-void func_801060DC(StgRec *arg0) {
-    s32 sp10[3];
-    MATRIX *temp_s0;
-    s32 temp_a1;
-    s32 temp_v1;
-
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    arg0->f34 = arg0->f1C;
-    ((StgMove *)arg0)->fix2.y = (s32)arg0->f20;
-    ((StgMove *)arg0)->fix2.z = (s32)arg0->f24;
-    temp_a1 = (s32)arg0->f28;
-    do { } while (0); /* permuter: an empty statement here fixes the register order and the colour constant */
-    arg0->f40 = temp_a1;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fB4 = 0x808080;
-    *(u8 *)((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
-    func_80106380(arg0, temp_a1);
-    arg0->fE8 = func_8003648C((u8 *)arg0 + 0xD8, (u8 *)arg0); /* PS1-layout */
-    PS1_FN(StgFn, D_80110414[arg0->f09])(arg0);
-    if (arg0->f08 != 2) {
-        *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-        temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-        temp_v1 = *(u8 *)&arg0->fCC;
-        *(u8 *)&arg0->fCC = (u8)(temp_v1 + 1);
-        *(u16 *)&arg0->fAE = (u16)(*(u16 *)&arg0->fAE + D_80110430[temp_v1]);
-        *(u8 *)&arg0->fCC = (u8)(*(u8 *)&arg0->fCC & 0x1F);
-        RotMatrixYXZ((SVECTOR *)&((StgMove *)arg0)->rot, temp_s0);
-        sp10[0] = 0x200;
-        sp10[1] = 0x200;
-        sp10[2] = 0x200;
-        ScaleMatrix(temp_s0, (VECTOR *)sp10);
-        func_8010645C(arg0);
-        if (arg0->f09 != 6) {
-            func_80106568(arg0);
-        }
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
-        }
-    }
-}
+void func_801060DC(StgRec *arg0);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801060DC);
 
 void func_80106288(StgRec *arg0) {
     u16 temp_v0;
