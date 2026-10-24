@@ -3330,7 +3330,19 @@ void func_80117740(StgFx *a) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117740);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117904);
+extern u32 D_8011CDE0[];
+extern u32 D_8011CDE8[];
+typedef void StgU8Fn(u8 *);
+
+/* An effect pool slot's handler (called through ObjCall): run the handler the byte at +3 selects from D_8011CDE8 (byte +0xD is 0; StgFxFn, on the
+ * slot viewed as a StgFx) or the one the byte at +8 selects from D_8011CDE0 (it takes the slot as a byte pointer). */
+void func_80117904(ObjHdr *h) {
+    if ((s8)((StgFx *)h)->f0D == 0) {
+        PS1_FN(StgFxFn, D_8011CDE8[((StgFx *)h)->f3])((StgFx *)h);
+    } else {
+        PS1_FN(StgU8Fn, D_8011CDE0[((StgFx *)h)->f08])((u8 *)h);
+    }
+}
 
 void func_80117970(StgFx *a) {
     StgFx *n;
