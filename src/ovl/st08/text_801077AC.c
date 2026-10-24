@@ -1084,7 +1084,32 @@ void func_8010A910(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80113FF8[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A94C);
+extern u32 D_80114000[];
+
+/* Reached through D_80113FF8 by the effect dispatcher func_8010A910 (StgFxFn), but the record it works on reaches past 0xAC: viewed in place as the full record
+ * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
+void func_8010A94C(StgFx *h) {
+    VECTOR scale;
+    MATRIX *temp_s0;
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_80114000[((StgRec *)h)->f08])((StgRec *)h);
+    temp_s0 = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), temp_s0); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s0, &scale);
+    *(StgPos *)((u8 *)h + 0xAC) = ((StgMove *)h)->pos; /* PS1-layout */
+    if (((StgRec *)h)->f00 & 1) {
+        func_80051B68((u8 *)h, 1, -1, 0x01000008U);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+    }
+}
 
 extern u8 D_801140A8[];
 extern u8 D_801140B4[];
