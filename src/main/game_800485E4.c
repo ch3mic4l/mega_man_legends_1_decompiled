@@ -6021,7 +6021,7 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
     s32 entry;
-    u8 num;
+    s32 num;
 
     text = slot->w44;
     if (text != 0) {
@@ -6029,14 +6029,14 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
         num = cmd[1];
         entry = cmd[2];
         entry = entry + D_800BE2F8[slot->b71 + D_8009899C];
-        entry = entry & 0xFF;
+        entry = entry & 0xFF; /* the entry is a byte: without the mask 3 differing lines, 184 -> 180 B */
+        func_8005382C(num, text, entry);
     } else {
+        /* one call per branch (cc1 merges the two): with one shared call the 0xFF load is scheduled ahead of the table load */
         cmd = PS1_P(u8, slot->draw);
         num = cmd[1];
-        text = D_8008CACC[cmd[2] + ((s8 *)D_800BE2F8)[slot->b71 + D_8009899C]];
-        do { entry = 0xFF; } while (0); /* matching form (permuter): the constant load lands after the table load */
+        func_8005382C(num, D_8008CACC[cmd[2] + ((s8 *)D_800BE2F8)[slot->b71 + D_8009899C]], 0xFF);
     }
-    func_8005382C(num, text, entry);
     slot->draw += 3;
 }
 
