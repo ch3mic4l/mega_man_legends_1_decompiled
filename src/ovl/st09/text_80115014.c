@@ -436,9 +436,48 @@ void func_80115DB4(StgRec *arg0) {
     func_8011600C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115E60);
+void func_80116104(StgRec *);
+void func_801161E0(StgRec *r);
+void func_801162EC(StgRec *arg0);
+extern u32 D_8011E32C[];
+extern u16 D_8011E348[];
 
-void func_80115E60(void *);
+void func_80115E60(StgRec *h) {
+    StgMove *m = (StgMove *)h;
+    MATRIX *mat;
+    s32 sp10[3];
+    u32 t;
+
+    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+    m->fix2 = m->fix;
+    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+    ((StgRec *)h)->fB4 = 0x808080;
+    *(u8 *)((u8 *)h + 0x75) = ((StgRec *)h)->f74; /* PS1-layout: the byte after f74 */
+    func_80116104((StgRec *)h);
+    ((StgRec *)h)->fE8 = func_8003648C((u8 *)h + 0xD8, (u8 *)h); /* PS1-layout */
+    PS1_FN(StgFn, D_8011E32C[((StgRec *)h)->f09])((StgRec *)h);
+    if (((StgRec *)h)->f08 != 2) {
+        *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
+        mat = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout: the matrix from 0x8C */
+        t = *(u8 *)((u8 *)h + 0xCC); /* PS1-layout */
+        *(u8 *)((u8 *)h + 0xCC) = t + 1; /* PS1-layout */
+        ((StgRec *)h)->fAE += D_8011E348[t];
+        *(u8 *)((u8 *)h + 0xCC) &= 0x1F; /* PS1-layout */
+        RotMatrixYXZ((SVECTOR *)&m->rot, mat);
+        sp10[0] = 0x200;
+        sp10[1] = 0x200;
+        sp10[2] = 0x200;
+        ScaleMatrix(mat, (VECTOR *)sp10);
+        func_801161E0((StgRec *)h);
+        if (((StgRec *)h)->f09 != 6) {
+            func_801162EC((StgRec *)h);
+        }
+        if (((StgRec *)h)->f00 & 2) {
+            func_8002C8CC((u8 *)h, 0x28, 0x200, 0);
+        }
+    }
+}
+
 extern u16 D_8011E388[];
 
 void func_8011600C(StgRec *arg0) {

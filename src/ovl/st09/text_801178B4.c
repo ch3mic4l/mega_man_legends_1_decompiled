@@ -141,7 +141,7 @@ void func_80115A0C(StgRec *arg0);
 void func_80115BD0(StgRec *h);
 extern u32 D_8011E314[];
 void func_80115D78(StgRec *arg0);
-void func_80115E60(void *);
+void func_80115E60(StgRec *);
 extern u16 D_8011E388[];
 void func_8011600C(StgRec *arg0);
 void func_801163B4(StgRec *);
