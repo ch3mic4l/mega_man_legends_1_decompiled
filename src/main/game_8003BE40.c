@@ -170,65 +170,57 @@ void func_8003BE6C(void *actor, s32 arg1) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003BE6C);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* rows of Game_work (outside the gp window: []); four halfwords each at +0, +4, +6, +8 */
-extern u8 D_800B55D8[], D_800B55E8[], D_800B55F0[]; /* the next-state blocks (PS1-layout) */
 void func_8003C418(void *rec);
 
-/* Copies the four halfwords of a table row (at +0, +4, +6, +8) to the record's +0x11C..+0x122. */
-static void Set_pose(u8 *rec, u16 *row) {
-    *(u16 *)(rec + 0x11C) = row[0];
-    *(u16 *)(rec + 0x11E) = row[2];
-    *(u16 *)(rec + 0x120) = row[3];
-    *(u16 *)(rec + 0x122) = row[4];
-}
+/* Player record i of D_800B51B0, and its pose halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
+#define PL(i) (((PL_WORK *)D_800B51B0)[i])
+#define PL_POSE16(i, o) (*(u16 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
+#define PL_POSE32(i, o) (*(u32 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
+/* Copies the four halfwords of a table row (at +0, +4, +6, +8) to player i's pose halfwords. */
+#define SET_POSE(i, row) \
+    (PL_POSE16(i, 0) = (row)[0], PL_POSE16(i, 2) = (row)[2], PL_POSE16(i, 4) = (row)[3], PL_POSE16(i, 6) = (row)[4])
+#define CLEAR_POSE(i) (PL_POSE32(i, 0) = 0, PL_POSE32(i, 4) = 0)
+/* The first player's position, fix and rotation back from the saved copies, and bit 4 of fBD cleared. */
+#define RESTORE_SAVED() \
+    (PL(0).pos = PL(0).savedPos, PL(0).fix = PL(0).savedFix, PL(0).rot = PL(0).savedRot, PL(0).fBD &= 0xEF)
 
-/* For each of the two players' actor records (whose flags at +0 and +0xA have bit 0 in common): picks the pose halfwords from a table row by
- * the state byte +0xBD (bit 6: zeroed; bit 5: the second row; else the first), and, for the first player only, when bit 4 is set copies
- * three blocks of the next-state fields (8 bytes from D_800B55E8 to +0x14, 16 from D_800B55D8 to +0x1C, 8 from D_800B55F0 to +0x54) and
- * clears the bit; then calls func_8003C418. */
+/* For each of the two players' actor records (whose flags at +0 and +6 have bit 0 in common): picks the pose halfwords from a table row by
+ * the state byte fBD (bit 6: zeroed; bit 5: the second row; else the first), and, for the first player only, unless the first row was taken,
+ * when bit 4 is set takes back the saved position, fix and rotation (savedPos, savedFix, savedRot) and clears the bit; then calls
+ * func_8003C418. Each field is written through the record, as the asm reaches it: by its own absolute address. The bit-4 test is written in
+ * both arms, which cc1 merges (one test after the if: 4 differing lines; two calls of func_8003C418: 89 lines, 616 against 604 B). */
 void func_8003C07C(void) {
-    u8 *pl = D_800B51B0;
-    u8 st;
+    s32 st;
 
-    if ((s8)pl[0] & pl[6] & 1) {
-        st = pl[0xBD];
+    if ((s8)PL(0).f00 & PL(0).f06 & 1) {
+        st = PL(0).fBD;
         if (!(st & 0x40)) {
             if (!(st & 0x20)) {
-                Set_pose(pl, D_800C0C26);
-                func_8003C418(pl);
-                goto second;
+                SET_POSE(0, D_800C0C26);
+            } else {
+                SET_POSE(0, D_800C0F96);
+                if (st & 0x10) {
+                    RESTORE_SAVED();
+                }
             }
-            Set_pose(pl, D_800C0F96);
         } else {
-            *(u32 *)(pl + 0x11C) = 0;
-            *(u32 *)(pl + 0x120) = 0;
+            CLEAR_POSE(0);
+            if (st & 0x10) {
+                RESTORE_SAVED();
+            }
         }
-        if (st & 0x10) {
-            *(Bytes8 *)(pl + 0x14) = *(Bytes8 *)D_800B55E8;
-            *(Bytes8 *)(pl + 0x1C) = *(Bytes8 *)D_800B55D8;
-            *(Bytes8 *)(pl + 0x24) = *(Bytes8 *)(D_800B55D8 + 8);
-            *(Bytes8 *)(pl + 0x54) = *(Bytes8 *)D_800B55F0;
-            pl[0xBD] &= 0xEF;
-        }
-        func_8003C418(pl);
+        func_8003C418(&PL(0));
     }
-second:
-    pl = D_800B51B0 + 0x5F4;
-    if ((s8)pl[0] & pl[6] & 1) {
-        if (!(pl[0xBD] & 0x40)) {
-            Set_pose(pl, D_800C0FE6);
+    if ((s8)PL(1).f00 & PL(1).f06 & 1) {
+        if (!(PL(1).fBD & 0x40)) {
+            SET_POSE(1, D_800C0FE6);
         } else {
-            *(u32 *)(pl + 0x11C) = 0;
-            *(u32 *)(pl + 0x120) = 0;
+            CLEAR_POSE(1);
         }
-        func_8003C418(pl);
+        func_8003C418(&PL(1));
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C07C);
-#endif
 
 void func_8003C4EC(u8 *rec);
 
@@ -238,7 +230,6 @@ void func_8003C4EC(u8 *rec);
  * The two records written out, as the asm has them: cc1 reaches each field of D_800B51B0[i] by its own absolute address (D_800B51B6,
  * D_800B55F9, ...) and keeps only the record's address in s0. As a loop over a record pointer: 69 differing lines, 200 against 320 B; unrolled
  * through one record pointer: 4 lines. */
-#define PL(i) (((PL_WORK *)D_800B51B0)[i])
 void func_8003C2D8(void) {
     if ((s8)PL(0).f00 & PL(0).f06 & 1) {
         func_8003C4EC((u8 *)&PL(0));
