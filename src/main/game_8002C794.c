@@ -150,23 +150,20 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * matched (the original walks the records by three separate pointers; one attempt, 38 differing lines); the [] scalar would keep it
- * FUNCTIONAL anyway. */
+ * matched: 12 differing lines (m7-swfix23; 35 with a record pointer and the +8 / +0xA halfwords through D_800ACE08 / D_800ACE0A): the
+ * original loads +6 and masks it before it loads +8, cc1 the other way round (other declaration orders and types: 12 or worse); the
+ * permuter cannot import this file (the asm-label view of D_800987D8 above). */
 /* Drains the queue: unpacks each record and hands it to func_8002CBDC, then empties the queue. */
 void func_8002CB18(void) {
     s32 i;
-    s32 off = 0;
     s32 n = D_800987D8;
-    QueueRec *rec = D_800ACE00;
 
     for (i = 0; i < n; i++) {
-        s32 v = rec->f6;
-        s32 w = *(u16 *)((u8 *)D_800ACE08 + off);
+        s32 v = D_800ACE00[i].f6;
+        u32 w = D_800ACE00[i].f8;
 
-        rec->f6 = w >> 14;
-        func_8002CBDC(rec, w & 0x3FFF, (v & 0xF000) >> 6, v & 0xFFF, *(s16 *)((u8 *)D_800ACE0A + off));
-        rec++;
-        off += 12;
+        D_800ACE00[i].f6 = w >> 14;
+        func_8002CBDC(&D_800ACE00[i], w & 0x3FFF, (v & 0xF000) >> 6, v & 0xFFF, D_800ACE00[i].fA);
     }
     D_800987D8 = 0;
 }

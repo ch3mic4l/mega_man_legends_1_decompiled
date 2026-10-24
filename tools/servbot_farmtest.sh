@@ -17,8 +17,9 @@ while :; do
     exec {fd}>"$lockdir/farmtest-slot-$i.lock"
     if flock -n "$fd"; then
       echo "farmtest: slot $i"
-      cd "$root" && JOBS=${JOBS:-6} nice tools/ci_local.sh --rev "$rev" --steps "$steps"
-      exit $?
+      # exec: the job's pid is ci_local.sh itself, so a SIGTERM reaches its handler (which stops its step's process group); the lock fd stays open
+      cd "$root" || exit 2
+      exec env JOBS="${JOBS:-6}" nice tools/ci_local.sh --rev "$rev" --steps "$steps"
     fi
     exec {fd}>&-
   done

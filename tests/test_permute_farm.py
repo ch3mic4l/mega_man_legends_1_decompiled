@@ -345,3 +345,10 @@ def test_pfjob_script_is_syntax_clean():
     import subprocess
     r = subprocess.run(["bash", "-n"], input=pf.PFJOB.encode(), capture_output=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_the_submit_names_where_nfs(env, capsys):
+    """The toolchain folder (compilers, venv) is not in the node's copy of the farm folder: the job stays on the lab machines, said explicitly."""
+    assert env.run() == 0
+    runs = [c["argv"] for c in env.st()["calls"] if c["argv"][0] == "run"]
+    assert runs and all(r[r.index("--where") + 1] == "nfs" for r in runs)

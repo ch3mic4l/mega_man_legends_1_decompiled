@@ -128,3 +128,85 @@ Lane column: the files a running lane's worktree changes against its merge base 
 No site could be made honest by a plain rewrite within the time box: the local permuter (10-12 min each, `-j16`) reached no zero on `func_801066A0` (best 170) or
 `func_80103ECC` (best 110); a "zero" for `func_8010A224` was the permuter's own re-inserted `do { } while (0)`. `volatile s8 D_800987B0` for the family gave 6 lines.
 The shift census gained 16 acknowledged sites in st1a `text_80105278.c.o` (`func_801066A0` is asm again).
+
+
+## Re-run (m7-dwaudit2 r1, 2026-10-24): the 62 sites left for running lanes
+
+Range base `34c25eb2` (master `5ad3aa5b` merged; conflicts in st10 `func_801085DC`, st11 includes: mine). Lane tips and worktree diffs re-read: lane3 `0f0637d5`, lane4, lane6, swfix (dirty), decomp.
+A site stays only if its *function* is in a lane's diff or claim; a file in a lane's diff with other functions is not a reason.
+
+### The finding: the family devices were an alias-class difference
+
+`D_800987B0` is the 12-byte request record (main: `game_8006259C.c`; `extern s32 D_800987B0[]`), the overlays declared it as a scalar `s8`. cc1 2.7.2's scheduler treats a scalar of constant address and a
+struct/array member (the `arg0->f56` store, `MEM_IN_STRUCT_P`) as independent and hoists the flag load above the store; with the incomplete array type (`extern s8 D_800987B0[]`, tested as `[0]`, the
+extern ruling's form for a base of unknown extent) it keeps the target's order. 34 members (17 x 184 B, 17 x 128 B) and the two st03 copies (`func_80109F1C`, `func_8010A224`, asm again after r1) match with no `do { } while (0)`.
+The 72 overlay files and 4 stage headers that declared the scalar changed in one byte-identical commit (all 242 objects unchanged); the device-free bodies came after, each family in one commit.
+`volatile u16 *` on the heading store also matches, but it is a device of the same kind and is not used. For the data-store devices (st17 `func_80117AA4`) the target has separate symbols (`D_80122B6A`, ...): a struct view gives
+`D_80122B68+n` and 16 differing lines, so no honest form there.
+
+| file | function | outcome |
+|---|---|---|
+| `main/game_8003BE40.c` | `func_8003E224` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
+| `main/game_8003BE40.c` | `func_8003EB08` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
+| `main/game_80043F34.c` | `func_80046438` | back to `INCLUDE_ASM` (figures in the table above) |
+| `main/game_80043F34.c` | `func_800465C8` | back to `INCLUDE_ASM` (figures in the table above) |
+| `main/game_800485E4.c` | `func_800564C8` | left: swfix (its dirty tree converts it) |
+| `main/game_800485E4.c` | `func_800566CC` | left: swfix / lane6 (a FUNCTIONAL main function; same file as the three above) |
+| `main/game_800485E4.c` | `func_8005D8C4` | FUNCTIONAL (device dropped; 5 differing lines; functest `func_8005D8C4`, hand mutants fail). It first went to `INCLUDE_ASM` and the farm run then failed `Player_hit_react` (SIGABRT in `pc_missing_func`): a callee that a tested function reaches stays C |
+| `main/game_800485E4.c` | `Moji_draw_AE_var_shade` | left: decomp (claimed: START-L1 stop); not a device (0 -> 0) |
+| `main/game_800485E4.c` | `Moji_draw_DE_list_text_request` | left: swfix (dirty tree) |
+| `main/game_800485E4.c` | `Moji_draw_E3_scenario_text_request` | MATCHING, device dropped: the call in each arm (form measured by coder5 for the twins, m7-swfix22; orchestrator note), `[main]` commit, `make check` byte-identical |
+| `ovl/st00/text_80102C9C.c` | `func_80103FAC` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st00/text_80111718.c` | `func_801129D4` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st04/text.c` | `func_801044F4` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st04/text.c` | `func_801047FC` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st05/text_8010C8A0.c` | `func_8010F798` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st05/text_8010C8A0.c` | `func_8010FAA0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st05/text_80110214.c` | `func_8011061C` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st05/text_80110214.c` | `func_8011070C` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st05/text_8012BD2C.c` | `func_8012D61C` | FUNCTIONAL (device dropped; functest `st05_func_8012D61C`) |
+| `ovl/st05/text.c` | `func_80101A70` | back to `INCLUDE_ASM` (figures in the table above) (file also in lane6's diff, other functions: merge conflict mine) |
+| `ovl/st06/text_80107B94.c` | `func_8010B6E0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st06/text_80107B94.c` | `func_8010B9E8` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st07/text.c` | `func_8010036C` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st08/text_80102498.c` | `func_80104F2C` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st08/text_80102498.c` | `func_80105234` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st0a/text_80103168.c` | `func_80106DB0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st0a/text_80103168.c` | `func_801070B8` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st0a/text_80108794.c` | `func_8010B710` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st0a/text_80108794.c` | `func_8010B768` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st0a/text_8010F1F0.c` | `func_80111C3C` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st0b/text_80101270.c` | `func_80109638` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st0b/text_80101270.c` | `func_80109940` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st0c/text.c` | `func_80105050` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st0c/text.c` | `func_80105358` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st0d/text_80104C9C.c` | `func_80107764` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st0d/text_80104C9C.c` | `func_80107A6C` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st0e/text_8010148C.c` | `func_80104F10` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st0e/text_8010148C.c` | `func_801060DC` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st0f/text.c` | `func_8010330C` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st0f/text.c` | `func_80103614` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st10/text_8010558C.c` | `func_801083B4` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st10/text_8010558C.c` | `func_8010840C` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st10/text.c` | `func_801046D0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st10/text.c` | `func_801049D8` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st11/text.c` | `func_8010398C` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st11/text.c` | `func_80103C94` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st12/text_801018E8.c` | `func_80103EA0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) (file also in decomp's diff, other functions: merge conflict mine) |
+| `ovl/st12/text_801018E8.c` | `func_801041A8` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) (file also in decomp's diff, other functions: merge conflict mine) |
+| `ovl/st13/text_80104F90.c` | `func_8010B2AC` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) (file also in lane3's diff, other functions: merge conflict mine) |
+| `ovl/st13/text_80104F90.c` | `func_8010B5B4` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) (file also in lane3's diff, other functions: merge conflict mine) |
+| `ovl/st15/text.c` | `func_80100FF0` | already `INCLUDE_ASM` on this tree (the row was stale) |
+| `ovl/st17/text_8011552C.c` | `func_80117AA4` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st19/text.c` | `func_8010320C` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st19/text.c` | `func_80103514` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st19/text.c` | `Stg_entry_setup` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st1a/text_80107D68.c` | `func_8010B8D8` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) (file also in lane3's diff, other functions: merge conflict mine) |
+| `ovl/st1a/text_80107D68.c` | `func_8010BBE0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) (file also in lane3's diff, other functions: merge conflict mine) |
+| `ovl/st1a/text_80117BCC.c` | `func_80118270` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st1b/text_801022D4.c` | `func_8010487C` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st1b/text_801022D4.c` | `func_80104B84` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+| `ovl/st1c/text.c` | `func_80102780` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
+| `ovl/st1c/text.c` | `func_80102A88` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
+
+Totals (after the orchestrator note on E3): 35 MATCHING with the device dropped, 20 INCLUDE_ASM, 2 FUNCTIONAL (st05 func_8012D61C; main func_8005D8C4, which went back to INCLUDE_ASM first and broke Player_hit_react on the farm), 1 stale, 4 left for swfix; the rest of the table is as shown. Time spent on the family: the form was found in the first 30 minutes; the other devices got no permuter run here (their figures are the r1 ones above), the farm was not used.

@@ -167,7 +167,7 @@ void func_801039E4(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80103A20(StgRec *arg0);
 extern u32 D_80098A58;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_80103B0C(StgRec *arg0);
 void func_80103BE0(StgRec *arg0);
 u8 func_80103C84(StgRec *);
@@ -566,7 +566,7 @@ extern u8 D_80111CE0[];
 void func_80109FE8(StgRec *arg0) {
     u8 temp_v0;
 
-    if ((D_800987B0 != 0) && (D_800987B5 < 0x10U)) {
+    if ((D_800987B0[0] != 0) && (D_800987B5 < 0x10U)) {
         temp_v0 = D_80111CE0[D_800987B5];
         arg0->f0C = temp_v0;
         if (temp_v0 != 0) {

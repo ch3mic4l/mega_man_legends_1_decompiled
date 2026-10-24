@@ -208,3 +208,6 @@ Actor_turn_heading = 0x8003F188; // type:func
 Load_screen_end_step = 0x8001840C; // type:func
 Moji_draw_D6_text_request = 0x800564C8; // type:func
 Moji_draw_E5_short_list_text_request = 0x800566CC; // type:func
+Island_map_reset = 0x8006259C; // type:func
+Island_map_step = 0x800625DC; // type:func
+Stage_copy_halfwords = 0x8001F798; // type:func

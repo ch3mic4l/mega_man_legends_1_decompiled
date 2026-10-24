@@ -208,32 +208,24 @@ void func_80048704(u8 *rec) {
     func_8001F070();
 }
 
-#ifdef NON_MATCHING
-extern u8 D_800A395C;
+extern u8 D_800A395C[]; /* outside the gp window; [] keeps absolute addressing */
 void func_80042314(u8 *);
 void func_80039820(void);
 
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80048A40.c (pc_functest). Not matched (docs/hard.md): the original clears the player record's bytes
- * +8..+0xB with one word store and writes D_800A395C through a lui-addressed byte store; the type-correct forms (four byte stores of PL_WORK, the scalar D_800A395C, which is $gp-relative at -G32) cannot give
- * either (112 B against 92 B). */
 /* Phase 2 of the door transition (called by func_80048704): hands the player's record to func_80042314, clears its bytes +8..+0xB (kind, f09), sets D_800A395C to 1, calls func_80039820 (the
- * camera is put on the player) and func_8001DCD0 with 0x7B3 (a sound request), and ends the transition record (its first byte is 0). */
+ * camera is put on the player) and func_8001DCD0 with 0x7B3 (a sound request), and ends the transition record (its first byte is 0).
+ * The original clears +8..+0xB with one word store and writes D_800A395C by its absolute address (an [] extern: the scalar is $gp-relative at
+ * -G32); four byte stores of PL_WORK give 112 B against 92. */
 void func_80048A40(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     func_80042314(D_800B51B0);
-    pl->kind = 0;
-    pl->f09 = 0;
-    pl->pad0A[0] = 0;
-    pl->pad0A[1] = 0;
-    D_800A395C = 1;
+    *(u32 *)((u8 *)pl + 8) = 0; /* PS1-layout: kind, f09 and the two spare bytes as one word */
+    D_800A395C[0] = 1;
     func_80039820();
     func_8001DCD0(0x7B3);
     rec[0] = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048A40);
-#endif
 
 extern u8 D_8008AA04[]; /* per stage number: the frame count that step 3 of the fade waits for */
 extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +0x124 while the fade runs, cleared when it is over */
@@ -4628,12 +4620,12 @@ void Moji_work_reset(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). Compiled to the same code except that cc1 keeps the
- * address of D_800BB9C8 in a saved register across the two uses (and so uses one register more); no source form tried (volatile, a struct, an
- * array) changed that. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). 11 differing lines (m7-swfix23), all one swap: the
+ * asm keeps `slot` in s3 and the hoisted 0x40000 in s2, cc1 the other way round. Slot 4's flags and halfword +0xC2 written as D_800BB6B8[4]'s fields
+ * (cc1 then builds their address at each access, as the asm does; as the symbols D_800BB9C8 / D_800BBA8A it keeps the address in a saved
+ * register), `(u8)entry` for +0xC2 (with `entry & 0xFF` cc1 shares the mask with entry_byte) and `text +` first in the entry's address: 31 lines
+ * (score 1,096) before, 31 (score 703) with the fields, 12 with the cast, 11 with the order. */
 extern s32 D_80098824[];
-extern u16 D_800BBA8A[];
-extern s32 D_800BB9C8[]; /* slot 4's flags word under its own symbol (PS1-layout); [] keeps absolute addressing */
 
 /* Starts the message in text slot `slot` (0..4) with the text at PS1 address `text`: with `entry` below 0xFF the text is a table of u16 offsets
  * and entry's string is the one shown (the table stays at +0x44), else the text itself. The slot's record is reset (flags = 0x80000000, speed 1,
@@ -4653,16 +4645,16 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
         Cd_enqueue_2(0, 1, 0);
     }
     if (slot != 4) {
-        if (D_800BB9C8[0] & 0x40000) {
+        if (D_800BB6B8[4].flags & 0x40000) {
             Cd_enqueue_2(0, 1, 0);
         }
-        D_800BB9C8[0] = 0;
-        D_800BBA8A[0] = 0xFF;
+        D_800BB6B8[4].flags = 0;
+        D_800BB6B8[4].sC2 = 0xFF;
     }
     record->flags = 1u << 31;
     record->speed = 1;
     record->color = 0;
-    record->sC2 = entry & 0xFF;
+    record->sC2 = (u8)entry;
     record->cnt = 0;
     record->x = 0;
     record->y = 0;
@@ -4671,7 +4663,7 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     record->colorSet = record->color;
     entry_byte = entry & 0xFF;
     if (entry_byte != 0xFF) {
-        u32 text_pos = PS1_P(u16, text)[entry_byte] + text;
+        u32 text_pos = text + PS1_P(u16, text)[entry_byte];
 
         record->w44 = text;
         record->w48 = text_pos;
@@ -6061,7 +6053,7 @@ extern u32 D_8008CAC8[];
 
 /* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of Moji_draw_E5_short_list_text_request: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
  * (the byte at +2) plus the list entry D_800B5604[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
- * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. */
+ * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (cc1 merges them): one shared call after the if needed a `do { entry = 0xFF; } while (0)` (a scheduling device, dropped in m7-dwaudit2 with the form coder5 measured for the twins). */
 void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
@@ -6077,13 +6069,12 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
         entry = entry + D_800B5604[slot->b71 + D_8009899C];
         entry = entry - 1;
         entry = entry & 0xFF; /* the entry is a byte: the plain form drops the mask and the asm with it */
+        func_8005382C(num, text, entry);
     } else {
         cmd = PS1_P(u8, slot->draw);
         num = cmd[1]; /* PS1-layout */
-        text = D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]]; /* PS1-layout */
-        do { entry = 0xFF; } while (0);
+        func_8005382C(num, D_8008CAC8[cmd[2] + D_800B5604[slot->b71 + D_8009899C]], 0xFF); /* PS1-layout */
     }
-    func_8005382C(num, text, entry);
     slot->draw += 3;
 }
 
@@ -8795,27 +8786,32 @@ extern s16 D_800BBD90[];
 
 /* Returns 0 while the halfword D_800BBD94 is positive and 1 when D_800BBD85 is neither 0 nor 3; else, with force clear, 0; otherwise runs func_8005D4F8,
  * clears D_800BBD82, D_800BBD83 and the halfword D_800BBD90, and returns 1. */
+/* FUNCTIONAL (the native test src/pc/functest/func_8005D8C4.c; m7-dwaudit2: the matching form needed the two early tests inside a `do { } while (0)`, a scheduling
+ * device; this plain body differs from the asm by 5 lines of block layout, the first return 0 and the tail swap places). */
+#ifdef NON_MATCHING
 s32 func_8005D8C4(s32 force) {
     u8 state;
 
     if (D_800BBD94[0] > 0) {
         return 0;
     }
-    do {
-        state = D_800BBD85[0];
-        if (state != 0 && state != 3) {
-            return 1;
-        }
-        if (force == 0) {
-            return 0;
-        }
-    } while (0);
+    state = D_800BBD85[0];
+    if (state != 0 && state != 3) {
+        return 1;
+    }
+    if (force == 0) {
+        return 0;
+    }
     func_8005D4F8();
     D_800BBD82[0] = 0;
     D_800BBD83[0] = 0;
     D_800BBD90[0] = 0;
     return 1;
 }
+#else
+s32 func_8005D8C4(s32 force);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D8C4);
+#endif
 
 /* Returns 0 while the halfword D_800BBD94 is positive, else the byte D_800BBD87. */
 s32 func_8005D938(void) {

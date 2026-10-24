@@ -219,7 +219,7 @@ extern u32 D_801160D4[];
 void func_801062A0(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_801062DC(StgRec *arg0);
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_801063C8(StgRec *arg0);
 void func_8010649C(StgRec *arg0);
 u8 func_80106540(StgRec *);

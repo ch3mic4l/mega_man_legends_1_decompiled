@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8003D6DC` (src/main/game_8003BE40.c, 248 bytes): an action handler of an actor record. The asm is func_8003D6DC.s of the matching build's split;
+/* Equivalence test of `func_8003D6DC` (MATCHING since m7-swfix23; src/main/game_8003BE40.c, 248 bytes): an action handler of an actor record. The asm is func_8003D6DC.s of the matching build's split;
  * a0 = rec; s2/s1 hold the turn step:
  *
  *   - v0 = the byte +0xA and a1 = the halfword +0x11C (held) loaded first; v0 == 0: +0xA = 1, the halfword +0xB6 = 0, the byte +0x44D = 0;

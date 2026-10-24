@@ -958,8 +958,8 @@ Main state 8 (`func_8001663C`, entered with SELECT in play when the map flag `D_
 |---|---|---|---|
 | `main 0x800627D8` | `Island_map_draw` | func | behaviour: queues the island picture (a flat-grey textured quad over x 0x20..0x11F, y 0..0xF0) into the display buffer's ordering table; called every frame by `func_800625DC` step 0. MATCHING, renamed with the four steps ("Renaming a symbol") |
 | `main 0x80062880` | `func_80062880`, proposed `Island_map_marker_draw` | func | proposed, behaviour: queues the 16 x 16 blinking marker (the frame from the scratchpad halfword at +2) at the point `D_8008DB34` gives for the index the game stage selects. FUNCTIONAL (`src/pc/functest/func_80062880.c`), renamed when it matches |
-| `main 0x8006259C` | `func_8006259C`, proposed `Island_map_reset` | func | proposed, behaviour: clears the screen's state words and sets the mode (two pages below `b52` 9, three otherwise). FUNCTIONAL (`func_800625DC.c`) |
-| `main 0x800625DC` | `func_800625DC`, proposed `Island_map_step` | func | proposed, behaviour: step machine: step 0 draws and reads the pad (TRIANGLE / START / SELECT leave with sound 0x83; CROSS / R1 / RIGHT and L1 / LEFT turn the page with sound 0x82), step 1 queues the page's CD file, step 2 waits for the CD. FUNCTIONAL (`func_800625DC.c`) |
+| `main 0x8006259C` | `Island_map_reset` (was `func_8006259C`; renamed in m7-swfix23) | func | behaviour: clears the screen's state words and sets the mode (two pages below `b52` 9, three otherwise). FUNCTIONAL (`func_800625DC.c`) |
+| `main 0x800625DC` | `Island_map_step` (was `func_800625DC`; renamed in m7-swfix23) | func | behaviour: step machine: step 0 draws and reads the pad (TRIANGLE / START / SELECT leave with sound 0x83; CROSS / R1 / RIGHT and L1 / LEFT turn the page with sound 0x82), step 1 queues the page's CD file, step 2 waits for the CD. FUNCTIONAL (`func_800625DC.c`) |
 | type `IslandMap` (`include/islandmap.h`, was `SelectMenu`) | `IslandMap` | type | behaviour: the screen's state at `D_800987F0` / `D_800987F4`: `step`, `mode`, `cursor` (the page shown), a spare byte; the fields keep their names (their meaning is the page counter, one comment each) |
 
 The earlier "kept" rows for `func_8001663C`, `func_8006259C` and `func_800625DC` (m7-userpath48 / 49) stand: `func_8001663C` is the handler of the island map state and is not renamed until the whole state is understood (its step 3/4 CD file 0x15 is the play data).
@@ -1545,10 +1545,6 @@ Locals and parameters: `func_80102E44` `arg0` -> `enemy`, `t` -> `box`, `s` -> `
 | `0x80058EA0` | same | func | kept (m7-swfix21, MATCHING): a message command (a `MojiCmdFn` of the START-CROSS path): sets the window's flags 0x402800, steps the position counter `b72` and the parse position `w6C` by 5, stores 0xFF in the marked entry `D_80098851` and clears the window's bit (0x20000 << window number) of `D_80098B30`. Which opcode and command this is is not identified, so no name. Its one local is the parameter `slot`, already named |
 | `0x80058788` | same | func | kept (m7-swfix21, MATCHING): the sibling of `func_80058EA0` without the byte store (START-DOWN path; flags 0x400800). Not identified either; the parameter `slot` is already named |
 
-### m7-lane4g r1 (2026-10-24): names kept
-Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
-
-
 ### The m7-swfix22 conversions (r1, 2026-10-24)
 
 | Address | Name | Kind | Source |
@@ -1576,3 +1572,21 @@ MATCHING (the stage 29 walks' second stop). Comment written (the 14 byte triples
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x8003354C` | same | func | kept: resets the joint scale triples at +0x388 to unity and sets flag 0x40; an honest name needs the actor classes that call it (st09, st0e, st13, st14, st1d set-ups) |
+
+### The m7-swfix23 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8006259C` | `Island_map_reset` (was `func_8006259C`) | func | behaviour (m7-swfix23, MATCHING; the name proposed above since m7-userpath49): main state 8's reset of the island map screen, step 1 of `func_8001663C`: clears the two state words `D_800987F0` / +4 and sets the mode, 0 (two pages) when the game byte `b52` (`D_800C1B62`) is below 9, else 1 (three). Renamed with `tools/rename.py`; no locals |
+| `0x800625DC` | `Island_map_step` (was `func_800625DC`) | func | behaviour (m7-swfix23, MATCHING; the name proposed since m7-userpath49): main state 8's step machine of the island map screen, step 2 of `func_8001663C`: step 0 draws the page and reads the pad (leave, or turn the page with sound 0x82), step 1 queues the page's CD file, step 2 waits for the CD. Renamed with `tools/rename.py` (the functest moved with it, `src/pc/functest/Island_map_step.c`); locals `map`, `pad`, `cur` named in the conversion |
+| `0x8001F798` | `Stage_copy_halfwords` (was `func_8001F798`) | func | behaviour (m7-swfix23, MATCHING): copies the stage's list of halfwords (`D_80089248[stage]`: count, source, destination) from its source to its destination; called by `func_8001F740` before the stage's routine |
+| `Game_work +0x7E` | `StepWork.b7E` | field | behaviour (m7-swfix23): a byte `func_8001F3C8` clears every frame; its use not identified, so a neutral name |
+| `Player_work +0x172`, `+0x173` | `PL_WORK.f172`, `f173` | field | behaviour (m7-swfix23): copied into `f170` / `f171` by `func_8001F3C8` while `f44E` is positive; neutral names |
+| `Player_work +0x44F` | `PL_WORK.f44F` | field | behaviour (m7-swfix23): a signed byte (`lb`) next to `f44E`; when zero `func_8001F3C8` clears `f170` instead of copying `f172`; neutral name |
+
+Kept (m7-swfix23, MATCHING; comments and readable locals already there, no honest name yet): `func_80023C08`, `func_8003D6DC`,
+`func_8003C2D8`, `func_8003C07C`, `func_80048A40`, `func_80065AA8`, `func_8001F3C8`, `func_800179FC`, `func_8001F828` (a per-stage table setter, as its
+unnamed siblings `func_8001FA94` / `func_8001FBC4`).
+
+### m7-lane4g r1 (2026-10-24): names kept
+Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
