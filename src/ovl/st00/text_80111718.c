@@ -3527,7 +3527,18 @@ void func_80117F94(StgRec *arg0) {
     func_80117CCC(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117FF8);
+/* The same function as st02's func_80104D30 (identical asm: tools/families.py). */
+void func_80117FF8(StgFx *arg0) {
+    arg0->kind |= 2;
+    if (Game_stage[0] == 0x16) {
+        arg0->f14 = 0x3CC80027;
+    } else {
+        arg0->f14 = 0x3C880026;
+    }
+    arg0->f18 = 0x2E808080;
+    arg0->f26 = 0;
+    arg0->f08++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118050);
 
