@@ -1281,7 +1281,52 @@ void func_8011AD8C(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011ADD0);
+void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+
+void func_8011ADD0(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[3];
+    s16 i; /* s16: an s32 counter changes 41 lines and shrinks the function from 512 to 456 bytes */
+    s16 shifted; /* s16: an s32 flag changes 7 lines and shrinks the function from 512 to 504 bytes */
+
+    shifted = 0;
+    D_8012BB18 += 1;
+    func_8002DC84(sp18, arg0->f1C, 0, 2);
+    for (i = 0; i < 8; i++) {
+        func_8002DD1C(sp10, sp18[2], i);
+        if (shifted != 0 || (i == 0 && sp10[0] >= 0xA0)) {
+            shifted = 1;
+            sp10[0] -= 0x1F;
+            sp10[2] -= 0x1F;
+            sp10[4] -= 0x1F;
+            sp10[6] -= 0x1F;
+        } else {
+            sp10[0]++; /* ++ rather than += 1: the loads/adds are scheduled together only in this form */
+            sp10[2]++;
+            sp10[4]++;
+            sp10[6]++;
+        }
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+    }
+    func_8002DC84(sp18, arg0->f1C, 1, 2);
+    for (i = 0; i < 4; i++) {
+        func_8002DD1C(sp10, sp18[2], i);
+        if (shifted != 0) {
+            sp10[0] -= 0x1F;
+            sp10[2] -= 0x1F;
+            sp10[4] -= 0x1F;
+            sp10[6] -= 0x1F;
+        } else {
+            sp10[0]++;
+            sp10[2]++;
+            sp10[4]++;
+            sp10[6]++;
+        }
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+    }
+}
 
 void func_8011AFD0(StgRec *arg0) {
     PS1_FN(StgFn, D_80125A74[arg0->f08])(arg0);
