@@ -242,7 +242,70 @@ void func_80031A4C(u8 *);
 void func_8010919C(StgRec *arg0);
 extern u32 D_80111C9C[];
 void func_80109218(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_801094D8);
+s32 func_8001A050(s32 arg0, StgPos *arg1);
+extern s16 D_80111CB4[8];
+
+/* Step of a rotating object: state 0 plays sound 0x13C (unless f0D is 1) and sets the target heading f0F = (f0B + 16) & 0x3F; states 1 and 2 turn
+ * f0B towards it one step per frame, rebuilding the matrix at 0x18; state 3 posts f0E through func_80063BC8; state 4 waits for bit 27 of D_80098A58. */
+void func_801094D8(StgRec *arg0) {
+    u8 st; /* narrow u8: the original compares the byte after an andi 0xFF; as u32/s32 the function shrinks from 420 to 416 B and 8 lines differ */
+    u8 next; /* narrow u8: the state+1 value keeps the original register (v1) and load order; as u32/s32 6 lines differ */
+
+    switch (arg0->state) {
+    case 0:
+        if (arg0->f0D != 1) {
+            func_8001A050(0x13C, &arg0->f38);
+        }
+        next = arg0->state + 1;
+        *(u8 *)&arg0->f0F = (arg0->f0B + 0x10) & 0x3F;
+        arg0->state = next;
+        /* fallthrough */
+    case 1:
+        arg0->state = arg0->state + 1;
+        /* fallthrough */
+    case 2:
+        if (*(s8 *)&arg0->f0F != arg0->f0B) {
+            /* volatile read: matching form; the original reloads f0B here (not shared with the compare above) and issues the load before the matrix stores; a plain read is merged with the compare's load (4 differing blocks) */
+            s32 idx = *(volatile u8 *)&arg0->f0B & 7;
+            MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+            RotMatrixZ(D_80111CB4[idx] >> 2, m);
+            RotMatrixY((u32)arg0->f0B << 6, m);
+            arg0->f0B = (arg0->f0B + 1) & 0x3F;
+            return;
+        }
+        st = arg0->state;
+        if (st == 2) {
+            arg0->state = st + 1;
+        }
+        return;
+    case 3:
+        if (arg0->f0D == 1) {
+            s8 id = arg0->f0E; /* narrow s8: as s32 one line differs (the sign extension of the lb) */
+            if (id != -1) {
+                func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, id);
+            }
+        }
+        arg0->state = arg0->state + 1;
+        return;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f09 = 0;
+            arg0->state = 0;
+            *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+        }
+        break;
+    default:
+        return;
+    }
+}
 
 u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -277,7 +340,6 @@ void func_8010967C(StgRec *arg0) {
     }
 }
 
-extern s16 D_80111CB4[8];
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
 void func_80109754(StgRec *arg0) {
