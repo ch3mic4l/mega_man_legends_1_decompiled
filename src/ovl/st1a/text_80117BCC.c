@@ -1881,6 +1881,52 @@ void func_8011C5C4(ObjHdr *h) {
     func_8002C8CC((u8 *)arg0, 0x100, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C620);
+void func_800177CC(void *, void *);
+typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
+void func_80033500(ActAnimColor *);
+
+void func_8011C620(StgRec *arg0) {
+    StgSub440 *s = (StgSub440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+
+    arg0->f00 |= 0x42;
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_80033500((ActAnimColor *)arg0);
+    func_800177CC(s, (u8 *)arg0 + 0x520 /* PS1-layout */);
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout; matching: the byte-based store (the plain arg0->f158 store is scheduled below the D_800C1B6B load: 11 differing lines, 364 vs 368 bytes) */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x51C) = 0; /* PS1-layout */
+    if (D_800C1B6B >= 2) {
+        *(u32 *)((u8 *)arg0 + 0x520) = 1; /* PS1-layout */
+    } else {
+        *(u32 *)((u8 *)arg0 + 0x520) = 0; /* PS1-layout */
+    }
+    ((StgMove *)arg0)->pos.y = -0x33;
+    ((StgMove *)arg0)->pos.x = 0;
+    ((StgMove *)arg0)->pos.z = 0x400;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix.y = 0xFFCD0000;
+    ((StgMove *)arg0)->fix.x = 0;
+    ((StgMove *)arg0)->fix.z = 0x04000000;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    arg0->f08 = 1;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: word over f44 and f46 */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+    arg0->f56 = 0;
+    arg0->f78 = 0;
+    arg0->f10 = 0;
+    arg0->f09 = 0;
+    s->f98 = 1;
+    s->f9A = 0;
+    s->f9B = 0;
+    if (s->f98 > 0) {
+        s->f98 = 0;
+        func_800322A8((u8 *)arg0, *(s8 *)&s->f9A, *(s8 *)&s->f9B);
+    } else if (s->f98 == 0) {
+        func_80032488(arg0);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C790);
