@@ -1806,7 +1806,7 @@ void func_80105FC4(u8 *h) {
     arg0->f15E = 0x4210;
 }
 
-void func_80107B60(StgRec *);
+s32 func_80107B60(StgRec *);
 s32 func_80107D64(StgRec *);
 u8 *func_80031618(void);
 extern u32 D_80115A8C[];

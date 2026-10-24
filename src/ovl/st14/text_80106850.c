@@ -551,7 +551,44 @@ void func_801079B0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80107B60);
+extern u8 D_80115AE8[];
+
+s32 func_80107B60(StgRec *r) {
+    s16 sum; /* a halfword sum: as an s32, 9 differing lines, size 204 -> 192 B (formlint) */
+    s16 i; /* a halfword index: as an s32, 19 differing lines, size 204 -> 176 B (formlint) */
+    s32 mask;
+
+    sum = 0;
+    mask = r->f32A & 0xF;
+    i = 0;
+    while (1) {
+        sum += D_80115AE8[i];
+        if (mask < sum) {
+            break;
+        }
+        i++;
+        if (i >= 4) {
+            break;
+        }
+    }
+    r->f09 = 2;
+    *(u16 *)((u8 *)r + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+    switch (i) {
+    case 0:
+        r->f66 = 0;
+        break;
+    case 1:
+        r->f66 = 0x10;
+        break;
+    case 2:
+        r->f66 = -0x10;
+        break;
+    default:
+        r->f09 = 0;
+        break;
+    }
+    return 1;
+}
 
 u8 *func_80031518(void);
 void func_80107C2C(StgRec *arg0) {
