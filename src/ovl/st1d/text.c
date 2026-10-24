@@ -666,7 +666,39 @@ void func_80101DFC(u8 *arg0) {
     arg0[0xA] = arg0[0xA] + 1; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101F08);
+void func_80101F08(u8 *arg0) {
+    u8 *e;
+    s32 id;
+
+    id = arg0[0x43A]; /* PS1-layout */
+    if (id == 0xFF) {
+        if (arg0[0xA6] & 4) { /* PS1-layout */
+            func_8001A050(0x1C4, (StgPos *)(arg0 + 0x14)); /* PS1-layout */
+        }
+        if (arg0[0xA6] & 1) { /* PS1-layout */
+            arg0[0xC] &= 0xFD; /* PS1-layout */
+        }
+        if (((s8 *)arg0)[0xA7] == -1) { /* PS1-layout */
+            arg0[0xAC] = 6; /* PS1-layout */
+            arg0[0xA] = arg0[0xA] + 1; /* PS1-layout */
+            func_800322A8(arg0, 6, 0);
+        }
+    } else if (((s8 *)arg0)[0xE] == id || ((s8 *)arg0)[0xD] == id) { /* PS1-layout */
+        e = func_80036294(id);
+        if (e[0xA6] & 4) { /* PS1-layout */
+            func_8001A050(0x1C4, (StgPos *)(e + 0x14)); /* PS1-layout */
+        }
+        if (e[0xA6] & 1) { /* PS1-layout */
+            e[0xE] &= 0xFD; /* PS1-layout */
+        }
+        if (((s8 *)e)[0xA7] == -1) { /* PS1-layout */
+            arg0[0xA] = arg0[0xA] + 1; /* PS1-layout */
+            e[0xE] = (e[0xE] & 0xF7) | 0x10; /* PS1-layout */
+        }
+    } else {
+        arg0[0xA] = arg0[0xA] + 1; /* PS1-layout */
+    }
+}
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
