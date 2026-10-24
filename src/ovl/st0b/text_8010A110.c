@@ -2823,7 +2823,40 @@ spawn_fx_and_free:
     *(u8 *)((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110DD0);
+void func_80110DD0(StgRec *arg0) {
+    s32 pad[4]; /* unused: the original frame is 16 bytes larger */
+    s32 tx;
+    s32 ty;
+    s32 tz;
+    u8 *fx;
+
+    tx = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    ty = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    tz = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    ((StgMove *)arg0)->pos.x = tx;
+    *(u16 *)((u8 *)arg0 + 0x90) = tx; /* PS1-layout */
+    ((StgMove *)arg0)->pos.y = ty;
+    *(u16 *)((u8 *)arg0 + 0x92) = ty; /* PS1-layout */
+    ((StgMove *)arg0)->pos.z = tz;
+    *(u16 *)((u8 *)arg0 + 0x94) = tz; /* PS1-layout */
+    /* f0F is read again for each table byte, as the original does: a cached local changes 44 lines and grows the function from 268 to 276 bytes */
+    if (arg0->f03 & 0x80) {
+        *(u8 *)((u8 *)arg0 + 0x96) = D_8011B740[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = D_8011B742[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *(u8 *)((u8 *)arg0 + 0x96) = D_8011B728[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *(u8 *)((u8 *)arg0 + 0x97) = D_8011B72A[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    fx = func_80031618();
+    if (fx != NULL) {
+        func_8011164C(arg0, (StgFx *)fx);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
 
