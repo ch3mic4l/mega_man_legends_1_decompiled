@@ -1129,7 +1129,49 @@ void func_80118594(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801185D4);
+extern u32 D_8011C42C[];
+
+void func_801185D4(ObjHdr *arg0) {
+    VECTOR scale;
+    s32 pad1[2]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses (8 bytes between scale and m, 0x40 above m) */
+    MATRIX m;
+    s32 pad2[16];
+    MATRIX *mat;
+
+    if (((StgRec *)arg0)->f08 == 0) {
+        ((StgRec *)arg0)->f00 |= 4;
+        func_8002F9C4((u8 *)arg0, &((StgRec *)arg0)->f03);
+        *(s16 *)((u8 *)arg0 + 0x10) = 0; /* PS1-layout */
+        ((StgRec *)arg0)->f40 = 0x808080;
+        ((StgRec *)arg0)->f08 = ((StgRec *)arg0)->f08 + 1;
+    }
+    PS1_FN(StgFn, D_8011C42C[((StgRec *)arg0)->f03])((StgRec *)arg0);
+    mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: matrix view at +0x18 (8 words) */
+    *(u32 *)&((StgRec *)arg0)->pos.z = 0x1000;
+    ((StgRec *)arg0)->f1C = 0;
+    ((StgRec *)arg0)->f20 = 0x1000;
+    ((StgRec *)arg0)->f24 = 0;
+    ((StgRec *)arg0)->f28 = 0x1000;
+    ((StgRec *)arg0)->f2C = 0;
+    ((StgRec *)arg0)->f30 = 0;
+    ((StgRec *)arg0)->f34 = 0;
+    /* matching form: the scale is stored z, y, x (the original's store order) */
+    scale.vz = 0x1000;
+    scale.vy = 0x1000;
+    scale.vx = 0x1000;
+    ScaleMatrix(mat, &scale);
+    /* matching form: the matrix is initialised with word stores in this order (halfword stores, padding included, change the code) */
+    *(s32 *)&m = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x10) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&m + 0xC) = 0; /* PS1-layout */
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = 0;
+    RotMatrixZ(*(s16 *)((u8 *)arg0 + 0xC), &m); /* PS1-layout */
+    MulMatrix(mat, &m);
+}
 
 extern s8 Game_stage[];
 void func_801186E8(s32 arg0) {
