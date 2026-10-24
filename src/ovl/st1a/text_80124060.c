@@ -1107,7 +1107,28 @@ void func_80127380(StgRec *h) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801273A0);
+/* The matrix at 0x18 of the record (PS1-layout): identity, scaled in x by the signed byte +0xE times 128 (y and z unscaled), turned about y by half a turn when the signed byte +0xD is not 0. */
+void func_801273A0(StgRec *arg0) {
+    VECTOR sp10;
+    MATRIX *mat;
+    s32 w = (s8)arg0->f0E; /* the cast is needed: f0E is a u8 field and the original loads it signed (lb); without it the load is an lbu, 1 differing line */
+
+    *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    sp10.vy = 0x1000;
+    sp10.vz = 0x1000;
+    sp10.pad = 0;
+    sp10.vx = w << 7;
+    mat = (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */;
+    ScaleMatrix(mat, &sp10);
+    RotMatrixY((arg0->f0D != 0) << 11, mat);
+}
 
 void func_8012742C(StgRec *arg0) {
     arg0->f00 |= 6;
@@ -1139,7 +1160,7 @@ void func_8012748C(StgRec *arg0) {
         obj->f38.y = arg0->f38.y;
         obj->f38.z = arg0->f38.z;
         *(u32 *)((u8 *)obj + 0x44) = PS1_A(arg0); /* PS1-layout */
-        *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(obj);
+        *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(obj); /* PS1-layout */
     }
 }
 
