@@ -1042,7 +1042,7 @@ void func_801084EC(ObjHdr *obj) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-void func_801085DC(StgRec *arg0, s32 arg1) {
+void func_801085DC(StgRec *arg0) {
     s16 temp_v0;
 
     arg0->f54 = 0;
@@ -1083,7 +1083,7 @@ void func_801086DC(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_80108910(StgRec *arg0);
-void func_80108734(StgRec *arg0, s32 arg1) {
+void func_80108734(StgRec *arg0) {
     s32 temp_v0;
     s8 temp_v1_2;
     u8 temp_a0;
@@ -1113,7 +1113,8 @@ reset_state:
     func_80108834(arg0);
 }
 
-void func_80108814(u8 *arg0) {
+void func_80108814(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
