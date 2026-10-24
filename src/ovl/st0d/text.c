@@ -374,7 +374,7 @@ void func_80100DF0(StgRec *arg0) {
         func_8001EAE8(D_8010C84C);
         func_8001EAE8(D_8010C84C + 0x14);
         func_8001D854(0x10);
-        arg0->f05 = arg0->f05 + 1;
+        arg0->f05 = (u8)(arg0->f05 + 1);
         /* fallthrough */
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
@@ -412,7 +412,7 @@ void func_80101034(StgRec *arg0) {
         func_8002EE90(0x56, 0x80);
         func_8003697C();
         Cd_enqueue_2(0, 1, 0);
-        arg0->f05 = arg0->f05 + 1;
+        arg0->f05 = (u8)(arg0->f05 + 1);
         break;
     case 1:
         temp_s1 = &D_800C356C;
