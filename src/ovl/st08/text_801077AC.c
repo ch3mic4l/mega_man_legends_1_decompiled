@@ -739,7 +739,66 @@ void func_80108608(ObjHdr *obj) {
     *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010876C);
+extern u8 D_80113B68[];
+extern u8 D_80113B74[];
+extern u16 D_80113B80[];
+
+void func_8010876C(StgRec *arg0) {
+    u32 col;
+    s32 y;
+
+    arg0->f54 = 0;
+    arg0->f56 = 0;
+    arg0->f58 = 0;
+    arg0->f64 = 0x40;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    col = D_80113B80[(s8)arg0->f0E];
+    arg0->f15E = 0x4210;
+    arg0->f78 = (s32)PS1_A(D_80113B74);
+    arg0->f15C = col;
+    *(u16 *)((u8 *)arg0 + 0x15A) = col; /* PS1-layout */
+    *(u16 *)&arg0->f158 = col;
+    y = func_80048E6C((u8 *)arg0);
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 16;
+    *(StgPos *)((u8 *)arg0 + 0x36C) = arg0->pos; /* PS1-layout */
+    arg0->f10 = (s32)PS1_A(D_80113B68);
+    *(u32 *)((u8 *)arg0 + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f44 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg0->f74 = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f08 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->sub.flags = 0;
+    /* Word stores clear the two halves of f354 (as in the st13 twin). */
+    *(u32 *)&arg0->f354 = 0;
+    *(u32 *)((u8 *)arg0 + 0x358) = 0; /* PS1-layout */
+    switch (arg0->f03) {
+    case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
+    default:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)arg0, 3, 0);
+        arg0->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)arg0, 2, 0);
+        arg0->f08 = 7;
+        arg0->f00 &= 0xFD;
+        return;
+    }
+}
 
 void func_801088EC(StgRec *h) {
     u8 *arg0 = (u8 *)h;
