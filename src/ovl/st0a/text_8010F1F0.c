@@ -893,7 +893,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110D60);
 
-void func_80111788();
+void func_80111788(StgMove *arg0);
+void func_801118B4(StgRec *arg0);
 void func_80111864(StgRec *);
 extern u32 D_801164EC[];
 
@@ -902,7 +903,7 @@ void func_8011105C(ObjHdr *h) {
     StgPos tmp;
 
     if (((StgRec *)h)->f08 != 0) {
-        func_80111788();
+        func_80111788((StgMove *)h);
     }
     PS1_FN(StgFn, D_801164EC[((StgRec *)h)->f08])((StgRec *)h);
     func_80111864((StgRec *)h);
@@ -922,7 +923,25 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801114D0);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111788);
+void func_80111788(StgMove *arg0) {
+    VECTOR vec;
+    MATRIX *mtx;
+
+    if ((((StgRec *)arg0)->fC4 & 0x1A000000) || (func_80049C24((u8 *)arg0) != 0) || (((StgRec *)arg0)->f7C != 0)) {
+        func_801118B4((StgRec *)arg0);
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    arg0->fix2 = arg0->fix;
+    arg0->pos2 = arg0->pos;
+    mtx = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&arg0->rot, mtx);
+    /* Matching form: the scale vector is stored z, y, x (x, y, z order changes three store instructions). */
+    vec.vz = 0x200;
+    vec.vy = 0x200;
+    vec.vx = 0x200;
+    ScaleMatrix(mtx, &vec);
+}
 
 
 void func_80111864(StgRec *arg0) {
