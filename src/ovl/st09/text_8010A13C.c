@@ -2386,7 +2386,40 @@ s32 func_8010F8E8(StgRec *arg0) {
     return ret;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010FA68);
+/* The same function as st13's func_801105BC (identical asm: tools/families.py). */
+s8 func_8010FA68(StgRec *arg0) {
+    u32 flags;
+    u32 step;
+    s32 hit;
+    s32 ang;
+    s32 lim;
+    s8 ret; /* matching: ret stays a signed byte (widening it replaces the return-path sll/sra with a move and shrinks the function from 336 to 332 bytes, even with an explicit return cast) */
+
+    ret = 0;
+    flags = *(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */;
+    step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
+    lim = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+    if (step != 0 && (flags & 0x38000000)) {
+        arg0->f35E = arg0->f35E + step;
+        hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x380 /* PS1-layout */, arg0->f56, 0);
+        *(u32 *)&arg0->f354 = hit; /* matching: word stores over the two halfwords at f354, including the later angle-only word store (named halfword stores change eleven listing lines and grow the function from 336 to 356 bytes; replacing just the final clear/store changes five lines and grows it by 4 bytes) */
+        if (hit & 0xFFFF0000) {
+            *(u32 *)&arg0->f354 = hit + 0x800;
+        }
+        ang = (u16)arg0->f354.x;
+        *(u32 *)&arg0->f354 = ang;
+        if (lim < arg0->f35E || (*(u32 *)((u8 *)arg0 + 0x378) /* PS1-layout */ & 0x20000000)) {
+            ret = -1;
+            arg0->f35E = 0;
+        } else {
+            ret = 1;
+            arg0->pos.x = arg0->pos.x + ((rsin(ang + 0x800) * 0x19) >> 12);
+            arg0->pos.z = arg0->pos.z + ((rcos(*(u32 *)&arg0->f354 + 0x800) * 0x19) >> 12);
+        }
+        func_8001A050(0xA3, &arg0->pos);
+    }
+    return ret;
+}
 
 void func_8003346C(u8 *arg0);
 void func_80033A28(u8 *arg0);
