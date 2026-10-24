@@ -133,7 +133,26 @@ void func_8010033C(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801003A0);
+void func_801003A0(StgRec *arg0) {
+    StgRec *a;
+    StgRec *b; /* one pointer for both flag bytes: separate locals change the registers (9 lines differ) */
+    s32 m = ~2; /* the mask kept in an int local: the literal ~2 on a byte gives andi 0xfd (9 lines differ) */
+
+    if (arg0->f10 == 0) {
+        func_8010033C(3);
+        a = PS1_P(StgRec, arg0->f24);
+        a->f24 = 0x06500000;
+        a->f1C = 0;
+        a->f20 = 0;
+        a->f09 = 4;
+        a->state = 0;
+        a->f00 |= 2;
+        b = PS1_P(StgRec, arg0->f28);
+        b->f00 &= m;
+        b = PS1_P(StgRec, arg0->f2C);
+        b->f00 &= m;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010043C);
 
