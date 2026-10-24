@@ -19,7 +19,47 @@
 #include "gamehelpers.h"
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_80109094);
+void func_8010918C(StgRec *);
+extern u32 D_80110544[];
+extern u8 D_80110CD8[];
+extern u8 D_80110CD9;
+
+void func_80109094(StgRec *arg0) {
+    /* PS1-layout: the bytes 0x1C and 0x1D and the words 0x14 and 0x18 of the record */
+    arg0->f00 = 1;
+    /* the three -1 byte stores are s8: a u8 store makes cc1 load 0xFF here and -1 for the D_80110CD9 store (the original has them the other way round) */
+    *(s8 *)((u8 *)arg0 + 0x1D) /* PS1-layout: a byte of the record's f1C word */ = -1;
+    *(s8 *)((u8 *)arg0 + 0x1C) /* PS1-layout: a byte of the record's f1C word */ = -1;
+    *(u32 *)&arg0->pos = PS1_P(u32, D_80110544[Game_stage[0]])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) /* PS1-layout: the second word of pos */ = 0;
+    *(s8 *)D_80110CD8 = -1;
+    D_80110CD9 = 0xFF;
+    switch (Game_stage[0]) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9:
+        func_8001DCD0(0x610);
+        break;
+    case 14:
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_8010918C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010918C);
 
@@ -70,7 +110,6 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010918C);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
-extern u8 D_80110CD8[];
 void func_8010964C(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
