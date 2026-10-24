@@ -1296,7 +1296,6 @@ void func_80014394(void) {
  * the third tab's y and right-x stores, which the original makes after the colour bytes; the fourth tab's clut choice, whose arm for arg0 == 3 the
  * original reaches by a taken beq (here the other arm is, by a bne: eight forms of the choice tried, none moves it); the delay slots of the fourth
  * tab's default and of the plate's branch. */
-extern u16 D_800C1B28[];
 extern s8 D_800C1B6B[];
 
 /* The corners of a tab's quad: the rectangle (xl, yt)-(xr, yb) showing the texture rectangle (ul, vt)-(ur, vb). */

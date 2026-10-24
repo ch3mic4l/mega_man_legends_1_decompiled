@@ -242,9 +242,9 @@ static void run_st(u8 *q, const St *s, u32 n, u32 clut) {
             put16(q + s[i].off, TPAGE);
         } else if (s[i].val == CL) {
             put16(q + s[i].off, clut);
-            c7 = q[7]; /* the lbu of +7 follows the clut store in every quad */
+            c7 = q[7]; /* PS1-layout: the lbu of +7 follows the clut store in every quad */
         } else {
-            q[7] = (u8)(c7 & 0xFD);
+            q[7] = (u8)(c7 & 0xFD); /* PS1-layout */
         }
     }
 }
