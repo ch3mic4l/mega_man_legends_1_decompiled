@@ -451,8 +451,11 @@ void func_801143F8(StgFx *fx) {
 extern VECTOR D_80100304;
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+/* Effect step: on the first call (f08 0) it ORs 6 into f00, calls func_8002F9EC for the object, sets f40 to 0x808080 and goes
+ * to state 1. Every call it writes an identity matrix into +0x18..+0x34, scales it by the vector D_80100304 and, when f03 is
+ * 0, calls func_8002CA10 for +0x38 with 0x140 and 0x200. */
 void func_80114580(ObjHdr *h) {
-    VECTOR scl = D_80100304;
+    VECTOR scale = D_80100304;
 
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 6;
@@ -469,7 +472,7 @@ void func_80114580(ObjHdr *h) {
     *(u32 *)((u8 *)h + 0x2C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)h + 0x30) = 0; /* PS1-layout */
     *(u32 *)((u8 *)h + 0x34) = 0; /* PS1-layout */
-    ScaleMatrix((MATRIX *)((u8 *)h + 0x18), &scl); /* PS1-layout */
+    ScaleMatrix((MATRIX *)((u8 *)h + 0x18), &scale); /* PS1-layout */
     if (((StgRec *)h)->f03 == 0) {
         func_8002CA10((u8 *)h + 0x38, 0x140, 0x200, 0); /* PS1-layout */
     }
