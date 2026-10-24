@@ -301,7 +301,59 @@ void func_80100DFC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100FC4);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801010E8);
+extern u16 D_801396F8;
+
+void func_801010E8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            func_8002EE90(0x156, 0x80);
+            pl->kind = 3;
+            pl->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
+            pl->savedPos.y = -1;
+            pl->savedPos.x = 0;
+            pl->savedPos.z = 0x800;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.x = 0;
+            pl->savedFix.z = 0x08000000;
+            pl->savedRot.z = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->f448 = 0;
+            pl->f168 = 0;
+            pl->f169 = 0;
+            pl->f00 |= 2;
+            pl->fBD |= 0x10;
+            func_8003697C();
+            D_800A395C = 1;
+            func_80039820();
+            Cd_enqueue_2(0, 1, 0);
+            if (arg0->state & 1) {
+                ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b = D_801396F8; /* PS1-layout */
+                func_8003AC9C(D_801396F4, 0x31500);
+            }
+            func_80042314((u8 *)pl);
+            arg0->f05++;
+        }
+        break;
+    case 1:
+        D_800C356C = 2;
+        D_800C356E[0] = 0x1A;
+        D_800C356F[0] = 1; /* stored here, not in its asm position: it keeps the constant 1 loaded ahead of the other stores */
+        D_800C3562 = -1;
+        D_800C3564 = 0x800;
+        D_800C356A = 0x800;
+        D_800C3560 = 0;
+        D_800C356D = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 1;
+        func_8001A008(0x2D, 0, 0);
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 void func_80101304(StgRec *arg0) {
     switch (arg0->f06) {
@@ -407,7 +459,6 @@ void func_801015FC(void) {}
 
 void func_80101604(void) {}
 
-extern u16 D_801396F8;
 
 void func_8010160C(StgRec *arg0) {
     StgMove *m;
