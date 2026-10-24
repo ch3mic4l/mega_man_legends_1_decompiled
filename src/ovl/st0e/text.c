@@ -117,7 +117,31 @@ void func_80100564(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801005A0);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_801007A8);
+/* The call and the two stores are written in each of the three arms: the shared-tail form (a goto to one call, or a local for the argument) compiles to a different register use (frame 0x20, s1). */
+void func_801007A8(StgRec *h) {
+    if (h->f08 == 0xFF) {
+        func_80017C30(0x14);
+        h->f05 = 0;
+        h->f04 = h->f04 + 1;
+    } else {
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])(h);
+        if (h->state == 3) {
+            PS1_P(StgRec, h->f28)->f08 = 2;
+            func_80017C30(8);
+            h->f05 = 0;
+            h->f04 = h->f04 + 1;
+        } else if (func_8001DE84() != 0) {
+            if (h->state & 2) {
+                PS1_P(StgRec, h->f28)->f08 = 2;
+            }
+            func_80017C30(8);
+            h->f05 = 0;
+            h->f04 = h->f04 + 1;
+        }
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 void func_80100870(StgRec *arg0) {
     u8 temp_v1;
