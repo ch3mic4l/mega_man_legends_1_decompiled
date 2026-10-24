@@ -464,7 +464,7 @@ void func_801120A8(StgRec *arg0) {
             seq->f04 = 0x14;
             goto case2; /* state 1 ends by running state 2's code */
         }
-        if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x100, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
+        if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C), arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C), pl->rot.y, 0x800) == 0) { /* PS1-layout: VECTOR views from +0x1C of each record */
             arg0->state = 4;
             arg0->fAC = 9;
             seq->f04 = 0xB;
@@ -528,7 +528,7 @@ count_down:
     case4:
         seq->f04 = seq->f04 - 1;
         if ((s16)seq->f04 < 0) {
-            if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x80, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C), arg0->f56, 0x80, (VECTOR *)((u8 *)pl + 0x1C), pl->rot.y, 0x800) != 0) { /* PS1-layout: VECTOR views from +0x1C of each record */
                 arg0->f09 = 2;
             } else {
                 arg0->f09 = 3;
@@ -566,7 +566,7 @@ void func_8011243C(StgRec *arg0) {
             seq->f04 = 0x14;
             goto case2; /* state 1 ends by running state 2's code */
         }
-        if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x100, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
+        if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C), arg0->f56, 0x100, (VECTOR *)((u8 *)pl + 0x1C), pl->rot.y, 0x800) == 0) { /* PS1-layout: VECTOR views from +0x1C of each record */
             arg0->state = 4;
             arg0->fAC = 9;
             seq->f04 = 0xB;
