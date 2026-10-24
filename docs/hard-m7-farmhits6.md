@@ -13,8 +13,8 @@ of `c_start` (from the toolchain folder, same options) all ran on `big-box`; wit
 
 ## The HIT0 rows still `INCLUDE_ASM` on master and the swarm tip, no queued patch
 21 rows. Seven were logged before (farmhits5: `func_80100FC4`, `func_801041A4`, `func_80107B48`, `func_80101604`, `func_80102DD8`, `func_80107D40`;
-`docs/hard-m7-farmhits5.md`; `func_8010974C` is in `docs/hard-ptrorder.md`). The other 14 are below: seven are now MATCHING (see `git log`),
-seven stay `INCLUDE_ASM` because the farm's hit matches only with a scheduling device and the honest form is a few lines off (the swarm's
+`docs/hard-m7-farmhits5.md`; `func_8010974C` is in `docs/hard-ptrorder.md`). The other 14 are below: six are now MATCHING (see `git log`),
+eight stay `INCLUDE_ASM` because the farm's hit matches only with a scheduling device and the honest form is a few lines off (the swarm's
 near-miss line count in brackets).
 
 | function | result |
@@ -25,6 +25,7 @@ near-miss line count in brackets).
 | `st06:func_801067CC` (6; 5 lines and +4 B measured in the tree) | **stays ASM**. The permuter form is identical to the near-miss text except for the callee's prototype: `volatile long long func_8001E6C0(s32, s32, s32)` (the tree's, true for every caller, is `void`). The loop's `move a0,s1` / `addiu s1,s1,0x14` placement is what it buys. |
 | `st18:func_80100318` (12; 14 lines measured) | **stays ASM**. The hit stores the identity matrix's first word through `sp10[new_var2 = 0] = 0x1000;` (a dead assignment in the index) after the other seven. Plain forms: a named `one = 0x1000` is 16 lines and +8 B, moving the `rsin` push after the matrix is 27 lines. |
 | `st08:func_80110A54` (11) | **stays ASM**. The hit adds `D_800C356C++; D_800C356C--;` after the `+= 1` in case 2. A `u32`/`s32` state or no `state` local is the same 11 lines (a0 / v1 register choice for the switch value). |
+| `st0e:func_80102104` (6) | **stays ASM**, though the honest form matches (the `f08 = 1` store before `f15E = 0x4210`, no device; it was converted, then backed out). It ends with a call to `func_801021D4(obj)`, one argument, a handler the table `D_801102E0` calls as `(StgRec *, s32, s32)` and that is defined right after it. The call needs a declaration for the PC build (`-Werror=implicit-function-declaration`). A full three-parameter prototype forces `obj, x, y` at the call (different bytes: the original sets only `a0`); `void func_801021D4();` is what the original had but `extentlint` rule 1 rejects it; narrowing the definition to `(StgRec *)` makes `tablecheck` report a mismatch against the table; a cast to a one-argument pointer type fails `-Wcast-function-type`. Ruling wanted: accept an empty-paren forward declaration for a handler the original called with fewer arguments than its table type (`void func_801021D4();` has precedent in `st0b/text_80118D40.c`)? |
 | `st00:func_80117D80` (10) | **stays ASM**. The hit adds an empty `do { } while (0)`, a `void 0` and two pointer temporaries. |
 
 ## Converted
@@ -32,7 +33,6 @@ near-miss line count in brackets).
 |---|---|
 | `st08:func_8010876C` | the `f10` store before the `0x350` store (near-miss: after it). |
 | `st0d:func_80101644` | `pl->savedPos.z = -0x4AA;` after `pl->f09 = 1;`; formlint's plain casts and the `bd` width applied. |
-| `st0e:func_80102104` | the `f08 = 1` store before `f15E = 0x4210`. |
 | `st1c:func_801034C8` | `f0C` read into a local before the `f40` select (the hit's `new_var`, a used local, not an unset read). |
 | `st00:func_80116A08` | the three shifted parts of the `f40` word as three named locals (the hit assigned one inside the expression). |
 | `st06:func_80115330` | the `f24` copy before the `f0F` toggle (the hit's `new_var` alias of `arg0` is not needed). |

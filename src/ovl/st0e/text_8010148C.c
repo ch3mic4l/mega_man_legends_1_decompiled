@@ -427,42 +427,9 @@ void func_80102064(ObjHdr *h) {
     PS1_FN(StgFn3, D_801102E0[idx])(arg0, temp_a1, temp_a2);
 }
 
-extern u32 D_80098844;
-void func_801021D4(StgRec *arg0);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
 
-/* Initialiser of a stage object: clears the motion words f54/f58/f44..f48 and the animation
- * number fAC, sets bit 1 of f00 and state f08 to 1, sets the colour words at 0x158..0x15E (f15E 0x4210), points f10 and
- * f78 at the table D_801102C8, and copies byte 8 of the kind record (D_80098844 indexed by f02) into f6E, fB0 and fB2.
- * It starts func_800322A8(obj, 0, 0), sets f4E to 0x30 and ends by calling the next step, func_801021D4(obj).
- * Argument: obj, the stage object record. No return value. The object kind is not known, so the name stays func_. */
-void func_80102104(StgRec *obj) {
-    s32 desc_val;
-
-    obj->f54 = 0;
-    obj->f58 = 0;
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
-    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout */
-    desc_val = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8];
-    obj->f08 = 1;
-    obj->f15E = 0x4210;
-    obj->f74 = 1;
-    obj->f78 = (s32)PS1_A(D_801102C8);
-    obj->f10 = (s32)PS1_A(D_801102C8);
-    obj->fAC = 0;
-    obj->f6E = desc_val;
-    obj->fB0 = desc_val;
-    obj->fB2 = desc_val;
-    func_800322A8((u8 *)obj, 0, 0);
-    obj->f46 = 0;
-    obj->f44 = 0;
-    obj->f48 = 0;
-    obj->f4E = 0x30;
-    func_801021D4(obj);
-}
-
-void func_801021D4(StgRec *arg0) {
+void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0_3;
     StgFx *temp_v0;
@@ -597,6 +564,7 @@ void func_8010254C(ObjHdr *h) {
     *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout: record +0x350: a word over f350 and f352 */
 }
 
+extern u32 D_80098844;
 extern u8 D_801102EC[];
 void func_801028BC(StgRec *);
 void func_8003354C(void);
