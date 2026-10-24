@@ -710,7 +710,76 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109BD8);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109F6C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A2D4);
+/* The sub-record at 0x4E0 of the record as func_801127A4 sees it (PS1-layout: offsets from 0x4E0 in the comments, 0x44 bytes). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0x2];
+    s16 f04;        /* 0x04 */
+    u8 pad6[0x2];
+    s16 f08;        /* 0x08, record 0x4E8 */
+    u8 padA[0x34];
+    s16 f3E;        /* 0x3E */
+    u32 f40;        /* 0x40, address of a data table */
+} Stg4E0View;
+PS1_LAYOUT(Stg4E0View, 0x44);
+extern s16 D_8011C138[];
+extern s16 D_8011C13A;
+extern s16 D_8011C13C;
+extern s16 D_8011C13E;
+extern s16 D_8011C144[];
+extern s16 D_8011C146;
+extern s16 D_8011C148;
+extern s16 D_8011C14A;
+/* The same function as st09's func_801127A4 (identical asm: tools/families.py). */
+void func_8010A2D4(StgRec *arg0) {
+    PL_WORK *pl;
+    u8 st = arg0->state; /* read before the player pointer is formed (matching: the plain switch (arg0->state) loads it after) */
+    s16 *r1; /* the rectangle's address is formed in each test (matching: it is also the base of the table address stored below) */
+    s16 *r2;
+    s32 dx; /* both offsets are computed before the first test (matching order) */
+    s32 dz;
+    Stg4E0View *sub = (Stg4E0View *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (st) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0;
+        sub->f08 = 0;
+        /* fall through */
+    case 1:
+        r1 = D_8011C138;
+        dx = pl->pos.x - *r1;
+        dz = pl->pos.z - D_8011C13A;
+        if ((u32)dx < (u32)D_8011C13C && (u32)dz < (u32)D_8011C13E) {
+            arg0->f09 = 9;
+            arg0->state = 1;
+            arg0->fAC = 2;
+            sub->f04 = 0x20;
+            sub->flags &= 0xFFFB;
+            arg0->f56 = 0;
+            sub->f3E = 3;
+            sub->f40 = PS1_A(r1) - 0x70 /* PS1-layout: the table D_8011E1C8, 0x70 bytes before the rectangle */;
+            return;
+        }
+        r2 = D_8011C144;
+        dx = pl->pos.x - *r2;
+        dz = pl->pos.z - D_8011C146;
+        if ((u32)dx < (u32)D_8011C148 && (u32)dz < (u32)D_8011C14A) {
+            arg0->f09 = 9;
+            arg0->state = 1;
+            arg0->fAC = 2;
+            arg0->pos.z += 0x200;
+            arg0->f24 = (u32)(u16)arg0->pos.z << 0x10;
+            sub->f04 = 0x20;
+            sub->flags &= 0xFFFB;
+            arg0->f56 = 0x800;
+            sub->f3E = 1;
+            sub->f40 = PS1_A(r2) - 0x4C /* PS1-layout: the table D_8011E1F8, 0x4C bytes before the rectangle */;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_8010A448);
 
