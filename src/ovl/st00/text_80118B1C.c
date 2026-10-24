@@ -639,7 +639,97 @@ void func_80118264(StgRec *arg0);
 void func_801182AC(u8 *arg0);
 void func_80118520(StgRec *arg0);
 void func_80118AA0(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118B1C);
+/* Three signed bytes: the two index tables in the overlay's rodata (D_80100308, D_8010030C), copied as whole structs. */
+typedef struct {
+    s8 v[3];
+} StgByte3;
+extern StgByte3 D_80100308;
+extern StgByte3 D_8010030C;
+
+/* Initialises the effect record by its kind (f3): the colour word (f18), the packed record words (f14) and the animation state (f08/f09)
+ * for kinds 0-4. Kind 3 picks f24 from a 3-entry table (D_80100308) by the signed index f0C and replaces f0C by the matching entry of a second table
+ * (D_8010030C); both tables are first copied to the stack. Kinds 3 and 4 set bit 0x20 of the kind byte. */
+void func_80118B1C(StgFx *a) {
+    u8 sp[16]; /* two 3-byte tables at +0 and +8, indexed by f0C */
+
+    a->kind |= 2;
+    switch (a->f3) {
+    case 0:
+        a->f14 = 0x3D48000E;
+        a->f22 = 0x40;
+        a->f23 = 0x20;
+        a->f24 = 0x30;
+        a->f08 = 1;
+        a->f18 = 0x2E808080;
+        a->f0B = 3;
+        break;
+    case 1:
+        a->f24 = 1; /* store order kept for the match (f14 after f24) */
+        a->f14 = 0x3D48000E;
+        a->f08 = 2;
+        a->f09 = 1;
+        a->f22 = 0x40;
+        a->f23 = 0x20;
+        ((StgStateHw *)a)->state_f0B = 0; /* PS1-layout: f0A and f0B cleared by one halfword store */
+        switch ((s8)a->f0C) {
+        case 0:
+            a->f18 = 0x2E000080;
+            a->f26 = 8;
+            break;
+        case 1:
+            a->f18 = 0x2E008000;
+            a->f26 = 0x800;
+            break;
+        case 2:
+            a->f18 = 0x2E008080;
+            a->f26 = 0x808;
+            break;
+        }
+        break;
+    case 2:
+        /* Store order kept for the match (the scheduler places the constant loads by it). */
+        a->f14 = 0x3D48000E;
+        a->f09 = a->f3; /* f3 is read again here: a cached local of the switch value changes 14 lines */
+        a->f22 = 0x40;
+        a->f18 = 0x2E000080;
+        a->f23 = 0x20;
+        a->f08 = 3;
+        a->f26 = 0x10;
+        ((StgStateHw *)a)->state_f0B = 0; /* PS1-layout: f0A and f0B cleared by one halfword store */
+        a->f24 = 0x28;
+        break;
+    case 3:
+        a->f14 = 0x3D48002E;
+        a->f22 = 0xE0;
+        a->f23 = 0x60;
+        a->f08 = 4;
+        a->f09 = 0xC;
+        ((StgStateHw *)a)->state_f0B = 0; /* PS1-layout: f0A and f0B cleared by one halfword store */
+        a->f18 = 0x2E808080;
+        a->f26 = 0;
+        PS1_RESIDUE(sp[3]); PS1_RESIDUE(sp[4]); PS1_RESIDUE(sp[5]); PS1_RESIDUE(sp[6]); PS1_RESIDUE(sp[7]);
+        PS1_RESIDUE(sp[11]); PS1_RESIDUE(sp[12]); PS1_RESIDUE(sp[13]); PS1_RESIDUE(sp[14]); PS1_RESIDUE(sp[15]);
+        *(StgByte3 *)sp = D_80100308;
+        *(StgByte3 *)(sp + 8) = D_8010030C;
+        /* f0C is read twice: caching it in a local changes the load order (the original keeps both lb). */
+        a->f24 = sp[(s8)a->f0C];
+        a->f0C = sp[(s8)a->f0C + 8];
+        a->kind |= 0x20;
+        break;
+    case 4:
+        a->f14 = 0x3D08000E;
+        a->f22 = 0xE0;
+        a->f23 = 0x20;
+        a->f08 = 3;
+        a->f18 = 0x2E000080;
+        a->f09 = 0;
+        ((StgStateHw *)a)->state_f0B = 0; /* PS1-layout: f0A and f0B cleared by one halfword store */
+        a->f26 = 0;
+        a->f24 = 0x28;
+        a->kind |= 0x20;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118DAC);
 
