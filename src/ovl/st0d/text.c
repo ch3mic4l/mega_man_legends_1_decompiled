@@ -698,43 +698,52 @@ extern s32 D_8010D278[0x13]; /* the script words */
 extern s32 D_8010D2C4[0x5B]; /* the script words */
 extern u32 D_8010D430[4]; /* the handler table */
 
-void func_80101644(StgRec *arg0) {
+/* A phase of the st0d controller (a switch on its step f05; func_801019B4 is the next phase):
+ * 0 starts func_8001D854(0x10), 1 waits for func_80042238 on the player and parks it (kind 3, f09 0), 2 queues the script
+ * records at D_8010CF60 and picks the f0B variant from a script flag (0x12), 3 puts the player at (0x700, -0x25C, -0x4AA)
+ * with the fixed-point copy of that position, selects the script words and handler table (D_8010D000/D_8010D278,
+ * D_8010D04C) through D_800BC7F0 and fA4 and, for variant 0, starts CD track 0x8A, 4 waits for the controller's input
+ * flag and the CD queue before queueing a CD id (0x20000014, or 0x20000015 for variant 1), 5 sets the player's flag 0x20
+ * and, when func_8001D878 reports done, switches to the second script (D_8010D05C/D_8010D2C4, D_8010D258/D_8010D430), clears
+ * f05..f07 and state bit 0x80 and steps f04. Argument: ctl, the controller record. No return value. The controller's
+ * purpose is not known, so the name stays func_. */
+void func_80101644(StgRec *ctl) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 var_a0;
-    u8 next; /* a u32 or s32 here is 4 differing lines */
-    u32 bd;
+    u32 cd_id;
+    u8 next_phase; /* a u32 or s32 here is 4 differing lines */
+    u32 new_flags;
 
-    switch (arg0->f05) {
+    switch (ctl->f05) {
     case 0:
         func_8001D854(0x10);
-        arg0->f05 = arg0->f05 + 1;
+        ctl->f05 = ctl->f05 + 1;
         /* fallthrough */
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            arg0->f05 = arg0->f05 + 1;
+            ctl->f05 = ctl->f05 + 1;
         }
         break;
     case 2:
         func_8002EE90(0x56, 0x80);
-        arg0->state = 0x80;
+        ctl->state = 0x80;
         if (func_8001DA58(0x12) == 0) {
-            arg0->f0B = 0;
+            ctl->f0B = 0;
             func_8001DA8C(0x12);
         } else {
-            arg0->f0B = 1;
+            ctl->f0B = 1;
         }
         func_8001DCD0(0x604);
         func_8001EAE8(D_8010CF60);
         func_80101E04(5);
-        arg0->f05 = arg0->f05 + 1;
+        ctl->f05 = ctl->f05 + 1;
         break;
     case 3:
         pl->kind = 3;
         pl->savedPos.x = 0x700;
         pl->savedPos.y = -0x25C;
-        bd = pl->fBD | 0x10;
+        new_flags = pl->fBD | 0x10;
         pl->f09 = 1;
         pl->savedPos.z = -0x4AA;
         pl->f76 = 1;
@@ -743,73 +752,73 @@ void func_80101644(StgRec *arg0) {
         pl->savedRot.z = 0;
         pl->f448 = 0;
         pl->f74 = 0;
-        pl->fBD = bd;
+        pl->fBD = new_flags;
         pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
         pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
-        pl->fC0 = arg0->f24;
+        pl->fC0 = ctl->f24;
         func_8001E6C0(0, 0, 0);
-        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: one word over f0C..f0F */
-        if (arg0->f0B == 0) {
+        *(u32 *)((u8 *)ctl + 0xC) = 0; /* PS1-layout: one word over f0C..f0F */
+        if (ctl->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
-            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D04C);
+            ((StgHdlRec *)ctl)->fA4 = PS1_A(D_8010D04C);
             func_8001EAE8(D_8010CF88);
             func_8001EAE8(D_8010CF88 + 0x14);
             Cd_enqueue_6(0x8A);
         } else {
             D_800BC7F0 = PS1_A(D_8010D278);
-            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D04C);
+            ((StgHdlRec *)ctl)->fA4 = PS1_A(D_8010D04C);
         }
         func_80017C30(2);
         func_8001EC0C();
         func_8001F070();
-        arg0->f05 = arg0->f05 + 1;
+        ctl->f05 = ctl->f05 + 1;
         break;
     case 4:
         if (func_8001DE84() != 0) {
-            arg0->state = arg0->state | 1;
+            ctl->state = ctl->state | 1;
         }
         func_8001EC0C();
         func_8001F070();
-        if (arg0->f0B == 0) {
+        if (ctl->f0B == 0) {
             if (D_80098A72 != 0) {
                 break;
             }
             if (Cd_is_busy() != 0) {
                 break;
             }
-            var_a0 = 0x20000014;
+            cd_id = 0x20000014;
         } else {
             if (D_80098A72 != 0) {
                 break;
             }
-            var_a0 = 0x20000015;
+            cd_id = 0x20000015;
         }
-        Cd_enqueue_4_id(var_a0);
-        arg0->f05 = arg0->f05 + 1;
+        Cd_enqueue_4_id(cd_id);
+        ctl->f05 = ctl->f05 + 1;
         break;
     case 5:
         if (func_8001DE84() != 0) {
-            arg0->state = arg0->state | 1;
+            ctl->state = ctl->state | 1;
         }
         pl->fBD = pl->fBD | 0x20;
         func_8001EC0C();
         func_8001F070();
         if (func_8001D878() != 0) {
             func_8001F1DC();
-            if (arg0->f0B == 0) {
+            if (ctl->f0B == 0) {
                 D_800BC7F0 = PS1_A(D_8010D05C);
-                ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D258);
+                ((StgHdlRec *)ctl)->fA4 = PS1_A(D_8010D258);
             } else {
                 D_800BC7F0 = PS1_A(D_8010D2C4);
-                ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D430);
+                ((StgHdlRec *)ctl)->fA4 = PS1_A(D_8010D430);
             }
-            next = arg0->f04 + 1;
-            arg0->f05 = 0;
-            arg0->f06 = 0;
-            arg0->f07 = 0;
-            arg0->state = arg0->state & 0x7F;
-            arg0->f04 = next;
+            next_phase = ctl->f04 + 1;
+            ctl->f05 = 0;
+            ctl->f06 = 0;
+            ctl->f07 = 0;
+            ctl->state = ctl->state & 0x7F;
+            ctl->f04 = next_phase;
         }
         break;
     }
