@@ -52,153 +52,159 @@ void func_80014AC0(u8 *rec, u8 *sub) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* Runs a stage object's motion script until a step ends it. sub holds the script's address (u32 at +0), the read index in halfwords (u16 at +4)
  * and the countdown (s16 at +6); rec is the object record. Each step is an opcode halfword (1..27) and its operand halfwords: the position and
  * angle setters (1..4: +0x14/+0x16/+0x18 and the 16.16 words +0x1C/+0x20/+0x24 made from them), the speed and offset setters (5..12), the
  * deltas kept in sub (+8, +0xA, +0xC, +0xE), the move-by-angle flag (sub +0x12), the sound request (+0xD/+0xE/+0xF), the three halfwords
  * at +0x158, a jump (26) and a stop that puts the record in state 2 (27). Opcode 0 ends the step: the countdown becomes the operand - 1.
- * An opcode outside 0..27 loops on the same word. */
+ * An opcode outside 0..27 loops on the same word. The script address and the index are read again at every use, as the asm does, and case 27 comes
+ * before case 26 as the asm lays them out (case 26's index store is the one the other cases' stores cross-jump into). */
+/* The start of the object's motion state (sub, at +0x348 of the record; it goes on: +0x14 keeps the previous +0x13, see func_800150E0): the script address,
+ * the read index in halfwords, the countdown, the deltas, the move-by-angle flag. */
+typedef struct {
+    u32 code;       /* the script (a PS1 address) */
+    u16 pc;         /* the read index, in halfwords */
+    s16 wait;       /* the countdown of the step */
+    u16 d8, dA, dC, dE; /* the deltas of opcodes 13, 23, 24, 25 */
+    u8 pad10[2];
+    u8 by_angle;    /* opcodes 15 / 16 */
+    u8 b13;         /* opcode 14 */
+} MotionSub;
+PS1_LAYOUT(MotionSub, 0x14);
+#define OP_PC (ms->pc)
+#define OP_ARG(k) (PS1_P(u16, ms->code)[OP_PC + (k)]) /* the script address and the index read again at each use, as the asm does */
 void func_80014BCC(u8 *rec, u8 *sub) {
-    u16 *code = PS1_P(u16, *(u32 *)sub); /* PS1-layout: the script address is a stored word */
-    u16 i = *(u16 *)(sub + 4);
+    MotionSub *ms = (MotionSub *)sub;
 
-    for (;; *(u16 *)(sub + 4) = i) {
-        u16 op = code[i];
-
-        switch (op) {
-        case 0:
-            *(s16 *)(sub + 6) = code[i + 1] - 1;
-            i += 2;
-            *(u16 *)(sub + 4) = i;
-            return;
+    while (PS1_P(s16, ms->code)[OP_PC] != 0) { /* the opcode read as signed */
+        switch ((s16)OP_ARG(0)) {
+        /* PS1-layout: rec +0x14..+0x18 the position halfwords, +0x1C..+0x24 their 16.16 words, +0x44..+0x56 the speeds and offsets, +0xAC, +0xD..+0xF the sound
+         * request, +0x158..+0x15C, +8 the state */
         case 1:
-            *(u16 *)(rec + 0x14) = code[i + 1];
-            *(u16 *)(rec + 0x16) = code[i + 2];
+            *(u16 *)(rec + 0x14) = OP_ARG(1);
+            *(u16 *)(rec + 0x16) = OP_ARG(2);
+            *(u16 *)(rec + 0x18) = OP_ARG(3);
             *(s32 *)(rec + 0x1C) = *(s16 *)(rec + 0x14) << 16;
-            *(u16 *)(rec + 0x18) = code[i + 3];
             *(s32 *)(rec + 0x20) = *(s16 *)(rec + 0x16) << 16;
             *(s32 *)(rec + 0x24) = *(s16 *)(rec + 0x18) << 16;
-            i += 4;
+            OP_PC += 4;
             break;
         case 2:
-            *(u16 *)(rec + 0x14) = code[i + 1];
+            *(u16 *)(rec + 0x14) = OP_ARG(1);
             *(s32 *)(rec + 0x1C) = *(s16 *)(rec + 0x14) << 16;
-            i += 2;
+            OP_PC += 2;
             break;
         case 3:
-            *(u16 *)(rec + 0x16) = code[i + 1];
+            *(u16 *)(rec + 0x16) = OP_ARG(1);
             *(s32 *)(rec + 0x20) = *(s16 *)(rec + 0x16) << 16;
-            i += 2;
+            OP_PC += 2;
             break;
         case 4:
-            *(u16 *)(rec + 0x18) = code[i + 1];
+            *(u16 *)(rec + 0x18) = OP_ARG(1);
             *(s32 *)(rec + 0x24) = *(s16 *)(rec + 0x18) << 16;
-            i += 2;
+            OP_PC += 2;
             break;
         case 5:
-            rec[0xAC] = (s8)code[i + 1];
-            i += 2;
+            rec[0xAC] = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 6:
-            *(u16 *)(rec + 0x44) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x44) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 7:
-            *(u16 *)(rec + 0x4C) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x4C) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 8:
-            *(u16 *)(rec + 0x46) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x46) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 9:
-            *(u16 *)(rec + 0x4E) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x4E) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 10:
-            *(u16 *)(rec + 0x48) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x48) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 11:
-            *(u16 *)(rec + 0x50) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x50) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 12:
-            *(u16 *)(rec + 0x56) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x56) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 13:
-            *(u16 *)(sub + 8) = code[i + 1];
-            i += 2;
+            ms->d8 = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 14:
-            sub[0x13] = (s8)code[i + 1];
-            i += 2;
+            ms->b13 = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 15:
-            sub[0x12] = 0;
-            i += 1;
+            ms->by_angle = 0;
+            OP_PC += 1;
             break;
         case 16:
-            sub[0x12] = 1;
-            i += 1;
+            ms->by_angle = 1;
+            OP_PC += 1;
             break;
         case 17:
             rec[0xD] = 1;
+            rec[0xE] = OP_ARG(1);
             rec[0xF] = 0;
-            rec[0xE] = (s8)code[i + 1];
-            i += 2;
+            OP_PC += 2;
             break;
         case 18:
             rec[0xD] = 0;
-            i += 1;
+            OP_PC += 1;
             break;
         case 19:
-            *(u16 *)(rec + 0x158) = code[i + 1];
-            *(u16 *)(rec + 0x15A) = code[i + 2];
-            *(u16 *)(rec + 0x15C) = code[i + 3];
-            i += 4;
+            *(u16 *)(rec + 0x158) = OP_ARG(1);
+            *(u16 *)(rec + 0x15A) = OP_ARG(2);
+            *(u16 *)(rec + 0x15C) = OP_ARG(3);
+            OP_PC += 4;
             break;
         case 20:
-            *(u16 *)(rec + 0x158) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x158) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 21:
-            *(u16 *)(rec + 0x15A) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x15A) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 22:
-            *(u16 *)(rec + 0x15C) = code[i + 1];
-            i += 2;
+            *(u16 *)(rec + 0x15C) = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 23:
-            *(u16 *)(sub + 0xA) = code[i + 1];
-            i += 2;
+            ms->dA = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 24:
-            *(u16 *)(sub + 0xC) = code[i + 1];
-            i += 2;
+            ms->dC = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 25:
-            *(u16 *)(sub + 0xE) = code[i + 1];
-            i += 2;
-            break;
-        case 26:
-            i = code[i + 1];
+            ms->dE = OP_ARG(1);
+            OP_PC += 2;
             break;
         case 27:
             rec[8] = 2;
             return;
-        default:
+        case 26:
+            OP_PC = OP_ARG(1);
             break;
         }
     }
+    ms->wait = OP_ARG(1) - 1;
+    OP_PC += 2;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80014AC0", func_80014BCC);
-#endif
+#undef OP_ARG
+#undef OP_PC
 
 typedef struct { u8 b[8]; } B8;   /* the 8- and 16-byte records, as the original copies them (B8 byte-aligned, B16 word-aligned) */
 typedef struct { u32 w[4]; } B16;
