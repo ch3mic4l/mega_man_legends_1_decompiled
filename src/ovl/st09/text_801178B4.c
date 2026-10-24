@@ -489,14 +489,41 @@ void func_80118B7C(StgRec *arg0) {
     func_80118C3C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118C3C);
+s32 func_80118FC0(StgRec *);
+extern u32 D_8011E4E4[];
+extern s32 D_8011E4EC[];
+extern s32 D_8011E4F4[];
+
+void func_80118C3C(StgRec *arg0) {
+    u16 *flags = (u16 *)((u8 *)arg0 + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
+    if (flags[0] & 8) {
+        arg0->f40 = 0x808080;
+    }
+    flags[1] = rand();
+    if (flags[0] & 2) {
+        func_80118FC0(arg0);
+    }
+    PS1_FN(StgFn, D_8011E4E4[arg0->f09])(arg0);
+    if (arg0->f00 & 1) {
+        /* f09 is read again after the handler call (a cached local changes 19 lines) */
+        if (arg0->f09 != 1) {
+            func_80051B68((u8 *)arg0, 5, -1, 0U);
+        }
+        if ((arg0->f00 & 1) && (flags[0] & 4)) {
+            arg0->f38.y = arg0->f38.y - 0x80;
+            /* f03 is read for each table index (a cached local changes 17 lines and shrinks the function from 348 to 336 bytes) */
+            func_800341BC((u8 *)arg0 + 0x38 /* PS1-layout */, 0xA0, 0, D_8011E4F4[arg0->f03 >> 4], arg0->f01, (u8 *)arg0 + 0x30 /* PS1-layout */, D_8011E4EC[arg0->f03 >> 4], 0, 0x80);
+            arg0->f38.y = arg0->f38.y + 0x80;
+        }
+    }
+}
 
 void func_80118D98(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
-void func_80118DB8(void) {}
+void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
 
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
