@@ -537,7 +537,55 @@ void func_8010FE88(StgRec *arg0) {
     PS1_FN(StgFn, D_80118494[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FEC4);
+void func_8002F9C4(u8 *, u8 *);
+
+/* A 0x10-byte entry of the table at D_801183C0 (PS1-layout: offsets in the comments). */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u16 f02;        /* 0x02 */
+    u16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06, scale */
+    u16 f08;        /* 0x08 */
+    u16 f0A;        /* 0x0A */
+    u16 f0C;        /* 0x0C */
+    u8 f0E[2];      /* 0x0E */
+} StgSpawnEnt;
+PS1_LAYOUT(StgSpawnEnt, 0x10);
+extern StgSpawnEnt D_801183C0[];
+
+void func_8010FEC4(StgRec *arg0) {
+    VECTOR sc;
+    SVECTOR rot;
+    StgSpawnEnt *ent;
+    MATRIX *mat;
+    s32 scale;
+
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    ent = &D_801183C0[arg0->f0C];
+    rot.vx = ent->f08;
+    mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    rot.vy = ent->f0A;
+    rot.vz = ent->f0C;
+    RotMatrixYXZ(&rot, mat);
+    scale = ent->f06;
+    sc.vy = scale;
+    sc.vz = scale;
+    sc.vx = scale;
+    ScaleMatrix(mat, &sc);
+    arg0->f38.x = ent->f00;
+    arg0->f38.y = ent->f02;
+    arg0->f38.z = ent->f04;
+    arg0->f40 = 0x808080;
+    arg0->f02 = 0x16;
+    func_8002F9C4((u8 *)arg0, ent->f0E);
+    arg0->f02 = 0x1B;
+}
 
 extern u16 D_80118370[];
 
