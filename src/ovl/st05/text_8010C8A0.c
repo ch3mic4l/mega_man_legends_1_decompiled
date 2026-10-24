@@ -569,7 +569,65 @@ void func_8010CFC4(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010D1A8);
+extern u8 D_80130B88[4]; /* the four f180 indexes the shower below takes its positions from */
+s32 func_8010D1A8(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    StgFx *fx;
+    s16 i; /* a halfword counter: as an s32, 69 differing lines, size 600 -> 588 B (formlint) */
+    s32 turn_result;
+    s16 damage_total; /* a halfword sum: as an s32, 6 differing lines (formlint) */
+    u32 damage_word;
+    u32 damage;
+
+    damage_word = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout */
+    damage = damage_word & 0xFFFFFF;
+    if (damage != 0) {
+        if (damage_word & 0x38000000) {
+            obj->fB2 = obj->f6E;
+            obj->f6E = obj->f6E - damage;
+            if (obj->f6E <= 0) {
+                sub->flags &= 0xFFF3;
+                obj->fB2 = -1;
+                obj->f6E = -1;
+                damage = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19];
+                i = 0;
+                do {
+                    fx = (StgFx *)func_80031618();
+                    if (fx == NULL) {
+                        break;
+                    }
+                    fx->kind = 1;
+                    fx->f2 = 0x83;
+                    fx->f3 = 3;
+                    fx->f1C = obj->f180[D_80130B88[i]].vx;
+                    fx->f1E = obj->f180[D_80130B88[i]].vy - i * 0xC;
+                    fx->f20 = obj->f180[D_80130B88[i]].vz;
+                    i++;
+                } while (i < 4);
+                obj->f09 = 3;
+                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B cleared together */
+            }
+            if (sub->flags & 8) {
+                damage_total = sub->fA + damage;
+                sub->fA = damage_total;
+                if ((*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
+                    func_8001A050(0xA2, &((StgMove *)obj)->pos);
+                    turn_result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
+                    obj->f56 = turn_result + 0x800;
+                    obj->f09 = (turn_result & 0xFFFF0000) ? 1 : 2;
+                    sub->fA = 0;
+                }
+                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            } else {
+                func_8001A050(0xA0, &((StgMove *)obj)->pos);
+            }
+            obj->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &((StgMove *)obj)->pos);
+        }
+    }
+    return 1;
+}
 
 extern u32 D_801310E8[];
 
