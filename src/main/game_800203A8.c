@@ -3366,16 +3366,15 @@ typedef struct {
 } PoolSlot;
 extern u8 D_800A3B40[];       /* the pool, as bytes */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 23 differing lines: cc1 strength-reduces the position pointer (slot+0x14) into its own register. */
 /* Runs the handler of every live slot of the 64-slot pool at D_800A3B40: the slot's flag byte and its mask byte both have bit 1 set. The
- * handler gets the slot's position block and, still in a1, the flag byte. */
+ * handler gets the slot's position block and, still in a1, the flag byte. The slot address is computed from the index at each pass (cc1 makes it its
+ * own induction variable, as the original has it); walking a slot pointer instead made cc1 strength-reduce the position pointer (slot + 0x14) into
+ * a register of its own, 23 differing lines. */
 void func_80029B10(void) {
     u32 i;
-    PoolSlot *slot = (PoolSlot *)D_800A3B40; /* 64 slots of 0x48 bytes, declared above as bytes */
 
-    for (i = 0; i < 0x40; i++, slot = (PoolSlot *)((u8 *)slot + 0x48)) { /* PS1-layout */
+    for (i = 0; i < 0x40; i++) { /* PS1-layout: 0x48 bytes per slot */
+        PoolSlot *slot = (PoolSlot *)(D_800A3B40 + i * 0x48);
         s32 f = slot->flag;
 
         if (f & slot->mask & 2) {
@@ -3383,21 +3382,15 @@ void func_80029B10(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80029B10);
-#endif
 
 extern u8 D_800BF118[]; /* 32 slots of 0x50 bytes, declared above as bytes */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 23 differing lines: cc1 strength-reduces the position pointer (slot+0x14) into its own register. */
-/* The same dispatch over the 32-slot pool at D_800BF118 (0x50 bytes per slot). */
+/* The same dispatch over the 32-slot pool at D_800BF118 (0x50 bytes per slot), the slot address computed from the index as in func_80029B10. */
 void func_80029B94(void) {
     u32 i;
-    PoolSlot *slot = (PoolSlot *)D_800BF118;
 
-    for (i = 0; i < 0x20; i++, slot = (PoolSlot *)((u8 *)slot + 0x50)) { /* PS1-layout */
+    for (i = 0; i < 0x20; i++) { /* PS1-layout: 0x50 bytes per slot */
+        PoolSlot *slot = (PoolSlot *)(D_800BF118 + i * 0x50);
         s32 f = slot->flag;
 
         if (f & slot->mask & 2) {
@@ -3405,9 +3398,6 @@ void func_80029B94(void) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80029B94);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
