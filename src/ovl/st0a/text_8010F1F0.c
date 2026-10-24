@@ -1150,7 +1150,42 @@ body:
 }
 #undef FX
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111EB0);
+#define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
+void func_80111EB0(StgRec *arg0) {
+    s32 tx;
+    s32 ty;
+    s32 tz;
+    StgFx *spawned;
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
+
+    tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
+    ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
+    tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
+    arg0->f88 = 0x3D48000E;
+    FX(arg0)->f8C = 0x2C808080;
+    arg0->pos.x = tx;
+    FX(arg0)->f90 = tx;
+    arg0->pos.y = ty;
+    FX(arg0)->f92 = ty;
+    arg0->pos.z = tz;
+    FX(arg0)->f94 = tz;
+    /* f0F is read again for each table byte, as the original does: caching it in a local changes 20 lines and shrinks the function from 268 to 248 bytes */
+    if (arg0->f03 & 0x80) {
+        FX(arg0)->f96 = D_80116518[(s8)arg0->f0F * 2];
+        FX(arg0)->f97 = D_8011651A[(s8)arg0->f0F * 2];
+    } else {
+        FX(arg0)->f96 = D_80116500[(s8)arg0->f0F * 2];
+        FX(arg0)->f97 = D_80116502[(s8)arg0->f0F * 2];
+    }
+    FX(arg0)->f98 = 0x20;
+    spawned = (StgFx *)func_80031618();
+    if (spawned != NULL) {
+        func_8011272C(arg0, spawned);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
+#undef FX
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111FBC);
 
