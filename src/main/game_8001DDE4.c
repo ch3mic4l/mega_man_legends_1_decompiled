@@ -443,7 +443,7 @@ u8 *func_8001EB98(u8 *rec) {
     u32 saved = D_800C4C6C[*rec];
     u8 *actor = func_8001EAE8(rec);
 
-    actor[6] &= 0xDF;
+    actor[6] &= 0xDF; /* PS1-layout */
     D_800C4C6C[*rec] = saved;
     return actor;
 }
