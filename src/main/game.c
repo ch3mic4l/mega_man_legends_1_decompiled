@@ -620,7 +620,7 @@ void Cd_enqueue_6(s32 file);
 
 /* The first stage's task entry: build the two full-screen black TILE packets (and the draw-mode packets before them),
  * clear the stage state, queue the first CD request and step the task record's state byte. */
-void func_8001326C(s8 *arg0) {
+void func_8001326C(s8 *state) {
     u32 i;
 
     SetDispMask(1);
@@ -654,7 +654,7 @@ void func_8001326C(s8 *arg0) {
     D_800C1B82[0] = -1;
     D_800C1B84[0] = -1;
     D_800C1B86[0] = -1;
-    arg0[0]++;
+    (*state)++;
 }
 
 #ifdef NON_MATCHING

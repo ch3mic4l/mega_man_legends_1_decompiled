@@ -1369,4 +1369,6 @@ Main functions that became MATCHING in m7-swfix19 (the codegen notes are at each
 
 `func_8001FB24` keeps its name: it stores 0x67 or 0x66 in the four halfwords `D_80098208..D_8009820E` by the Game_work byte at +0x52, as
 its unnamed neighbours `func_8001FA94` / `func_8001FB54` set other words of the same table; what the table is has not been traced.
+`func_8001326C` (MATCHING later in the task) keeps its name too: a handler of the state table `D_80080894` that `func_800131FC` runs; which
+state it is has not been traced. Its parameter `arg0` -> `state` (the task's state byte, stepped at the end).
 Locals: `Fade_task` `c` -> `fade`, `Moji_cmd_A4_wait_frames` `arg0` -> `slot` (as its siblings); `Load_screen_task`'s new local is `steps`.
