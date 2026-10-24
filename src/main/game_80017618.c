@@ -225,14 +225,18 @@ void func_80017994(void) {
 
 extern u16 D_800C1B70[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
 extern u16 D_8008F168[];     /* 16-bit (5-5-5, bit 15 the mask) colours, 256 per row; the darkened copy is 0x2000 colours further */
-extern u8 D_80097A38[];      /* with D_80097A3A, two 4-byte entries (halfwords): x and y of a 128-colour run in D_8008F168 */
-extern u8 D_80097A3A[];
+typedef struct {
+    u16 x; /* of a 128-colour run in D_8008F168 */
+    u16 y;
+} PalRun;
+PS1_LAYOUT(PalRun, 4);
+extern PalRun D_80097A38[]; /* two runs */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800179FC.c
  * (pc_functest: every colour at both thresholds, the table stride, run 1 reading run 0's output).
- * Matching stopped at 53 differing lines (the original reloads the run offsets from D_80097A38/3A for each store and keeps two base
- * pointers; 284 vs 296 bytes). */
+ * 14 differing lines (m7-swfix23; 53 with the table as bytes at D_80097A38 / D_80097A3A: cc1 then kept both addresses in registers), sizes
+ * equal: cc1 computes the `lvl < 0x41` test once before the loops, the original on every colour. */
 /* Writes the darkened copy of two 128-colour runs of the palette image D_8008F168 (at 0x2000 colours further): at fade levels 0x21..0x40
  * every 5-bit channel loses 8, at 0..0x20 it loses 0x12 (never below 0), above 0x40 the colours are copied unchanged. */
 void func_800179FC(void) {
@@ -244,21 +248,21 @@ void func_800179FC(void) {
 
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 0x80; i++) {
-            u16 p = base[(*(u16 *)(D_80097A3A + j * 4) << 8) + (i + *(u16 *)(D_80097A38 + j * 4))]; /* PS1-layout */
+            u32 p = base[(D_80097A38[j].y << 8) + (i + D_80097A38[j].x)];
             s32 r = p & 0x1F;
             s32 g = (p >> 5) & 0x1F;
             s32 b = (p >> 10) & 0x1F;
             s32 m = p & 0x8000;
 
             if ((u32)lvl < 0x41) {
-                if ((u32)lvl < 0x21) {
-                    r -= 0x12;
-                    g -= 0x12;
-                    b -= 0x12;
-                } else {
+                if ((u32)lvl >= 0x21) {
                     r -= 8;
                     g -= 8;
                     b -= 8;
+                } else {
+                    r -= 0x12;
+                    g -= 0x12;
+                    b -= 0x12;
                 }
                 if (r < 0) {
                     r = 0;
@@ -269,9 +273,9 @@ void func_800179FC(void) {
                 if (b < 0) {
                     b = 0;
                 }
-                p = m | (b << 10) | (g << 5) | r;
+                p = m | ((u32)b << 10) | ((u32)g << 5) | r;
             }
-            dst[(*(u16 *)(D_80097A3A + j * 4) << 8) + (i + *(u16 *)(D_80097A38 + j * 4))] = p;
+            dst[(D_80097A38[j].y << 8) + (i + D_80097A38[j].x)] = p;
         }
     }
 }
