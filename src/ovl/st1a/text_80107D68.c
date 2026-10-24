@@ -1458,7 +1458,25 @@ void func_8010C254(StgRec *arg0, s16 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C2B0);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C3CC);
+extern u32 D_80131DDC[5];
+extern u16 D_80131DF0[];
+
+void func_8010C3CC(StgRec *arg0, s16 *arg1) {
+    arg0->f00 |= 2;
+    arg0->f02 = D_80131DDC[arg0->f03];
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f02 = 0x30;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    arg0->f78 = 0; /* store order f78, fAC, fAD kept for the match */
+    arg0->fAC = D_80131DF0[arg0->f03];
+    arg0->fAD = 0xFF;
+    *arg1 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 void func_8010C484(StgRec *arg0, StgRec *arg1, s16 *arg2) {
     s32 mode = arg0->f08;
