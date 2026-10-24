@@ -1034,7 +1034,7 @@ static void test_stage_calls(void) {
     EQ(col.b, 100);
 }
 
-/* ---- the calls that stop the program (the original hangs, traps or reads outside its table) ----------------------------------------- */
+/* ---- the calls that stop the program (the original traps or reads outside its table) ----------------------------------------- */
 
 /* runs call number `which` in a child (stderr into a pipe, no core dump): it must die by SIGABRT with `needle` in what it printed */
 static void fatal_case(int which, const char *needle) {
@@ -1052,7 +1052,6 @@ static void fatal_case(int which, const char *needle) {
     if (pid == 0) {
         struct rlimit no_core = {0, 0};
         VECTOR v = {0, 0, 0, 0}, o;
-        SVECTOR so;
 
         setrlimit(RLIMIT_CORE, &no_core);
         close(fds[0]);
@@ -1061,10 +1060,7 @@ static void fatal_case(int which, const char *needle) {
         case 0: SetFogNear(5, 0); break;
         case 1: ratan2(0, INT32_MIN); break;
         case 2: ratan2(INT32_MIN, 0); break;
-        case 3: VectorNormal(&v, &o); break;
-        case 4: VectorNormalS(&v, &so); break;
         case 5: v = (VECTOR){32767, 32767, 32767, 0}; VectorNormal(&v, &o); break;
-        case 6: v = (VECTOR){0x10000, 0x20000, 0, 0}; VectorNormalS(&v, &so); break;
         default: break;
         }
         _exit(0);   /* not reached */
@@ -1080,14 +1076,29 @@ static void fatal_case(int which, const char *needle) {
     EQ(n > 0 && strstr(buf, needle) != NULL, 1);
 }
 
+/* a zero sum of squares: the original returns (Redux, tools/pc/redux_gtemat.py): S = 0, v1 = 0 (VectorNormalS leaves the fourth halfword alone) */
+static void test_vnorm_zero(void) {
+    VECTOR v = {0, 0, 0, 0}, o = {5, 6, 7, 8};
+    VECTOR w = {0x10000, 0x20000, 0, 0};
+    SVECTOR so = {5, 6, 7, 8};
+
+    EQ(VectorNormal(&v, &o), 0);
+    EQ(o.vx, 0);
+    EQ(o.vy, 0);
+    EQ(o.vz, 0);
+    EQ(o.pad, 8);
+    VectorNormalS(&w, &so);
+    EQ(so.vx, 0);
+    EQ(so.vy, 0);
+    EQ(so.vz, 0);
+    EQ(so.pad, 8);
+}
+
 static void test_fatal_paths(void) {
     fatal_case(0, "SetFogNear(5, 0)");
     fatal_case(1, "ratan2(0, -2147483648)");
     fatal_case(2, "ratan2(-2147483648, 0)");
-    fatal_case(3, "sum of squares is zero");
-    fatal_case(4, "sum of squares is zero");
     fatal_case(5, "overflows 31 bits");
-    fatal_case(6, "sum of squares is zero");   /* the components wrap to 16 bits: 0 and 0 */
 }
 
 /* ---- --replay: the matrix and light calls against the recording ------------------------------------------------------- */
@@ -1348,6 +1359,7 @@ int main(int argc, char **argv) {
     test_stage_calls();
     test_play_calls();
     test_cordic();
+    test_vnorm_zero();
     test_fatal_paths();
     if (n_failed != 0) {
         printf("pc-libgtetest: FAIL (%d of %d checks failed)\n", n_failed, n_checks);

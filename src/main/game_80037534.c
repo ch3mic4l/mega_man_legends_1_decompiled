@@ -147,7 +147,11 @@ void func_80037818(s32 rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003786C);
+/* Clears the count halfword (+6) of IDX record `rec`.
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with: it assembles to the asm's `addu at,v0,at`. */
+void func_8003786C(u16 rec) {
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d = 0;
+}
 
 #ifdef NON_MATCHING
 /* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
@@ -253,7 +257,16 @@ s32 func_80037BB4(s32 hit) {
     return -1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037C14);
+/* The hit points (the low 12 bits of the halfword at +6) of IDX record `rec`, or -1 when `rec` is past the 0x8000 records the table has room for.
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with. */
+s32 func_80037C14(s32 rec) {
+    u32 idx = rec & 0xFFFF; /* codegen: the mask is needed (without it 56 B against 60, 1 line differs: the parameter is not narrowed) */
+
+    if (idx <= 0x7FFF) {
+        return ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].d & 0xFFF;
+    }
+    return -1;
+}
 
 extern u16 D_80097D24; /* number of pending entries in D_8009A376 */
 extern u16 D_8009A378[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[D_80097D24]); [] outside the gp window */
@@ -1667,7 +1680,11 @@ s32 func_8003AC9C(s32 slot, s32 key) {
     return old;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003ACF4);
+/* Sets the node word (+8) of IDX record `rec` to `node`.
+ * The record is indexed from the literal address (IdxRecord at STAGE_IDX), the form func_8003AC9C matched with: it assembles to the asm's `addu at,v0,at`. */
+void Stage_idx_set_node(s32 rec, u32 node) {
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].node = node;
+}
 
 extern u32 D_80089F64[], D_80089F68[], D_80089F6C[], D_80089F70[], D_80089F74[], D_80089F78[]; /* outside the gp window: [] */
 void func_8003B8B0(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
@@ -1832,7 +1849,35 @@ void func_8003B278(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B2D4);
+/* func_8003B360 for the stage `stage` and without its object check: the 2-bit choice of the stage window record `rec` in the group's bitmap D_800BD3B8; -1 for a negative record or a
+ * stage without a group. */
+s32 func_8003B2D4(s32 stage, s32 rec) {
+    s32 grp;
+    u8 *row;
+    u32 word;
+
+    if (rec < 0) {
+        return -1;
+    }
+    grp = D_80089F04[stage];
+    if (grp < 0) {
+        return -1;
+    }
+    row = (u8 *)D_800BD3B8 + ((u32)grp << 9); /* PS1-layout: a group is 0x200 bytes */
+    word = *((u32 *)row + (rec >> 4));
+    switch ((word >> ((rec & 0xF) * 2)) & 3) {
+    case 1:
+        return 1;
+    case 0:
+        return 0;
+    case 2:
+        return 2;
+    case 3:
+        return 3;
+    default:
+        return -1;
+    }
+}
 
 /* The choice recorded for the stage window record `rec` (a 2-bit field in the group's bitmap D_800BD3B8, set by func_8003B540): -1 for no record or no group in this stage, 0 when the record's
  * object halfword has no id (its low 12 bits), else the choice 0..3. */

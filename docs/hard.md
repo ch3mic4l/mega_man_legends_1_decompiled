@@ -984,6 +984,14 @@ Written up in `docs/hard-m7-sweep65.md`.
 
 Written up in `docs/hard-m7-farmhits3.md`.
 
+## m7-lane4a (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4a.md`.
+
+## m7-lane4b (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4b.md`.
+
 ## m7-farmperm3 (farmhits lane, r1)
 
 Written up in `docs/hard-m7-farmperm3.md`.
