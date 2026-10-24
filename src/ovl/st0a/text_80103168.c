@@ -323,7 +323,94 @@ void func_80103530(StgRec *arg0, u8 *arg1, s16 *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80103630);
+void func_80103630(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    switch (arg0->f09) {
+    case 0:
+        *arg2 = 0;
+        arg0->fAC = 1;
+        arg0->f09++;
+        /* fallthrough */
+    case 1:
+        if (*arg2 < 0xF) {
+            func_8002FEA4((u8 *)arg0, -0x30, 0, -0x30);
+            *arg2 += 1;
+            return;
+        }
+        *arg2 = 0;
+        arg0->f09++;
+        return;
+    case 2:
+        if (*arg2 < 0xC) {
+            arg0->f56 -= 0x80;
+            *arg2 += 1;
+            return;
+        }
+        *arg2 = 0;
+        arg0->f110 = 6;
+        arg0->f09++;
+        return;
+    case 3:
+        if (*arg2 < 4) {
+            func_8002FEA4((u8 *)arg0, 0x40, 0, 0);
+            *arg2 += 1;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 4:
+        *arg2 = 0;
+        arg0->fAC = 0x15;
+        arg0->f09++;
+        return;
+    case 5:
+        if (arg0->fA4 == 0x12) {
+            arg2[1] = 0;
+        }
+        if (arg0->fA4 >= 0xA && arg0->fA4 < 0x1B) {
+            func_8002FEA4((u8 *)arg0, 0x30, -0x30, 0);
+        } else if (arg0->fA4 == 0x1B) {
+            *(s16 *)((u8 *)arg0 + 0x16) = -0x34; /* PS1-layout */
+            arg0->f20 = 0xFFCC0000;
+        }
+        if (arg0->fA7 != -1) {
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 6:
+        *arg2 = 0;
+        arg0->fAC = 1;
+        arg0->f09++;
+        /* fallthrough */
+    case 7:
+        if (*arg2 < 0x20) {
+            arg0->f56 -= 0x20;
+            func_8002FEA4((u8 *)arg0, 0x38, 0, 0);
+            *arg2 += 1;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 8:
+        *arg2 = 0;
+        arg0->fAC = 1;
+        arg0->f09++;
+        /* fallthrough */
+    case 9:
+        if (*arg2 < 4) {
+            arg0->f56 -= 0x100;
+            *arg2 += 1;
+            return;
+        }
+        arg0->f09++;
+        return;
+    case 10:
+        arg0->fAC = 0x16;
+        return;
+    default:
+        return;
+    }
+}
 
 extern u32 D_80115960[];
 
