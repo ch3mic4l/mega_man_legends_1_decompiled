@@ -1414,3 +1414,6 @@ Eleven main functions converted (twelve until r2 returned func_80057A24 to asm) 
 
 ### m7-lane4d r1 (2026-10-23): names kept
 Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comments and readable locals and parameters in the conversion commits (or in a `[sym]` commit after them); **none is renamed**. The stage-effect record steps (`func_80045750`, `func_800476A4`, `func_80030CB8`, `func_80030CF0`) and the model-block draws (`func_80023CF0`, `func_80024D4C`, `func_80025748`, `func_8002694C`, `func_80026A78`) work on records and blocks whose kind is not identified, and the HUD bar and menu helpers (`func_8005D0FC`, `func_80059B44`) and the Moji helpers have no certain Capcom names in the sources read; any `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
+### m7-lane4e r1 (2026-10-24): names kept
+Three main functions converted to MATCHING (`func_8001E068`, `func_8001E20C`, `func_80042B58`) got their comments and readable locals in the conversion commits; **none is renamed**. The first two are the per-slot dispatch of the actors in the mask `D_800988E8` (class tables in the scratchpad), the third the actor-record step with the animation select; the subsystem is not settled and no Capcom name is attested, so `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
