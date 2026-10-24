@@ -615,7 +615,41 @@ void func_80110040(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_801100AC);
+extern u16 D_801184B0[];
+extern u16 D_801184B2[];
+extern u16 D_801184B4[];
+extern u8 D_801184B8[];
+
+void func_801100AC(StgRec *arg0) {
+    StgFx *fx;
+    s8 i; /* narrow index: s32 changes 4 differing lines and shrinks the function from 340 to 336 bytes (the original sign-extends the byte) */
+
+    if (*(s8 *)&arg0->f0F == 1) {
+        if (!(arg0->f09 & 7)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                /* f0C and f03 are read again below, not cached: caching either changes 4-8 lines and shrinks the function from 340 to 336 bytes */
+                i = arg0->f0C + arg0->f03 * 2;
+                fx->kind = 3;
+                fx->f2 = arg0->f02;
+                fx->f3 = arg0->f03;
+                fx->f0C = arg0->f0C;
+                fx->f0D = 1;
+                fx->f0E = 0x40;
+                fx->f0F = arg0->f0F;
+                fx->f1C = D_801184B0[i * 8] - (rand() & 0x7F);
+                fx->f20 = D_801184B4[i * 8] - (rand() & 0x7F);
+                fx->f1E = D_801184B2[i * 8];
+                fx->f14 = 0x3D48000E;
+                fx->f18 = 0x2E808080;
+                fx->f22 = 0x40;
+                fx->f23 = 0;
+                fx->f24 = (s8)D_801184B8[i * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
+            }
+        }
+        arg0->f09++;
+    }
+}
 
 void func_80110200(StgRec *h) {
     u8 *arg0 = (u8 *)h;
