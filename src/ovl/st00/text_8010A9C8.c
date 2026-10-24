@@ -2033,7 +2033,38 @@ void func_801101BC(StgRec *arg0, StgFx *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_801101F8);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110244);
+void func_80036470(u8 *block);
+extern u8 D_8011C880[];
+void func_8011032C(StgRec *arg0);
+/* The same function as st09's func_80114400 (identical asm: tools/families.py). */
+void func_80110244(StgRec *arg0) {
+    arg0->fF0 = PS1_A(func_80036294(arg0->f0C));
+    if (!(arg0->f0E & 1)) {
+        arg0->f00 |= 2;
+    }
+    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f88 = *(s32 *)(PS1_P(u8, arg0->fF0) + 0x88); /* PS1-layout */
+    arg0->fB2 = arg0->f0D;
+    arg0->fBC = 0x10;
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    arg0->fD0 = 0;
+    func_80036470((u8 *)arg0 + 0xE0); /* PS1-layout */
+    arg0->fF4 = 0x1000;
+    arg0->fF8 = 0x1000;
+    *(s32 *)((u8 *)arg0 + 0xFC) = 0x1000; /* PS1-layout */
+    arg0->f6E = 0x400;
+    arg0->f78 = PS1_A(D_8011C880);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state (0xA) and f0B; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
+    arg0->fB4 = 0x808080;
+    func_8011032C(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011032C);
 
