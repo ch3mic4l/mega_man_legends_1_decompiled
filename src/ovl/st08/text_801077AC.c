@@ -525,7 +525,51 @@ StgPoolSlot0 *func_80107FF8(void) {
     return p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108040);
+extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 moves its load above the fix stores (6 differing lines) */
+extern u8 D_80113B1D[];
+extern u8 D_80113B24[];
+
+void func_80108040(StgRec *arg0) {
+    /* tx/ty/tz: the shifted position is kept in a local and stored to fix2 then fix, as the original does; z is written before y, the order that
+     * gives the original scheduling of the three halfword loads */
+    s32 tx;
+    s32 ty;
+    s32 tz;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f5C = 0;
+    arg0->f54 = 0;
+    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x60) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    *(u8 *)((u8 *)arg0 + 0x35A) = 0; /* PS1-layout */
+    tx = (s32)((u32)(s32)arg0->pos.x << 16);
+    ((StgMove *)arg0)->fix2.x = tx;
+    ((StgMove *)arg0)->fix.x = tx;
+    tz = (s32)((u32)(s32)arg0->pos.z << 16);
+    ((StgMove *)arg0)->fix2.z = tz;
+    ((StgMove *)arg0)->fix.z = tz;
+    ty = (s32)((u32)(s32)arg0->pos.y << 16);
+    ((StgMove *)arg0)->fix2.y = ty;
+    ((StgMove *)arg0)->fix.y = ty;
+    *(u8 *)((u8 *)arg0 + 0x358) = D_80113B1C[0]; /* PS1-layout */
+    *(u8 *)((u8 *)arg0 + 0x359) = D_80113B1D[*(u8 *)((u8 *)arg0 + 0x35A) * 2]; /* PS1-layout */
+    func_800322A8((u8 *)arg0, *(u8 *)((u8 *)arg0 + 0x358), 0); /* PS1-layout */
+    arg0->f78 = 0;
+    arg0->f10 = (s32)PS1_A(D_80113B24);
+    *(u32 *)&arg0->sub = 0;
+    arg0->f08 = arg0->f08 + 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108180);
 
