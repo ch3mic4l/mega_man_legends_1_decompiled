@@ -1655,7 +1655,13 @@ void func_8010EAE0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EB44);
+void func_8010EB44(StgRec *arg0) {
+    u32 k = PS1_P(StgRec, arg0->f98)->f00;
+    if (k == 4 || k == 0xC) {
+        func_8001A008(0x91, 0, 0x64);
+    }
+    ((StgMove *)arg0)->fix.z += 0x200000; /* PS1-layout: the motion block's fix.z at 0x24 */
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EBA8);
 
