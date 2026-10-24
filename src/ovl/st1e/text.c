@@ -443,7 +443,35 @@ void func_80100C9C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
+void func_80100D84(StgRec *arg0) {
+    StgRec *child;
+    StgPos pos; /* the original keeps these three stack stores (an unused local) */
+
+    if (arg0->f10 == 0) {
+        func_8010033C(5);
+        child = PS1_P(StgRec, arg0->f2C);
+        /* signed byte view: the mask -3 is then a register (li/and) as in the original, a u8 gives andi 0xfd */
+        *(s8 *)&child->f00 &= ~2;
+        child = PS1_P(StgRec, arg0->f28);
+        *(s8 *)&child->f00 &= ~2;
+        child = PS1_P(StgRec, arg0->f30);
+        *(s8 *)&child->f00 &= ~2;
+        child = PS1_P(StgRec, arg0->f24);
+        child->f09 = 3;
+        child->f15C = 0x20;
+        *((u16 *)&child->f158 + 1) = 0x20;
+        *(u16 *)&child->f158 = 0x20;
+        child->f1C = 0xFED40000;
+        child->f20 = 0xFE700000;
+        child->state = 0;
+        child->f24 = 0;
+        child->f56 = 0xDAC;
+        child->f00 |= 2;
+        pos.z = 0;
+        pos.x = 0;
+        pos.y = -0xC8;
+    }
+}
 
 void func_8010033C(s32);
 
