@@ -139,6 +139,28 @@ def rename_text(text: str, mapping: dict) -> str:
     return pat.sub(lambda m: mapping[m.group(1)], text)
 
 
+_NAMES = {}
+STALE = re.compile(r"^(?:func|D)_[0-9A-Fa-f]{8}$")
+
+
+def current_name(unit: str, sym: str, root: Path = ROOT) -> str:
+    """The name the C uses now for `sym` as the asm spells it: a `func_ADDR` / `D_ADDR` that a symbols file has renamed (the unit's own file, then main's)
+    comes back under its new name; any other name is returned as it is."""
+    if not STALE.match(sym):
+        return sym
+    key = (str(root), unit)
+    if key not in _NAMES:
+        import symfile
+        by_addr = {}
+        files = [root / "config" / f"symbols.us.main.txt"] + ([root / "config" / f"symbols.us.ovl.{unit}.txt"] if unit not in ("main", "logo") else [])
+        for f in files:                                   # the unit's own file last: it wins on a shared address
+            if f.is_file():
+                for name, (addr, _) in symfile.parse(f.read_text()).items():
+                    by_addr[addr] = name
+        _NAMES[key] = by_addr
+    return _NAMES[key].get(int(sym.split("_")[1], 16), sym)
+
+
 def position_map(src_syms: list, tgt_syms: list) -> dict:
     out = {}
     for a, b in zip(src_syms, tgt_syms):
@@ -166,12 +188,15 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     if not span:
         raise SystemExit(f"family_apply: the definition of {src['unit']}:{src['name']} is not in {sfile}")
     body = stext[span[0]:span[1]]
-    mapping = position_map(src["syms"], tgt["syms"])
+    ssyms = [current_name(src["unit"], x, root) for x in src["syms"]]
+    tsyms = [current_name(tgt["unit"], x, root) for x in tgt["syms"]]
+    mapping = position_map(ssyms, tsyms)
+    mapping[current_name(src["unit"], src["name"], root)] = tgt["name"]
     mapping[src["name"]] = tgt["name"]
     full = dict(mapping)                                  # includes the symbols both spell the same: their declarations are checked too
     mapping = {a: b for a, b in mapping.items() if a != b}
     code = re.sub(r"/\*.*?\*/", "", body, flags=re.S)           # a symbol named only in a comment is not a reference
-    for s in sorted(set(SYMBOL_LIKE.findall(code)) - set(src["syms"]) - {src["name"]}):
+    for s in sorted(set(SYMBOL_LIKE.findall(code)) - set(ssyms) - set(src["syms"]) - {src["name"]}):
         warns.append(f"UNMAPPED {s}: the source names it but its asm sequence does not")
     new = rename_text(body, mapping)
     tfile = read_unit_file(tgt["unit"], tgt["file"], root)
@@ -202,7 +227,7 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
         if re.search(r"\b%s\b" % re.escape(name), uses) and not re.search(r"\b%s\b" % re.escape(name), tsrc.replace(line.group(0), "")):
             types.append((name, block))
     for s, t in full.items():
-        if s == src["name"] or not re.search(r"\b%s\b" % re.escape(t), new):
+        if s in (src["name"], current_name(src["unit"], src["name"], root)) or not re.search(r"\b%s\b" % re.escape(t), new):
             continue
         origin, lines = next(((pp, decl_lines(tt, s)) for pp, tt in spieces if decl_lines(tt, s)), (None, []))
         if not lines:

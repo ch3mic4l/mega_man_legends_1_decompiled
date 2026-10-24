@@ -104,3 +104,13 @@ def test_macro_blocks_with_continuation_lines():
     t = "#include \"x.h\"\n/* Reach. */\n#define FX(r) \\\n    ((Fx *)(r))\n#define ONE 1\nint y;\n"
     b = fa.macro_blocks(t)
     assert set(b) == {"FX", "ONE"} and b["FX"].startswith("/* Reach. */") and b["FX"].endswith("((Fx *)(r))\n")
+
+
+def test_current_name_follows_a_renamed_symbol(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/symbols.us.main.txt").write_text("Camera_move_start = 0x80039FAC; // type:func\n")
+    (tmp_path / "config/symbols.us.ovl.st90.txt").write_text("Stg_thing = 0x80100010; // type:func\n")
+    assert fa.current_name("st90", "func_80039FAC", tmp_path) == "Camera_move_start"
+    assert fa.current_name("st90", "func_80100010", tmp_path) == "Stg_thing"
+    assert fa.current_name("st90", "func_80100020", tmp_path) == "func_80100020"
+    assert fa.current_name("st90", "Other_name", tmp_path) == "Other_name"
