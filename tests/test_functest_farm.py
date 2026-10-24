@@ -36,6 +36,10 @@ with open(os.path.join(state, "ssh.log"), "a") as f:
 with open(os.path.join(state, "hosts.log"), "a") as f:
     f.write(host + "\n")
 cfg = json.load(open(os.path.join(state, "cfg.json")))
+fail = cfg.get("fail_cmd")              # [host, text]: that command on that host fails without running
+if fail and host == fail[0] and fail[1] in cmd:
+    sys.stderr.write("fake ssh: command refused\n")
+    sys.exit(1)
 p = subprocess.run(["bash", "-c", cmd], stdin=sys.stdin, capture_output=True)
 if "farm map" in cmd and cfg.get("drop_map_reply", 0) > 0 and p.returncode == 0:
     cfg["drop_map_reply"] -= 1
@@ -691,6 +695,30 @@ def test_node_and_lab_results_are_merged(env, capsys):
     assert PASS_RE.match(cap.out.strip().splitlines()[-1])
     assert "on chris-box)" in cap.out and "on fake-node)" in cap.out                # some functions ran on each side
     assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def interrupted_by_signal(self, group, jobs, deadline_at):
+    self.sig.num = ff.signal.SIGINT                # what the handler does: the flag stays set for the whole cleanup
+    raise ff.Cancelled()
+
+
+def test_node_interrupt_removes_both_run_folders_and_the_uploads(env, capsys, monkeypatch):
+    env.cfg(node_all=True, hold=True)
+    monkeypatch.setattr(ff.Run, "wait", interrupted_by_signal)
+    assert env.run(*env.node_args()) == 130
+    assert node_runs_left(env) == [] and runs_left(env) == []                    # the node's folder is removed although the signal flag is set
+    assert all(not j["active"] for j in env.st()["jobs"])
+    assert not list((env.data / "functest").glob("*.up-*")) and not list((env.node_data / "functest").glob("*.up-*"))
+
+
+def test_node_interrupt_with_a_node_cleanup_failure_is_exit_2_and_names_what_is_left(env, capsys, monkeypatch):
+    env.cfg(node_all=True, hold=True, fail_cmd=["node@box", "rm -rf"])
+    monkeypatch.setattr(ff.Run, "wait", interrupted_by_signal)
+    assert env.run(*env.node_args()) == 2                                        # not 130: a folder on the node is still there
+    err = capsys.readouterr().err
+    assert "NOT everything was cleaned up" in err
+    assert re.search(r"run folder \S+ on chris-box still exists", err)
+    assert len(node_runs_left(env)) == 1 and runs_left(env) == []               # the lab side was cleaned
 
 
 def test_node_fail_still_cleans_both_folders(env, capsys):

@@ -520,7 +520,10 @@ class Run:
     def cleanup(self):
         """Cancel this run's active jobs, delete the run folder and the upload's temporary file, and say what could not be confirmed. Returns a list of problems."""
         problems = []
-        self.rem.cancellable = False
+        remotes = [self.rem] + ([self.node.rem] if self.node else [])     # after a signal the shared flag stays set: neither client may abort the cleanup
+        was = [r.cancellable for r in remotes]
+        for r in remotes:
+            r.cancellable = False
         try:
             try:
                 if self.submitting:
@@ -559,7 +562,8 @@ class Run:
                 if rc != 0:
                     problems.append(f"upload file {self.tmp_upload_node} still exists on {self.node.name}")
         finally:
-            self.rem.cancellable = True
+            for r, c in zip(remotes, was):
+                r.cancellable = c
         return problems
 
     # ---- the run ------------------------------------------------------------------------------------------------------------------------
