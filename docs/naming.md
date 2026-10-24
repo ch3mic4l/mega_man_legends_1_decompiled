@@ -1556,3 +1556,11 @@ Kept (m7-swfix23, MATCHING; comments and readable locals already there, no hones
 `func_8003C2D8`, `func_8003C07C`, `func_80048A40`, `func_80065AA8`, `func_8001F3C8`, `func_800179FC`, `func_8001F828` (a per-stage table setter, as its
 unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
+
+### The m7-swfix24 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x800BBD78` | `HudRow` (the row view of `Hud`) | type | behaviour (m7-swfix24): the same 0x24-byte records as `HudRec`, the way `func_8005D620` takes rows 2..4 and `func_8005D844` sets up row 5: `mode` (+0, 0 free, 3 taken), `bC` / `bD`, `w10`, `h18` / `h1A`, `obj` (+0x20, the PS1 address of the row's object). `Hud` is now a union of `rec[6]` and `row[6]`. Neutral field names: the bytes' and halfwords' meanings are not identified |
+| `main 0x8005D620` | `Hud_row_take` (proposed, not applied) | func | behaviour (m7-swfix24, MATCHING): takes the first free row of the three (2..4) while fewer than three are taken (`D_80098AF0`) and fills it from its five arguments. The callers are in st05 and st0a (`src/ovl/`, not this lane's), so the rename is only proposed; the parameters are named after the fields they set (`obj`, `h18`, `h1A`, `bC`, `w10`) |
+| `main 0x8002D004` | parameters `rec`, `cell_a`, `cell_b`; locals `row`, `col` | locals | behaviour (m7-swfix24, MATCHING): each cell (the actor's signed bytes +0x168 / +0x169 in `func_8003C4EC`) is a place in a six-column grid, its row giving 0x33 << 8 of the shift blocks' offset and its column 0x2A; `rec` is the caller's record, unused. The function keeps its name: the shift blocks are not identified (`include/memmap.h`) |
