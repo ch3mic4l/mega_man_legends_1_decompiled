@@ -85,8 +85,7 @@ PS1_LAYOUT(FxStripEntry, 16);
 /* One 16-byte entry of the item table the grid effect's record points at (`rec->word`; PS1-layout): the cell number (6 cells to a row, 0x2C by 0x28 apart), the mode (negative ends the table; it chooses
  * the texture word), the scene-flag number the mode asks about (and the two after it), the offset of the cell, the texture word and the size word */
 typedef struct {
-    u8 cell;
-    s8 mode;
+    u16 cellmode; /* the cell number in the low byte, the mode (signed) in the high byte: the original reads the two as one halfword */
     s16 flag;
     s16 dx;
     s16 dy;
