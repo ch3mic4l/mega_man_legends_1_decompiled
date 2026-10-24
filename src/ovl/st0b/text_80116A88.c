@@ -1007,7 +1007,31 @@ s32 func_80117DFC(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117E2C);
+void func_80117E2C(StgRec *arg0) {
+    s32 kind; /* signed: the original compares with slti, a u8 gives sltiu */
+
+    kind = arg0->f0B;
+    if (kind != 1) {
+        if (kind >= 2) {
+            return;
+        }
+        if (kind != 0) {
+            return;
+        }
+        if ((u32)arg0->f1C < 0x3CU) {
+            arg0->f1C = arg0->f1C + 1;
+            return;
+        }
+        func_8001D854(0x10U);
+        arg0->f1C = 0;
+        arg0->f0B += 1;
+        return;
+    }
+    if (D_80098788 == 0) {
+        func_8001A008(0x2A, 0, 0);
+        arg0->f0B += 1;
+    }
+}
 
 extern u32 D_8011C404[];
 
