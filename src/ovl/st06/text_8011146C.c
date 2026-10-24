@@ -527,7 +527,28 @@ void func_80113158(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_8011320C);
+extern u32 D_80125404[];
+
+/* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
+ * D_80125404, then starts the animation the byte fAC names when it changed from fAD, else steps it, and puts the radius 0x50 shadow-off when f00 has bit 2 (func_8002C8CC). */
+void func_8011320C(StgRec *arg0) {
+    u8 anim;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    PS1_FN(StgFn, D_80125404[arg0->f03])(arg0);
+    anim = arg0->fAC; /* a u8 local: the field itself is loaded signed */
+    if (arg0->fAD != anim) {
+        func_800322A8((u8 *)arg0, anim, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x50, 0x200, 0);
+    }
+    arg0->fAD = arg0->fAC;
+}
 
 void func_80113310(u8 *arg0) {
     if (((StgRec *)arg0)->f08 == 0) {
