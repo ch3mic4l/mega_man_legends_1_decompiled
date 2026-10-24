@@ -2226,7 +2226,6 @@ void func_8010E254(StgRec *arg0) {
     StgRecD440 *r = (StgRecD440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
     StgFx *fx;
     s32 i;
-    s32 nxt;
 
     switch (arg0->state) {
     case 0:
@@ -2275,8 +2274,7 @@ void func_8010E254(StgRec *arg0) {
         }
         if (arg0->fA7 < 0) {
             arg0->fAC = 9;
-            nxt = arg0->state + 1; /* a local for the new phase: state++ here loads the constant 9 after the phase byte and misses the delay-slot fill */
-            arg0->state = nxt;
+            arg0->state++;
         }
         break;
     case 3:
