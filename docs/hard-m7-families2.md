@@ -1,0 +1,21 @@
+# hard.md continued: m7-families2
+
+(`docs/hard.md` keeps later sections in `docs/hard-*.md` to stay under the 512 KB cap of `tools/check_hygiene.py`.)
+
+## m7-families2 (lane 3): match-class families that did not convert
+
+Figures are the plain `tools/diff.py` on the built tree, measured in place (temporary edit, `nice ninja -j16`, `tools/diff.py FUNC`,
+then restored with `git checkout`). Nothing from these attempts is committed.
+
+- **200 B x 6, st?? `func_8010C7F4` (family of six).** m2c's raw output and the manual variants gave 32 differing lines; the permuter's
+  best score after the time box was 700. The shape of the difference is in the register allocation of the first temporaries, not in an
+  expression the permuter reaches. Left as ASM.
+- **180 B x 4, st0a `func_80110878` (with st0b `func_80110058`, st17 `func_80111298`, st19 `func_8010A6D8`).** The record view is
+  `StgRec` (`f00`, `f0B`, `f8C`, `fCC`), the callee `func_80110D60(rec, s32, rec)`. m2c's form gives 17 differing lines (score 885).
+  The target loads `fCC` into `a0`, forms `0x40 - fCC*16` into `a1` (masked later) and builds `a1 << 16` AFTER the `0xE0 - fCC*0x38` term;
+  our cc1 masks `a1` at once and shifts it first. Permuter best: 165 (a `new_var = ...` assignment inside the or-chain, 8 min); the
+  reordered or-chain and a one-line `var_a1 = ...; var_a1 &= 0xFF;` give 13 differing lines (score 310). Left as ASM.
+- **308 B, st0c `func_80109668` (apply class, MATCHING source st05 `func_8012356C`).** st0c declares `D_800C356C` as `s8 []` (used by
+  `text.c`'s `mode = D_800C356C`) and `D_800C356D` as a scalar; the source needs the opposite (`D_800C356C` scalar for `+= 1`, `D_800C356D[0]`).
+  `xdeclcheck` rejects the copy in the same unit. Resolving it needs the st0c `text.c` function that takes `mode = D_800C356C` to match
+  with the scalar (it keeps the address in `s1`, which only the array form does). Left as ASM.
