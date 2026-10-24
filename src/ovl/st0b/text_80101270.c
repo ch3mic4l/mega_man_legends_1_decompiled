@@ -2045,7 +2045,7 @@ void func_801060E0(StgRec *r) {
     b[0x434] = b[0x434] + 1; /* PS1-layout */
 }
 
-void func_80106B08(StgRec *, s32);
+s32 func_80106B08(StgRec *, s32);
 
 void func_801060F8(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x380; /* PS1-layout */
@@ -2350,7 +2350,51 @@ void func_80106A70(StgRec *arg0) {
     PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x450))->f00 &= 0xFD; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106B08);
+extern u8 D_800B5558[];
+extern s16 D_8011ABE4;
+extern s16 D_8011ABE6;
+extern s16 D_8011ABE8;
+
+s32 func_80106B08(StgRec *arg0, s32 arg1) {
+    u8 *s1;
+    StgRec *n;
+    StgMove *m;
+    u8 *mat;
+
+    n = (StgRec *)func_80031518();
+    s1 = (u8 *)arg0 + 0x380; /* PS1-layout */
+    if (n != NULL) {
+        m = (StgMove *)n;
+        n->f00 = 1;
+        n->f03 = 4;
+        n->f02 = 0;
+        n->fB8 = PS1_A(D_800B5558);
+        m->pos = *(StgPos *)&arg0->f180[2];
+        m->fix.x = (u32)m->pos.x << 16;
+        m->fix.y = (u32)m->pos.y << 16;
+        m->fix.z = (u32)m->pos.z << 16;
+        if (arg1 != 0) {
+            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, arg0->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, D_8011ABE8 * 0x10);
+        } else {
+            func_8002FFC4((s16 *)&m->pos, (s32 *)&m->fix, arg0->f56, D_8011ABE4 * 0x10, D_8011ABE6 * 0x10, -D_8011ABE8 * 0x10);
+        }
+        mat = (u8 *)n + 0x8C; /* PS1-layout */
+        *(s32 *)(s1 + 0x48) = 0; /* PS1-layout */
+        *(s32 *)(s1 + 0x4C) = 0; /* PS1-layout */
+        *(s16 *)(s1 + 0x48) = 0xC00; /* PS1-layout */
+        *(u16 *)(s1 + 0x4A) = arg0->f56; /* PS1-layout */
+        *(s16 *)(s1 + 0x4C) = 0; /* PS1-layout */
+        RotMatrixYXZ((SVECTOR *)(s1 + 0x48), (MATRIX *)mat); /* PS1-layout */
+        *(s32 *)(s1 + 0x50) = 0x200; /* PS1-layout */
+        *(s32 *)(s1 + 0x54) = 0x200; /* PS1-layout */
+        *(s32 *)(s1 + 0x58) = 0x200; /* PS1-layout */
+        *(s32 *)(s1 + 0x5C) = 0; /* PS1-layout */
+        ScaleMatrix((MATRIX *)mat, (VECTOR *)(s1 + 0x50)); /* PS1-layout */
+        func_8001A050(0x144, &arg0->pos);
+        return 1;
+    }
+    return 0;
+}
 
 #include "distbyte.h"
 void func_80115068(s32, s32, s32, StgPos *);
