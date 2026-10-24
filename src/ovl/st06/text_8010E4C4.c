@@ -46,14 +46,15 @@ extern u32 D_801251F0[];
 
 /* A per-frame handler of the record: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the step the state byte f03 picks from
  * D_801251F0, then starts the animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the radius 0x30 (and 0x200). */
-void func_8010ECE8(StgRec *arg0) {
-    u8 anim;
+void func_8010ECE8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 anim; /* a u8 local: the field fAC itself is loaded signed */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     PS1_FN(StgFn, D_801251F0[arg0->f03])(arg0);
-    anim = arg0->fAC; /* a u8 local: the field itself is loaded signed */
+    anim = arg0->fAC;
     if (arg0->fAD != anim) {
         func_800322A8((u8 *)arg0, anim, 0);
     } else {
@@ -65,9 +66,9 @@ void func_8010ECE8(StgRec *arg0) {
     arg0->fAD = arg0->fAC;
 }
 
-void func_8010EDEC(u8 *arg0) {
-    if (((StgRec *)arg0)->f08 == 0) {
-        func_8010EF94((StgRec *)arg0);
-        ((StgRec *)arg0)->f08 = (u8)(((StgRec *)arg0)->f08 + 1);
+void func_8010EDEC(StgRec *arg0) {
+    if (arg0->f08 == 0) {
+        func_8010EF94(arg0);
+        arg0->f08 = arg0->f08 + 1;
     }
 }
