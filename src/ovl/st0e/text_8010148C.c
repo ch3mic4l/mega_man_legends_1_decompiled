@@ -3182,21 +3182,22 @@ void func_80108CB4(ObjHdr *h) {
 }
 
 void func_80108D30(StgRec *arg0) {
-    s32 *tail = &arg0->fCC;
+    /* PS1-layout: the words from 0xCC (the third is the one cleared last), the words over f44/f46, f48/f4A, f64/f66 and f74, and the bytes and halfwords from 0x90 to 0x98 */
+    s32 *tail = (s32 *)((u8 *)arg0 + 0xCC); /* PS1-layout */
 
     arg0->f88 = 0x3DC8000B;
-    *((u8 *)arg0 + 0x96) = 0xA0; /* PS1-layout: the bytes 0x96 and 0x97 and the halfword 0x98 lie over the words f94 and f98 */
-    *((u8 *)arg0 + 0x97) = 0xC0;
-    *(s16 *)((u8 *)arg0 + 0x98) = 0x18;
+    *((u8 *)arg0 + 0x96) = 0xA0; /* PS1-layout */
+    *((u8 *)arg0 + 0x97) = 0xC0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x98) = 0x18; /* PS1-layout */
     arg0->f8C = 0x2C808080;
     arg0->f54 = 0;
     arg0->f56 = 0;
     arg0->f58 = 0;
-    *(s32 *)&arg0->f44 = 0; /* PS1-layout: a word over f44 and f46, another over f48 and f4A */
-    *(s32 *)&arg0->f48 = 0;
-    *(s32 *)&arg0->f64 = 0; /* PS1-layout: the word over f64 and f66 */
+    *(s32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
     arg0->f70 = 0;
-    *(s32 *)&arg0->f74 = 0; /* PS1-layout: the word 0x74..0x77 */
+    *(s32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
     arg0->f00 |= 2;
     arg0->f08++;
     if (arg0->f03 != 0) {
@@ -3210,9 +3211,9 @@ void func_80108D30(StgRec *arg0) {
     arg0->f4E = 0xC;
     arg0->f6E = 1;
     arg0->f78 = 0;
-    *(s16 *)((u8 *)arg0 + 0x90) = arg0->pos.x;
-    *(s16 *)((u8 *)arg0 + 0x92) = arg0->pos.y;
-    *(s16 *)((u8 *)arg0 + 0x94) = arg0->pos.z;
+    *(s16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
     tail[2] = 0;
 }
 

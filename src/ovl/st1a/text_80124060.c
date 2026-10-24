@@ -1166,7 +1166,7 @@ void func_801273A0(StgRec *arg0) {
     sp10.vy = 0x1000;
     sp10.vz = 0x1000;
     sp10.pad = 0;
-    sp10.vx = w << 7;
+    sp10.vx = (u32)w << 7;
     mat = (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */;
     ScaleMatrix(mat, &sp10);
     RotMatrixY((arg0->f0D != 0) << 11, mat);
