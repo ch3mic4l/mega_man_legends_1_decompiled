@@ -133,7 +133,7 @@ void func_801042B0(StgRec *arg0) {
     }
 }
 
-void func_80104370(void) {}
+void func_80104370(StgRec *arg0) {}
 
 void func_80104378(StgRec *arg0) {
     StgMove *temp_s0;

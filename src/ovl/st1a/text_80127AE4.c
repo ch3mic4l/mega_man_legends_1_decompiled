@@ -825,9 +825,9 @@ void func_8012A270(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A374);
 
-void func_8012A6C4(void) {}
+void func_8012A6C4(StgRec *arg0) {}
 
-void func_8012A6CC(void) {}
+void func_8012A6CC(StgRec *arg0) {}
 
 void func_8012A6D4(u8 *arg0) {
     func_80031988(arg0);

@@ -98,7 +98,7 @@ void func_80105488(StgRec *h) {
 
     switch (ctl->sub) {
     case 1:
-        PS1_FN(TitleFn, PS1_P(u32, ctl->cb)[1])(ctl);
+        PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
         break;
     case 2:
         if (ctl->f08 == 0xFF) {
@@ -109,7 +109,7 @@ void func_80105488(StgRec *h) {
         /* fall through */
     case 0:
         /* the callback word is read in both arms: cached in a local, 9 differing lines, size 272 -> 264 B (formlint) */
-        PS1_FN(TitleFn, PS1_P(u32, ctl->cb)[1])(ctl);
+        PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
         flags = ctl->f0A;
         if (!(flags & 0x80) && (flags & 1)) {
             func_80017C30(8);
@@ -130,9 +130,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105598);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801056D4);
 
-void func_8010578C(void) {}
+void func_8010578C(StgRec *arg0) {}
 
-void func_80105794(void) {}
+void func_80105794(StgRec *arg0) {}
 
 void func_8010579C(StgRec *arg0) {
     s32 mask;
@@ -174,7 +174,7 @@ void func_80105818(StgRec *arg0) {
     }
 }
 
-s32 func_801058F8(void) {
+s32 func_801058F8(StgRec *h) {
     return func_80107110(0x1);
 }
 
@@ -256,7 +256,7 @@ void func_80105A10(StgRec *arg0) {
     }
 }
 
-void func_80105BA8(void) {}
+void func_80105BA8(StgRec *arg0) {}
 
 void func_80105BB0(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -391,7 +391,7 @@ void func_80105F88(StgRec *arg0) {
     }
 }
 
-void func_80106010(void) {}
+void func_80106010(StgRec *arg0) {}
 
 void func_80106018(StgRec *arg0) {
     s8 i;
@@ -576,7 +576,7 @@ void func_8010658C(StgRec *arg0) {
     }
 }
 
-void func_80106620(void) {}
+void func_80106620(StgRec *arg0) {}
 
 void func_80106628(StgRec *arg0) {
     u8 *temp_v1;
@@ -918,7 +918,8 @@ void func_801076CC(StgRec *arg0) {
     }
 }
 
-void func_80107930(u8 *arg0) {
+void func_80107930(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
