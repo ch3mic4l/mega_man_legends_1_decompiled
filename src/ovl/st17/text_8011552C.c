@@ -1213,25 +1213,8 @@ extern s8 D_80122B6D;
 extern s32 D_80122B70;
 extern s32 D_80122B74;
 
-void func_80117AA4(s32 arg0) {
-    s32 *next;
-    s32 cur;
-
-    /* next is taken early: replacing its final dereference with D_801219BC[arg0] changes three listing lines */
-    next = &D_801219BC[arg0];
-    D_80122B6A = 0;
-    D_80122B69 = 0;
-    D_80122B68 = 0;
-    /* the one-pass do/while block keeps the first table load after the three byte stores; without it the load is hoisted above them */
-    do {
-        cur = D_801219B0[arg0];
-        D_80122B6D = 0;
-        D_80122B6C = 0;
-        D_80122B6B = 0;
-        D_80122B70 = cur;
-    } while (0);
-    D_80122B74 = *next;
-}
+void func_80117AA4(s32 arg0);
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {
