@@ -706,7 +706,38 @@ void func_80106B50(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106BC8);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106E1C);
+extern s16 D_800AD144[];
+extern u16 D_801315A0[];
+
+void func_80106E1C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj = PS1_P(StgRec, arg0->f24);
+
+    if (arg0->f10 == 2) {
+        D_800B55F8 = 1;
+    }
+    if (arg0->f10 == 0x5A) {
+        func_80017C30(0xA);
+        arg0->state |= 0x80;
+    }
+    if (arg0->f10 >= 0x5A) {
+        s16 *p = D_800AD144; /* the original keeps the global's address in a register: read, store and clear all go through it; plain D_800AD144 reloads the address with lui at before each store */
+        s16 v = *p; /* s16: an s32 local changes 19 lines and shrinks the function from 284 to 272 bytes */
+        if (v > 0) {
+            v -= 5;
+            *p = v;
+            if (v < 0) {
+                *p = 0;
+            }
+        }
+    }
+    pl->savedPos.z -= 0x10;
+    pl->savedFix.z = (u32)pl->savedPos.z << 16;
+    obj->pos.y = D_801315A0[(arg0->f10 - 2) & 0xF] - 0xC1;
+    obj->f20 = (u32)obj->pos.y << 16;
+    obj->pos.z -= 0x10;
+    obj->f24 = (u32)obj->pos.z << 16;
+}
 
 void func_80106F38(s8 arg0) {
     D_800C356F[0] = arg0;
