@@ -117,7 +117,7 @@ enum {
     FTG_ST03_AB0, FTG_ST03_BA0,
     /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
     FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
-    /* func_8001840C.c (a stage-load step that ends its thread): the thread's end */
+    /* Load_screen_end_step.c (a stage-load step that ends its thread): the thread's end */
     FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918,
     /* func_80023728.c (the scene set-up): the model block it runs last (C in its own translation unit, a FUNCTEST_DOUBLES entry: FTG_D) */
     FTG_24E94,

@@ -225,7 +225,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_80063EF0", "func_8001B33C", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
                       # st05 func_8010301C's test (src/pc/functest/st05_func_8010301C.c): the chunk request
                       "Cd_enqueue_4_id",
-                      # func_8001840C's test (src/pc/functest/func_8001840C.c)
+                      # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
                       "func_80012ECC",
                       # func_8003A744's test (src/pc/functest/func_8003A744.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",

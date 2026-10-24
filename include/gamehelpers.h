@@ -119,9 +119,9 @@ StateStepFn func_80060618; /* the START-DOWN step (src/main/game_8005ECE0.c, FUN
 /* The type of the stage-load step routines (the tables D_80082140 and D_800821BC, called through PS1_FN) */
 typedef void ModeFn(void);
 
-/* Two loading-screen steps (entries 5 and 8 of D_800821BC; src/main/game_80017618.c; func_80019210 FUNCTIONAL, func_8001840C MATCHING; their tests include this header and compare the types) */
+/* Two loading-screen steps (entries 5 and 8 of D_800821BC; src/main/game_80017618.c; func_80019210 FUNCTIONAL, Load_screen_end_step MATCHING; their tests include this header and compare the types) */
 ModeFn func_80019210;
-ModeFn func_8001840C;
+ModeFn Load_screen_end_step;
 
 /* The scene's view set-up (proposed name Scene_view_draw; src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80023728.c) that the SUPPORT screen's func_801D8524 calls every frame:
  * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */

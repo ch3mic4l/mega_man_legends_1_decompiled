@@ -1,5 +1,5 @@
-/* Equivalence test of `func_8001840C` (MATCHING since m7-swfix21; src/main/game_80017618.c): stage-load step 8, the last, which waits for the frame's buffer byte and then resets the two
- * display buffers' offsets and clip flags. The expectation comes from the original asm, read instruction by instruction (func_8001840C.s of the matching build's split):
+/* Equivalence test of `Load_screen_end_step` (MATCHING since m7-swfix21; src/main/game_80017618.c): stage-load step 8, the last, which waits for the frame's buffer byte and then resets the two
+ * display buffers' offsets and clip flags. The expectation comes from the original asm, read instruction by instruction (Load_screen_end_step.s of the matching build's split):
  *
  *   - the sub-state is the signed byte at D_80098A6B: 0 and 1 are handled, anything else returns with nothing written (the frame is 0x20 bytes);
  *   - sub-state 0: b is the unsigned byte at scratchpad 0. b == 0: when the word D_80098824 is non-zero it is cleared (a word store), then return. b != 0: when D_80098824 is
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-_Static_assert(FT_SAME_TYPE(func_8001840C, ModeFn), "func_8001840C is a step of the table D_800821BC (ModeFn)");
+_Static_assert(FT_SAME_TYPE(Load_screen_end_step, ModeFn), "Load_screen_end_step is a step of the table D_800821BC (ModeFn)");
 
 
 #define OFF_BUSY 0x00098810u /* D_80098810: s32 */
@@ -170,7 +170,7 @@ static void run_case(u8 sub, u8 buf, u32 flag, u32 tag) {
     memset(at_end_w1, 0xEE, sizeof at_end_w1);
     memset(at_end_w2, 0xEE, sizeof at_end_w2);
     ft_gen_hook = hook;
-    func_8001840C();
+    Load_screen_end_step();
     ft_gen_hook = NULL;
 
     ok = memcmp(ps1ram + W1_LO, shadow + W1_LO, W1_LEN) == 0 && memcmp(ps1ram + W2_LO, shadow + W2_LO, W2_LEN) == 0 && ends == want_ends;
@@ -193,24 +193,24 @@ static void run_case(u8 sub, u8 buf, u32 flag, u32 tag) {
             for (i = 0; i < W1_LEN; i++)
                 if (at_end_w1[i] != shadow[W1_LO + i]) {
                     bad = W1_LO + i;
-                    fprintf(stderr, "func_8001840C: at the thread's end 0x%X: got 0x%02X want 0x%02X\n", bad, at_end_w1[i], shadow[bad]);
+                    fprintf(stderr, "Load_screen_end_step: at the thread's end 0x%X: got 0x%02X want 0x%02X\n", bad, at_end_w1[i], shadow[bad]);
                     break;
                 }
             if (!bad)
                 for (i = 0; i < W2_LEN; i++)
                     if (at_end_w2[i] != shadow[W2_LO + i]) {
                         bad = W2_LO + i;
-                        fprintf(stderr, "func_8001840C: at the thread's end 0x%X: got 0x%02X want 0x%02X\n", bad, at_end_w2[i], shadow[bad]);
+                        fprintf(stderr, "Load_screen_end_step: at the thread's end 0x%X: got 0x%02X want 0x%02X\n", bad, at_end_w2[i], shadow[bad]);
                         break;
                     }
         }
-        fprintf(stderr, "func_8001840C: case %u (sub %u buf %u flag 0x%X): 0x%X: got 0x%02X want 0x%02X, thread ends %d want %d\n", tag, sub, buf, flag, bad, ps1ram[bad],
+        fprintf(stderr, "Load_screen_end_step: case %u (sub %u buf %u flag 0x%X): 0x%X: got 0x%02X want 0x%02X, thread ends %d want %d\n", tag, sub, buf, flag, bad, ps1ram[bad],
                 shadow[bad], ends, want_ends);
     }
     FT_CHECK(ok);
 }
 
-void functest_func_8001840C(void) {
+void functest_Load_screen_end_step(void) {
     static const u8 SUBS[] = {0, 1, 2, 3, 0x7F, 0x80, 0xFF};
     static const u8 BUFS[] = {0, 1, 2, 0x7F, 0x80, 0xFF};
     static const u32 FLAGS[] = {0u, 1u, 0x100u, 0x10000u, 0x01000000u, 1u << 31, 0xFFFFFFFFu, 0xFFFFFF00u};

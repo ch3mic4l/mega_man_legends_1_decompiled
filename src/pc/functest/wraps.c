@@ -468,7 +468,7 @@ FTG_V(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 
-/* the thread's end, called by func_8001840C (src/pc/functest/func_8001840C.c): the generic hook again, so the test does not switch threads */
+/* the thread's end, called by Load_screen_end_step (src/pc/functest/Load_screen_end_step.c): the generic hook again, so the test does not switch threads */
 FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
 
 /* func_8003A744's callees (src/pc/functest/func_8003A744.c): the generic hook again; func_8003A918 is C in the same translation unit (a FUNCTEST_DOUBLES entry: FTG_D) */
