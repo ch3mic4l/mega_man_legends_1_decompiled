@@ -842,35 +842,35 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
             /* first the record's list header (its address masked, read through KUSEG as the asm does), then the box list it names */
             u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout */
 
-            if (*(u16 *)(rec + 6) & 0xFFF) {
-                ent = PS1_P(u8, *(u32 *)(ent + 4));
+            if (*(u16 *)(rec + 6) & 0xFFF) { /* PS1-layout */
+                ent = PS1_P(u8, *(u32 *)(ent + 4)); /* PS1-layout */
             } else {
-                ent = PS1_P(u8, *(u32 *)(ent + 8));
+                ent = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
             }
-            org[0] = *(u16 *)(rec + 0);
-            org[1] = *(u16 *)(rec + 2);
-            org[2] = *(u16 *)(rec + 4);
+            org[0] = *(u16 *)(rec + 0); /* PS1-layout */
+            org[1] = *(u16 *)(rec + 2); /* PS1-layout */
+            org[2] = *(u16 *)(rec + 4); /* PS1-layout */
             for (; *(u32 *)(ent + 8) != 0; ent += 0x10) { /* PS1-layout */
                 u8 *part;
                 u32 type;
 
-                box[0] = org[0] + *(u16 *)(ent + 0);
-                box[1] = org[0] + *(u16 *)(ent + 2);
-                box[2] = org[2] + *(u16 *)(ent + 4);
-                box[3] = org[2] + *(u16 *)(ent + 6);
-                part = PS1_P(u8, *(u32 *)(ent + 8));
-                type = *(u16 *)(part + 4);
+                box[0] = org[0] + *(u16 *)(ent + 0); /* PS1-layout */
+                box[1] = org[0] + *(u16 *)(ent + 2); /* PS1-layout */
+                box[2] = org[2] + *(u16 *)(ent + 4); /* PS1-layout */
+                box[3] = org[2] + *(u16 *)(ent + 6); /* PS1-layout */
+                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
+                type = *(u16 *)(part + 4); /* PS1-layout */
                 if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                    s32 cnt = *(s32 *)(ent + 0xC);
+                    s32 cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
 
                     do { /* a part is 8 bytes: +0 and +2 the two heights, +4 the type, +6 the flag halfword */
-                        u16 param = *(u16 *)(part + 6);
+                        u16 param = *(u16 *)(part + 6); /* PS1-layout */
 
                         if (!(param & (flip ^ 0x8000))) {
                             s32 c2;
 
-                            box[4] = org[1] + *(u16 *)(part + 0);
-                            box[5] = org[1] + *(u16 *)(part + 2);
+                            box[4] = org[1] + *(u16 *)(part + 0); /* PS1-layout */
+                            box[5] = org[1] + *(u16 *)(part + 2); /* PS1-layout */
                             func_8004A060(box, *(u16 *)(part + 4)); /* PS1-layout */
                             c2 = SP16(0xC2);
                             if (box[4] < c2 && c2 < box[5]) {
