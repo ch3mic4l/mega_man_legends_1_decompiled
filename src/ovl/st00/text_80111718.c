@@ -2995,8 +2995,9 @@ void func_80116B5C(u8 *arg0) {
 
 extern u32 D_8011CD54[];
 
-void func_80116B7C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011CD54[arg0->f08])(arg0);
+/* State dispatcher of a stage object: calls the handler D_8011CD54[f08] with the object. */
+void func_80116B7C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011CD54[obj->f08])(obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116BB8);
@@ -3417,59 +3418,63 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118648);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011877C);
 
-void func_80118814(StgRec *arg0) {
-    s32 mat[8]; /* a MATRIX written as words: identity, translation 0 */
-    VECTOR in;
+/* Step of a drifting stage object (kind not shown): sets f00 bit 2 in state 0, counts the byte f0E down and frees the object
+ * (func_80031988) when it reaches 0; adds 0xFFFEFEFF to the word at +0x18 and 1 to the halfword at +0x24; when f03 is not 0 it
+ * moves f28/f2C/f30 by a vector (0, 0, reach) turned by the angles f38.x and f38.y, where reach is the word at +0x34 of the
+ * object the address at +0x3C points to; copies the halfwords at +0x2A, +0x2E and +0x32 to +0x1C, +0x1E and +0x20. */
+void func_80118814(StgRec *obj) {
+    s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
+    VECTOR step;
     VECTOR out;
-    s32 t;
-    u16 n; /* a u16 local: as a u32 or an s32, 14 differing lines (formlint) */
+    s32 life;
+    u16 age; /* a u16 local: as a u32 or an s32, 14 differing lines (formlint) */
     s32 w;
-    s32 vz;
+    s32 reach;
     s32 x;
     s32 y;
     s32 z;
     u32 rx; /* the pitch angle, read before the matrix is set up (RotMatrixX takes an unsigned) */
 
-    if (arg0->f08 == 0) {
-        arg0->f00 |= 2;
+    if (obj->f08 == 0) {
+        obj->f00 |= 2;
     }
-    t = arg0->f0E - 1;
-    arg0->f0E = t;
-    if ((s8)t == 0) {
-        func_80031988((u8 *)arg0);
+    life = obj->f0E - 1;
+    obj->f0E = life;
+    if ((s8)life == 0) {
+        func_80031988((u8 *)obj);
         return;
     }
-    n = *(u16 *)((u8 *)arg0 + 0x24) + 1; /* PS1-layout */
-    w = *(s32 *)((u8 *)arg0 + 0x18) + 0xFFFEFEFF; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x18) = w; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x24) = n; /* PS1-layout */
-    if (arg0->f03 != 0) {
-        in.vx = 0;
-        in.vy = 0;
-        vz = *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x3C)) + 0x34); /* PS1-layout */
-        mat[1] = 0;
-        mat[2] = 0x1000;
-        mat[3] = 0;
-        mat[4] = 0x1000;
-        mat[5] = 0;
-        mat[6] = 0;
-        mat[7] = 0;
-        in.vz = vz;
-        rx = arg0->f38.x;
-        mat[0] = 0x1000;
-        RotMatrixX(rx, (MATRIX *)mat);
-        RotMatrixY(arg0->f38.y, (MATRIX *)mat);
-        ApplyMatrixLV((MATRIX *)mat, &in, &out);
-        arg0->f28 += out.vx;
-        arg0->f2C += out.vy;
-        arg0->f30 += out.vz;
+    age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout */
+    w = *(s32 *)((u8 *)obj + 0x18) + 0xFFFEFEFF; /* PS1-layout */
+    *(s32 *)((u8 *)obj + 0x18) = w; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x24) = age; /* PS1-layout */
+    if (obj->f03 != 0) {
+        step.vx = 0;
+        step.vy = 0;
+        reach = *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x3C)) + 0x34); /* PS1-layout */
+        rot[1] = 0;
+        rot[2] = 0x1000;
+        rot[3] = 0;
+        rot[4] = 0x1000;
+        rot[5] = 0;
+        rot[6] = 0;
+        rot[7] = 0;
+        step.vz = reach;
+        rx = obj->f38.x;
+        rot[0] = 0x1000;
+        RotMatrixX(rx, (MATRIX *)rot);
+        RotMatrixY(obj->f38.y, (MATRIX *)rot);
+        ApplyMatrixLV((MATRIX *)rot, &step, &out);
+        obj->f28 += out.vx;
+        obj->f2C += out.vy;
+        obj->f30 += out.vz;
     }
-    x = *(s16 *)((u8 *)arg0 + 0x2A); /* PS1-layout */
-    y = *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-    z = *(s16 *)((u8 *)arg0 + 0x32); /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x1C) = x; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x1E) = y; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x20) = z; /* PS1-layout */
+    x = *(s16 *)((u8 *)obj + 0x2A); /* PS1-layout */
+    y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
+    z = *(s16 *)((u8 *)obj + 0x32); /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x1C) = x; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x1E) = y; /* PS1-layout */
+    *(s16 *)((u8 *)obj + 0x20) = z; /* PS1-layout */
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118960);
