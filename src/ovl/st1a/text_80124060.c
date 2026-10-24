@@ -444,10 +444,30 @@ void func_80126288(StgRec *arg0, void *arg1, void *arg2) {
 
 void func_801262EC(StgRec *h, void *arg1, void *arg2) {
     StgFx *arg0 = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801335C8[arg0->f3])(arg0);
+    PS1_FN(StgFxFnArgs, D_801335C8[arg0->f3])(arg0, arg1, arg2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80126328);
+void func_80126328(StgFx *arg0, void *arg1, void *arg2) { /* a StgFxFnArgs handler: the third argument is not used */
+    u8 st = arg0->f09; /* a u8 local: as a u32 or an s32, 7 differing lines, size 128 -> 124 B (formlint) */
+    s32 s = st; /* the chain below (!= 1, >= 2, != 0) is the original's switch on f09 with two cases; a switch statement here compiles to a different order (7 differing lines) */
+
+    if (s != 1) {
+        if (s >= 2) {
+            return;
+        }
+        if (s != 0) {
+            return;
+        }
+        if (((u8 *)arg1)[9] == 0x19 && *(s32 *)((u8 *)arg1 + 0x10) == 5) { /* PS1-layout */
+            arg0->f09 = st + 1;
+        }
+        return;
+    }
+    arg0->f38.y -= 0x20;
+    if (arg0->f38.y == 0) {
+        arg0->f09 = arg0->f09 + 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801263A8);
 
