@@ -4704,7 +4704,7 @@ void func_80053AA4(s32 slot) {
 
 extern u16 D_800C0C26[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,972 of 1,980 bytes, register choice apart;
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_80053B40.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
  * docs/hard-m7-lane6.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
@@ -4737,6 +4737,7 @@ void func_80053B40(void) {
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
+    u32 *next; /* the scratchpad word of the next free primitive */
     u8 cmd;
 
     if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
@@ -4746,7 +4747,8 @@ void func_80053B40(void) {
     D_80098B2C = 0;
     for (r = D_800BB6B8; r < D_800BB6B8 + 5; r++) {
         if ((s32)r->flags < 0) {
-            D_80098A58 = (D_80098A58 | (1u << 31)) | (0x8000000 >> (r - D_800BB6B8));
+            D_80098A58 |= 1u << 31;
+            D_80098A58 |= 0x8000000 >> (r - D_800BB6B8);
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
                 r->hB8 = D_800C0C26[0];
                 r->hBA = D_800C0C2A[0];
@@ -4787,8 +4789,9 @@ void func_80053B40(void) {
                 }
             }
             /* the clip rectangle of the whole screen, then the glyphs of this stretch */
-            area = PS1_P(DR_AREA, MOJI_NEXT);
-            MOJI_NEXT = PS1_A(area + 1);
+            next = &MOJI_NEXT;
+            area = PS1_P(DR_AREA, *next);
+            *next = PS1_A(area + 1);
             SetDrawArea(area, &D_80097F50[MOJI_BUF]);
             MOJI_LINK(r->layer, area);
             r->shade = 0x80;
@@ -4803,8 +4806,9 @@ void func_80053B40(void) {
                 if (cmd < 0x84) {
                     if (!(r->flags & 0x100000)) {
                         /* a 12x12 glyph cell of the font page; the text byte is read again for each use */
-                        spr = PS1_P(SPRT, MOJI_NEXT);
-                        MOJI_NEXT = PS1_A(spr + 1);
+                        next = &MOJI_NEXT;
+                        spr = PS1_P(SPRT, *next);
+                        *next = PS1_A(spr + 1);
                         ((u8 *)spr)[3] = 4;
                         spr->code = 0x64;
                         spr->r0 = r->shade;
@@ -4826,12 +4830,13 @@ void func_80053B40(void) {
                 }
             }
             /* the window's own clip rectangle for what the handlers draw after this */
-            area = PS1_P(DR_AREA, MOJI_NEXT);
+            next = &MOJI_NEXT;
+            area = PS1_P(DR_AREA, *next);
             rect.x = r->x;
             rect.y = r->y + (MOJI_BUF << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
-            MOJI_NEXT = PS1_A(area + 1);
+            *next = PS1_A(area + 1);
             SetDrawArea(area, &rect);
             MOJI_LINK(r->layer, area);
             if (r->flags & 0x4000000) {
