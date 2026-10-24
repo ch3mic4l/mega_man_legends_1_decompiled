@@ -806,7 +806,45 @@ void func_80111A2C(StgRec *h) {
     ((u8 *)h)[0x1D] = temp_v1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80111B08);
+typedef struct { u8 frame; u8 ticks; } StgFramePair;
+extern StgFramePair D_80118344[][29];
+extern u8 D_80118468[];
+extern u8 D_80118469[];
+extern u8 D_8011846A[];
+extern u8 D_8011846B[];
+void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+
+/* Per-frame step of the five animated tiles of this object (the twin of Stg_tile_anim_step): each slot counts its ticks down and, at zero, takes the
+   next (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame (frame * 0x30 added to the base corners). */
+void func_80111B08(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B) */
+    u8 *slot;
+    u8 next; /* u8: as u32 or s32, 21 differing lines (540 -> 536 B) */
+
+    func_8002DC84(sp18, *(s32 *)((u8 *)arg0 + 0x20), 0, 6); /* PS1-layout */
+    for (i = 0; i < 5; i++) {
+        slot = (u8 *)arg0 + i;
+        /* PS1-layout: the five slots' bytes are interleaved in the record: slot[0x14] is the frame index and slot[0x19] the tick counter of slot i */
+        if (--slot[0x19] == 0) {
+            next = slot[0x14] + 1; /* PS1-layout */
+            slot[0x14] = next; /* PS1-layout */
+            if (D_80118344[i][next].frame == 0xFF) {
+                slot[0x14] = 0; /* PS1-layout */
+            }
+            slot[0x19] = D_80118344[i][slot[0x14]].ticks; /* PS1-layout */
+            func_8002DD1C(sp10, sp18[2], i);
+            sp10[0] = D_80118468[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            sp10[2] = D_80118469[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            sp10[4] = D_8011846A[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            sp10[6] = D_8011846B[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+        }
+    }
+}
 
 extern u32 D_80118508[];
 
@@ -844,12 +882,8 @@ void func_80111D60(StgRec *h) {
     ((u8 *)h)[0x1A] = temp_v1;
 }
 
-void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* One table per slot, 29 (frame, ticks) pairs; a frame of 0xFF wraps the slot to its first pair. As a pair array the
    second read of the frame is not hoisted into a register, as in the original (a plain u8 array: 14 to 21 differing lines). */
-typedef struct { u8 frame; u8 ticks; } StgFramePair;
 extern StgFramePair D_80118484[][29];
 extern u8 D_801184F8[];
 extern u8 D_801184FA[];
