@@ -284,7 +284,9 @@ extern u32 D_80098934[]; /* the address of the buffer being filled */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80017B24.c (pc_functest: the enable test on all 16 bits, the colour bytes, the buffer index 0..255, the OT link of the tile and the mode packet). */
-/* Matching stopped at 12 differing lines (a swap of two registers, permuter best score 140; docs/hard.md). */
+/* Matching stopped at 21 differing lines in place, 18 by diff.py --nonmatching (m7-swfix24, docs/hard-m7-swfix24.md; 61 before): the asm
+ * has a 0x18-byte frame this leaf does not need and swaps the registers of the buffer index and the 0xFF000000 mask. The buffer byte is
+ * re-read for each colour store, as the asm does (the byte stores may alias it), then read once for the two links. */
 extern TILE D_80098A28[]; /* the two full-screen TILEs, one per display buffer */
 extern DR_MODE D_80098A10[]; /* the two draw-mode packets before them */
 
@@ -296,14 +298,15 @@ PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the s
 
 /* Draw the fade overlay: set its colour and link the buffer's TILE and draw-mode packet into the buffer's table. */
 void func_80017B24(void) {
-    u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-
     if (D_80098A70[0] != 0) {
-        FadeDB *db = PS1_P(FadeDB, D_80098934[0]);
+        FadeDB *db;
+        u8 buf;
 
-        D_80098A28[buf].r0 = D_80098A76;
-        D_80098A28[buf].g0 = D_80098A76;
-        D_80098A28[buf].b0 = D_80098A76;
+        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].r0 = D_80098A76;
+        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].g0 = D_80098A76;
+        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].b0 = D_80098A76;
+        buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        db = PS1_P(FadeDB, D_80098934[0]);
         addPrim(&db->ot1, &D_80098A28[buf]);
         addPrim(&db->ot1, &D_80098A10[buf]);
     }
