@@ -346,7 +346,19 @@ void func_80104C8C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80104D04);
+extern u32 D_8010A41C[];
+typedef void StgByteFn(u8 *); /* the handlers of D_8010A444 take the record as a byte pointer (func_801067A0) */
+
+void func_80104D04(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    PS1_FN(StgByteFn, D_8010A41C[arg0->f08])((u8 *)arg0);
+    *(u32 *)((u8 *)arg0 + 0x2F0) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80104DB4);
 
@@ -641,7 +653,6 @@ void func_80105F7C(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106174);
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
-typedef void StgByteFn(u8 *); /* the handlers of D_8010A444 take the record as a byte pointer (func_801067A0) */
 extern u32 D_8010A444[];
 
 void func_80106394(StgRec *arg0) {
