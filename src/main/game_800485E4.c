@@ -863,6 +863,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
                 if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
                     s32 cnt = *(s32 *)(ent + 0xC);
 
+                    /* PS1-layout: a part is 8 bytes: +0 and +2 the two heights, +4 the type, +6 the flag halfword */
                     do {
                         u16 param = *(u16 *)(part + 6);
 
