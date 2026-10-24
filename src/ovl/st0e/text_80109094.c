@@ -767,13 +767,29 @@ void func_8010B554(u8 *arg0) {
     r->f2C = 0x1000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B5D8);
+extern u32 D_80110680[];
+
+/* h stays a byte pointer with a cast at each use: a StgRec * alias local moves the record into a different register and differs in 3 lines */
+void func_8010B5D8(u8 *h) {
+    StgPos sp28;
+    u32 *hit = (u32 *)(h + 0x48); /* PS1-layout: the words at 0x48 and 0x4C, also the block passed to func_800341BC below */
+
+    if (*hit != 0) {
+        ((StgRec *)h)->f09 = 1;
+    }
+    sp28 = ((StgRec *)h)->f38;
+    sp28.y -= 0x28;
+    sp28.z -= 0x80;
+    func_800341BC((u8 *)&sp28, 0x3C, 0, 0xC000, ((StgRec *)h)->f01, (u8 *)hit, 0x04000000, 0, 0x80);
+    PS1_FN(StgFn, D_80110680[((StgRec *)h)->f09])((StgRec *)h);
+    *(u32 *)(h + 0x48) = 0; /* PS1-layout: the word over f48 and f4A */
+}
 
 void func_8010B6A8(u8 *arg0) {
     func_80031A4C(arg0);
 }
 
-void func_8010B6C8(void) {}
+void func_8010B6C8(StgRec *arg0) {}
 
 void func_8010B6D0(StgRec *arg0) {
     u32 *p = &arg0->f2C;
