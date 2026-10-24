@@ -7944,9 +7944,9 @@ void func_8005C8A4(u8 *rec) {
         } else if (step <= 0) {
             return;
         }
-        rec[0xF]++;
-        if (rec[0xF] >= limit) {
-            rec[0xF] = 0;
+        rec[0xF]++; /* PS1-layout */
+        if (rec[0xF] >= limit) { /* PS1-layout */
+            rec[0xF] = 0; /* PS1-layout */
             *(s16 *)((u8 *)pl + ((u32)(s32)pl->f171 << 3) + 0x4FA) = step; /* PS1-layout: per-player halfwords 8 apart */
         }
     }
