@@ -89,7 +89,11 @@ Not tried, with the reason:
   parked in a local, a temporary reused for a second value, a `char` truncation of `v & 0xFFF` (a different value), or the count's
   store moved into the loop (a different function). The honest part of those hits, `(v & 0xF000) >> 6` computed into a local before
   the +6 store: 12 lines, unchanged; `(v >> 6) & 0x3C0`: 15.
-- `func_8002D0D0`: farm job from the 3-line form (15 min, 8 cores).
+- `func_8002D0D0`: farm job `my5io3zx` from the 3-line form (15 min, 8 cores, 29,705 iterations): **score 0**, and the same change in
+  the committed body is a MATCH in place. The one change: `hdr`, dead once `n1` / `n2` are taken from it, is the inner loop counter of
+  both loops in place of `j` (`for (hdr = 0; hdr < 2; hdr++)`, `pa[i * 0x11 + hdr * 8 + 3]`), so the header word and the counter share a
+  register (the asm's a2). Not applied: a variable reused for a second value is not covered by the rulings, and this doc counts it as a
+  device in `func_8002CB18`'s hits; it waits for the orchestrator's ruling (m7-swfix24 report, questions).
 
 ## Lessons
 
