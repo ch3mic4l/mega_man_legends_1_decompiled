@@ -625,6 +625,50 @@ call_a0:
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105658);
+extern u32 D_8011DEB0[];
+
+/* The tail of the record from +0x348 as func_80105658 sees it (PS1-layout): StgTail348, the pad up to +0x44 and the height offset halfword at +0x44 (record +0x38C). */
+typedef struct {
+    StgTail348 base;
+    u8 pad3C[0x8];
+    u16 f44;
+} Stg09Tail;
+PS1_LAYOUT(Stg09Tail, 0x48);
+
+/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
+void func_80105658(ObjHdr *h) {
+    Stg09Tail *s;
+
+    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    ((StgRec *)h)->f15E = 0x4210;
+    *(u16 *)((u8 *)h + 0x34A) = rand(); /* PS1-layout */
+    PS1_FN(StgFn, D_8011DEB0[((StgRec *)h)->f08])((StgRec *)h);
+    s = (Stg09Tail *)((u8 *)h + 0x348); /* PS1-layout */
+    if (((StgRec *)h)->fAD != *(u8 *)&((StgRec *)h)->fAC) {
+        func_800322A8((u8 *)h, *(u8 *)&((StgRec *)h)->fAC, 0);
+    } else {
+        func_80032488((StgRec *)h);
+    }
+    if (s->base.flags & 0x20) {
+        ScaleMatrix((MATRIX *)((u8 *)h + 0x208) /* PS1-layout */, (VECTOR *)((u8 *)s + 0x34) /* PS1-layout */);
+        ScaleMatrix((MATRIX *)((u8 *)h + 0x228) /* PS1-layout */, (VECTOR *)((u8 *)s + 0x34) /* PS1-layout */);
+        ScaleMatrix((MATRIX *)((u8 *)h + 0x248) /* PS1-layout */, (VECTOR *)((u8 *)s + 0x34) /* PS1-layout */);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        ((StgRec *)h)->pos.y += s->f44;
+        ((StgRec *)h)->f20 = (u32)((StgRec *)h)->pos.y << 16;
+        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+        ((StgRec *)h)->pos.y -= s->f44;
+        ((StgRec *)h)->f20 = (u32)((StgRec *)h)->pos.y << 16;
+    }
+    if ((((StgRec *)h)->f00 & 1) && (s->base.flags & 4)) {
+        *(Bytes8 *)((u8 *)s + 0xC) = *(Bytes8 *)((u8 *)h + 0x180); /* PS1-layout */
+        func_800341BC((u8 *)s + 0xC /* PS1-layout */, 0x30, 0, 0x8000, ((StgRec *)h)->f01, (u8 *)s + 0x14 /* PS1-layout */, *(u16 *)((u8 *)s + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
+    }
+    *(u32 *)((u8 *)s + 0x14) = 0; /* PS1-layout */
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
