@@ -1231,7 +1231,7 @@ void func_80102DA8(ObjHdr *h) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
-void func_80102E8C(StgRec *arg0, u8 *arg1) {
+void func_80102E8C(StgRec *arg0, u8 *arg1, s16 *arg2) {
     s32 state = arg0->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
     /* The compare chain (!= 1, < 2, == 0) is written out: a switch on f08 compiles to a different dispatch (10 lines off), and
@@ -1259,7 +1259,7 @@ void func_80102E8C(StgRec *arg0, u8 *arg1) {
     func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
 }
 
-void func_80102F58(StgRec *arg0, s32 *arg1) {
+void func_80102F58(StgRec *arg0, u8 *arg1, s16 *arg2) {
     switch (arg0->f08) {
     case 0:
         arg0->f00 |= 2;
