@@ -998,6 +998,11 @@ Written up in `docs/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C
 Written up in `docs/hard-m7-swfix21.md`, with three lessons (`++` steps, base-first addresses, the conditional abs) and the
 forms that bring `func_8001DA8C` (14 lines), `func_8001B33C` (6), `func_80013578` (6) and `func_80019210` (15) closer.
 
+## m7-swfix22 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix22.md`, with the per-arm call form that cc1 cross-jumps (three text-request functions, and
+`Moji_draw_E3_scenario_text_request`'s device measured away) and `func_8001DA8C`'s match that holds the constant 0x80 in a local.
+
 ## m7-farmhits3 (farmhits lane, r1)
 
 Written up in `docs/hard-m7-farmhits3.md`.

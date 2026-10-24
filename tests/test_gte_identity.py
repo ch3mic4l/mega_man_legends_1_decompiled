@@ -110,6 +110,10 @@ def c_source(commands):
         "void f_ctc2_tr(u32 *p) { gte_ctc2_tr(p); }",
         "void f_ctc2_rt_tr(u32 *p) { gte_ctc2_rt(p); gte_ctc2_tr(p); }",
         "void f_ctc2_tv(u32 *p) { gte_ctc2_tv(p); }",
+        # the multi-register moves: the values in the argument registers $4..$7, the moves in the macro's order
+        "void f_mtc2_sxy3(u32 a, u32 b, u32 c) { gte_mtc2_sxy3(a, b, c); }",
+        "void f_mtc2_sz3(u32 a, u32 b, u32 c) { gte_mtc2_sz3(a, b, c); }",
+        "void f_mtc2_sz4(u32 a, u32 b, u32 c, u32 d) { gte_mtc2_sz4(a, b, c, d); }",
     ]
     return "\n".join(lines) + "\n"
 
@@ -186,6 +190,9 @@ def expected_functions(commands):
         "f_ctc2_tr": TR_WORDS + [JR_RA, NOP],
         "f_ctc2_rt_tr": RT_WORDS + TR_WORDS + [JR_RA, NOP],
         "f_ctc2_tv": TV_WORDS + [JR_RA, NOP],
+        "f_mtc2_sxy3": [cop_move(MTC2, 4, 12), cop_move(MTC2, 6, 14), cop_move(MTC2, 5, 13), JR_RA, NOP],
+        "f_mtc2_sz3": [cop_move(MTC2, 4, 17), cop_move(MTC2, 5, 18), cop_move(MTC2, 6, 19), JR_RA, NOP],
+        "f_mtc2_sz4": [cop_move(MTC2, 4, 16), cop_move(MTC2, 5, 17), cop_move(MTC2, 6, 18), cop_move(MTC2, 7, 19), JR_RA, NOP],
     })
     return exp
 
@@ -244,6 +251,7 @@ def preprocess(flags, text):
 
 SNIPPET = ('#include "common.h"\n#include "gte.h"\n'
            "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_swc2(14, p, 8); gte_ctc2_rt(p); gte_ctc2_tr(p); gte_ctc2_tv(p);\n"
+           "    gte_mtc2_sxy3(x, p[1], p[2]); gte_mtc2_sz3(x, p[3], p[4]); gte_mtc2_sz4(x, p[1], p[2], p[3]);\n"
            "    gte_ld_wait(); gte_rtps(); gte_mvmva(1, 0, 0, 3, 0); gte_sqr(1); gte_cmd(GTE_IMM(1, 1, 1, 0, 0, 0, 0));\n"
            "    return gte_mfc2(25) + gte_cfc2(31) + gte_mfc2_nd(1) + gte_cfc2_nd(2); }\n")
 

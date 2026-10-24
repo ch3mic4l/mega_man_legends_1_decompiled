@@ -480,7 +480,7 @@ FTG_D(FTG_3A918, func_8003A918, (u8 * item), (item), item, 0, 0)
 
 /* Support_roll_talk_step's callees (support_Support_roll_talk_step.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
-/* func_8005382C (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of func_800564C8, whose test records the call, and called from the overlays too */
+/* func_8005382C (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of Moji_draw_D6_text_request, whose test records the call, and called from the overlays too */
 s32 __real_func_8005382C(s32 slot, u32 text, s32 entry);
 s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_func_8005382C(slot, text, entry);
