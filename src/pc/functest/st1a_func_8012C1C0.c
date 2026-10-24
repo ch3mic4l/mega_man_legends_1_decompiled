@@ -40,9 +40,9 @@ static s32 bx_model(u32 x, u32 z, const u8 *b, unsigned flaw) {
     s32 v0 = 0, v1, a0;
 
     v1 = (s32)((u32)(x & 0xFFFFu) << 16) >> 25;
-    a0 = (s32)((u32)b[0] << 24) >> 24;
+    a0 = (s32)((u32)b[0] << 24) >> 24; /* PS1-layout */
     if (flaw == 1)
-        a0 = b[0];
+        a0 = b[0]; /* PS1-layout */
     if (flaw == 3)
         v1 = (s32)((u32)(x & 0xFFFFu) << 16) >> 24;
     v1 = (s32)(((u32)v1 - (u32)a0) & 0xFFFFu);
@@ -54,9 +54,9 @@ static s32 bx_model(u32 x, u32 z, const u8 *b, unsigned flaw) {
         s32 w;
 
         v0 = (s32)((u32)(z & 0xFFFFu) << 16) >> (flaw == 3 ? 24 : 25);
-        w = (s32)((u32)b[1] << 24) >> 24;
+        w = (s32)((u32)b[1] << 24) >> 24; /* PS1-layout */
         if (flaw == 2)
-            w = b[1];
+            w = b[1]; /* PS1-layout */
         v0 = (s32)(((u32)v0 - (u32)w) & 0xFFFFu);
         w = b[flaw == 4 ? 2 : 3];
         v0 = flaw == 6 ? (u32)v0 <= (u32)w : (u32)v0 < (u32)w;
@@ -103,7 +103,7 @@ static int bx_run(const char *what, u32 x, u32 z, const u8 *b, s32 want, unsigne
     w0 = bx_model(x, z, b, 0);
     got = st1a__func_8012C1C0((StgRec *)(ps1ram + O_REC), (StgBlob4 *)(ps1ram + O_BLOB));
     if (got != w0 || (want >= 0 && got != want)) {
-        fprintf(stderr, "st1a func_8012C1C0(%s) x %04X z %04X b %02X %02X %02X %02X: got %d, model %d, row %d\n", what, x, z, b[0], b[1], b[2], b[3], got, w0, want);
+        fprintf(stderr, "st1a func_8012C1C0(%s) x %04X z %04X b %02X %02X %02X %02X: got %d, model %d, row %d\n", what, x, z, b[0], b[1], b[2], b[3], got, w0, want); /* PS1-layout */
         ok = 0;
     }
     if (memcmp(keep_ram, ps1ram, PS1_RAM_SIZE) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
