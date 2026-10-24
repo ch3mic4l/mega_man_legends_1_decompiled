@@ -86,7 +86,7 @@ void Stg_entry_setup(void) {
         pl->f44E = 1;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8010C4D8[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_8010C468[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, D_8010C468[D_800C1B61[0]]), D_800C356D[0]);
     rec = D_800C1B61[0];
     func_800371A0(&D_8010C588[D_8010C788[rec] * 8], &D_8010C4E8[rec * 40]);
     func_8005DC10(0);
@@ -239,11 +239,11 @@ s32 func_80101330(StgRec *h) {
 }
 
 void func_80101350(s32 arg0) {
-    u8 stage = *Game_stage;
+    u8 stage = *Game_stage; /* a u8 local: the byte is loaded ahead of the stores and kept (s32/u32 differ by a line) */
 
-    D_800C356C[0] = -1;
-    D_800C356F[0] = (s8) arg0;
-    D_800C356D = 0;
+    D_800C356C = -1;
+    D_800C356F[0] = arg0;
+    D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
     D_800C356E[0] = stage;
@@ -507,7 +507,7 @@ void func_801019A8(StgHdlRec *hdl) {
     case 5:
         func_80101968(hdl);
         func_801014BC((u8 *)D_800B51B0);
-        mode = D_800C356C;
+        mode = &D_800C356C;
         if (*mode == -1) {
             /* s32 temporaries: a direct s16 -> s16 copy compiles to lhu, the original loads these three with lh */
             s32 sx = ((s16 *)&((PL_WORK *)D_800B51B0)->savedFix.x)[1]; /* PS1-layout: upper halfword of the 16.16 x */
@@ -530,7 +530,7 @@ void func_801019A8(StgHdlRec *hdl) {
                 D_800C356F[0] = 0;
                 D_800C356A = 0;
                 /* the three stores below are written in both arms (cross-jumped back); a shared tail loads the constants after the join */
-                D_800C356D = 0;
+                D_800C356D[0] = 0;
                 D_800C3571 = 0xFF;
                 D_800C3570 = 2;
             } else {
@@ -541,7 +541,7 @@ void func_801019A8(StgHdlRec *hdl) {
                 D_800C3564 = 0xB00;
                 D_800C356A = 0x400;
                 D_800C356F[0] = 0;
-                D_800C356D = 0;
+                D_800C356D[0] = 0;
                 D_800C3571 = 0xFF;
                 D_800C3570 = 2;
             }
