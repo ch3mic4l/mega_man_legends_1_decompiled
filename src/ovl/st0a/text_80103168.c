@@ -334,7 +334,55 @@ void func_8010387C(StgRec *arg0, u8 *arg1, s16 *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_801038EC);
+typedef struct {
+    u8 pad0[6];
+    u8 f6;          /* 0x06 */
+} StgInputRec;
+PS1_LAYOUT(StgInputRec, 0x7);
+
+typedef struct {
+    s16 f0;         /* 0x00 */
+    s16 f2;         /* 0x02 */
+} StgTimerHead;
+PS1_LAYOUT(StgTimerHead, 0x4);
+
+void func_801038EC(StgRec *arg0, u8 *arg1, s16 *arg2) {
+    switch (arg0->f09) {
+    case 0:
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, NULL);
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+        arg0->f15E = 0x4210;
+        arg0->fAC = 9;
+        arg0->fAD = 0xFF;
+        arg0->f78 = 0;
+        arg0->f110 = 7;
+        ((StgTimerHead *)arg2)->f2 = 0;
+        arg0->f09++;
+        break;
+    case 1:
+        arg0->f56 += 0x80;
+        /* ((StgInputRec *)arg1)->f6 is read again in case 3, not cached in a local: caching it changes 12 lines and shrinks the function from 336 to 332 bytes. */
+        if (((StgInputRec *)arg1)->f6 == 3) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        arg0->f56 += 0x80;
+        if ((arg0->f56 & 0xFFF) > 0xC00) {
+            arg0->f56 = 0xC00;
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        if (((StgInputRec *)arg1)->f6 == 4) {
+            arg0->f09 = 0;
+            arg0->f08++;
+        }
+        break;
+    }
+}
 
 void func_80103A3C(StgRec *arg0, u8 *arg1, s16 *arg2) {
     switch (arg0->f09) {
