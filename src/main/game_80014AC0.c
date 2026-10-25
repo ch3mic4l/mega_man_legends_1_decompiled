@@ -208,7 +208,7 @@ void Motion_script_run(u8 *rec, u8 *sub) {
 
 typedef struct { u8 b[8]; } B8;   /* the 8- and 16-byte records, as the original copies them (B8 byte-aligned, B16 word-aligned) */
 typedef struct { u32 w[4]; } B16;
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void Motion_script_run(u8 *rec, u8 *sub);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 

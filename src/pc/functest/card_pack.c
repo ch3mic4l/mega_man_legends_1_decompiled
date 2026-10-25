@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record offsets and values derived by hand from the asm. */
-/* The save-data packer in the end-to-end card check (docs/pc-card-c.md, "T7: card layer in C", Group B): `Save_image_build` builds the save image in
+/* The save-data packer in the end-to-end card check (docs/pc-card.md, "T7: card layer in C", Group B): `Save_image_build` builds the save image in
  * Cd_sector_ring (RING below) from Game_work and Player_work, the title, the display glyphs and six blocks, and the card layer saves it. All five Group B
  * functions are MATCHING (make check proves their code); this test proves what the PC does with them: the real compiled `Save_image_build`, `func_80067D10`,
  * `func_8003B420`, `func_8003BD0C` and `func_8003BDC0` on `ps1ram`, with the real `func_8003B140` (FUNCTIONAL, its own test) and the real card layer on the card

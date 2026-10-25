@@ -47,16 +47,16 @@ reads the file too, for the frame bound (the latest press, as for `--press`) and
 the order they were given (the program's `press K` lines), and a file named after `--` is read the same way. The file is read as given (a relative
 path from this script's working directory) and must be readable (else exit 2).
 
-Card generator (docs/pc-card-paths.md, "T9a"): `--save-at MOMENT INDEX --save-card NAME [--save-stage N] [--save-entry N]` (`--save-at`, `--save-stage` and `--save-entry` up to five times: several saves in one new card, T9i; `--save-entry` sets the title-controller entry D_800C1B61[0] the save holds, 0..127, as `--save-stage` sets the stage) are the program's own options, passed on
+Card generator (docs/pc-card-t9.md, "T9a"): `--save-at MOMENT INDEX --save-card NAME [--save-stage N] [--save-entry N]` (`--save-at`, `--save-stage` and `--save-entry` up to five times: several saves in one new card, T9i; `--save-entry` sets the title-controller entry D_800C1B61[0] the save holds, 0..127, as `--save-stage` sets the stage) are the program's own options, passed on
 and nothing more (this wrapper makes no directory and checks no path for them): NAME is one plain file name, the new card in build/pc/cards/,
 which the program opens relative to a directory descriptor it walks to from the repository root without following a link; a name with a `/`
 (or `.`/`..`), a name that exists and any `--card1` option with it are refused (exit 2). With them the wrapper passes no default scratch card.
 
-State harness (docs/pc-card-paths.md, "T9l"): `--state-at MOMENT STATE SUB` is the program's own option, passed on and nothing more: at the moment the
+State harness (docs/pc-card-t9.md, "T9l"): `--state-at MOMENT STATE SUB` is the program's own option, passed on and nothing more: at the moment the
 state and sub bytes of the game record are written (STATE, SUB 0..255) and, for STATE 6 (the card screens), the screen record is zeroed; the run goes on,
 so a `--press` walks the screen.
 
-SUPPORT request (docs/pc-card-paths.md, "T9q"): `--support-at MOMENT` is the program's own option, passed on and nothing more: at the moment the request byte
+SUPPORT request (docs/pc-card-t9.md, "T9q"): `--support-at MOMENT` is the program's own option, passed on and nothing more: at the moment the request byte
 of the game record is set to 1 (what nine stage objects do), only while the game is in state 3 (in a stage); the game's own state-3 handler takes it to
 state 5, the SUPPORT screen, and a `--press` walks it. In another state nothing is written and the run is a setup error, exit 2; a moment the frame bound
 cut off is the program's exit 1 (`pc_game: --support-at MOMENT: the run ended at pass P`), this script's FAIL.
@@ -418,7 +418,7 @@ def main(argv=None):
     ap.add_argument("--card1-scratch", action="store_true", help="the program's own --card1-scratch (the default for an automated run)")
     ap.add_argument("--card2-scratch", action="store_true", help="the program's own --card2-scratch")
     ap.add_argument("--save-at", nargs=2, metavar=("MOMENT", "INDEX"), action="append",
-                    help="the program's own --save-at MOMENT INDEX (the card generator, docs/pc-card-paths.md \"T9a\"): needs --save-card NAME; "
+                    help="the program's own --save-at MOMENT INDEX (the card generator, docs/pc-card-t9.md \"T9a\"): needs --save-card NAME; "
                     "up to five times, one save file each (\"T9i\")")
     ap.add_argument("--save-card", metavar="NAME",
                     help="the program's own --save-card NAME: the new card file, one plain name, made in build/pc/cards/ (an existing one is refused)")
@@ -427,10 +427,10 @@ def main(argv=None):
     ap.add_argument("--save-entry", metavar="N", action="append",
                     help="the program's own --save-entry N (with --save-at): the entry D_800C1B61[0] the save holds, once for every save, or once per --save-at")
     ap.add_argument("--state-at", nargs=3, metavar=("MOMENT", "STATE", "SUB"),
-                    help="the program's own --state-at MOMENT STATE SUB (docs/pc-card-paths.md \"T9l\"): writes the game record's state and sub bytes at a moment "
+                    help="the program's own --state-at MOMENT STATE SUB (docs/pc-card-t9.md \"T9l\"): writes the game record's state and sub bytes at a moment "
                     "(and zeroes the card screens' record for STATE 6); the run goes on")
     ap.add_argument("--support-at", metavar="MOMENT",
-                    help="the program's own --support-at MOMENT (docs/pc-card-paths.md \"T9q\"): sets the game record's request byte to 1 at a moment, in state 3 only "
+                    help="the program's own --support-at MOMENT (docs/pc-card-t9.md \"T9q\"): sets the game record's request byte to 1 at a moment, in state 3 only "
                     "(else a setup error, exit 2); the game takes it to the SUPPORT screen")
     ap.add_argument("args", nargs="*", help="arguments for the program (after --)")
     a = ap.parse_args(argv)

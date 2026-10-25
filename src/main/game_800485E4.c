@@ -5931,7 +5931,7 @@ s32 func_80056234(MojiSlot *slot) {
 
 /* A MojiCmdFn (opcode 0xB5), the jump on two conditions: [cmd, entry if neither, entry if the second only, entry if the first only, entry if both] (the entry bytes at +1 .. +4; 0xFF = none: the parse
  * position steps past the 5 bytes). The conditions are the low bytes of func_8005DA1C(0) (the byte D_800BBD87 is clear) and func_8005DAEC(0) (the player slot's halfword at +0x4FA equals the table step
- * func_80037604 gives); what they mean for the player is not settled, so the name says only what it does. It is the first stop of Data's "Energy Charge" (docs/pc-card-paths.md T9t). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
+ * func_80037604 gives); what they mean for the player is not settled, so the name says only what it does. It is the first stop of Data's "Energy Charge" (docs/pc-card-t9.md T9t). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
  * +0xC2 and selects the entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes
  * the text start (+0x48) and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
 s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
@@ -8025,8 +8025,23 @@ typedef struct {
     u8 pad4[4];
 } HudRec;
 PS1_LAYOUT(HudRec, 0x24);
+/* The same 0x24 bytes as the rows that Hud_row_take takes (2..4) and func_8005D844 sets up (5) write them. */
 typedef struct {
+    s8 mode;      /* 0x00: 0 free, 3 taken */
+    u8 pad1[0xB];
+    u8 bC;        /* 0x0C */
+    u8 bD;        /* 0x0D */
+    u8 pad2[2];
+    s32 w10;      /* 0x10 */
+    u8 pad3[4];
+    s16 h18, h1A; /* 0x18, 0x1A */
+    u8 pad4[4];
+    u32 obj;      /* 0x20: the PS1 address of the row's object */
+} HudRow;
+PS1_LAYOUT(HudRow, 0x24);
+typedef union {
     HudRec rec[6]; /* 0, 1, the three rows 2..4, 5 */
+    HudRow row[6]; /* the same records as rows */
 } Hud;
 PS1_LAYOUT(Hud, 0xD8);
 extern Hud D_800BBD78[]; /* one block; an incomplete array keeps the absolute addressing and passes it as an address */
@@ -8685,46 +8700,36 @@ void func_8005D528(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 
-#ifdef NON_MATCHING
-extern s32 D_800BBDD0[]; /* the word at +0x10 of each of the three rows, stride 0x24 */
-extern u8 D_800BBD84[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
-extern s16 D_800BBD90[], D_800BBD92[];
-extern u32 D_800BBD98[];
+extern s32 D_800BBDC0[]; /* the words of rows 2..4 (func_8005D7C0 clears them) */
 
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8005D620.c (pc_functest). Not matched (docs/hard.md): the compare loop and the stores agree
- * with the asm, but cc1 allocates the registers differently (30 differing lines, score 405 on the final tree, same size, 200 bytes; permuter 16 min, best score 310 from 565 in its own spelling). */
-/* Takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (rows 2..4 of the HUD records; a row is free while its first byte is 0; nothing happens when D_80098AF0, the
- * count of rows taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's first byte to 3, its bytes +0xD to 1 and +0xC to arg3, its halfwords +0x18 / +0x1A
- * to arg1 / arg2, its word +0x10 to arg4 and its word +0x20 to the address of arg0 (an object). func_8005D7C0 clears the table; what the rows are in the game is not known. */
-void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+/* Takes a free row of rows 2..4 of the HUD block D_800BBD78 (a row is free while its mode byte is 0; nothing happens when D_80098AF0, the count of rows
+ * taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's mode to 3, its bytes +0xD to 1 and +0xC to bC, its halfwords
+ * +0x18 / +0x1A to h18 / h1A, its word +0x10 to w10 and its word +0x20 to the address of obj (an object; the callers are the stage overlays' spawn
+ * code). func_8005D7C0 clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as
+ * func_8005D7C0 writes it: as D_800BBD78[0].row[i + 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184
+ * against 200 B; m7-swfix24). */
+void Hud_row_take(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
     u32 i;
-    s32 off = 0x48;
-    s32 cur;
 
     if ((u32)D_80098AF0 >= 3) {
         return;
     }
     for (i = 0; i < 3; i++) {
-        cur = off;
-        if (*(s8 *)((u8 *)D_800BBD78 + cur) == 0) {
+        if (D_800BBD78[0].row[i + 2].mode == 0) {
             goto found;
         }
-        off = cur + 0x24;
     }
     return;
 found:
-    *(s16 *)((u8 *)D_800BBD90 + off) = arg1;
-    *(s16 *)((u8 *)D_800BBD92 + off) = arg2;
+    D_800BBD78[0].row[i + 2].h18 = h18;
+    D_800BBD78[0].row[i + 2].h1A = h1A;
     D_80098AF0 += 1;
-    *(s8 *)((u8 *)D_800BBD78 + off) = 3;
-    *((u8 *)D_800BBD85 + off) = 1;
-    *((u8 *)D_800BBD84 + off) = arg3;
-    *(s32 *)((u8 *)D_800BBDD0 + i * 0x24) = arg4;
-    *(u32 *)((u8 *)D_800BBD98 + off) = PS1_A(arg0);
+    D_800BBD78[0].row[i + 2].mode = 3;
+    D_800BBD78[0].row[i + 2].bD = 1;
+    D_800BBD78[0].row[i + 2].bC = bC;
+    D_800BBDC0[i * 9 + 4] = w10;
+    D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D620);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 
@@ -8749,7 +8754,7 @@ void func_8005D7C0(void) {
     }
 }
 
-/* The sixth 0x24-byte row of the D_800BBD78 table of func_8005D620 (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
+/* The sixth 0x24-byte row of the D_800BBD78 table of Hud_row_take (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
  * func_8005D87C, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
  * where func_8005D844 stores them. */
 extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[], D_800BBE40[], D_800BBE44[], D_800BBE48[];

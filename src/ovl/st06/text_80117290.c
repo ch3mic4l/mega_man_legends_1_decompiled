@@ -497,7 +497,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80118884);
 
 s32 func_801188E4(StgRec *arg0) {
     StgRec *temp_v0;
-    u8 temp_a0;
+    s32 temp_a0;
 
     temp_v0 = (StgRec *)func_80031498();
     if (temp_v0 != NULL) {
@@ -511,11 +511,11 @@ s32 func_801188E4(StgRec *arg0) {
         ((StgMove *)temp_v0)->fix.x = (s32)((u32)arg0->pos.x << 16);
         ((StgMove *)temp_v0)->fix.y = (s32)((u32)arg0->pos.y << 16);
         ((StgMove *)temp_v0)->fix.z = (s32)((u32)arg0->pos.z << 16);
-        temp_v0->f56 = (u16)arg0->f56;
+        temp_v0->f56 = arg0->f56;
         func_80030150((s32 *)&((StgMove *)temp_v0)->fix, (s16 *)&((StgMove *)temp_v0)->pos);
         temp_v0->fB0 = 0;
         temp_v0->f6E = 0;
-        func_8005D620((u8 *)temp_v0, 0, 0, 0x50, 0x305880);
+        Hud_row_take((u8 *)temp_v0, 0, 0, 0x50, 0x305880);
     } else {
         return 1;
     }

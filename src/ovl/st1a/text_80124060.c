@@ -1115,7 +1115,8 @@ void func_80126CCC(StgFx *arg0) {
 }
 
 extern u8 D_80133634[];
-void func_80126EA8(StgRec *arg0) {
+void func_80126EA8(StgFx *fx) {
+    StgRec *arg0 = (StgRec *)fx;
     s32 dz;
 
     switch (arg0->f09) {

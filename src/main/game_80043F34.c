@@ -1221,13 +1221,67 @@ extern u8 D_8008A622[]; /* the halfword at +0xA of the table entry: not $gp in t
 /* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
  * func_8004B5CC moves the old position (copied before to the stack) to the new one against the stage, func_80046A0C closes and, for the kind 0, func_800469A4 turns the matrix. */
-void func_80046438(u8 *rec);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046438);
+void func_80046438(u8 *rec) {
+    StgPos old;
+    s32 floor;
+    s32 lim;
+    s32 room; /* the height left between the floor (less the entry's limit) and the record's height */
+    s32 speed;
+
+    /* PS1-layout: the record's bytes +3 (kind), +8 (state), +0xA (table entry), +0xB (countdown), halfwords +0x2E (speed), +0x34 (gravity), +0x3A (height) and the position at +0x38 */
+    rec[0xB]--;
+    if (rec[0xB] == 0) {
+        rec[8]++; /* PS1-layout */
+        rec[0xB] = (rand() & 7) + 0x1E; /* PS1-layout */
+    }
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
+    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
+    room = floor - lim;
+    old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
+    if (room > *(s16 *)(rec + 0x3A)) { /* PS1-layout */
+        speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34); /* PS1-layout */
+        *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
+        *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
+    }
+    func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
+    func_80046A0C(rec);
+    if (rec[3] == 0) { /* PS1-layout */
+        func_800469A4(rec);
+    }
+}
 
 /* The twin of func_80046438 (388 bytes; st00-SQUARE): the countdown byte +0xB counts down with bit 1 of the flag byte flipped each step (the record blinks) and, at 0, the state byte +8 goes up (no restart, no rand());
  * the fall, the collision move and the closing calls are the same. */
-void func_800465C8(u8 *rec);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_800465C8);
+void func_800465C8(u8 *rec) {
+    StgPos old;
+    s32 floor;
+    s32 lim;
+    s32 room; /* the height left between the floor (less the entry's limit) and the record's height */
+    s32 speed;
+    u8 count; /* a byte: the asm wraps it at 8 bits (formlint: a wider local differs in 12 lines) */
+
+    /* PS1-layout: the same record bytes and halfwords as func_80046438, and the flag byte +0 */
+    count = rec[0xB] - 1;
+    rec[0] ^= 2;
+    rec[0xB] = count;
+    if (count == 0) {
+        rec[8]++; /* PS1-layout */
+    }
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
+    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
+    room = floor - lim;
+    old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
+    if (room > *(s16 *)(rec + 0x3A)) { /* PS1-layout */
+        speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34); /* PS1-layout */
+        *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
+        *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
+    }
+    func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
+    func_80046A0C(rec);
+    if (rec[3] == 0) { /* PS1-layout */
+        func_800469A4(rec);
+    }
+}
 
 /* Handler that frees its record (func_80031988). */
 void func_8004674C(u8 *rec) {

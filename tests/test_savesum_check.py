@@ -1,4 +1,4 @@
-"""tools/pc/savesum_check.py (docs/pc-card-paths.md, "T9l"): the save image's checksums read off a card image by a model that shares no code with the game.
+"""tools/pc/savesum_check.py (docs/pc-card-t9.md, "T9l"): the save image's checksums read off a card image by a model that shares no code with the game.
 The model is held to the 18 literal images of src/pc/functest/savesum.h (their 28 stored words came from running the original asm on a small interpreter),
 to every single-word change of an image, to the sealed images of random payloads, and the card reader to built cards. No game bytes: formulas and seeded
 random data only. Run with `--basetemp` outside the repository."""

@@ -82,8 +82,50 @@ extern s8 D_800C356D[];
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after func_80022FD4 on the entry's list. Entry 0 sets D_800B55FE to 1;
  * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0)
  * and the controller's next step func_80100780 follow. */
-void Stg_entry_setup(void);
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", Stg_entry_setup);
+void Stg_entry_setup(void) {
+    s32 w;
+    s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
+    s32 x, y, h;
+    s32 entry;
+    u32 *extra;
+    u8 *rect;
+    PL_WORK *pl;
+    rect_off = D_800C1B61[0] * 8;
+    rect = (u8 *)MEMMAP_PTR(STAGE_RECT_TABLE) + rect_off;
+    func_80022FD4(PS1_P(u32, D_80116820[D_800C1B61[0]]));
+    w = STAGE_RECT_W(rect_off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(rect_off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = *rect;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(rect_off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    rect_off = STAGE_RECT_WORD(rect_off);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
+    pl = (PL_WORK *)D_800B51B0;
+    switch (D_800C1B61[0]) {
+    case 0:
+        D_800B55FE[0] = 1;
+        break;
+    case 3:
+        func_8001DA8C(0x31D);
+        /* falls through: entry 3 requests the flag, then clears the byte like the other entries */
+    default:
+        pl->f44E = 0;
+        break;
+    }
+    extra = &D_80116A88[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    func_8002EA50(PS1_P(u8, D_80116970[D_800C1B61[0]]), D_800C356D[0]);
+    entry = D_800C1B61[0];
+    func_800371A0((u8 *)&D_80116B38[D_80116B90[entry] * 8], &D_80116A98[entry * 40]);
+    func_8005DC10(0);
+    func_80100780();
+}
 
 void func_80100780(void) {
     func_8001DEE4();
@@ -1955,7 +1997,7 @@ void func_80105474(ObjHdr *h) {
 void func_80032304(u8 *, s32, s32);
 u8 *func_80031418(void);
 void func_80036478(u8 *, u8, u32);
-void func_8005D620(u8 *, s32, s32, s32, s32);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
 extern u8 D_80117ACC[];
 
@@ -1964,7 +2006,7 @@ void func_8010556C(u8 *h) {
     u8 *sub;
     StgRec *child;
     s8 i; /* narrow loop index: the asm re-extends it (sll/sra 24) each pass (needed for the match) */
-    s16 m; /* the halfword all three stores take: reading f6E back for the later ones changes the code (needed for the match) */
+    s32 m; /* the value all three halfword stores take: reading f6E back for the later ones changes the code (needed for the match) */
 
     arg0->f54 = 0;
     arg0->f58 = 0;
@@ -1979,6 +2021,7 @@ void func_8010556C(u8 *h) {
     arg0->f78 = PS1_A(D_80117ACC);
     func_80036478((u8 *)arg0 + 0x334, 0, -0x60); /* PS1-layout */
     sub = (u8 *)arg0 + 0x2E8; /* PS1-layout: st19's sub-record */
+    /* arg0->f02 read again for each descriptor byte, not kept: cached in a local, 29 differing lines (684 -> 672 B) */
     *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
     m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 6; /* PS1-layout: descriptor byte 8 */
     arg0->f6E = m;
@@ -2041,7 +2084,7 @@ void func_8010556C(u8 *h) {
     *(u32 *)(sub + 0x4) = 0; /* PS1-layout */
     *(u16 *)(sub + 0x74) = 0; /* PS1-layout */
     *(u16 *)(sub + 0x6E) = 0x68; /* PS1-layout */
-    func_8005D620((u8 *)arg0, 0, 0, 0x60, 0x2C786060);
+    Hud_row_take((u8 *)arg0, 0, 0, 0x60, 0x2C786060);
 }
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80105818);
