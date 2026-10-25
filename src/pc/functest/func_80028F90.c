@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, depth thresholds and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80028F90` (src/main/game_800203A8.c, 1,656 bytes, a handwritten GTE function: the jointed model drawer, m7-lane6big11). The asm is
+/* Equivalence test of `func_80028F90` (src/main/game_800203A8.c, 1,656 bytes, a handwritten GTE function: the jointed model drawer, m7-lane6big11; MATCHING since m7-lane6big12, the test kept). The asm is
  * func_80028F90.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the scratchpad byte, halfword or word at n):
  *
  *   - control 0..4 = the words sp(8..0x18) (lw lw ctc2 ctc2 lw lw lw ctc2 x3), control 5..7 = sp(0x30), sp(0x34), sp(0x38); V0 = the words at o+0x14, o+0x18 (lwc2 0, 1); RTPS;

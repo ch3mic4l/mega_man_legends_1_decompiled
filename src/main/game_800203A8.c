@@ -3288,12 +3288,6 @@ void func_80028DE0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_80028F90.c. A handwritten function: the original is the Psy-Q-style inline GTE sequences
- * (the matrix loads, the column moves and the depth store through $12..$14: gte_ctc2_rt / _tv / _tr, gte_mtc2_ircol, gte_mfc2_ircol, gte_mfc2_sz3q).
- * m7-lane6big11: 297 differing lines, score 23,431, 1,496 B -> 31 lines, 215, 1,656 B (tools/diff.py --nonmatching). Left: the frame, 0x50 against
- * the original's 0x58 (sxy and z 8 bytes higher): an unused 8-byte local between tv and sxy makes the function byte-identical (measured; the same
- * empty slot is in func_8002831C and func_8002DEEC), but a local only for the frame is not a MATCHING form (docs/lane-rules.md). */
 /* The head of a model block (PS1-layout; the view's extent up to the vertex pointer, not the size of the block). */
 typedef struct {
     u8 ntri, nquad, nvert, pad;
@@ -3347,7 +3341,9 @@ PS1_LAYOUT(JointOfs, 0x1E8);
  * and for each joint turns its matrix and offset through the scratchpad matrix (+0x08) into the scratchpad matrix at 0xC0 (the translation words
  * 0xD4..0xDC) and hands the block to func_80029608. The depth-fade word 0xE0 comes from D_800C0DC0. */
 void func_80028F90(u8 *obj) {
-    s32 tv[3];   /* the joint offset turned by the world rotation (MAC1..3) */
+    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used: the frame's empty slot between tv and sxy,
+                  * which the sibling drawers func_8002831C and func_8002DEEC have too (a dead local of the original source, docs/compiler.md
+                  * section 7) */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
     s32 i;
@@ -3426,9 +3422,6 @@ void func_80028F90(u8 *obj) {
 #undef SPAD
 #undef SET_COLOR
 #undef TURN_JOINT
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028F90);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_80029608.c (m7-lane6big5: 1,052 of 1,072 bytes, the register allocation apart; docs/hard-m7-lane6.md). */
