@@ -3443,7 +3443,7 @@ void Model_draw_jointed(u8 *obj) {
     } else {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14; /* PS1-layout */
     }
-    col = *(s16 *)(obj + 0x15E);
+    col = *(s16 *)(obj + 0x15E); /* PS1-layout */
     z = *(s8 *)(obj + 0xF9); /* PS1-layout: the joint count */
     JOINT_COLOR_WORD(col);
     JOINT_COLOR_DPCS();
