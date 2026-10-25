@@ -1800,7 +1800,7 @@ void func_80113FEC(StgRec *obj) {
     if (*(u16 *)&obj->f2C & 8) {
         obj->f40 = 0x808080;
     }
-    *(u16 *)((u8 *)&obj->f2C + 2) = rand();
+    ((u16 *)&obj->f2C)[1] = rand();
     if (*(u16 *)&obj->f2C & 2) {
         func_80114370(obj);
     }
