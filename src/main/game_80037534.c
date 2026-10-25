@@ -1720,7 +1720,7 @@ extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by 
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+/* FUNCTIONAL: equivalence test src/pc/functest/func_8003AD14.c (an asm model on the whole RAM, the calls recorded).
  * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). Not
  * matched: the C as written is 207 differing lines, 760 vs 1068 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped). */
 extern u32 D_80089F24[]; /* 16 words, each turned into a table entry by func_8003AC24 */
