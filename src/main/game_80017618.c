@@ -1211,9 +1211,12 @@ void func_80019C20(void) {
     need = 0;
     if (table == 0 || (id = PS1_P(u16, table)[D_800C356F]) == 0xFFFF) {
         need = 1;
-    } else if (PS1_P_LOW(u16, table = D_80082320[Game_stage])[D_800C1B61[0]] != id) {
-        /* NEEDED: `table` (dead after id) takes the current stage's table word; a separate read is 16 differing lines (244 -> 248 B) */
-        need = 1;
+    } else {
+        /* `table` now names the current stage's table (one variable for the table being looked at: the original loads both into a0) */
+        table = D_80082320[Game_stage];
+        if (PS1_P_LOW(u16, table)[D_800C1B61[0]] != id) {
+            need = 1;
+        }
     }
     if (need) {
         func_8001D854(0x10);
