@@ -1100,7 +1100,8 @@ void func_8010CD64(ObjHdr *h) {
     PS1_FN(StgFnU8, D_80114E2C[arg0->f08])((u8 *)arg0);
 }
 
-void func_8010CDE4(StgRec *arg0) {
+void func_8010CDE4(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
     StgRec *o;
     StgRec *t;
     s8 i;
