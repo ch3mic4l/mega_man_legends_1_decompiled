@@ -1092,8 +1092,8 @@ void func_8010E6A8(StgRec *arg0) {
         *(SVECTOR *)((u8 *)g + 0x18) = arg0->f180[0]; /* PS1-layout: the vector vx..vw */
         func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, arg0->f01, (u8 *)g + 0x20 /* PS1-layout: f20 and the word after it */, g->f10 | 0x04880000, 0x800000, 0);
         if (g->flags & 2) {
-            g->vx += (rsin((s16)arg0->f56 + 0x800) * 100) >> 12;
-            g->vz += (rcos((s16)arg0->f56 + 0x800) * 100) >> 12;
+            g->vx += (rsin(arg0->f56 + 0x800) * 100) >> 12;
+            g->vz += (rcos(arg0->f56 + 0x800) * 100) >> 12;
             func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, arg0->f01, (u8 *)g + 0x30 /* PS1-layout: f30 and the word after it */, g->f14 | 0x04880000, 0x800000, 0);
         }
     }

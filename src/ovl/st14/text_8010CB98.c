@@ -2309,7 +2309,9 @@ s32 func_80113084(void *arg0, u8 *row) {
 
     if ((u16)((s8)o->x - (s8)box->x0) < box->w) {
         if ((u16)((s8)o->z - (s8)box->z0) < box->h) {
-            if (box->entry == D_800C1B61[0] || box->entry == -1) {
+            s32 entry = box->entry;
+
+            if (entry == D_800C1B61[0] || entry == -1) {
                 return 1;
             }
         }

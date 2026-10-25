@@ -325,7 +325,7 @@ void func_80105DA0(StgRec *arg0) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            if (Game_stage[0] == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) {
+            if (Game_stage[0] == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) { /* f0C is read from the record here again, as in the asm: a local copy of the read in case 1 gives 56 differing lines */
                 arg0->f09 = 0x14;
             } else {
                 arg0->f09++;
