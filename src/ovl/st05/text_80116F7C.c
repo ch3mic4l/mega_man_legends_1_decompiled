@@ -1610,10 +1610,10 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
         ((StgMove *)o1)->fix.x += arg0->f1C;
         ((StgMove *)o1)->fix.y += arg0->f20;
         ((StgMove *)o1)->fix.z += arg0->f24;
-        func_80030150(&((StgMove *)o1)->fix.x, (s16 *)&((StgMove *)o1)->pos);
-        o1->f44 = ang.x << 8;
+        func_80030150((s32 *)&((StgMove *)o1)->fix, (s16 *)&((StgMove *)o1)->pos);
+        o1->f44 = (u32)(s32)ang.x << 8;
         o1->f46 = 0x6000;
-        o1->f48 = ang.z << 8;
+        o1->f48 = (u32)(s32)ang.z << 8;
         n = 1;
         o1->f4A = 0;
         o1->f50 = 0;
@@ -1631,10 +1631,10 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
         ((StgMove *)o2)->fix.x += arg0->f1C;
         ((StgMove *)o2)->fix.y += arg0->f20;
         ((StgMove *)o2)->fix.z += arg0->f24;
-        func_80030150(&((StgMove *)o2)->fix.x, (s16 *)&((StgMove *)o2)->pos);
-        o2->f44 = ang.x << 8;
+        func_80030150((s32 *)&((StgMove *)o2)->fix, (s16 *)&((StgMove *)o2)->pos);
+        o2->f44 = (u32)(s32)ang.x << 8;
         o2->f46 = 0x6000;
-        o2->f48 = ang.z << 8;
+        o2->f48 = (u32)(s32)ang.z << 8;
         n = 1;
         o2->f4A = 0;
         o2->f50 = 0;
