@@ -1023,6 +1023,13 @@ split of main's `.sdata`, measured: byte-identical, census 4,855 -> 4,853), `Car
 `func_8001E968` from 48 to 20 lines (class 0xE0 in its own case), the `.sbss` lead for `func_80037440`, and the recheck of
 `func_8002CB18`'s permuter hits under that ruling (no reuse among them).
 
+## m7-swfix26 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix26.md`: the 27 formlint findings of `Hud_row_take`'s overlay callers, `func_80019D18` MATCHING (with
+`func_8001A008`'s command number as a `u16`) and `func_8002DC84` MATCHING (one pointer and one temporary that move on), and the figures
+of `func_80019C20` (12 lines with scalar request bytes, a question), `func_8001E968` (score 0 only through `do { } while (0)`) and
+`func_8002D320` (44 -> 29).
+
 ## m7-farmhits3 (farmhits lane, r1)
 
 Written up in `docs/hard-m7-farmhits3.md`.
