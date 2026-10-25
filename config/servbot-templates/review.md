@@ -2,7 +2,7 @@
 
 Review path: `{{report}}` (last lines `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then `REVIEW: DONE`).
 
-You are the Codex reviewer the queue gave this review to, fresh session. Read `CLAUDE.md`, `docs/legal.md` and the Reviewer brief (`docs/team.md`), then
+You are the Codex reviewer the queue gave this review to, fresh session. Read `CLAUDE.md`, `docs/legal.md` and the Reviewer rules (`docs/lane-rules.md`), then
 the coder's report `{{coder_report}}`{{task_note|}}. Review in **`{{tree}}`** (a clean tree at `{{head}}`, prepared for you; leave it in place), range
 **`{{base}}..{{head}}`**.
 {{focus|}}

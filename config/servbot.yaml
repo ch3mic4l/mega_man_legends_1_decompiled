@@ -2,7 +2,7 @@
 #   servbot queue add mml --config ~/MML1/config/servbot.yaml
 # Relative paths are relative to `root` (the main checkout, one level above this file). Nothing in this file is game data.
 root: ..
-docs: docs/team.md             # read from the main checkout, so a lane's older branch does not matter
+docs: docs/lane-rules.md       # read from the main checkout, so a lane's older branch does not matter (the short sheet: user 2026-10-24, lower token use)
 read_first: [CLAUDE.md, docs/legal.md]
 templates: config/servbot-templates
 brief_dir: .team/briefs
@@ -30,36 +30,36 @@ require_lane: {tiers: [haiku, sonnet, opus]}
 
 # The panes servbot dispatch may give tasks to (a pane not listed here is never touched; the orchestrator's is refused by name and title).
 # key = the herdr agent name. tier: haiku|sonnet|opus|codex. kind: claude (`/clear`) or codex (`/new`). lane: a task bound to a lane goes only to a
-# pane of that lane (reviewers have none). sections: the docs/team.md sections the prompt names.
+# pane of that lane (reviewers have none). sections: the sections of `docs` the prompt names.
 # worktree: the cwd the pane must have (~ expands): one path, a list of allowed paths, or `task` (the task's own --worktree; a task that names none is
 # not given to it). A task bound with --worktree goes only to a pane that lists that path (or takes the task's) and sits exactly there. branch: the
 # lane's branch, for the brief's {{branch}} (a `task` pane takes it from the task: --set branch=NAME).
 # enabled: false leaves a pane out (`servbot dispatch --pane NAME` selects a subset too).
 panes:
   mml-coder:
-    {tier: sonnet, kind: claude, lane: lane1, worktree: task, sections: [Coder brief]}   # its worktree is per task (now ~/MML1-farmhits, branch farmhits)
+    {tier: sonnet, kind: claude, lane: lane1, worktree: task, sections: [Coder rules]}   # its worktree is per task (now ~/MML1-farmhits, branch farmhits)
   mml-coder2:
-    {tier: sonnet, kind: claude, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder brief, Coder 2 brief]}
+    {tier: sonnet, kind: claude, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder rules]}
   mml-coder3:
-    {tier: sonnet, kind: claude, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder brief, Coder 3 brief]}
+    {tier: sonnet, kind: claude, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder rules]}
   mml-coder4:
-    {tier: sonnet, kind: claude, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder brief, Coder 4 brief]}
+    {tier: sonnet, kind: claude, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder rules]}
   mml-coder5:
-    {tier: opus, kind: claude, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder brief, Coder 5 brief]}
+    {tier: opus, kind: claude, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder rules]}
   mml-coder6:
-    {tier: opus, kind: claude, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder brief, Coder 6 brief]}
+    {tier: opus, kind: claude, lane: lane6, branch: lane6, worktree: ~/MML1-lane6, sections: [Coder rules]}
   mml-reviewer:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
   mml-reviewer2:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
   mml-reviewer3:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
   mml-reviewer4:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
   mml-reviewer5:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
   mml-reviewer6:
-    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer brief]}
+    {tier: codex, kind: codex, worktree: ~/MML1, sections: [Reviewer rules]}
 
 # `servbot job add --kind farm` without --host/--cwd; the watcher lists this directory. The web page's Farm section shows the running and queued jobs (`show`
 # defaults to them) with a short label: label_strip drops the permuter keys' `mml-pf-<hash>-<stamp>-<pid>-sN-` prefix, so `func_80029B10-a0` shows.
