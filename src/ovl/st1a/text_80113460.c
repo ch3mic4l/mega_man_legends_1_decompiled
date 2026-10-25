@@ -1287,7 +1287,42 @@ void func_80116780(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_80116874.c). The best plain form is 16 differing lines (304 B against 316 B, docs/hard-m7-sweep82.md): the target
+ * forms the sub-record address +0x4E0 (kept in s1) only after the call of func_801169B0, in the delay slot of the branch on f0C, where cc1 computes it at its use.
+ *
+ * The per-frame step of an actor record (PS1-layout): the motion block is saved (pos2 = pos, fix2 = fix, rot2 = rot), f15E = 0x4210, the bytes +0xAC / +0x74 are copied to +0xAD / +0x75, func_801169B0 runs;
+ * the word +0x4F0 of the sub-record at +0x4E0 is 1 when the signed byte f0C is 0 and else func_8003648C(sub-record, record). Then the handler D_80132AEC[f09] runs and, unless the state f08 is 2,
+ * func_80116C10 and func_80116B78; with bit 1 of the first byte set the record is drawn by func_8002C8CC(record, 0x118, 0x200, 0). */
+#ifdef NON_MATCHING
+void func_801169B0(StgRec *arg0);
+void func_80116B78(StgRec *arg0);
+void func_80116C10(StgRec *r);
+
+void func_80116874(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    u8 *sub;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f15E = 0x4210;
+    arg0->fAD = arg0->fAC;
+    *((u8 *)arg0 + 0x75) /* PS1-layout */ = arg0->f74;
+    func_801169B0(arg0);
+    sub = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
+    *(s32 *)((u8 *)arg0 + 0x4F0) /* PS1-layout: the word at +0x10 of the sub-record */ = (arg0->f0C == 0) ? 1 : func_8003648C(sub, (u8 *)arg0);
+    PS1_FN(StgFn, D_80132AEC[arg0->f09])(arg0);
+    if (arg0->f08 != 2) {
+        func_80116C10(arg0);
+        func_80116B78(arg0);
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, 0x118, 0x200, 0);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
+#endif
 
 void func_801169B0(StgRec *arg0) {
     s16 t;

@@ -1383,3 +1383,9 @@ FTS_TYPES(SsUtReverbOn)
 FTS_TYPES(SsUtSetReverbDepth)
 FTS_TYPES(SsSetRVol)
 #undef FTS_TYPES
+
+/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns */
+FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
+FTG_R(FTG_3648C, func_8003648C, (void *a, u8 *b), (a, b), a, b, 0)
