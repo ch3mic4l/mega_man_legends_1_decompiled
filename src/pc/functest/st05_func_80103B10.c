@@ -24,7 +24,7 @@
  * itself. Flawed models (a cached state byte for the increment or the range tests, swapped arguments, a skipped or reordered store, the wrong range bound, the wrong callback word, the
  * flag byte compared as a byte, a store of the wrong size, a skipped or reordered call, a stray store) run on the same cases and **must each be rejected** at least once; the unflawed
  * model never is. The callback address words are KSEG0 addresses in a private table (pc_r4_install), so a call through any other address aborts.
- * Whether the game path reaches the callees this test replaces: the Continue-with-save recipe (docs/pc-card-paths.md, T9d) reaches the switch at state 0 with func_80042238 still returning 0
+ * Whether the game path reaches the callees this test replaces: the Continue-with-save recipe (docs/pc-card-t9.md, T9d) reaches the switch at state 0 with func_80042238 still returning 0
  * on its first call; the other states are reached only after the asm callees are C or the stage set-up completes (not yet). */
 #include "functest.h"
 #include "wraps.h"

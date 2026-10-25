@@ -5,7 +5,7 @@
 
 The walk is a series of legs. A leg holds one direction (a d-pad chord) for 30 to 600 passes; inside the leg it taps 0 to 4 buttons, and a leg in
 twelve is a menu burst instead: three to six taps of the menu and cancel buttons, 15 to 40 passes apart. Proportions (the profile `mix` of the card
-walks, `docs/pc-card-paths.md` T9p, with menu buttons added):
+walks, `docs/pc-card-t9.md` T9p, with menu buttons added):
 
     direction: UP 6/13, UP+LEFT, UP+RIGHT, LEFT, RIGHT, DOWN, DOWN+LEFT, DOWN+RIGHT 1/13 each
     tap:       SQUARE (fire) 25, CROSS (jump) 25, CIRCLE 10, TRIANGLE 10, R1 8, L1 8, R2 4, L2 4, START 3, SELECT 3 (per cent)

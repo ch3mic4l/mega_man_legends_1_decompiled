@@ -6,7 +6,7 @@
 
 #include <stddef.h>
 
-/* `pc_game --support-at MOMENT` (docs/pc-card-paths.md, "T9q"): the stage objects' request for the SUPPORT screen. Nine overlay functions store the byte 1
+/* `pc_game --support-at MOMENT` (docs/pc-card-t9.md, "T9q"): the stage objects' request for the SUPPORT screen. Nine overlay functions store the byte 1
  * in the request byte of the game record `D_800C1B10` (byte PC_SUPPORT_AT_REQUEST, `D_800C1B91`), and the game's own state-3 handler maps it to state 5
  * (T9p). At the moment (hooks.h: `pass:P` or `cd:N+K`) this harness writes that one byte, and only while the state byte is the in-game state
  * (PC_SUPPORT_AT_STATE, 3): in any other state it writes nothing and says so (the program then ends with a setup error, exit 2). The game does the

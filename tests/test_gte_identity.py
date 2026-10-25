@@ -8,7 +8,7 @@ words] + jr $31 + nop`; the words are compared as 32-bit numbers read from `objd
   * the 22 commands and their MVMVA / SQR / OP / GPF / GPL variants: the 25-bit immediates psx-spx lists
     ("GTE Opcode Summary", "GTE ... Calculation Commands", `COP2 0180001h` ...) or, for the shorthands, the words
     include/gte_macros.inc's comments give (`0x4A486012` ...), all with the COP2 prefix 0x4A000000;
-  * MTC2 / MFC2 / CTC2 / CFC2 / LWC2 / SWC2: the MIPS coprocessor-move and load/store encodings with the operand
+  * MTC2 / MFC2 / CTC2 / CFC2 / LWC2 (both forms) / SWC2: the MIPS coprocessor-move and load/store encodings with the operand
     registers cc1 chose for a one-parameter function ($4 in, $2 out), decoded field by field.
 gte_mfc2 / gte_cfc2 carry a nop; the `_nd` forms do not.
 
@@ -98,6 +98,13 @@ def c_source(commands):
         "u32 f_cfc2_nd(void) { return gte_cfc2_nd(0); }",
         "void f_lwc2(u32 *p) { gte_lwc2(0, p, 4); }",
         "void f_lwc2_neg(u32 *p) { gte_lwc2(23, p, -8); }",
+        "void f_lwc2_m(u32 *p) { gte_lwc2_m(0, p, 4); }",
+        "void f_lwc2_m_neg(u32 *p) { gte_lwc2_m(23, p, -8); }",
+        # gte_lwc2_m: a store to the loaded word stays before it ("m" input), and a value read before it is kept in a register
+        # (no memory clobber); gte_lwc2 reads it again
+        "void f_lwc2_m_store(u32 *p, u32 x) { p[1] = x; gte_lwc2_m(0, p, 4); }",
+        "u32 f_lwc2_m_keep(u32 *p, u32 *q) { u32 a = *q; gte_lwc2_m(0, p, 4); return a + *q; }",
+        "u32 f_lwc2_keep(u32 *p, u32 *q) { u32 a = *q; gte_lwc2(0, p, 4); return a + *q; }",
         "void f_swc2(u32 *p) { gte_swc2(14, p, 8); }",
         "void f_swc2_0(u32 *p) { gte_swc2(31, p, 0); }",
         # a use of the result in the very next instruction must not be able to read the stale register
@@ -156,7 +163,7 @@ def mem(op, base, rt, imm):
 
 MFC2, CFC2, MTC2, CTC2 = 0, 2, 4, 6
 LWC2, SWC2 = 0x32, 0x3A
-LW = 0x23
+LW, SW = 0x23, 0x2B
 
 
 # gte_ctc2_rt / gte_ctc2_tr: the base register is cc1's choice for the one parameter ($4); the temporaries are $12..$14
@@ -182,6 +189,11 @@ def expected_functions(commands):
         "f_cfc2_nd": [cop_move(CFC2, 2, 0), JR_RA, NOP],
         "f_lwc2": [mem(LWC2, 4, 0, 4), JR_RA, NOP],
         "f_lwc2_neg": [mem(LWC2, 4, 23, -8), JR_RA, NOP],
+        "f_lwc2_m": [mem(LWC2, 4, 0, 4), JR_RA, NOP],
+        "f_lwc2_m_neg": [mem(LWC2, 4, 23, -8), JR_RA, NOP],
+        "f_lwc2_m_store": [mem(SW, 4, 5, 4), mem(LWC2, 4, 0, 4), JR_RA, NOP],
+        "f_lwc2_m_keep": [mem(LW, 5, 2, 0), mem(LWC2, 4, 0, 4), JR_RA, 0x00021040],              # sll $2, $2, 1: a + a
+        "f_lwc2_keep": [mem(LW, 5, 3, 0), mem(LWC2, 4, 0, 4), mem(LW, 5, 2, 0), JR_RA, 0x00621021],  # addu $2, $3, $2
         "f_swc2": [mem(SWC2, 4, 14, 8), JR_RA, NOP],
         "f_swc2_0": [mem(SWC2, 4, 31, 0), JR_RA, NOP],
         "f_wait": [mem(LWC2, 4, 1, 4), NOP, NOP, COP2_PREFIX | 0x0180001, JR_RA, NOP],
@@ -250,7 +262,7 @@ def preprocess(flags, text):
 
 
 SNIPPET = ('#include "common.h"\n#include "gte.h"\n'
-           "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_swc2(14, p, 8); gte_ctc2_rt(p); gte_ctc2_tr(p); gte_ctc2_tv(p);\n"
+           "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_lwc2_m(1, p, 8); gte_swc2(14, p, 8); gte_ctc2_rt(p); gte_ctc2_tr(p); gte_ctc2_tv(p);\n"
            "    gte_mtc2_sxy3(x, p[1], p[2]); gte_mtc2_sz3(x, p[3], p[4]); gte_mtc2_sz4(x, p[1], p[2], p[3]);\n"
            "    gte_ld_wait(); gte_rtps(); gte_mvmva(1, 0, 0, 3, 0); gte_sqr(1); gte_cmd(GTE_IMM(1, 1, 1, 0, 0, 0, 0));\n"
            "    return gte_mfc2(25) + gte_cfc2(31) + gte_mfc2_nd(1) + gte_cfc2_nd(2); }\n")

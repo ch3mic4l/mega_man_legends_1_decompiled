@@ -1,4 +1,4 @@
-/* The fixture of the memory-card layer tests (card_layer.c, func_80064A7C.c, func_80064C08.c; docs/pc-card-c.md, "T7: card layer in C"): a fresh
+/* The fixture of the memory-card layer tests (card_layer.c, func_80064A7C.c, func_80064C08.c; docs/pc-card.md, "T7: card layer in C"): a fresh
  * program with the kernel, the clock and the card HLE on formula images, the game's eight events opened by the production boot function
  * `Card_init`, and a recording sink that sees every delivery and every reset the HLE makes. A "layer" is the game's card functions behind
  * one table, once as the production C (Group A of src/main/game_80064060.c) and once as the model: the asm's call sequences written as a

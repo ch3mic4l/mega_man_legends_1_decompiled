@@ -554,7 +554,7 @@ extern u32 D_80138094;
 void func_8002FEA4(u8 *, s32, s32, s32);
 u8 *func_80031618(void);
 /* Sub-state 2 of the sub-record at +0x328 (D_80131398[2], so StgFn; f09 = 2): the throw. No store of 2 into f09 of this object class exists in the overlay's C or asm, and the set-up func_80111CEC
- * overwrites any creation value with 1, 3 or 4 [A]; it was reached by setting f09 = 2 with gdb on a live object of mode 1 (docs/pc-card-paths.md, T9zf). State 0: state 1, the animation byte +0xAC = 0xA, the sub-record's
+ * overwrites any creation value with 1, 3 or 4 [A]; it was reached by setting f09 = 2 with gdb on a live object of mode 1 (docs/pc-card-t9.md, T9zf). State 0: state 1, the animation byte +0xAC = 0xA, the sub-record's
  * countdown +4 = 0x3C and +8 = 0, bit 6 of the flags, the heading +0x56 = the heading of the object linked at +0x35C, func_80052528 on the object, and the byte +9 = 0xF in the object linked at +0x36C.
  * State 1 (also the rest of state 0): when the countdown is 0x2B the flags' bit 7 is cleared and the companion (sub-record +0x44) is restarted: mode 0, bytes +3 and +4 = 1, the heading of the near-object
  * entry at sub-record +0x34, its position the vector +0x188 of the object (and the fixed-point words +0x1C..+0x24 from it), func_8002FEA4 with -0x300, -0x400, and the effect 0xE4 at the object. Each frame the
@@ -725,7 +725,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
 extern u32 D_801313C8[];
 extern u8 D_801313D8[];
 /* Sub-state 6 of the sub-record at +0x328 (D_80131398[6], f09 = 6; the second turn-and-shoot part). No store of 6 into f09 comes from outside func_80111F80's hand-over
- * (from sub-state 0, 6, 7 or 8 when a hit is pending), and the set-up func_80111CEC forces 1, 3 or 4 [A]; it was reached by setting f09 = 6 with gdb on a live object of mode 1 (docs/pc-card-paths.md, T9zf). As in sub-state 3 the
+ * (from sub-state 0, 6, 7 or 8 when a hit is pending), and the set-up func_80111CEC forces 1, 3 or 4 [A]; it was reached by setting f09 = 6 with gdb on a live object of mode 1 (docs/pc-card-t9.md, T9zf). As in sub-state 3 the
  * sub-record's word +0x54 is set to the address of the player's record first. Steps 0 to 3 of the byte +0xA: 0 starts it (state 1, counter +8 cleared, flags bit 2, func_80036470 on the block at +0x34C, the halfword
  * +6 = 0x5A); 1 picks the side by the turn toward the player (vector index 3, angle +0x40, or 5, angle +0x42); 2 turns the heading (limit 0x20) and that angle (limit 0x10) toward the player's vector +0x3E8 and, when
  * the counter +0x38 is 0 and both turns came to less than their limits, goes to 3 with the countdown +4 from the byte table D_801313D8 by the byte +3; 3 keeps turning the angle and, when +0x38 is 0 and the
@@ -865,7 +865,7 @@ void func_80112B58(StgRec *obj) {
     }
 }
 
-/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of func_8010FBC0 and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-paths.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
+/* Sub-state 7 of the sub-record at +0x328 (D_80131398[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of func_8010FBC0 and func_80116254 belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
  * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
  * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record D_80138094 names, the byte +9 = 1 and the halfword +0xA = 0;
@@ -921,7 +921,7 @@ void func_80113100(StgRec *obj) {
     }
 }
 
-/* Sub-state 8 of the sub-record at +0x328 (D_80131398[8], so StgFn): selected by f09 = 8, which no store in the overlay's C or asm gives to this object class either (see func_80113100) [A] (docs/pc-card-paths.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1, the sub-record's
+/* Sub-state 8 of the sub-record at +0x328 (D_80131398[8], so StgFn): selected by f09 = 8, which no store in the overlay's C or asm gives to this object class either (see func_80113100) [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1, the sub-record's
  * counter +8 to 0, its countdown +4 to 8 and bit 7 of the byte +0xE; state 1 turns the heading +0x56 toward the vector +0x14 of the object D_801380A0 holds for the byte +0xD (func_80031BEC, limit 0x20)
  * while the countdown runs down, and when it is 0 and the turn comes to 0 and that object has bit 4 or bit 6 in its byte +0xE, goes to state 2: the companion (the sub-record's address at +0x44) gets the byte
  * +0xE = the byte +0xD, the 8 bytes +0x54 of the object, the height +0x16 = the object's halfword +0x182 - 0xD0 (also as the word +0x20 shifted up by 16), the byte +9 = 0x12 and the halfword +0xA = 0; state 2

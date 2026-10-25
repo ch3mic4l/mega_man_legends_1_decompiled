@@ -19,7 +19,7 @@
  * Literal rows pin the window edges by hand with the arctangent table at zero (a at the origin, b at (0, 0x100000): t = 0x800).
  *
  * Controls: the old call form (a 32-bit emulated address cast to a pointer) is a mutant of the production C, not of this file; the procedure and its result are in
- * docs/pc-card-paths.md ("T9zi, review r2"). In this file the pointer check is shown to see a wrong pointer (check_controls: the double is called by hand with a shifted pointer). */
+ * docs/pc-card-t9.md ("T9zi, review r2"). In this file the pointer check is shown to see a wrong pointer (check_controls: the double is called by hand with a shifted pointer). */
 #include "functest.h"
 
 #include "common.h"

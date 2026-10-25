@@ -1,8 +1,10 @@
-# PC port: the memory card, T9 (the load and Continue paths)
+# PC port: the memory card, part 2 (T9)
 
-> Continues [`pc-card.md`](pc-card.md) (the overview, the survey, the tool, the measured records, T1-T6) and [`pc-card-c.md`](pc-card-c.md) (T7-T8: the card layer and the screens in C).
+Moved out of `docs/pc-card.md` (its T9 sections, "T9a" to "T9zz4") when that file reached the hygiene size limit (2026-10-24);
+references to `docs/pc-card.md`, "T9a" ... "T9zz4" mean this file. Section names are unchanged; "above"/"below" that point outside
+this file refer to `docs/pc-card.md` (its "Memory card" section, T1 to T8, and "What this settles of \"Kernel and events\"").
 
-## Memory card, T9a on
+## Memory card, T9
 
 ### T9a: the load screen with a save (m7-card-t9a: `pc_game --save-at/--save-card/--save-stage`, `func_800207F8`, `Moji_cmd_D9_choice_answer`, `Moji_draw_DB_glyph_pos`, `func_80065AA8`, `func_80037594`, `func_80019918`)
 
@@ -19,7 +21,7 @@ At the moment (`pass:8000` of the scripted New Game path: the opening scene, `Ga
 
 **Effect on the PC path.** Before (the lane's tree at `645459b`, see above): the Continue path on the save card stopped at `Moji_cmd_D9_choice_answer`. After (`5f4d8a4` and this round's tip): `func_8001F9AC` (above). Closure totals, `closure.py --report`: at `ada4046` (the merged tip before the unpacker and the two stage-load helpers) main 603 C (236 FUNCTIONAL), 544 stubs, next stop `func_80065AA8`; after `31e6338`, `891a82f`, `a22611c` 606 C (237 FUNCTIONAL), 541 stubs (46 referenced by C code); the overlays 1,305 C (22 FUNCTIONAL), 7,527 stubs. The Continue path without a save (`--press cd:9+400 START --press cd:9+700 DOWN --press cd:9+800 CROSS`, 60,000 frames) is unchanged: the Load Data screen with "No data saved.", no stop.
 
-**Left for the rest of T9:** `func_8001F9AC` (232 B) and the stage load behind it (`func_80051B68`, `func_80031EF0`, `func_80051F08`, `func_800536B0`, `Contact_probe_floor` and whatever follows; they belong to the stage path the decomp lane also walks), then the save branch of the save screen (a game in a stage, the Save command and the overwrite question), and a card with several saves or a corrupted one for the load screen's other branches (the checksum verifier `func_80065E08` rejects; the "this data is damaged" text).
+**Left for the rest of T9:** `func_8001F9AC` (232 B) and the stage load behind it (`func_80051B68`, `func_80031EF0`, `func_80051F08`, `func_800536B0`, `Contact_probe_floor` and whatever follows; they belong to the stage path the decomp lane also walks), then the save branch of the save screen (a game in a stage, the Save command and the overwrite question), and a card with several saves or a corrupted one for the load screen's other branches (the checksum verifier `Save_image_check` rejects; the "this data is damaged" text).
 
 ### T9b: the Continue path after the unpacker (m7-card-t9b: `func_8001F9AC`, `func_8010088C`, `func_801008F4`, `func_80106B28`, `func_8001E460`, `func_8001E4C4`)
 
@@ -160,7 +162,7 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 
 **The cards** (made by the PC itself, never committed; `build/pc/cards/` is gitignored). `pc_game --save-at MOMENT INDEX` may now be given up to five times (one save file each, `--save-stage N` once for all or once per save), with one `--save-card NAME`; the game's own save code writes every byte. `tests/test_pc_card_host.py` covers the multi-save card.
 - **Two saves** (`t9i_two.mcd`): `game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 10000 --save-at pass:8000 0 --save-at pass:8200 1 --save-card t9i_two.mcd --save-stage 5 --save-stage 3` (slot 1 stage 5 "Downtown", slot 2 stage 3 "Cardon Forest"; `mcd_inspect.py inspect`: directory entries `BASLUS-00603-DASH00` and `DASH01`, 2 blocks used).
-- **A corrupted save** (`t9i_bad.mcd`): the two-save card with the first byte of slot 2's data block (offset 0x4400 of the image) inverted, so `func_80065E08` rejects slot 2 (the rejection is seen in the screen text below; which check fails was not traced).
+- **A corrupted save** (`t9i_bad.mcd`): the two-save card with the first byte of slot 2's data block (offset 0x4400 of the image) inverted, so `Save_image_check` rejects slot 2 (the rejection is seen in the screen text below; which check fails was not traced).
 
 **Driving them** (the recipe is T9b's: a scratch copy of the card, `--card1 COPY --card1-scratch`): Continue is `cd:9+400 START`, `cd:9+700 DOWN`, `cd:9+800 CROSS`; the load screen opens with the cursor on slot 1; `cd:9+1100 CROSS` picks the card, `cd:9+1300 CROSS` the first save, `cd:9+1500 CROSS` confirms (six presses). For slot 2 a `DOWN` goes in at `cd:9+1200` and the last two presses are at `cd:9+1300` and `cd:9+1500` (seven presses).
 
@@ -186,7 +188,7 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 | two saves, slot 1 | 60,000 frames, no stop (six presses down) |
 | two saves, slot 2 | stops at `st03:func_80101918` (532 B), all seven presses down |
 | corrupted card, slot 1 | 60,000 frames, no stop |
-| corrupted card, slot 2 | 60,000 frames, no stop: the screen shows "Unable to load!" (no stop through `func_80065E08`'s rejection) |
+| corrupted card, slot 2 | 60,000 frames, no stop: the screen shows "Unable to load!" (no stop through `Save_image_check`'s rejection) |
 
 **Unchanged after every code commit:** Continue with a save (the reference card of one save at stage 5): 300,000 frames, no stop (53 s); Continue without a save (four presses): 60,000 frames, no stop; the scripted New Game (two presses): 9,000 frames, no stop.
 

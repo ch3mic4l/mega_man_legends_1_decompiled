@@ -1,7 +1,7 @@
 # m7-sweep81 (decomp lane, r1): hard log
 
 Range base `4f672347` (the merge of master at `b3a3bc8e`, `make check` green; conflicts in `docs/claims.md`, `docs/naming.md`, `docs/pc-port.md` and
-`src/pc/functest/cardscreen.h` resolved: both claims rows kept, master's lane6 renames with their `docs/pc-card.md` pointers turned into `docs/pc-card-c.md`,
+`src/pc/functest/cardscreen.h` resolved: both claims rows kept, master's lane6 renames with their `docs/pc-card.md` pointers turned into `docs/pc-card.md`,
 where this branch's split holds the T8 section). The five stops sweep80 logged were all functions the device audit (`docs/hard-dwaudit.md`) had sent
 back to `INCLUDE_ASM`; each now matches as plain C. No FUNCTIONAL conversion was needed and no functest was written.
 
