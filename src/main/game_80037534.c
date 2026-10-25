@@ -585,8 +585,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a
- * jump table (the switch on the camera's state byte). */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by its functest (src/pc/functest/func_80038894.c).
+ * Has a jump table (the switch on the camera's state byte). It can't be MATCHING: the blended aim passes a 4-word vector whose last word
+ * the asm never writes (an unset local). m7-lane6big10: 25,633 -> 2,830, the forms measured: the block through a pointer `cam` (the asm's
+ * s0) with the mode, state and hold bytes read absolutely (6,002 from 25,633); the target's address read again at each use (5,202); +0x10
+ * stored in each arm (4,592); the blend step as `+=` (4,255); state 3's press joining state 5's follow (3,770); the tail's angle wrap
+ * through a temp (3,690); the vector's words through scalars, stored after the divisions (2,975); state 4's turn as one add (2,830). */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
@@ -599,18 +603,19 @@ void func_800392CC(void);
 s32 Camera_yaw_limit(s32 arg0, s32 arg1, s32 arg2);
 s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 itself */
 
-#define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
-#define CAMB(off) (*((u8 *)D_800A3958 + (off)))
-#define CAMS8(off) (*((s8 *)D_800A3958 + (off)))
+#define CAMW(off) (*(s32 *)(cam + (off))) /* PS1-layout: through the block pointer `cam` */
+#define CAMB(off) (*(cam + (off)))
+#define CAMS8(off) (*(s8 *)(cam + (off)))
+#define CAMG(off) (*((u8 *)D_800A3958 + (off))) /* a byte of the block addressed absolutely */
 #define CAM_FOLLOW_PLAYER()                                  \
     CAMW(0x48) = D_800B51C4[0];                              \
     CAMW(0x4C) = D_800B51C6[0] - CAMW(0x5C);                 \
     CAMW(0x50) = D_800B51C8[0]
+#define CAM_TGT(off) (*(s16 *)(PS1_P(u8, CAMW(0xE0)) + (off))) /* a halfword of the target object, its address read again at each use (the asm's) */
 #define CAM_FOLLOW_TARGET()                                           \
-    tgt = PS1_P(u8, CAMW(0xE0));                                      \
-    CAMW(0x48) = *(s16 *)(tgt + 0x14);                                \
-    CAMW(0x4C) = *(s16 *)(tgt + 0x16) - CAMW(0x5C);                   \
-    CAMW(0x50) = *(s16 *)(tgt + 0x18)
+    CAMW(0x48) = CAM_TGT(0x14);                                       \
+    CAMW(0x4C) = CAM_TGT(0x16) - CAMW(0x5C);                          \
+    CAMW(0x50) = CAM_TGT(0x18)
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after func_80039A60 it does nothing but
  * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
@@ -625,21 +630,21 @@ s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 i
 void func_80038894(void) {
     s32 v, t, a0, a1, a2, a3, t1, t2, t3, d;
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
-    u8 *tgt;
+    u8 *cam = (u8 *)D_800A3958;
 
     func_80039A60();
-    if (CAMB(4) != 1) {
+    if (CAMG(4) != 1) {
         func_8001E550();
         D_80098668 = 0;
         return;
     }
     D_80098668++;
-    if (CAMB(6) != 0) {
+    if (CAMG(6) != 0) {
         func_800392CC();
-        D_8009866C = CAMB(6);
+        D_8009866C = CAMG(6);
         return;
     }
-    switch (CAMB(5)) {
+    switch (CAMG(5)) {
     case 0:
         if (CAMS8(0xA) >= 0) {
             if (D_800C4C48[0] == 0) {
@@ -650,8 +655,7 @@ void func_80038894(void) {
                 }
             }
             if (CAMS8(0xA) != 0) {
-                t = CAMS8(0xA);
-                CAMB(0xA) = t + CAMB(9);
+                CAMB(0xA) += CAMB(9);
                 if (CAMS8(0xA) < 0) {
                     CAMB(0xA) = 0;
                 }
@@ -661,11 +665,10 @@ void func_80038894(void) {
                 CAMW(0x14) = (CAMW(0x2C) * t2 + CAMW(0x44) * a0) >> 6;
                 CAMW(0x4C) = (CAMW(0x6C) * t2 + CAMW(0x8C) * a0) >> 6;
                 if (CAMB(8) == 3) {
-                    v = D_800B5206[0] + 0x800;
+                    CAMW(0x10) = D_800B5206[0] + 0x800;
                 } else {
-                    v = (CAMW(0x28) * t2 + CAMW(0x40) * a0) >> 6;
+                    CAMW(0x10) = (CAMW(0x28) * t2 + CAMW(0x40) * a0) >> 6;
                 }
-                CAMW(0x10) = v;
                 a1 = 0x40 - t2;
                 CAMW(0x48) = (CAMW(0x68) * t2 + CAMW(0x88) * a1) >> 6;
                 CAMW(0x50) = (CAMW(0x70) * t2 + CAMW(0x90) * a1) >> 6;
@@ -675,11 +678,10 @@ void func_80038894(void) {
                 CAMW(0x14) = CAMW(0x44);
                 CAMW(0x4C) = CAMW(0x8C);
                 if (CAMB(8) == 3) {
-                    v = D_800B5206[0] + 0x800;
+                    CAMW(0x10) = D_800B5206[0] + 0x800;
                 } else {
-                    v = CAMW(0x40);
+                    CAMW(0x10) = CAMW(0x40);
                 }
-                CAMW(0x10) = v;
                 CAMW(0x50) = CAMW(0x90);
                 CAMW(0x48) = CAMW(0x88);
                 if (CAMB(1) == 2) {
@@ -760,15 +762,15 @@ void func_80038894(void) {
         }
         if (CAMW(0xE0) != 0) {
             CAM_FOLLOW_TARGET();
-            CAMW(0x10) = *(s16 *)(tgt + 0x56) + 0x800;
+            CAMW(0x10) = CAM_TGT(0x56) + 0x800;
         }
         break;
     case 3:
         if (D_800C0D92[0] & 0x400) {
             CAMB(5) = 5;
-            CAM_FOLLOW_PLAYER();
-            CAMW(0x10) = D_800B5206[0] + 0x800;
-        } else if (CAMW(0xE0) != 0) {
+            goto follow;
+        }
+        if (CAMW(0xE0) != 0) {
             CAM_FOLLOW_TARGET();
         }
         break;
@@ -778,20 +780,24 @@ void func_80038894(void) {
         if (a0 < t) {
             a2 = t - a0;
             if (a2 > 0x60) {
-                a1 = a2 < a0 - (t - 0x1000) ? 0x60 : -0x60;
-                CAMW(0x10) += a1;
-            } else {
-                CAMW(0x10) = t;
-                func_80039A38(PS1_A(D_80097D5C));
+                a3 = t - 0x1000;
+                a1 = a2 < a0 - a3 ? 0x60 : -0x60;
+                goto turn;
             }
-        } else if (a0 != t && a0 - t > 0x60) {
-            a2 = a0 - t;
-            a1 = a2 < t - (a0 - 0x1000) ? -0x60 : 0x60;
-            CAMW(0x10) += a1;
         } else {
-            CAMW(0x10) = t;
-            func_80039A38(PS1_A(D_80097D5C));
+            a2 = a0 - t;
+            if (a0 != t && a2 > 0x60) {
+                a3 = a0 - 0x1000;
+                a1 = a2 < t - a3 ? -0x60 : 0x60;
+                goto turn;
+            }
         }
+        CAMW(0x10) = t;
+        func_80039A38(PS1_A(D_80097D5C));
+        goto turned;
+    turn:
+        CAMW(0x10) += a1;
+    turned:
         CAM_FOLLOW_PLAYER();
         break;
     case 6:
@@ -800,6 +806,7 @@ void func_80038894(void) {
         if (D_800C0D92[0] & 0x400) {
             CAMB(5) = 0;
         }
+    follow:
         CAM_FOLLOW_PLAYER();
         CAMW(0x10) = D_800B5206[0] + 0x800;
         break;
@@ -811,24 +818,31 @@ void func_80038894(void) {
         a2 = CAMW(0x10);
         a0 = CAMW(0x34);
         if (a2 < a0) {
-            if (a2 - (a0 - 0x1000) < a0 - a2) {
+            a3 = a0 - 0x1000;
+            if (a2 - a3 < a0 - a2) {
                 a2 += 0x1000;
             }
-        } else if (a0 - (a2 - 0x1000) < a2 - a0) {
-            a2 -= 0x1000;
+        } else {
+            a3 = a2 - 0x1000;
+            if (a0 - a3 < a2 - a0) {
+                a2 = a3;
+            }
         }
-        vec[0] = (CAMW(0x78) * t3 + CAMW(0x48) * t2) / t1;
-        vec[1] = (CAMW(0x7C) * t3 + CAMW(0x4C) * t2) / t1;
-        vec[2] = (CAMW(0x80) * t3 + CAMW(0x50) * t2) / t1;
-        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don't-care while this path runs */
+        v = (CAMW(0x78) * t3 + CAMW(0x48) * t2) / t1;
+        d = (CAMW(0x7C) * t3 + CAMW(0x4C) * t2) / t1;
         a1 = (CAMW(0x30) * t3 + CAMW(0xC) * t2) / t1;
         a2 = (CAMW(0x34) * t3 + a2 * t2) / t1;
         a3 = (CAMW(0x38) * t3 + CAMW(0x14) * t2) / t1;
+        t = (CAMW(0x80) * t3 + CAMW(0x50) * t2) / t1;
+        vec[0] = v;
+        vec[1] = d;
+        vec[2] = t;
+        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don't-care while this path runs */
         func_80037FB4(vec, a1, a2, a3);
         return;
     }
     CAMW(0x4C) = CAMW(0x4C) - CAMB(7);
-    func_80037FB4((s32 *)((u8 *)D_800A3958 + 0x48), CAMW(0xC), CAMW(0x10) + CAMW(0x1C), CAMW(0x14) + CAMW(0x20));
+    func_80037FB4((s32 *)(cam + 0x48), CAMW(0xC), CAMW(0x10) + CAMW(0x1C), CAMW(0x14) + CAMW(0x20));
     if (CAMB(7) != 0) {
         if (CAMB(7) < 0xA) {
             CAMB(7) = 0;
@@ -841,7 +855,9 @@ void func_80038894(void) {
 #undef CAMW
 #undef CAMB
 #undef CAMS8
+#undef CAMG
 #undef CAM_FOLLOW_PLAYER
+#undef CAM_TGT
 #undef CAM_FOLLOW_TARGET
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
