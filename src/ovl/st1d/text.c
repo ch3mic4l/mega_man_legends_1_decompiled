@@ -869,7 +869,7 @@ void func_80102614(StgRec *rec) {
             bytes[0xA] = 0; /* PS1-layout */
             *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
             rec->fAC = 1;
-            rec->f0C = (u8)rec->f0C & 0xFE;
+            rec->f0C = rec->f0C & 0xFE;
             func_800322A8(bytes, 1, 0);
         }
     } else if (((s8)rec->f0E == bytes[0x43A]) || (rec->f0D == bytes[0x43A])) { /* PS1-layout */
@@ -882,7 +882,7 @@ void func_80102614(StgRec *rec) {
             bytes[0xA] = 0; /* PS1-layout */
             *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
             rec->fAC = 1;
-            rec->f0C = (u8)rec->f0C & 0xFE;
+            rec->f0C = rec->f0C & 0xFE;
             func_800322A8(bytes, 1, 0);
             if ((s8)rec->f0E == bytes[0x43A]) { /* PS1-layout */
                 other = func_80036294(rec->f0D);
