@@ -1703,3 +1703,8 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Unit addr | Name | Kind | Source |
 |---|---|---|---|
 | st1c `0x80102FD0` | same | func | kept (MATCHING): four-state cutscene step of a stage object (camera hold 0x92 above it via `Camera_move_start_scene_hold`, `func_8003A13C` waits, `Camera_move_end_scene_restore`, back to state 0), then the common step `func_80032488` unless state 1 or 3 finished. Parameter `obj`, local `look` (the four-word camera target). No name: what the object is is not read |
+
+### m7-farmhits14 r1 (2026-10-25): st0a, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st0a `0x80111118` | same | func | kept (MATCHING): init of a stage record: sets flags 6, clears the words at 0xC4/0xC8, fills the four words at 0xCC with the 0x88 word through `func_8002F9C4` (index in `f03`), seeds the 0xAC block from `pos`, builds a rotation and a 0x200-scaled matrix, a velocity from the facing `f56`, two random timers, then `func_80111864` and sound 0xF9. Parameter `rec`, locals `blk`, `i`, `vec`. No name: what the record is is not read |

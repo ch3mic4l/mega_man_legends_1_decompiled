@@ -1029,47 +1029,49 @@ typedef struct {
 
 extern u8 D_801164E0[];
 
-void func_80111118(StgRec *arg0) {
+/* Init of a stage record: state 0, the four words at 0xCC filled by func_8002F9C4 (index in f03), the 0xAC/0xB4 block
+ * seeded from pos, a rotation and a 0x200-scaled matrix, a velocity from the facing f56, two random timers, sound 0xF9. */
+void func_80111118(StgRec *rec) {
     VECTOR vec;
     u8 i;
-    u8 *q;
+    u8 *blk;
 
-    q = (u8 *)arg0 + 0x88; /* PS1-layout: the base the target keeps in s1 for the 0x88 word, the matrix and the copy */
-    arg0->f00 |= 6;
-    arg0->fC4 = 0;
-    *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
-    arg0->f78 = PS1_A(D_801164E0);
+    blk = (u8 *)rec + 0x88; /* PS1-layout: the base the target keeps in s1 for the 0x88 word, the matrix and the copy */
+    rec->f00 |= 6;
+    rec->fC4 = 0;
+    *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    rec->f78 = PS1_A(D_801164E0);
     i = 0;
     do {
-        arg0->f03 = i;
-        func_8002F9C4((u8 *)arg0, &i);
-        *(s32 *)((u8 *)arg0 + i * 4 + 0xCC) = *(s32 *)q; /* PS1-layout: the word at 0xCC + 4 * i */
+        rec->f03 = i;
+        func_8002F9C4((u8 *)rec, &i);
+        *(s32 *)((u8 *)rec + i * 4 + 0xCC) = *(s32 *)blk; /* PS1-layout: the word at 0xCC + 4 * i */
         i++;
     } while (i < 4);
-    arg0->pos.w = 0;
-    arg0->f1C = (u32)(s32)arg0->pos.x << 16;
-    arg0->f20 = (u32)(s32)arg0->pos.y << 16;
-    arg0->f24 = (u32)(s32)arg0->pos.z << 16;
-    *(Bytes8 *)(q + 0x24) = *(Bytes8 *)&arg0->pos; /* PS1-layout */
-    *(s32 *)(q + 0x2C) = 0x808080; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)(q + 4));
+    rec->pos.w = 0;
+    rec->f1C = (u32)(s32)rec->pos.x << 16;
+    rec->f20 = (u32)(s32)rec->pos.y << 16;
+    rec->f24 = (u32)(s32)rec->pos.z << 16;
+    *(Bytes8 *)(blk + 0x24) = *(Bytes8 *)&rec->pos; /* PS1-layout */
+    *(s32 *)(blk + 0x2C) = 0x808080; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)(blk + 4));
     vec.vz = 0x200;
     vec.vy = 0x200;
     vec.vx = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), &vec); /* PS1-layout */
-    arg0->f44 = (u32)(-rsin(arg0->f56) * 5) >> 2;
-    arg0->f46 = 0;
-    arg0->f48 = (u32)(-rcos(arg0->f56) * 5) >> 2;
-    arg0->f4C = 0;
-    arg0->f4E = -0x180;
-    arg0->f50 = 0;
-    arg0->state = 0;
-    arg0->f08++;
-    arg0->f0B = (rand() & 7) + 0x14;
-    arg0->f0C = (rand() & 0x1F) + 0xA;
-    arg0->f7C = 0;
-    func_80111864(arg0);
-    func_8001A050(0xF9, &arg0->pos);
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), &vec); /* PS1-layout */
+    rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 2;
+    rec->f46 = 0;
+    rec->f48 = (u32)(-rcos(rec->f56) * 5) >> 2;
+    rec->f4C = 0;
+    rec->f4E = -0x180;
+    rec->f50 = 0;
+    rec->state = 0;
+    rec->f08++;
+    rec->f0B = (rand() & 7) + 0x14;
+    rec->f0C = (rand() & 0x1F) + 0xA;
+    rec->f7C = 0;
+    func_80111864(rec);
+    func_8001A050(0xF9, &rec->pos);
 }
 
 void func_801112C0(StgRec *arg0) {
