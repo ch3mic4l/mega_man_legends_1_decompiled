@@ -211,11 +211,11 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     } else {
         s32 f = (0x240 - d) >> 2;
 
-        *(u32 *)&p->r0 = 0x2E000000 | (f << 16) | (f << 8) | f;
+        *(u32 *)&p->r0 = 0x2E000000 | ((u32)f << 16) | ((u32)f << 8) | f;
     }
-    x = (s16)rec->f0 << *(u8 *)SPAD(0x74);
-    y = rec->f2 << *(u8 *)SPAD(0x74);
-    zz = (s16)rec->f4 << *(u8 *)SPAD(0x74);
+    x = (u32)(s32)(s16)rec->f0 << *(u8 *)SPAD(0x74);
+    y = (u32)(s32)rec->f2 << *(u8 *)SPAD(0x74);
+    zz = (u32)(s32)(s16)rec->f4 << *(u8 *)SPAD(0x74);
     v[0].vx = ((rsin(c - b) * a) >> (12 - *(u8 *)SPAD(0x74))) + x;
     v[0].vy = y;
     v[0].vz = ((rcos(c - b) * a) >> (12 - *(u8 *)SPAD(0x74))) + zz;
