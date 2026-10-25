@@ -1048,19 +1048,19 @@ static const Row ROWS[] = {
 };
 
 static void rect(u8 *s, u32 e, u32 e50) {
-    s[0] = (u8)(2 + e);
-    s[1] = (u8)(4 + e);
-    s[2] = (u8)(8 + 2 * e);
-    s[3] = (u8)(12 + 2 * e);
-    s[4] = (u8)(6 + e);
-    s[6] = (u8)(8 + e);
-    s[8] = s[9] = s[10] = s[11] = (u8)(e + 1);
-    s[12] = 0x00; /* STAGE_CLEAR_FIRST */
-    s[13] = 0xC0;
-    s[14] = 0x15;
-    s[15] = 0x80;
-    s[16] = (u8)(0x11 * e50);
-    s[17] = 0xE1;
+    s[0] = (u8)(2 + e); /* PS1-layout */
+    s[1] = (u8)(4 + e); /* PS1-layout */
+    s[2] = (u8)(8 + 2 * e); /* PS1-layout */
+    s[3] = (u8)(12 + 2 * e); /* PS1-layout */
+    s[4] = (u8)(6 + e); /* PS1-layout */
+    s[6] = (u8)(8 + e); /* PS1-layout */
+    s[8] = s[9] = s[10] = s[11] = (u8)(e + 1); /* PS1-layout */
+    s[12] = 0x00; /* STAGE_CLEAR_FIRST */ /* PS1-layout */
+    s[13] = 0xC0; /* PS1-layout */
+    s[14] = 0x15; /* PS1-layout */
+    s[15] = 0x80; /* PS1-layout */
+    s[16] = (u8)(0x11 * e50); /* PS1-layout */
+    s[17] = 0xE1; /* PS1-layout */
 }
 
 static void run_literal(const Row *r) {
