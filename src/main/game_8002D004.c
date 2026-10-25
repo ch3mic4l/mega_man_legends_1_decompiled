@@ -513,8 +513,8 @@ void func_8002DEEC(u8 *obj) {
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tv(SPAD(0x30));
-    gte_lwc2(0, obj + 0xC, 0);
-    gte_lwc2(1, obj + 0xC, 4);
+    gte_lwc2(0, obj + 0xC, 0); /* PS1-layout */
+    gte_lwc2(1, obj + 0xC, 4); /* PS1-layout */
     gte_ld_wait();
     gte_rtps();
     gte_swc2(8, SPAD(0xEC), 0);
@@ -541,16 +541,16 @@ void func_8002DEEC(u8 *obj) {
     } else {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x80)) + 0x70) + 0x14; /* PS1-layout */
     }
-    c = *(s16 *)(obj + 0x55E);
+    c = *(s16 *)(obj + 0x55E); /* PS1-layout */
     z = *(s8 *)(obj + 0x4F9); /* PS1-layout: the joint count */
     JOINT_COLOR_WORD(c);
     JOINT_COLOR_DPCS();
     for (i = 0; i < z; i++) {
-        if (*(s8 *)(obj + 0x4FB + i * 4) >= 0) {
+        if (*(s8 *)(obj + 0x4FB + i * 4) >= 0) { /* PS1-layout */
             JOINT_TURN(obj + 0x138 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
             gte_ctc2_rt(SPAD(0x08));
-            gte_lwc2(0, obj + 0x438 + i * 8, 0);
-            gte_lwc2(1, obj + 0x438 + i * 8, 4);
+            gte_lwc2(0, obj + 0x438 + i * 8, 0); /* PS1-layout */
+            gte_lwc2(1, obj + 0x438 + i * 8, 4); /* PS1-layout */
             gte_ld_wait();
             gte_rtv0();
             gte_swc2_mac(tv);

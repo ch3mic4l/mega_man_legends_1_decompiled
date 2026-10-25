@@ -3265,15 +3265,15 @@ void func_8002831C(u8 *obj) {
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tv(SPAD(0x30));
-    gte_lwc2(0, obj + 0x14, 0);
-    gte_lwc2(1, obj + 0x14, 4);
+    gte_lwc2(0, obj + 0x14, 0); /* PS1-layout */
+    gte_lwc2(1, obj + 0x14, 4); /* PS1-layout */
     gte_ld_wait();
     gte_rtps();
     gte_swc2(8, SPAD(0xEC), 0);
     gte_swc2(14, sxy, 0);
     gte_mfc2_sz3q(&z);
-    obj[6] &= 0x7F;
-    if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) {
+    obj[6] &= 0x7F; /* PS1-layout */
+    if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) { /* PS1-layout */
         if (*(u16 *)SPAD(6) < z) {
             return;
         }
@@ -3287,7 +3287,7 @@ void func_8002831C(u8 *obj) {
             return;
         }
     }
-    obj[6] |= 0x80;
+    obj[6] |= 0x80; /* PS1-layout */
     *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
     /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
     if (z >= 0x709) {
@@ -3301,20 +3301,20 @@ void func_8002831C(u8 *obj) {
     } else {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14; /* PS1-layout */
     }
-    c = *(s16 *)(obj + 0x15E);
+    c = *(s16 *)(obj + 0x15E); /* PS1-layout */
     z = *(s8 *)(obj + 0xF9); /* PS1-layout: the joint count */
     JOINT_COLOR_WORD(c);
     JOINT_COLOR_DPCS();
     for (i = 0; i < z; i++) {
-        if (*(s8 *)(obj + 0xFB + i * 4) >= 0) {
-            if ((obj[1] & 0xE0) == 0x40) {
+        if (*(s8 *)(obj + 0xFB + i * 4) >= 0) { /* PS1-layout */
+            if ((obj[1] & 0xE0) == 0x40) { /* PS1-layout */
                 JOINT_TURN(obj + 0x240 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
             } else {
                 JOINT_TURN(obj + 0x1E8 + i * 0x20); /* PS1-layout */
             }
             gte_ctc2_rt(SPAD(0x08));
-            gte_lwc2(0, obj + 0x180 + i * 8, 0);
-            gte_lwc2(1, obj + 0x180 + i * 8, 4);
+            gte_lwc2(0, obj + 0x180 + i * 8, 0); /* PS1-layout */
+            gte_lwc2(1, obj + 0x180 + i * 8, 4); /* PS1-layout */
             gte_ld_wait();
             gte_rtv0();
             gte_swc2(25, tv, 0);
