@@ -289,7 +289,7 @@ void func_8010C994(StgRec *arg0, s32 *h) {
     StgPointsExt *arg1 = (StgPointsExt *)h;
     s16 i; /* a signed halfword: the asm sign-extends it with an sll/sra pair by 0x10 on each use (an s32 index changes the code and the size) */
     u8 *ent;
-    s16 sum;
+    s32 sum;
 
     arg0->f00 |= 0x42;
     func_8002F9EC((u8 *)arg0, (u8 *)0);
