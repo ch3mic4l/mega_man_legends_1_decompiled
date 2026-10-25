@@ -1272,7 +1272,61 @@ void func_8010265C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102844);
+/* The group at 0x328 as func_80102844 uses it: a flag halfword, a frame counter, a step counter and the address of the player record (PS1_P). */
+typedef struct {
+    u16 f00;
+    u8 pad02[0x2];
+    s16 f04;
+    u8 pad06[0x2];
+    s16 f08;
+    u8 pad0A[0x4E];
+    u32 f58;
+} Stg09Grp328B;
+PS1_LAYOUT(Stg09Grp328B, 0x5C);
+void func_80102844(StgRec *arg0) {
+    Stg09Grp328B *g = (Stg09Grp328B *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s32 turn;
+
+    *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x11;
+        g->f04 = 0xA;
+        g->f08 = 0;
+    case 1:
+        g->f04 = g->f04 - 1;
+        if (g->f04 < 0) {
+            arg0->state = 2;
+        } else {
+            arg0->f46 = 0xA - g->f04;
+        }
+    case 2:
+        func_8002FEA4((u8 *)arg0, 0, arg0->f46 << 7, 0);
+        if (!(func_8004B414((u8 *)arg0) & 0x1000)) {
+            break;
+        }
+        arg0->state = 3;
+        arg0->fAC = 0x12;
+        g->f04 = 3;
+    case 3:
+        g->f04 = g->f04 - 1;
+        if (g->f04 >= 0) {
+            break;
+        }
+        arg0->state = 4;
+        arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, g->f58) + 0x14), arg0->f56, 0x800) / 3; /* PS1-layout */
+        g->f04 = 3;
+    case 4:
+        g->f04 = g->f04 - 1;
+        if (g->f04 < 0) {
+            g->f00 |= 1;
+        }
+        turn = arg0->f66;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, g->f58) + 0x14), arg0->f56, turn < 0 ? -turn : turn)) & 0xFFF; /* PS1-layout */
+        break;
+    }
+}
 
 void func_801029F0(StgRec *arg0) {
     u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
@@ -1335,15 +1389,15 @@ typedef struct {
     u8 pad4C[0x8];
     u32 f54;        /* 0x54, address of the made record (PS1_P) */
     u32 f58;        /* 0x58, address of the player record (PS1_P) */
-} Stg09Grp328C;
-PS1_LAYOUT(Stg09Grp328C, 0x5C);
+} Stg09Grp328BC;
+PS1_LAYOUT(Stg09Grp328BC, 0x5C);
 
 /* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
  * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
  * state 0), or the count runs out (state 2); state 2 slides it and, on a bounce (mask 0x1000), plays effect 0xB8 and, when group flag 0x200 and the player is within
  * range, makes a record at +0x354/+0x37C; state 3 waits for flag 0x40; state 4 sets flag 1 and turns the heading by 0x400 (flag 8 picks the side). */
 void func_80102B4C(StgRec *arg0) {
-    Stg09Grp328C *g = (Stg09Grp328C *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    Stg09Grp328BC *g = (Stg09Grp328BC *)((u8 *)arg0 + 0x328); /* PS1-layout */
     s32 d;
     s32 n;
     s32 v;
@@ -1639,8 +1693,8 @@ typedef struct {
     u16 f38;        /* 0x38 */
     u8 pad3A[0x6];
     u32 f40;        /* 0x40, address of the effect record (PS1_P) */
-} Stg09Grp328B;
-PS1_LAYOUT(Stg09Grp328B, 0x44);
+} Stg09Grp328BB;
+PS1_LAYOUT(Stg09Grp328BB, 0x44);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80101580 with the state handler row D_8011DE48): flag 0x10 is set
  * when func_8003648C finds the +0x34C record in contact (unless +3 has 0x20), group flag 2 runs func_80105394; the handler runs; group flag 1 (state done) moves the phase
@@ -1649,7 +1703,7 @@ PS1_LAYOUT(Stg09Grp328B, 0x44);
  * and the sound 0xA1 at +0x180. */
 void func_801037E4(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
-    Stg09Grp328B *g = (Stg09Grp328B *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    Stg09Grp328BB *g = (Stg09Grp328BB *)((u8 *)arg0 + 0x328); /* PS1-layout */
     StgFx *fx;
     StgPos *pos;
 
