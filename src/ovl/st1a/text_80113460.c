@@ -1244,6 +1244,10 @@ void func_80116780(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
+void func_801169B0(StgRec *arg0);
+void func_80116B78(StgRec *arg0);
+void func_80116C10(StgRec *r);
+
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
 
 void func_801169B0(StgRec *arg0) {
@@ -1480,7 +1484,7 @@ void func_801170E0(StgRec *arg0) {
     }
 }
 
-void func_801171E0(void) {}
+void func_801171E0(StgRec *arg0) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
 
 void func_801172D8(StgRec *arg0);
 void func_801173B0(StgRec *arg0);

@@ -853,8 +853,6 @@ void func_801019B4(StgRec *ctl) {
     func_8001F070();
 }
 
-extern u8 D_80098788;
-
 void func_80101A60(StgRec *arg0) {
     switch (arg0->f05) {
     case 0:

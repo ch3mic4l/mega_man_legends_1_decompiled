@@ -69,7 +69,7 @@ extern u8 D_801091EC[];
 s32 func_801043E0(u8);
 extern u8 D_8010924C[];
 void func_80102118(StgRec *arg0);
-u8 func_80104470(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010227C(StgRec *arg0);
 void func_80102360(u8 *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -294,6 +294,9 @@ void func_80105CF0(StgRec *arg0) {
         break;
     }
 }
+
+extern s8 Game_stage[];
+void func_8001DA8C(u32 n);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105DA0);
 

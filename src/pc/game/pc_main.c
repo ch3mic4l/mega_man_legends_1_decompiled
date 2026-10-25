@@ -6,7 +6,7 @@
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
- *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]
+ *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]
  *             [--support-at MOMENT]
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue, default <repository root>/disks/us/MML.cue)
@@ -71,7 +71,7 @@
  *
  * --save-at MOMENT INDEX --save-card NAME (INDEX 0..4; NAME one plain file name, the new card file in this repository's build/pc/cards/: opened from the
  * root one directory at a time without following a link and made relative to that descriptor, card_host.h pc_cardhost_plan_new; an existing name, a
- * name with a "/" and any --card1 option are refused, exit 2) is the generator of a card with a save file (docs/pc-card.md, "T9a"): at
+ * name with a "/" and any --card1 option are refused, exit 2) is the generator of a card with a save file (docs/pc-card-t9.md, "T9a"): at
  * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer Save_image_build builds the
  * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and Card_file_write writes it to slot 0 as the file named
  * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (Card_slot_save_load, step 3); then the program ends (exit 0,
@@ -79,15 +79,17 @@
  * so the save is of stage N (the load screen names the stage from that byte; the opening scene the scripted New Game path stays in is stage 0,
  * whose label is "No data!"): everything else in the image is the live state of that moment. The card file is game output: under build/,
  * never committed. --save-at may be given up to five times (distinct INDEXes, increasing pass moments): the saves are made in that order, in
- * one run, into the one new card (docs/pc-card.md, "T9i"), and the program ends after the last; --save-stage once applies to every save, or once
- * per --save-at (the k-th for the k-th).
+ * one run, into the one new card (docs/pc-card-t9.md, "T9i"), and the program ends after the last; --save-stage once applies to every save, or once
+ * per --save-at (the k-th for the k-th). --save-entry N (0..127; given as --save-stage is) sets the title-controller entry D_800C1B61[0] to N just before
+ * the packer runs, the entry a card made in the game has (the scripted New Game path leaves 1, and a stage whose entry table has one word, as stage 18's
+ * D_80108410 has, then indexes past it: docs/hard-m7-sweep72.md, "Stage 18"); without it the save holds the live entry, as before.
  *
- * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card.md, "T9l") is the harness that reaches a game screen no press reaches:
+ * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card-t9.md, "T9l") is the harness that reaches a game screen no press reaches:
  * at the moment (pass:P / cd:N+K) it writes the state byte and the sub byte of the game record D_800C1B10 (STATE, SUB digits, 0..255) and, for STATE 6
  * (the card screens), zeroes the 0x14-byte screen record D_80098910; nothing else is touched, the run goes on (a `--press` then walks the screen)
  * and a `pc_game: state-at ...` line says what was written.
  *
- * --support-at MOMENT (once; src/pc/runtime/support_at.h; docs/pc-card.md, "T9q") is the narrow harness for the SUPPORT screen: at the moment it writes the
+ * --support-at MOMENT (once; src/pc/runtime/support_at.h; docs/pc-card-t9.md, "T9q") is the narrow harness for the SUPPORT screen: at the moment it writes the
  * value 1 in the request byte of the game record (D_800C1B91, what nine stage objects do) and nothing else, and only while the game is in state 3; the
  * game's own state-3 handler then takes it to state 5. In another state nothing is written and the program ends with `pc_game: setup error: ...`, exit 2. A moment the
  * run ended before (the frame bound came first) is exit 1: `pc_game: --support-at MOMENT: the run ended at pass P` and a line saying the request was never written.
@@ -138,6 +140,7 @@ extern const Ps1OvlSet pc_r4_ovl;        /* build/pc/closure/r4_ovl.c: the overl
  * has no bss range, crt0's first loop zeroes this one */
 extern u8 pc_main_bss_start[], pc_main_bss_end[];
 extern s8 Game_stage;                    /* main's data symbol, placed in ps1ram by syms.ld */
+extern s8 D_800C1B61[];                  /* the title-controller entry point, [0] */
 
 static PcRamhash *ramhash;
 static PcFrontend *frontend;
@@ -152,7 +155,7 @@ static int usage(const char *why) {
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
-                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...]] [--state-at MOMENT STATE SUB]\n"
+                    "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT]\n");
     return 2;
 }
@@ -235,6 +238,7 @@ typedef struct {
     PcMoment moment;
     int index;                           /* the file: D_800980AC[index] */
     int stage;                           /* Game_stage for the save, -1 = the live one */
+    int entry;                           /* D_800C1B61[0] for the save, -1 = the live one */
 } PcSave;
 static PcSave saves[PC_SAVE_MAX];
 static int nsaves;                       /* --save-at count */
@@ -249,10 +253,14 @@ static void save_now(const PcPassEvent *ev) {
     const PcSave *sv = &saves[saves_done];
     const char *name = PS1_P(const char, D_800980AC[sv->index]);
     s8 live = Game_stage;
+    s8 live_entry = D_800C1B61[0];
     s32 r;
 
     if (sv->stage >= 0) {
         Game_stage = (s8)sv->stage;
+    }
+    if (sv->entry >= 0) {
+        D_800C1B61[0] = (s8)sv->entry;
     }
     Save_image_build();
     func_80065384();
@@ -264,7 +272,8 @@ static void save_now(const PcPassEvent *ev) {
     if (r != 0 || saves_done == nsaves) {
         exit(r == 0 ? 0 : 1);
     }
-    Game_stage = live;                   /* the run goes on to the next save: the game's own stage again */
+    Game_stage = live;                   /* the run goes on to the next save: the game's own stage and entry again */
+    D_800C1B61[0] = live_entry;
 }
 
 static void state_at_now(const PcPassEvent *ev) {
@@ -404,6 +413,7 @@ int main(int argc, char **argv) {
     char err[512];                  /* room for two long paths in a message of the output checks */
     const char *save_card = NULL;   /* --save-card: the generator's card, a plain name in build/pc/cards/ */
     int save_stage_text[PC_SAVE_MAX], nsave_stages = 0;      /* the --save-stage values, in order */
+    int save_entry_text[PC_SAVE_MAX], nsave_entries = 0;     /* the --save-entry values, in order */
     PcOutName ram_names[PC_RAMHASH_NAMES];
     PcOutName avoid[PC_RAMHASH_NAMES + PC_CARDHOST_NAMES];      /* the RAM writer's results, then the cards' files: no output may be one */
     int nram_names = 0, navoid;
@@ -543,6 +553,7 @@ int main(int argc, char **argv) {
             }
             saves[nsaves].index = (int)idx;
             saves[nsaves].stage = -1;
+            saves[nsaves].entry = -1;
             nsaves++;
             i += 2;
         } else if (strcmp(argv[i], "--save-card") == 0 && i + 1 < argc) {
@@ -558,6 +569,18 @@ int main(int argc, char **argv) {
                 return usage("--save-stage at most 5 times");
             }
             save_stage_text[nsave_stages++] = (int)n;
+            i += 1;
+        } else if (strcmp(argv[i], "--save-entry") == 0 && i + 1 < argc) {
+            char *end;
+            long n = strtol(argv[i + 1], &end, 10);
+
+            if (*argv[i + 1] == 0 || *end != 0 || n < 0 || n > 127) {
+                return usage("--save-entry is not 0..127");
+            }
+            if (nsave_entries == PC_SAVE_MAX) {
+                return usage("--save-entry at most 5 times");
+            }
+            save_entry_text[nsave_entries++] = (int)n;
             i += 1;
         } else if (strcmp(argv[i], "--state-at") == 0 && i + 3 < argc) {
             if (have_state_at) {
@@ -597,9 +620,18 @@ int main(int argc, char **argv) {
     if (nsave_stages > 1 && nsave_stages != nsaves) {
         return usage("--save-stage once (for every save) or once per --save-at (the k-th for the k-th)");
     }
+    if (nsave_entries != 0 && nsaves == 0) {
+        return usage("--save-entry needs --save-at");
+    }
+    if (nsave_entries > 1 && nsave_entries != nsaves) {
+        return usage("--save-entry once (for every save) or once per --save-at (the k-th for the k-th)");
+    }
     for (i = 0; i < nsaves; i++) {
         if (nsave_stages != 0) {
             saves[i].stage = save_stage_text[nsave_stages == 1 ? 0 : i];
+        }
+        if (nsave_entries != 0) {
+            saves[i].entry = save_entry_text[nsave_entries == 1 ? 0 : i];
         }
         if (i > 0 && !saves[i].moment.after_cd && !saves[i - 1].moment.after_cd && saves[i].moment.pass <= saves[i - 1].moment.pass) {
             return usage("--save-at pass moments must be in increasing order");
