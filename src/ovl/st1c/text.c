@@ -1338,49 +1338,54 @@ void func_80102F50(StgRec *arg0) {
 }
 
 void func_80032488(void *rec);
-void func_80102FD0(StgRec *arg0) {
-    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+/* Four-state cutscene step of a stage object: 0 holds the camera 0x92 above it and clears bit 1 of the player flags;
+ * 1 waits for func_8003A13C, posts the object (func_80063BC8) and calls func_800322A8 with 8; 2 waits for
+ * D_800987B0[0] to clear, restores the camera and sets the player bit again; 3 waits again, clears bit 6 of
+ * D_800B526D, calls func_800322A8 with 0 and func_8001DA8C(0x40), goes back to state 0 and counts f09 down.
+ * The common step func_80032488 runs unless state 1 or 3 finished (done). */
+void func_80102FD0(StgRec *obj) {
+    s32 look[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 done = 0;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
-        v[0] = arg0->pos.x;
-        v[1] = arg0->pos.y - 0x92;
-        v[2] = arg0->pos.z;
-        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
-        Camera_move_start_scene_hold(v, 0xD4, 0, 0);
+        look[0] = obj->pos.x;
+        look[1] = obj->pos.y - 0x92;
+        look[2] = obj->pos.z;
+        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+        Camera_move_start_scene_hold(look, 0xD4, 0, 0);
         pl->f00 &= 0xFD;
-        arg0->state++;
+        obj->state++;
         break;
     case 1:
         if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A(&arg0->pos), 1, 0, 1);
-            func_800322A8((u8 *)arg0, 8, 0);
+            func_80063BC8((s32)PS1_A(&obj->pos), 1, 0, 1);
+            func_800322A8((u8 *)obj, 8, 0);
             done = 1;
-            arg0->state++;
+            obj->state++;
         }
         break;
     case 2:
         if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
             pl->f00 |= 2;
-            arg0->state++;
+            obj->state++;
         }
         break;
     case 3:
         if (func_8003A13C() == 0) {
             D_800B526D &= 0xBF;
-            func_800322A8((u8 *)arg0, 0, 0);
+            func_800322A8((u8 *)obj, 0, 0);
             func_8001DA8C(0x40);
             done = 1;
-            arg0->state = 0;
-            arg0->f09--;
+            obj->state = 0;
+            obj->f09--;
         }
         break;
     }
     if (done == 0) {
-        func_80032488(arg0);
+        func_80032488(obj);
     }
 }
 

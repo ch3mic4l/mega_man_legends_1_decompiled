@@ -1698,3 +1698,8 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Unit addr | Name | Kind | Source |
 |---|---|---|---|
 | st19 `0x8010DC10` | same | func | kept (MATCHING; jump table `jtbl_8010040C`): the st19 copy of st04's `func_801094D8` (five-state step handler of a turning object; table `D_801182C0` of eight turn angles). Locals `obj`, `rot`, `idx`. No name: what the object is is not read |
+
+### m7-farmhits14 r1 (2026-10-25): st1c, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st1c `0x80102FD0` | same | func | kept (MATCHING): four-state cutscene step of a stage object (camera hold 0x92 above it via `Camera_move_start_scene_hold`, `func_8003A13C` waits, `Camera_move_end_scene_restore`, back to state 0), then the common step `func_80032488` unless state 1 or 3 finished. Parameter `obj`, local `look` (the four-word camera target). No name: what the object is is not read |
