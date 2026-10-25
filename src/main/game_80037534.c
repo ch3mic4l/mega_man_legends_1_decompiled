@@ -587,10 +587,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by its functest (src/pc/functest/func_80038894.c).
  * Has a jump table (the switch on the camera's state byte). It can't be MATCHING: the blended aim passes a 4-word vector whose last word
- * the asm never writes (an unset local). m7-lane6big10: 25,633 -> 2,830, the forms measured: the block through a pointer `cam` (the asm's
+ * the asm never writes (an unset local). m7-lane6big10: 25,633 -> 2,200, the forms measured: the block through a pointer `cam` (the asm's
  * s0) with the mode, state and hold bytes read absolutely (6,002 from 25,633); the target's address read again at each use (5,202); +0x10
  * stored in each arm (4,592); the blend step as `+=` (4,255); state 3's press joining state 5's follow (3,770); the tail's angle wrap
- * through a temp (3,690); the vector's words through scalars, stored after the divisions (2,975); state 4's turn as one add (2,830). */
+ * through a temp (3,690); the vector's words through scalars, stored after the divisions (2,975); state 4's turn as one add (2,830); the settle store as `-1`
+ * through the s8 (2,825); the settled copies +0x48 before +0x50 (2,805); the blend's second weight written at each use (2,450); state 4's
+ * other arm tested `a0 != t` first (2,365); the speed read into a temp and then copied (2,200). Left: register choice in the blend and the
+ * tail, and the asm's Camera_yaw_distance call loads a second argument (+0x10) that the MATCHING one-parameter prototype can't give. */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
@@ -669,11 +672,10 @@ void func_80038894(void) {
                 } else {
                     CAMW(0x10) = (CAMW(0x28) * t2 + CAMW(0x40) * a0) >> 6;
                 }
-                a1 = 0x40 - t2;
-                CAMW(0x48) = (CAMW(0x68) * t2 + CAMW(0x88) * a1) >> 6;
-                CAMW(0x50) = (CAMW(0x70) * t2 + CAMW(0x90) * a1) >> 6;
+                CAMW(0x48) = (CAMW(0x68) * t2 + CAMW(0x88) * (0x40 - t2)) >> 6;
+                CAMW(0x50) = (CAMW(0x70) * t2 + CAMW(0x90) * (0x40 - t2)) >> 6;
             } else {
-                CAMB(0xA) = 0xFF;
+                CAMS8(0xA) = -1;
                 CAMW(0xC) = CAMW(0x3C);
                 CAMW(0x14) = CAMW(0x44);
                 CAMW(0x4C) = CAMW(0x8C);
@@ -682,8 +684,8 @@ void func_80038894(void) {
                 } else {
                     CAMW(0x10) = CAMW(0x40);
                 }
-                CAMW(0x50) = CAMW(0x90);
                 CAMW(0x48) = CAMW(0x88);
+                CAMW(0x50) = CAMW(0x90);
                 if (CAMB(1) == 2) {
                     CAMB(1) = 0;
                 }
@@ -696,8 +698,9 @@ void func_80038894(void) {
                 if (D_80098668 == 1) {
                     v = D_800B5206[0] + 0x800;
                 } else {
-                    d = D_800B5264[0];
-                    if (d < 0) {
+                    t = D_800B5264[0];
+                    d = t;
+                    if (t < 0) {
                         d = -d;
                     }
                     D_80098694 = d;
@@ -784,9 +787,9 @@ void func_80038894(void) {
                 a1 = a2 < a0 - a3 ? 0x60 : -0x60;
                 goto turn;
             }
-        } else {
+        } else if (a0 != t) {
             a2 = a0 - t;
-            if (a0 != t && a2 > 0x60) {
+            if (a2 > 0x60) {
                 a3 = a0 - 0x1000;
                 a1 = a2 < t - a3 ? -0x60 : 0x60;
                 goto turn;
