@@ -1195,28 +1195,24 @@ extern u32 D_800823A0[]; /* per stage: PS1 code address of a hook, 0 = none */
 extern u32 D_80098958;
 extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the entry point (0xFFFF = none), 0 = no table */
 
-#ifdef NON_MATCHING
 /* Per-frame hook for the music area D_800C356E (a stage index): runs that area's hook with 1, then, unless its table names an entry for D_800C356F
- * that the current stage's table also holds at the entry point D_800C1B61, asks for the music change (func_8001D854(0x10), the 0x800 request bit). */
+ * that the current stage's table also holds at the entry point D_800C1B61, asks for the music change (func_8001D854(0x10), the 0x800 request bit).
+ * The current stage's table has no null test in the original (PS1_P_LOW: 0 reads low RAM). */
 void func_80019C20(void) {
     u32 hook = D_800823A0[D_800C356E];
     u32 table;
     s32 need;
-    u16 id;
+    u32 id;
 
     if (hook != 0) {
         PS1_FN(StageHook, hook)(1);
     }
     table = D_80082320[D_800C356E];
     need = 0;
-    if (table != 0) {
-        id = PS1_P(u16, table)[D_800C356F];
-        if (id != 0xFFFF) {
-            need = PS1_P(u16, D_80082320[Game_stage] | PS1_KSEG0_BASE)[D_800C1B61[0]] != id;
-        } else {
-            need = 1;
-        }
-    } else {
+    if (table == 0 || (id = PS1_P(u16, table)[D_800C356F]) == 0xFFFF) {
+        need = 1;
+    } else if (PS1_P_LOW(u16, table = D_80082320[Game_stage])[D_800C1B61[0]] != id) {
+        /* NEEDED: `table` (dead after id) takes the current stage's table word; a separate read is 16 differing lines (244 -> 248 B) */
         need = 1;
     }
     if (need) {
@@ -1224,9 +1220,6 @@ void func_80019C20(void) {
         D_80098958 |= 0x800;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019C20);
-#endif
 
 
 /* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
