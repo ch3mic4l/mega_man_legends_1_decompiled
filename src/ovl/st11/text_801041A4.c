@@ -373,7 +373,18 @@ void func_80104C8C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80104D04);
+extern u32 D_8010A41C[];
+
+void func_80104D04(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f15E = 0x4210;
+    PS1_FN(StgFn, D_8010A41C[arg0->f08])(arg0);
+    *(u32 *)((u8 *)arg0 + 0x2F0) = 0; /* PS1-layout */
+}
 
 typedef struct {
     u8 pad00[8];
