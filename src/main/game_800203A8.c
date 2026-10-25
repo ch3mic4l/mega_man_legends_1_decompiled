@@ -1232,7 +1232,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022FD4);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_80023144.c (an asm model over the whole RAM, literal cases; it found the step halfwords
+ * +0x20/+0x22 zero-extended, m7-lane6big9: the asm loads them signed). */
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
@@ -1288,8 +1289,8 @@ void func_80023144(void) {
                 w = v / 13 - *(s32 *)((u8 *)D_800A39F0 - 0x4C); /* PS1-layout: the word 0x800A39A4 */
                 rec->w8 = ((u32)(s32)rec->h1E << 16) - ((u32)w << 11);
             } else {
-                rec->w4 += (u32)(s32)rec->h20 << 8;
-                rec->w8 += (u32)(s32)rec->h22 << 8;
+                rec->w4 += (u32)(s16)rec->h20 << 8;
+                rec->w8 += (u32)(s16)rec->h22 << 8;
             }
             func_8002366C((u8 *)rec);
         }
