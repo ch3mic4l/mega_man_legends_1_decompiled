@@ -115,8 +115,10 @@ range merges cleanly with master's tip.
 | `func_80025900` | 2,412 B | 597 -> 174 (score 45,990 -> 6,735; 2,600 -> 2,416 B) | FUNCTIONAL, improved (`d2c9bf7e`, `3798a7cd`, `3a397df2`, `3f07447f`); **bug fix**: the old C dropped a back face on flag bit 25, the asm tests bit 24 (`sll v0, s1, 7; bltz` after the 0x1C0 test); functest 9 -> 19 checks, the bit-25 test fails the new row |
 | `func_80024F30` | 2,072 B | 543 -> 174 (score 41,424 -> 5,840; 2,292 -> 2,068 B) | FUNCTIONAL, improved (`2e150250`, `3f07447f`), with a new link-path functest (`src/pc/functest/func_80024F30.c`, 10 checks; four mutations fail it: the chained tag with the head's word, bit 25 for 24, bit 30 inverted, no PC guard) |
 | `func_80023EA8` | 1,988 B | 470 -> 185 (score 34,859 -> 6,796; 2,016 -> 1,992 B) | FUNCTIONAL, improved (`5096015b`); functest PASS (24,310 checks), the near-threshold mutation fails 2 |
+| `func_80014BCC` | 1,300 B | score 25,455 -> MATCH | MATCHING (`9e6271b2`), named `Motion_script_run` (`23179fb0`): the script address and index read again at every use, the loop on the opcode as s16, case 27 before case 26 (the asm's layout: 545 against 8,170 in value order), case 17's byte before the zero; `sub`'s first 0x14 bytes typed (`MotionSub`) |
+| `func_8002EA50` | 1,088 B | 230 -> 92 (score 19,489 -> 5,700; 712 -> 964 B) | FUNCTIONAL, improved (`1c4eb4e2`), with a new functest (`b0cd7c3b`, 34 checks; two mutations fail it): the helpers `static inline`, each kind with its own fill, the selector and player bytes of the entry read as bytes; residue: the player's record (the asm's base 0x58 into Player_work's second record) |
 
-The three are one family (a model block's faces, POLY_FT4 from scratchpad 0x70 into the table at 0x3C) and now share one form: flag bits as sign tests of
+The naming pass of the three (`df989c7e`) names their locals; the functions keep their numeric names. The three are one family (a model block's faces, POLY_FT4 from scratchpad 0x70 into the table at 0x3C) and now share one form: flag bits as sign tests of
 shifts (`FL_BIT`, the asm's `sll; bltz`), the five stack words as separate scalars (func_80025900: 13,596 -> 9,776), the block from 0x100 as `QuadWork`
 through one base (the asm's s0), the corner words through a pointer one past the flag word, the size test's skews computed first, the tag `9 << 24` in a local.
 The corner and origin shifts go through `SHL` (a u32 shift: a negative corner byte shifted with `<<` is undefined); its `& 31` is left out (func_80023EA8
@@ -128,4 +130,5 @@ C6 lint). The PC guard on a chained first face (`head < 2`) costs one word (head
 
 Skipped: `func_80021B14` and `func_8002235C` (their C is a forwarder to the shared `Tile_faces`, so `--nonmatching` compares 32 B against 1,740 / 1,848: the
 score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `func_8002A160`, `func_80022A94` (hand-written GTE
-asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `func_80028F90` (no functest; one per function would not fit the time left).
+asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `func_80028F90`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
+`game_8001F23C.c` today).
