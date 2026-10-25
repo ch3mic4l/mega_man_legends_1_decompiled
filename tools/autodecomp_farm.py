@@ -645,8 +645,8 @@ def parse(argv):
     a.min_job = 1.0
     a.ssh = shlex.split(a.ssh)
     a.verbose = False
-    if not 0 < a.deadline <= pf.MAX_WAIT or not 0 < a.queue_wait <= pf.MAX_WAIT:      # a run must end well before the toolchain references it wrote count as dead
-        ap.error(f"--deadline, --queue-wait: more than 0 and at most {pf.MAX_WAIT} seconds (2 days)")
+    if not 0 < a.deadline or not 0 < a.queue_wait or a.deadline + a.queue_wait > pf.MAX_WAIT:      # a run must end well before the toolchain references it wrote count as dead
+        ap.error(f"--deadline, --queue-wait: each more than 0, together at most {pf.MAX_WAIT} seconds (2 days)")
     if a.max_jobs < 1 or a.max_jobs > 32 or a.decomp_jobs < 1 or a.decomp_jobs > 16 or a.cutoff < 0:
         ap.error("--max-jobs 1..32, --decomp-jobs 1..16, --cutoff not negative")
     for opt in ("remote", "node_host"):

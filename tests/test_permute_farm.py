@@ -439,17 +439,18 @@ def test_bad_arguments(bad):
         pf.parse(["func_X", *bad])
 
 
-@pytest.mark.parametrize("bad", [["--queue-wait", str(pf.MAX_WAIT + 1)], ["--queue-wait", "-1"], ["--deadline", str(pf.MAX_WAIT + 1)], ["--deadline", "-1"]])
+@pytest.mark.parametrize("bad", [["--queue-wait", str(pf.MAX_WAIT + 1)], ["--queue-wait", "-1"], ["--deadline", str(pf.MAX_WAIT + 1)], ["--deadline", "-1"],
+                                 ["--deadline", str(pf.MAX_WAIT), "--queue-wait", "1"]])
 def test_a_run_longer_than_the_reference_lifetime_allows_is_refused(bad, capsys):
-    """A run's toolchain references count as dead after 7 days: a deadline or queue wait beyond 2 days could outlast them."""
+    """A run's toolchain references count as dead after 7 days: a deadline and queue wait together beyond 2 days could outlast them."""
     with pytest.raises(SystemExit):
         pf.parse(["func_X", *bad])
-    assert "more than 0 and at most" in capsys.readouterr().err
+    assert "together at most" in capsys.readouterr().err
 
 
 def test_the_longest_accepted_run_ends_before_its_references_count_as_dead():
-    a = pf.parse(["func_X", "--deadline", str(pf.MAX_WAIT), "--queue-wait", str(pf.MAX_WAIT)])
-    assert a.deadline + a.queue_wait < pf.REF_LIVE_MINS * 60
+    a = pf.parse(["func_X", "--deadline", str(pf.MAX_WAIT - 3600), "--queue-wait", "3600"])
+    assert a.deadline + a.queue_wait <= pf.MAX_WAIT < pf.REF_LIVE_MINS * 60
 
 
 def test_pfjob_script_is_syntax_clean():
@@ -736,3 +737,40 @@ def test_the_submit_for_a_forced_machine_and_avx2(env):
     jobs = env.st()["jobs"]
     assert jobs[0]["opts"].get("--node") == "dl360" and "--avx2" not in jobs[0]["opts"]      # no --avx2 unless asked: dl360 and aramis-farm take permuter jobs
     assert jobs[1]["opts"].get("--avx2") is True
+
+
+class LostThenClockRem(ClockRem):
+    """The first `farm wait` ends (exit 1: the job was lost) once the clock reaches `lost_at`; every later one only times out, like ClockRem."""
+
+    def __init__(self, clock, lost_at):
+        super().__init__(clock, started_at=0.0)
+        self.lost_at, self.lost = lost_at, False
+
+    def farm(self, cwd, cmd, timeout=None):
+        if not self.lost and self.clock.t >= self.lost_at:
+            self.lost = True
+            return 1, "", ""
+        return super().farm(cwd, cmd, timeout)
+
+
+def test_a_retry_gets_what_is_left_of_the_run_budget_not_fresh_time(monkeypatch, capsys):
+    """The farmhits12 review: the retry's `wait` restarted --queue-wait and --deadline. One budget (--deadline 100 + --queue-wait 50 = 150 s from the start of the run):
+    the first attempt is lost at 90 s, the retry may use the 60 s that are left, and the run ends at 150 s, not at 90 + 100 s."""
+    monkeypatch.setattr(pf, "WAIT_SECS", 30)
+    clock = FakeClock()
+    rem = LostThenClockRem(clock, lost_at=1090.0)
+    run = clock_run(monkeypatch, rem, clock, deadline=100.0, queue_wait=50.0)
+    run.hard_end = clock.monotonic() + 100.0 + 50.0                  # what execute sets before the first submit
+    assert run.wait("j1") == 1 and rem.lost and clock.t == 1090.0   # the first attempt: lost after 90 s of its own budget
+    with pytest.raises(ff.FarmError, match="run budget"):
+        run.wait("j1")                                               # the retry (the fake farm has one record): its own limits would run to 1190, the budget ends it
+    assert clock.t == 1150.0, clock.t
+
+
+def test_the_budget_caps_deadline_and_queue_wait_together():
+    ok = pf.parse(["func_80010000", "--deadline", "100000", "--queue-wait", "72800"])
+    assert ok.deadline + ok.queue_wait <= pf.MAX_WAIT
+    with pytest.raises(SystemExit):
+        pf.parse(["func_80010000", "--deadline", "100000", "--queue-wait", "72801"])
+    with pytest.raises(SystemExit):
+        pf.parse(["func_80010000", "--queue-wait", str(pf.MAX_WAIT)])        # --deadline defaults to --time + 30 min: together over the cap

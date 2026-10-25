@@ -27,7 +27,7 @@ Cores: the account has 32 cores and 64 jobs for ALL lanes. `--cores` defaults to
 (`farm ls` shows `queued`, `waiting 3m25s`): this tool keeps waiting, and the time in the queue does not count against the run: `--queue-wait` seconds at most in
 the queue (default 6 h, then the job is cancelled and the exit is 2), then `--deadline` seconds from the job's recorded START (the farm's `started`, not the first poll that sees it; default time + 30 min: the permuter's own
 `timeout` ends the search at `--time`, the deadline is only the safety net for a job that does not end; then the job is cancelled and the exit is 2). (Until
-2026-10-25 the deadline counted from the submit: runs that queued for 30 to 35 minutes were cancelled with 30 minutes of their search left.) A search of 10 minutes on 8 cores is about 80 core-minutes of the quota: use a short `--time` and a few cores for a first look.
+2026-10-25 the deadline counted from the submit: runs that queued for 30 to 35 minutes were cancelled with 30 minutes of their search left.) One budget per run: `--deadline` + `--queue-wait` (together at most 2 days) is counted once from the start of the run, and a resubmit after a lost or out-of-memory job gets what is left of it, never fresh time (no retry when less than `--time` is left). A search of 10 minutes on 8 cores is about 80 core-minutes of the quota: use a short `--time` and a few cores for a first look.
 
 Exit 0 a result (or none better) came back, 2 a setup or farm error (no verdict; fall back to `tools/permute.sh`), 130 cancelled with the cleanup confirmed.
 """
@@ -63,7 +63,7 @@ WAIT_SECS = 300
 STALE_RUN_SECS = 12 * 3600
 PRUNE_MINS = 2 * 24 * 60              # a toolchain version nobody has used for this long goes
 RUN_RE = re.compile(r"^pf-[0-9a-f]{16}$")
-MAX_WAIT = 2 * 86400              # s: the longest --deadline or --queue-wait a run accepts; with both at the limit a run still ends (4 d) before its references count as dead (REF_LIVE_MINS)
+MAX_WAIT = 2 * 86400              # s: the longest --deadline + --queue-wait together; one run (its retry included) ends inside this budget, well before its references count as dead (REF_LIVE_MINS)
 REF_LIVE_MINS = 7 * 24 * 60       # a run's reference to a toolchain version counts this long (a run lasts hours; one killed with -9 leaves its reference, which then pins the version for no longer)
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SIGNED = ("tools/maspsx/maspsx.py", "tools/decomp-permuter/permuter.py")     # always compared with the toolchain folder's copies (see toolchain_manifest for the rest)
@@ -184,6 +184,7 @@ class Run:
         self.job_tool = a.tool_dir          # the toolchain folder as the jobs see it: the container's own, or (a node run) the versioned copy this run verified
         self.created_node = False
         self.tmp_tool = None
+        self.hard_end = None                # time.monotonic() when this run's one budget (--deadline + --queue-wait, fixed at the start of execute) is spent; every attempt waits inside it
         self.refs = []                      # (remote, path) of the reference files this run wrote for the toolchain versions it uses (removed in cleanup)
 
     def say(self, msg):
@@ -356,11 +357,14 @@ class Run:
         a = self.a
         errors = 0
         submitted = time.monotonic()
-        queue_end, run_end, blind_since = submitted + a.queue_wait, None, None
+        hard_end = self.hard_end if self.hard_end is not None else float("inf")
+        queue_end, run_end, blind_since = min(submitted + a.queue_wait, hard_end), None, None
         while True:
             now = time.monotonic()
             limit_at = queue_end if run_end is None else run_end
             if now >= limit_at:
+                if now >= hard_end:
+                    raise ff.FarmError(f"run budget: {a.deadline + a.queue_wait:g} s (--deadline + --queue-wait) from the start of the run are spent, retry included (the job is cancelled)")
                 if run_end is None:
                     raise ff.FarmError(f"queue limit: the job was still waiting for a node after {a.queue_wait:g} s (it is cancelled)")
                 raise ff.FarmError(f"deadline: the job had not ended {a.deadline:g} s after it started (it is cancelled)")
@@ -389,7 +393,7 @@ class Run:
                         started = rec.get("started")
                         since_submit = now - submitted
                         ran = since_submit if not started else min(since_submit, max(0.0, time.time() - float(started)))
-                        run_end = now + a.deadline - ran
+                        run_end = min(now + a.deadline - ran, hard_end)
                         queued = since_submit - ran
                         self.say(f"job {job} is running on {rec.get('node', '?')} after {int(queued)} s in the queue; deadline {a.deadline:g} s from its start, {max(0, int(a.deadline - ran))} s left")
                 continue
@@ -501,6 +505,7 @@ class Run:
 
     def execute(self, dest):
         a = self.a
+        self.hard_end = time.monotonic() + a.deadline + a.queue_wait
         self.check_tools()
         self.setup_node()
         self.expire_stale()
@@ -519,6 +524,8 @@ class Run:
                 mem = f"{min(6144, int(ff.mem_bytes(mem) * 3 / 2) >> 20)}M"
             for rem, cwd in [(self.rem, self.cwd)] + ([(self.node.rem, self.node_cwd)] if self.node else []):
                 rem.text(f"cd {ff.q(cwd + '/pkg')} && rm -rf -- output-* permuter.log job.txt")
+            if self.hard_end - time.monotonic() < self.seconds:
+                raise ff.FarmError(f"job {job} {rec.get('state', 'ended')} ({reason[:100] or 'no reason'}) and the run budget has {max(0, int(self.hard_end - time.monotonic()))} s left, less than --time {self.seconds} s: no retry")
             job = self.submit(2, mem)
             self.say(f"resubmitted once: job {job}, {mem}")
             if self.wait(job) != 0:
@@ -595,10 +602,8 @@ def parse(argv):
     if a.seconds < 1 or a.seconds > 6 * 3600:
         ap.error("--time: 1 s .. 6 h")
     a.deadline = a.deadline or a.seconds + 1800
-    if not 0 < a.deadline <= MAX_WAIT:
-        ap.error(f"--deadline: more than 0 and at most {MAX_WAIT} seconds (2 days)")
-    if not 0 < a.queue_wait <= MAX_WAIT:
-        ap.error(f"--queue-wait: more than 0 and at most {MAX_WAIT} seconds (2 days)")
+    if not 0 < a.deadline or not 0 < a.queue_wait or a.deadline + a.queue_wait > MAX_WAIT:
+        ap.error(f"--deadline, --queue-wait: each more than 0, together at most {MAX_WAIT} seconds (2 days; one budget for the whole run, the retry included)")
     a.ssh = shlex.split(a.ssh)
     return a
 

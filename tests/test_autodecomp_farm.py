@@ -310,6 +310,22 @@ def test_a_lost_job_is_resubmitted_once_and_its_drafts_come_back(env):
     assert len(env.calls("map")) == 2 and not list(env.runs.glob("*"))
 
 
+def test_the_resubmit_waits_against_the_one_deadline_of_the_run_not_a_fresh_one(env, monkeypatch):
+    """One absolute deadline per run: the first wait and the retry's wait get the same `deadline_at`, so the retry only has what is left."""
+    ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_rep", "int r;")])
+    env.cfg(lost=["b001"])
+    seen = []
+    real = ad.AdRun.wait
+
+    def spy(self, group, jobs, deadline_at):
+        seen.append(deadline_at)
+        return real(self, group, jobs, deadline_at)
+
+    monkeypatch.setattr(ad.AdRun, "wait", spy)
+    code, results, njobs, wall = ad.run_farm(run_args(env, "--max-jobs", "2"), ds, lambda m: None)
+    assert code == 0 and len(seen) == 2 and seen[0] == seen[1]
+
+
 def test_the_servbot_task_ends_every_key_and_a_resubmit_keeps_it(env, monkeypatch):
     monkeypatch.setenv("FAKE_SERVBOT_TAG", "mml-task.7_x")
     ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_rep", "int r;")])
@@ -389,13 +405,14 @@ def test_bad_arguments_are_refused():
 
 
 def test_a_run_longer_than_the_reference_lifetime_allows_is_refused(capsys):
-    """A run's toolchain references count as dead after 7 days: a deadline or queue wait beyond 2 days could outlast them."""
-    for bad in (["--deadline", str(pf_max() + 1)], ["--deadline", "0"], ["--queue-wait", str(pf_max() + 1)], ["--queue-wait", "-5"]):
+    """A run's toolchain references count as dead after 7 days: a deadline and queue wait together beyond 2 days could outlast them."""
+    for bad in (["--deadline", str(pf_max() + 1)], ["--deadline", "0"], ["--queue-wait", str(pf_max() + 1)], ["--queue-wait", "-5"],
+                ["--deadline", str(pf_max()), "--queue-wait", "1"]):
         with pytest.raises(SystemExit):
             ad.parse(bad)
         assert "at most" in capsys.readouterr().err
-    a = ad.parse(["--deadline", str(pf_max()), "--queue-wait", str(pf_max())])
-    assert a.deadline == pf_max() and a.queue_wait == pf_max() and 2 * pf_max() < ad.pf.REF_LIVE_MINS * 60
+    a = ad.parse(["--deadline", str(pf_max() - 60), "--queue-wait", "60"])
+    assert a.deadline + a.queue_wait == pf_max() < ad.pf.REF_LIVE_MINS * 60
 
 
 def pf_max():
