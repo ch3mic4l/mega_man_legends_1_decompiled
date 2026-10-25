@@ -674,7 +674,8 @@ no timing: a command takes effect at once, there are no load/store delay slots (
 
 **`include/gte.h`, three forms.**
 - *PS1* (`!VERSION_PC && !PERMUTER && !M2CTX`): `__asm__ volatile` that cc1 2.7.2 accepts: `gte_mtc2/ctc2(n, v)`,
-  `gte_mfc2/cfc2(n)` (a statement expression), `gte_lwc2/swc2(n, ptr, off)` (`"memory"` clobber), `gte_cmd(imm25)` (`cop2`),
+  `gte_mfc2/cfc2(n)` (a statement expression), `gte_lwc2/swc2(n, ptr, off)` (`"memory"` clobber; `gte_lwc2_m(n, ptr, off)` is the LWC2 without it, the loaded word an `"m"`
+  input, so a store to that word stays before it and other memory values may stay in registers across it), `gte_cmd(imm25)` (`cop2`),
   and one macro per command (`gte_rtps` … `gte_gpl(sf)`, `gte_mvmva(sf, mx, v, cv, lm)`, the `gte_rtv0` … shorthand set), each
   expanding to the word `include/gte_macros.inc`'s `cop2op` builds (`fake << 20 | sf << 19 | mx << 17 | v << 15 | cv << 13 |
   lm << 10 | op`). **Measured:** cc1 and `as` leave the load-delay slot after `mfc2`/`cfc2` unfilled (the next instruction may use

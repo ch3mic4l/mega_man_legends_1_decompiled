@@ -311,4 +311,3 @@ The flag finding still agrees with T1's (`newcard`: `_bu_init` clears the flag).
 - The vblank-granular delivery means delivery times are a function of the clock, which is the premise of study B.3 ([M] for the vblank phase dependence, 0.43-2.01 vblanks for `_card_info`).
 
 Open ("Measured record, T1" settled the load durations, the `NEW` trigger as far as Redux gives it and the calls on a corrupted card): the exact rule of the `_card_info` refusal and what the game does with the 0; an `ERROR` delivery; a card swapped while Redux runs; `StopCARD`; every duration on a real console; the timing of Redux's own interrupt-driven calls against the game's polling code (the game's own waits are what the HLE must satisfy, to be measured in the game path, not in the stub).
-

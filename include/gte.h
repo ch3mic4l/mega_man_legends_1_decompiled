@@ -16,6 +16,9 @@
  *   gte_cfc2(n)                 CFC2: the u32 value of control register n (an expression), followed by a nop (below)
  *   gte_mfc2_nd(n), gte_cfc2_nd(n)  the same without the nop
  *   gte_lwc2(n, ptr, off)       LWC2: load data register n from the word at (u8 *)ptr + off (off a constant)
+ *   gte_lwc2_m(n, ptr, off)     the same LWC2 without gte_lwc2's memory clobber: the loaded word is the asm's "m" input, so cc1 still
+ *                               orders it after a store to that word, but may keep other memory values in registers across it (the
+ *                               original's loads do; a function that matches only so uses it)
  *   gte_swc2(n, ptr, off)       SWC2: store data register n to the word at (u8 *)ptr + off
  *   gte_ctc2_rt(ptr)            CTC2 of control registers 0..4 (the rotation matrix) from the five words at ptr, in the fixed
  *                               sequence of the original's inline loads (temporaries $12..$14: lw, lw, ctc2, ctc2, lw, lw, lw, ctc2 x3)
@@ -67,6 +70,7 @@
 #define gte_mfc2_nd(n) ({ u32 gte_v_; __asm__ volatile("mfc2 %0, $%1" : "=r"(gte_v_) : "i"(n)); gte_v_; })
 #define gte_cfc2_nd(n) ({ u32 gte_v_; __asm__ volatile("cfc2 %0, $%1" : "=r"(gte_v_) : "i"(n)); gte_v_; })
 #define gte_lwc2(n, ptr, off) __asm__ volatile("lwc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
+#define gte_lwc2_m(n, ptr, off) __asm__ volatile("lwc2 $%0, %1" : : "i"(n), "m"(*(const u32 *)((const u8 *)(ptr) + (off))))
 #define gte_swc2(n, ptr, off) __asm__ volatile("swc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
 #define gte_cmd(imm25) __asm__ volatile("cop2 %0" : : "i"(imm25))
 #define gte_ctc2_rt(ptr) \
@@ -115,6 +119,7 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
 #define gte_mfc2_nd(n) pc_gte_mfc2(n)
 #define gte_cfc2_nd(n) pc_gte_cfc2(n)
 #define gte_lwc2(n, ptr, off) pc_gte_lwc2((n), (const void *)((const u8 *)(ptr) + (off)))
+#define gte_lwc2_m(n, ptr, off) gte_lwc2(n, ptr, off)
 #define gte_swc2(n, ptr, off) pc_gte_swc2((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) pc_gte_cmd((u32)(imm25))
 #define gte_mtc2_sxy3(x0, x1, x2) pc_gte_mtc2_3(12, (u32)(x0), 14, (u32)(x2), 13, (u32)(x1))
@@ -156,6 +161,7 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 #define gte_mfc2_nd(n) gte_mfc2_(n)
 #define gte_cfc2_nd(n) gte_cfc2_(n)
 #define gte_lwc2(n, ptr, off) gte_lwc2_((n), (const void *)((const u8 *)(ptr) + (off)))
+#define gte_lwc2_m(n, ptr, off) gte_lwc2(n, ptr, off)
 #define gte_swc2(n, ptr, off) gte_swc2_((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) gte_cmd_((u32)(imm25))
 #define gte_mtc2_sxy3(x0, x1, x2) gte_mtc2_3_(12, (u32)(x0), 14, (u32)(x2), 13, (u32)(x1))
