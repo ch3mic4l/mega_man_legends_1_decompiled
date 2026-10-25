@@ -947,7 +947,30 @@ void func_80110438(StgRec *arg0) {
     arg0->f9C = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110878);
+void func_80110D60(u8 *);
+
+/* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
+ * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
+ * (0) or the next handler. */
+void func_80110878(StgRec *arg0) {
+    u8 c; /* NEEDED: a byte (as a word 176 B against 180, 4 lines differ) */
+    s32 g;
+
+    if ((u32)arg0->fCC < 4) {
+        c = 0x40 - arg0->fCC * 0x10;
+        g = 0xE0 - arg0->fCC * 0x38;
+        arg0->f8C = 0x2E000000 | (c << 16) | ((g & 0xFF) << 8) | c;
+    } else {
+        arg0->f8C = 0x2E000000;
+        arg0->f00 &= 0xFD;
+    }
+    arg0->fCC = arg0->fCC + 1;
+    if (arg0->f0B == 0) {
+        func_800318D8((u8 *)arg0);
+    } else {
+        func_80110D60((u8 *)arg0);
+    }
+}
 
 StgPos *func_8011092C(StgPos *arg0, StgRec *arg1) {
     SVECTOR dir;
