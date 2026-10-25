@@ -623,7 +623,76 @@ void func_80107F40(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107FAC);
+typedef struct {
+    u8 pad0[4];
+    s16 cnt;
+    s16 f6;
+    s16 f8;
+} Stg4E0;
+
+void func_80107FAC(StgRec *arg0) {
+    Stg4E0 *t = (Stg4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 hit;
+    s16 h;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        t->cnt = 0x50;
+        t->f8 = 0;
+        /* fall through */
+    case 1:
+        if ((u32)arg0->f80 <= 0xC7FFF) {
+            arg0->fAC = arg0->fAD;
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                arg0->f09 = 6;
+            } else {
+                arg0->f09 = 3;
+                arg0->f0D = 6;
+            }
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            return;
+        }
+        t->cnt--;
+        if (t->cnt < 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                arg0->f09 = 2;
+            } else {
+                arg0->f09 = 3;
+                arg0->f0D = 2;
+            }
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            t->f6 = 0x3C;
+        }
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20)) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if ((arg0->fA4 & 3) == 0) {
+            func_8001A050(0xC8, &arg0->pos);
+        }
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        ((StgMove *)arg0)->fix.y = (u32)(s32)h << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            arg0->f09 = 3;
+            arg0->f0D = 1;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            arg0->fAC = arg0->fAD;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f09 = 3;
+            arg0->f0D = 1;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            arg0->fAC = arg0->fAD;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108220);
 
