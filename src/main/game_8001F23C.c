@@ -38,7 +38,9 @@ typedef struct {
     s16 sound_entry;   /* 0x6A */
     u8 pad6C[0x4];
     s16 sound_last[3]; /* 0x70: the sound id last queued for each of func_8001F5E4's three settings */
-    u8 pad76[0xFE];
+    u8 pad76[0x8];
+    u8 b7E;      /* 0x7E: cleared by func_8001F3C8 every frame */
+    u8 pad7F[0xF5];
     u32 tbl[16]; /* 0x174 */
     u8 pad1B4[0x5C];
 } StepWork;
@@ -109,8 +111,6 @@ s32 Stage_main_step(void) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
 extern u8 D_800C4C48[];
 extern u32 D_80089790[]; /* per stage: PS1 code address of the stage's step */
@@ -125,19 +125,21 @@ void func_800179FC(void);
 /* The stage main step of the second kind (as Stage_main_step, without the frame counters): unless D_800C356C is -1 it queues the stage's
  * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and
  * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
- * by the mode byte at +0x44E, runs the per-frame calls and returns 0. */
+ * by the mode byte at +0x44E, runs the per-frame calls and returns 0. Game_work's +0x6A through the symbol and +0x7E through a pointer to it,
+ * as the asm (with both as byte offsets into D_800C1B10, and +0x44E / +0x44F read unsigned: 46 differing lines). */
 s32 func_8001F3C8(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
-    u8 *p = D_800B51B0;
+    StepWork *w = &D_800C1B10;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 snd;
 
     func_8001F740();
     if (D_800C356C[0] != -1) {
         snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
-        if (snd >= 0 && D_800C1B7A[0] != snd) {
+        if (snd >= 0 && D_800C1B10.sound_entry != snd) {
             Cd_enqueue_6(snd);
-            D_800C1B7A[0] = snd;
+            D_800C1B10.sound_entry = snd;
         }
         func_8001F5E4();
         func_8001D888(0);
@@ -146,21 +148,23 @@ s32 func_8001F3C8(void) {
     }
     PS1_FN(StepFn, D_80089790[stage])();
     if (D_800C4C48[0] == 0) {
-        s32 skip = D_800C356C[0] == -1;
-
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
-        if (!skip) {
-            *(s32 *)(p + 8) = 0; /* PS1-layout */
-            p[0xBD] &= 0xBF;
+        if (D_800C356C[0] != -1) {
+            *(u32 *)((u8 *)pl + 8) = 0; /* PS1-layout: kind and the three bytes after it as one word */
+            pl->fBD &= 0xBF;
         }
     }
-    if ((s8)p[0x44E] >= 0) {
-        if ((s8)p[0x44E] != 0) {
-            p[0x170] = ((s8)p[0x44F] != 0) ? p[0x172] : 0;
-            p[0x171] = p[0x173];
+    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm */
+        if (*(s8 *)&pl->f44E != 0) {
+            if (pl->f44F != 0) {
+                pl->f170 = pl->f172;
+            } else {
+                pl->f170 = 0;
+            }
+            pl->f171 = pl->f173;
         } else {
-            p[0x170] = 0;
-            p[0x171] = 0;
+            pl->f170 = 0;
+            pl->f171 = 0;
         }
     }
     func_8002CFA4();
@@ -168,13 +172,10 @@ s32 func_8001F3C8(void) {
     Nearobj_state_clear();
     func_800629E0();
     func_800179FC();
-    ((u8 *)&D_800C1B10)[0x7E] = 0; /* PS1-layout */
+    w->b7E = 0;
     func_8001DCD0(0x1FF);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F3C8);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F580);
 
@@ -233,18 +234,13 @@ void func_8001F6C4(void) {
 typedef void StageFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
-void func_8001F798(s32 stage);
+void Stage_copy_halfwords(s32 stage);
 
 void func_8001F740(void) {
-    func_8001F798(Game_stage[0]);
+    Stage_copy_halfwords(Game_stage[0]);
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001F798.c
- * (pc_functest: all 64 stages, signed counts, KSEG1, the smear, and copies onto the stage's own entry: the source, destination and count words
- * are re-read per element like the asm does). */
-/* Matching stopped on the loop shape and an 8-byte frame (docs/hard.md). */
 typedef struct {
     s32 count; /* halfwords to copy */
     u32 src;   /* PS1 address */
@@ -254,60 +250,60 @@ PS1_LAYOUT(StageCopy, 12);
 extern StageCopy D_80089248[]; /* per stage */
 
 /* Copy the stage's list of halfwords from its source to its destination. */
-void func_8001F798(s32 stage) {
-    StageCopy *c = &D_80089248[stage];
+void Stage_copy_halfwords(s32 stage) {
     s32 i;
 
-    /* like the asm, the source and destination words are loaded again for every element, before the halfword is read and stored; the count after */
-    for (i = 0; i < c->count; i++) {
-        u16 *src = PS1_P(u16, c->src);
-        u16 *dst = PS1_P(u16, c->dst);
+    /* as the asm, the source and destination words are loaded again for every element, before the halfword is read and stored, the count after
+     * (through a StageCopy pointer cc1 keeps the record's address in a register: 24 lines) */
+    for (i = 0; i < D_80089248[stage].count; i++) {
+        u16 *src = PS1_P(u16, D_80089248[stage].src);
+        u16 *dst = PS1_P(u16, D_80089248[stage].dst);
 
         dst[i] = src[i];
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F798);
-#endif
+
 /* ObjCall handlers (D_80089820 / D_80089858 entries); the argument is unused. */
 void func_8001F820(ObjHdr *h) {
 }
 
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8001F828.c (pc_functest). The match attempt (45 min plus 12 min of the
- * permuter, docs/hard-ptrorder.md) stopped at 18 differing lines and 172 of 180 bytes: the original lays the 0x32 stores and the three arms (0x36, 0x34, 0x35,
- * the last shared by the negative values and by 6 and up) out in a different order. */
 extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* four consecutive halfwords of the table the stage's object reads */
 /* Picks the table values by the Game_work byte at +0x52 (signed): 0 stores 0x32 or, with scenario flag 0xC clear, 0x31 in the first halfword and
- * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35. */
+ * leaves the other three; 1 stores 0x32 and 0x36 in the three; 2..5 0x32 and 0x34; anything else (negative, 6 and up) 0x32 and 0x35.
+ * A switch, as its sibling func_8001FA94 (an if-chain lays the arms out in another order: 18 differing lines). */
 void func_8001F828(void) {
-    s16 v;
-
-    if (D_800C1B62[0] == 1) {
-        D_800981BC = 0x32;
-        v = 0x36;
-    } else if (D_800C1B62[0] < 2) {
-        if (D_800C1B62[0] == 0) {
-            D_800981BC = func_8001DA58(0xC) != 0 ? 0x32 : 0x31;
-            return;
+    switch (D_800C1B62[0]) {
+    case 0:
+        if (func_8001DA58(0xC) != 0) {
+            D_800981BC = 0x32;
+        } else {
+            D_800981BC = 0x31;
         }
+        break;
+    case 1:
         D_800981BC = 0x32;
-        v = 0x35;
-    } else if (D_800C1B62[0] < 6) {
+        D_800981C2 = 0x36;
+        D_800981C0 = 0x36;
+        D_800981BE = 0x36;
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
         D_800981BC = 0x32;
-        v = 0x34;
-    } else {
+        D_800981C2 = 0x34;
+        D_800981C0 = 0x34;
+        D_800981BE = 0x34;
+        break;
+    default:
         D_800981BC = 0x32;
-        v = 0x35;
+        D_800981C2 = 0x35;
+        D_800981C0 = 0x35;
+        D_800981BE = 0x35;
+        break;
     }
-    D_800981C2 = v;
-    D_800981C0 = v;
-    D_800981BE = v;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F828);
-#endif
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game_8001F23C", D_800102B0);
 

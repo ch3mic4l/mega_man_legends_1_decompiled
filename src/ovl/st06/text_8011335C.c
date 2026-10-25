@@ -219,7 +219,7 @@ void func_80113B34(StgRec *arg0) {
 }
 
 void func_80113BDC(StgRec *arg0) {
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
         func_800322A8((u8 *)arg0, 1, 0);
         arg0->f08 = arg0->f08 + 1;
