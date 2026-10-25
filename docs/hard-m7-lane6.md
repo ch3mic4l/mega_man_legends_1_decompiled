@@ -314,3 +314,56 @@ SXY2 matches too: the same pad).
 **Next.** `func_80034EB8`: its locals in the frame (the original keeps the kept vectors and both depths on the stack). Names for the
 model draw steps (`Stg_model_draw_start*` proposed in their comments) and `func_8002CBDC` in a naming pass. Not attempted:
 `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
+
+## m7-lane6big13 r1 (2026-10-25): the older-aspsx count, func_8002CBDC back to FUNCTIONAL
+
+Base: the merge of master c272ca1ab (5b32a8279).
+
+**func_8002CBDC (review P2).** Its four `SVECTOR` pads are never written and are read by the word loads (LWC2): an unset-local read, so not
+MATCHING. With the pads set to 0 it is 984 B against 968 B (7 differing lines, score 433: the four stores); that form is FUNCTIONAL again
+(its functest passes, 9,197 checks) and the PS1 build takes the asm.
+
+**The older-aspsx count (for the user's decision).** Every function of `asm/us/main/nonmatchings` was searched for what aspsx 2.56, as maspsx
+models it, does not emit:
+
+| Trait | Sites | Functions |
+|---|---|---|
+| an `$at` expansion with the low half by `ori` (`lui $at; ori $at; addu $at, $at, idx; lbu 0($at)`) | 1 | `func_8002DEEC` (the only `ori $at, $at` in the game's C code; the other one is a LOGO library routine) |
+| `li` of a small constant by `ori r, $zero, n` (n < 0x8000; maspsx: aspsx below 2.50, where 2.56 gives `addiu`) | 3 | `func_8002DE5C` (2), `func_8002DEEC` (1) |
+| (the same, in hand-written code) | 3 | `func_80017618` (start-up: sets `$sp`; not cc1 output, not counted) |
+
+So the number is **2 functions**, adjacent in `game_8002D004.c` (`func_8002DE5C` walks the records and calls `func_8002DEEC`); every other
+function of that file has `addiu` for a small `li` (e.g. `func_8002FA38`, 14 sites) and the 2.56 `$at` form for symbols. Most likely the two
+were one small original object assembled by an aspsx 2.3x/2.4x.
+
+The `ori $at` load is the only memory access in the whole game with a *negative* numeric offset: cc1 writes `((u8 *)0x800C0DC0)[i]` as
+`lbu $2,-2146693696($4)` (a symbol gives `lbu $2,D($4)`). Positive numeric offsets (the scratchpad, `func_80025900`) are expanded `lui $at;
+addu $at, idx, $at; lbu %lo($at)`, which maspsx already does. **Probe** (scratch copy of maspsx, nothing committed): with the fog table read
+as `((u8 *)0x800C0DC0)[(z / 128) & 0x1F]`, `--aspsx-version=2.34` (maspsx then expands `li` itself; the `$at` symbol form is 2.30+, as in the
+file) and one added expansion (a load offset below -32768 as `li $at, n; addu $at, $at, base; op 0($at)`), `func_8002DEEC` is **word-identical**
+(299 words, jump targets masked). With the expansion at 2.56: 2 words off (the `li` by `addiu`); without it: 13 (2.34) / 15 (2.56).
+`func_8002DE5C` is not reached by the same setting: its `lui/ori` of the end address (a `li` / `la` of 0x800C4B00 by `ori`) comes with a
+separate `addiu -0x560` scheduled after `sw $ra`, which cc1 folds into the constant for every form tried (docs/hard-m7-lane4d.md); a
+`la sym` as `lui/ori` expansion under 2.34 gives the pair but not the separate add.
+
+**The decision.** (A) a per-block aspsx version for `func_8002DEEC` (2.34, a cut of `game_8002D004.c` like the `-G0` blocks) plus a maspsx
+patch for the negative numeric offset (`tools/maspsx-patches/`, limited to aspsx below 2.50: no other site in the game has such an offset, so
+nothing else moves), which makes it MATCHING; or (B) it stays FUNCTIONAL. `func_8002DE5C` stays asm either way for now.
+
+**func_8002D50C (closer).** 75 differing lines, score 1,869, 1,176 B against 1,172 B (240 lines, 14,298 before): the inline GTE sequences
+(`gte_ctc2_rt/tr`, `gte_lwc2`, `gte_swc2_mac`), the two branches each loading their own corner words, the tags by `addPrimLen` /
+`addPrimsLen`. Not MATCHING: halves of `v` that the original leaves unset (set to 0 here, the functest's model; without them the test fails on
+GTE registers 4 and 5), the record count read and cleared in the `-G0` form, and `&sxy` kept in `t9` across the loop by the original.
+
+**func_80034EB8 (closer).** 167 differing lines, score 7,361, 1,420 B against 1,444 B (241 lines, 12,763 before). What moved it: the frame's
+slots in the asm's order (screen point at 0x38, kept vectors at 0x40 / 0x48, current at 0x50, depths at 0x58 / 0x5C, and an unused 0x20 bytes
+below), the screen point as two halfwords (read `lhu` for the unsigned window test and `lh` for the kept x), the two window tests as two
+separate `if`s (the asm tests the depth gate again after the first), the player's record by index from `D_800B51B0`. Still off: cc1 derives
+the record pointer from the flag walker (the original keeps a byte offset from 0 on `D_800B51B0` and `&f174` as a separate walker), the mode
+table's row offset is hoisted out of both loops and spilled (the original computes it per record), and the near table's flags are read through
+`D_800A2F48 + 6` where the original holds `&D_800A2F48[0].flags` and `&D_800A2F48` in `s6` / `s7`. Its functest gained a five-record pick on
+both sides (12 checks; the old and the new C pass, three hand mutants fail).
+
+**Not reached in this round.** `func_8002466C` (no own functest: its only coverage is `func_80023EA8`'s, which runs the production function on
+both sides, so it needs an asm-modelled test first) and `func_8001BB4C` (3,236 B, no functest; its matching history is in `docs/hard.md`).
+Item 2 (the next FUNCTIONALs by score) was not started.
