@@ -76,7 +76,7 @@ def test_nearmiss_files_in_the_feeders_format(tmp_path):
     assert (tmp_path / f"{k}.patch").read_text() == d["patch"] and (tmp_path / f"{k}.c").read_text() == d["block"]
     assert (tmp_path / f"{k}.score").read_text() == "score=7 item=st05/text func=func_80100000 base=abc1234 tree=autodecomp at=2026-10-24T10:00:00\n"
     assert not list(tmp_path.glob("*.tmp"))
-    assert ad.write_nearmiss(tmp_path, d, 7, "abc1234", "x") == "kept"           # not better than what is there
+    assert ad.write_nearmiss(tmp_path, d, 7, "abc1234", "x") == "written"        # our own earlier near-miss is replaced (a swarm's is kept: the test below)
     assert ad.write_nearmiss(tmp_path, d, 3, "abc1234", "x") == "written"        # better: replaced
     assert (tmp_path / f"{k}.score").read_text().startswith("score=3 ")
 
@@ -314,3 +314,19 @@ def test_void_pointer_reads_become_a_throwaway_struct():
 def test_scalar_pointer_reads_become_a_struct_too():
     new = job.synth_structs("void f(u8 *arg0, s16 *b) {\n    arg0->unk2 = b->unk0;\n}\n", {"2": [1, "u"], "0": [2, "s"]})
     assert "void f(struct AdS_arg0 *arg0, struct AdS_b *b)" in new and "u8 unk2;" in new and "s16 unk0;" in new
+
+
+def test_drop_known_decls_keeps_the_units_declarations():
+    pre = "extern s16 D_800AD144[];\nvoid func_80101D94(s32 a);\nstatic s32 x;\nextern int __ad_begin__;\n"
+    block = "extern s16 D_800AD144;\nvoid func_80101D94();\nextern s32 D_80099999;\nvoid func_8006888C(void *arg0) {\n    func_80101D94();\n}\n"
+    assert ad.drop_known_decls(block, pre.split(ad.BEGIN)[0]) == "extern s32 D_80099999;\nvoid func_8006888C(void *arg0) {\n    func_80101D94();\n}\n"
+
+
+def test_nearmiss_replaces_its_own_earlier_one_but_keeps_the_swarms(tmp_path):
+    d = draft_dict(unit="st0a/text_80108794")
+    k = ad.nearmiss_key(d["unit"], d["func"])
+    assert ad.write_nearmiss(tmp_path, d, 5, "abc1234", "x") == "written"
+    assert ad.write_nearmiss(tmp_path, d, 9, "abc1234", "y") == "written"          # our own: replaced even by a worse (re-measured) one
+    assert "score=9 " in (tmp_path / f"{k}.score").read_text()
+    (tmp_path / f"{k}.score").write_text(f"score=3 item={d['unit']} func={d['func']} base=abc1234 tree=swarm at=z\n")
+    assert ad.write_nearmiss(tmp_path, d, 9, "abc1234", "w") == "kept"

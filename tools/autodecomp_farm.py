@@ -191,6 +191,17 @@ def mem_widths(asm_text):
     return out
 
 
+DECL_RE = re.compile(r"^(?:extern\s+|static\s+)?(?:const\s+)?[A-Za-z_][\w ]*?[\s*]+(\w+)\s*(?:\[[^\]]*\]\s*)*(?:\(.*\)\s*)?;\s*$")      # a column-0 declaration or prototype: the name it declares
+
+
+def drop_known_decls(block, pre):
+    """`block` (an m2c draft) without the declaration and prototype lines for names that the unit already declares before the draft (`pre`: the preprocessed unit up to the
+    first marker). The unit's declaration stands (a different one is a `conflicting types` error to the compiler and a CONFLICT to the feeder's splice); m2c's guess is
+    no better than what the project knows."""
+    known = {m.group(1) for m in (DECL_RE.match(l) for l in pre.split("\n")) if m}
+    return "\n".join(l for l in block.split("\n") if not ((m := DECL_RE.match(l)) and m.group(1) in known))
+
+
 def make_patch(source, old, new):
     import difflib
     return "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{source}", f"b/{source}", n=3))
@@ -217,9 +228,12 @@ def prepare_one(root, cand, scratch, key, text_of):
     block, why = run_decompile(root, func, unit)
     if block is None:
         return {"skip": why}
-    spliced = splice(text, idx, block)
     try:
-        pre, recipe, g = preprocess(root, unit, source, spliced, scratch, key)
+        pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key)
+        known = drop_known_decls(block, pre.split(BEGIN)[0])
+        if known != block:      # the unit's own declarations stand: preprocess again without the draft's
+            block = known
+            pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key)
     except Exception as e:  # noqa: BLE001  (a unit that does not preprocess is one function's reason)
         return {"skip": f"{type(e).__name__}: {str(e)[:160]}"}
     orig = text.split("\n")
@@ -244,8 +258,9 @@ def write_nearmiss(nm_dir, d, lines, base, date):
     nm.mkdir(parents=True, exist_ok=True)
     old = None
     try:
-        m = re.match(r"score=(\d+) ", (nm / f"{k}.score").read_text())
-        old = int(m.group(1)) if m else None
+        txt = (nm / f"{k}.score").read_text()
+        m = re.match(r"score=(\d+) ", txt)
+        old = int(m.group(1)) if m and " tree=autodecomp " not in txt else None      # this tool's own earlier near-miss is replaced by the new run's
     except OSError:
         pass
     if old is not None and old <= lines:
