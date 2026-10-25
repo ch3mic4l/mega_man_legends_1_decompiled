@@ -1678,4 +1678,26 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C2B0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C3CC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C484);
+/* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f08 0 runs func_8010C3CC; f08 1 waits until the partner's f09 is 0x11 and its f10 is 1,
+ * then turns the object (f56 = 0x400 and 0x28 off its x position, or f56 = 0x800 when f03 is not 0) and advances f09. */
+void func_8010C484(StgRec *obj, StgRec *partner, s16 *sub) {
+    switch (obj->f08) {
+    case 0:
+        func_8010C3CC(obj, sub);
+        break;
+    case 1:
+        if (partner->f09 == 0x11 && partner->f10 == 1) {
+            if (obj->f03 == 0) {
+                obj->f56 = 0x400;
+                obj->pos.x = (u16)obj->pos.x - 0x28;
+                obj->f1C = (u32)(s32)obj->pos.x << 16;
+            } else {
+                obj->f56 = 0x800;
+            }
+            obj->f09++;
+        }
+        break;
+    case 2: /* empty: with only cases 0 and 1 cc1 compiles a compare chain in case order, not the original's tree (the same stacked arm as st00's func_8011C870) */
+        break;
+    }
+}

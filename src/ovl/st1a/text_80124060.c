@@ -367,19 +367,227 @@ void func_80124BA8(StgRec *h, void *arg1, void *arg2) {
     PS1_FN(StgFxFnArgs, D_8013323C[arg0->f3])(arg0, arg1, arg2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124BE4);
+void func_80124BE4(StgFx *arg0, void *h1, void *h2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124CBC);
+    switch (arg0->f09) {
+    case 0:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0x3C)) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg2[2] += 0xA;
+        if (arg2[2] == 0x500) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if ((arg1->f09 == 0xD) && (arg1->f10 == 0x14)) {
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        arg2[2] -= 0xA;
+        if (arg2[2] == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124D94);
+void func_80124CBC(StgFx *arg0, void *h1, void *h2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124E50);
+    switch (arg0->f09) {
+    case 0:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0x3C)) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg2[2] -= 0xA;
+        if (arg2[2] == -0x500) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if ((arg1->f09 == 0xD) && (arg1->f10 == 0x14)) {
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        arg2[2] += 0xA;
+        if (arg2[2] == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124F4C);
+void func_801254E8(StgRec *obj, StgRec *partner);
+/* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f09 0 waits for the partner's f09 to be 3, runs func_801254E8
+ * while the partner's f10 is within 5..0x35 and advances f09 when f10 reaches 0x3F; f09 1 counts the halfword at sub[3] up by 0x10 and advances f09 at 0x400. */
+void func_80124D94(StgRec *obj, StgRec *partner, s16 *sub) {
+    switch (obj->f09) {
+    case 0:
+        if (partner->f09 == 3) {
+            if ((u32)(partner->f10 - 5) < 0x31) {
+                func_801254E8(obj, partner);
+            }
+            if (partner->f10 == 0x3F) {
+                obj->f09++;
+            }
+        }
+        break;
+    case 1:
+        sub[3] += 0x10;
+        if (sub[3] == 0x400) {
+            obj->f09++;
+        }
+        break;
+    case 2: /* empty: with only cases 0 and 1 cc1 compiles a compare chain in case order, not the original's tree (as func_8010C484) */
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125048);
+void func_80124E50(StgFx *arg0, void *h1, void *h2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125144);
+    switch (arg0->f09) {
+    case 0:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0xE)) {
+            func_801255CC((StgRec *)arg0);
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg2[1] -= 0x400;
+        if (arg2[1] == 0x800) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        arg2[1] -= 0x80;
+        if (arg2[1] == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+
+void func_80124F4C(StgFx *arg0, void *h1, void *h2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
+
+    switch (arg0->f09) {
+    case 0:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0xA)) {
+            func_801255CC((StgRec *)arg0);
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg2[1] -= 0x400;
+        if (arg2[1] == 0x800) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        arg2[1] -= 0x80;
+        if (arg2[1] == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+
+void func_80125048(StgFx *arg0, void *h1, void *h2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
+
+    switch (arg0->f09) {
+    case 0:
+        if ((arg1->f09 == 5) && (arg1->f10 == 8)) {
+            func_801255CC((StgRec *)arg0);
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg2[1] -= 0x400;
+        if (arg2[1] == 0x800) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        arg2[1] -= 0x80;
+        if (arg2[1] == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+
+void func_80125144(StgFx *arg0, void *h1, void *h2) {
+    StgRec *arg1 = (StgRec *)h1;
+    s16 *arg2 = (s16 *)h2;
+
+    switch (arg0->f09) {
+    case 0:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0xC)) {
+            func_801255CC((StgRec *)arg0);
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg2[1] -= 0x400;
+        if (arg2[1] == 0x800) {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        arg2[1] -= 0x80;
+        if (arg2[1] == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 void func_80125240(StgFx *arg0, void *h1, void *h2) {
     StgRec *arg1 = (StgRec *)h1;
