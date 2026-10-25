@@ -858,36 +858,36 @@ void func_80102614(StgRec *h) {
             func_8001A050(0x1C5, &h->pos);
         }
         if (h->fA7 == -1) {
-            arg0[0xA] = 0;
-            *(s16 *)&arg0[0x42E] = 0;
+            arg0[0xA] = 0; /* PS1-layout */
+            *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
             h->fAC = 1;
             h->f0C = (u8)h->f0C & 0xFE;
             func_800322A8(arg0, 1, 0);
         }
-    } else if (((s8)h->f0E == arg0[0x43A]) || (h->f0D == arg0[0x43A])) {
-        temp_v0 = func_80036294(arg0[0x43A]);
+    } else if (((s8)h->f0E == arg0[0x43A]) || (h->f0D == arg0[0x43A])) { /* PS1-layout */
+        temp_v0 = func_80036294(arg0[0x43A]); /* PS1-layout */
         if (temp_v0[0xA6] & 8) { /* PS1-layout: func_80036294 returns a u8 *: no record type */
-            func_8001A050(0x1C5, (StgPos *)(temp_v0 + 0x14));
+            func_8001A050(0x1C5, (StgPos *)(temp_v0 + 0x14)); /* PS1-layout */
         }
-        if ((s8)temp_v0[0xA7] == -1) {
-            temp_v0[0xE] = temp_v0[0xE] & 0xDF;
-            arg0[0xA] = 0;
-            *(s16 *)&arg0[0x42E] = 0;
+        if ((s8)temp_v0[0xA7] == -1) { /* PS1-layout */
+            temp_v0[0xE] = temp_v0[0xE] & 0xDF; /* PS1-layout */
+            arg0[0xA] = 0; /* PS1-layout */
+            *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
             h->fAC = 1;
             h->f0C = (u8)h->f0C & 0xFE;
             func_800322A8(arg0, 1, 0);
-            if ((s8)h->f0E == arg0[0x43A]) {
+            if ((s8)h->f0E == arg0[0x43A]) { /* PS1-layout */
                 temp_v0 = func_80036294(h->f0D);
-                temp_v0[0xE] = temp_v0[0xE] & 0xFB;
+                temp_v0[0xE] = temp_v0[0xE] & 0xFB; /* PS1-layout */
             }
         }
     } else {
         if (h->f0D > 0) {
             temp_v0 = func_80036294(h->f0D);
-            temp_v0[0xE] = temp_v0[0xE] & 0xFB;
+            temp_v0[0xE] = temp_v0[0xE] & 0xFB; /* PS1-layout */
         }
-        arg0[0xA] = 0;
-        *(s16 *)&arg0[0x42E] = 0;
+        arg0[0xA] = 0; /* PS1-layout */
+        *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
         h->f0C = ((u8)h->f0C & 0xFE) | 0x40;
     }
 }
