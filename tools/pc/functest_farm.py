@@ -451,11 +451,15 @@ class Run:
         finally:
             tmp.unlink(missing_ok=True)
 
+    def job_key(self, attempt):
+        """The farm key of one attempt's `farm map`: always starts with `self.prefix` (the run's records are found by that prefix); a subclass may append a suffix."""
+        return f"{self.prefix}a{attempt}"
+
     # ---- submit / wait / collect --------------------------------------------------------------------------------------------------------
     def submit(self, ids, mem, tsecs, attempt):
         """`farm map -d --key` over the batch ids; returns (group id, {batch id: job id}). A doubtful reply is settled by sending the identical command again
         (same key: the farm answers with the existing group), then by the farm's records; never with a new key."""
-        key = f"{self.prefix}a{attempt}"
+        key = self.job_key(attempt)
         self.submitting = True
         cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{" --avx2" if self.a.avx2 else ""} -n {self.job_name} bash ftjob.sh ::: " + " ".join(ids)
         reply = None

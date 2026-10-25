@@ -321,6 +321,28 @@ def make_card(stage, sha12, cards_dir, a):
     return dest, None
 
 
+# ---- the Servbot task tag -------------------------------------------------------------------------------------------------------------------------
+
+KEY_MAX = 100                           # the farm's limit on a --key
+TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def servbot_tag():
+    """The Servbot task this process works for (`servbot current`), or "" when there is none (no `servbot`, exit 1, empty or odd output). Asked once per run:
+    the farm keys of a task's jobs end in `@TASK` (Servbot links the jobs to the task by that suffix)."""
+    try:
+        r = subprocess.run(["servbot", "current"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    tag = r.stdout.strip() if r.returncode == 0 else ""
+    return tag if TAG_RE.match(tag) else ""
+
+
+def tag_room(key_prefix, tag):
+    """How many characters of the run's token a key can hold beside the prefix, `-a99@` and the tag (KEY_MAX in all)."""
+    return KEY_MAX - len(key_prefix) - len("-a99@") - len(tag)
+
+
 # ---- the run ------------------------------------------------------------------------------------------------------------------------------------
 
 class WalkRun(ff.Run):
@@ -329,12 +351,19 @@ class WalkRun(ff.Run):
     key_prefix = "mml-wk-"
     job_name = "mml-wk"
 
-    def __init__(self, a, rem, sig, walks, binary, sha, disc_bin, disc_sha, cue, cards, exe_sha, out=None):
+    def __init__(self, a, rem, sig, walks, binary, sha, disc_bin, disc_sha, cue, cards, exe_sha, out=None, tag=""):
         super().__init__(a, rem, sig, [walk_name(st, sd) for st, sd in walks], binary, sha, "game", {}, None, {}, out)
         self.walks, self.disc_bin, self.disc_sha, self.cue, self.cards, self.exe_sha = walks, disc_bin, disc_sha, cue, cards, exe_sha
         self.bin_path = f"{a.data_dir}/walk/pc_game-{sha}"
         self.disc_path = f"{a.data_dir}/walk/MML-{disc_sha}.bin"
         self.slow = 1 if a.avx2 else ff.DL360_SLOWDOWN
+        self.tag = tag                  # the Servbot task (asked once, by main); "" = none
+        room = tag_room(self.key_prefix, tag)
+        if tag and room < len(self.token):
+            self.prefix = f"{self.key_prefix}{self.token[:room]}-"     # the token's part is cut, never the tag; the prefix still starts every key
+
+    def job_key(self, attempt):
+        return f"{self.prefix}a{attempt}" + (f"@{self.tag}" if self.tag else "")
 
     def say(self, msg):
         print(f"walk_farm: {msg}", file=sys.stderr, flush=True)
@@ -584,10 +613,14 @@ def main(argv=None):
     if not walks:
         print("walk_farm: no stage has a card; nothing to run", file=sys.stderr)
         return 2
+    tag = servbot_tag()
+    if tag and tag_room(WalkRun.key_prefix, tag) < 4:
+        print(f"walk_farm: the Servbot task id {tag!r} is too long for a farm key ({KEY_MAX} characters)", file=sys.stderr)
+        return 2
     code, verdicts, njobs, wall, problems = 2, {}, 0, 0.0, []
     with sig_:
         rem = ff.Remote(a.ssh, a.remote, sig_, None)
-        run = WalkRun(a, rem, sig_, walks, binary, sha, disc_bin, disc_sha, cue, cards, exe_sha)
+        run = WalkRun(a, rem, sig_, walks, binary, sha, disc_bin, disc_sha, cue, cards, exe_sha, tag=tag)
         try:
             verdicts, njobs, wall = run.execute()
             code = 0

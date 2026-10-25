@@ -136,7 +136,10 @@ class Env(tf.Env):
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    return Env(tmp_path, monkeypatch)
+    e = Env(tmp_path, monkeypatch)
+    monkeypatch.delenv("SERVBOT_TASK", raising=False)
+    fake_servbot(e, monkeypatch, "exit 1")                                          # the real `servbot current` would name the task of whoever runs the tests
+    return e
 
 
 def left(env):
@@ -249,6 +252,61 @@ def test_a_lost_job_is_resubmitted_once(env, capsys):
     keys = [c[c.index("--key") + 1] for c in env.calls("map")]
     assert keys[0].endswith("-a1") and keys[1].endswith("-a2")
     assert all(v["kind"] == "reached" for v in walks(env).values()) and len(walks(env)) == 3
+
+
+def fake_servbot(env, monkeypatch, body):
+    """A `servbot` on PATH that runs `body` (shell) for `servbot current`; the run asks for the tag once."""
+    sb = env.bin / "servbot"
+    sb.write_text("#!/bin/sh\necho x >> \"$FAKE_FARM/servbot.calls\"\n" + body + "\n")
+    sb.chmod(0o755)
+
+
+def map_keys(env):
+    return [c[c.index("--key") + 1] for c in env.calls("map")]
+
+
+def test_the_task_tag_ends_every_key_and_a_retry_keeps_it(env, monkeypatch):
+    fake_servbot(env, monkeypatch, "echo mml-walktag1")
+    env.give_cards([1])
+    env.cfg(lost=["b002"])
+    assert env.go("1", "1-3") == 0
+    keys = map_keys(env)
+    assert len(keys) == 2 and keys[0].endswith("-a1@mml-walktag1") and keys[1].endswith("-a2@mml-walktag1")
+    assert keys[0].split("-a1@")[0] == keys[1].split("-a2@")[0] and keys[0].startswith("mml-wk-")
+    assert len((env.state / "servbot.calls").read_text().split()) == 1               # asked once per run
+    assert all(v["kind"] == "reached" for v in walks(env).values()) and left(env) == []
+
+
+@pytest.mark.parametrize("body", ["exit 1", "echo; exit 0", "echo 'a b'; exit 0", "echo oops; exit 1"])
+def test_no_task_means_no_tag(env, monkeypatch, body):
+    fake_servbot(env, monkeypatch, body)
+    env.give_cards([1])
+    assert env.go("1", "1-2") == 0
+    keys = map_keys(env)
+    assert keys and all("@" not in k and k.endswith("-a1") for k in keys)
+
+
+def test_no_servbot_command_means_no_tag(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))                                       # an empty directory: no `servbot`
+    assert wf.servbot_tag() == ""
+
+
+def test_a_long_tag_shortens_the_runs_own_part_never_the_tag(env, monkeypatch):
+    tag = "t" * 70
+    fake_servbot(env, monkeypatch, f"echo {tag}")
+    env.give_cards([1])
+    assert env.go("1", "1-2") == 0
+    keys = map_keys(env)
+    assert all(len(k) <= 100 and k.endswith("-a1@" + tag) for k in keys)
+    assert all(re.match(r"^mml-wk-[0-9a-f]{4,}-a1@", k) for k in keys)             # the token is cut, the prefix still starts the key
+    assert left(env) == []                                                          # the records were found by the shortened prefix: cleanup worked
+
+
+def test_a_tag_too_long_for_any_key_is_a_setup_error(env, monkeypatch, capsys):
+    fake_servbot(env, monkeypatch, "echo " + "t" * 95)
+    env.give_cards([1])
+    assert env.go("1", "1-2") == 2
+    assert not env.calls("map")
 
 
 def test_a_job_that_failed_for_another_reason_is_an_error(env, capsys):

@@ -86,7 +86,7 @@ if cmd == "map":
         save()
         sys.exit(0)
     group = "g%07d" % st["next"]
-    attempt = int(key.rsplit("-a", 1)[1]) if key else 1
+    attempt = int(key.split("@")[0].rsplit("-a", 1)[1]) if key else 1
     jobs = []
     for arg in args:
         job = {{"id": jid(), "group": group, "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv + [arg], "name": "%s[%s]" % (opts.get("-n"), arg),
