@@ -4588,7 +4588,7 @@ void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 /* Resets the five text windows of Moji_work: enqueues the CD command 6 (0x1E) and waits for the queue to drain, then for each window clears its flags and parse position,
  * sets its index (+6) to its number and its word at +0x48 to 0; D_80098B2C, D_80098A58 and D_80098960 are cleared. */
 void Moji_work_reset(void) {
-    s16 win_no;
+    s16 win_no; /* narrow: the asm re-extends it with an sll/sra pair by 0x10 on each use */
     MojiSlot *win;
 
     Cd_enqueue_6(0x1E);
