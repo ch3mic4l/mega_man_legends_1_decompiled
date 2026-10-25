@@ -63,6 +63,8 @@ typedef struct {
 PS1_LAYOUT(StgDisp, 0x9A);
 
 /* Spawns the object: clears the child words and state, takes the facing of func_80039B80 and the record's heading f64, turns the unit vector (0, 0, -0x1000) by it into the velocity f44..f48 (scaled by the table row D_800B56CE picks, >> 4), saves the fix/pos pair at 0x34/0x2C, sets the handler table D_800D95B0 and the first size pair, steps to the next state and queues the effect 0x127; a landing (func_800D90B0) switches to handler 3. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 1808e9c6c is the equivalence proof (no functest). */
 void func_800D8928(StgRec *arg0) {
     SVECTOR dir;
     SVECTOR ang;
@@ -128,6 +130,9 @@ void func_800D8928(StgRec *arg0) {
         arg0->f0D = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8928);
+#endif
 
 extern s8 Game_stage[];
 void func_800D935C(StgRec *arg0);
@@ -388,6 +393,8 @@ s32 func_800D90B0(StgRec *arg0) {
     return ret;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_800D935C(StgRec *arg0) {
     arg0->f44 += arg0->f4C;
     arg0->f46 += arg0->f4E;
@@ -414,6 +421,9 @@ void func_800D935C(StgRec *arg0) {
     arg0->pos.y = arg0->pos.y;
     arg0->pos.z = arg0->pos.z;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D935C);
+#endif
 
 extern s8 D_800B56CC;
 
