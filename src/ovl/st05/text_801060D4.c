@@ -1048,7 +1048,7 @@ void func_80107FF0(StgRec *obj) {
     if ((obj->f03 & 0xF0) != 0x50) {
         obj->f54 = 0;
         obj->f58 = 0;
-        obj->f56 = (obj->f0C << 9) & 0xE00;
+        obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     }
     *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     obj->f0C = obj->f0C & 0xF0;
@@ -1072,7 +1072,7 @@ void func_80107FF0(StgRec *obj) {
     if ((obj->f03 & 0xF0) != 0x50) {
         s32 ground = func_80048E6C((u8 *)obj);
         obj->pos.y = ground;
-        obj->f20 = ground << 16;
+        obj->f20 = (u32)ground << 16;
     }
     obj->f08 = 1;
     switch (obj->f03 & 0xF0) {
@@ -1119,11 +1119,11 @@ void func_80107FF0(StgRec *obj) {
             PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
             PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
             child = PS1_P(StgRec, sub->u38.link);
-            child->f1C = child->pos.x << 16;
+            child->f1C = (u32)(s32)child->pos.x << 16;
             child = PS1_P(StgRec, sub->u38.link);
-            child->f20 = child->pos.y << 16;
+            child->f20 = (u32)(s32)child->pos.y << 16;
             child = PS1_P(StgRec, sub->u38.link);
-            child->f24 = child->pos.z << 16;
+            child->f24 = (u32)(s32)child->pos.z << 16;
             PS1_P(StgRec, sub->u38.link)->f08 = 4;
             PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
             PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
