@@ -714,6 +714,7 @@ void func_80119320(StgRec *arg0) {
     s->f58 = PS1_A(e);
     if (e != NULL) {
         *e = 1;
+        /* s->f58 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
         PS1_P(StgFoeEff, s->f58)->f02 = 0x34;
         PS1_P(StgFoeEff, s->f58)->fC = arg0->f01;
         PS1_P(StgFoeEff, s->f58)->fD = 5;
@@ -724,6 +725,7 @@ void func_80119320(StgRec *arg0) {
     s->f5C = PS1_A(e);
     if (e != NULL) {
         *e = 1;
+        /* s->f5C read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
         PS1_P(StgFoeEff, s->f5C)->f02 = 0x34;
         PS1_P(StgFoeEff, s->f5C)->fC = arg0->f01;
         PS1_P(StgFoeEff, s->f5C)->fD = 0xA;
@@ -734,6 +736,7 @@ void func_80119320(StgRec *arg0) {
     s->f60 = PS1_A(e);
     if (e != NULL) {
         *e = 1;
+        /* s->f60 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
         PS1_P(StgFoeEff, s->f60)->f02 = 0x34;
         PS1_P(StgFoeEff, s->f60)->fC = arg0->f01;
         PS1_P(StgFoeEff, s->f60)->fD = 6;
@@ -744,6 +747,7 @@ void func_80119320(StgRec *arg0) {
     s->f64 = PS1_A(e);
     if (e != NULL) {
         *e = 1;
+        /* s->f64 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
         PS1_P(StgFoeEff, s->f64)->f02 = 0x34;
         PS1_P(StgFoeEff, s->f64)->fC = arg0->f01;
         PS1_P(StgFoeEff, s->f64)->fD = 0xB;
@@ -756,10 +760,11 @@ void func_80119320(StgRec *arg0) {
     arg0->f10 = 0;
     arg0->fB0 = hp;
     arg0->fB2 = hp;
-    D_80139738[0] = (s16)(arg0->f6E / 10) * 9;
-    D_80139738[1] = (s16)(arg0->f6E / 10) * 6;
-    D_80139738[2] = (s16)(arg0->f6E / 10) * 4;
-    D_80139738[3] = (s16)(arg0->f6E / 10);
+    /* arg0->f6E read again for each threshold: cached in a local, 75 differing lines (1012 -> 884 B) */
+    D_80139738[0] = arg0->f6E / 10 * 9;
+    D_80139738[1] = arg0->f6E / 10 * 6;
+    D_80139738[2] = arg0->f6E / 10 * 4;
+    D_80139738[3] = arg0->f6E / 10;
     D_80139738[4] = -1;
     s->f74 = PS1_A(D_80139738);
     arg0->f08 = 1;

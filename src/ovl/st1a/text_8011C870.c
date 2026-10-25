@@ -708,7 +708,7 @@ void func_8011F208(void) {
 
 StgRec *func_8011F27C(void) {
     StgRec *r = (StgRec *)func_80031498();
-    s16 v;
+    s32 v;
 
     if (r != NULL) {
         r->f00 = 1;
