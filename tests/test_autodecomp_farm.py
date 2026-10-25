@@ -372,6 +372,15 @@ def test_text_source_gives_the_source_text_of_another_tree(tmp_path):
     assert a.text_source == str(tmp_path)
 
 
+def test_preprocess_runs_in_the_text_sources_tree_with_its_headers(tmp_path):
+    other = tmp_path / "other"
+    (other / "include").mkdir(parents=True)
+    (other / "src/ovl/st05").mkdir(parents=True)
+    (other / "include/probe.h").write_text("int from_the_other_trees_header;\n")
+    pre, _recipe, _g = ad.preprocess(Path.cwd(), "st05/text_8011A194", "src/ovl/st05/text_8011A194.c", '#include "probe.h"\nint x;\n', tmp_path, "k", other)
+    assert "from_the_other_trees_header" in pre
+
+
 def test_nearmiss_replaces_its_own_earlier_one_but_keeps_the_swarms(tmp_path):
     d = draft_dict(unit="st0a/text_80108794")
     k = ad.nearmiss_key(d["unit"], d["func"])

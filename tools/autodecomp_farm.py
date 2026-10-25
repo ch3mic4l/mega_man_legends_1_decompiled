@@ -157,8 +157,10 @@ def splice(text, idx_line, block, begin=BEGIN, end=END):
     return "\n".join(lines[:idx_line] + new + lines[idx_line + 1:])
 
 
-def preprocess(root, unit, source, text, scratch, key):
-    """(preprocessed text, recipe, g) for the spliced unit text: the unit's cpp in `root`, quote includes still found in the source's own folder."""
+def preprocess(root, unit, source, text, scratch, key, cpp_root=None):
+    """(preprocessed text, recipe, g) for the spliced unit text: the unit's cpp in `cpp_root` (default `root`: the text's own tree, whose headers go with it), quote includes still
+    found in the source's own folder."""
+    cpp_root = cpp_root or root
     import configure
     import m2ctx
     comp = m2ctx.unit_compiler(unit, "us", source)
@@ -166,7 +168,7 @@ def preprocess(root, unit, source, text, scratch, key):
     cpp, cc1, maspsx, assembler = configure.cc_stages(comp, g, ("-DPERMUTER",))
     path = Path(scratch) / f"{key}.c"
     path.write_text(text)
-    p = subprocess.run([*cpp, "-iquote", str(Path(root) / Path(source).parent), str(path)], cwd=root, capture_output=True, text=True)
+    p = subprocess.run([*cpp, "-iquote", str(Path(cpp_root) / Path(source).parent), str(path)], cwd=cpp_root, capture_output=True, text=True)
     if p.returncode != 0:
         raise AdError("cpp: " + (p.stderr.strip().splitlines() or ["failed"])[-1][:200])
     return p.stdout, {"cc1": cc1, "maspsx": maspsx, "as": assembler}, g
@@ -246,7 +248,7 @@ def make_patch(source, old, new):
     return "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{source}", f"b/{source}", n=3))
 
 
-def prepare_one(root, cand, scratch, key, text_of):
+def prepare_one(root, cand, scratch, key, text_of, cpp_root=None):
     """Everything one draft needs: dict(key, func, unit, source, block, patch, pre, recipe, object) or a dict with `skip` = the reason."""
     import decompile
     func, unit = cand["function"], cand["unit"]
@@ -271,12 +273,12 @@ def prepare_one(root, cand, scratch, key, text_of):
     if block is None:
         return {"skip": why}
     try:
-        pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key)
+        pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key, cpp_root)
         known = drop_known_decls(block, pre.split(BEGIN)[0])
         known = adopt_prototype(known, func, pre.split(BEGIN)[0])
         if known != block:      # the unit's own declarations and the function's own prototype stand: preprocess again without the draft's
             block = known
-            pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key)
+            pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key, cpp_root)
     except Exception as e:  # noqa: BLE001  (a unit that does not preprocess is one function's reason)
         return {"skip": f"{type(e).__name__}: {str(e)[:160]}"}
     orig = text.split("\n")
@@ -506,7 +508,7 @@ def parse(argv):
     ap.add_argument("--out", default=None, help="folder for the table (default <swarm work dir>/autodecomp)")
     ap.add_argument("--nearmiss-dir", default=None, help="the feeder's near-miss folder (default <swarm work dir>/nearmiss)")
     ap.add_argument("--text-source", default=None, help="a checkout whose unit sources the drafts are spliced into and the near-miss patches made against (read only; default this tree); "
-                    "point it at the swarm tree (~/MML1-swarm) so a function it has already converted is left out and the patches fit what the feeder splices into")
+                    "point it at the swarm tree (~/MML1-swarm) so a function it has already converted is left out and the patches fit what the feeder splices into; the unit is preprocessed there, with that tree's headers")
     ap.add_argument("--no-families", action="store_true", help="keep family members")
     ap.add_argument("--no-claims", action="store_true", help="ignore docs/claims.md")
     ap.add_argument("--claims", default=None, help="the claims file (default docs/claims.md of this tree)")
@@ -596,7 +598,7 @@ def prepare_all(a, root, say):
                     pass
         def one(i_c):
             i, c = i_c
-            return c, prepare_one(root, c, scratch, f"f{i:04d}", text_of)
+            return c, prepare_one(root, c, scratch, f"f{i:04d}", text_of, text_root)
         with concurrent.futures.ThreadPoolExecutor(a.decomp_jobs) as ex:
             for c, d in ex.map(one, list(enumerate(cands, 1))):
                 if "skip" in d:
