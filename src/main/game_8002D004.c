@@ -310,7 +310,7 @@ void func_8002D50C(void) {
             }
             gte_ctc2_rt(id);
             gte_ctc2_tr(id);
-            r = *(s32 *)(rec + 0x18);
+            r = *(s32 *)(rec + 0x18); /* PS1-layout */
             x = mac[0];
             y = mac[1];
             z = mac[2];
@@ -330,24 +330,24 @@ void func_8002D50C(void) {
             gte_ld_wait();
             gte_rtpt();
             slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (z >> 3);
-            if (*(u32 *)(rec + 0x20) & 8) {
+            if (*(u32 *)(rec + 0x20) & 8) { /* PS1-layout */
                 addPrimLen(slot, rec, 9);
             } else {
                 *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 0x200) & 0x1F] << 16;
-                gte_lwc2(6, rec + 4, 0);
+                gte_lwc2(6, rec + 4, 0); /* PS1-layout */
                 gte_ld_wait();
                 gte_dpcs();
                 addPrimLen(slot, rec, 9);
                 gte_swc2(22, &rgb, 0);
-                *(u32 *)(rec + 4) = rgb;
-                *(u32 *)(rec + 0xC) |= *(u32 *)SPAD(0xE0);
+                *(u32 *)(rec + 4) = rgb; /* PS1-layout */
+                *(u32 *)(rec + 0xC) |= *(u32 *)SPAD(0xE0); /* PS1-layout */
             }
-            gte_swc2(12, rec + 8, 0);
+            gte_swc2(12, rec + 8, 0); /* PS1-layout */
             gte_swc2(12, sxy, 0);
-            gte_swc2(13, rec + 0x20, 0);
+            gte_swc2(13, rec + 0x20, 0); /* PS1-layout */
             gte_swc2(13, sxy1, 0);
-            *(u32 *)(rec + 0x10) = (sxy[1] << 16) | (u16)sxy1[0];
-            *(u32 *)(rec + 0x18) = (sxy1[1] << 16) | (u16)sxy[0];
+            *(u32 *)(rec + 0x10) = (sxy[1] << 16) | (u16)sxy1[0]; /* PS1-layout */
+            *(u32 *)(rec + 0x18) = (sxy1[1] << 16) | (u16)sxy[0]; /* PS1-layout */
             gte_ctc2_rt(SPAD(8));
             gte_ctc2_tr(SPAD(8));
         } else {
@@ -365,8 +365,8 @@ void func_8002D50C(void) {
             gte_lwc2(5, v, 20);
             gte_ld_wait();
             gte_rtpt();
-            PSX_TAG_WORD(rec + 0x14) = (2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(rec);
-            *(u32 *)(rec + 0x1C) = 0;
+            PSX_TAG_WORD(rec + 0x14) = (2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(rec); /* PS1-layout */
+            *(u32 *)(rec + 0x1C) = 0; /* PS1-layout */
             gte_swc2(17, mac, 0);
             gte_swc2(18, mac, 4);
             gte_swc2(19, mac, 8);
@@ -374,9 +374,9 @@ void func_8002D50C(void) {
                 continue;
             }
             slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + ((mac[0] + mac[1]) >> 4);
-            addPrimsLen(slot, rec + 0x14, rec, 4);
-            gte_swc2(12, rec + 8, 0);
-            gte_swc2(13, rec + 0x10, 0);
+            addPrimsLen(slot, rec + 0x14, rec, 4); /* PS1-layout */
+            gte_swc2(12, rec + 8, 0); /* PS1-layout */
+            gte_swc2(13, rec + 0x10, 0); /* PS1-layout */
         }
     }
 }
