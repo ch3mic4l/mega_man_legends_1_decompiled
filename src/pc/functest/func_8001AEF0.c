@@ -612,6 +612,17 @@ void functest_func_8001AEF0(void) {
             mx_wr32(&before, TAIL, PS1_KSEG0_BASE + QUEUE + 0x20u);
         }
     }
+    /* the reverb word as a KUSEG address (m7-families10): a primitive written through an ordering-table slot past the table (func_8002CBDC with a
+     * forged camera) leaves a masked link (the low 21 bits of an address, here 0x001D8190) in D_800AD15C, and the PS1 reads the record through
+     * KUSEG, which aliases the RAM; the word is compared and copied unchanged, so the model holds the record at REVS + k */
+    for (i = 0; i < 40; i++) {
+        mx_fill(1);
+        mx_wr8(&before, CTL + 0x1A, i & 1);
+        mx_wr8(&before, CTL + 0x1B, 1);
+        mx_wr32(&before, CTL + 0x1C, REVS + 8u * (i % 3u) + ((i & 4) ? PS1_KSEG1_BASE : 0));
+        mx_wr32(&before, CTL + 0x20, (i & 2) ? mx_rd32(&before, CTL + 0x1C) : PS1_KSEG0_BASE + REVS);
+        mx_run();
+    }
     for (i = 0; i < 60000; i++) {
         mx_fill(i & 1);
         mx_run();
