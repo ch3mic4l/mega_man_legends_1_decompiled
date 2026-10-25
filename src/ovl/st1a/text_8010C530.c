@@ -1046,7 +1046,8 @@ PS1_LAYOUT(StgGrp348, 0x38);
  * +0x388 (flag 0x20 of the group), restarts the animation when fAC changed or advances it (func_80032488), reads the ground height (func_80048E6C) and, with
  * f74 == 0, follows it: farther than 0x100 from the ground clears f03, below it rises by 0x28 a frame up to it, else sits on it. At the end the group's effect
  * requests are issued (flag 1: the 0x6E effect; flag 2 moves the point 100 units along the heading and issues the 0x50 effect) and their request words are cleared. */
-void func_8010E6A8(StgRec *arg0) {
+void func_8010E6A8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table D_8012D62C calls it with the object header */
     StgGrp348 *g;
     s32 ground;
 
@@ -1827,7 +1828,8 @@ PS1_LAYOUT(StgTmr, 8);
 
 /* The same function as st1d's func_8010B988 (identical asm under masking of the relocations): the set-up of an actor record: clears the
  * counters at +0x54 / +0x58 and the motion words +0x350 / +0x354, sets flag 2, registers the record (func_8002F9C4) and starts the animation. */
-void func_80110090(StgRec *actor) {
+void func_80110090(u8 *p) {
+    StgRec *actor = (StgRec *)p; /* the table D_80131F14 calls it with a byte pointer */
     StgTmr *tmr;
     u8 *group;
     s32 hit_points;
