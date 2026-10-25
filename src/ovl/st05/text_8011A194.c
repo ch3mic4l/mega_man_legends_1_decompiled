@@ -595,7 +595,7 @@ void func_8011948C(u8 *rec, u16 *s);
  * plane is cut at x = 0x200 and z = 0x1000 into three regions with their own limits (x -0x848 / 0x200..0x1A00, z 0x1000..0x20B4 / below -0x200); the quarters pick which limits
  * count. Matching: a switch per region, `if (a || b) return 1; break;` per case and one `return 0` at the end. */
 s32 func_8011953C(s16 x, s16 z, u32 d);
-void func_8011986C(u8 *, u16 *);
+void func_8011986C(StgRec *, u16 *);
 /* A stage object's turn (PS1-layout: s the flag halfword of the sub-block, +8 a halfword counter; bit 0x80 = turning, 0x100 = turned, 0x800 = effect started; rec +0xAC the
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, func_8011986C every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
@@ -4365,16 +4365,15 @@ void func_8012356C(StgRec *arg0) {
             return;
         }
         if (arg0->f09 == 1) {
-            /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
             D_800C356C = 1;
             D_800C356E = 3;
             D_800C356F = 1;
+            D_800C356D[0] = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
             D_800C3564 = 0x600;
             D_800C356A = 0xC00;
             D_800C3571 = 0xFF;
-            D_800C356D[0] = 0;
             D_800C3570 = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
@@ -6939,9 +6938,107 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129E84);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A16C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A3A8);
+/* Four halfwords of a box (PS1-layout, 8 bytes). */
+typedef struct {
+    s16 w0, w1, w2, w3;
+} StgBox;
+PS1_LAYOUT(StgBox, 8);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A5E0);
+s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
+
+/* Whether the move of the stage record `a` (heading `padD8[1]`) stays inside the cells the record `b` allows: a four-halfword box of `a`'s cell and
+ * `b`'s cell is tested by func_8012A5E0 once per flag bit of the cell's table entry (`f`); returns 0 as soon as one test fails. */
+s32 func_8012A3A8(StgRec *a, StgRec *b) {
+    StgBox box;
+    StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
+    s16 d; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
+    u32 f;
+    s32 ok;
+    s32 cx;
+    s32 cz;
+
+    d = a->padD8[1];
+    cx = (a->pos.x >> 9) + 0x40;
+    if (d == 3) {
+        box.w0 = cx + 1;
+    } else {
+        box.w0 = cx;
+    }
+    cz = (a->pos.z >> 9) + 0x40;
+    if (d == 2) {
+        box.w1 = cz + 1;
+    } else {
+        box.w1 = cz;
+    }
+    box.w2 = (b->pos.x >> 9) + 0x40;
+    box.w3 = (b->pos.z >> 9) + 0x40;
+    f = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
+    ok = 1;
+    if ((!(f & 1) || func_8012A5E0(&box, d, 1, 0x10) != 0)
+        && (!(f & 0x10) || func_8012A5E0(&box, (d + 2) & 3, -1, 0x10) != 0)
+        && (!(f & 2) || func_8012A5E0(&box, d, 2, 0x10) != 0)
+        && (!(f & 0x20) || func_8012A5E0(&box, (d + 2) & 3, -2, 0x10) != 0)
+        && (!(f & 4) || func_8012A5E0(&box, d, 3, 0x10) != 0)
+        && (!(f & 0x40) || func_8012A5E0(&box, (d + 2) & 3, -3, 0x10) != 0)
+        && (!(f & 8) || func_8012A5E0(&box, (d + 3) & 3, -1, 0x10) != 0)) {
+        if ((f & 0x80) && func_8012A5E0(&box, (d + 3) & 3, 0, 6) == 0) {
+            ok = 0;
+        }
+    } else {
+        ok = 0;
+    }
+    return ok;
+}
+
+/* A test on the four halfwords of `arg0`, one arrangement per side `arg1` (0..3): returns 0 when one pair differs by `arg2` and the other coordinate lies
+ * in the span `arg3` wide, else 1. The result and every local are s16 (the callers sign-extend the result); the figures of an s32 local are on its line. */
+s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3) {
+    s16 w0 = arg0->w0; /* s32 here: 43 differing lines, 408 -> 384 B (the sign extensions fold away) */
+    s16 w1 = arg0->w1; /* s32: 44 lines, 384 B */
+    s16 w2 = arg0->w2; /* s32: 41 lines, 376 B */
+    s16 w3 = arg0->w3; /* s32: 40 lines, 376 B */
+    s16 res = 1; /* s32: 9 lines, 404 B (the constant 1 is shared with the switch compare) */
+    s16 lo; /* s32: 17 lines (lo and hi swap registers) */
+    s16 hi; /* s32: 7 lines */
+
+    switch (arg1) {
+    case 0:
+        if (w3 == w1 - arg2) {
+            lo = w2;
+            hi = w0;
+            if (lo >= hi - arg3 && hi + 1 >= lo) {
+                res = 0;
+            }
+        }
+        break;
+    case 1:
+        if (w2 == w0 - arg2) {
+            lo = w3;
+            if (lo >= w1 - 1 && w1 + arg3 >= lo) {
+                res = 0;
+            }
+        }
+        break;
+    case 2:
+        if (w3 == w1 + arg2) {
+            lo = w2;
+            if (lo >= w0 - 1 && w0 + arg3 >= lo) {
+                res = 0;
+            }
+        }
+        break;
+    case 3:
+        if (w2 == w0 + arg2) {
+            lo = w3;
+            hi = w1;
+            if (lo >= hi - arg3 && hi + 1 >= lo) {
+                res = 0;
+            }
+        }
+        break;
+    }
+    return res;
+}
 
 
 void func_8012A83C(StgRec *);

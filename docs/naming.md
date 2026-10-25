@@ -1626,6 +1626,23 @@ unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
 
+### m7-stops9 r1 (2026-10-24): names proposed for two FUNCTIONAL stage 9 set-ups
+`st09:func_80105870` (text_80103E80.c) and `st09:func_801088B0` (text_801059D4.c) are FUNCTIONAL with their functests; each got its comment and readable names (`actor`, `hit_points`). Neither is renamed (FUNCTIONAL: its `INCLUDE_ASM` side and the functest key on the name): the names below are proposed for when they match. Both are set-ups of a stage 9 actor (record `StgRec`) of the same shape as `func_80107334`: the sub-record at +0x348 and the hit points from byte +8 of the per-kind record `D_80098844[byte +2]`; which actors they set up, and what the sub-record's fields stand for, is not decoded, so the proposal names the role only.
+
+| Address | Proposed name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposed, behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. FUNCTIONAL |
+| `st09 0x801088B0` | `Stg09_actor_init_b` | func | proposed, behaviour: as `func_80105870` with flags 0xE, branches on byte +3 (kind 1 with the scene flag at +0x37C clear starts in state 1/4 with state byte 0xFF). FUNCTIONAL |
+
+### m7-stops9 r1 (2026-10-24): names proposed for three more FUNCTIONAL stops of the stage 9 re-walk
+`st09:func_80116C14`, `main:func_80031E60` and `main:func_80031F84` are FUNCTIONAL with their functests; each has its comment (above the `#ifdef NON_MATCHING`) and readable names. None is renamed (FUNCTIONAL); the proposals below are for when they match.
+
+| Address | Proposed name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80116C14` | `Stg09_fx_init` | func | proposed, behaviour: sets up an effect record (`StgFx`) by the kind in byte +3 (0..4; picture words +0x14 / +0x18, halfwords +0x24 / +0x26, state bytes); kind 3 reads the two three-byte tables `D_8010029C` / `D_801002A0` by the index in +0xC. FUNCTIONAL |
+| `0x80031E60` | `Bearing_in_windows_vec` | func | proposed, behaviour: `func_80031DCC`'s twin without the 0x800 in the second window (is the bearing from a to b inside two windows modulo 0x1000); the name rests on that sibling's meaning (`bearing.h`). FUNCTIONAL |
+| `0x80031F84` | `Bearing_turn_quadrant` | func | proposed, behaviour: the quadrant of the bearing between two positions against an angle, as a result word (the bearing, or the bearing turned by 0x400 / 0x800, with 0x10000 / 0x20000 / 0x30000 flags); `b->pad` bit 0 clear takes the static position `D_80097CF4`. FUNCTIONAL |
+
 ### st14 `func_801011D4` (m7-sweep82, 2026-10-24): name kept
 MATCHING (sweep82). Comment written; the name stays.
 
@@ -1653,6 +1670,19 @@ MATCHING (sweep82). Comment written; the name stays.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x8010E6A8` | same | func | kept: a ground-walking object step, the object is not decoded |
+
+### m7-families11 (lane 3, 2026-10-25): five families, names kept
+Five families of identical asm became MATCHING C (st03/st05 620 B, st00/st09 628 B, st03/st05 664 B, st00/st09 656 B, st00/st09 764 B). Each source function got a comment for
+humans, the parameter `arg0` became `obj`, and the copies a line naming their source. None is renamed: each is a per-frame step or set-up of a stage object whose kind
+the code does not decode, so no honest name exists (the rule of "The naming pass").
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80106950`, `st05 0x801095E0` | same | func | kept: an object step, the object is not decoded |
+| `st00 0x80107FAC`, `st09 0x8011047C` | same | func | kept: a patrol step, the object is not decoded |
+| `st03 0x801072F4`, `st05 0x80109F84` | same | func | kept: a step of an object with a child, not decoded |
+| `st00 0x801078B8`, `st09 0x8010FD88` | same | func | kept: the set-up of an object with two children, not decoded |
+| `st00 0x801084D4`, `st09 0x801109A4` | same | func | kept: a patrol step that throws three effects, not decoded |
 | `st1a 0x8011FFAC` | `func_8011FFAC`, proposed `Stg_trail_effect_step` | func | proposed, behaviour: the per-tick step of an effect object that leaves a trail: saves the motion block (`fix2 = fix`, `pos2 = pos`), counts `f0B` down and ends the object (`func_800318D8`) at 0; else the state `+0xA` steps 0, 2, 4, 6, 0 and indexes the byte tables `D_801330A4` / `D_801330A5` (bytes `+0x96` / `+0x97`), the phase `+0x9A` advances by 8 mod 64, the velocity (`f44 + f4C`, `f46`, `f48 + f50`, 16.16) moves `fix` and `func_80030150` rounds it to `pos`; the signed counter `f0E` spawns a trail effect (`func_80031618`, kind 1, the previous position `+0x90..+0x94`) when it is or reaches 0; then a hit (`func_80049C24` nonzero or `f9C & 0x02000000`) sets the state 4 and the bytes 0 / 0x40, else `f00 & 1` starts `func_800341BC` on `pos`; `f9C` is cleared. FUNCTIONAL (`src/pc/functest/st1a_func_8011FFAC.c`, m7-sweep84): 13 differing lines on the order of the `func_80030150` arguments' address computation (`docs/hard-m7-sweep83.md`) |
 
 ### m7-lane6big10 r1 (2026-10-25): locals named, names kept

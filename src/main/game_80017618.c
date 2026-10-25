@@ -1897,7 +1897,7 @@ void func_8001AEF0(void) {
         SsSetReservedVoice(s->reserved);
     }
     s->reservedPrev = s->reserved;
-    rev = PS1_P(u8, s->reverb);
+    rev = PS1_KUSEG_P(u8, s->reverb); /* the word can hold a masked link (a primitive written through an OT slot past the table): the PS1 reads it through KUSEG */
     switch (s->reverbStep) {
     case 0:
         if (s->reverb != s->reverbCur) {
