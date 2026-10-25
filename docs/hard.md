@@ -1095,3 +1095,7 @@ Written up in `docs/hard-m7-lane4k.md`.
 ## m7-lane4l (lane 4, r1)
 
 Written up in `docs/hard-m7-lane4l.md`.
+
+## m7-devsweep1 (lane 4, r1)
+
+Written up in `docs/hard-m7-devsweep1.md`.
