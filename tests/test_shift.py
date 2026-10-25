@@ -1068,15 +1068,25 @@ def main_c_files():
     return sum(1 for s in segs if isinstance(s, dict) for sub in s.get("subsegments", []) if isinstance(sub, list) and len(sub) > 1 and sub[1] == "c")
 
 
+def main_sdata_rows():
+    """The `.sdata` inputs of the real main yaml: the asm `sdata` rows and the C files' own `.sdata` rows (one, then three since
+    m7-swfix25 gave game_80064060.c its string literals); each is linked whatever `auto_link_sections` says."""
+    import yaml
+    segs = yaml.safe_load(REAL_YAML.read_text())["segments"] if REAL_YAML.exists() else []
+    return sum(1 for s in segs if isinstance(s, dict) for sub in s.get("subsegments", [])
+               if isinstance(sub, list) and len(sub) > 1 and sub[1] in ("sdata", ".sdata"))
+
+
 C = main_c_files()
-PLAIN = {"rodata": C + 3, "text": C + 2, "data": C + 4, "sdata": 1, "bss": C + 4}   # the plain real yaml's input counts
+SD = main_sdata_rows()
+PLAIN = {"rodata": C + 3, "text": C + 2, "data": C + 4, "sdata": SD, "bss": C + 4}   # the plain real yaml's input counts
 
 
 @needs_real_yaml
 @pytest.mark.parametrize("option,counts", [
     ("", PLAIN),
-    ("  auto_link_sections: [.data]\n", {"rodata": 19, "text": C + 2, "data": C + 4, "sdata": 1, "bss": 1}),
-    ("  auto_link_sections: []\n", {"rodata": 19, "text": C + 2, "data": 1, "sdata": 1, "bss": 1}),
+    ("  auto_link_sections: [.data]\n", {"rodata": 19, "text": C + 2, "data": C + 4, "sdata": SD, "bss": 1}),
+    ("  auto_link_sections: []\n", {"rodata": 19, "text": C + 2, "data": 1, "sdata": SD, "bss": 1}),
     ("  ld_bss_contains_common: True\n", PLAIN),
 ])
 def test_the_real_yaml_through_splats_writer_is_accepted_and_its_counts_are_the_predicted_ones(tmp_path, option, counts):
@@ -1214,11 +1224,14 @@ def test_the_counts_catch_an_input_moved_between_pairs_even_if_the_key_were_not_
 
 @needs_real_yaml
 def test_an_sdata_input_moved_to_the_data_pair_leaves_no_sdata_markers_and_ld_refuses(tmp_path):
+    # every `.sdata` row (the asm ones and, since m7-swfix25, game_80064060.c's own) moved, so no SDATA input is left
     text = REAL_YAML.read_text()
     row = "      - [0x88064, sdata, sdata]"
     assert row in text
-    script, yaml_path = splat_script(tmp_path, text.replace(
-        row, "      - { start: 0x88064, type: sdata, name: sdata, linker_section_order: .data }"))
+    moved, n = re.subn(r"^      - \[(0x[0-9a-f]+), (\.?sdata), (\w+)\]",
+                       r"      - { start: \1, type: \2, name: \3, linker_section_order: .data }", text, flags=re.M)
+    assert n == SD
+    script, yaml_path = splat_script(tmp_path, moved)
     assert "main_SDATA_START" in refused(shift.scan_main, script.splitlines())
     assert "linker_section_order: .data" in refused(shift.yaml_markers, yaml_path, 0xC8800)
 
@@ -2408,6 +2421,25 @@ def test_the_placement_check_names_the_input_that_moved_or_changed_size_or_vanis
     assert "input rodata #1 b.s.o(.rodata) is empty in the original layout, but the link placed 0x8 bytes" in text
     assert "main_TEXT_END is 0x800101a0, predicted 0x80010190" in text and "_gp is 0, predicted" in text
     assert len(problems) == 6
+
+
+def test_an_input_may_end_up_to_three_bytes_short_of_an_aligned_span():
+    # the span's last bytes are the pad ld puts before the next input (SUBALIGN): a C file's .sdata ending in a 7-byte literal
+    assert shift.fills_span(0x10, 0x10) and shift.fills_span(0xF, 0x10) and shift.fills_span(0xD, 0x10)
+    assert not shift.fills_span(0xC, 0x10)                  # a whole word short: the input lost content
+    assert not shift.fills_span(0x11, 0x10)                 # longer than its span
+    assert not shift.fills_span(0xE, 0xF)                   # the span itself does not end on the alignment
+
+
+def test_the_placement_check_takes_a_short_input_whose_span_ends_in_the_next_inputs_alignment(tmp_path):
+    lay = po_layout(tmp_path)
+    man = po_manifest()
+    entries, syms = po_placed(lay, man)
+    at, size = entries[("t/d.data.s.o", ".data")]
+    entries[("t/d.data.s.o", ".data")] = (at, size - 1)
+    assert shift.check_placement(lay, man, entries, syms, "o", "t") == []
+    entries[("t/d.data.s.o", ".data")] = (at, size - 4)
+    assert [p for p in shift.check_placement(lay, man, entries, syms, "o", "t") if "has 0x3c bytes in the link, predicted 0x40" in p]
 
 
 def test_the_placement_command_writes_a_stamp_or_fails_naming_the_input(tmp_path, monkeypatch, capsys):

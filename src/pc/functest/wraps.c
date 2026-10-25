@@ -414,8 +414,8 @@ FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 /* func_8001A008 (the sound request) is also observed by func_8003DC5C's test (ft_obs_pre, below): the observer first, then the generic hook, else the production function */
 FtObsPre *ft_obs_pre;
 FtObsPost *ft_obs_post;
-void __real_func_8001A008(s16 a, s32 b, s32 c);
-void __wrap_func_8001A008(s16 a, s32 b, s32 c) {
+void __real_func_8001A008(u16 a, s32 b, s32 c);
+void __wrap_func_8001A008(u16 a, s32 b, s32 c) {
     long long args[4];
 
     args[0] = a;
@@ -424,7 +424,7 @@ void __wrap_func_8001A008(s16 a, s32 b, s32 c) {
     args[3] = 0;
     if (ft_obs_pre != NULL) {
         ft_obs_pre(FTO_A008, args);
-        a = (s16)args[0];
+        a = (u16)args[0];
         b = (s32)args[1];
         c = (s32)args[2];
     }

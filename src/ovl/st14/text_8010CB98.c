@@ -2286,7 +2286,38 @@ void func_80112ECC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80113084);
+/* The record's cell as the test reads it (PS1-layout): the position halfwords as unsigned values. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 x;      /* 0x14 */
+    u8 pad16[2];
+    u16 z;      /* 0x18 */
+} StgCellObj;
+PS1_LAYOUT(StgCellObj, 0x1A);
+
+/* A 5-byte row of the table D_80116224: the box in cells and the entry point it is for (-1: any). */
+typedef struct {
+    u8 x0, z0, w, h;
+    s8 entry;
+} StgCellBox;
+PS1_LAYOUT(StgCellBox, 5);
+
+/* Whether the record's cell (the low bytes of its position halfwords) lies in the box of a table row. */
+s32 func_80113084(void *arg0, u8 *row) {
+    StgCellObj *o = (StgCellObj *)arg0;
+    StgCellBox *box = (StgCellBox *)row;
+
+    if ((u16)((s8)o->x - (s8)box->x0) < box->w) {
+        if ((u16)((s8)o->z - (s8)box->z0) < box->h) {
+            s32 entry = box->entry;
+
+            if (entry == D_800C1B61[0] || entry == -1) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 s32 func_80113110(StgRec *arg0) {
     s8 idx = arg0->f0C;

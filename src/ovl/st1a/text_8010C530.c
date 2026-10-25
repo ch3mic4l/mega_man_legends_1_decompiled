@@ -608,33 +608,7 @@ void func_8010D7AC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D7E8);
 
-void func_8010D914(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
-    u8 *s1;
-
-    s1 = (u8 *)arg0 + 0x348; /* PS1-layout; set first so it lives in a saved register */
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    arg0->f15E = 0x4210;
-    arg0->fAD = arg0->fAC;
-    *((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
-    func_8010DA60(arg0);
-    if (arg0->f08 != 2) {
-        *(s32 *)((u8 *)arg0 + 0x358) = func_8003648C(s1, (u8 *)arg0); /* PS1-layout */
-        PS1_FN(StgFn, D_80131E5C[arg0->f09])(arg0);
-        if ((u8)arg0->fAC != arg0->fAD) {
-            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        } else {
-            func_80032488(arg0);
-        }
-        func_8010DDAC(arg0);
-        func_8010DD24(arg0);
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x78, 0x200, 0);
-        }
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D914);
 
 void func_8010DA60(StgRec *r) {
     s32 dmg;
@@ -1021,7 +995,86 @@ void func_8010E688(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E6A8);
+/* The group at +0x348 of the record (PS1-layout, partial): the flags (bit 0: fire the effect, bit 1: a second effect, bit 5: the touch test of the group at +0x388),
+ * the colour halfwords and the vector the effects are fired from (a copy of f180[0], moved by the heading), then the two request words that are cleared every frame. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0xE];
+    u16 f10;        /* 0x10 */
+    u8 pad12[2];
+    s16 f14;        /* 0x14 */
+    u8 pad16[2];
+    u16 vx;         /* 0x18 */
+    u16 vy;         /* 0x1A */
+    u16 vz;         /* 0x1C */
+    u16 vw;         /* 0x1E */
+    u32 f20;        /* 0x20 */
+    u8 pad24[0xC];
+    u32 f30;        /* 0x30 */
+    u32 f34;        /* 0x34: the effect request at f30 is two words (func_800341BC writes the second) */
+} StgGrp348;
+PS1_LAYOUT(StgGrp348, 0x38);
+
+/* The per-frame step of an object of the stage 9 / stage 26 overlay that walks on the ground: copies the motion block, keeps the animation number and the state
+ * byte, picks a random halfword into the group at +0x348 (+0x34A), calls its handler D_80131E98[f08], makes the 16.16 position from the halfword one, tests the record at
+ * +0x388 (flag 0x20 of the group), restarts the animation when fAC changed or advances it (func_80032488), reads the ground height (func_80048E6C) and, with
+ * f74 == 0, follows it: farther than 0x100 from the ground clears f03, below it rises by 0x28 a frame up to it, else sits on it. At the end the group's effect
+ * requests are issued (flag 1: the 0x6E effect; flag 2 moves the point 100 units along the heading and issues the 0x50 effect) and their request words are cleared. */
+void func_8010E6A8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table D_8012D62C calls it with the object header */
+    StgGrp348 *g;
+    s32 ground;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    *((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout: the halfword over f2 and cnt of sub */
+    PS1_FN(StgFn, D_80131E98[arg0->f08])(arg0);
+    g = (StgGrp348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the group at +0x348, viewed as StgGrp348 */
+    ((StgMove *)arg0)->fix.x = (u32)arg0->pos.x << 16;
+    ((StgMove *)arg0)->fix.y = (u32)arg0->pos.y << 16;
+    ((StgMove *)arg0)->fix.z = (u32)arg0->pos.z << 16;
+    if (func_8003648C((u8 *)arg0 + 0x388 /* PS1-layout */, (u8 *)arg0) != 0) {
+        g->flags |= 0x20;
+    } else {
+        g->flags &= 0xFFDF;
+    }
+    if ((u8)arg0->fAD != (u8)arg0->fAC) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    func_8004B414((u8 *)arg0);
+    ground = func_80048E6C((u8 *)arg0);
+    if (*(s8 *)&arg0->f74 == 0) {
+        if ((arg0->pos.y - (s16)ground < 0 ? -(arg0->pos.y - (s16)ground) : (arg0->pos.y - (s16)ground)) > 0x100) {
+            arg0->f03 = 0;
+        }
+        if (arg0->pos.y < (s16)ground) {
+            arg0->pos.y += 0x28;
+            if ((s16)ground < arg0->pos.y) {
+                arg0->pos.y = ground;
+            }
+        } else {
+            arg0->pos.y = ground;
+        }
+    }
+    func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    if (g->flags & 1) {
+        *(SVECTOR *)((u8 *)g + 0x18) = arg0->f180[0]; /* PS1-layout: the vector vx..vw */
+        func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, arg0->f01, (u8 *)g + 0x20 /* PS1-layout: f20 and the word after it */, g->f10 | 0x04880000, 0x800000, 0);
+        if (g->flags & 2) {
+            g->vx += (rsin(arg0->f56 + 0x800) * 100) >> 12;
+            g->vz += (rcos(arg0->f56 + 0x800) * 100) >> 12;
+            func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, arg0->f01, (u8 *)g + 0x30 /* PS1-layout: f30 and the word after it */, g->f14 | 0x04880000, 0x800000, 0);
+        }
+    }
+    g->f20 = 0;
+    g->f30 = 0;
+}
 
 void func_8010E9E4(StgRec *arg0) {
     s32 m;
@@ -1581,9 +1634,11 @@ void func_8010FAB0(StgRec *r) {
     }
 }
 
-void func_8010FADC(u8 *arg0) {
-    func_80047148(arg0, arg0 + 0x180); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    func_80031824(arg0);
+void func_8010FADC(StgRec *arg0) {
+    u8 *rec = (u8 *)arg0; /* PS1-layout: the byte view of the record for the untyped callees and the +0x180 address */
+
+    func_80047148(rec, rec + 0x180); /* PS1-layout */
+    func_80031824(rec);
 }
 
 extern u32 D_80098844;
@@ -1735,7 +1790,62 @@ void func_8010FFD8(ObjHdr *arg0) {
     *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout: a word over f350 and f352 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80110090);
+extern u8 D_80131F74[];
+
+typedef struct StgTmr {
+    s16 f0; /* the state timer (record +0x1D8) */
+    s16 f2; /* countdown of the current step */
+    s8 f4;  /* frames until the next effect */
+    u8 f5;
+    u8 f6;  /* effect counter, wraps at 0x10 */
+    u8 f7;
+} StgTmr;
+PS1_LAYOUT(StgTmr, 8);
+
+/* The same function as st1d's func_8010B988 (identical asm under masking of the relocations): the set-up of an actor record: clears the
+ * counters at +0x54 / +0x58 and the motion words +0x350 / +0x354, sets flag 2, registers the record (func_8002F9C4) and starts the animation. */
+void func_80110090(u8 *p) {
+    StgRec *actor = (StgRec *)p; /* the table D_80131F14 calls it with a byte pointer */
+    StgTmr *tmr;
+    u8 *group;
+    s32 hit_points;
+
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f00 |= 2;
+    actor->f0F = actor->f03 & 0xF;
+    group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
+    func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
+    actor->f158 = 0x02000200;
+    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
+    if (!(actor->f03 & 0xF0)) {
+        *(s8 *)((u8 *)actor + 0x3B4) = 0x28; /* PS1-layout */
+    } else {
+        *(s8 *)((u8 *)actor + 0x3B4) = 8; /* PS1-layout */
+    }
+    *(s16 *)(group + 0x66) = 0; /* PS1-layout */
+    tmr->f0 = 0;
+    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
+    func_80036478(group + 0x18, 7, -0x60); /* PS1-layout */
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
+    actor->fAC = 0;
+    actor->f08 = 1;
+    actor->f15E = 0x4210;
+    actor->f78 = PS1_A(D_80131F74);
+    actor->f09 = 0;
+    actor->f74 = 0;
+    actor->f44 = 0x140;
+    actor->fAD = 0;
+    actor->f6E = hit_points;
+    actor->fB0 = hit_points;
+    actor->fB2 = hit_points;
+    func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
+    *(u32 *)(group + 0x60) = func_8004B414((u8 *)actor); /* PS1-layout */
+    *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
+}
 
 void func_801101F4(u8 *h) {
     StgRec *arg0 = (StgRec *)h;

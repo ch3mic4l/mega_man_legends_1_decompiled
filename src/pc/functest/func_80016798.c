@@ -74,7 +74,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     }
     nev++;
     if (kind == FTG_A008) {
-        __real_func_8001A008((s16)a, (s32)b, (s32)c); /* the production queue write */
+        __real_func_8001A008((u16)a, (s32)b, (s32)c); /* the production queue write */
     }
     return 0;
 }

@@ -188,7 +188,7 @@ extern u32 D_80130224[], D_801302AC[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
-void func_8001A008(s16, s32, s32);
+void func_8001A008(u16, s32, s32);
 void func_8001F158(void);
 s32 func_8001DE84(void);
 void func_80063BA8(void);
@@ -1002,7 +1002,7 @@ void func_8012B680(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B788);
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 void func_8012B8FC(StgRec *arg0) {
     func_8001A008(0x1D, 1, 0);

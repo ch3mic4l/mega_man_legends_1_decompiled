@@ -1,5 +1,6 @@
 /* Equivalence test of the FUNCTIONAL `func_8001E968` (src/main/game_8001DDE4.c): allocates an actor of class c from its pool and fills it from the spawn extra block d.
- * Class 0x20 only here: its allocator func_80031418 is the real C function (pool D_8009F108, in-use word D_800987E8 = 0, so slot 0 at 0x9F108 comes back).
+ * Classes 0x20 (its allocator func_80031418 is the real C function: pool D_8009F108, in-use word D_800987E8 = 0, so slot 0 at 0x9F108 comes back) and 0xE0
+ * (run_e0), the full pools and the classes without one (run_none; m7-swfix25, for the per-class form).
  * The expectation comes from the original asm (func_8001E968.s of the matching build's split), by construction, act the slot, d the block:
  *
  *   - the allocator clears +0x10, +0x78, +4, +0xC, +8, +0x74 (words), +2 (halfword) and sets byte +6 to 3; then act[0] = 1, act[2] = b, act[6] |= 0x20 (so 0x23);
@@ -132,10 +133,94 @@ static void run_case(u32 dsrc, const char *what) {
     FT_CHECK(ok);
 }
 
+#define POOL_E0 0x000BF118u  /* slot 0 of the class 0xE0 pool (func_80031734: 32 records of 0x50 bytes) */
+#define SLOT_E0 0x50u
+#define INUSE_E0 0x000989CCu /* D_800989CC */
+
+/* Class 0xE0 (its allocator func_80031734 is the real C function, in-use word 0, so slot 0 comes back): the allocator clears +0x10, +4, +0xC, +8 (words), +2
+ * (halfword) and sets byte +6 to 3; then act[0] = 1, act[2] = b, act[6] |= 0x20; the words d+0 and d+4 go to +0x38 and +0x3C, nothing else of the slot changes;
+ * D_800C4C6C[a] = the actor's address. */
+static void run_e0(void) {
+    u8 want[SLOT_E0];
+    u8 *act = ps1ram + POOL_E0, *d = ps1ram + BLK, *r;
+    u32 k, slot_a = 5;
+    int ok;
+
+    for (k = 0; k < SLOT_E0; k++)
+        act[k] = (u8)((k * 5u + 0x13u) | 1u);
+    put32(ps1ram + INUSE_E0, 0);
+    put32(ps1ram + TAB + 4 * slot_a, 0xDEADBEEFu);
+    put32(d, 0x11223344u);
+    put32(d + 4, 0x55667788u); /* PS1-layout: the block's second word */
+    memcpy(want, act, SLOT_E0);
+    put32(want + 0x10, 0);
+    put32(want + 4, 0);
+    put32(want + 0xC, 0);
+    put32(want + 8, 0);
+    put16(want + 2, 0);
+    want[6] = 3;
+    want[0] = 1;
+    want[2] = 7;
+    want[6] |= 0x20;
+    put32(want + 0x38, 0x11223344u);
+    put32(want + 0x3C, 0x55667788u);
+    r = func_8001E968((s32)slot_a, 7, 0xE0, d);
+    ok = r == act && memcmp(act, want, SLOT_E0) == 0 && get32(ps1ram + TAB + 4 * slot_a) == PS1_KSEG0_BASE + POOL_E0
+         && get32(ps1ram + INUSE_E0) == (1u << 31);
+    if (!ok)
+        fprintf(stderr, "func_8001E968(class 0xE0): ret %p want %p, table 0x%X\n", (void *)r, (void *)act, (unsigned)get32(ps1ram + TAB + 4 * slot_a));
+    FT_CHECK(ok);
+    memset(act, 0, SLOT_E0);
+    put32(ps1ram + INUSE_E0, 0);
+    put32(ps1ram + TAB + 4 * slot_a, 0);
+}
+
+/* No actor: a full pool (class 0x20: the 16 in-use bits set; class 0xE0: all 32) or a class that has none (0, 0x30, 0x80, 0xE1) returns 0 and leaves the
+ * table entry, the pools' first slots, the in-use words and the block alone. */
+static void run_none(s32 c, u32 inuse20, u32 inuse_e0, const char *what) {
+    static u8 pool20[SLOT], poole0[SLOT_E0];
+    u8 blk[8];
+    u32 k, slot_a = 2;
+    u8 *r;
+    int ok;
+
+    for (k = 0; k < SLOT; k++)
+        ps1ram[POOL + k] = (u8)(k * 7u + 1u);
+    for (k = 0; k < SLOT_E0; k++)
+        ps1ram[POOL_E0 + k] = (u8)(k * 11u + 3u);
+    memcpy(pool20, ps1ram + POOL, SLOT);
+    memcpy(poole0, ps1ram + POOL_E0, SLOT_E0);
+    put32(ps1ram + INUSE, inuse20);
+    put32(ps1ram + INUSE_E0, inuse_e0);
+    put32(ps1ram + TAB + 4 * slot_a, 0xDEADBEEFu);
+    for (k = 0; k < 8; k++)
+        blk[k] = (u8)(0xA0u + k);
+    memcpy(ps1ram + BLK, blk, 8);
+    r = func_8001E968((s32)slot_a, 9, c, ps1ram + BLK);
+    ok = r == 0 && get32(ps1ram + TAB + 4 * slot_a) == 0xDEADBEEFu && memcmp(ps1ram + POOL, pool20, SLOT) == 0
+         && memcmp(ps1ram + POOL_E0, poole0, SLOT_E0) == 0 && get32(ps1ram + INUSE) == inuse20 && get32(ps1ram + INUSE_E0) == inuse_e0
+         && memcmp(ps1ram + BLK, blk, 8) == 0;
+    if (!ok)
+        fprintf(stderr, "func_8001E968(%s): ret %p, table 0x%X\n", what, (void *)r, (unsigned)get32(ps1ram + TAB + 4 * slot_a));
+    FT_CHECK(ok);
+    memset(ps1ram + POOL, 0, SLOT);
+    memset(ps1ram + POOL_E0, 0, SLOT_E0);
+    put32(ps1ram + INUSE, 0);
+    put32(ps1ram + INUSE_E0, 0);
+    put32(ps1ram + TAB + 4 * slot_a, 0);
+}
+
 void functest_func_8001E968(void) {
     run_case(BLK, "block outside the slot");
     run_case(POOL + 0x50, "block at act+0x50: d+4 is act+0x54");
     run_case(POOL + 0x54, "block at act+0x54: d+4 is act+0x58");
+    run_e0();
+    run_none(0x20, 0xFFFF0000u, 0, "class 0x20, pool full");
+    run_none(0xE0, 0, 0xFFFFFFFFu, "class 0xE0, pool full");
+    run_none(0, 0, 0, "class 0");
+    run_none(0x30, 0, 0, "class 0x30");
+    run_none(0x80, 0, 0, "class 0x80");
+    run_none(0xE1, 0, 0, "class 0xE1");
     memset(ps1ram + POOL, 0, SLOT);
     memset(ps1ram + BLK, 0, 8);
     put32(ps1ram + INUSE, 0);

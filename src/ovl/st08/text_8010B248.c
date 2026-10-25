@@ -2266,7 +2266,7 @@ s32 func_80110434(StgRec *arg0) {
     return 1;
 }
 
-void func_8001A008(s16, s32, s32);
+void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
 s32 func_80042238(u8 *);
 void func_801100C0(s32 arg0, s32 arg1, s32 arg2, s32 arg3);

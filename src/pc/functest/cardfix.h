@@ -1,4 +1,4 @@
-/* The fixture of the memory-card layer tests (card_layer.c, func_80064A7C.c, func_80064C08.c; docs/pc-card.md, "T7: card layer in C"): a fresh
+/* The fixture of the memory-card layer tests (card_layer.c, func_80064A7C.c, Card_free_blocks.c; docs/pc-card.md, "T7: card layer in C"): a fresh
  * program with the kernel, the clock and the card HLE on formula images, the game's eight events opened by the production boot function
  * `Card_init`, and a recording sink that sees every delivery and every reset the HLE makes. A "layer" is the game's card functions behind
  * one table, once as the production C (Group A of src/main/game_80064060.c) and once as the model: the asm's call sequences written as a
@@ -63,7 +63,7 @@ typedef struct {
     int (*format)(int slot);
 } CfLayer;
 
-extern const CfLayer cf_layer_c;        /* the production C: func_80064A7C, Card_probe, func_80064C08, Card_file_write, Card_file_read, Card_format */
+extern const CfLayer cf_layer_c;        /* the production C: func_80064A7C, Card_probe, Card_free_blocks, Card_file_write, Card_file_read, Card_format */
 extern const CfLayer cf_layer_model;    /* the asm, written as a client of the BIOS calls */
 
 /* how often each branch of the model's ready ran (reset by the test that counts) */
@@ -80,9 +80,9 @@ extern unsigned cf_cov[CF_COV_N];
 /* a model-only control for flawed-model runs: 0 = the faithful model, 1..CF_WRONG_MAX a defect in the ready sequence */
 extern unsigned cf_wrong;
 #define CF_WRONG_MAX 14
-/* defects of the free-blocks model (func_80064C08's test), numbered after the ready's: 15 the pattern taken as a literal and not read from its
- * symbols, 16 the signed (arithmetic) shift, 17 the pattern's tail (halfword, byte) taken as a literal */
-#define CF_WRONG_FREE_MAX 17
+/* the defect of the free-blocks model (Card_free_blocks's test), numbered after the ready's: 15 the signed (arithmetic) shift (the two pattern
+ * defects went with the pattern symbols: the patterns are string literals since m7-swfix25) */
+#define CF_WRONG_FREE_MAX 15
 
 /* ---- the observation ---------------------------------------------------------------------------------------------------------------- */
 

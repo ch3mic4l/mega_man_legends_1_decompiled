@@ -229,7 +229,7 @@ def dir_look(tag):
 
 
 def file_steps(c, slot):
-    """File traffic the way func_80064C08 / Card_file_write / Card_file_read / Card_format make it: scan, open for write (a miss), create
+    """File traffic the way Card_free_blocks / Card_file_write / Card_file_read / Card_format make it: scan, open for write (a miss), create
     with the block count in the high half of the flags, close, open for write, write, close, open for read, read, close, scan again, a
     second file of two blocks, format, then the game's _new_card / _card_write pair."""
     s0, s1 = FILE_NAMES[(slot, 0)], FILE_NAMES[(slot, 1)]
