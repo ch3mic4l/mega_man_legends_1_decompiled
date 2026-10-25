@@ -1199,7 +1199,7 @@ void func_8010D27C(u8 *h) {
     }
     arg0->f15E = 0x4210;
     arg0->f4E = 0x60;
-    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     *(u32 *)(sub + 8) = 0; /* PS1-layout: the word at +0x350 */
     func_8010D424((u8 *)arg0);
 }

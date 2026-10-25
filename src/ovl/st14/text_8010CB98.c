@@ -2307,8 +2307,8 @@ s32 func_80113084(void *arg0, u8 *row) {
     StgCellObj *o = (StgCellObj *)arg0;
     StgCellBox *box = (StgCellBox *)row;
 
-    if ((u16)((s8)o->x - (s8)box->x0) < box->w) {
-        if ((u16)((s8)o->z - (s8)box->z0) < box->h) {
+    if ((u16)((s8)o->x - (s8)box->x0) < box->w) { /* the (s8) byte differences and the (u16) wrap are the original's: without the (u16) 15 differing lines, 140 -> 124 B; without either (s8) 16 or 7 lines, 140 -> 132 B */
+        if ((u16)((s8)o->z - (s8)box->z0) < box->h) { /* as above: without the (u16) 12 lines, 140 -> 120 B; without either (s8) 13 or 4 lines, 140 -> 132 B */
             s32 entry = box->entry;
 
             if (entry == D_800C1B61[0] || entry == -1) {

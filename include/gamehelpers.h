@@ -170,7 +170,7 @@ void func_80043340(s32 amount, s32 mode);
 /* The pick-up test of a stage effect record (src/main/game_80043F34.c, FUNCTIONAL; test src/pc/functest/func_80046A0C.c): rec is the host pointer of the record. */
 void func_80046A0C(u8 *rec);
 /* The model draw (game_8001F23C.c, FUNCTIONAL): draws the record at rec (the block at +0x14 of a SUPPORT work record) with the flag byte; and the 64-entry sine table (game.c fills it, step 0x40 of 0x1000). */
-void func_8002A160(u8 *rec, s32 flags);
+void Model_draw_placed(u8 *rec, s32 flags);
 extern s16 D_800BBCF8[];
 
 /* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8002D004.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */

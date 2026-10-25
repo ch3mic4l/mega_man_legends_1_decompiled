@@ -581,7 +581,7 @@ void func_8010AEEC(u8 *hdr) {
     }
     arg0->f15E = 0x4210;
     arg0->f4E = 0x30;
-    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     *(s32 *)(rec + 8) = 0; /* PS1-layout */
     func_8010B084((u8 *)arg0);
 }
