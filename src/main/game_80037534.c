@@ -585,8 +585,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a
- * jump table (the switch on the camera's state byte). */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by its functest (src/pc/functest/func_80038894.c).
+ * Has a jump table (the switch on the camera's state byte). It can't be MATCHING: the blended aim passes a 4-word vector whose last word
+ * the asm never writes (an unset local). m7-lane6big10: 25,633 -> 2,200, the forms measured: the block through a pointer `cam` (the asm's
+ * s0) with the mode, state and hold bytes read absolutely (6,002 from 25,633); the target's address read again at each use (5,202); +0x10
+ * stored in each arm (4,592); the blend step as `+=` (4,255); state 3's press joining state 5's follow (3,770); the tail's angle wrap
+ * through a temp (3,690); the vector's words through scalars, stored after the divisions (2,975); state 4's turn as one add (2,830); the settle store as `-1`
+ * through the s8 (2,825); the settled copies +0x48 before +0x50 (2,805); the blend's second weight written at each use (2,450); state 4's
+ * other arm tested `a0 != t` first (2,365); the speed read into a temp and then copied (2,200). Left: register choice in the blend and the
+ * tail, and the asm's Camera_yaw_distance call loads a second argument (+0x10) that the MATCHING one-parameter prototype can't give. */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
@@ -599,18 +606,19 @@ void func_800392CC(void);
 s32 Camera_yaw_limit(s32 arg0, s32 arg1, s32 arg2);
 s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 itself */
 
-#define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
-#define CAMB(off) (*((u8 *)D_800A3958 + (off)))
-#define CAMS8(off) (*((s8 *)D_800A3958 + (off)))
+#define CAMW(off) (*(s32 *)(cam + (off))) /* PS1-layout: through the block pointer `cam` */
+#define CAMB(off) (*(cam + (off)))
+#define CAMS8(off) (*(s8 *)(cam + (off)))
+#define CAMG(off) (*((u8 *)D_800A3958 + (off))) /* a byte of the block addressed absolutely */
 #define CAM_FOLLOW_PLAYER()                                  \
     CAMW(0x48) = D_800B51C4[0];                              \
     CAMW(0x4C) = D_800B51C6[0] - CAMW(0x5C);                 \
     CAMW(0x50) = D_800B51C8[0]
+#define CAM_TGT(off) (*(s16 *)(PS1_P(u8, CAMW(0xE0)) + (off))) /* a halfword of the target object, its address read again at each use (the asm's) */
 #define CAM_FOLLOW_TARGET()                                           \
-    tgt = PS1_P(u8, CAMW(0xE0));                                      \
-    CAMW(0x48) = *(s16 *)(tgt + 0x14);                                \
-    CAMW(0x4C) = *(s16 *)(tgt + 0x16) - CAMW(0x5C);                   \
-    CAMW(0x50) = *(s16 *)(tgt + 0x18)
+    CAMW(0x48) = CAM_TGT(0x14);                                       \
+    CAMW(0x4C) = CAM_TGT(0x16) - CAMW(0x5C);                          \
+    CAMW(0x50) = CAM_TGT(0x18)
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after func_80039A60 it does nothing but
  * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
@@ -623,23 +631,27 @@ s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 i
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
 void func_80038894(void) {
-    s32 v, t, a0, a1, a2, a3, t1, t2, t3, d;
+    /* reused across the states (the asm's registers): case 0's blend weights `fade` / `other`, the follow's yaw `ang` and the player's speed
+     * `speed` (read through `goal`, which then takes Camera_yaw_distance's result); case 4's yaw `other`, goal yaw `goal`, distance `gap`, step
+     * `step` and wrap `wrap`; the aim's fade weights `total` / `fade` / `rest`, the yaw taken the short way round in `gap`, then the blended
+     * vector `ang` / `speed` / `goal` and the aim's arguments `step` / `gap` / `wrap` */
+    s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
-    u8 *tgt;
+    u8 *cam = (u8 *)D_800A3958;
 
     func_80039A60();
-    if (CAMB(4) != 1) {
+    if (CAMG(4) != 1) {
         func_8001E550();
         D_80098668 = 0;
         return;
     }
     D_80098668++;
-    if (CAMB(6) != 0) {
+    if (CAMG(6) != 0) {
         func_800392CC();
-        D_8009866C = CAMB(6);
+        D_8009866C = CAMG(6);
         return;
     }
-    switch (CAMB(5)) {
+    switch (CAMG(5)) {
     case 0:
         if (CAMS8(0xA) >= 0) {
             if (D_800C4C48[0] == 0) {
@@ -650,38 +662,34 @@ void func_80038894(void) {
                 }
             }
             if (CAMS8(0xA) != 0) {
-                t = CAMS8(0xA);
-                CAMB(0xA) = t + CAMB(9);
+                CAMB(0xA) += CAMB(9);
                 if (CAMS8(0xA) < 0) {
                     CAMB(0xA) = 0;
                 }
-                t2 = CAMS8(0xA);
-                a0 = 0x40 - t2;
-                CAMW(0xC) = (CAMW(0x24) * t2 + CAMW(0x3C) * a0) >> 6;
-                CAMW(0x14) = (CAMW(0x2C) * t2 + CAMW(0x44) * a0) >> 6;
-                CAMW(0x4C) = (CAMW(0x6C) * t2 + CAMW(0x8C) * a0) >> 6;
+                fade = CAMS8(0xA);
+                other = 0x40 - fade;
+                CAMW(0xC) = (CAMW(0x24) * fade + CAMW(0x3C) * other) >> 6;
+                CAMW(0x14) = (CAMW(0x2C) * fade + CAMW(0x44) * other) >> 6;
+                CAMW(0x4C) = (CAMW(0x6C) * fade + CAMW(0x8C) * other) >> 6;
                 if (CAMB(8) == 3) {
-                    v = D_800B5206[0] + 0x800;
+                    CAMW(0x10) = D_800B5206[0] + 0x800;
                 } else {
-                    v = (CAMW(0x28) * t2 + CAMW(0x40) * a0) >> 6;
+                    CAMW(0x10) = (CAMW(0x28) * fade + CAMW(0x40) * other) >> 6;
                 }
-                CAMW(0x10) = v;
-                a1 = 0x40 - t2;
-                CAMW(0x48) = (CAMW(0x68) * t2 + CAMW(0x88) * a1) >> 6;
-                CAMW(0x50) = (CAMW(0x70) * t2 + CAMW(0x90) * a1) >> 6;
+                CAMW(0x48) = (CAMW(0x68) * fade + CAMW(0x88) * (0x40 - fade)) >> 6;
+                CAMW(0x50) = (CAMW(0x70) * fade + CAMW(0x90) * (0x40 - fade)) >> 6;
             } else {
-                CAMB(0xA) = 0xFF;
+                CAMS8(0xA) = -1;
                 CAMW(0xC) = CAMW(0x3C);
                 CAMW(0x14) = CAMW(0x44);
                 CAMW(0x4C) = CAMW(0x8C);
                 if (CAMB(8) == 3) {
-                    v = D_800B5206[0] + 0x800;
+                    CAMW(0x10) = D_800B5206[0] + 0x800;
                 } else {
-                    v = CAMW(0x40);
+                    CAMW(0x10) = CAMW(0x40);
                 }
-                CAMW(0x10) = v;
-                CAMW(0x50) = CAMW(0x90);
                 CAMW(0x48) = CAMW(0x88);
+                CAMW(0x50) = CAMW(0x90);
                 if (CAMB(1) == 2) {
                     CAMB(1) = 0;
                 }
@@ -692,36 +700,37 @@ void func_80038894(void) {
             } else {
                 CAM_FOLLOW_PLAYER();
                 if (D_80098668 == 1) {
-                    v = D_800B5206[0] + 0x800;
+                    ang = D_800B5206[0] + 0x800;
                 } else {
-                    d = D_800B5264[0];
-                    if (d < 0) {
-                        d = -d;
+                    goal = D_800B5264[0];
+                    speed = goal;
+                    if (goal < 0) {
+                        speed = -speed;
                     }
-                    D_80098694 = d;
-                    if (d != 0) {
-                        if (d >= 0x48) {
+                    D_80098694 = speed;
+                    if (speed != 0) {
+                        if (speed >= 0x48) {
                             D_80097D28 += 6;
                             if (D_80097D28 >= 0x48) {
                                 D_80097D28 = 0x48;
                             }
                         } else {
-                            D_80097D28 = d * 7 / 8;
+                            D_80097D28 = speed * 7 / 8;
                         }
                     } else {
-                        t = Camera_yaw_distance(D_800B5206[0] + 0x800);
-                        if (t >= 0x200) {
+                        goal = Camera_yaw_distance(D_800B5206[0] + 0x800);
+                        if (goal >= 0x200) {
                             D_80097D28 = 0x80;
                         } else {
-                            D_80097D28 = t / 4;
+                            D_80097D28 = goal / 4;
                             if (D_80097D28 < 0x18) {
                                 D_80097D28 = 0x18;
                             }
                         }
                     }
-                    v = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
+                    ang = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
                 }
-                CAMW(0x10) = v;
+                CAMW(0x10) = ang;
                 if (D_800B55FD[0] == 1) {
                     D_80098660 = CAMW(0x98);
                     D_80098662 = CAMW(0x9C);
@@ -760,38 +769,42 @@ void func_80038894(void) {
         }
         if (CAMW(0xE0) != 0) {
             CAM_FOLLOW_TARGET();
-            CAMW(0x10) = *(s16 *)(tgt + 0x56) + 0x800;
+            CAMW(0x10) = CAM_TGT(0x56) + 0x800;
         }
         break;
     case 3:
         if (D_800C0D92[0] & 0x400) {
             CAMB(5) = 5;
-            CAM_FOLLOW_PLAYER();
-            CAMW(0x10) = D_800B5206[0] + 0x800;
-        } else if (CAMW(0xE0) != 0) {
+            goto follow;
+        }
+        if (CAMW(0xE0) != 0) {
             CAM_FOLLOW_TARGET();
         }
         break;
     case 4:
-        a0 = CAMW(0x10) & 0xFFF;
-        t = (D_800B5206[0] + 0x800) & 0xFFF;
-        if (a0 < t) {
-            a2 = t - a0;
-            if (a2 > 0x60) {
-                a1 = a2 < a0 - (t - 0x1000) ? 0x60 : -0x60;
-                CAMW(0x10) += a1;
-            } else {
-                CAMW(0x10) = t;
-                func_80039A38(PS1_A(D_80097D5C));
+        other = CAMW(0x10) & 0xFFF;
+        goal = (D_800B5206[0] + 0x800) & 0xFFF;
+        if (other < goal) {
+            gap = goal - other;
+            if (gap > 0x60) {
+                wrap = goal - 0x1000;
+                step = gap < other - wrap ? 0x60 : -0x60;
+                goto turn;
             }
-        } else if (a0 != t && a0 - t > 0x60) {
-            a2 = a0 - t;
-            a1 = a2 < t - (a0 - 0x1000) ? -0x60 : 0x60;
-            CAMW(0x10) += a1;
-        } else {
-            CAMW(0x10) = t;
-            func_80039A38(PS1_A(D_80097D5C));
+        } else if (other != goal) {
+            gap = other - goal;
+            if (gap > 0x60) {
+                wrap = other - 0x1000;
+                step = gap < goal - wrap ? -0x60 : 0x60;
+                goto turn;
+            }
         }
+        CAMW(0x10) = goal;
+        func_80039A38(PS1_A(D_80097D5C));
+        goto turned;
+    turn:
+        CAMW(0x10) += step;
+    turned:
         CAM_FOLLOW_PLAYER();
         break;
     case 6:
@@ -800,35 +813,43 @@ void func_80038894(void) {
         if (D_800C0D92[0] & 0x400) {
             CAMB(5) = 0;
         }
+    follow:
         CAM_FOLLOW_PLAYER();
         CAMW(0x10) = D_800B5206[0] + 0x800;
         break;
     }
-    t1 = 0x100 - CAMB(3);
-    t2 = CAMB(2);
-    t3 = t1 - t2;
-    if (t2 != 0) {
-        a2 = CAMW(0x10);
-        a0 = CAMW(0x34);
-        if (a2 < a0) {
-            if (a2 - (a0 - 0x1000) < a0 - a2) {
-                a2 += 0x1000;
+    total = 0x100 - CAMB(3);
+    fade = CAMB(2);
+    rest = total - fade;
+    if (fade != 0) {
+        gap = CAMW(0x10);
+        other = CAMW(0x34);
+        if (gap < other) {
+            wrap = other - 0x1000;
+            if (gap - wrap < other - gap) {
+                gap += 0x1000;
             }
-        } else if (a0 - (a2 - 0x1000) < a2 - a0) {
-            a2 -= 0x1000;
+        } else {
+            wrap = gap - 0x1000;
+            if (other - wrap < gap - other) {
+                gap = wrap;
+            }
         }
-        vec[0] = (CAMW(0x78) * t3 + CAMW(0x48) * t2) / t1;
-        vec[1] = (CAMW(0x7C) * t3 + CAMW(0x4C) * t2) / t1;
-        vec[2] = (CAMW(0x80) * t3 + CAMW(0x50) * t2) / t1;
-        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don't-care while this path runs */
-        a1 = (CAMW(0x30) * t3 + CAMW(0xC) * t2) / t1;
-        a2 = (CAMW(0x34) * t3 + a2 * t2) / t1;
-        a3 = (CAMW(0x38) * t3 + CAMW(0x14) * t2) / t1;
-        func_80037FB4(vec, a1, a2, a3);
+        ang = (CAMW(0x78) * rest + CAMW(0x48) * fade) / total;
+        speed = (CAMW(0x7C) * rest + CAMW(0x4C) * fade) / total;
+        step = (CAMW(0x30) * rest + CAMW(0xC) * fade) / total;
+        gap = (CAMW(0x34) * rest + gap * fade) / total;
+        wrap = (CAMW(0x38) * rest + CAMW(0x14) * fade) / total;
+        goal = (CAMW(0x80) * rest + CAMW(0x50) * fade) / total;
+        vec[0] = ang;
+        vec[1] = speed;
+        vec[2] = goal;
+        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don'goal-care while this path runs */
+        func_80037FB4(vec, step, gap, wrap);
         return;
     }
     CAMW(0x4C) = CAMW(0x4C) - CAMB(7);
-    func_80037FB4((s32 *)((u8 *)D_800A3958 + 0x48), CAMW(0xC), CAMW(0x10) + CAMW(0x1C), CAMW(0x14) + CAMW(0x20));
+    func_80037FB4((s32 *)(cam + 0x48), CAMW(0xC), CAMW(0x10) + CAMW(0x1C), CAMW(0x14) + CAMW(0x20));
     if (CAMB(7) != 0) {
         if (CAMB(7) < 0xA) {
             CAMB(7) = 0;
@@ -841,7 +862,9 @@ void func_80038894(void) {
 #undef CAMW
 #undef CAMB
 #undef CAMS8
+#undef CAMG
 #undef CAM_FOLLOW_PLAYER
+#undef CAM_TGT
 #undef CAM_FOLLOW_TARGET
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
@@ -1720,27 +1743,32 @@ extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by 
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). Not
- * matched: the C as written is 207 differing lines, 760 vs 1068 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped). */
-extern u32 D_80089F24[]; /* 16 words, each turned into a table entry by func_8003AC24 */
+/* FUNCTIONAL: equivalence test src/pc/functest/func_8003AD14.c (an asm model on the whole RAM, the calls recorded).
+ * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration").
+ * m7-lane6big10: 15,922 -> 312 (`tools/diff.py func_8003AD14 --nonmatching`: 57 lines, the asm's 1,068 B; the old form 760 B). The forms, each
+ * measured: the table as three nested loops over [2][2][4] and the walk as 0x800 records in blocks of 16, one choice word read per block
+ * (`base[i >> 4]`; together 6,791), the record number written `i + j` at each use (a local of its own is strength-reduced: 4,972); the
+ * halfword +6 through the literal `STAGE_IDX + 6` (the asm's hoisted 0x8015C006: 1,082 from 3,207); the walk reusing the table's `i` / `j`
+ * (NEEDED: the asm's saved registers and spill slots; fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982).
+ * Left: register choice only (the walk's outer counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every
+ * declaration order gives the same. */
+extern u32 D_80089F24[2][2][4]; /* the 16 keys of func_8003AD14's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 arg0);
 s32 func_8003B2D4(s32 arg0, s32 arg1);
 void func_8003B5B4(void);
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
- * table entries: a 2-bit choice from the stage's choice words (0 and 3: none; 1 and 2: sets the record's halfword to 0x64 / 0xC8 and its word
+ * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
  * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from func_8003B2D4's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
  * 0 after it. Nothing runs when the stage's group byte D_80089F04 is negative. */
 void func_8003AD14(void) {
-    s32 tbl[16];
-    s32 stage, grp, i, g, s4, n, o, k, sel;
-    u32 bits, obj;
-    s32 tagged;
-    u32 *p;
+    s32 tbl[2][2][4];
+    s32 stage, grp, i, j, k;
+    u32 bits;
+    s32 *base;
 
     if (*(u16 *)D_800C1B74 != 0) { /* PS1-layout: the low halfword of the word D_800C1B74, the bytes D_800C1B74 / D_800C1B75 */
         func_8003B5B4();
@@ -1750,9 +1778,13 @@ void func_8003AD14(void) {
     if (grp < 0) {
         return;
     }
-    *(u32 *)D_8015C008 = 1;
-    for (i = 0; i < 16; i++) {
-        tbl[i] = func_8003AC24(D_80089F24[i]);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 2; j++) {
+            for (k = 0; k < 4; k++) {
+                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+            }
+        }
     }
     if (Game_stage[0] == 6) {
         if ((u32)(func_8003B2D4(6, 0x1C7) - 1) < 2) {
@@ -1774,35 +1806,44 @@ void func_8003AD14(void) {
             D_8015D7A0[2] = 0xE10;
         }
     }
-    for (g = 0; g < 0x800; g += 16) {
-        bits = D_800BD3B8[grp * 0x80 + (g >> 4)];
-        for (s4 = 0; s4 < 16; s4++) {
-            n = g + s4;
-            o = n * 12; /* PS1-layout */
-            obj = *(u32 *)(D_8015C008 + o);
-            if (obj == 0) {
+    base = &D_800BD3B8[grp * 0x80];
+    /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
+    for (i = 0; i < 0x800; i += 16) { /* NEEDED: i and j reused from the table loops (see above) */
+        bits = base[i >> 4];
+        for (j = 0; j < 16; j++) {
+            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node == 0) {
                 return;
             }
-            if (n == 0) {
-                continue;
-            }
-            sel = (bits >> (s4 * 2)) & 3;
-            if (sel == 0) {
-                *(u16 *)(D_8015C006 + o) = 0;
-            } else if (sel == 1 || sel == 2) {
-                *(u16 *)(D_8015C006 + o) = sel == 1 ? 0x64 : 0xC8;
-                tagged = (u32)(stage - 5) < 2 && (*PS1_P(u32, obj) >> 16) == 0x8100; /* the object's tag halfword */
-                p = PS1_P(u32, (*(u32 *)(PS1_P(u8, obj) + 0x18) & 0x7FFFFF) | PS1_KSEG0_BASE); /* a stored address, low 23 bits */
-                k = (p[0] >> 14) & 3;
-                if (sel == 1) {
-                    *(s32 *)(D_8015C008 + o) = tagged ? tbl[k] : tbl[k + 8];
-                } else {
-                    *(s32 *)(D_8015C008 + o) = tagged ? tbl[k + 4] : tbl[k + 12];
+            if (i + j != 0) {
+                switch ((bits >> (j * 2)) & 3) {
+                case 0:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 0;
+                    break;
+                case 1:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 100;
+                    if ((u32)(stage - 5) < 2 && (*PS1_P(u32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node) & 0xFFFF0000) == 0x81000000) {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[0][0][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    } else {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[1][0][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    }
+                    break;
+                case 2:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 200;
+                    if ((u32)(stage - 5) < 2 && (*PS1_P(u32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node) & 0xFFFF0000) == 0x81000000) {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[0][1][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    } else {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[1][1][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    }
+                    break;
                 }
             }
         }
     }
-    *(u32 *)D_8015C008 = 0;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);

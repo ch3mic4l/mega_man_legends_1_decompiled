@@ -51,7 +51,8 @@ void __wrap_func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
     }
 }
 
-void __wrap_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
+/* a FUNCTEST_DOUBLES double (its callers func_80023728 and func_80038894 are in another object and in its own) */
+void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
     if (ft_hook_func_80037FB4 != NULL) {
         ft_hook_func_80037FB4(vec, a1, a2, a3);
     } else {
@@ -308,6 +309,20 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 
 FtDrawList *ft_hook_func_8002C0C4;
 void __real_func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags);
+
+FtModelBlock *ft_hook_func_80029608;
+void __real_func_80029608(void *head);
+void func_80029608(void *head);
+
+/* func_80029608 is C in its caller func_80028F90's unit (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
+ * func_80028F90's test when it is set, else the production function (the equivalence test of src/pc/functest/func_80029608.c) */
+void func_80029608(void *head) {
+    if (ft_hook_func_80029608 != NULL) {
+        ft_hook_func_80029608(head);
+    } else {
+        __real_func_80029608(head);
+    }
+}
 
 /* func_8002C0C4 is C in its caller func_8002BD48's unit now (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
  * func_8002BD48's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002C0C4.c) */
@@ -680,9 +695,15 @@ FTG_D(FTG_5C978, func_8005C978, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5CEFC, func_8005CEFC, (u8 * rec), (rec), rec, 0, 0)
 FTG_D(FTG_5D0FC, func_8005D0FC, (u8 * rec), (rec), rec, 0, 0)
 
+/* func_8003AD14's first callee (func_8003AD14.c): the stage 5 and 6 timers' set-up, C in game_8003B5B4.c (--wrap; its own test calls it with the hook NULL) */
+FTG_V(FTG_B5B4, func_8003B5B4, (void), (), 0, 0, 0)
+/* func_80038894.c: the camera steps it hands over to */
+FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
+FTG_V(FTG_392CC, func_800392CC, (void), (), 0, 0, 0)
+
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
-FTG_V(FTG_2A160, func_8002A160, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
+FTG_V(FTG_2A160, Model_draw_placed, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
 /* the library's matrix scale and Y rotation: each has its OWN hook (a NULL hook calls the library, whatever other hook is installed: st05_orb_shift runs a generic hook for its bank lookup and
  * relies on the real RotMatrixY), set only by the test that records them (support_func_801D9C74.c) */
 FtScaleMat *ft_hook_ScaleMatrix;
@@ -889,6 +910,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002B644, func_8002B644), "__real_func_8002B644 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8002B644, func_8002B644), "the list drawer's hook vs the declaration of func_8002B644");
+_Static_assert(FT_SAME_TYPE(__real_func_80029608, func_80029608), "__real_func_80029608 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80029608, func_80029608), "the block drawer's hook vs the declaration of func_80029608");
 _Static_assert(FT_SAME_TYPE(__real_func_8002C0C4, func_8002C0C4), "__real_func_8002C0C4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8002C0C4, func_8002C0C4), "the second list drawer's hook vs the declaration of func_8002C0C4");
 _Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
@@ -976,7 +999,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80023728, func_80023728), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80028F90, func_80028F90), "__real_func_80028F90 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80028F90, func_80028F90), "__wrap_func_80028F90 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80037FB4, func_80037FB4), "__wrap_func_80037FB4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");
 _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
@@ -1006,8 +1028,8 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_choice, Support_step_f
 _Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_choice, Support_step_fn), "__real_support__Support_roll_enhance_choice vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801DA7DC, func_801DA7DC), "support__func_801DA7DC (the FTG_D double) vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8002A160, func_8002A160), "__real_func_8002A160 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8002A160, func_8002A160), "__wrap_func_8002A160 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Model_draw_placed, Model_draw_placed), "__real_Model_draw_placed vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Model_draw_placed, Model_draw_placed), "__wrap_Model_draw_placed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_ScaleMatrix, ScaleMatrix), "__real_ScaleMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_ScaleMatrix, ScaleMatrix), "__wrap_ScaleMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrixY, RotMatrixY), "__real_RotMatrixY vs its declaration");

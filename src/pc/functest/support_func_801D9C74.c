@@ -17,7 +17,7 @@
  *     Then i = 0..12 again: a = i, i - S >= 7: a = i - 13, a - S < -6: a = i + 13 (signed); the five words at +0x18 of the record = 0x200, 0, 0x200, 0, 0x200; the halfword at +0x3A of the record AND
  *     of record i + 13 = 2 * F - 0x97 - ((S - a) << 5); RotMatrixY(F << 8, record + 0x18); the five words at +0x18 of record i + 13; RotMatrixY(F << 8, record i + 13 + 0x18); the word at +0x40 of record
  *     i + 13 = 0x808080 when i == S and F == 0, else 0x4040. Then the five words of record 39 at +0x18 (0x200, 0, 0x200, 0, 0x200) and for the 40 records: ScaleMatrix(record + 0x18, &D_801DC270),
- *     and when the byte at +0 (read after the call) has bit 1: func_8002A160(record + 0x14, the byte sign-extended).
+ *     and when the byte at +0 (read after the call) has bit 1: Model_draw_placed(record + 0x14, the byte sign-extended).
  *   - The last primitive: colour 0x2C010101, x + 0x10 .. x + 0x70, y + 0x10 .. y + 0x50, u 0x88..0x90, v 0..7, clut 0x3D09, tpage 0xC; linked into the list whose head is the scratchpad word at +0x3C (+0xA0).
  *
  * Two kinds of expectation. (1) Literal rows: hand-computed scenes whose primitive fields, linked words, record fields and call lists are written out below (nothing computed by a model), each with
@@ -234,7 +234,7 @@ static s32 flagres(u32 h) {
 static void effect(u8 *img, u8 *sc, int kind, u32 h, u32 m, int idx) {
     if (literal)
         return;
-    if (cur->redir_ev == idx) /* a callee that draws (func_8002A160 does) moves the pool on: here to the scene's target */
+    if (cur->redir_ev == idx) /* a callee that draws (Model_draw_placed does) moves the pool on: here to the scene's target */
         memcpy(sc + SC_POOL, &cur->redir_pool, 4);
     if (m != 0) {
         wr32(img, m, h);
