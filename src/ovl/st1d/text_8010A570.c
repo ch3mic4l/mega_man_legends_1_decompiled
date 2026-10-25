@@ -1112,7 +1112,7 @@ void func_8010CDE4(u8 *hdr) {
     StgRec *rec = (StgRec *)hdr;
     StgRec *child;
     StgRec *target;
-    s8 i; /* the child being made: 0 or 1 */
+    s8 i; /* the child being made: 0 or 1; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x8010CF20-24), and widening it to s32 changes 48 differing lines and the size, 404 -> 388 B (formlint) */
 
     rec->f00 |= 2;
     rec->f54 = 0;
