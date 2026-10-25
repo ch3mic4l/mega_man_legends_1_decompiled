@@ -868,7 +868,7 @@ void func_801024A8(void) {
 void func_80102590(s32 arg0) {
     D_800C356C = -1;
     D_800C356E = 0x1A;
-    D_800C356F = (s8) arg0;
+    D_800C356F = arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -1401,7 +1401,7 @@ void func_80103B34(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356A = (s16) arg4;
+    D_800C356A = arg4;
 }
 
 /* A tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE, 0xC bytes) after it, both linked into the display buffer's
