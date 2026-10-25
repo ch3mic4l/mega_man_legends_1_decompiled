@@ -114,98 +114,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800358F0);
 
 extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0x5A4 (PS1-layout) */
 
-typedef union {
-    NearSrc8 b;
-    SVECTOR v;
-} Pos8;
-
 /* Picks the record in front of an actor (proposed name Actor_pick_ahead): of the live records (flag bits 0..1) of the two pools whose distance word for player 0 (+0x80, see Near_pool)
  * is within `limit`, the one whose direction from the actor (halfwords at +0x14 / +0x18) is in the half plane of the heading turned by `turn` (non-negative dot product with it) and has the
  * largest dot product with the actor's heading (+0x56 plus +0x116, a 4096 turn), at least `min_dot` (4.12 fixed point times 4.12). The first pool is searched first, the second only
- * replaces the winner with a strictly larger dot product. Returns the record or 0. The original also copies the winner's position into a local (dead); `unused0` / `unused1` keep its frame (0xA8). */
-u8 *func_80035C90(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
-    u8 *best = 0;
-    s32 best_dot = 0;
-    s32 best_i = -1;
-    u32 i;
-    s32 unused0[10];
-    Pos8 me;
-    SVECTOR fwd;
-    SVECTOR unused1;
-    SVECTOR side, dir;
-    Pos8 there;
-    SVECTOR found;
-    VECTOR delta;
-
-    /* PS1-layout: the actor's records are byte-addressed */
-    fwd.vx = -rsin(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116));
-    fwd.vy = 0;
-    fwd.vz = -rcos(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116));
-    side.vx = -rsin(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116) + turn);
-    side.vy = 0;
-    side.vz = -rcos(*(s16 *)(actor + 0x56) + *(s16 *)(actor + 0x116) + turn);
-    me.b = *(NearSrc8 *)(actor + 0x14);
-    for (i = 0; i < 16; i++) {
-        u8 *rec = D_8009F108 + i * 0x3C0;
-
-        if ((rec[0] & 3) && limit >= *(u32 *)(rec + 0x80)) {
-            there.b = *(NearSrc8 *)(rec + 0x14);
-            delta.vx = there.v.vx - me.v.vx;
-            delta.vy = 0;
-            delta.vz = there.v.vz - me.v.vz;
-            VectorNormalS(&delta, &dir);
-            if (side.vx * dir.vx + side.vz * dir.vz >= 0) {
-                s32 dot = fwd.vx * dir.vx + fwd.vz * dir.vz;
-
-                if (dot >= min_dot && best_dot < dot) {
-                    best_dot = dot;
-                    best_i = i;
-                }
-            }
-        }
-    }
-    if (best_i >= 0) {
-        s32 mul = best_i * 0x3C0;
-        u8 *pos0 = D_8009F108 + 0x14;
-        u8 *base = pos0 - 0x14;
-        u8 *src = mul + pos0;
-
-        *(NearSrc8 *)&found = *(NearSrc8 *)src;
-        found.pad = 1;
-        best = mul + base;
-    }
-    best_i = -1;
-    for (i = 0; i < 4; i++) {
-        u8 *rec = D_800C3580 + i * 0x5A4;
-
-        if ((rec[0] & 3) && limit >= *(u32 *)(rec + 0x80)) {
-            there.b = *(NearSrc8 *)(rec + 0x14);
-            delta.vx = there.v.vx - me.v.vx;
-            delta.vy = 0;
-            delta.vz = there.v.vz - me.v.vz;
-            VectorNormalS(&delta, &dir);
-            if (side.vx * dir.vx + side.vz * dir.vz >= 0) {
-                s32 dot = fwd.vx * dir.vx + fwd.vz * dir.vz;
-
-                if (dot >= min_dot && best_dot < dot) {
-                    best_dot = dot;
-                    best_i = i;
-                }
-            }
-        }
-    }
-    if (best_i >= 0) {
-        s32 mul = best_i * 0x5A4;
-        u8 *pos0 = D_800C3580 + 0x14;
-        u8 *base = pos0 - 0x14;
-        u8 *src = mul + pos0;
-
-        *(NearSrc8 *)&found = *(NearSrc8 *)src;
-        found.pad = 1;
-        best = mul + base;
-    }
-    return best;
-}
+ * replaces the winner with a strictly larger dot product. Returns the record or 0. Plain C does not match: the original's frame (0xA8) has 0x30 bytes no live local explains (ten words below the first position copy, 8 bytes between the heading and the side vector), see docs/hard-m7-lane4k.md. */
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80035C90);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
