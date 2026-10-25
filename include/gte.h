@@ -30,6 +30,8 @@
  *                               3x3 matrix of halfwords), in the original's sequence: three lhu into $12..$14, then the three mtc2
  *   gte_mfc2_ircol(ptr)         the reverse: MFC2 of IR1..IR3 into $12..$14, then the three halfword stores at ptr, + 6, + 12
  *   gte_mfc2_sz3q(ptr)          the word at ptr = SZ3 >> 2 (arithmetic), through $12: mfc2, nop, sra, sw
+ *   gte_swc2_mac(ptr)           SWC2 of MAC1..MAC3 (data registers 25..27) to the words at ptr, + 4, + 8 in one statement (one address
+ *                               register for the three stores: unlike three gte_swc2, cc1 does not hoist the address out of a loop)
  *   gte_mtc2_sxy3(x0, x1, x2)   MTC2 of SXY0..SXY2 (data registers 12..14) from three values in one statement, written in the original's
  *                               order 12, 14, 13: the three values are in registers before the first move (cc1 loads them together)
  *   gte_mtc2_sz3(z1, z2, z3)    the same for SZ1..SZ3 (data registers 17..19), in order
@@ -94,6 +96,8 @@
                      : : "r"(ptr) : "$12", "$13", "$14", "memory")
 #define gte_mfc2_sz3q(ptr) \
     __asm__ volatile("mfc2 $12, $19\n\tnop\n\tsra $12, $12, 2\n\tsw $12, 0(%0)" : : "r"(ptr) : "$12", "memory")
+#define gte_swc2_mac(ptr) \
+    __asm__ volatile("swc2 $25, 0(%0)\n\tswc2 $26, 4(%0)\n\tswc2 $27, 8(%0)" : : "r"(ptr) : "memory")
 #define gte_mtc2_sxy3(x0, x1, x2) \
     __asm__ volatile("mtc2 %0, $12\n\tmtc2 %2, $14\n\tmtc2 %1, $13" : : "r"(x0), "r"(x1), "r"(x2))
 #define gte_mtc2_sz3(z1, z2, z3) \
@@ -164,6 +168,7 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
         gte_p_[0] = pc_gte_mfc2(9); gte_p_[3] = pc_gte_mfc2(10); gte_p_[6] = pc_gte_mfc2(11); \
     } while (0)
 #define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)pc_gte_mfc2(19) >> 2)
+#define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 
 #else /* M2CTX or PERMUTER */
 
@@ -217,6 +222,7 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
         gte_p_[0] = gte_mfc2_(9); gte_p_[3] = gte_mfc2_(10); gte_p_[6] = gte_mfc2_(11); \
     } while (0)
 #define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)gte_mfc2_(19) >> 2)
+#define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 
 #endif
 
