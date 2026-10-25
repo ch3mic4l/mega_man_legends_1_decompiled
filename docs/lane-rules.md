@@ -22,7 +22,8 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
     never-assigned local is UB, so it is FUNCTIONAL.
   - Allowed: a defined but unused memory read, with its reason in a comment; unsized `[]` externs, and externs with their real type; a dead
     variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (sign-extension pairs), with that evidence
-    in the comment.
+    in the comment; an unused frame slot that sibling functions' frames share (a dead local in the original source), with the siblings named in
+    the comment (a pad local only one function has is still a device).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. Big path stops
