@@ -1109,14 +1109,15 @@ void func_80107FF0(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
     obj->f03 = obj->f03 & 0xF;
     if (obj->f0C != 0) {
+        /* NEEDED: the link is reread from sub->u38.link at each store; a local copy of it gives 752 B against 820 B, 47 differing lines. */
         sub->u38.link = PS1_A(func_80031518());
         if (sub->u38.link != 0) {
             PS1_P(StgRec, sub->u38.link)->f00 = 1;
             PS1_P(StgRec, sub->u38.link)->f02 = 6;
             PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
-            PS1_P(StgRec, sub->u38.link)->pos.x = (u16)obj->pos.x;
+            PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
             PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
-            PS1_P(StgRec, sub->u38.link)->pos.z = (u16)obj->pos.z;
+            PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
             child = PS1_P(StgRec, sub->u38.link);
             child->f1C = child->pos.x << 16;
             child = PS1_P(StgRec, sub->u38.link);
