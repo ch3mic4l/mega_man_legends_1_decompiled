@@ -251,7 +251,7 @@ void func_80034EB8(void) {
         mode = D_800B56E8[0];
     }
     do {
-        if (((PL_WORK *)D_800B51B0)[i].f00 & 1) {
+        if (((PL_WORK *)D_800B51B0)[i].f00 & 1) { /* PS1-layout: Player_work's record i (i is 0) */
             bestA = 0x7FFFFFFF;
             bestB = 0x7FFFFFFF;
             s2 = -1;
@@ -263,7 +263,7 @@ void func_80034EB8(void) {
             } else {
                 cls = D_80097D02;
             }
-            gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos);
+            gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
             gte_ld_wait();
             gte_rtps();
             gte_mfc2_sz3q(&zbase);
@@ -308,17 +308,17 @@ void func_80034EB8(void) {
             }
             if (a3 >= 0) {
                 if (fl->f174 & 0x20) {
-                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], a3, 0);
+                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], a3, 0); /* PS1-layout: Player_work's record i (i is 0) */
                 }
             } else if (fl->f174 & 0x20) {
-                func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 0);
+                func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 0); /* PS1-layout: Player_work's record i (i is 0) */
             }
             if (s2 >= 0) {
                 if (fl->f174 & 0x10) {
-                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], s2, 1);
+                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], s2, 1); /* PS1-layout: Player_work's record i (i is 0) */
                 }
             } else if (fl->f174 & 0x10) {
-                func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 1);
+                func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 1); /* PS1-layout: Player_work's record i (i is 0) */
             }
         }
         i++;
