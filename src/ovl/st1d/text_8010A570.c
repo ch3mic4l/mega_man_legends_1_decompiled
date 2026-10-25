@@ -1634,7 +1634,53 @@ void func_8010E278(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
 
+extern u32 D_80114E94[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_8010E384.c); not matched, 12 differing lines (docs/hard-m7-sweep80.md: the farm permuter's
+ * best, score 105, needs scratch locals). A colour fade step of a stage 29 actor: the handler of the state byte (+0xA) runs first; then, when byte +3 is 2: while the counter +0x387
+ * is non-zero it counts down and the colour f15E is 0x8000 with the three colour bytes +0x64..+0x66 cleared; at zero the three bytes (5 bits each) are packed into f15E (bit 15 set),
+ * the third byte counts up, and when it reaches 0x10 it stays there, bit 15 of f15E is cleared and, unless the first byte is 0x10, the first two bytes get 4 added. */
+void func_8010E384(StgRec *arg0) {
+    s8 v;
+    s32 r, g, b;
+    u8 n;
+    s8 t;
+    u8 c0;
+
+    PS1_FN(StgFn, D_80114E94[arg0->state])(arg0);
+    if (arg0->f03 == 2) {
+        v = *(s8 *)&arg0->f387;
+        if (v == 0) {
+            r = ((u8 *)arg0)[0x64] & 0x1F; /* PS1-layout */
+            g = ((u8 *)arg0)[0x65] & 0x1F; /* PS1-layout */
+            b = ((u8 *)arg0)[0x66] & 0x1F; /* PS1-layout */
+            n = ((u8 *)arg0)[0x66] + 1; /* PS1-layout */
+            arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+            ((u8 *)arg0)[0x66] = n; /* PS1-layout */
+            *(s16 *)&arg0->f15E |= -0x8000;
+            t = (s8)((u8 *)arg0)[0x66]; /* PS1-layout */
+            if (t >= 0x10) {
+                arg0->f15E &= 0x7FFF;
+                ((u8 *)arg0)[0x66] = 0x10; /* PS1-layout */
+                c0 = ((u8 *)arg0)[0x64]; /* PS1-layout */
+                if ((s8)c0 != 0x10) {
+                    ((u8 *)arg0)[0x64] = c0 + 4; /* PS1-layout */
+                    ((u8 *)arg0)[0x65] = ((u8 *)arg0)[0x65] + 4; /* PS1-layout */
+                }
+            }
+        } else {
+            arg0->f387 = v - 1;
+            *(s16 *)&arg0->f15E = -0x8000;
+            ((u8 *)arg0)[0x66] = 0; /* PS1-layout */
+            ((u8 *)arg0)[0x65] = 0; /* PS1-layout */
+            ((u8 *)arg0)[0x64] = 0; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E384);
+#endif
 
 void func_8010E494(StgRec *arg0) {
     arg0->fAC = 0;
