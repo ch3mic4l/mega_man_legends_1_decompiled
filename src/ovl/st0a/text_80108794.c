@@ -407,7 +407,7 @@ void func_80108C88(s32 arg0, StgSpark *p) {
         p->life = 0x40 - (r & 7);
         p->f8 = 0x40 - ((t >> 0x12) & 7);
         p->step = 0;
-        p->fA = PS1_P(StgPos, p->src)->x - ((t >> 0x14) & 0x1F);
+        p->fA = PS1_P(StgPos, p->src)->x - ((t >> 0x14) & 0x1F); /* NEEDED: p->src is read three times; cached in a local it is 13 differing lines, 264 -> 252 B */
         p->fC = PS1_P(StgPos, p->src)->y;
         p->fE = PS1_P(StgPos, p->src)->z - ((t >> 0x16) & 0x1F);
         return;
