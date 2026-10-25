@@ -131,7 +131,7 @@ def test_d5_a_sibling_comment_without_the_names_does_not():
 
 
 def test_d5_a_local_used_only_in_a_macro_counts_as_used():
-    src = "#define ST(o) (buf[o] = 1)\n" + fn("    u8 buf[4];\n    ST(2);\n    a->f00 = 1;")
+    src = "#define ST(o) buf[o] = 1\n" + fn("    u8 buf[4];\n    ST(2);\n    a->f00 = 1;")
     assert rules(src) == ["D6"]                    # used (written) in the macro body: a dead store, not an unused local
     src = "#define LD(o) (a->f00 = buf[o])\n" + fn("    u8 buf[4];\n    buf[1] = 7;\n    LD(1);")
     assert rules(src) == []
@@ -372,3 +372,10 @@ def test_a_new_function_in_the_range_is_checked_whole(repo):
     b = commit(repo, "src/main/a.c", fn("    s32 pad[4];\n    a->f00 = 2;"), "now C")
     r = subprocess.run([sys.executable, str(TOOL), "--range", a, b], capture_output=True, text=True, cwd=repo)
     assert r.returncode == 1 and "D5" in r.stdout
+
+
+def test_a_value_used_write_is_a_read():
+    assert rules(fn("    s32 n;\n    n = 4;\n    while (--n >= 0) {\n        a->f00++;\n    }")) == []
+    assert rules(fn("    u8 *p;\n    if (a->f00 > ((p = a->q) + 1)[0]) {\n        a->f04 = 1;\n    }")) == []
+    assert rules(fn("    s32 w;\n    a->f00 = w = a->f04;")) == []
+    assert rules(fn("    s32 w;\n    w = a->f04;")) == ["D6"]

@@ -346,7 +346,8 @@ def parse_decl(stmt_text):
 
 def classify_use(text, name, is_ptr=False):
     """[(kind, pos)] of the occurrences of `name` in `text`: kind 'read', 'write' (a plain assignment target), 'modify' (`++`, `--`, compound assignment) or 'addr'.
-    A store through a pointer local (`*p = x`, `p[i] = x`, `p->f = x`) reads the pointer; for an array or record local an element or member store is a write."""
+    A store through a pointer local (`*p = x`, `p[i] = x`, `p->f = x`) reads the pointer; for an array or record local an element or member store is a write.
+    A write or modify that is not the statement itself (`while (--n >= 0)`, `a = b = 0`, `(p = q) + 1`) also reads: its value is used."""
     out = []
     for m in re.finditer(r"(?<![\w.])(?<!->)" + re.escape(name) + r"\b", text):
         before = text[:m.start()].rstrip()
@@ -357,17 +358,21 @@ def classify_use(text, name, is_ptr=False):
         if before.endswith("*") and not re.search(r"[\w\)\]]\s*\*$", before):          # a unary `*`: the pointer is read
             out.append(("read", m.start()))
             continue
-        if before.endswith(("++", "--")):
-            out.append(("modify", m.start()))
-            continue
         member = re.match(r"\s*(?:\[[^\]]*\]|\.\w+|->\w+)", after)
         if member and is_ptr:
             out.append(("read", m.start()))
             continue
+        prefix = before.endswith(("++", "--"))
+        head = before[:-2].rstrip() if prefix else before
         tail = re.match(r"\s*(?:\[[^\]]*\]|\.\w+|->\w+)*\s*(\+\+|--|[-+*/%&|^]=|<<=|>>=|=(?!=))", after)
-        if tail:
-            out.append(("write" if tail.group(1) == "=" else "modify", m.start()))
-        else:
+        if not prefix and not tail:
+            out.append(("read", m.start()))
+            continue
+        kind = "modify" if prefix or tail.group(1) != "=" else "write"
+        out.append((kind, m.start()))
+        at_start = (not head or head.endswith((";", "{", "}")) or re.search(r"(?:^|[;{}])\s*(?:else|do)$", head)
+                    or re.fullmatch(r".*\bfor\s*\(", head, re.S))
+        if not at_start:
             out.append(("read", m.start()))
     return out
 
