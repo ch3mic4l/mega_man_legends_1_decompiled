@@ -3010,7 +3010,7 @@ void func_8002786C(u8 *pl, u32 *ot) {
             MUL_COLUMN(4);
 #undef MUL_COLUMN
             gte_ctc2_rt(PAR);
-            gte_ldv0((SVECTOR *)(pl + 0x3A8) + D_80089938[j]);
+            gte_ldv0((SVECTOR *)(pl + 0x3A8) + D_80089938[j]); /* PS1-layout */
             gte_ld_wait();
             gte_mvmva(1, 0, 0, 3, 0);
             gte_swc2_mac(v);
