@@ -37,3 +37,16 @@ Naming passes: `4fa13aab`, `9ccb5c09`, `4aacb317`, `504b430c` (comments, names k
   `f30, f34, f14` and the copy `f3A, f38, f3C` (the first form was 23 lines). Left: the target loads `0x1C, 0x1E, 0x20, 0x40` into `v1, a0, a2, a1` in address order and stores `0x3A` before `0x38`;
   the colour word `(c << 16) | (c << 8) | 0x2E000000 | c` is built in a different register order (`sll,sll,lui,or,or,or`). Farm permuter 15 min x 8 cores: 131,000 iterations, best 560.
   Family: none. The body is in the lane's scratchpad only.
+
+## m7-sweep82 r2: four conversions taken back to `INCLUDE_ASM` (the review's P2s 1 and 2)
+
+The review (`m7-decomp8182-review`) found a scheduling device in each; the plain form does not match, so each function is `INCLUDE_ASM` again (a FUNCTIONAL needs a functest of the
+asm's behaviour with doubles for 4-6 callees each; not written).
+- **`st1a:func_80116874`** (316 B): the `+0x4E0` address of the record kept in `s1` from the top. Plain form with the address at its use: 304 B (16 differing lines); as a ternary 304 B
+  (21 lines, score 1234); with the test inverted (`f0C != 0` first) 308 B (20 lines). The target computes `addiu s1,s0,0x4e0` after the `jal func_801169B0`, in the delay slot of the `bnez`,
+  and uses it once (`move a0,s1`): the source had the pointer from the top, scheduled past the call.
+- **`st1a:func_8010D914`** (the same device, `+0x348` kept in `s1`, used once in the `func_8003648C` call): not measured again.
+- **`st12:func_80105DA0`** (472 B) and **`st03:func_8010F060`** (the same asm): the local `turn` (always 0, `move s2,zero` in the delay slot of the range check, used only in state 1 as
+  `f56 = (f56 + turn) & 0xFFF; if (turn == 0 && ...)`). Without it (`f56 &= 0xFFF`, `func_8003A13C()` tested directly) st12's function is 440 B and 50 lines differ (the jump table
+  entries shift with it). A FUNCTIONAL needs a functest with doubles for func_800322A8, func_8003A13C, func_80053A08, Camera_move_end_scene_restore, func_8001DA8C, func_80031824.
+- **`st10:func_80109074`** has the same `turn` local (swarm commit `fee4a92c`): not touched here (outside the task), the same treatment applies.
