@@ -172,6 +172,25 @@ def preprocess(root, unit, source, text, scratch, key):
     return p.stdout, {"cc1": cc1, "maspsx": maspsx, "as": assembler}, g
 
 
+MEM_RE = re.compile(r"^\s*(lb|lbu|lh|lhu|lw|sb|sh|sw)\s+\$\w+,\s*(-?(?:0x[0-9a-fA-F]+|\d+))\(\$\w+\)", re.M)
+MEM_WIDTH = {"lb": (1, "s"), "lbu": (1, "u"), "lh": (2, "s"), "lhu": (2, "u"), "lw": (4, "s"), "sb": (1, "u"), "sh": (2, "u"), "sw": (4, "s")}
+
+
+def mem_widths(asm_text):
+    """{offset (decimal string): [width, 's'|'u']} from the loads and stores of a function's asm, any base register (the repair pass sizes the fields of a throwaway struct with
+    it). An offset used with several widths gets the widest, a load's signedness over a store's guess."""
+    out = {}
+    for op, off in MEM_RE.findall(asm_text):
+        w, sg = MEM_WIDTH[op]
+        o = int(off, 16) if "x" in off.lower() else int(off)
+        if o < 0:
+            continue
+        old = out.get(str(o))
+        if old is None or w > old[0] or (w == old[0] and op.startswith("l")):
+            out[str(o)] = [w, sg]
+    return out
+
+
 def make_patch(source, old, new):
     import difflib
     return "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{source}", f"b/{source}", n=3))
@@ -188,9 +207,13 @@ def prepare_one(root, cand, scratch, key, text_of):
     source = u["source"]
     text = text_of(source)
     try:
-        idx, _ = decompile.locate(text, func, source)
+        idx, _folder = decompile.locate(text, func, source)
     except decompile.DecompError as e:
         return {"skip": str(e)[:200]}
+    try:
+        fields = mem_widths(decompile.asm_inputs(root, _folder, func)[0].read_text())
+    except Exception:  # noqa: BLE001  (the widths only size a repair; without them every field is s32)
+        fields = {}
     block, why = run_decompile(root, func, unit)
     if block is None:
         return {"skip": why}
@@ -202,7 +225,7 @@ def prepare_one(root, cand, scratch, key, text_of):
     orig = text.split("\n")
     patch_new = "\n".join(orig[:idx] + block.rstrip("\n").split("\n") + orig[idx + 1:])
     return {"key": key, "func": func, "unit": unit, "source": source, "block": block, "patch": make_patch(source, text, patch_new + ("\n" if text.endswith("\n") else "")),
-            "pre": pre, "recipe": recipe, "object": Path(u["target"]).as_posix(), "g": g}
+            "pre": pre, "recipe": recipe, "object": Path(u["target"]).as_posix(), "g": g, "fields": fields}
 
 
 # ---- near-misses ------------------------------------------------------------------------------------------------------------------------
@@ -273,7 +296,7 @@ class AdRun(ff.Run):
         for k in keys:
             d = self.drafts[k]
             files[f"in/{k}.i"] = (d["pre"].encode("utf-8", "replace"), 0o644)
-            files[f"in/{k}.json"] = (json.dumps({"func": d["func"], "unit": d["unit"], "recipe": d["recipe"], "object": d["object"].replace("/", "__")}).encode(), 0o644)
+            files[f"in/{k}.json"] = (json.dumps({"func": d["func"], "unit": d["unit"], "recipe": d["recipe"], "object": d["object"].replace("/", "__"), "fields": d.get("fields", {})}).encode(), 0o644)
             objs[d["object"]] = (ROOT / d["object"]).read_bytes()
         for rel, data in objs.items():
             files[f"obj/{rel.replace('/', '__')}"] = (data, 0o644)

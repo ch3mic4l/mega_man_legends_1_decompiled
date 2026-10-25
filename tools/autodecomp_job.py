@@ -10,7 +10,7 @@ expected objects) and `tree/` (the files of tools/diff.py's scoring: diff.py, re
 toolchain folder (`bin/gcc-*/cc1`, `tools/maspsx`, `.venv`).
 
 Per key: compile the draft with the unit's own stages (cpp ran before the upload); if that fails, ONE repair pass over the draft only (between the markers):
-m2c's `?` types become `s32`, `M2C_ERROR` lines go, an undeclared name gets a declaration (`s32 NAME();` when the draft calls it, else `extern s32 NAME;`);
+m2c's `?` types become `s32`, a `void *X` read as `X->unkOFF` becomes a pointer to a throwaway struct (widths from the asm), `M2C_ERROR` lines go, an undeclared name gets a declaration (`s32 NAME();` when the draft calls it, else `extern s32 NAME;`);
 then compile again. A draft that compiles is scored by `diff.diff_function` (the same score and differing lines as `tools/diff.py`, symbols compared by
 name). The result is `res/KEY.out` (one JSON object), `res/KEY.meta` (`rc=0 secs=MS node=NODE`). A key that has its `.meta` is skipped (a job run again).
 """
@@ -40,9 +40,37 @@ def split_draft(text):
     return text[:b.end()], text[b.end():e.start()], text[e.start():]
 
 
-def repair(draft, error):
+def synth_structs(draft, fields):
+    """`draft` with a throwaway struct for every `void *X` that the draft reads as `X->unkOFF` (m2c's form for a pointer of unknown type): the struct has a field per
+    offset used, `unkOFF` as m2c spelled it, the width and signedness the function's own loads and stores show (`fields`: {offset: [width, 's'|'u']}, from the asm; s32 where
+    the asm shows none; narrowed where the offset is misaligned or the next field is too near), padding between. A pointer-typed use (`X->unkA->unkB`) stays an error."""
+    uses = {}
+    for m in re.finditer(r"\b([A-Za-z_]\w*)->unk([0-9A-Fa-f]+)\b(?!\s*->)", draft):
+        uses.setdefault(m.group(1), {})[int(m.group(2), 16)] = "unk" + m.group(2)
+    out = []
+    for name, offs in sorted(uses.items()):
+        if not re.search(rf"void\s*\*\s*{re.escape(name)}\b", draft):
+            continue
+        body, pos = [], 0
+        order = sorted(offs)
+        for i, off in enumerate(order):
+            w, sg = fields.get(str(off), [4, "s"])
+            room = (order[i + 1] - off) if i + 1 < len(order) else 4
+            while w > 1 and (off % w or w > room):
+                w //= 2
+            if off > pos:
+                body.append(f"    u8 pad{pos:X}[{off - pos}];")
+            body.append(f"    {sg if w < 4 else 's'}{w * 8} {offs[off]};")
+            pos = off + w
+        out.append((name, f"struct AdS_{name} {{\n" + "\n".join(body) + "\n};\n"))
+        draft = re.sub(rf"void\s*\*\s*{re.escape(name)}\b", f"struct AdS_{name} *{name}", draft)
+    return "".join(t for _, t in out) + draft
+
+
+def repair(draft, error, fields=None):
     """The draft after the one automatic repair pass, or None when the pass changes nothing."""
-    new = re.sub(r"(^|[(,;{]\s*|\b(?:extern|static)\s+)\?(?=[\s*])", r"\1s32", draft, flags=re.M)
+    new = synth_structs(draft, fields or {})
+    new = re.sub(r"(^|[(,;{]\s*|\b(?:extern|static)\s+)\?(?=[\s*])", r"\1s32", new, flags=re.M)
     new = "\n".join(l for l in new.split("\n") if "M2C_ERROR" not in l)
     names = []
     for n in UNDECLARED_RE.findall(error):
@@ -93,7 +121,7 @@ def process(run, tool, key, work):
     ok, err = compile_text(text, spec, tool, out)
     if not ok:
         parts = split_draft(text)
-        fixed = repair(parts[1], err) if parts else None
+        fixed = repair(parts[1], err, spec.get("fields")) if parts else None
         if fixed is not None:
             ok, err2 = compile_text(parts[0] + fixed + parts[2], spec, tool, out)
             res["repaired"] = True

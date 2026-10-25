@@ -292,3 +292,19 @@ def test_bad_arguments_are_refused():
     for bad in (["--max-jobs", "0"], ["--max-jobs", "99"], ["--tool-dir", "relative/dir"], ["--remote", "no spaces here"], ["--mem", "lots"]):
         with pytest.raises(SystemExit):
             ad.parse(bad)
+
+
+# ---- the struct repair ------------------------------------------------------------------------------------------------------------------
+def test_mem_widths_read_the_asm_loads_and_stores():
+    asm = "    lbu $v0, 0x1($a0)\n    lw $v1, 0x10($a0)\n    sh $v0, 8($a1)\n    sw $v0, 0x8($a0)\n    lw $a0, -4($sp)\n    addiu $v0, $a0, 3\n"
+    assert ad.mem_widths(asm) == {"1": [1, "u"], "16": [4, "s"], "8": [4, "s"]}          # the widest at 8; the negative offset and the addiu are not fields
+
+
+def test_void_pointer_reads_become_a_throwaway_struct():
+    draft = "void f(void *arg0) {\n    void *temp_v0;\n    g((u32) arg0->unk1);\n    if (arg0->unk10 == 0xA) {\n        h(arg0->unk4);\n    }\n    temp_v0->unk0 = 1;\n}\n"
+    fields = {"1": [1, "u"], "16": [4, "s"], "4": [2, "s"]}
+    new = job.synth_structs(draft, fields)
+    assert new.startswith("struct AdS_arg0 {\n    u8 pad0[1];\n    u8 unk1;\n    u8 pad2[2];\n    s16 unk4;\n    u8 pad6[10];\n    s32 unk10;\n};\n")
+    assert "void f(struct AdS_arg0 *arg0)" in new and "struct AdS_temp_v0 *temp_v0;" in new and "s32 unk0;" in new
+    assert job.synth_structs("void f(s32 *p) {\n    p->unk4 = 1;\n}\n", {}) == "void f(s32 *p) {\n    p->unk4 = 1;\n}\n"      # not a void pointer: left alone
+    assert "s8 unk3;" in job.synth_structs("void f(void *a) {\n    a->unk3 = 1;\n    a->unk4 = 2;\n}\n", {"3": [4, "s"]})       # a word at 3 is misaligned and too wide: narrowed
