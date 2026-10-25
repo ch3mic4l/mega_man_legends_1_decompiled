@@ -367,3 +367,43 @@ both sides (12 checks; the old and the new C pass, three hand mutants fail).
 **Not reached in this round.** `func_8002466C` (no own functest: its only coverage is `func_80023EA8`'s, which runs the production function on
 both sides, so it needs an asm-modelled test first) and `func_8001BB4C` (3,236 B, no functest; its matching history is in `docs/hard.md`).
 Item 2 (the next FUNCTIONALs by score) was not started.
+
+## m7-lane6big14 r1 (2026-10-25): functests first for the last two big ones, then the inline-GTE closers
+
+Base: the merge 2c5e10c8e. Figures are `tools/diff.py --nonmatching` after a fresh `ninja` (an out-of-date `main.elf` makes the tool compare
+by symbol name, which counts `D_800C5604+4` against `D_800C5608` as different).
+
+**func_8002466C.** Its own functest first (`src/pc/functest/func_8002466C.c`: a transcription of the asm as a model, four literal rows, 3,000
+random scenes comparing memory, all 64 GTE registers and the return value; three hand mutants of the C fail it). Then 227 differing lines,
+score 14,544 to **18 lines, score 265**: the scratchpad block through one base pointer (`SplitWork`), the corner and texture bytes by
+absolute address, the first RTPT's three screen words by one three-operand store (`gte_swc2_sxy3`, new in `include/gte.h`, with its
+`tests/test_gte_identity.py` row), whole-word tags (`catPrimLen`, new in `include/psyq/libgpu.h`), int counters, the write pointer read
+into a temporary. Left: u1 / v1 in each other's registers, the triangle list pointer stepped at the end, the triangle pointer loaded
+straight. Not MATCHING whatever the order: the stack vectors' pad halves are read by LWC2 and never stored (an unset-local read). A farm
+permuter run (30 min, 8 cores, 96,002 iterations) found 19,195 against its base 20,390 under the PERMUTER define, all from GTE reorders that
+change the meaning; nothing taken.
+
+**func_8001BB4C.** Its own functest first (`src/pc/functest/func_8001BB4C.c`: an asm model on `ps1ram` offsets, the CD and sound calls
+logged with their state, the whole 2 MB compared, four literal rows and 4,000 random scenes from every state, 4,043 checks; five hand
+mutants fail it: the type-10 shift, the dropped `SsVabTransCompleted`, the sector index not reset, the case-9 copy target, the block count).
+Then 470 lines, score 21,803 to **252 lines, score 3,640, 3,232 B against 3,236**, by putting the statement order of the 88-line byte-offset
+form (`docs/hard.md`) on the typed names (details in the function's comment). Left: the record pointer and x in each other's registers
+(the cascade `docs/hard.md` describes), type 1's shared `li 0x20`, the sequence table's index reloads.
+
+**Item 2: func_8002D50C, func_80034EB8.** Neither is reachable without a device, so neither was touched. `func_8002D50C` (75 lines): the
+original leaves halves of `v` unset that LWC2 reads (an unset-local read). `func_80034EB8` (167 lines): the original's frame has 0x20
+bytes below the screen point that nothing reads or writes, which C gets only from a local kept to shape the frame.
+
+**Item 3: the next main FUNCTIONALs with GTE code, by score.** Measured all 28; the near ones:
+
+| Function | Before | After | Note |
+|---|---|---|---|
+| `func_80035508` | MATCH | | ruled FUNCTIONAL (its pad word, 2026-10-25) |
+| `func_80020A4C` | 17 lines, 355 | | handwritten in the original (t4..t6, loop bounds); no C form |
+| `func_80021834` | 15 lines, 760 | **11 lines, 545** | the depth clamped before it is scaled, the reach in the depth's variable; left: cc1 shares the bitmap address's high half and hoists it into an earlier delay slot |
+| `func_8002196C` | 73 lines, 5,953 | **23 lines, 815** | `gte_ctc2_tv` for both translations, the fog pointer in the load delay; not MATCHING (the vector's pad is read, never written); a 16-bit tile parameter gives the original's t0 but turns the caller's `andi` into `sll/sra` |
+| `func_800221E0` | 69 lines, 5,023 | **11 lines, 255** | its queue drainer: the queue through a pointer (cc1 then strength-reduces it to the original's walker), `gte_swc2_mac`, `gte_ctc2_tv`, the fog pointer; not MATCHING (the same pad); also left: `D_80139F04`'s index added as `addu $at, idx, $at`, the expansion of a numeric address (`lw r, -0x7FEC60FC(idx)`), not of a symbol: the table may have been read by its address, which needs the negative-offset expansion of m7-lane6big13 |
+| `func_800267AC` | 95 lines, 5,751 | **22 lines, 823** | the scratchpad through one pointer at 0x100, `gte_ldv0` + `gte_swc2_mac` (one address use each, so cc1 does not hoist the address into a saved register), the depth scaled in place in its stack word (the call reads it back), the packed word through a pointer into the record, the mode's callbacks through a pointer; same size; left: two saved registers swapped, the packed word's register |
+| `func_80020BB4` | 128 lines, 2,361 | | not MATCHING: the vector's vy is never written and is read |
+| `func_80023728` | 61 lines, 3,004 | | handwritten in the original |
+| `func_8002A6E8` | 137 lines, 3,561 | | the original sets 0x07000000 / 0x09000000 and 0xFFFFFF in t8 / t9 before the loops (above the first count test): a constant parked in a local |
