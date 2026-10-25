@@ -275,30 +275,7 @@ void func_80100A08(StgHdlRec *h) {
 
 void func_80100A74(void) {}
 
-/* Handler of an st16 trigger object (StgHdlRec; installed through a table, caller not visible in C): while f10 is 0 it starts scripted event 2 (func_80100970(2), which resets
- * the D_800C356x message state), sets the object at f24 to phase 2 (state 0, f00 bits 0 and 1 on), clears bit 1 of f00 of the objects at f28 and f2C, and clears bit 0 of the player's PL_WORK f00.
- * Argument: the handler record. No return value. */
-void func_80100A7C(StgHdlRec *hdl) {
-    StgRec *rec = (StgRec *)hdl;
-    StgRec *child;
-    u8 *child_flags;
-    s32 clear;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-
-    if (rec->f10 == 0) {
-        func_80100970(2);
-        child = PS1_P(StgRec, rec->f24);
-        child->f09 = 2;
-        child->state = 0;
-        child->f00 |= 3;
-        clear = ~2;
-        child_flags = PS1_P(u8, rec->f28);
-        *child_flags &= clear;
-        child = PS1_P(StgRec, rec->f2C); /* child is dead here: the register is reused for the second record */
-        *(u8 *)child &= clear;
-        pl->f00 &= 0xFE;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
 
 s32 func_8001DA58(u32 n);
 
