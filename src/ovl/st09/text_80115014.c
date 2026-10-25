@@ -130,7 +130,7 @@ void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
 void func_80114A10(StgRec *arg0);
 void func_800398E0(s32 arg0);
-s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
+s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
 /* The block at 0xBC of the record (PS1-layout: offsets from 0xBC in the comments): flag halfword, state timer, effect counter, hit word, parent. */
 typedef struct {
@@ -218,7 +218,7 @@ void func_80115014(StgRec *arg0) {
                 func_8001A050(0xC6, &arg0->pos);
             }
         }
-        if (func_80031E60((u8 *)&pl->fix, pl->rot.y, 0x800, (u8 *)&((StgMove *)arg0)->fix, arg0->f56, 0x400) != 0) {
+        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)arg0)->fix, arg0->f56, 0x400) != 0) {
             arg0->state = 4;
         }
         break;
