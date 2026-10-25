@@ -382,7 +382,20 @@ void func_801146D8(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114A7C);
+void func_80114A7C(StgRec *arg0, void *arg1) {
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    arg0->fAC = 1;
+    arg0->f78 = 0;
+    arg0->fAD = 0xFF;
+    ((StgInitA *)arg1)->f02 = 0;
+    func_80114B20(arg0, (StgInitA *)arg1, 0);
+    func_80114B48(arg0, (StgInitB *)arg1, 0);
+    arg0->f09 = 0;
+    arg0->f08++;
+}
 
 void func_80114B20(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
