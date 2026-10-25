@@ -1223,7 +1223,6 @@ void func_8003E068(u8 *rec, s16 idx) {
  * phase 4, once +0xA6 is 1, gives +0x48 a value of +-0xC0 by the side, requests sound 0x93 and sets the byte +9 to 8 and the phase to 6. The play path reaches it by CROSS with R1 held.
  * It reads as a leap with a landing, but which action slot it is is not seen: the name stays. */
 void func_8003E224(u8 *rec) {
-    int one;      /* the animation call's last argument, kept in a local like the original */
     s32 anim_end;
 
     switch (rec[0xA]) { /* PS1-layout */
@@ -1259,8 +1258,7 @@ void func_8003E224(u8 *rec) {
                 rec[0x112] = 1; /* PS1-layout */
                 *(s16 *)(rec + 0x116) = 0x400; /* PS1-layout */
             }
-            one = 1;
-            func_80041DDC(rec, 0x1A, 0, one);
+            func_80041DDC(rec, 0x1A, 0, 1);
         }
         rec[0x74] = 1; /* PS1-layout */
         break;
