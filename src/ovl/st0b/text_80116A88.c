@@ -1228,10 +1228,10 @@ void func_801185D4(ObjHdr *arg0) {
 
 extern s8 Game_stage[];
 void func_801186E8(s32 arg0) {
-    u8 stage = *Game_stage;
+    u8 stage = *Game_stage; /* u8: a full-width local (u32 or s32) differs by 1 line, same size (score 200) */
 
     D_800C356C = -1;
-    D_800C356F = (s8) arg0;
+    D_800C356F = arg0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;

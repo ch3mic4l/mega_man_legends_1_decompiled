@@ -536,7 +536,7 @@ extern u8 D_800C3571;
 void func_80101070(s32 arg0, s32 arg1) {
     D_800C356C = -1;
     D_800C356E = 0xB;
-    D_800C356F = (s8) arg1;
+    D_800C356F = arg1;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
