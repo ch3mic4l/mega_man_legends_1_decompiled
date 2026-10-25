@@ -422,8 +422,8 @@ void func_80030150(s32 *fix, s16 *pos);
 void func_80112D00(StgHdlRec *arg0) {
     TitleCtl *c = (TitleCtl *)arg0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 lo170;
-    u8 lo171;
+    u8 lo170; /* u8: a full-width local (u32 or s32) differs by 1 line, same size (score 200) */
+    u8 lo171; /* u8 as lo170: a full-width local differs by 1 line, same size (score 200) */
 
     switch (c->state) {
     case 0:
