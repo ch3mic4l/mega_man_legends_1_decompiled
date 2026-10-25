@@ -3868,10 +3868,10 @@ void Model_draw_placed(u8 *rec, s32 flags) {
         if (depth < (0x30 >> *(u8 *)SPAD(0x74))) {
             return;
         }
-        if ((u16)(sxy[0] + 0x160) > 0x400) {
+        if ((u16)(sxy[0] + 0x160) > 0x400) { /* (u16) kept: the unsigned 16-bit window test; without it the compare is a signed int one (12 differing lines, 1416 -> 1412 B) */
             return;
         }
-        if ((u16)(sxy[1] + 0x88) > 0x400) {
+        if ((u16)(sxy[1] + 0x88) > 0x400) { /* (u16) kept, as above (12 differing lines, 1416 -> 1412 B) */
             return;
         }
     }

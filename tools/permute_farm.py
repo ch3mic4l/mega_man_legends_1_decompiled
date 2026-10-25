@@ -129,12 +129,13 @@ def parse_time(text):
 
 
 class Run:
-    def __init__(self, a, rem, files, seconds):
+    def __init__(self, a, rem, files, seconds, tag=""):
         self.a, self.rem, self.files, self.seconds = a, rem, files, seconds
+        self.tag = tag                      # the Servbot task (asked once, by main); "" = none
         self.token = secrets.token_hex(8)
         self.name = f"pf-{self.token}"
         self.cwd = f"{a.runs_dir}/{self.name}"
-        self.prefix = f"{KEY_PREFIX}{self.token}-"
+        self.prefix = ff.run_prefix(KEY_PREFIX, self.token, tag)
         self.created = False
         self.submitting = False
 
@@ -173,9 +174,12 @@ class Run:
         finally:
             tmp.unlink(missing_ok=True)
 
+    def job_key(self, attempt):
+        return ff.tagged_key(self.prefix, attempt, self.tag)
+
     def submit(self, attempt, mem):
         a = self.a
-        key = f"{self.prefix}a{attempt}"
+        key = self.job_key(attempt)
         secs = self.seconds
         cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where nfs --avx2 -n mml-pm -e PF_TOOL={ff.q(a.tool_dir)} bash pfjob.sh {secs}")
         self.submitting = True
@@ -384,7 +388,9 @@ def main(argv=None, root=ROOT):
     with sig:
         rem = ff.Remote(a.ssh, a.remote, sig, None)
         try:
-            run = Run(a, rem, read_package(d), a.seconds)
+            tag = ff.servbot_tag()
+            ff.check_tag(KEY_PREFIX, tag)
+            run = Run(a, rem, read_package(d), a.seconds, tag=tag)
         except ff.FarmError as e:
             print(f"permute_farm: {e}", file=sys.stderr)
             return 2

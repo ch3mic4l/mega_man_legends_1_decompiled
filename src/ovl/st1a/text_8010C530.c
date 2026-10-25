@@ -1042,20 +1042,20 @@ void func_8010E6A8(ObjHdr *h) {
     } else {
         g->flags &= 0xFFDF;
     }
-    if ((u8)arg0->fAD != (u8)arg0->fAC) {
-        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    if (arg0->fAD != (u8)arg0->fAC) { /* (u8) kept on fAC (fAD is an u8 already): without it 22 differing lines, 828 -> 836 B */
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* (u8) kept: without it 6 differing lines, 828 -> 836 B */
     } else {
         func_80032488(arg0);
     }
     func_8004B414((u8 *)arg0);
     ground = func_80048E6C((u8 *)arg0);
     if (*(s8 *)&arg0->f74 == 0) {
-        if ((arg0->pos.y - (s16)ground < 0 ? -(arg0->pos.y - (s16)ground) : (arg0->pos.y - (s16)ground)) > 0x100) {
+        if ((arg0->pos.y - (s16)ground < 0 ? -(arg0->pos.y - (s16)ground) : (arg0->pos.y - (s16)ground)) > 0x100) { /* (s16)ground kept: the original narrows the height to a halfword; without it 13 to 18 differing lines, 828 -> 832 or 840 B */
             arg0->f03 = 0;
         }
-        if (arg0->pos.y < (s16)ground) {
+        if (arg0->pos.y < (s16)ground) { /* (s16) kept: without it 16 differing lines, 828 -> 832 B */
             arg0->pos.y += 0x28;
-            if ((s16)ground < arg0->pos.y) {
+            if ((s16)ground < arg0->pos.y) { /* (s16) kept: without it 6 differing lines */
                 arg0->pos.y = ground;
             }
         } else {

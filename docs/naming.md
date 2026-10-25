@@ -1619,28 +1619,6 @@ unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
 
-### m7-lane6big10 r1 (2026-10-25): locals named, names kept
-`func_80038894` (FUNCTIONAL, improved, a new functest) got readable locals: the ten scratch words the asm keeps in registers are now `ang`, `goal`,
-`other`, `step`, `gap`, `wrap`, `total`, `fade`, `rest` and `speed`, with a comment at the declaration on what each holds in which state (they are
-reused across the states, as the asm's registers are; the declaration order is unchanged and the score stays 2,200). **It is not renamed**: it is
-the scene camera's step, but its caller and the camera block `D_800A3958` are not named either, and a name for the step alone would be a guess
-next to `Camera_yaw_limit` / `Camera_yaw_distance`; a later camera pass can name the three with the block. `func_8003AD14` (FUNCTIONAL, improved)
-keeps its name and its readable locals (`tbl`, `stage`, `grp`, `bits`, `base`, the counters `i` / `j` / `k`); the stage's 2-bit choice table it
-reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their names.
-
-### The placed model drawer (m7-lane6big11 r1, 2026-10-25)
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |
-
-### The jointed model drawers (m7-lane6big12 r1, 2026-10-25)
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| `0x80028F90` | `Model_draw_jointed` (was `func_80028F90`) | func | behaviour: MATCHING; draws one jointed model record (the pools func_80028DE0 steps, and the SUPPORT overlay's two command buffers): projects the record's position, drops it outside the depth limit or the screen window unless byte +0 bit 6 keeps it, sets the on-screen bit, picks the near / middle / far block list by depth and, for each joint, turns its matrix and offset through the world matrix into scratchpad 0xC0 and hands the block to func_80029608; locals `col` (the base colour) and `joint_col` |
-| `0x8002831C` | `Model_draw_jointed_st17` (was `func_8002831C`) | func | behaviour: MATCHING; Model_draw_jointed's twin that func_80028DE0 calls on stage 0x17 (`Game_stage == 0x17`): the same body with func_800289A0 as the block drawer and IR0 set to the scratchpad address 0x1F8000EC before a joint's own colour; locals as above |
-| `0x8002DEEC` | same | func | kept: FUNCTIONAL; the same drawer for the 0x560-byte records func_8002DE5C walks (no flag byte, its own offsets, func_8002E3D0 as the block drawer); the records are not identified, so a name would be a guess; locals as above |
-| `include/jointdraw.h` | `ModelHead`, `JOINT_COLOR_WORD`, `JOINT_COLOR_DPCS`, `JOINT_TURN` | type, macros | behaviour: the model block head the three hand on (moved from game_800203A8.c), the colour word of a 5-bit-per-channel halfword at scratchpad 0xE4 and its DPCS, the joint matrix turned into scratchpad 0xC0 |
-
 ### st14 `func_801011D4` (m7-sweep82, 2026-10-24): name kept
 MATCHING (sweep82). Comment written; the name stays.
 
@@ -1668,3 +1646,26 @@ MATCHING (sweep82). Comment written; the name stays.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x8010E6A8` | same | func | kept: a ground-walking object step, the object is not decoded |
+| `st1a 0x8011FFAC` | `func_8011FFAC`, proposed `Stg_trail_effect_step` | func | proposed, behaviour: the per-tick step of an effect object that leaves a trail: saves the motion block (`fix2 = fix`, `pos2 = pos`), counts `f0B` down and ends the object (`func_800318D8`) at 0; else the state `+0xA` steps 0, 2, 4, 6, 0 and indexes the byte tables `D_801330A4` / `D_801330A5` (bytes `+0x96` / `+0x97`), the phase `+0x9A` advances by 8 mod 64, the velocity (`f44 + f4C`, `f46`, `f48 + f50`, 16.16) moves `fix` and `func_80030150` rounds it to `pos`; the signed counter `f0E` spawns a trail effect (`func_80031618`, kind 1, the previous position `+0x90..+0x94`) when it is or reaches 0; then a hit (`func_80049C24` nonzero or `f9C & 0x02000000`) sets the state 4 and the bytes 0 / 0x40, else `f00 & 1` starts `func_800341BC` on `pos`; `f9C` is cleared. FUNCTIONAL (`src/pc/functest/st1a_func_8011FFAC.c`, m7-sweep84): 13 differing lines on the order of the `func_80030150` arguments' address computation (`docs/hard-m7-sweep83.md`) |
+
+### m7-lane6big10 r1 (2026-10-25): locals named, names kept
+`func_80038894` (FUNCTIONAL, improved, a new functest) got readable locals: the ten scratch words the asm keeps in registers are now `ang`, `goal`,
+`other`, `step`, `gap`, `wrap`, `total`, `fade`, `rest` and `speed`, with a comment at the declaration on what each holds in which state (they are
+reused across the states, as the asm's registers are; the declaration order is unchanged and the score stays 2,200). **It is not renamed**: it is
+the scene camera's step, but its caller and the camera block `D_800A3958` are not named either, and a name for the step alone would be a guess
+next to `Camera_yaw_limit` / `Camera_yaw_distance`; a later camera pass can name the three with the block. `func_8003AD14` (FUNCTIONAL, improved)
+keeps its name and its readable locals (`tbl`, `stage`, `grp`, `bits`, `base`, the counters `i` / `j` / `k`); the stage's 2-bit choice table it
+reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their names.
+
+### The placed model drawer (m7-lane6big11 r1, 2026-10-25)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |
+
+### The jointed model drawers (m7-lane6big12 r1, 2026-10-25)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80028F90` | `Model_draw_jointed` (was `func_80028F90`) | func | behaviour: MATCHING; draws one jointed model record (the pools func_80028DE0 steps, and the SUPPORT overlay's two command buffers): projects the record's position, drops it outside the depth limit or the screen window unless byte +0 bit 6 keeps it, sets the on-screen bit, picks the near / middle / far block list by depth and, for each joint, turns its matrix and offset through the world matrix into scratchpad 0xC0 and hands the block to func_80029608; locals `col` (the base colour) and `joint_col` |
+| `0x8002831C` | `Model_draw_jointed_st17` (was `func_8002831C`) | func | behaviour: MATCHING; Model_draw_jointed's twin that func_80028DE0 calls on stage 0x17 (`Game_stage == 0x17`): the same body with func_800289A0 as the block drawer and IR0 set to the scratchpad address 0x1F8000EC before a joint's own colour; locals as above |
+| `0x8002DEEC` | same | func | kept: FUNCTIONAL; the same drawer for the 0x560-byte records func_8002DE5C walks (no flag byte, its own offsets, func_8002E3D0 as the block drawer); the records are not identified, so a name would be a guess; locals as above |
+| `include/jointdraw.h` | `ModelHead`, `JOINT_COLOR_WORD`, `JOINT_COLOR_DPCS`, `JOINT_TURN` | type, macros | behaviour: the model block head the three hand on (moved from game_800203A8.c), the colour word of a 5-bit-per-channel halfword at scratchpad 0xE4 and its DPCS, the joint matrix turned into scratchpad 0xC0 |
