@@ -14,8 +14,8 @@
  * flags cleared before the argument walk starts, the range tests as two compares. m7-lane6big11, in the -G0 block (D1 amendment 2026-10-25): 132 lines,
  * score 2,750, 1,308 B -> 88 lines, 835, 1,340 B: a number's argument read as a `long` after %l (VA_LONG; the test of the 0x10000000 bit is what keeps that
  * constant in s1, and it folds away since both reads are the same word), the argument and the conversion flags in locals before one shared call (`number`),
- * %u joining %d's tail (`decimal`), the width loop on a pointer of its own, multiply then add. Left: the width loop's copy of the old pointer (the asm reads
- * the next digit at 1(old), 2 instructions).
+ * %u joining %d's tail (`decimal`), the width loop on a pointer of its own, multiply then add; then (the farm permuter's lead) -> 73 lines, 475, 1,344 B:
+ * the digit read through a pointer to it (`digit`, the pointer before the step). Left: one register copy in the width loop (4 bytes) and the offsets after it.
  * The debug-text formatter: unless the debug text is switched off (D_80098A58 bit 0x400000, D_80098824,
  * or D_800987D4 set and different from D_800987DC) and the buffer is not full (the cursor D_8009893C below D_800BEF88), it appends to the buffer a record of
  * four header bytes taken from arg0 (bit 8, the low byte, bits 9..16, bits 17..19), then fmt formatted, then a 0 byte. In the format: `%` [flag - + space 0]
@@ -35,7 +35,7 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
     VaList ap;
     u32 flags, nflags;
     s32 width, n;
-    const u8 *p;
+    const u8 *p, *digit;
     u8 *s;
 
     if ((D_80098A58[0] & 0x400000) != 0 || D_80098824[0] != 0) {
@@ -82,7 +82,8 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
                 width = 0;
                 do {
                     width *= 10;
-                    width += *p++ - '0';
+                    digit = p++;
+                    width += *digit - '0';
                     fmt = p;
                 } while ((u32)(*fmt - '0') < 10);
             } else {
