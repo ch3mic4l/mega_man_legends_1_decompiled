@@ -718,6 +718,8 @@ typedef struct {
     s16 cnt;
     s16 f6;
     s16 f8;
+    u8 padA[0xA];
+    u32 f14;
 } Stg4E0;
 
 void func_80107FAC(StgRec *arg0) {
@@ -786,7 +788,82 @@ void func_80107FAC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108220);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801084D4);
+s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
+extern s16 D_8011C14C[3];
+
+void func_801084D4(StgRec *arg0) {
+    Stg4E0 *t = (Stg4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgFx *fx;
+    s32 hit;
+    s32 d;
+    s16 h;
+    s32 i;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 2;
+        t->f8 = 0;
+        t->cnt = t->f6;
+        /* fall through */
+    case 1:
+        t->cnt--;
+        if (t->cnt < 0 || (t->f14 & 0x02000000) || (u32)arg0->f80 <= 0x47FFF) {
+            *(u16 *)t |= 1;
+            return;
+        }
+        func_8002FEA4((u8 *)arg0, 0x200, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        h = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = h;
+        ((StgMove *)arg0)->fix.y = (u32)(s32)h << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            arg0->f09 = 3;
+            arg0->f0D = 2;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            arg0->fAC = arg0->fAD;
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            t->f6 = t->cnt;
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f09 = 3;
+            arg0->f0D = 2;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            arg0->fAC = arg0->fAD;
+            t->f6 = t->cnt;
+            return;
+        }
+        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400) != 0) {
+            arg0->f09 = 3;
+            arg0->f0D = 1;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            arg0->fAC = arg0->fAD;
+            t->f6 = t->cnt;
+            return;
+        }
+        if (arg0->fA6 == 1) {
+            for (i = 0; i < 3; i++) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x42;
+                    func_8002FEA4((u8 *)arg0, D_8011C14C[i], 0, 0);
+                    fx->f38 = ((StgMove *)arg0)->pos;
+                    fx->f38.y = func_80048E6C((u8 *)arg0);
+                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                }
+            }
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)arg0)->pos);
+            func_8001A050(0xC2, &((StgMove *)arg0)->pos);
+        }
+        return;
+    }
+}
 
 /* The sub-record at 0x4E0 as func_80110CA0 steps it (PS1-layout, 0x44 bytes): a flag halfword, a frame countdown, a spare halfword, the index of the
  * current table entry and the address of the entry table (StgSeqEnt). */
