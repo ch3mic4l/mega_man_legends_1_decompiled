@@ -1172,7 +1172,7 @@ void func_80019B14(s32 use_request) {
     if (use_request == 0) {
         entry_byte = ((u8 *)D_800C1B61)[0]; /* PS1-layout: unsigned view (lbu) of the signed byte */
     } else {
-        entry_byte = ((u8 *)D_800C356F)[0]; /* PS1-layout: unsigned view (lbu) */
+        entry_byte = D_800C356F; /* PS1-layout: unsigned view (lbu) */
     }
     entry = (s8)entry_byte; /* the sign extension (sll/sra 24) of the byte is kept: without it the index and the remainder change (17 lines differ) */
     phase = (s8)(entry % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
@@ -1199,7 +1199,7 @@ extern u32 D_80082320[]; /* per stage: PS1 address of a u16 table indexed by the
 /* Per-frame hook for the music area D_800C356E (a stage index): runs that area's hook with 1, then, unless its table names an entry for D_800C356F
  * that the current stage's table also holds at the entry point D_800C1B61, asks for the music change (func_8001D854(0x10), the 0x800 request bit). */
 void func_80019C20(void) {
-    u32 hook = D_800823A0[(u8)D_800C356E[0]];
+    u32 hook = D_800823A0[D_800C356E];
     u32 table;
     s32 need;
     u16 id;
@@ -1207,10 +1207,10 @@ void func_80019C20(void) {
     if (hook != 0) {
         PS1_FN(StageHook, hook)(1);
     }
-    table = D_80082320[(u8)D_800C356E[0]];
+    table = D_80082320[D_800C356E];
     need = 0;
     if (table != 0) {
-        id = PS1_P(u16, table)[(u8)D_800C356F[0]];
+        id = PS1_P(u16, table)[D_800C356F];
         if (id != 0xFFFF) {
             need = PS1_P(u16, D_80082320[Game_stage] | PS1_KSEG0_BASE)[D_800C1B61[0]] != id;
         } else {

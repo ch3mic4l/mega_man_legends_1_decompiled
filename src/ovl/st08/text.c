@@ -181,8 +181,8 @@ extern s8 D_800C3571;
 
 void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C356C = 2;
-    D_800C356E[0] = arg0;
-    D_800C356F[0] = arg1;
+    D_800C356E = arg0;
+    D_800C356F = arg1;
     D_800C3560 = arg2;
     D_800C3562 = arg3;
     D_800C356A = 0;
@@ -680,8 +680,8 @@ s32 func_80101508(u8 *arg0, u32 arg1) {
 
 void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C356C = 1;
-    D_800C356E[0] = 8;
-    D_800C356F[0] = 2;
+    D_800C356E = 8;
+    D_800C356F = 2;
     D_800C3560 = arg0;
     D_800C3562 = arg1;
     D_800C3564 = arg2;
@@ -861,8 +861,8 @@ void func_801021D8(StgRec *arg0) {
         break;
     case 2:
         D_800C356C = 2; /* stored first (store order kept for the match): after D_800C3562 the li of 2 into a1 lands later than in the original */
-        D_800C356E[0] = 8;
-        D_800C356F[0] = 1;
+        D_800C356E = 8;
+        D_800C356F = 1;
         D_800C3560 = -0x100;
         D_800C3562 = -1;
         D_800C3564 = 0x80;

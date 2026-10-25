@@ -57,8 +57,8 @@ void func_8010026C(StgRec *arg0) {
         return;
     case 2:
         D_800C356C = 2; /* stored first: the 2 is then loaded before the stage bytes, as the original has it */
-        D_800C356E[0] = 8;
-        D_800C356F[0] = 1;
+        D_800C356E = 8;
+        D_800C356F = 1;
         D_800C3560 = -0x100;
         D_800C3562 = -1;
         D_800C3564 = 0x80;

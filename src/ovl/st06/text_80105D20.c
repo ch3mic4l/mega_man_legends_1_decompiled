@@ -183,11 +183,11 @@ void func_80105D20(StgRec *arg0) {
     case 12:
         req = D_800C3558; /* Matching form: one base register for the three request bytes */
         D_800C356C = 1;
-        D_800C356E[0] = 6;
+        D_800C356E = 6;
         if (func_8001DA58(0x629) != 0) {
-            D_800C356F[0] = 4;
+            D_800C356F = 4;
         } else {
-            D_800C356F[0] = 1;
+            D_800C356F = 1;
         }
         req->b19 = 9;
         req->b15 = 0;

@@ -606,8 +606,8 @@ void func_801150F4(ObjHdr *h) {
     case 2:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             D_800C356C = 2;
-            D_800C356E[0] = 0x16;
-            D_800C356F[0] = (arg0->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
+            D_800C356E = 0x16;
+            D_800C356F = (arg0->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
             D_800C3560[0] = 0;
             D_800C3562[0] = 0;
             D_800C3564[0] = 0;

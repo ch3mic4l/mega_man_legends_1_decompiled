@@ -873,7 +873,7 @@ void func_8010C3EC(ObjHdr *h) {
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             ff = 0xFF;
             D_800C356C = 2;
-            D_800C356E[0] = 0x16;
+            D_800C356E = 0x16;
             sel = (arg0->f03 == 0) * 2;
             D_800C3560 = 0;
             D_800C3562 = 0;
@@ -882,7 +882,7 @@ void func_8010C3EC(ObjHdr *h) {
             D_800C356D = 0;
             D_800C3571 = ff;
             D_800C3570 = ff;
-            D_800C356F[0] = sel;
+            D_800C356F = sel;
             func_800319F4((u8 *)arg0);
         }
         break;

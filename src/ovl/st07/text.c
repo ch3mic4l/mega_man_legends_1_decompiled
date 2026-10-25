@@ -454,8 +454,8 @@ extern u8 D_800C3570, D_800C3571;
  * 0xD cleared, the bytes at 0x10 and 0x11 0xFF. */
 void func_80100CD4(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 7;
-    D_800C356F[0] = arg0;
+    D_800C356E = 7;
+    D_800C356F = arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -467,8 +467,8 @@ void func_80100CD4(s32 arg0) {
 
 void func_80100D38(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 7;
-    D_800C356F[0] = arg0;
+    D_800C356E = 7;
+    D_800C356F = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -769,12 +769,12 @@ void func_80101430(TitleCtl *c) {
         func_8001F070();
         if (c->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2;
-            D_800C356E[0] = 6;
+            D_800C356E = 6;
             /* the store is repeated in each arm: the ?: form keeps the constant 2 of D_800C356C in a saved register for D_800C3570 (588 B against 584) */
             if (func_8003B2D4(6, 0x205) == 3) {
-                D_800C356F[0] = 1;
+                D_800C356F = 1;
             } else {
-                D_800C356F[0] = 4;
+                D_800C356F = 4;
             }
             D_800C3564 = -0x1C2;
             D_800C356A = 0x800;
@@ -795,8 +795,8 @@ void func_80101430(TitleCtl *c) {
 
 void func_80101678(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 7;
-    D_800C356F[0] = arg0;
+    D_800C356E = 7;
+    D_800C356F = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -1102,12 +1102,12 @@ void func_80101E20(TitleCtl *c) {
         func_8001F070();
         if (c->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2; /* stored first: a fixed store order for the match (the constant 2 is also stored to D_800C3570 below; later in the list it loads after 0x800) */
-            D_800C356E[0] = 0xD;
+            D_800C356E = 0xD;
             D_800C3560 = 0x708;
             D_800C3562 = -0x81;
             D_800C3564 = 0x50;
             D_800C356A = 0x800;
-            D_800C356F[0] = 0;
+            D_800C356F = 0;
             D_800C356D[0] = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;

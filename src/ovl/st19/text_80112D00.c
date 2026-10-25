@@ -494,8 +494,8 @@ void func_80112D00(StgHdlRec *arg0) {
         func_8001F070();
         if (c->state == 0xA && D_80098A72 == 0) {
             D_800C356C = 2; /* stored first to match: the constant 2 is then loaded before 0x19 and 3 */
-            D_800C356E[0] = 0x19;
-            D_800C356F[0] = 3;
+            D_800C356E = 0x19;
+            D_800C356F = 3;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;

@@ -1231,11 +1231,11 @@ void func_801186E8(s32 arg0) {
     u8 stage = *Game_stage;
 
     D_800C356C = -1;
-    D_800C356F[0] = (s8) arg0;
+    D_800C356F = (s8) arg0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356E[0] = stage;
+    D_800C356E = stage;
 }
 
 void func_80118730(StgRec *arg0) {

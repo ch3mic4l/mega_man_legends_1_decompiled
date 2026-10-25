@@ -265,8 +265,8 @@ void func_80104C9C(StgRec *arg0, s32 *arg1) {
                 ent = PS1_P(u8, D_8010DC60[arg0->f0D]);
                 /* PS1-layout: the entry's bytes at 8, 9, 0xA and halfwords at 0, 2, 4, 6 */
                 D_800C356C = ent[8]; /* PS1-layout */
-                D_800C356E[0] = ent[9]; /* PS1-layout */
-                D_800C356F[0] = ent[0xA]; /* PS1-layout */
+                D_800C356E = ent[9]; /* PS1-layout */
+                D_800C356F = ent[0xA]; /* PS1-layout */
                 D_800C3560 = *(u16 *)(ent + 0); /* PS1-layout */
                 D_800C3562 = *(u16 *)(ent + 2); /* PS1-layout */
                 D_800C3564 = *(u16 *)(ent + 4); /* PS1-layout */

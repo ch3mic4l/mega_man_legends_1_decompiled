@@ -624,7 +624,7 @@ void func_80111C1C(StgRec *arg0) {
 
     if (arg0->f09 == 0) {
         D_800C356C = 1;
-        D_800C356E[0] = 0x1D;
+        D_800C356E = 0x1D;
         temp_v0 = D_800C1B61[0] * 0xA;
         D_800C3560[0] = (s16)*(u16 *)(D_80115258 + temp_v0);
         D_800C3562[0] = (s16)*(u16 *)(D_8011525A + temp_v0);
@@ -634,7 +634,7 @@ void func_80111C1C(StgRec *arg0) {
         D_800C3571[0] = 0xFF;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
-        D_800C356F[0] = (s8)temp_v1;
+        D_800C356F = (s8)temp_v1;
         arg0->f09 = arg0->f09 + 1;
         return;
     }
