@@ -1744,7 +1744,8 @@ extern u16 D_800C1B6E;
  * (f09 == 0) near D_8010DC00 starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
  * health D_800C1B6C, outside the pause (D_800C1C84), and sets bit 0 of byte +0xC of the record at f28 once health is down to half the maximum.
  * The same function as st0b's func_80112004 (identical asm: tools/families.py). */
-void func_80104444(StgRec *rec, StgAimRec *aim) {
+void func_80104444(StgRec *rec, s32 *arg1) {
+    StgAimRec *aim = (StgAimRec *)arg1; /* the table calls it with an s32 * */
     StgAimSrc *entry;
     StgAimSrc *first;
     s16 next; /* s16 needed: s32 is 37 differing lines, 956 -> 952 B */
