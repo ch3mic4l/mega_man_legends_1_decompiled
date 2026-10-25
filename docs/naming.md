@@ -1724,3 +1724,8 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Unit addr | Name | Kind | Source |
 |---|---|---|---|
 | st09 `0x80102844` | same | func | kept (MATCHING): five-state approach of a st09 record towards the player: a 10 frame ramp grows f46 (fed to func_8002FEA4), state 2 waits for func_8004B414 bit 0x1000, state 3 waits 3 frames and picks a turn step (a third of func_80031BEC's angle), state 4 turns the heading f56 by it and sets flag bit 0 when its 3 frames are up. Parameter `rec`, locals `grp`, `turn_step`; local struct `Stg09Approach` fields `flags`, `timer`, `player`. No name: what the record is is not read |
+
+### m7-farmhits14 r1 (2026-10-25): st03, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st03 `0x80112448` | same | func | kept (MATCHING): per-frame update of a st03 record that bobs (fDC phase, rsin * 0x190 on f20) and, once func_8004B414 allows, steps the +0xCC sub-record's angle at +0x12 towards the goal from func_80048E6C (snap within 10, else step 10). Locals `goal`, `gap` (s16: permuter found the halfword width, the asm only stores it by sh and subtracts it into a halfword); `sub` kept. No Capcom name attested. |

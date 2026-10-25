@@ -792,10 +792,15 @@ void func_80112348(StgRec *r) {
     r->f08++;
 }
 
+/* Per-frame update of a st03 record that bobs and chases a height target. The hover phase fDC advances by 0x22 and drives the vertical
+ * wobble of f20 (rsin * 0x190 added to the fDE+fE0 base); f56 turns by 0x14, f44 (speed) drops by 5 down to 0, and the position steps
+ * along f66 (func_8002FFC4). Once func_8004B414 allows it, the sub-record at +0xCC moves its angle at +0x12 towards the goal returned by
+ * func_80048E6C: it snaps to the goal within 10 and otherwise steps by 10 towards it, then f20 is rebuilt from that sub-record
+ * and the position is refreshed (func_80030150). When func_80112300 reports a hit the record is switched to f09 = 1 and heads along f56. */
 void func_80112448(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
-    s16 h; /* an angle, like fDE: it is only stored by sh and subtracted into a halfword */
-    s16 d; /* the signed step towards h: the asm truncates h - fDE to a halfword */
+    s16 goal; /* an angle, like fDE: it is only stored by sh and subtracted into a halfword */
+    s16 gap; /* signed distance from fDE to goal: the asm truncates the difference to a halfword */
 
     if (func_80112300((u8 *)rec) != 0) {
         rec->f09 = 1;
@@ -811,16 +816,16 @@ void func_80112448(StgRec *rec) {
     }
     func_8002FFC4((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f66, rec->f44, 0, 0);
     if (func_8004B414((u8 *)rec) == 0) {
-        h = func_80048E6C((u8 *)rec);
-        d = h - rec->fDE;
-        if (d >= 0 ? d >= 11 : -d >= 11) {
-            if (d >= 0) {
+        goal = func_80048E6C((u8 *)rec);
+        gap = goal - rec->fDE;
+        if (gap >= 0 ? gap >= 11 : -gap >= 11) {
+            if (gap >= 0) {
                 *(s16 *)(sub + 0x12) += 0xA; /* PS1-layout */
             } else {
                 *(s16 *)(sub + 0x12) -= 0xA; /* PS1-layout */
             }
         } else {
-            *(s16 *)(sub + 0x12) = h; /* PS1-layout */
+            *(s16 *)(sub + 0x12) = goal; /* PS1-layout */
         }
         rec->f20 = ((*(s16 *)(sub + 0x12) + *(s16 *)(sub + 0x14)) << 16) + rsin(*(s16 *)(sub + 0x10)) * 0x190; /* PS1-layout */
         func_80030150((s32 *)((u8 *)rec + 0x1C) /* PS1-layout */, (s16 *)&rec->pos);
