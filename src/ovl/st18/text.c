@@ -775,25 +775,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern s32 D_801027F4[];
 
 void func_800319F4(u8 *);
-/* Per-frame handler of a short-lived st18 stage object (installed through the object table; caller not visible in C): f0C counts frames and at 4 resets and counts f0D up;
- * when f0D reaches 4 the object frees itself (func_800319F4). Otherwise it asks func_8002DC84 for the data of the word at f1C and hands that result to func_8002DE04 together with the
- * table entry D_801027F4[f0D * 2] (the purpose of both calls is unknown). Argument: the object header, a StgRec. No return value. */
-void func_80101CE8(ObjHdr *obj) {
-    StgRec *rec = (StgRec *)obj;
-    s32 out[6]; /* the target reserves 24 bytes: the call fills the first four words */
-
-    rec->f0C++;
-    if ((s8)rec->f0C == 4) {
-        rec->f0C = 0;
-        rec->f0D++;
-        if (rec->f0D == 4) {
-            func_800319F4((u8 *)rec);
-            return;
-        }
-    }
-    func_8002DC84(out, rec->f1C, 0, 5);
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)out[2]), 0, &D_801027F4[rec->f0D * 2]);
-}
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
