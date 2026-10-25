@@ -415,7 +415,6 @@ s32 func_80107F14(StgRec *);
 void func_80107C14(StgRec *arg0) {
     PL_WORK *pl;
     s32 temp_v0;
-    u32 var_v0;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (arg0->f08) {
@@ -449,9 +448,8 @@ void func_80107C14(StgRec *arg0) {
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD = pl->fBD & 0xBF;
-            var_v0 = 1;
             pl->f00 |= 2;
-            arg0->f08 = var_v0;
+            arg0->f08 = 1;
         }
         break;
     }
