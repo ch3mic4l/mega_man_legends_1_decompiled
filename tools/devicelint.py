@@ -569,19 +569,28 @@ def addr_rhs(rhs, known):
     return bool(m and (m.group(1).startswith("D_") or m.group(1) in known))
 
 
+def stable_addr(rhs):
+    """True if the address expression cannot change under a call: no variable subscript (`&a->items[a->index]` is a snapshot of an index a callee
+    may move), no dereference, no call and no pointer loaded from memory on the way (a second `->`)."""
+    r = rhs.strip()
+    if re.search(r"\[(?!\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])", r) or "*" in re.sub(r"^\(\s*[^()]*\*+\s*\)", "", r) or r.count("->") > 1:
+        return False
+    return not has_call(r)
+
+
 def rule_d7(fn, out):
     for lc in fn.locals:
         if not lc.is_ptr or lc.is_arr or not lc.reads:
             continue
         first = None
-        if lc.init and addr_rhs(lc.init, fn.params):
+        if lc.init and addr_rhs(lc.init, fn.params) and stable_addr(lc.init):
             first = (lc.stmt_idx, lc.init)
         else:
             for i in lc.writes:
                 if i == lc.stmt_idx:
                     continue
                 m = re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\s*=\s*([^;]*);", fn.stmts[i][2])
-                if m and addr_rhs(m.group(1), fn.params):
+                if m and addr_rhs(m.group(1), fn.params) and stable_addr(m.group(1)):
                     first = (i, m.group(1))
                 break                       # only the first assignment decides
         if not first:

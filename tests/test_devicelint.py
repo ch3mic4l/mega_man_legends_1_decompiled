@@ -172,6 +172,14 @@ def test_d7_initialiser_form():
     assert "D7" in rules(fn(body))
 
 
+def test_d7_an_address_snapshot_before_a_call_that_moves_its_index_is_clean():
+    body = "    s32 *p = &a->items[a->index];\n    advance(a);\n    *p = 0;"
+    assert "D7" not in rules(fn(body))
+    assert "D7" not in rules(fn("    s32 *p;\n    p = &a->items[a->index];\n    advance(a);\n    a->f04 = 1;\n    *p = 0;"))
+    assert "D7" not in rules(fn("    s32 *p = &a->next->f10;\n    advance(a);\n    *p = 0;"))     # a pointer loaded from memory on the way
+    assert "D7" in rules(fn("    s32 *p = &a->items[3];\n    advance(a);\n    a->f04 = 1;\n    *p = 0;"))     # a literal subscript is stable
+
+
 def test_d7_used_before_the_call_or_passed_to_it_is_clean():
     assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    g[0] = 1;\n    func_8002F9C4(a);"))
     assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(g);\n    g[0] = 1;"))
