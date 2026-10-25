@@ -35,7 +35,7 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_801022D4(StgRec *arg0) {
-    u8 ff;
+    s32 ff;
     s32 cnt;
 
     switch (arg0->f04) {
@@ -85,8 +85,8 @@ void func_801022D4(StgRec *arg0) {
         if ((arg0->f04 == 6) && (D_80098A72 == 0)) {
             ff = 0xFF;
             D_800C356C = 2;
-            D_800C356E[0] = 0x1E;
-            D_800C356F[0] = 0;
+            D_800C356E = 0x1E;
+            D_800C356F = 0;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;

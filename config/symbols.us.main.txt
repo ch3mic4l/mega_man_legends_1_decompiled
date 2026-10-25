@@ -218,3 +218,5 @@ Card_choose_card = 0x80066764; // type:func
 Card_slot_save_load = 0x80067174; // type:func
 Save_image_check = 0x80065E08; // type:func
 Model_draw_placed = 0x8002A160; // type:func
+Model_draw_jointed = 0x80028F90; // type:func
+Model_draw_jointed_st17 = 0x8002831C; // type:func

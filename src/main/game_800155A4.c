@@ -194,7 +194,7 @@ void func_80015840(GameRec *rec) {
     switch (rec->sub) {
     case 0:
         if (D_800C356D[0] == 0) {
-            rec->b51 = D_800C356F[0];
+            rec->b51 = D_800C356F;
             rec->b52 = rec->b53;
             func_80015EE8((PL_WORK *)D_800B51B0, spawn, 1);
         }
@@ -628,11 +628,11 @@ void Support_screen_state(GameRec *rec) {
 void func_80016434(s32 arg0) {
     if (arg0 == 2) {
         D_800C356C[0] = 3;
-        D_800C356E[0] = 0x18;
+        D_800C356E = 0x18;
         D_800C3562 = -1;
         D_800C3570 = 0xFF;
         D_800C1B89[0] = 0x1B;
-        D_800C356F[0] = 0;
+        D_800C356F = 0;
         D_800C3560 = 0;
         D_800C3564 = 0;
         D_800C356A = 0;

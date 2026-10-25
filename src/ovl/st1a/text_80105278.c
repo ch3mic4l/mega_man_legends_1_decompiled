@@ -672,16 +672,16 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106BC8);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106E1C);
 
 void func_80106F38(s8 arg0) {
-    D_800C356F[0] = arg0;
+    D_800C356F = arg0;
     D_800C356C = -1;
-    D_800C356E[0] = 0x17;
+    D_800C356E = 0x17;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C3560 = (s16) D_800B55E8;
-    D_800C3562 = (s16) D_800B55EA;
-    D_800C3564 = (s16) D_800B55EC;
-    D_800C356A = (s16) D_800B55F2;
+    D_800C3560 = D_800B55E8;
+    D_800C3562 = D_800B55EA;
+    D_800C3564 = D_800B55EC;
+    D_800C356A = D_800B55F2;
 }
 
 void func_80106FBC(s32 arg0) {

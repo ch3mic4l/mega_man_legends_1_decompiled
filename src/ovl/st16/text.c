@@ -113,8 +113,8 @@ extern u8 D_800C3570, D_800C3571;
 
 void func_80100374(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 0x10;
-    D_800C356F[0] = arg0;
+    D_800C356E = 0x10;
+    D_800C356F = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -237,8 +237,8 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
 
 void func_80100970(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 0xA;
-    D_800C356F[0] = arg0;
+    D_800C356E = 0xA;
+    D_800C356F = arg0;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
