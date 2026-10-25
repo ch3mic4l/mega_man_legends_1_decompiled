@@ -382,19 +382,23 @@ void func_801146D8(ObjHdr *h) {
     }
 }
 
-void func_80114A7C(StgRec *arg0, void *arg1) {
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-    arg0->fAC = 1;
-    arg0->f78 = 0;
-    arg0->fAD = 0xFF;
-    ((StgInitA *)arg1)->f02 = 0;
-    func_80114B20(arg0, (StgInitA *)arg1, 0);
-    func_80114B48(arg0, (StgInitB *)arg1, 0);
-    arg0->f09 = 0;
-    arg0->f08++;
+/* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
+ * flag 2 of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
+ * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
+ * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
+void func_80114A7C(StgRec *rec, void *sub) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    rec->fAC = 1;
+    rec->f78 = 0;
+    rec->fAD = 0xFF;
+    ((StgInitA *)sub)->f02 = 0;
+    func_80114B20(rec, (StgInitA *)sub, 0);
+    func_80114B48(rec, (StgInitB *)sub, 0);
+    rec->f09 = 0;
+    rec->f08++;
 }
 
 void func_80114B20(void *arg0, StgInitA *arg1, s32 arg2) {

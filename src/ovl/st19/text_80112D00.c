@@ -710,26 +710,30 @@ void func_80113548(StgRec *arg0) {
     }
 }
 
-void func_801135FC(StgRec *arg0) {
+/* Stage-object handler (handler-table caller not visible in C): on the first
+ * frame (state 0) sets the animation via func_800322A8 and sub-record 0x4E0 to
+ * entry 0x14, clears f0D and advances state; then, by scene timer D_800C4C58
+ * (0x1E, 0x87, 0x8C/0x96), switches the sub-record to entry 0x15/0x16/0x17. */
+void func_801135FC(StgRec *rec) {
     St19Rec14 *sub;
 
-    sub = (St19Rec14 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 8, 0);
-        func_801139E4(arg0, sub, 0x14);
-        arg0->f0D = 0;
-        arg0->state++;
+    sub = (St19Rec14 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 8, 0);
+        func_801139E4(rec, sub, 0x14);
+        rec->f0D = 0;
+        rec->state++;
     }
     switch (D_800C4C58) {
     case 0x1E:
-        func_801139E4(arg0, sub, 0x15);
+        func_801139E4(rec, sub, 0x15);
         break;
     case 0x87:
-        func_801139E4(arg0, sub, 0x16);
+        func_801139E4(rec, sub, 0x16);
         break;
     case 0x8C:
     case 0x96:
-        func_801139E4(arg0, sub, 0x17);
+        func_801139E4(rec, sub, 0x17);
         break;
     }
 }
@@ -766,16 +770,19 @@ void func_80113708(StgRec *arg0) {
     }
 }
 
-void func_801137F0(StgRec *arg0) {
-    u8 *buf = arg0->f4E0;
+/* Stage-object handler (handler-table caller not visible in C): switches on scene
+ * timer D_800C4C58; at 0xA starts animation 0xA (func_800322A8) and sets the
+ * sub-record at +0x4E0 to entry 0x19, at 0x69 sets it to entry 0x18. No return value. */
+void func_801137F0(StgRec *rec) {
+    u8 *buf = rec->f4E0;
 
     switch (D_800C4C58) {
     case 0xA:
-        func_800322A8((u8 *)arg0, 0xA, 0);
-        func_801139E4((u8 *)arg0, (St19Rec14 *)buf, 0x19);
+        func_800322A8((u8 *)rec, 0xA, 0);
+        func_801139E4((u8 *)rec, (St19Rec14 *)buf, 0x19);
         break;
     case 0x69:
-        func_801139E4((u8 *)arg0, (St19Rec14 *)buf, 0x18);
+        func_801139E4((u8 *)rec, (St19Rec14 *)buf, 0x18);
         break;
     }
 }

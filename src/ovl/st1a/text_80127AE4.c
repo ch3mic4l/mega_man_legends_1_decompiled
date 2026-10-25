@@ -310,19 +310,22 @@ void func_801281F8(ObjHdr *obj) {
     RotMatrixY(0x800, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
-void func_80128310(StgRec *arg0) {
-    arg0->f02 = 0x29;
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, &arg0->f03);
-    arg0->f02 = 0x3B;
-    arg0->f40 = 0x808080;
-    arg0->f0C = 0;
-    arg0->f0D = 4;
-    arg0->f0E = 0;
-    arg0->f0F = 0;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f08++;
+/* Init step of a stage object (table caller not visible in C): sets flags 6 in f00,
+ * initialises the object via func_8002F9C4 (with &rec->f03), sets f02 = 0x3B and
+ * f40 = 0x808080, clears f0C, f0E, f0F, f09 and state, sets f0D = 4 and advances f08. */
+void func_80128310(StgRec *rec) {
+    rec->f02 = 0x29;
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    rec->f02 = 0x3B;
+    rec->f40 = 0x808080;
+    rec->f0C = 0;
+    rec->f0D = 4;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f08++;
 }
 
 void func_8012838C(StgRec *arg0) {

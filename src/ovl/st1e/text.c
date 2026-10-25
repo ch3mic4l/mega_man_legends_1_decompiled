@@ -135,14 +135,18 @@ void func_8010033C(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-void func_801003A0(StgRec *arg0) {
+/* Scene-script step (handler-table caller not visible in C): on the controller's
+ * first frame (f10 == 0) calls func_8010033C(3) to reset the shared D_800C356x scene state,
+ * then puts the object at ctl->f24 into mode f09 = 4 at fixed position f24 = 0x06500000
+ * (f1C = f20 = 0), state 0, flag 2 set, and clears flag 2 of the objects at ctl->f28 / f2C. */
+void func_801003A0(StgRec *ctl) {
     StgRec *obj;
     u8 *p;
     s32 clear;
 
-    if (arg0->f10 == 0) {
+    if (ctl->f10 == 0) {
         func_8010033C(3);
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, ctl->f24);
         obj->f24 = 0x06500000;
         obj->f1C = 0;
         obj->f20 = 0;
@@ -150,34 +154,39 @@ void func_801003A0(StgRec *arg0) {
         obj->state = 0;
         obj->f00 |= 2;
         clear = ~2;
-        p = PS1_P(u8, arg0->f28);
+        p = PS1_P(u8, ctl->f28);
         *p &= clear;
-        p = PS1_P(u8, arg0->f2C);
+        p = PS1_P(u8, ctl->f2C);
         *p &= clear;
     }
 }
 
-void func_8010043C(StgRec *arg0) {
+/* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
+ * func_8010033C(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
+ * f30 into mode f09 = 2 (state 0, flag 2 set on all three); at f10 == 0xBA advances the
+ * state of the object at f2C. */
+void func_8010043C(StgRec *ctl) {
     StgRec *obj;
     StgRec *last;
 
-    if (arg0->f10 == 0) {
+    if (ctl->f10 == 0) {
         func_8010033C(1);
-        obj = PS1_P(StgRec, arg0->f28);
+        obj = PS1_P(StgRec, ctl->f28);
         obj->f09 = 0;
         obj->state = 0;
         obj->f00 |= 2;
-        obj = PS1_P(StgRec, arg0->f2C);
+        /* codegen: ctl->f2C is re-read where it is used; a local copy of it is 4 bytes shorter */
+        obj = PS1_P(StgRec, ctl->f2C);
         obj->f09 = 0;
         obj->state = 0;
         obj->f00 |= 2;
-        last = PS1_P(StgRec, arg0->f30);
+        last = PS1_P(StgRec, ctl->f30);
         last->f09 = 2;
         last->state = 0;
         last->f00 |= 2;
     }
-    if (arg0->f10 == 0xBA) {
-        obj = PS1_P(StgRec, arg0->f2C);
+    if (ctl->f10 == 0xBA) {
+        obj = PS1_P(StgRec, ctl->f2C);
         obj->state++;
     }
 }
@@ -445,34 +454,38 @@ void func_80100C9C(StgRec *arg0) {
     }
 }
 
-void func_80100D84(StgRec *arg0) {
+/* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
+ * func_8010033C(5), clears flag 2 of the objects at ctl->f2C, f28 and f30, and puts the object
+ * at f24 in mode f09 = 3: scales 0x20, f1C = 0xFED40000, f20 = 0xFE700000, f24 = 0,
+ * f56 = 0xDAC, state 0, flag 2 set. The local pos is dead (kept for codegen). */
+void func_80100D84(StgRec *ctl) {
     StgRec *obj;
     s32 clear;
-    StgPos sp10; /* written and never read: the target keeps the stores */
+    StgPos pos; /* written and never read: the target keeps the stores */
 
-    if (arg0->f10 == 0) {
+    if (ctl->f10 == 0) {
         func_8010033C(5);
         clear = ~2;
-        obj = PS1_P(StgRec, arg0->f2C);
+        obj = PS1_P(StgRec, ctl->f2C);
         obj->f00 &= clear;
-        obj = PS1_P(StgRec, arg0->f28);
+        obj = PS1_P(StgRec, ctl->f28);
         obj->f00 &= clear;
-        obj = PS1_P(StgRec, arg0->f30);
+        obj = PS1_P(StgRec, ctl->f30);
         obj->f00 &= clear;
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, ctl->f24);
         obj->f09 = 3;
         *(u16 *)((u8 *)obj + 0x15C) = 0x20; /* PS1-layout: the halfwords at 0x158, 0x15A, 0x15C */
-        *(u16 *)((u8 *)obj + 0x15A) = 0x20;
-        *(u16 *)((u8 *)obj + 0x158) = 0x20;
+        *(u16 *)((u8 *)obj + 0x15A) = 0x20; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x158) = 0x20; /* PS1-layout */
         obj->f1C = 0xFED40000;
         obj->f20 = 0xFE700000;
         obj->state = 0;
         obj->f24 = 0;
         obj->f56 = 0xDAC;
         obj->f00 |= 2;
-        sp10.z = 0;
-        sp10.x = 0;
-        sp10.y = -0xC8;
+        pos.z = 0;
+        pos.x = 0;
+        pos.y = -0xC8;
     }
 }
 
@@ -821,22 +834,26 @@ void func_80101844(ObjHdr *h) {
     }
 }
 
-StgRec *func_80101930(s32 *arg0, s16 arg1, s16 arg2, s8 arg3) {
+u8 *func_80031518(void);
+/* Spawns an effect record (kind f02 = 0x38) through func_80031518 and fills it: f03 =
+ * sub_kind, f00 flag 1, fCC / fD4 from the two words at src, fDC = 0, fDE = val_a, fE0 = val_b.
+ * Returns the new record or NULL when none is free. Callers not visible in C. */
+StgRec *func_80101930(s32 *src, s16 val_a, s16 val_b, s8 sub_kind) {
     s32 word4;
-    StgRec *e = (StgRec *)func_80031518();
+    StgRec *eff = (StgRec *)func_80031518();
 
-    if (e != NULL) {
-        e->f02 = 0x38;
-        e->f03 = arg3;
-        e->f00 |= 1;
-        e->fCC = arg0[0];
-        word4 = arg0[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
-        e->fDC = 0;
-        e->fDE = arg1;
-        e->fE0 = arg2;
-        e->fD4 = word4;
+    if (eff != NULL) {
+        eff->f02 = 0x38;
+        eff->f03 = sub_kind;
+        eff->f00 |= 1;
+        eff->fCC = src[0];
+        word4 = src[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
+        eff->fDC = 0;
+        eff->fDE = val_a;
+        eff->fE0 = val_b;
+        eff->fD4 = word4;
     }
-    return e;
+    return eff;
 }
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801019C0);
@@ -1018,54 +1035,63 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102134);
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010227C);
 
-void func_801022F0(StgRec *arg0) {
-    switch (arg0->state) {
+/* State handler of a stage object (indexed by f09; caller not visible in C): state 0 starts
+ * animation 0x10 and, like state 2 once the animation byte at f98 reads 9, sets f0D = 1 and
+ * advances; state 2 clears f0D first; state 4 clears f0D; states 1 and 3 idle. f0D gates
+ * the caller's per-frame movement update (runs when 0). */
+void func_801022F0(StgRec *rec) {
+    switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 0x10, 0);
+        func_800322A8((u8 *)rec, 0x10, 0);
         goto set; /* the target shares the tail of case 2 */
     case 2:
-        arg0->f0D = 0;
-        if (*PS1_P(u8, arg0->f98) == 9) {
+        rec->f0D = 0;
+        if (*PS1_P(u8, rec->f98) == 9) {
 set:
-            arg0->f0D = 1;
-            arg0->state++;
+            rec->f0D = 1;
+            rec->state++;
         }
         break;
     case 1:
     case 3:
         break;
     case 4:
-        arg0->f0D = 0;
+        rec->f0D = 0;
         break;
     }
 }
 
-void func_8010238C(StgRec *arg0) {
-    switch (arg0->state) {
+/* State handler of a stage object (indexed by f09; caller not visible in C): plays
+ * animation 0x11 in state 0, sets f0D = 1 when the animation byte at f98 reads 9 (state 1),
+ * clears it and waits for 0x14 (state 3), then moves the object by adding 0x28000 to f1C
+ * until the byte reads 0x3D (state 4); states 2 and 5 idle. */
+void func_8010238C(StgRec *rec) {
+    switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 0x11, 0);
-        arg0->f0D = 0;
-        arg0->state++;
+        func_800322A8((u8 *)rec, 0x11, 0);
+        rec->f0D = 0;
+        rec->state++;
         break;
     case 1:
-        if (*PS1_P(u8, arg0->f98) == 9) {
-            arg0->f0D = 1;
-            arg0->state++;
+        /* codegen: rec->f98 is re-read in each case; caching it in a local is 8 bytes shorter */
+        if (*PS1_P(u8, rec->f98) == 9) {
+            rec->f0D = 1;
+            rec->state++;
         }
         break;
     case 2:
     case 5:
         break;
     case 3:
-        arg0->f0D = 0;
-        if (*PS1_P(u8, arg0->f98) == 0x14) {
-            arg0->state++;
+        rec->f0D = 0;
+        if (*PS1_P(u8, rec->f98) == 0x14) {
+            rec->state++;
         }
         break;
     case 4:
-        arg0->f1C += 0x28000;
-        if (*PS1_P(u8, arg0->f98) == 0x3D) {
-            arg0->state++;
+        rec->f1C += 0x28000;
+        if (*PS1_P(u8, rec->f98) == 0x3D) {
+            rec->state++;
         }
         break;
     }
@@ -1106,26 +1132,29 @@ void func_80102468(StgRec *arg0) {
     }
 }
 
-void func_8010258C(StgRec *arg0) {
-    switch (arg0->state) {
+/* State handler of a stage object (indexed by f09; caller not visible in C): chains
+ * animations 0x13 (state 0), 0x14 when the animation byte at f98 reads 0x18 (state 1), and
+ * 0x15 when it reads 0xB (state 3); states 2 and 4 idle. */
+void func_8010258C(StgRec *rec) {
+    switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 0x13, 0);
-        arg0->f0D = 0;
-        arg0->state++;
+        func_800322A8((u8 *)rec, 0x13, 0);
+        rec->f0D = 0;
+        rec->state++;
         break;
     case 1:
-        if (*PS1_P(u8, arg0->f98) == 0x18) {
-            func_800322A8((u8 *)arg0, 0x14, 0);
-            arg0->state++;
+        if (*PS1_P(u8, rec->f98) == 0x18) {
+            func_800322A8((u8 *)rec, 0x14, 0);
+            rec->state++;
         }
         break;
     case 2:
     case 4:
         break;
     case 3:
-        if (*PS1_P(u8, arg0->f98) == 0xB) {
-            func_800322A8((u8 *)arg0, 0x15, 0);
-            arg0->state++;
+        if (*PS1_P(u8, rec->f98) == 0xB) {
+            func_800322A8((u8 *)rec, 0x15, 0);
+            rec->state++;
         }
         break;
     }

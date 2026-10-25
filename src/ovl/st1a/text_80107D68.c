@@ -1637,20 +1637,24 @@ void func_8010BF50(ObjHdr *h) {
     }
 }
 
-void func_8010C1C8(StgRec *arg0, s16 *arg1) {
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-    arg0->f78 = 0;
-    arg0->fAC = 1;
-    arg0->fAD = 0xFF;
-    arg1[0] = 0;
-    arg1[1] = 1;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
+/* Init step of a stage object, called from func_8010BF50 in its f08 == 0 case: sets
+ * flag 2 of f00, clears the animation state (fAC = 1, fAD = 0xFF), sets the scale
+ * words (f158/f15C) to 0x200, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and
+ * clears f09, state and f0B. sub is the sub-record halfword pair at the record's sub field. */
+void func_8010C1C8(StgRec *rec, s16 *sub) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    rec->f78 = 0;
+    rec->fAC = 1;
+    rec->fAD = 0xFF;
+    sub[0] = 0;
+    sub[1] = 1;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
 }
 
 void func_8010C254(StgRec *arg0, s16 *arg1) {

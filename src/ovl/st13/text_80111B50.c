@@ -1131,6 +1131,9 @@ extern u32 D_801188C4[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80113F8C(StgAnim *a);
 
+/* Starts the animation script of an st13 object: script and entry are loaded from D_801188C4[script_id], the tick counters are reset, the current image address
+ * comes from the first command and the image table D_800AD168; if func_80113F8C says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
+ * Argument: the object record. No return value. */
 void func_80113C94(StgRec *obj) {
     StgAnimCmd *cur, *first;
     ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_801188C4[((StgAnim *)obj)->script_id];
@@ -1145,7 +1148,6 @@ void func_80113C94(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
-s32 func_80113F8C(StgAnim *a);
 void func_80113D98(StgRec *);
 void func_80113D30(StgRec *arg0) {
     arg0->f0D++;
@@ -1194,25 +1196,28 @@ void func_80114040(ObjHdr *o) {
 extern s32 D_801189DC[];
 extern u32 D_80118A98[];
 
-void func_80114088(StgRec *arg0) {
+/* Initial phase of an st13 object (reached through the table D_80118ABC[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
+ * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
+ * Argument: the object record. No return value. */
+void func_80114088(StgRec *obj) {
     s32 node;
 
-    node = func_8003AC24(D_801189DC[arg0->f03]);
-    arg0->f20 = node;
+    node = func_8003AC24(D_801189DC[obj->f03]);
+    obj->f20 = node;
     if (node == 0) {
-        func_800319F4((u8 *)arg0);
+        func_800319F4((u8 *)obj);
         return;
     }
-    if (arg0->f03 == 0) {
-        arg0->f0C = 0;
-    } else if (arg0->f03 == 2) {
-        arg0->f0C = 3;
+    if (obj->f03 == 0) {
+        obj->f0C = 0;
+    } else if (obj->f03 == 2) {
+        obj->f0C = 3;
     } else {
-        arg0->f0C = 1;
+        obj->f0C = 1;
     }
-    arg0->f0D = 0;
-    arg0->f0E = *PS1_P(u8, D_80118A98[arg0->f0C]);
-    arg0->f08++;
+    obj->f0D = 0;
+    obj->f0E = *PS1_P(u8, D_80118A98[obj->f0C]);
+    obj->f08++;
 }
 
 void func_80114138(StgRec *arg0) {

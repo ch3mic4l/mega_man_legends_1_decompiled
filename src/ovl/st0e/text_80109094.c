@@ -1078,19 +1078,22 @@ void func_8010B554(u8 *arg0) {
 
 extern u32 D_80110680[];
 
-void func_8010B5D8(u8 *h) {
-    u32 *hit = (u32 *)((u8 *)h + 0x48); /* PS1-layout: a word over f48/f4A */
-    StgRec *arg0 = (StgRec *)h; /* table handler type */
-    StgPos sp28;
+/* Per-frame handler of an st0e stage object (installed through the object table; caller not visible in C): when the hit word over f48/f4A is nonzero, sets f09 to 1;
+ * then calls func_800341BC (an area test whose purpose is unclear) at the position f38 moved by y -0x28 and z -0x80, runs the sub-handler D_80110680[f09], and clears the hit word.
+ * Argument: the object record (as u8 * for the table). No return value. */
+void func_8010B5D8(u8 *obj) {
+    u32 *hit = (u32 *)((u8 *)obj + 0x48); /* PS1-layout: a word over f48/f4A */
+    StgRec *rec = (StgRec *)obj; /* table handler type */
+    StgPos pos;
 
     if (*hit != 0) {
-        arg0->f09 = 1;
+        rec->f09 = 1;
     }
-    sp28 = arg0->f38;
-    sp28.y -= 0x28;
-    sp28.z -= 0x80;
-    func_800341BC((u8 *)&sp28, 0x3C, 0, 0xC000, arg0->f01, (u8 *)hit, 0x04000000, 0, 0x80);
-    PS1_FN(StgFn, D_80110680[arg0->f09])(arg0);
+    pos = rec->f38;
+    pos.y -= 0x28;
+    pos.z -= 0x80;
+    func_800341BC((u8 *)&pos, 0x3C, 0, 0xC000, rec->f01, (u8 *)hit, 0x04000000, 0, 0x80);
+    PS1_FN(StgFn, D_80110680[rec->f09])(rec);
     *hit = 0;
 }
 

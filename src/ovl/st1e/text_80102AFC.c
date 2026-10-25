@@ -90,25 +90,28 @@ extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0);
 void func_80102760(StgRec *arg0);
 void func_801027BC(StgRec *arg0);
-void func_80102AFC(StgRec *arg0) {
-    switch (arg0->state) {
+/* State handler of a stage object (indexed by f09; caller not visible in C): animation 1
+ * in state 0; at animation byte f98 == 0 starts animation 2 (state 2), at 0x22 starts
+ * animation 3 with parameter 0x23 (state 3); states 1 and 4 idle. */
+void func_80102AFC(StgRec *rec) {
+    switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->state++;
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->state++;
         break;
     case 1:
     case 4:
         break;
     case 2:
-        if (*PS1_P(u8, arg0->f98) == 0) {
-            func_800322A8((u8 *)arg0, 2, 0);
-            arg0->state++;
+        if (*PS1_P(u8, rec->f98) == 0) {
+            func_800322A8((u8 *)rec, 2, 0);
+            rec->state++;
         }
         break;
     case 3:
-        if (*PS1_P(u8, arg0->f98) == 0x22) {
-            func_800322A8((u8 *)arg0, 3, 0x23);
-            arg0->state++;
+        if (*PS1_P(u8, rec->f98) == 0x22) {
+            func_800322A8((u8 *)rec, 3, 0x23);
+            rec->state++;
         }
         break;
     }
@@ -122,16 +125,19 @@ void func_80102BB8(StgRec *arg0) {
 }
 
 void func_80032304(u8 *, s32, s32);
-void func_80102C04(StgRec *arg0) {
-    switch (arg0->state) {
+/* State handler of a stage object (indexed by f09; caller not visible in C): animation 4
+ * in state 0; when the animation byte at f98 reads 0x2C calls func_80032304(rec, 3, 0x23)
+ * (state 1) and advances; state 2 idles. */
+void func_80102C04(StgRec *rec) {
+    switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 4, 0);
-        arg0->state++;
+        func_800322A8((u8 *)rec, 4, 0);
+        rec->state++;
         break;
     case 1:
-        if (*PS1_P(u8, arg0->f98) == 0x2C) {
-            func_80032304((u8 *)arg0, 3, 0x23);
-            arg0->state++;
+        if (*PS1_P(u8, rec->f98) == 0x2C) {
+            func_80032304((u8 *)rec, 3, 0x23);
+            rec->state++;
         }
         break;
     case 2: /* empty: without it the compare chain tests 0 first (144 B, 6 differing lines, against 136 B) */
@@ -275,6 +281,10 @@ void func_800319F4(u8 *);
 extern u32 D_80105AA0[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
+/* Animation-script init for a stage object (called through the f08 table D_80105BB0):
+ * loads the script and its first entry from D_80105AA0[script_id], copies the entry's
+ * duration, resets the shown-ticks counter, computes the first image address in the main
+ * image-word table D_800AD168, runs func_801036AC if needed, and sets f08 = 1. */
 void func_801033B4(StgRec *obj) {
     StgAnimCmd *cur, *first;
     ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
@@ -377,52 +387,60 @@ void func_80103858(StgRec *arg0) {
 extern u8 D_80105BE0[][2];
 extern u8 D_80105BE1[][2];
 
-void func_801038E4(StgRec *arg0) {
-    u8 sp10[8];
-    s32 sp18[4];
-    s32 temp_v0_2;
+/* Cell animator for a sprite (caller not visible in C): looks up the sprite header from
+ * func_8002DC84(rec->f1C, 4), steps the frame counter f0C and, when it reaches the
+ * D_80105BE1[f0D] length, advances the frame index f0D (wrapping at 0xE); then writes four
+ * coordinates based on D_80105BE0[f0D] * 0x30 and hands them to func_8002DE04 (likely UVs). */
+void func_801038E4(StgRec *rec) {
+    u8 uv[8];
+    s32 hdr[4];
+    s32 cell_base;
 
-    func_8002DC84(sp18, arg0->f1C, 0, 4);
-    func_8002DD1C(sp10, sp18[2], 0);
-    arg0->f0C++;
-    if ((s8)arg0->f0C == D_80105BE1[arg0->f0D][0]) {
-        arg0->f0D++;
-        arg0->f0C = 0;
-        if (arg0->f0D == 0xE) {
-            arg0->f0D = 0;
+    func_8002DC84(hdr, rec->f1C, 0, 4);
+    func_8002DD1C(uv, hdr[2], 0);
+    rec->f0C++;
+    if ((s8)rec->f0C == D_80105BE1[rec->f0D][0]) {
+        rec->f0D++;
+        rec->f0C = 0;
+        if (rec->f0D == 0xE) {
+            rec->f0D = 0;
         }
     }
-    temp_v0_2 = D_80105BE0[arg0->f0D][0] * 0x30;
-    sp10[0] = temp_v0_2 + 1;
-    sp10[2] = temp_v0_2 + 0x2E;
-    sp10[4] = temp_v0_2 + 1;
-    sp10[6] = temp_v0_2 + 0x2E;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+    cell_base = D_80105BE0[rec->f0D][0] * 0x30;
+    uv[0] = cell_base + 1;
+    uv[2] = cell_base + 0x2E;
+    uv[4] = cell_base + 1;
+    uv[6] = cell_base + 0x2E;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
 extern u8 D_80105BFD[][2];
 
-void func_801039C4(StgRec *arg0) {
-    u8 sp10[8];
-    s32 sp18[4];
-    s32 temp_v0_2;
+/* Sibling of func_801038E4 for sprite type 5 (caller not visible in C): same lookup and
+ * frame stepping with the length table D_80105BFD[f0D] (wrapping at 5), frame cells from
+ * D_80105BE0[f0D] * 0x30, four coordinates written in a different order and passed to
+ * func_8002DE04 (likely UVs). */
+void func_801039C4(StgRec *rec) {
+    u8 uv[8];
+    s32 hdr[4];
+    s32 cell_base;
 
-    func_8002DC84(sp18, arg0->f1C, 0, 5);
-    func_8002DD1C(sp10, sp18[2], 0);
-    arg0->f0C++;
-    if ((s8)arg0->f0C == D_80105BFD[arg0->f0D][0]) {
-        arg0->f0D++;
-        arg0->f0C = 0;
-        if (arg0->f0D == 5) {
-            arg0->f0D = 0;
+    func_8002DC84(hdr, rec->f1C, 0, 5);
+    func_8002DD1C(uv, hdr[2], 0);
+    rec->f0C++;
+    if ((s8)rec->f0C == D_80105BFD[rec->f0D][0]) {
+        rec->f0D++;
+        rec->f0C = 0;
+        if (rec->f0D == 5) {
+            rec->f0D = 0;
         }
     }
-    temp_v0_2 = D_80105BE0[arg0->f0D][0] * 0x30;
-    sp10[0] = temp_v0_2 + 0x2E;
-    sp10[2] = temp_v0_2 + 0x2E;
-    sp10[4] = temp_v0_2 + 1;
-    sp10[6] = temp_v0_2 + 1;
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+    cell_base = D_80105BE0[rec->f0D][0] * 0x30;
+    uv[0] = cell_base + 0x2E;
+    uv[2] = cell_base + 0x2E;
+    uv[4] = cell_base + 1;
+    uv[6] = cell_base + 1;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103AA4);

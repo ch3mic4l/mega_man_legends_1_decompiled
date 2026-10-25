@@ -848,25 +848,28 @@ void func_801263A8(StgFx *fx, void *arg1, void *arg2) { /* a StgFxFnArgs handler
     }
 }
 
-void func_8012642C(void *h, void *arg1) {
-    StgRec *arg0 = (StgRec *)h;
-    MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
-    VECTOR sc;
+/* Builds the object's rotation matrix at +0x18 (identity scaled by 0x1000 on every axis,
+ * i.e. unscaled), then turns it about Y by the signed byte f0C << 6. Called by
+ * func_80126224 after the state handler; the second parameter is not used. */
+void func_8012642C(void *h, void *unused) {
+    StgRec *rec = (StgRec *)h;
+    MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
+    VECTOR scale;
 
-    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
-    arg0->f1C = 0;
-    arg0->f20 = 0x1000;
-    arg0->f24 = 0;
-    arg0->f28 = 0x1000;
-    arg0->f2C = 0;
-    arg0->f30 = 0;
-    arg0->f34 = 0;
-    sc.vx = 0x1000;
-    sc.vy = 0x1000;
-    sc.vz = 0x1000;
-    sc.pad = 0;
-    ScaleMatrix(m, &sc);
-    RotMatrixY((s8)arg0->f0C << 6, m);
+    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    rec->f1C = 0;
+    rec->f20 = 0x1000;
+    rec->f24 = 0;
+    rec->f28 = 0x1000;
+    rec->f2C = 0;
+    rec->f30 = 0;
+    rec->f34 = 0;
+    scale.vx = 0x1000;
+    scale.vy = 0x1000;
+    scale.vz = 0x1000;
+    scale.pad = 0;
+    ScaleMatrix(m, &scale);
+    RotMatrixY((u32)(s32)(s8)rec->f0C << 6, m);
 }
 
 void func_801264AC(ObjHdr *h) {
@@ -1250,17 +1253,20 @@ void func_801272A4(StgFx *h) {
     arg0->f00 = var_v0;
 }
 
-void func_801272F8(StgRec *arg0) {
-    switch (arg0->f09) {
+/* State handler of a stage object (indexed by f09 through a table; caller not visible
+ * in C): state 0 waits for D_800C4C51 == 0x21 and D_800C4C58 == 0, then advances f09;
+ * state 1 counts the signed byte f0E down and advances f09 when it hits 0; state 2 idles. */
+void func_801272F8(StgRec *rec) {
+    switch (rec->f09) {
     case 0:
         if (D_800C4C51 == 0x21 && D_800C4C58 == 0) {
-            arg0->f09++;
+            rec->f09++;
         }
         break;
     case 1:
-        arg0->f0E--;
-        if (*(s8 *)&arg0->f0E == 0) { /* sll 24: f0E is read as a signed byte here */
-            arg0->f09++;
+        rec->f0E--;
+        if (*(s8 *)&rec->f0E == 0) { /* sll 24: f0E is read as a signed byte here */
+            rec->f09++;
         }
         break;
     case 2:

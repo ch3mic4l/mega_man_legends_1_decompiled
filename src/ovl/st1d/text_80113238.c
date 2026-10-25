@@ -195,38 +195,44 @@ void func_801138E8(StgRec *arg0) {
     func_80113BB0(arg0);
 }
 
-void func_80113958(StgRec *arg0) {
-    u16 *flags = &arg0->f308; /* codegen: the address kept in a register from the entry */
+s32 func_80113CF8(StgRec *);
+/* Stage-object sequencer (table caller not visible in C), driven by f09: step 0 waits
+ * for bit 0 of the halfword f308; steps 1/3/5 wait for func_80113CF8 to report done, then
+ * set state = 4 (a countdown); steps 2/4/6 count state down to 0; step 7 sets f08 = 1,
+ * f09 = 0 and state = 0x1E. func_80113BB0 runs every frame. */
+void func_80113958(StgRec *rec) {
+    u16 *flags = &rec->f308; /* codegen: the address kept in a register from the entry */
 
-    switch (arg0->f09) {
+    switch (rec->f09) {
     case 0:
         if (*flags & 1) {
-            arg0->f09++;
+            rec->f09++;
         }
         break;
     case 1:
     case 3:
     case 5:
-        if (func_80113CF8(arg0) & 0xFF) {
-            arg0->state = 4;
-            arg0->f09++;
+        /* codegen: the & 0xFF keeps the result narrowed to a byte; without it the function is 4 bytes shorter */
+        if (func_80113CF8(rec) & 0xFF) {
+            rec->state = 4;
+            rec->f09++;
         }
         break;
     case 2:
     case 4:
     case 6:
-        arg0->state--;
-        if (arg0->state == 0) {
-            arg0->f09++;
+        rec->state--;
+        if (rec->state == 0) {
+            rec->f09++;
         }
         break;
     case 7:
-        arg0->f08 = 1;
-        arg0->f09 = 0;
-        arg0->state = 0x1E;
+        rec->f08 = 1;
+        rec->f09 = 0;
+        rec->state = 0x1E;
         break;
     }
-    func_80113BB0(arg0);
+    func_80113BB0(rec);
 }
 
 void func_80113A34(StgRec *arg0) {

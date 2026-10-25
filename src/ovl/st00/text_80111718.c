@@ -3366,11 +3366,13 @@ void func_80117740(StgFx *a) {
 
 extern u32 D_8011CDE0[], D_8011CDE8[];
 typedef void StgBytesFn(u8 *);
-void func_80117904(StgFx *arg0) {
-    if (*(s8 *)&arg0->f0D == 0) { /* lb: f0D is u8 here */
-        PS1_FN(StgFxFn, D_8011CDE8[arg0->f3])(arg0);
+/* Per-frame dispatcher of a short-lived effect record (StgFx, pool of func_80031618): while byte f0D is 0 it calls the handler D_8011CDE8[f3] with the record,
+ * otherwise the handler D_8011CDE0[f08] (byte-argument type). Caller unknown (object table). Argument: the effect record. No return value. */
+void func_80117904(StgFx *fx) {
+    if (*(s8 *)&fx->f0D == 0) { /* lb: f0D is u8 here */
+        PS1_FN(StgFxFn, D_8011CDE8[fx->f3])(fx);
     } else {
-        PS1_FN(StgBytesFn, D_8011CDE0[arg0->f08])((u8 *)arg0);
+        PS1_FN(StgBytesFn, D_8011CDE0[fx->f08])((u8 *)fx);
     }
 }
 
@@ -3526,16 +3528,18 @@ void func_80118190(StgRec *arg0) {
 }
 
 extern s32 D_8011CE30[];
-void func_801181E4(StgFx *arg0) {
-    arg0->f0F++;
-    if (arg0->f0F == 8) {
-        func_80031988((u8 *)arg0);
+/* Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
+ * indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_80118264 and installed as a handler elsewhere. Argument: the effect record. No return value. */
+void func_801181E4(StgFx *fx) {
+    fx->f0F++;
+    if (fx->f0F == 8) {
+        func_80031988((u8 *)fx);
         return;
     }
-    arg0->f18 = D_8011CE30[arg0->f0F];
-    arg0->f24 += 0x10;
-    if ((u16)arg0->f24 > 0x120) {
-        arg0->f24 = 0x120;
+    fx->f18 = D_8011CE30[fx->f0F];
+    fx->f24 += 0x10;
+    if ((u16)fx->f24 > 0x120) {
+        fx->f24 = 0x120;
     }
 }
 
@@ -3667,21 +3671,24 @@ StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118648);
 
-void func_8011877C(StgPos *arg0, s16 arg1, s16 arg2) {
-    StgFx *e;
+/* Spawns an effect record of kind 1 / type 9 (func_80031618; does nothing when the pool is full): its position f28/f2C/f30 is the position src
+ * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper func_80118814) are ang_x and ang_y.
+ * Arguments: src position, two angles. No return value. */
+void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y) {
+    StgFx *fx;
 
-    e = (StgFx *)func_80031618();
-    if (e != NULL) {
-        e->kind = 1;
-        e->f2 = 9;
-        e->f0C = 9;
-        e->f0D = 0;
-        e->f0E = 0;
-        e->f28 = arg0->x << 16;
-        e->f2C = arg0->y << 16;
-        e->f30 = arg0->z << 16;
-        e->f38.x = arg1;
-        e->f38.y = arg2;
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 9;
+        fx->f0C = 9;
+        fx->f0D = 0;
+        fx->f0E = 0;
+        fx->f28 = (u32)(s32)src->x << 16;
+        fx->f2C = (u32)(s32)src->y << 16;
+        fx->f30 = (u32)(s32)src->z << 16;
+        fx->f38.x = ang_x;
+        fx->f38.y = ang_y;
     }
 }
 

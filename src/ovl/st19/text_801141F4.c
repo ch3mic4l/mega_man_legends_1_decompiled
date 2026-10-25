@@ -893,34 +893,37 @@ void func_80115318(void) {}
 
 void func_80115320(void) {}
 
-void func_80115328(StgRec *arg0) {
-    switch (arg0->state) {
+/* Stage-object handler (table caller not visible in C): state 0 and 2..6 each
+ * select an animation (func_800322A8 index 5, 6, 7, 8, 9, 0xA respectively) and
+ * set state to 1; then steps the animation with func_80032488. State 1 only steps. */
+void func_80115328(StgRec *rec) {
+    switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)arg0, 5, 0);
-        arg0->state = 1;
+        func_800322A8((u8 *)rec, 5, 0);
+        rec->state = 1;
         break;
     case 2:
-        func_800322A8((u8 *)arg0, 6, 0);
-        arg0->state = 1;
+        func_800322A8((u8 *)rec, 6, 0);
+        rec->state = 1;
         break;
     case 3:
-        func_800322A8((u8 *)arg0, 7, 0);
-        arg0->state = 1;
+        func_800322A8((u8 *)rec, 7, 0);
+        rec->state = 1;
         break;
     case 4:
-        func_800322A8((u8 *)arg0, 8, 0);
-        arg0->state = 1;
+        func_800322A8((u8 *)rec, 8, 0);
+        rec->state = 1;
         break;
     case 5:
-        func_800322A8((u8 *)arg0, 9, 0);
-        arg0->state = 1;
+        func_800322A8((u8 *)rec, 9, 0);
+        rec->state = 1;
         break;
     case 6:
-        func_800322A8((u8 *)arg0, 0xA, 0);
-        arg0->state = 1;
+        func_800322A8((u8 *)rec, 0xA, 0);
+        rec->state = 1;
         break;
     }
-    func_80032488(arg0);
+    func_80032488(rec);
 }
 
 void func_801153D4(void) {}
@@ -1036,24 +1039,27 @@ void func_80115764(StgRec *arg0) {
     }
 }
 
-void func_801157D0(StgRec *arg0) {
-    switch (arg0->state) {
+/* Stage-object handler (table caller not visible in C): state 0 sets pos.x and
+ * f56 and starts animation 0x11; states 1 and 2 start animation 0x12 / 0x13; each
+ * moves to state 3, where only func_80032488 (animation step) runs. */
+void func_801157D0(StgRec *rec) {
+    switch (rec->state) {
     case 0:
-        arg0->pos.x = -0xAF0;
-        arg0->f56 = -0x400;
-        func_800322A8((u8 *)arg0, 0x11, 0);
-        arg0->state = 3;
+        rec->pos.x = -0xAF0;
+        rec->f56 = -0x400;
+        func_800322A8((u8 *)rec, 0x11, 0);
+        rec->state = 3;
         break;
     case 1:
-        func_800322A8((u8 *)arg0, 0x12, 0);
-        arg0->state = 3;
+        func_800322A8((u8 *)rec, 0x12, 0);
+        rec->state = 3;
         break;
     case 2:
-        func_800322A8((u8 *)arg0, 0x13, 0);
-        arg0->state = 3;
+        func_800322A8((u8 *)rec, 0x13, 0);
+        rec->state = 3;
         break;
     case 3:
-        func_80032488(arg0);
+        func_80032488(rec);
         break;
     }
 }

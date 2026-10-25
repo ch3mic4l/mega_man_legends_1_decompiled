@@ -217,16 +217,18 @@ void func_80119474(StgRec *arg0) {
 }
 
 extern u8 D_80122038[];
-void func_8011961C(StgRec *arg0) {
-    switch (arg0->f06) {
+/* A scripted-scene handler of an st17 object (caller unknown, installed through a table), stepped by f06: step 0 starts the object table D_80122038 (func_8001EAE8)
+ * and advances; step 1 waits until the flag word D_80098A72 is 0, then sets f05 to 3 and clears the top bit of state; step 2 does nothing. Argument: the object record. No return value. */
+void func_8011961C(StgRec *obj) {
+    switch (obj->f06) {
     case 0:
         func_8001EAE8(D_80122038);
-        arg0->f06++;
+        obj->f06++;
         break;
     case 1:
         if (D_80098A72 == 0) {
-            arg0->f05 = 3;
-            arg0->state &= 0x7F;
+            obj->f05 = 3;
+            obj->state &= 0x7F;
         }
         break;
     case 2:
@@ -456,10 +458,13 @@ void func_80119A78(void);
 extern u8 D_80122704[];
 extern u16 D_80122A1C[];
 
-void func_80119D28(StgRec *arg0) {
-    switch (arg0->f10) {
+/* A scripted-scene handler of an st17 object (caller unknown, installed through a table), stepped by the counter f10: at 0 it frees the object at f28 (func_8003187C), starts the object
+ * table D_80122704 (func_8001EAE8) and calls func_8002EE90(0x60, 0x80) (meaning unknown); at 1 it makes two func_80105530 records from D_80122A1C; other values do nothing. Always ends with func_80119A78.
+ * Argument: the object record. No return value. */
+void func_80119D28(StgRec *obj) {
+    switch (obj->f10) {
     case 0:
-        func_8003187C(PS1_P(u8, arg0->f28));
+        func_8003187C(PS1_P(u8, obj->f28));
         func_8001EAE8(D_80122704);
         func_8002EE90(0x60, 0x80);
         break;

@@ -985,18 +985,20 @@ void func_80104474(ObjHdr *h) {
     func_801044B4((StgRec *)h);
 }
 
-void func_801044B4(StgRec *arg0) {
-    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
+/* Phase 0 of an st00 actor (called by func_80104474 while f08 is 0): resets the three scale halfwords (+0x158..+0x15C) to 0x200,
+ * sets f15E and f56 and clears fAC, starts animation fAC through func_800322A8 and moves on to phase 1 (f08++). Argument: the actor record. No return value. */
+void func_801044B4(StgRec *obj) {
+    s16 *scale = (s16 *)((u8 *)obj + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
 
-    func_8002F9C4((u8 *)arg0, 0);
+    func_8002F9C4((u8 *)obj, 0);
     scale[2] = 0x200;
     scale[1] = 0x200;
     scale[0] = 0x200;
-    arg0->f15E = 0x4210;
-    arg0->fAC = 0;
-    arg0->f56 = 0xC00;
-    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* lbu: fAC is s8 */
-    arg0->f08++;
+    obj->f15E = 0x4210;
+    obj->fAC = 0;
+    obj->f56 = 0xC00;
+    func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
+    obj->f08++;
 }
 
 void func_80104524(void) {
@@ -1062,16 +1064,20 @@ void func_80104764(StgRec *arg0) {
 
 extern u32 D_8011BF10[], D_800C4C6C[]; /* D_800C4C6C: main's table of actor addresses */
 void func_80053158(u8 *, u8 *);
-void func_8010478C(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
+/* Per-frame wrapper of an st00 actor record (installed through the object table; the caller is not visible in C): copies the fixed-point position
+ * and the rotation of the record to their previous-frame copies (fix2, rot2), runs the state handler D_8011BF10[state], then calls func_80053158 with the
+ * first entry of main's actor address table D_800C4C6C and the record. Argument: the actor record. No return value. */
+void func_8010478C(StgRec *obj) {
+    StgMove *m = (StgMove *)obj;
 
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
+    /* codegen: m->rot and m->rot2 are re-read for each word; a cached local pointer costs 36 bytes and a different load order */
     ((u32 *)&m->rot2)[0] = ((u32 *)&m->rot)[0]; /* PS1-layout: the 8-byte block as two aligned words (a StgPos copy would be lwl/lwr) */
     ((u32 *)&m->rot2)[1] = ((u32 *)&m->rot)[1];
-    PS1_FN(StgFn, D_8011BF10[arg0->state])(arg0);
-    func_80053158(PS1_P(u8, D_800C4C6C[0]), (u8 *)arg0);
+    PS1_FN(StgFn, D_8011BF10[obj->state])(obj);
+    func_80053158(PS1_P(u8, D_800C4C6C[0]), (u8 *)obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104808);

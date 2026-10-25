@@ -1520,17 +1520,22 @@ void func_8010D824(ObjHdr *h) {
 }
 
 extern u32 D_8011C5CC[];
-void func_8010D8C0(StgRec *arg0, s32 arg1) {
-    D_80122478 = D_8011C5CC[arg1];
+/* Starts the first message/script list slot: stores the idx-th pointer of table D_8011C5CC in D_80122478, clears D_8012247C, then
+ * calls func_8002D320 on obj's field f88 with a value from func_8002D404 of the first byte of that data. Called by
+ * func_8010DAE0 with a trigger's value; idx is that value. */
+void func_8010D8C0(StgRec *obj, s32 idx) {
+    D_80122478 = D_8011C5CC[idx];
     D_8012247C = 0;
-    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122478), 0x2A, 0x33, 6));
+    func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122478), 0x2A, 0x33, 6));
 }
 
 extern u32 D_8011C5F4[];
-void func_8010D934(StgRec *arg0, s32 arg1) {
-    D_80122480 = D_8011C5F4[arg1];
+/* Same as func_8010D8C0 for the second list: stores the idx-th pointer of table D_8011C5F4 in D_80122480, clears D_80122484, then
+ * calls func_8002D320 on obj's field f88. Called by func_8010DAE0 with a trigger's value; idx is that value. */
+void func_8010D934(StgRec *obj, s32 idx) {
+    D_80122480 = D_8011C5F4[idx];
     D_80122484 = 0;
-    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
+    func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D9A8);
@@ -1560,21 +1565,24 @@ void func_8010DAE0(StgRec *a) {
 }
 
 extern u32 D_8011C630[], D_8011C684[];
-void func_8010DBF0(StgRec *arg0) {
-    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
+/* Init step of a stage object (run while f08 is 0): sets flag 2 of f00, resets the animation (fAC = 0), sets the three scale halfwords to
+ * 0x200, points the trigger cursors D_80122488 / D_8012248C at the lists D_8011C630 / D_8011C684, clears f78 and advances f08.
+ * Caller is not visible in C (handler table). */
+void func_8010DBF0(StgRec *obj) {
+    s16 *scale = (s16 *)((u8 *)obj + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->fAC = 0;
-    func_800322A8((u8 *)arg0, 0, 0);
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->fAC = 0;
+    func_800322A8((u8 *)obj, 0, 0);
     scale[2] = 0x200;
     scale[1] = 0x200;
     scale[0] = 0x200;
     D_80122488 = PS1_A(D_8011C630);
     D_8012248C = PS1_A(D_8011C684);
-    arg0->f15E = 0x2108;
-    arg0->f78 = 0;
-    arg0->f08++;
+    obj->f15E = 0x2108;
+    obj->f78 = 0;
+    obj->f08++;
 }
 
 /* The same function as st00's func_80104764 (identical asm: tools/families.py). */
@@ -1583,40 +1591,47 @@ void func_8010DC84(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
 }
 
-void func_8010DCAC(StgRec *arg0) {
-    arg0->fAC = 2;
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
-    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* lbu: fAC is s8 */
-    arg0->state++;
+/* State step: sets the animation fAC to 2 and starts it, runs the position/motion update func_80030150 on obj, advances state.
+ * Caller is not visible in C (state table). */
+void func_8010DCAC(StgRec *obj) {
+    obj->fAC = 2;
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
+    obj->state++;
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DD04);
 
 extern u32 D_8011C6EC[];
-void func_8010DD2C(StgRec *arg0) {
-    u8 v;
+/* Object step: runs the state handler D_8011C6EC[state] on obj, then plays sound effect 0x90 when the byte pointed to by f98 is 6 or
+ * 0x16 (likely an animation frame marker; exact meaning unknown). */
+void func_8010DD2C(StgRec *obj) {
+    u32 v;
 
-    PS1_FN(StgFn, D_8011C6EC[arg0->state])(arg0);
-    v = *PS1_P(u8, arg0->f98);
+    PS1_FN(StgFn, D_8011C6EC[obj->state])(obj);
+    v = *PS1_P(u8, obj->f98);
     if (v == 6 || v == 0x16) {
         func_8001A008(0x90, 0, 0x64);
     }
 }
 
-void func_8010DDA4(StgRec *arg0) {
-    arg0->fAC = 0x12;
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
-    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* lbu: fAC is s8 */
-    arg0->state++;
+/* State step: sets the animation fAC to 0x12 and starts it, runs func_80030150 on obj, advances state. */
+void func_8010DDA4(StgRec *obj) {
+    obj->fAC = 0x12;
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
+    obj->state++;
 }
 
-void func_8010DDFC(StgRec *arg0) {
-    if (*PS1_P(u8, arg0->f98) == 5) {
-        arg0->fAC = 0;
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->state++;
+/* State step: waits until the byte pointed to by f98 equals 5, then resets the animation to 0 and advances state. Runs func_80030150
+ * on obj every call. */
+void func_8010DDFC(StgRec *obj) {
+    if (*PS1_P(u8, obj->f98) == 5) {
+        obj->fAC = 0;
+        func_800322A8((u8 *)obj, 0, 0);
+        obj->state++;
     }
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE60);
@@ -1625,22 +1640,25 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE68);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DEA4);
 
-void func_8010DEEC(StgRec *arg0) {
-    if (*PS1_P(u8, arg0->f98) == 0x59) {
-        arg0->fAC = 0x14;
-        func_800322A8((u8 *)arg0, 0x14, 0);
-        arg0->f0E = 9;
-        arg0->f0F = 5;
-        arg0->state++;
+/* State step: once the byte pointed to by f98 equals 0x59, starts animation 0x14, sets f0E to 9 and f0F to 5 (meaning unknown) and
+ * advances state. */
+void func_8010DEEC(StgRec *obj) {
+    if (*PS1_P(u8, obj->f98) == 0x59) {
+        obj->fAC = 0x14;
+        func_800322A8((u8 *)obj, 0x14, 0);
+        obj->f0E = 9;
+        obj->f0F = 5;
+        obj->state++;
     }
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DF54);
 
 extern u32 D_8011C700[];
-void func_8010DF5C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011C700[arg0->state])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+/* Object step: runs the state handler D_8011C700[state] on obj, then the motion update func_80030150. */
+void func_8010DF5C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C700[obj->state])(obj);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DFB0);
@@ -1656,16 +1674,18 @@ void func_8010E004(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E058);
 
-void func_8010E0AC(StgRec *arg0) {
-    u8 v;
+/* State step: on state 0 starts animation 0x18 and advances state; every call runs func_8002FEA4 on obj with -0x17 and plays sound
+ * effect 0x90 when the byte pointed to by f98 is 2 or 0x25. */
+void func_8010E0AC(StgRec *obj) {
+    u32 v;
 
-    if (arg0->state == 0) {
-        arg0->fAC = 0x18;
-        func_800322A8((u8 *)arg0, 0x18, 0);
-        arg0->state++;
+    if (obj->state == 0) {
+        obj->fAC = 0x18;
+        func_800322A8((u8 *)obj, 0x18, 0);
+        obj->state++;
     }
-    func_8002FEA4((u8 *)arg0, -0x17, 0, 0);
-    v = *PS1_P(u8, arg0->f98);
+    func_8002FEA4((u8 *)obj, -0x17, 0, 0);
+    v = *PS1_P(u8, obj->f98);
     if (v == 2 || v == 0x25) {
         func_8001A008(0x90, 0, 0x64);
     }
@@ -1702,46 +1722,54 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E394);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E3A8);
 
-void func_8010E3FC(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->f1C = 0x01F40000;
-        arg0->f20 = 0xE5EA0000;
-        arg0->f24 = 0xFB2C0000;
-        arg0->fAC = 0x1B;
-        func_800322A8((u8 *)arg0, 0x1B, 0);
-        arg0->state++;
+/* State step: on state 0 sets the three position-like words f1C/f20/f24 to fixed values, starts animation 0x1B and advances state;
+ * runs func_80030150 on obj every call. */
+void func_8010E3FC(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->f1C = 0x01F40000;
+        obj->f20 = 0xE5EA0000;
+        obj->f24 = 0xFB2C0000;
+        obj->fAC = 0x1B;
+        func_800322A8((u8 *)obj, 0x1B, 0);
+        obj->state++;
     }
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
 }
 
 extern u32 D_8011C72C[];
 void func_8003346C(u8 *);
 void func_80033A28(u8 *);
-void func_8010E474(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011C72C[arg0->f09])(arg0);
-    if (arg0->f0C == 0) {
-        func_80032488(arg0);
+/* Object step: runs the handler D_8011C72C[f09] on obj; with f0C zero calls func_80032488, otherwise func_80033A28 and
+ * func_8003346C; then func_8002C8CC (0x32, 0x2AB). */
+void func_8010E474(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C72C[obj->f09])(obj);
+    if (obj->f0C == 0) {
+        func_80032488(obj);
     } else {
-        func_80033A28((u8 *)arg0);
-        func_8003346C((u8 *)arg0);
+        func_80033A28((u8 *)obj);
+        func_8003346C((u8 *)obj);
     }
-    func_8002C8CC((u8 *)arg0, 0x32, 0x2AB, 0);
+    func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E500);
 
 extern u32 D_8011C784[];
-void func_8010E5F8(StgRec *arg0, s32 arg1) {
-    D_80122490 = D_8011C784[arg1];
+/* Starts the first message/script list slot (this overlay's second set): stores the idx-th pointer of table D_8011C784 in D_80122490,
+ * clears D_80122494, then calls func_8002D320 on obj's field f88. Called by func_8010E818 with a trigger's value. */
+void func_8010E5F8(StgRec *obj, s32 idx) {
+    D_80122490 = D_8011C784[idx];
     D_80122494 = 0;
-    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122490), 0x2A, 0x33, 6));
+    func_8002D320(obj->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122490), 0x2A, 0x33, 6));
 }
 
 extern u32 D_8011C790[];
-void func_8010E66C(StgRec *arg0, s32 arg1) {
-    D_80122498 = D_8011C790[arg1];
+/* Same for the second list: stores the idx-th pointer of table D_8011C790 in D_80122498, clears D_8012249C, then calls
+ * func_8002D320 on obj's field f88. Called by func_8010E818 with a trigger's value. */
+void func_8010E66C(StgRec *obj, s32 idx) {
+    D_80122498 = D_8011C790[idx];
     D_8012249C = 0;
-    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
+    func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E6E0);
@@ -1771,16 +1799,19 @@ void func_8010E818(StgRec *a) {
 }
 
 extern u32 D_8011C798[], D_8011C7B0[];
-void func_8010E928(StgRec *arg0) {
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f78 = 0;
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-    func_800322A8((u8 *)arg0, 0, 0);
+/* Init step of a stage object (run while f08 is 0): sets flag 2 of f00, clears f78, sets the scale words, resets the animation to 0,
+ * points the trigger cursors D_801224A0 / D_801224A4 at the lists D_8011C798 / D_8011C7B0 and advances f08.
+ * Caller is not visible in C (handler table). */
+void func_8010E928(StgRec *obj) {
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f78 = 0;
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    func_800322A8((u8 *)obj, 0, 0);
     D_801224A0 = PS1_A(D_8011C798);
     D_801224A4 = PS1_A(D_8011C7B0);
-    arg0->f08++;
+    obj->f08++;
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E9BC);
@@ -1797,53 +1828,58 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EA34);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EAA0);
 
-void func_8010EAE0(StgRec *arg0) {
-    arg0->f24 += 0x200000;
-    if (*PS1_P(u8, arg0->f98) == 0x1C) {
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->state++;
+/* State step: adds 0x200000 to f24 each call; when the byte pointed to by f98 equals 0x1C starts animation 1 and advances state. */
+void func_8010EAE0(StgRec *obj) {
+    obj->f24 += 0x200000;
+    if (*PS1_P(u8, obj->f98) == 0x1C) {
+        func_800322A8((u8 *)obj, 1, 0);
+        obj->state++;
     }
 }
 
-void func_8010EB44(StgRec *arg0) {
-    u8 v = *PS1_P(u8, arg0->f98);
+/* State step: plays sound effect 0x91 when the byte pointed to by f98 is 4 or 0xC, and adds 0x200000 to f24 each call. */
+void func_8010EB44(StgRec *obj) {
+    u32 v = *PS1_P(u8, obj->f98);
     if (v == 4 || v == 0xC) {
         func_8001A008(0x91, 0, 0x64);
     }
-    arg0->f24 += 0x200000;
+    obj->f24 += 0x200000;
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EBA8);
 
 extern u32 D_8011C7DC[];
-void func_8010EBE4(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011C7DC[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
-    func_80032488(arg0);
-    func_8002C8CC((u8 *)arg0, 0x32, 0x2AB, 0);
+/* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
+void func_8010EBE4(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C7DC[obj->f09])(obj);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80032488(obj);
+    func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EC54);
 
-void func_8010ECF0(StgRec *arg0) {
-    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
+/* Init step of a stage object (run while f08 is 0): sets fixed values in f1C/f20/f24, resets the animation (fAC = 0), sets the
+ * scale halfwords to 0x200, clears f78 and a few bytes in the padding area, sets f15E and advances f08. Run by func_8010F074. */
+void func_8010ECF0(StgRec *obj) {
+    s16 *scale = (s16 *)((u8 *)obj + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
 
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f1C = 0x02000000;
-    arg0->f20 = 0xE3FF0000;
-    arg0->fAC = 0;
-    arg0->f24 = 0x03000000;
-    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* lbu: fAC is s8 */
-    *(s8 *)&arg0->pad109[2] = -1; /* +0x10B */
-    *(s8 *)&arg0->pad101[6] = -1; /* +0x107 */
-    arg0->pad115[0x13] = 0xD; /* +0x128 */
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f1C = 0x02000000;
+    obj->f20 = 0xE3FF0000;
+    obj->fAC = 0;
+    obj->f24 = 0x03000000;
+    func_800322A8((u8 *)obj, *(u8 *)&obj->fAC, 0); /* lbu: fAC is s8 */
+    *(s8 *)&obj->pad109[2] = -1; /* +0x10B */
+    *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
+    obj->pad115[0x13] = 0xD; /* +0x128 */
     scale[2] = 0x200;
     scale[1] = 0x200;
     scale[0] = 0x200;
-    arg0->f78 = 0;
-    arg0->pad101[2] = 0; /* +0x103 */
-    arg0->f15E = 0x14A5;
-    arg0->f08++;
+    obj->f78 = 0;
+    obj->pad101[2] = 0; /* +0x103 */
+    obj->f15E = 0x14A5;
+    obj->f08++;
 }
 
 void func_8010ED88(StgRec *arg0) {
@@ -1859,12 +1895,14 @@ void func_8010EDD4(StgRec *arg0) {
     arg0->state++;
 }
 
-void func_8010EE14(StgRec *arg0) {
-    if (*PS1_P(u8, arg0->f98) == 0x12) {
-        func_800322A8((u8 *)arg0, 0x11, 0);
-        arg0->state++;
+/* State step: when the byte pointed to by f98 equals 0x12 starts animation 0x11 and advances state; every call runs func_8002FEA4
+ * on obj with 0x17. */
+void func_8010EE14(StgRec *obj) {
+    if (*PS1_P(u8, obj->f98) == 0x12) {
+        func_800322A8((u8 *)obj, 0x11, 0);
+        obj->state++;
     }
-    func_8002FEA4((u8 *)arg0, 0x17, 0, 0);
+    func_8002FEA4((u8 *)obj, 0x17, 0, 0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EE7C);
@@ -1887,11 +1925,13 @@ void func_8010EFB8(StgRec *arg0) {
 }
 
 extern u32 D_8011C7FC[];
-void func_8010F004(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011C7FC[arg0->f09])(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
-    func_8002C8CC((u8 *)arg0, 0x190, 0x200, 0);
-    func_80032488(arg0);
+/* Object step (f08 != 0): runs the handler D_8011C7FC[f09] on obj, then func_80030150, func_8002C8CC (0x190, 0x200) and
+ * func_80032488. Called by func_8010F074. */
+void func_8010F004(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C7FC[obj->f09])(obj);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
+    func_80032488(obj);
 }
 
 void func_8010F004(StgRec *arg0);
@@ -1905,18 +1945,20 @@ void func_8010F074(ObjHdr *h) {
     func_8010ECF0((StgRec *)h);
 }
 
-void func_8010F0B4(StgRec *arg0) {
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f78 = 0;
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-    *(s8 *)&arg0->pad109[2] = -1; /* +0x10B */
-    *(s8 *)&arg0->pad101[6] = -1; /* +0x107 */
-    arg0->pad101[2] = 0; /* +0x103 */
-    arg0->pad115[0x13] = 0xD; /* +0x128 */
-    func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f08++;
+/* Init step of a stage object (run while f08 is 0): sets flag 2 of f00, clears f78, sets the scale words, sets a few bytes in the
+ * padding area, resets the animation to 0 and advances f08. Run by func_8010F314. */
+void func_8010F0B4(StgRec *obj) {
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f78 = 0;
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    *(s8 *)&obj->pad109[2] = -1; /* +0x10B */
+    *(s8 *)&obj->pad101[6] = -1; /* +0x107 */
+    obj->pad101[2] = 0; /* +0x103 */
+    obj->pad115[0x13] = 0xD; /* +0x128 */
+    func_800322A8((u8 *)obj, 0, 0);
+    obj->f08++;
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F140);
@@ -1933,10 +1975,12 @@ void func_8010F260(StgRec *arg0) {
 }
 
 extern u32 D_8011C80C[];
-void func_8010F2AC(StgRec *arg0) {
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
-    PS1_FN(StgFn, D_8011C80C[arg0->f09])(arg0);
-    func_8002C8CC((u8 *)arg0, 0x190, 0x200, 0);
+/* Object step (f08 != 0): runs func_80030150 on obj, then the handler D_8011C80C[f09], then func_8002C8CC (0x190, 0x200).
+ * Called by func_8010F314. */
+void func_8010F2AC(StgRec *obj) {
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    PS1_FN(StgFn, D_8011C80C[obj->f09])(obj);
+    func_8002C8CC((u8 *)obj, 0x190, 0x200, 0);
 }
 
 void func_8010F2AC(StgRec *arg0);
