@@ -232,8 +232,8 @@ void func_80035508(void);
  * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then func_80035724 is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
 void func_80034EB8(void) {
-    u8 *rec = D_800B51B0;
-    u8 *fl = D_800B51B0 + 0x174;
+    PL_WORK *rec = (PL_WORK *)D_800B51B0;
+    PL_WORK *fl = (PL_WORK *)D_800B51B0; /* the record whose flag byte f174 is read: the loop's second walker, as in the asm */
     u32 n;
     s32 mode = 0;
     s32 zbase, zcur, bestA, bestB, a3, s2;
@@ -247,19 +247,19 @@ void func_80034EB8(void) {
         mode = D_800B56E8[0];
     }
     do {
-        if (rec[0] & 1) {
+        if (rec->f00 & 1) {
             bestA = 0x7FFFFFFF;
             bestB = 0x7FFFFFFF;
             s2 = -1;
             a3 = -1;
             gte_ctc2_rt(SPAD(0x08));
             gte_ctc2_tr(SPAD(0x08));
-            if (fl != D_800B51B0 + 0x174) {
+            if (fl != (PL_WORK *)D_800B51B0) {
                 cls = D_80097D03;
             } else {
                 cls = D_80097D02;
             }
-            gte_ldv0(rec + 0x14); /* PS1-layout */
+            gte_ldv0(&rec->pos);
             gte_ld_wait();
             gte_rtps();
             gte_mfc2_sz3q(&zbase);
@@ -309,23 +309,23 @@ void func_80034EB8(void) {
                 } while (j < n);
             }
             if (a3 >= 0) {
-                if (fl[0] & 0x20) {
-                    func_80035724(&cur, 1, rec, a3, 0);
+                if (fl->f174 & 0x20) {
+                    func_80035724(&cur, 1, (u8 *)rec, a3, 0);
                 }
-            } else if (fl[0] & 0x20) {
-                func_80035724(&cur, 0, rec, -1, 0);
+            } else if (fl->f174 & 0x20) {
+                func_80035724(&cur, 0, (u8 *)rec, -1, 0);
             }
             if (s2 >= 0) {
-                if (fl[0] & 0x10) {
-                    func_80035724(&cur, 1, rec, s2, 1);
+                if (fl->f174 & 0x10) {
+                    func_80035724(&cur, 1, (u8 *)rec, s2, 1);
                 }
-            } else if (fl[0] & 0x10) {
-                func_80035724(&cur, 0, rec, -1, 1);
+            } else if (fl->f174 & 0x10) {
+                func_80035724(&cur, 0, (u8 *)rec, -1, 1);
             }
         }
-        rec += 0x5F4;
-        fl += 0x5F4;
-    } while (fl == D_800B51B0 + 0x174);
+        rec++;
+        fl++;
+    } while (fl == (PL_WORK *)D_800B51B0);
 }
 
 #undef SPAD
