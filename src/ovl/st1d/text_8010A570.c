@@ -1135,9 +1135,9 @@ void func_8010CDE4(u8 *h) {
             o->f0E = 0;
             o->f0F = 0;
             o->pos = *(StgPos *)((u8 *)arg0 + (i << 3) + 0x188); /* PS1-layout */
-            o->f1C = o->pos.x << 16;
-            o->f20 = o->pos.y << 16;
-            o->f24 = o->pos.z << 16;
+            o->f1C = (u32)(s32)o->pos.x << 16;
+            o->f20 = (u32)(s32)o->pos.y << 16;
+            o->f24 = (u32)(s32)o->pos.z << 16;
         }
     }
     t = (StgRec *)func_80036294(arg0->f0C);
