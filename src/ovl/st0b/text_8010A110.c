@@ -3538,6 +3538,8 @@ extern u8 D_8011BC40[0xC];
 extern u8 D_8011BC4C;
 extern u8 D_8011BC4D;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 6a9511a68 is the equivalence proof (no functest). */
 void func_80112D10(StgRec *arg0) {
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
@@ -3577,6 +3579,9 @@ void func_80112D10(StgRec *arg0) {
     arg0->f08 += 1;
     func_801131F0(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112D10);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112F18);
 
