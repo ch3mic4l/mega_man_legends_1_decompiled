@@ -2962,10 +2962,15 @@ PS1_LAYOUT(SVECTOR, 8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md): 202 differing lines, 1064 bytes against 884; the original is the Psy-Q inline matrix macros (a3-addressed word loads
- * through t4..t6), handwritten in the sense of the other GTE functions of this file. Equivalence test: src/pc/functest/func_8002786C.c. */
-extern u32 D_800898EC[]; /* three rows of five primitive-buffer addresses */
-extern u8 D_80089928[], D_80089938[]; /* three rows of five counts (the last byte a pad); the part indices, consumed in order across the rows */
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002786C.c. The original is C over Psy-Q-style inline sequences (the matrix by gte_ctc2_rt, the
+ * product one column at a time by gte_mtc2_ircol / gte_mfc2_ircol, the translation by gte_ctc2_tr). m7-lane6big14: 212 differing lines, score 19,767,
+ * 832 B to 37 lines, score 471, 884 B as the original (the scratchpad matrices and the buffer word by their addresses at each use, the row tables as
+ * [3][5] arrays, the row bytes signed). Every remaining line is the frame: the original's is 0x10 bytes larger, with 16 bytes below v that nothing
+ * reads or writes. An unused `s32 pad[4]` declared before v makes it byte-identical (plain tools/diff.py: MATCH), but a local kept only to shape the
+ * frame is not a matching form, so this stays FUNCTIONAL (docs/hard-m7-lane6.md). */
+extern u32 D_800898EC[][5]; /* three rows of five primitive-buffer addresses */
+extern u8 D_80089928[][5]; /* three rows of five counts (then a pad byte) */
+extern u8 D_80089938[];    /* the part indices, consumed in order across the rows */
 PS1_LAYOUT(MATRIX, 32);
 
 /* Draws the parts of one player record `pl` (its 32-byte matrices from +0x1C8, its short vectors from +0x3A8) into the ordering table `ot`. The row of the
@@ -2975,77 +2980,55 @@ PS1_LAYOUT(MATRIX, 32);
  * the part's matrix i, its translation the parent's translation plus the parent's rotation applied to the part's short vector i; both become the GTE's
  * rotation and translation, then func_80027BE0 and func_80027D94 get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
  * its +0xC), and the word advances by 0x10. */
+#define PAR ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08))) /* the parent's matrix */
+#define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
+#define CUR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE8)))   /* the primitive-buffer address */
 void func_8002786C(u8 *pl, u32 *ot) {
-    MATRIX *par = MEMMAP_PTR(SCRATCHPAD(0x08));
-    MATRIX *out = MEMMAP_PTR(SCRATCHPAD(0xC0));
-    u32 *cur = MEMMAP_PTR(SCRATCHPAD(0xE8));
-    s32 row, k, i, n, j = 0;
+    s32 row, k, i, n, j;
     s32 v[3];
 
-    if (pl[0x171] == 0) {
+    if (((s8 *)pl)[0x171] == 0) {
         row = 0;
-    } else if ((s8)pl[0x170] != 0) {
-        row = 1;
-    } else {
+    } else if (((s8 *)pl)[0x170] == 0) {
         row = 2;
+    } else {
+        row = 1;
     }
-    for (k = 0; k < 5; k++) {
-        n = D_80089928[row * 5 + k];
-        *cur = D_800898EC[row * 5 + k];
+    for (k = 0, j = 0; k < 5; k++) {
+        n = D_80089928[row][k];
+        CUR = D_800898EC[row][k];
         for (i = 0; i < n; i++) {
-            u32 *pw = (u32 *)par;
-            u32 *ow = (u32 *)out;
-            MATRIX *pm;
-            SVECTOR *sv;
-            s32 c;
-
-            gte_ctc2(0, pw[0]);
-            gte_ctc2(1, pw[1]);
-            gte_ctc2(2, pw[2]);
-            gte_ctc2(3, pw[3]);
-            gte_ctc2(4, pw[4]);
-            for (c = 0; c < 3; c++) {
-                pm = (MATRIX *)(pl + 0x1C8) + D_80089938[j];
-                gte_mtc2(9, (u16)pm->m[0][c]);
-                gte_mtc2(10, (u16)pm->m[1][c]);
-                gte_mtc2(11, (u16)pm->m[2][c]);
-                gte_ld_wait();
-                gte_mvmva(1, 0, 3, 3, 0);
-                out->m[0][c] = gte_mfc2(9);
-                out->m[1][c] = gte_mfc2(10);
-                out->m[2][c] = gte_mfc2(11);
-            }
-            gte_ctc2(0, pw[0]);
-            gte_ctc2(1, pw[1]);
-            gte_ctc2(2, pw[2]);
-            gte_ctc2(3, pw[3]);
-            gte_ctc2(4, pw[4]);
-            sv = (SVECTOR *)(pl + 0x3A8) + D_80089938[j];
-            gte_lwc2(0, sv, 0);
-            gte_lwc2(1, sv, 4);
+            /* the product with the part's matrix, one column (byte offset c) at a time */
+#define MUL_COLUMN(c) \
+    gte_mtc2_ircol((u8 *)((MATRIX *)(pl + 0x1C8) + D_80089938[j]) + (c)); \
+    gte_ld_wait(); \
+    gte_mvmva(1, 0, 3, 3, 0); \
+    gte_mfc2_ircol((u8 *)OUT + (c))
+            gte_ctc2_rt(PAR);
+            MUL_COLUMN(0);
+            MUL_COLUMN(2);
+            MUL_COLUMN(4);
+#undef MUL_COLUMN
+            gte_ctc2_rt(PAR);
+            gte_ldv0((SVECTOR *)(pl + 0x3A8) + D_80089938[j]);
             gte_ld_wait();
             gte_mvmva(1, 0, 0, 3, 0);
-            gte_swc2(25, v, 0);
-            gte_swc2(26, v, 4);
-            gte_swc2(27, v, 8);
-            out->t[0] = par->t[0] + v[0];
-            out->t[1] = par->t[1] + v[1];
-            out->t[2] = par->t[2] + v[2];
-            gte_ctc2(0, ow[0]);
-            gte_ctc2(1, ow[1]);
-            gte_ctc2(2, ow[2]);
-            gte_ctc2(3, ow[3]);
-            gte_ctc2(4, ow[4]);
-            gte_ctc2(5, ow[5]);
-            gte_ctc2(6, ow[6]);
-            gte_ctc2(7, ow[7]);
+            gte_swc2_mac(v);
+            OUT->t[0] = PAR->t[0] + v[0];
+            OUT->t[1] = PAR->t[1] + v[1];
+            OUT->t[2] = PAR->t[2] + v[2];
+            gte_ctc2_rt(OUT);
+            gte_ctc2_tr(OUT);
             j++;
-            func_80027BE0(PS1_P(MeshHdr, *cur), ot, &PS1_P(MeshHdr, *cur)->verts);
-            func_80027D94(PS1_P(MeshHdr, *cur), ot, &PS1_P(MeshHdr, *cur)->verts);
-            *cur += 0x10;
+            func_80027BE0(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            func_80027D94(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            CUR += 0x10;
         }
     }
 }
+#undef PAR
+#undef OUT
+#undef CUR
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002786C);
 #endif
