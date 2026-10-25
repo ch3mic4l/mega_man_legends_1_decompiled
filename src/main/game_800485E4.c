@@ -3621,8 +3621,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050C2C);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800514FC.c. m7-lane6big6 brought it from
  * 243 differing lines, 1,068 of 1,140 bytes, score 14,680 to 47 lines, 1,144 bytes, score 925 (tools/diff.py --nonmatching): `mov` copied from the record and `pos` from it, the
  * identity a word at a time, func_8004B3C0's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
- * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes); an unprototyped one-argument call scores 355, one
- * delay slot apart (the identity's first word after RotMatrixY's arguments), but it would hand the PC build's box tests an undefined a1. */
+ * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
+ * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
+ * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells func_8004B1E0 finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
@@ -3674,18 +3675,18 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
     }
     while (n-- != 0) {
         s32 tile;
-        u8 *cell, *ent;
+        u8 *cell, *list, *ent;
 
         tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
         if (tile <= 0) {
             continue;
         }
         cell = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-        ent = PS1_KUSEG_P(u8, *(u32 *)(cell + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout */
+        list = PS1_KUSEG_P(u8, *(u32 *)(cell + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout */
         if (*(u16 *)(cell + 6) & 0xFFF) { /* PS1-layout */
-            ent = PS1_P(u8, *(u32 *)(ent + 4)); /* PS1-layout */
+            ent = PS1_P(u8, *(u32 *)(list + 4)); /* PS1-layout */
         } else {
-            ent = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
+            ent = PS1_P(u8, *(u32 *)(list + 8)); /* PS1-layout */
         }
         org[0] = *(u16 *)(cell + 0); /* PS1-layout */
         org[1] = *(u16 *)(cell + 2); /* PS1-layout */

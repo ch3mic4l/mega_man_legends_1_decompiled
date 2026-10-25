@@ -537,7 +537,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E7A8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002EA50.c). m7-lane6big7 brought func_8002EA50 from 230 differing
+ * lines, score 19,489, 712 B to 92 lines, score 5,700, 964 B against 1,088 (tools/diff.py --nonmatching): the helpers inline (the asm has their bodies at each
+ * use), each kind with its own fill (cc1 cross-jumps the identical ones, as in the asm), the selector and the player index read as the bytes +2 and +3.
+ * Residue: the player's record, which the asm addresses from Player_work's second record (the first is 0x5F4 below) and with a base 0x58 on, and
+ * keeps whole where this C's copy shares the pool kinds' tail. */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
@@ -554,7 +558,10 @@ u8 *func_80031734(void);
 typedef struct {
     s8 flag;
     u8 type;
-    u16 h2;
+    union {
+        u16 h;
+        u8 b[2]; /* the selector, the player index */
+    } h2;
     u16 h4;
     u8 pad6;
     u8 b7;
@@ -564,22 +571,23 @@ typedef struct {
 PS1_LAYOUT(SpawnRec, 0x14);
 
 /* The common head of every spawned record: the flag byte, the two halfwords and the word. */
-static void Spawn_head(u8 *s, SpawnRec *r) {
+static inline void Spawn_head(u8 *s, SpawnRec *r) {
     s[0] = r->flag;
-    *(u16 *)(s + 2) = r->h2; /* PS1-layout */
+    *(u16 *)(s + 2) = r->h2.h; /* PS1-layout */
     *(u16 *)(s + 4) = r->h4;
     *(u32 *)(s + 0xC) = r->w8;
 }
 
 /* The fill of a pool-0x20/0x40/0x60 record and of a player's record: the position as 16.16 words (twice) and as the 8-byte vector
  * (twice, the second copy made from the first), the four counters cleared and the byte +7 scaled by 16 into both halves of the pair. */
-static void Spawn_pose(u8 *s, SpawnRec *r) {
-    *(s32 *)(s + 0x34) = r->v.vx << 16; /* PS1-layout */
-    *(s32 *)(s + 0x1C) = r->v.vx << 16;
-    *(s32 *)(s + 0x38) = r->v.vy << 16;
-    *(s32 *)(s + 0x20) = r->v.vy << 16;
-    *(s32 *)(s + 0x3C) = r->v.vz << 16;
-    *(s32 *)(s + 0x24) = r->v.vz << 16;
+static inline void Spawn_pose(u8 *s, SpawnRec *r) {
+    /* PS1-layout: +0x1C..+0x24 and +0x34..+0x3C the 16.16 words, +0x14 and +0x2C the vector, +0x54..+0x60 the halfwords */
+    *(s32 *)(s + 0x34) = (u32)(s32)r->v.vx << 16;
+    *(s32 *)(s + 0x1C) = (u32)(s32)r->v.vx << 16;
+    *(s32 *)(s + 0x38) = (u32)(s32)r->v.vy << 16;
+    *(s32 *)(s + 0x20) = (u32)(s32)r->v.vy << 16;
+    *(s32 *)(s + 0x3C) = (u32)(s32)r->v.vz << 16;
+    *(s32 *)(s + 0x24) = (u32)(s32)r->v.vz << 16;
     *(SVECTOR *)(s + 0x2C) = r->v;
     *(SVECTOR *)(s + 0x14) = *(SVECTOR *)(s + 0x2C);
     *(s16 *)(s + 0x5C) = 0;
@@ -599,18 +607,15 @@ void func_8002EA50(u8 *list, s32 place) {
     SpawnRec *r = (SpawnRec *)list;
     u8 *s;
     u8 *pl;
-    s32 kind;
 
     while (r->flag != -1) {
-        s = 0;
-        kind = 0;
         switch (r->type) {
         case 0x00:
             if (place != 0) {
-                D_8009888C[0] |= (1u << 31) >> (r->h2 >> 8);
-                pl = (r->h2 >> 8) == 0 ? D_800B51B0 : D_800B57A4;
+                D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
+                pl = r->h2.b[1] == 0 ? D_800B51B0 : D_800B57A4;
                 pl[0] = r->flag;
-                *(u16 *)(pl + 2) = r->h2; /* PS1-layout */
+                *(u16 *)(pl + 2) = r->h2.h; /* PS1-layout */
                 *(u16 *)(pl + 4) = r->h4;
                 *(u32 *)(pl + 8) = 0;
                 *(u32 *)(pl + 0xC) = r->w8;
@@ -619,44 +624,57 @@ void func_8002EA50(u8 *list, s32 place) {
             break;
         case 0x20:
             s = func_80031418();
-            kind = 1;
+            if (s != 0) {
+                Spawn_head(s, r);
+                Spawn_pose(s, r);
+            }
             break;
         case 0x40:
             s = func_80031498();
-            kind = 1;
+            if (s != 0) {
+                Spawn_head(s, r);
+                Spawn_pose(s, r);
+            }
             break;
         case 0x60:
-            if ((r->h2 & 0xFF) == 0x11 && (D_800C1B88[0] == 0 || ((s32)(*(u32 *)D_800C1B88 << 8) >> 16) != *(s16 *)Game_stage)) {
+            if (r->h2.b[0] == 0x11 && (D_800C1B88[0] == 0 || ((s32)(*(u32 *)D_800C1B88 << 8) >> 16) != *(s16 *)Game_stage)) {
                 break;
             }
             s = func_80031518();
-            kind = 1;
+            if (s != 0) {
+                Spawn_head(s, r);
+                Spawn_pose(s, r);
+            }
             break;
         case 0x80:
             s = func_80031618();
-            kind = 2;
-            break;
-        case 0xC0:
-            s = func_800316BC();
-            kind = 3;
-            break;
-        case 0xE0:
-            s = func_80031734();
-            kind = 2;
-            break;
-        }
-        if (s != 0) {
-            Spawn_head(s, r);
-            if (kind == 1) {
-                Spawn_pose(s, r);
-            } else if (kind == 2) {
-                *(SVECTOR *)(s + 0x38) = r->v; /* PS1-layout */
+            if (s != 0) {
+                Spawn_head(s, r);
+                /* PS1-layout: +0x38 the vector, +0x1C..+0x20 its halfwords */
+                *(SVECTOR *)(s + 0x38) = r->v;
                 *(s16 *)(s + 0x1C) = r->v.vx;
                 *(s16 *)(s + 0x1E) = r->v.vy;
                 *(s16 *)(s + 0x20) = r->v.vz;
-            } else {
-                *(SVECTOR *)(s + 0x14) = r->v;
             }
+            break;
+        case 0xC0:
+            s = func_800316BC();
+            if (s != 0) {
+                Spawn_head(s, r);
+                *(SVECTOR *)(s + 0x14) = r->v; /* PS1-layout */
+            }
+            break;
+        case 0xE0:
+            s = func_80031734();
+            if (s != 0) {
+                Spawn_head(s, r);
+                /* PS1-layout: +0x38 the vector, +0x1C..+0x20 its halfwords */
+                *(SVECTOR *)(s + 0x38) = r->v;
+                *(s16 *)(s + 0x1C) = r->v.vx;
+                *(s16 *)(s + 0x1E) = r->v.vy;
+                *(s16 *)(s + 0x20) = r->v.vz;
+            }
+            break;
         }
         r++;
     }

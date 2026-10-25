@@ -2,6 +2,9 @@
 
 ## Current setup (moved from CLAUDE.md, 2026-10-10; it overrides older text below where they differ)
 
+**Workers read `docs/lane-rules.md`, not this file** (user 2026-10-24, lower token use): the dispatch prompt names its "Coder rules" or
+"Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both.
+
 Inside Herdr, these roles share this repo: **mml-orchestrator** (you, talking to the user and
 delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and
 flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by the orchestrator; if that
@@ -144,7 +147,7 @@ Up to eleven Herdr panes share this repo and this CLAUDE.md:
 - **mml-coder5**, **mml-coder4**, **mml-reviewer4**, **mml-reviewer5** — lane 5, in the tab `MML Lane 5` (below): coder5 in the worktree `~/MML1-swfix`
   (branch `swfix`) with coder4 under it (user 2026-10-23), and two more Codex reviewers (`MML Reviewer 4` / `MML Reviewer 5`, `MML_REVIEWER4=0` / `MML_REVIEWER5=0`).
 
-Auto-compaction starts at 300k tokens for the Claude sessions (orchestrator, coders: `autoCompactWindow` in `.claude/settings.json`)
+Auto-compaction starts at 120k tokens (300k until 2026-10-24; lowered to cut token use, user) for the Claude sessions (orchestrator, coders: `autoCompactWindow` in `.claude/settings.json`)
 and at **150k for the Codex reviewers** (`-c model_auto_compact_token_limit=150000` in `tools/team.sh`; user 2026-10-24, saving Codex
 usage: every reviewer action re-sends its whole context, and a review rarely needs more).
 
