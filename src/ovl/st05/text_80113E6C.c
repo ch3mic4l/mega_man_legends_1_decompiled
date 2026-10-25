@@ -1235,6 +1235,7 @@ s32 func_80116380(StgRec *obj) {
 
     if (dmg != 0) {
         if (hit & 0x38000000) {
+            /* obj->f33C read again below, not kept: cached in a local, 11 differing lines (424 -> 416 B) */
             PS1_P(u8, obj->f33C)[0xF] |= 1;
             left = *(s32 *)((u8 *)obj + 0x35C) - dmg; /* PS1-layout */
             *(s32 *)((u8 *)obj + 0x35C) = left; /* PS1-layout */
@@ -1258,12 +1259,15 @@ s32 func_80116380(StgRec *obj) {
         }
     }
     if (func_8001DA58(0x605) != 0) {
+        s32 kind;
+
         obj->f08 = 1;
         obj->f09 = 5;
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
         PS1_P(u8, *(u32 *)(sub + 0x34))[9] = 0; /* PS1-layout */
         *(u16 *)(PS1_P(u8, *(u32 *)(sub + 0x34)) + 0xA) = 0; /* PS1-layout */
-        Hud_row_take((u8 *)obj, 0, D_801317CC[obj->f03], 0x60, D_801317D0[obj->f03]);
+        kind = obj->f03;
+        Hud_row_take((u8 *)obj, 0, D_801317CC[kind], 0x60, D_801317D0[kind]);
     }
     return 1;
 }
