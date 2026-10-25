@@ -30,8 +30,8 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80111558` | st0b/text_8010A110 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies |
 | `func_80102C7C` | st13/text | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies |
 | `func_801107AC` | st14/text_8010CB98 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies |
-| `func_80110214` | st05/text_80110214 | D2 | (pending) |  |
-| `func_8010B7A4` | st17/text_80109334 | D2 | (pending) |  |
+| `func_80110214` | st05/text_80110214 | D2 | c | `sub++; sub--;` (the permuter's own no-op pair); the plain form scores 835, the farm permuter's best is 10 (not a match) |
+| `func_8010B7A4` | st17/text_80109334 | D2 | c | `slot++; slot--;`; the plain form scores 225, the farm permuter's best is 80 (not a match) |
 | `func_8011CF8C` | st05/text_8011A194 | D4 | a | the constant inline, matches |
 | `func_80107C14` | st0a/text_801077D4 | D4 | a | the constant inline, matches |
 | `func_80108FE0` | st0a/text_80108794 | D4 | a | the constant inline, matches |
