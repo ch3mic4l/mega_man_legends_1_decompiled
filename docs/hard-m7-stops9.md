@@ -46,7 +46,7 @@ What the near-matches need (all four plain-C forms were tried by hand first):
 
 The lesson of `func_80116C14`: a second and third run on the improved base found what the first could not; the other two could get the same, one run each on their best plain reorder.
 
-### MATCHING: `st09:func_80102F30` (576 B, `[st09]` `7925531d`)
+### MATCHING: `st09:func_80102F30` (576 B, `[st09]` `7cd432be`)
 Modelled on its sibling `func_80102B4C` (the group at +0x328, the snap-back goto; a new group struct `Stg09Grp328D`, +0x58 the player's address, +0x5C the bounce mask). The one non-obvious form: the abs of the turn limit is a ternary
 in the call (`lim < 0 ? -lim : lim`); an `if (lim < 0) lim = -lim;` before the call put the argument set-up after it (12 lines). Naming pass not done (comment in the code; no proposed name beyond "slot handler").
 
