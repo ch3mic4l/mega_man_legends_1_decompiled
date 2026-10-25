@@ -216,7 +216,23 @@ void func_80119474(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011961C);
+extern u8 D_80122038[];
+void func_8011961C(StgRec *arg0) {
+    switch (arg0->f06) {
+    case 0:
+        func_8001EAE8(D_80122038);
+        arg0->f06++;
+        break;
+    case 1:
+        if (D_80098A72 == 0) {
+            arg0->f05 = 3;
+            arg0->state &= 0x7F;
+        }
+        break;
+    case 2:
+        break;
+    }
+}
 
 void func_80119838(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
