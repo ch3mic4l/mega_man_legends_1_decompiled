@@ -40,12 +40,14 @@ import secrets
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import autodecomp_job as job  # noqa: E402
 import functest_farm as ff  # noqa: E402
 import permute_farm as pf  # noqa: E402
 
@@ -248,6 +250,12 @@ def make_patch(source, old, new):
     return "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{source}", f"b/{source}", n=3))
 
 
+def draft_text(text, idx, block):
+    """`text` (the unit's source) with the INCLUDE_ASM line `idx` replaced by `block`: the text the near-miss patch produces."""
+    orig = text.split("\n")
+    return "\n".join(orig[:idx] + block.rstrip("\n").split("\n") + orig[idx + 1:]) + ("\n" if text.endswith("\n") else "")
+
+
 def prepare_one(root, cand, scratch, key, text_of, cpp_root=None):
     """Everything one draft needs: dict(key, func, unit, source, block, patch, pre, recipe, object) or a dict with `skip` = the reason."""
     import decompile
@@ -281,15 +289,52 @@ def prepare_one(root, cand, scratch, key, text_of, cpp_root=None):
             pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key, cpp_root)
     except Exception as e:  # noqa: BLE001  (a unit that does not preprocess is one function's reason)
         return {"skip": f"{type(e).__name__}: {str(e)[:160]}"}
-    orig = text.split("\n")
-    patch_new = "\n".join(orig[:idx] + block.rstrip("\n").split("\n") + orig[idx + 1:])
-    return {"key": key, "func": func, "unit": unit, "source": source, "block": block, "patch": make_patch(source, text, patch_new + ("\n" if text.endswith("\n") else "")),
-            "pre": pre, "recipe": recipe, "object": Path(u["target"]).as_posix(), "g": g, "fields": fields}
+    return {"key": key, "func": func, "unit": unit, "source": source, "block": block, "patch": make_patch(source, text, draft_text(text, idx, block)),
+            "pre": pre, "recipe": recipe, "object": Path(u["target"]).as_posix(), "g": g, "fields": fields, "text": text, "idx": idx, "cpp_root": cpp_root}
 
 
 # ---- near-misses ------------------------------------------------------------------------------------------------------------------------
 def nearmiss_key(unit, func):
     return f"{unit.replace('/', '-')}-{func}"
+
+
+def tokens(text):
+    """The words of preprocessed `text` without its linemarkers (`# N "file"`): what two preprocessings of the same code agree on, whatever their line breaks."""
+    return [w for l in text.split("\n") if not l.lstrip().startswith("#") for w in l.split()]
+
+
+def patch_applies(source, text, patch, expected):
+    """True when `patch` applied to `text` (as `source`, `patch -p1`) gives exactly `expected`: the near-miss patch is the one the feeder's splice will apply."""
+    with tempfile.TemporaryDirectory(prefix="autodecomp-patch-") as t:
+        f = Path(t) / source
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(text.encode("utf-8", "surrogateescape"))
+        p = subprocess.run(["patch", "-p1", "-s", "-d", t], input=patch.encode("utf-8", "surrogateescape"), capture_output=True)
+        return p.returncode == 0 and f.read_bytes() == expected.encode("utf-8", "surrogateescape")
+
+
+def nearmiss_draft(root, d, res, scratch):
+    """(draft dict for write_nearmiss, None) or (None, why not): the near-miss is the draft that was compiled and scored. A draft that compiled as it was is `d` itself; one the job repaired
+    is the repair done again here on the raw block (the job returns its error and its repaired text, the preprocessed one), preprocessed, and published only if its text between the
+    markers is the one the job compiled and the unit around it is the one it was given; its patch is built from that block and checked by applying it."""
+    block = d["block"]
+    if res.get("repaired"):
+        if res.get("draft") is None or res.get("repair_error") is None:
+            return None, "the job did not return the repaired draft"
+        block = job.repair(d["block"], res["repair_error"], d.get("fields"))
+        if block is None:
+            return None, "the repair changes nothing in the draft"
+        try:
+            pre = preprocess(root, d["unit"], d["source"], splice(d["text"], d["idx"], block), scratch, d["key"] + "r", d.get("cpp_root"))[0]
+        except Exception as e:  # noqa: BLE001
+            return None, f"the repaired draft does not preprocess: {type(e).__name__}: {str(e)[:100]}"
+        mine, was = job.split_draft(pre), job.split_draft(d["pre"])
+        if not mine or not was or tokens(mine[1]) != tokens(res["draft"]) or tokens(mine[0]) != tokens(was[0]) or tokens(mine[2]) != tokens(was[2]):
+            return None, "the repaired draft is not the one the job compiled"
+    patch = make_patch(d["source"], d["text"], draft_text(d["text"], d["idx"], block))
+    if not patch_applies(d["source"], d["text"], patch, draft_text(d["text"], d["idx"], block)):
+        return None, "the patch does not apply to the unit"
+    return {**d, "block": block, "patch": patch}, None
 
 
 def write_nearmiss(nm_dir, d, lines, base, date):
@@ -679,12 +724,14 @@ def main(argv=None):
     nm_dir = Path(a.nearmiss_dir) if a.nearmiss_dir else work_dir() / "nearmiss"
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
-    for k in sorted(drafts):
-        d, res = drafts[k], results[k]
-        note = ""
-        if res.get("compiled") and res.get("score") is not None and res["score"] <= a.cutoff:
-            note = write_nearmiss(nm_dir, d, res.get("lines") or 0, base, date)
-        rows.append(table_row(d["cand"], d, res, note))
+    with tempfile.TemporaryDirectory(prefix="autodecomp-nm-") as scratch:
+        for k in sorted(drafts):
+            d, res = drafts[k], results[k]
+            note = ""
+            if res.get("compiled") and res.get("score") is not None and res["score"] <= a.cutoff:
+                shown, why = nearmiss_draft(root, d, res, scratch)          # the draft that was compiled and scored
+                note = write_nearmiss(nm_dir, shown, res.get("lines") or 0, base, date) if shown else f"skipped: {why}"
+            rows.append(table_row(d["cand"], d, res, note))
     for c, why in skipped:
         rows.append([c["function"], c["unit"], c.get("bytes", ""), "no", "no", "", "", "", "", "left out: " + why[:150]])
     table = out_dir / f"autodecomp-{date[:10]}.tsv"

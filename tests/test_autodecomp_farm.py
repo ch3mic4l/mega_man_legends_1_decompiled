@@ -166,17 +166,22 @@ def recipe(tool):
     return {"cc1": [str(tool / "bin/fake/cc1")], "maspsx": [str(tool / ".venv/bin/python"), "tools/maspsx/maspsx.py"], "as": [str(tool / "bin/fake/as")]}
 
 
-def pre(func, body="int x;"):
-    return f"decls\nextern int __ad_begin__;\nvoid {func}(void) {{ {body} }}\nextern int __ad_end__;\nrest\n"
+SRC_TEXT = 'a\nINCLUDE_ASM("asm/x", {func});\nb\n'
+
+
+def fake_preprocess(root, unit, source, text, scratch, key, cpp_root=None):
+    """The unit text as the preprocessed text (the fake tree has no cpp): the markers and what is around them stay."""
+    return text, {}, 0
 
 
 def drafts_for(tool, items):
     out = {}
     for i, (func, body) in enumerate(items, 1):
         key = f"f{i:04d}"
-        out[key] = {"key": key, "func": func, "unit": "st05/text", "source": "src/ovl/st05/text.c", "block": f"void {func}(void) {{ {body} }}\n",
-                    "patch": f'--- a/src/ovl/st05/text.c\n+++ b/src/ovl/st05/text.c\n@@ -1 +1 @@\n-INCLUDE_ASM("asm/x", {func});\n+void {func}(void) {{ {body} }}\n',
-                    "pre": pre(func, body), "recipe": recipe(tool), "object": "expected/us/u.o", "cand": {"function": func, "unit": "st05/text", "bytes": 16}}
+        text, block = SRC_TEXT.format(func=func), f"void {func}(void) {{ {body} }}\n"
+        out[key] = {"key": key, "func": func, "unit": "st05/text", "source": "src/ovl/st05/text.c", "block": block,
+                    "patch": ad.make_patch("src/ovl/st05/text.c", text, ad.draft_text(text, 1, block)), "text": text, "idx": 1, "cpp_root": None, "fields": {},
+                    "pre": ad.splice(text, 1, block), "recipe": recipe(tool), "object": "expected/us/u.o", "cand": {"function": func, "unit": "st05/text", "bytes": 16}}
     return out
 
 
@@ -284,6 +289,7 @@ def test_main_writes_the_table_and_the_nearmisses(env, tmp_path, monkeypatch, ca
     skipped = [({"function": "func_claimed", "unit": "st05/text", "bytes": 8}, "claimed in docs/claims.md")]
     cands = [d["cand"] for d in ds.values()]
     monkeypatch.setattr(ad, "prepare_all", lambda a, root, say: (cands, ds, skipped))
+    monkeypatch.setattr(ad, "preprocess", fake_preprocess)
     real_run = ad.subprocess.run                                                # the stand-in below must not call itself for the other commands (`servbot current`, ...)
     monkeypatch.setattr(ad.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "cafebabe\n", "returncode": 0})() if a and a[0][:2] == ["git", "rev-parse"] else real_run(*a, **k))
     out, nm = tmp_path / "out", tmp_path / "nm"
@@ -302,6 +308,9 @@ def test_main_writes_the_table_and_the_nearmisses(env, tmp_path, monkeypatch, ca
     assert (nm / "st05-text-func_zero.score").read_text().startswith("score=0 item=st05/text func=func_zero base=cafebabe ")
     assert not (nm / "st05-text-func_far.score").exists()
     assert "drafts that compile: 4" in capsys.readouterr().out
+    rep = (nm / "st05-text-func_rep.c").read_text()                                          # the repaired draft: the one compiled and scored, with its added declaration
+    assert rep.startswith("extern s32 foo_undeclared;\n") and "foo_undeclared = 1;" in rep
+    assert "extern s32 foo_undeclared;" in (nm / "st05-text-func_rep.patch").read_text()
 
 
 def test_a_farm_error_writes_no_table(env, tmp_path, monkeypatch):
@@ -389,3 +398,65 @@ def test_nearmiss_replaces_its_own_earlier_one_but_keeps_the_swarms(tmp_path):
     assert "score=9 " in (tmp_path / f"{k}.score").read_text()
     (tmp_path / f"{k}.score").write_text(f"score=3 item={d['unit']} func={d['func']} base=abc1234 tree=swarm at=z\n")
     assert ad.write_nearmiss(tmp_path, d, 9, "abc1234", "w") == "kept"
+
+
+# ---- the near-miss is the draft that was scored -----------------------------------------------------------------------------------------
+def scored(tool, root, tmp_path, monkeypatch, body="foo_undeclared = 1;", func="func_rep"):
+    """(draft, job result) of one draft run through the real job on the fake toolchain."""
+    ds = drafts_for(tool, [(func, body)])
+    monkeypatch.setattr(ad, "ROOT", root)
+    monkeypatch.setattr(ad, "SCORE_FILES", ("tools/diff.py",))
+    monkeypatch.setattr(ad, "preprocess", fake_preprocess)
+    run = tmp_path / "run"
+    r = ad.AdRun.__new__(ad.AdRun)
+    r.drafts, r.a, r.job_tool = ds, type("A", (), {"tool_dir": str(tool)})(), str(tool)
+    files = r.static_files(sorted(ds))
+    files["in/b001.txt"] = ("\n".join(sorted(ds)).encode() + b"\n", 0o644)
+    for rel, (data, mode) in files.items():
+        p = run / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    assert job.main(["--run", str(run), "--tool", str(tool), "b001"]) == 0
+    return ds["f0001"], json.loads((run / "res/f0001.out").read_text())
+
+
+def test_a_repaired_near_miss_is_the_draft_that_compiled_and_was_scored(toolkit, tmp_path, monkeypatch):
+    tool, root = toolkit
+    d, res = scored(tool, root, tmp_path, monkeypatch)
+    assert res["compiled"] and res["repaired"] and res["score"] == 40 and "extern s32 foo_undeclared;" in res["draft"]
+    shown, why = ad.nearmiss_draft(root, d, res, tmp_path)
+    assert why is None and shown["block"].startswith("extern s32 foo_undeclared;\n")
+    assert shown["block"] != d["block"] and shown["patch"] != d["patch"] and "+extern s32 foo_undeclared;" in shown["patch"]
+    assert ad.patch_applies(d["source"], d["text"], shown["patch"], ad.draft_text(d["text"], d["idx"], shown["block"]))
+    # the published block compiles by itself, with the job's own stages, and is what the job scored
+    spliced = ad.splice(d["text"], d["idx"], shown["block"])
+    ok, err = job.compile_text(spliced, {"recipe": d["recipe"]}, tool, tmp_path / "np.o")
+    assert ok, err
+    assert tmp_path.joinpath("np.o").is_file() and job.split_draft(spliced)[1].split() == res["draft"].split()
+
+
+def test_a_draft_that_compiled_as_it_was_is_published_as_it_was(toolkit, tmp_path, monkeypatch):
+    tool, root = toolkit
+    d, res = scored(tool, root, tmp_path, monkeypatch, body="int a;", func="func_ok")
+    shown, why = ad.nearmiss_draft(root, d, res, tmp_path)
+    assert why is None and shown["block"] == d["block"] and shown["patch"] == d["patch"]
+
+
+def test_a_repaired_near_miss_that_is_not_the_scored_draft_is_not_published(toolkit, tmp_path, monkeypatch):
+    tool, root = toolkit
+    d, res = scored(tool, root, tmp_path, monkeypatch)
+    assert ad.nearmiss_draft(root, d, {**res, "draft": res["draft"] + "extern s32 other;\n"}, tmp_path)[0] is None       # the job compiled something else
+    assert ad.nearmiss_draft(root, d, {k: v for k, v in res.items() if k != "draft"}, tmp_path)[1] == "the job did not return the repaired draft"
+    assert ad.nearmiss_draft(root, d, {**res, "repair_error": ""}, tmp_path)[1] == "the repair changes nothing in the draft"
+    assert ad.nearmiss_draft(root, {**d, "pre": d["pre"].replace("b\n", "c\n")}, res, tmp_path)[1] == "the repaired draft is not the one the job compiled"      # the unit around it differs
+    assert ad.nearmiss_draft(root, {**d, "text": d["text"] + "x\n"}, res, tmp_path)[0] is None            # the unit's text is not the one the job compiled
+
+
+def test_patch_applies_checks_the_result_exactly():
+    text = "a\nINCLUDE_ASM(\"asm/x\", f);\nb\n"
+    new = ad.draft_text(text, 1, "int f;\n")
+    patch = ad.make_patch("src/x.c", text, new)
+    assert ad.patch_applies("src/x.c", text, patch, new)
+    assert not ad.patch_applies("src/x.c", text, patch, new + "more\n")
+    assert not ad.patch_applies("src/x.c", "other\n", patch, new)
+    assert ad.tokens('# 1 "x.c"\nint  a;\n  # 2 "y.h"\nb c\n') == ["int", "a;", "b", "c"]

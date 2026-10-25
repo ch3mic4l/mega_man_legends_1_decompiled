@@ -12,7 +12,7 @@ toolchain folder (`bin/gcc-*/cc1`, `tools/maspsx`, `.venv`).
 Per key: compile the draft with the unit's own stages (cpp ran before the upload); if that fails, ONE repair pass over the draft only (between the markers):
 m2c's `?` types become `s32`, a `void *X` (or scalar pointer) read as `X->unkOFF` becomes a pointer to a throwaway struct (widths from the asm), `M2C_ERROR` lines go, an undeclared name gets a declaration (`s32 NAME();` when the draft calls it, else `extern s32 NAME;`);
 then compile again. A draft that compiles is scored by `diff.diff_function` (the same score and differing lines as `tools/diff.py`, symbols compared by
-name). The result is `res/KEY.out` (one JSON object), `res/KEY.meta` (`rc=0 secs=MS node=NODE`). A key that has its `.meta` is skipped (a job run again).
+name). The result is `res/KEY.out` (one JSON object; for a draft that compiled only after the repair it also carries `draft`, the repaired text that was compiled and scored, and `repair_error`, the `undeclared` lines the repair read: the farm re-derives the repair from the raw block and publishes a near-miss only if it agrees), `res/KEY.meta` (`rc=0 secs=MS node=NODE`). A key that has its `.meta` is skipped (a job run again).
 """
 import argparse
 import contextlib
@@ -30,6 +30,8 @@ COMPILE_TIMEOUT = 180
 KEY_RE = re.compile(r"^[A-Za-z0-9_]{1,80}$")
 SCALAR_PTR = r"\b(?:void|[su](?:8|16|32))"          # the pointee types m2c gives a pointer whose struct it does not know (`X->unkOFF` on them is an error)
 UNDECLARED_RE = re.compile(r"[`'‘]?([A-Za-z_][A-Za-z0-9_]*)['’]? undeclared")
+REPAIR_ERROR_CAP = 20000      # the part of the first compile error that a repair reads (its `undeclared` lines), returned with a repaired draft
+DRAFT_CAP = 400000            # the repaired draft is returned with the result; a larger one is not (the farm then publishes no near-miss for it)
 
 
 def split_draft(text):
@@ -124,10 +126,14 @@ def process(run, tool, key, work):
         parts = split_draft(text)
         fixed = repair(parts[1], err, spec.get("fields")) if parts else None
         if fixed is not None:
+            first = err
             ok, err2 = compile_text(parts[0] + fixed + parts[2], spec, tool, out)
             res["repaired"] = True
             if ok:
                 err = ""
+                if len(fixed) <= DRAFT_CAP:          # the draft that was compiled and is scored: the farm re-derives it from the raw block, with this error, and publishes only if the two agree
+                    res["draft"] = fixed
+                    res["repair_error"] = "\n".join(l for l in first.splitlines() if UNDECLARED_RE.search(l))[:REPAIR_ERROR_CAP]
             else:
                 err = err2
     if not ok:
