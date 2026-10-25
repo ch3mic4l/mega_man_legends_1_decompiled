@@ -620,6 +620,8 @@ def rule_d8(fn, out):
     seen = set()
     for p in pats:
         for m in p.finditer(body):
+            if body[:m.start()].rstrip().endswith("*"):
+                continue                # `*(u8 *)&p->f0C + 1` dereferences the cast first: the value plus one, not a pointer reaching into the record
             ln = fn.src.line(fn.lo + m.start())
             if ln not in seen:
                 seen.add(ln)

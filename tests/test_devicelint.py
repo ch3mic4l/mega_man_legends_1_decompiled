@@ -202,6 +202,12 @@ def test_d8_byte_pointer_from_one_member_to_another():
     assert rules(fn("    a->f00 = ((u8 *)&a->sub)[5];")) == ["D8"]
 
 
+def test_d8_a_dereferenced_cast_plus_one_is_a_value_not_a_pointer():
+    assert rules(fn("    a->f0D = *(u8 *)&a->f0C + 1;")) == []
+    assert rules(fn("    t = *(s8 *)&a->f352 + 1;\n    a->f00 = t;")) == []
+    assert rules(fn("    *((u8 *)&a->f0C + 1) = 0;")) == ["D8"]      # the dereference of the sum is the byte view
+
+
 def test_d8_the_whole_record_or_a_zero_offset_is_clean():
     assert rules(fn("    func_80031BEC((u8 *)&a->f10 + 0);")) == []
     assert rules(fn("    func_80031BEC((u8 *)a + 8);")) == []
