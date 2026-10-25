@@ -428,7 +428,7 @@ void func_8010F060(StgRec *arg0) {
     case 1:
         arg0->f56 = (arg0->f56 + turn) & 0xFFF;
         if (turn == 0 && func_8003A13C() == 0) {
-            func_80053A08(0, arg0->f0C);
+            func_80053A08(0, arg0->f0C); /* f0C is read again here and in state 2, each time from the record: a local copy changes the code (56 lines) */
             arg0->f09++;
         }
         break;
