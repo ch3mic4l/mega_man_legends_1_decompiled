@@ -173,7 +173,6 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2) {
 void func_80102368(u8 *arg0, u8 *arg1) {
     s32 r;
     s32 t;
-    s32 k;
 
     r = rand();
     if (((StgSpark *)arg1)->phase == 0) {
@@ -190,8 +189,7 @@ void func_80102368(u8 *arg0, u8 *arg1) {
     ((StgSpark *)arg1)->step += 2;
     ((StgSpark *)arg1)->life--;
     ((StgSpark *)arg1)->f8 += 2;
-    k = 8; /* constant held in a local only to reproduce the instruction scheduling */
-    ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - k - (r & 7);
+    ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - (8 + (r & 7));
     ((StgSpark *)arg1)->fE = ((StgSpark *)arg1)->fE + 0x10 + (((u32)r >> 2) & 7);
     if (((StgSpark *)arg1)->life == 0) {
         ((StgSpark *)arg1)->phase = 0;
