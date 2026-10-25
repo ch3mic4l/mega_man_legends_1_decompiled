@@ -79,7 +79,6 @@ void func_80100470(void) {
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
 void func_801004C4(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
     switch (h->f04) {
     case 0:
         if (func_8001DA58(0x66U) == 0) {
@@ -100,7 +99,6 @@ void func_801004C4(StgRec *h) {
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x67 and step to 1, 1: wait for flag 0x617 and end at 0xFF) */
 void func_80100554(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
     switch (h->f04) {
     case 0:
         if (func_8001DA58(0x67U) == 0) {
@@ -121,7 +119,6 @@ void func_80100554(StgRec *h) {
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
 void func_801005E4(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
     switch (h->f04) {
     case 0:
         if (func_8001DA58(0x68U) == 0) {
