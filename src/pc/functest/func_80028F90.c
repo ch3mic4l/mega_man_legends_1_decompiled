@@ -411,6 +411,14 @@ static const Row rows[] = {
     ROW("identity joint, kind 0x20 (the matrix at 0x1E8)", 0, 0, 0x400, 0x1000, 0, 0, 0, 0x20, 1, 0, -1, 0, 0, 1, 1, FOGB(2) << 16, TA + 0x14, 1, TA + 0x14 + 0x3C, 0),
 };
 
+/* the word at off of a scratchpad snapshot of the call log */
+static u32 snap_w(const u8 *snap, u32 off) {
+    u32 v;
+
+    memcpy(&v, &snap[off], 4);
+    return v;
+}
+
 static void row_case(const Row *r, Case *c) {
     u32 i;
 
@@ -499,7 +507,7 @@ static void row_run(const Row *r, unsigned idx) {
             const u8 *s = log_c.scr[0];
             u32 w;
 
-            memcpy(&w, s + 0xE8, 4);
+            w = snap_w(s, 0xE8);
             ok = ok && w == r->e8;
         }
     }
@@ -510,11 +518,11 @@ static void row_run(const Row *r, unsigned idx) {
 
         for (k = 0; ok && k < 9; k++)
             ok = (u32)s[0xC0 + 2 * k] + ((u32)s[0xC1 + 2 * k] << 8) == I[k];
-        memcpy(&w, s + 0xD4, 4);
+        w = snap_w(s, 0xD4);
         ok = ok && w == 0x11 + 5;
-        memcpy(&w, s + 0xD8, 4);
+        w = snap_w(s, 0xD8);
         ok = ok && w == 0x22 + 6;
-        memcpy(&w, s + 0xDC, 4);
+        w = snap_w(s, 0xDC);
         ok = ok && w == 0x33 + 7;
         ok = ok && log_c.g[0][32 + 0] == 0x1000 && log_c.g[0][32 + 2] == 0x1000 && log_c.g[0][32 + 4] == 0x1000 && log_c.g[0][32 + 5] == 0x16 && log_c.g[0][32 + 7] == 0x3A;
     }

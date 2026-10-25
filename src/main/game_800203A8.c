@@ -3379,26 +3379,27 @@ void func_80028F90(u8 *obj) {
     }
     obj[6] |= 0x80;
     *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
     if (z >= 0x709) {
-        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14;
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
     } else if (z >= 0x2BD) {
         if (*(u8 *)SPAD(0x78) & 8) {
-            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14;
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
         } else {
-            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x74) + 0x14;
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x74) + 0x14; /* PS1-layout */
         }
     } else {
-        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14;
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14; /* PS1-layout */
     }
     c = *(s16 *)(obj + 0x15E);
-    z = *(s8 *)(obj + 0xF9);
+    z = *(s8 *)(obj + 0xF9); /* PS1-layout: the joint count */
     SET_COLOR(c);
     for (i = 0; i < z; i++) {
         if (*(s8 *)(obj + 0xFB + i * 4) >= 0) {
             if ((obj[1] & 0xE0) == 0x40) {
-                TURN_JOINT(obj + 0x240 + i * 0x20);
+                TURN_JOINT(obj + 0x240 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
             } else {
-                TURN_JOINT(obj + 0x1E8 + i * 0x20);
+                TURN_JOINT(obj + 0x1E8 + i * 0x20); /* PS1-layout */
             }
             gte_ctc2_rt(SPAD(0x08));
             gte_lwc2(0, obj + 0x180 + i * 8, 0);
