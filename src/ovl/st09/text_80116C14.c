@@ -163,7 +163,7 @@ typedef struct {
 extern Bytes3 D_8010029C;
 extern Bytes3 D_801002A0;
 
-void func_80116C14(void *h) {
+void func_80116C14(StgRec *h) {
     StgFx *obj = (StgFx *)h;
     Bytes3 sp0;
     Bytes3 sp8;
