@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (scratchpad offsets and synthetic values only). */
-/* Fixture of the card-screen tests (func_80066764.c, Card_load_slots.c, func_80066F40.c, ...; Group C of the card design, docs/pc-card.md "T8"): an image of
+/* Fixture of the card-screen tests (func_80066764.c, Card_load_slots.c, func_80066F40.c, ...; Group C of the card design, docs/pc-card-c.md "T8"): an image of
  * `ps1ram` windows (the bytes the screen functions and the callees they run for real read and write), the accessors the models use, and the models of the two
  * helpers every screen calls first, written from their asm in the asm's load/store order: func_80053A30 (clears the five text slots) and func_8005382C
  * (starts a text; its own test is func_8005382C.c), and Cd_enqueue_2(0, 1, 0). The callees run for real in the call under test (production C); the models

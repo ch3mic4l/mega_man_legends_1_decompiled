@@ -309,7 +309,7 @@ void Card_init(void) {
     _bu_init();
 }
 
-/* The memory-card layer (docs/pc-card.md, "T7: card layer in C"). The eight event handles are the ones Card_init opened: the software
+/* The memory-card layer (docs/pc-card-c.md, "T7: card layer in C"). The eight event handles are the ones Card_init opened: the software
  * class D_80098708 IOE, D_8009870C ERROR, D_80098710 TIMEOUT, D_80098714 NEW, the hardware class D_80098718 IOE, D_8009871C ERROR,
  * D_80098720 TIMEOUT, D_80098724 NEW. The two waits poll their four events in a fixed order and return on the first hit (a hit consumes it),
  * 0 IOE, 1 TIMEOUT, then NEW and ERROR: the software wait 2 NEW, 3 ERROR; the hardware wait 2 ERROR, 3 NEW. */

@@ -303,13 +303,22 @@ def test_save_options_several_saves_are_checked_before_anything_is_made(home, ge
              ([*two, "--save-stage", "5", "--save-stage", "3", "--save-stage", "4"], "at most 5 times|once per --save-at"),
              (["--save-at", "pass:8000", "0", "--save-card", TEST_NAME, "--save-stage", "5", "--save-stage", "3"], "once per --save-at"),
              ([*two, "--save-stage", "128"], "0..127"),
-             (["--save-stage", "5", "--save-card", TEST_NAME], "needs --save-at")]
+             (["--save-stage", "5", "--save-card", TEST_NAME], "needs --save-at"),
+             # --save-entry (the entry D_800C1B61[0] the save holds) is checked as --save-stage is
+             ([*two, "--save-entry", "128"], "--save-entry is not 0..127"),
+             ([*two, "--save-entry", "-1"], "--save-entry is not 0..127"),
+             ([*two, "--save-entry", "x"], "--save-entry is not 0..127"),
+             ([*two, "--save-entry", "0", "--save-entry", "1", "--save-entry", "2"], "--save-entry once"),
+             (["--save-at", "pass:8000", "0", "--save-card", TEST_NAME, "--save-entry", "0", "--save-entry", "1"], "--save-entry once"),
+             ([*two, *[w for _ in range(6) for w in ("--save-entry", "0")]], "--save-entry at most 5 times"),
+             (["--save-entry", "0", "--save-card", TEST_NAME], "--save-entry needs --save-at")]
     for args, text in cases:
         p = run(home, *args, "--frames", "1")
         assert p.returncode == 2 and any(t in p.stderr for t in text.split("|")), (args, p.returncode, p.stderr)
     assert outside_state() == before and files(home) == []
     # the accepted forms: one --save-stage for both saves, one per save, none; --frames 1 ends before the first moment: the blank card is the effect
-    for stages in ([], ["--save-stage", "5"], ["--save-stage", "5", "--save-stage", "3"]):
+    for stages in ([], ["--save-stage", "5"], ["--save-stage", "5", "--save-stage", "3"], ["--save-entry", "0"], ["--save-entry", "0", "--save-entry", "2"],
+                   ["--save-stage", "18", "--save-entry", "0"]):
         for n in (TEST_NAME, TEST_NAME + ".lock"):
             (CARDS / n).unlink(missing_ok=True)
         p = run(home, *two, *stages, "--frames", "1")
@@ -324,6 +333,50 @@ def test_the_wrapper_passes_several_saves_on_in_order(monkeypatch):
     assert extra[start:start + 12] == ["--save-at", "pass:8000", "0", "--save-at", "pass:8200", "1", "--save-card", "x.mcd", "--save-stage", "5",
                                        "--save-stage", "3"][:12]
     assert extra.count("--save-at") == 2 and extra.count("--save-stage") == 2
+
+
+def test_the_wrapper_passes_save_entry_on(monkeypatch):
+    extra, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--save-at", "pass:8000", "0", "--save-at", "pass:8200", "1", "--save-card", "x.mcd",
+                                               "--save-stage", "18", "--save-entry", "0", "--save-entry", "2"])
+    assert "--card1" not in extra and "--card1-scratch" not in extra
+    assert extra.count("--save-entry") == 2 and extra[extra.index("--save-entry"):][:4] == ["--save-entry", "0", "--save-entry", "2"]
+    none, _ = capture_forwarded(monkeypatch, ["--frames", "5", "--save-at", "pass:8000", "0", "--save-card", "x.mcd"])
+    assert "--save-entry" not in none                                  # the default is unchanged: nothing is passed on
+
+
+@needs_game
+def test_save_entry_sets_the_entry_byte_of_the_save(home, generated):
+    """--save-entry N (the title-controller entry D_800C1B61[0] the save holds; the scripted New Game path leaves 1): a save made with it differs from the default
+    save in the entry byte (1 -> N) and the checksum bytes and nowhere else, for one value for both saves of a run and for one value per save; every
+    checksum of every card is valid (tools/pc/savesum_check.py, which shares no code with the game); the log says the stage and the saves"""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import savesum_check
+
+    def made(*opts, two=False):
+        for n in (TEST_NAME, TEST_NAME + ".lock"):
+            (CARDS / n).unlink(missing_ok=True)
+        saves = ["--save-at", "pass:8000", "0"] + (["--save-at", "pass:8200", "1"] if two else [])
+        p = run_wrapper("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "10000", *saves, "--save-card", TEST_NAME,
+                        "--save-stage", "18", *opts)
+        assert p.returncode == 0, (p.stdout, p.stderr)
+        data = (CARDS / TEST_NAME).read_bytes()
+        assert all(not bad for _, bad in savesum_check.check_card(data))
+        return data
+
+    def diff(a, b):
+        return [(i, a[i], b[i]) for i in range(len(a)) if a[i] != b[i]]
+
+    base = made()
+    for entry in (0, 3):
+        d = diff(base, made("--save-entry", str(entry)))
+        assert [(x, y) for _, x, y in d if (x, y) == (1, entry)] == [(1, entry)], d       # the entry byte, 1 -> N, exactly once
+        assert len(d) <= 8 and all(0x2000 <= i < 0x4000 for i, _, _ in d), d               # plus checksum bytes, all in the first save's block
+    base2 = made(two=True)
+    for opts, want in ((("--save-entry", "3"), (3, 3)), (("--save-entry", "3", "--save-entry", "0"), (3, 0))):
+        d = diff(base2, made(*opts, two=True))
+        entries = sorted((x, y) for _, x, y in d if x == 1 and y in want)
+        assert entries == sorted((1, w) for w in want), (opts, d)                           # one entry byte per save, each 1 -> its own N
+        assert {i // 0x2000 for i, _, _ in d} == {1, 2}, d                                  # blocks 1 and 2 only: the directory and header are as before
 
 
 @needs_game

@@ -452,7 +452,8 @@ typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A (StgRec f352) */
-    u8 padC[0x8];
+    u32 fC;         /* 0x0C (StgRec f354, the word over its x and y) */
+    u8 pad10[0x4];
     s16 f14;        /* 0x14 (StgRec f35C) */
     s16 f16;        /* 0x16 (StgRec f35E) */
     s16 f18;        /* 0x18 (StgRec f360) */
