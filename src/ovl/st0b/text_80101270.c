@@ -1698,6 +1698,8 @@ typedef struct {
 } StgSub380;
 PS1_LAYOUT(StgSub380, 0xEC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 0768a385f is the equivalence proof (no functest). */
 void func_801045F8(StgRec *arg0) {
     StgSub380 *sub;
     StgSub380 *ep;
@@ -1805,6 +1807,9 @@ void func_801045F8(StgRec *arg0) {
     }
     func_801048FC(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801045F8);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
 
@@ -1818,6 +1823,8 @@ extern s16 D_800BBCF8[];
 extern u32 D_8011AB08[];
 extern u32 D_8011AB38[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 0259597c1 is the equivalence proof (no functest). */
 void func_80105118(StgRec *arg0) {
     u8 *s;
     s32 v;
@@ -1888,6 +1895,9 @@ void func_80105118(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, 0, 0);
     func_80106E4C(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105118);
+#endif
 
 void func_8003187C(u8 *arg0);
 
