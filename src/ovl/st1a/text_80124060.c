@@ -436,12 +436,15 @@ void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
 void func_801254E8(StgRec *obj, StgRec *partner);
 /* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f09 0 waits for the partner's f09 to be 3, runs func_801254E8
  * while the partner's f10 is within 5..0x35 and advances f09 when f10 reaches 0x3F; f09 1 counts the halfword at sub[3] up by 0x10 and advances f09 at 0x400. */
-void func_80124D94(StgRec *obj, StgRec *partner, s16 *sub) {
+void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
+
     switch (obj->f09) {
     case 0:
         if (partner->f09 == 3) {
             if ((u32)(partner->f10 - 5) < 0x31) {
-                func_801254E8(obj, partner);
+                func_801254E8((StgRec *)obj, partner);
             }
             if (partner->f10 == 0x3F) {
                 obj->f09++;

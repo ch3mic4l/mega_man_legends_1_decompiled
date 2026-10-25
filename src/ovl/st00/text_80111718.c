@@ -3415,7 +3415,9 @@ void func_80117970(StgFx *a) {
 extern u32 D_8011CDF0[];
 /* Per-frame step of a short-lived effect record (StgFx; caller unknown, object table): kind f3 0 or 1 moves the word f18 by an amount from D_8011CDF0[f0E] (kind 0: down by
  * four times it while f0B is below 0x21, up by eight times it from 0x3F on; kind 1: up by eight times it from 0xE1 on); then counts f0B down and advances f08 when it reaches 0. */
-void func_80117A94(StgFx *fx) {
+void func_80117A94(u8 *arg0) {
+    StgFx *fx = (StgFx *)arg0;
+
     switch (fx->f3) {
     case 0:
         if (fx->f0B >= 0x3F) {
@@ -3673,11 +3675,11 @@ void func_80118520(StgRec *arg0) {
 
 extern u32 D_8011CE50[];
 /* Object step: with f08 == 2 frees the record (func_80031988), else runs the handler D_8011CE50[f3]. */
-void func_80118560(StgFx *fx) {
-    if (fx->f08 == 2) {
-        func_80031988((u8 *)fx);
+void func_80118560(ObjHdr *h) {
+    if (((StgFx *)h)->f08 == 2) {
+        func_80031988((u8 *)h);
     } else {
-        PS1_FN(StgFxFn, D_8011CE50[fx->f3])(fx);
+        PS1_FN(StgFxFn, D_8011CE50[((StgFx *)h)->f3])((StgFx *)h);
     }
 }
 

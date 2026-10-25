@@ -2467,9 +2467,9 @@ void func_801101BC(StgRec *arg0, StgFx *arg1) {
 void func_800334C4(u8 *);
 extern u32 D_8011C860[];
 /* Object step: runs the state handler D_8011C860[f08] on obj, then clears fD0. */
-void func_801101F8(StgRec *obj) {
-    PS1_FN(StgFn, D_8011C860[obj->f08])(obj);
-    obj->fD0 = 0;
+void func_801101F8(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011C860[((StgRec *)h)->f08])((StgRec *)h);
+    ((StgRec *)h)->fD0 = 0;
 }
 
 void func_80036470(u8 *block);
