@@ -157,3 +157,38 @@ and 5 load the phase byte into v1 where the asm uses v0.
 remain, (1) the identity's first word (`mw[0] = 0x1000`) is stored before `lh a0,0x56(s7)` where the asm stores it in RotMatrixY's delay slot (the
 asm's `move a1,s0` comes first), (2) the record pointers swap s3/s4 and s1/s2 (`ent` / `part`, `ent + 8` / `cnt`). So the site stays out (the addendum's
 rule) and only `list` is kept (925 -> 895).
+
+## m7-lane6big9 (r1)
+
+Range base `ce8b7846` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Item 1 is the
+`include/gte.h` LWC2 form without the memory clobber (`gte_lwc2_m`, `200e7332`: the loaded word is the asm's `"m"` input, the PC side unchanged,
+`tests/test_gte_identity.py` 8 passed); then the largest scores no lane claims, after m7-lane6big7/8's skips.
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_80025900` | 2,412 B | score 6,735 -> 6,633 | FUNCTIONAL, improved (`e0a656bd`): the six RTPT loads through `gte_lwc2_m`; the RTPS-group loads (+120) and the DPCS load (+80) as `_m` cost more, all nine 6,833 |
+| `func_80024F30` | 2,072 B | score 5,840 -> 5,598 | FUNCTIONAL, improved (`e0a656bd`), the same six loads |
+| `func_80023EA8` | 1,988 B | score 6,796 -> 6,694 | FUNCTIONAL, improved (`e0a656bd`), the same six loads |
+| `func_8001FE38` | 1,348 B | 243 -> 172 (score 9,310 -> 6,155; at -G0 5,798 -> 2,610) | FUNCTIONAL, improved (`6607c2fd`): each append a post-increment of the cursor, `%s`'s pointer not const, `%c` as a byte (`include/vararg.h` `VA_U8`), a number's argument read inside the call, the `$` test first, `flags` cleared before `VA_START`, the range tests as two compares; functest PASS (200,692 checks) |
+| `func_80023144` | 1,320 B | 282 -> 180 (score 20,481 -> 4,715; 1,416 -> 1,316 B) | FUNCTIONAL, a new functest (`38c77ce7`, 2,416 checks; it found the step halfwords zero-extended, fixed there) and improved (`bdd7de64`) |
+
+**func_8001FE38, residue.** Most of it is the -G0 form: the asm reaches the cursor `D_8009893C` and the two debug switches `D_800987D4`/`D_800987DC`
+by `lui` per access, and the function ends exactly where the approved -G0 unit `game_8002037C.c` starts (D1 amendment 2026-10-19), which stores the same
+two switches. A -G0 block for it (a D1 decision gate: asked in the report) would take it to 2,610 / 104 lines. What -G0 leaves: the 0x10000000 the asm keeps
+in s1 (cc1 hoists the 0xF7FFF00F mask instead), the width loop (the asm walks it in a register and stores fmt each pass) and the order of a number's two
+argument registers. Measured and not kept: fmt as non-const (worse: 5,745 / 9,440), a copy of the digit pointer in the width loop, `while` forms, the
+`$` test against `*fmt`, `flags |= 0xF` as its own statement.
+
+**func_80023144, the test.** An asm model over a full copy of RAM, calling the same library callees (SquareRoot0, ratan2, rsin over a filled sine table);
+the C must leave the whole RAM and the scratchpad cursor byte-identical (the VSync(1) value checked against the clock); three literal cases. Hand
+mutations fail it: /24 as /23 (812 checks), the column wrap at `>` (754), no +0x18 copy (633), the angle edge at `<= 0x800` (2). It found a real bug:
+`TitleRec` holds h20/h22 as u16 and the moving step added them zero-extended where the asm loads them signed (572 checks failed before the fix).
+
+**func_80023144, residue.** The register choice (the asm's s-registers are one off from cc1's through the whole function), the loop constants (the asm
+hoists 0x02000000, 0xFFFFFF and 0x04000000 to the record loop and keeps 0x00200020 and the colour code in t-registers at the row loop; cc1 hoists
+0x00200020 to the record loop), the frame counter and scroll updates through an address register (the asm uses `lui` per access) and the draw's
+first loads in another order. Measured and not kept: the DR_MODE's command word with its OR the other way round (4,855), the store orders that put
+the command word before the link (6,300 and up), the record loop's end as `D_800BBCF8` (4,740), `0x00200020` as a local (6,487).
+
+Skipped (as m7-lane6big7/8): `func_8002235C`, `func_80021B14` (Tile_faces forwarders), `func_8002B644`, `func_8002C0C4` (hand-written GTE), `func_800346AC`.
+Next by score with no functest: `func_8003AD14` (15,922).
