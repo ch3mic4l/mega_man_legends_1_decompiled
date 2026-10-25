@@ -279,6 +279,7 @@ class AdRun(ff.Run):
     check_tools = pf.Run.check_tools
     setup_node = pf.Run.setup_node
     ensure_node_tools = pf.Run.ensure_node_tools
+    pin_container = pf.Run.pin_container
 
     def __init__(self, a, rem, sig, drafts, out=None):
         super().__init__(a, rem, sig, sorted(drafts), None, "-", "ad", {}, None, {}, out)
@@ -287,6 +288,7 @@ class AdRun(ff.Run):
         self.cwd = f"{a.runs_dir}/{self.name}"
         self.prefix = f"{KEY_PREFIX}{self.token}-"
         self.tmp_tool = None
+        self.job_tool = a.tool_dir
         cc1s = sorted({d["recipe"]["cc1"][0] for d in drafts.values()})
         self.files = {"compile.sh": "\n".join(cc1s).encode()}      # what permute_farm's toolchain manifest reads: the cc1 binaries the drafts use
 
@@ -295,7 +297,7 @@ class AdRun(ff.Run):
 
     def static_files(self, keys):
         files = {"adjob.sh": (ADJOB.encode(), 0o755), "adjob.py": ((ROOT / "tools/autodecomp_job.py").read_bytes(), 0o644),
-                 "env.sh": (f"AD_TOOL={shlex.quote(self.a.tool_dir)}\n".encode(), 0o644)}
+                 "env.sh": (f"AD_TOOL={shlex.quote(self.job_tool)}\n".encode(), 0o644)}
         for rel in SCORE_FILES:
             files[f"tree/{rel}"] = ((ROOT / rel).read_bytes(), 0o644)
         for name in PY_PACKAGES:

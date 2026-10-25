@@ -187,7 +187,7 @@ def test_job_compiles_repairs_and_scores(toolkit, tmp_path, monkeypatch):
     monkeypatch.setattr(ad, "ROOT", root)
     monkeypatch.setattr(ad, "SCORE_FILES", ("tools/diff.py",))
     r = ad.AdRun.__new__(ad.AdRun)
-    r.drafts, r.a = ds, type("A", (), {"tool_dir": str(tool)})()
+    r.drafts, r.a, r.job_tool = ds, type("A", (), {"tool_dir": str(tool)})(), str(tool)
     files = r.static_files(sorted(ds))
     files["in/b001.txt"] = ("\n".join(sorted(ds)).encode() + b"\n", 0o644)
     for rel, (data, mode) in files.items():

@@ -11,6 +11,7 @@ import os
 import shutil
 import stat
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -453,7 +454,7 @@ def clock_run(monkeypatch, rem, clock, **kw):
     import types
     monkeypatch.setattr(pf.time, "monotonic", clock.monotonic)
     monkeypatch.setattr(pf.time, "time", clock.time)
-    a = types.SimpleNamespace(where="nfs", runs_dir="/farm/home/x/ftruns", deadline=kw.get("deadline", 60.0), queue_wait=kw.get("queue_wait", 6 * 3600.0))
+    a = types.SimpleNamespace(where="nfs", runs_dir="/farm/home/x/ftruns", tool_dir="/farm/home/x/mml", deadline=kw.get("deadline", 60.0), queue_wait=kw.get("queue_wait", 6 * 3600.0))
     run = pf.Run(a, rem, {}, 60)
     return run
 
@@ -506,6 +507,11 @@ def node_runs_left(env):
     return sorted(p.name for p in env.node_runs.glob("*")) if env.node_runs.exists() else []
 
 
+def node_versions(env):
+    """The version folders of the node's toolchain (`<node toolchain>-v<version>`, siblings of it)."""
+    return sorted(env.node_tool.parent.glob(env.node_tool.name + "-v*"))
+
+
 def tool_copies(env):
     return sum(1 for l in (env.state / "ssh.log").read_text().splitlines() if "--exclude=./runs" in l)
 
@@ -520,10 +526,14 @@ def test_node_gets_the_toolchain_and_the_package_and_the_result_is_read_from_it(
     cap = capsys.readouterr()
     assert "toolchain folder to chris-box" in cap.err and "on chris-box" in cap.err
     assert "node=chris-box" in cap.err and "permuter score 0" in cap.out
-    assert (env.node_tool / ".venv/bin/python").is_symlink()
-    assert (env.node_tool / "tools/decomp-permuter/permuter.py").read_text() == (env.tool / "tools/decomp-permuter/permuter.py").read_text()
-    assert not (env.node_tool / "runs").exists() and not (env.node_tool / "pkg").exists()      # no other run's folders, no game bytes
-    assert sorted(p.name for p in env.node_tool.parent.glob("node-toolchain*")) == ["node-toolchain"]    # the unpack folder is gone
+    (vdir,) = node_versions(env)
+    assert (vdir / ".venv/bin/python").is_symlink()
+    assert (vdir / "tools/decomp-permuter/permuter.py").read_text() == (env.tool / "tools/decomp-permuter/permuter.py").read_text()
+    assert not (vdir / "runs").exists() and not (vdir / "pkg").exists()      # no other run's folders, no game bytes
+    assert not env.node_tool.exists()                                       # the node's own toolchain folder is never replaced
+    assert sorted(p.name for p in env.node_tool.parent.glob("node-toolchain*")) == [vdir.name]    # the unpack folder is gone
+    assert (env.tool.parent / vdir.name.replace("node-toolchain", "toolchain")).resolve() == env.tool.resolve()    # the pinned path on the container
+    assert f"PF_TOOL={env.tool}{vdir.name.removeprefix('node-toolchain')}" in " ".join(env.st()["calls"][0]["argv"])    # the job is pinned to the version
     assert env.st()["jobs"][0]["opts"]["--where"] == "any"
     assert node_runs_left(env) == [] and list(env.runs.iterdir()) == []
     assert not list(Path(os.environ.get("TMPDIR", "/tmp")).glob("permute-farm-tool-*"))
@@ -533,9 +543,46 @@ def test_the_node_toolchain_is_copied_once_and_again_when_it_differs(env, capsys
     env.cfg(node_all=True, scores=[0])
     assert env.run(*env.node_args()) == 0 and tool_copies(env) == 1
     assert env.run(*env.node_args()) == 0 and tool_copies(env) == 1                  # identical bytes: not copied again
-    (env.node_tool / "tools/decomp-permuter/permuter.py").write_text("print('stale')\n")
-    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 2                  # drifted: refreshed
-    assert (env.node_tool / "tools/decomp-permuter/permuter.py").read_text() == FAKE_PERMUTER
+    (vdir,) = node_versions(env)
+    (vdir / "tools/decomp-permuter/permuter.py").write_text("print('stale')\n")
+    (env.tree / "tools/maspsx/maspsx.py").write_text("m2\n")                         # the tree changes: a new version
+    (env.tool / "tools/maspsx/maspsx.py").write_text("m2\n")
+    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 2
+    assert len(node_versions(env)) == 2 and vdir.exists()                            # the version of a run in flight stays
+    (new,) = [v for v in node_versions(env) if v != vdir]
+    assert (new / "tools/decomp-permuter/permuter.py").read_text() == FAKE_PERMUTER
+    (new / "tools/decomp-permuter/permuter.py").write_text("print('drift')\n")       # a version folder edited by hand is never swapped under a job: the run says so and uses the lab machines
+    assert env.run(*env.node_args()) == 0
+    err = capsys.readouterr().err
+    assert "is not used for this run" in err and "differs" in err
+
+
+def test_the_default_nested_layout_keeps_other_runs_and_their_toolchain(env, capsys):
+    """Review of 44be0f33: the node's runs folder is inside its toolchain folder, as in the default layout (`~/mml/runs`). A toolchain refresh must not touch another job's package, result or toolchain version."""
+    env.node_tool = env.tmp / "node-mml"
+    env.node_runs = env.node_tool / "runs"
+    env.cfg(node_all=True, scores=[0])
+    other = env.node_runs / "pf-0123456789abcdef"
+    (other / "pkg").mkdir(parents=True)
+    (other / "pkg/base.c").write_text("another run's package\n")
+    (other / "result.txt").write_text("another run's result\n")
+    live = env.tmp / "node-mml-vlive0000000"                                      # the version that other run uses
+    (live / ".venv/bin").mkdir(parents=True)
+    (live / "marker").write_text("live\n")
+    old = env.tmp / "node-mml-vold00000000"                                       # a version nobody has used for days
+    old.mkdir()
+    os.utime(old, (time.time() - 5 * 86400,) * 2)
+    (env.node_tool / "stray").parent.mkdir(exist_ok=True)
+    (env.node_tool / "stray").write_text("in the toolchain folder itself\n")
+    for _ in range(2):                                                            # the first run copies the toolchain, the second finds it
+        assert env.run(*env.node_args()) == 0
+        assert (other / "pkg/base.c").read_text() == "another run's package\n" and (other / "result.txt").exists()
+        assert (live / "marker").read_text() == "live\n"
+        assert (env.node_tool / "stray").exists()
+        assert not old.exists()                                                   # a version unused for days goes, once a run has verified its own
+    mine = [v for v in node_versions(env) if v.name not in (live.name, old.name)]
+    assert len(mine) == 1 and (mine[0] / ".venv/bin/python").is_symlink()
+    assert tool_copies(env) == 1
     assert "permuter score 0" in capsys.readouterr().out
 
 

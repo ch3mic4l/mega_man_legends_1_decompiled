@@ -32,6 +32,7 @@ the queue (default 6 h, then the job is cancelled and the exit is 2), then `--de
 Exit 0 a result (or none better) came back, 2 a setup or farm error (no verdict; fall back to `tools/permute.sh`), 130 cancelled with the cleanup confirmed.
 """
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -60,6 +61,7 @@ MAXBYTES = 4 << 20
 MAX_CORES = 16
 WAIT_SECS = 300
 STALE_RUN_SECS = 12 * 3600
+PRUNE_MINS = 2 * 24 * 60              # a toolchain version nobody has used for this long goes
 RUN_RE = re.compile(r"^pf-[0-9a-f]{16}$")
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SIGNED = ("tools/maspsx/maspsx.py", "tools/decomp-permuter/permuter.py")     # always compared with the toolchain folder's copies (see toolchain_manifest for the rest)
@@ -145,6 +147,7 @@ class Run:
         self.where = a.where                # what the submit says (`any`, `nfs`, `local`); `any` becomes `nfs` when the node cannot be used
         self.node = None                    # the ff.Node whose copy of the folder this run uses (None: the lab machines only)
         self.node_cwd = self.node_tool = None
+        self.job_tool = a.tool_dir          # the toolchain folder as the jobs see it: the container's own, or (a node run) the versioned copy this run verified
         self.created_node = False
         self.tmp_tool = None
 
@@ -178,56 +181,76 @@ class Run:
                 if not node.runs_dir.endswith(suffix):
                     raise ff.NodeError(f"cannot place the toolchain folder in the node's copy ({node.runs_dir} does not end with {suffix})")
                 tool = node.runs_dir[:-len(suffix)] + a.tool_dir.removeprefix("/farm/home")
-            self.ensure_node_tools(node, tool)
+            vsuffix = self.ensure_node_tools(node, tool)
+            self.pin_container(vsuffix)
         except ff.NodeError as e:
             if self.where == "local":
                 raise ff.FarmError(f"--where local: {e}") from e
             self.say(f"the node {a.node_name} is not used for this run ({e}); going on with --where nfs (the lab machines)")
             self.where = "nfs"
             return
-        self.node, self.node_tool = node, tool
+        self.node, self.node_tool = node, tool + vsuffix
+        self.job_tool = a.tool_dir + vsuffix
         self.node_cwd = f"{node.runs_dir}/{self.name}"
-        self.say(f"the node {node.name} takes jobs from its own copy ({node.runs_dir}, toolchain {tool}); --where {self.where}")
+        self.say(f"the node {node.name} takes jobs from its own copy ({node.runs_dir}, toolchain {self.node_tool}); --where {self.where}")
+
+    def pin_container(self, vsuffix):
+        """A job of an `any` run may land on a lab machine, which needs the pinned path too: a link to the container's folder (the one check_tools has compared)."""
+        a = self.a
+        pin = a.tool_dir + vsuffix
+        rc, out, err = self.rem.text(f"ln -sfn -- {ff.q(a.tool_dir)} {ff.q(pin)}")
+        if rc != 0:
+            raise ff.NodeError(f"cannot make {pin} on {a.remote} (exit {rc}): {err.strip()[:200]}")
 
     def ensure_node_tools(self, node, tool):
-        """The node's copy of the toolchain folder has the same bytes as this tree's files that decide a score (the sha1 list of check_tools) and a venv; else the
-        container's folder (already compared with this tree) is copied there whole, except the run folders, packages and ledger: unpacked beside it and swapped in."""
+        """Returns the suffix `-v<version>` of the node's toolchain folder this run uses: `<tool>-v<version>`, a sibling of the node's toolchain folder, never a replacement of it
+        (the run folders of other jobs live inside it by default, and a folder a running job uses is never swapped). <version> names the sha1 list of check_tools (the bytes that
+        decide a score). That folder has those bytes and a venv; else the container's folder (already compared with this tree) is copied there whole, except the run folders,
+        packages and ledger, unpacked beside it and moved in. Nothing is deleted but this run's own unpacking folder and the versions untouched for two days."""
         a, rem = self.a, self.rem
         rels = toolchain_manifest(ROOT, self.files["compile.sh"])
         listing = " ".join(ff.q(r) for r in rels)
         want = {r: sha1_file(ROOT / r) for r in rels}
+        vsuffix = "-v" + hashlib.sha1("".join(f"{r} {want[r]}\n" for r in sorted(want)).encode()).hexdigest()[:12]
+        vtool = tool + vsuffix
 
         def same():
-            rc, out, err = node.rem.text(f"cd {ff.q(tool)} && test -L .venv/bin/python && {{ sha1sum -- {listing} 2>/dev/null || true; }}", timeout=300)
+            rc, out, err = node.rem.text(f"cd {ff.q(vtool)} && test -L .venv/bin/python && {{ sha1sum -- {listing} 2>/dev/null || true; }}", timeout=300)
             if rc != 0:
                 return False
             theirs = {l.split(None, 1)[1].strip().lstrip("*"): l.split()[0] for l in out.splitlines() if len(l.split(None, 1)) == 2}
             return all(theirs.get(r) == h for r, h in want.items())
 
-        if same():
-            return
-        self.say(f"copying the toolchain folder to {node.name} ({tool}; once, until the toolchain changes)")
-        rc, blob, err = rem.run(f"cd {ff.q(a.tool_dir)} && tar -cf - --exclude=./runs --exclude=./pkg --exclude=./ledger --exclude=__pycache__ .", timeout=600)
-        if rc != 0 or not blob:
-            raise ff.FarmError(f"cannot read the toolchain folder {a.tool_dir} (exit {rc}): {err.strip()[:200]}")
-        tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"permute-farm-tool-{self.token}.tar"
-        self.tmp_tool = tmp
-        tmp.write_bytes(blob)
-        new = f"{tool}.new-{self.token}"
-        try:
-            rc, out, err = node.rem.text(f"rm -rf -- {ff.q(new)} && mkdir -p -- {ff.q(new)} && tar --no-same-owner -xf - -C {ff.q(new)} && {{ [ ! -e {ff.q(tool)} ] || mv -- {ff.q(tool)} {ff.q(tool + '.old-' + self.token)}; }} && mv -- {ff.q(new)} {ff.q(tool)}; rc=$?; rm -rf -- {ff.q(tool + '.old-' + self.token)} {ff.q(new)}; exit $rc", stdin_path=tmp, timeout=600)
-        finally:
-            tmp.unlink(missing_ok=True)
-            self.tmp_tool = None
-        if rc != 0:
-            raise ff.NodeError(f"cannot copy the toolchain to {node.name} (exit {rc}): {err.strip()[:200]}")
         if not same():
-            raise ff.NodeError(f"the toolchain copy on {node.name} differs from this tree's after the copy")
+            self.say(f"copying the toolchain folder to {node.name} ({vtool}; once, until the toolchain changes)")
+            rc, blob, err = rem.run(f"cd {ff.q(a.tool_dir)} && tar -cf - --exclude=./runs --exclude=./pkg --exclude=./ledger --exclude=__pycache__ .", timeout=600)
+            if rc != 0 or not blob:
+                raise ff.FarmError(f"cannot read the toolchain folder {a.tool_dir} (exit {rc}): {err.strip()[:200]}")
+            tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"permute-farm-tool-{self.token}.tar"
+            self.tmp_tool = tmp
+            tmp.write_bytes(blob)
+            new = f"{vtool}.new-{self.token}"
+            try:
+                # `mv -T` onto a folder that is there already fails: a run that finished the same copy first wins, and same() below judges it
+                rc, out, err = node.rem.text(f"rm -rf -- {ff.q(new)} && mkdir -p -- {ff.q(new)} && tar --no-same-owner -xf - -C {ff.q(new)} && {{ mv -T -- {ff.q(new)} {ff.q(vtool)} || [ -d {ff.q(vtool)} ]; }}; rc=$?; rm -rf -- {ff.q(new)}; exit $rc", stdin_path=tmp, timeout=600)
+            finally:
+                tmp.unlink(missing_ok=True)
+                self.tmp_tool = None
+            if rc != 0:
+                raise ff.NodeError(f"cannot copy the toolchain to {node.name} (exit {rc}): {err.strip()[:200]}")
+            if not same():
+                raise ff.NodeError(f"the toolchain copy {vtool} on {node.name} differs from this tree's after the copy")
+        # in use now: the mtime says so; versions of other runs go after two days (a run ends within hours)
+        parent, base = tool.rsplit("/", 1)
+        node.rem.text(f"touch -- {ff.q(vtool)}; find {ff.q(parent)} -maxdepth 1 -name {ff.q(base + '-v*')} ! -name {ff.q(base + vsuffix)} -mmin +{PRUNE_MINS} -exec rm -rf -- {{}} + 2>/dev/null; true", timeout=120)
+        cparent, cbase = a.tool_dir.rsplit("/", 1)
+        self.rem.text(f"find {ff.q(cparent)} -maxdepth 1 -type l -name {ff.q(cbase + '-v*')} -mmin +{PRUNE_MINS} -exec rm -f -- {{}} + 2>/dev/null; true", timeout=120)
+        return vsuffix
 
     def stage(self):
         a = self.a
         files = {f"pkg/{n}": (d, 0o755 if n == "compile.sh" else 0o644) for n, d in self.files.items()}
-        files["pkg/compile.sh"] = (farm_compile_sh(self.files["compile.sh"], a.tool_dir), 0o755)
+        files["pkg/compile.sh"] = (farm_compile_sh(self.files["compile.sh"], self.job_tool), 0o755)
         files["pfjob.sh"] = (PFJOB.encode(), 0o755)
         blob = ff.make_tar(files)
         tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"permute-farm-{self.token}.tar"
@@ -255,7 +278,7 @@ class Run:
         a = self.a
         key = f"{self.prefix}a{attempt}"
         secs = self.seconds
-        cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where {self.where}{' --avx2' if a.avx2 else ''}{f' --node {ff.q(a.machine)}' if a.machine else ''} -n mml-pm -e PF_TOOL={ff.q(a.tool_dir)} bash pfjob.sh {secs}")
+        cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where {self.where}{' --avx2' if a.avx2 else ''}{f' --node {ff.q(a.machine)}' if a.machine else ''} -n mml-pm -e PF_TOOL={ff.q(self.job_tool)} bash pfjob.sh {secs}")
         self.submitting = True
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
