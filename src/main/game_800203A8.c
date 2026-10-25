@@ -2990,7 +2990,7 @@ void func_8002786C(u8 *pl, u32 *ot) {
     /* PS1-layout: the signed flag bytes at 0x171 and 0x170 */
     if (((s8 *)pl)[0x171] == 0) {
         row = 0;
-    } else if (((s8 *)pl)[0x170] == 0) {
+    } else if (((s8 *)pl)[0x170] == 0) { /* PS1-layout */
         row = 2;
     } else {
         row = 1;
