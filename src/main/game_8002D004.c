@@ -386,35 +386,31 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest src/pc/functest/func_8002DC84.c. Reads the pair `arg3` of the sublist `arg2` of a stage node (`arg1` is the
- * node's address, StgNode in include/stagedata.h: the sublist address is the word at +0x18 + 4 * arg2; a sublist is a head word whose low byte is the count of header words
- * that follow, then 8-byte pairs of packed pointers, tag in the top byte, address in the low 24 bits) and writes four words to `arg0`: the head word, the tag of the pair's
- * second pointer, then the two addresses as KSEG0 pointers (low 24 bits | 0x80000000). The original builds them in a 16-byte stack record (first the head word, the first
- * address, then the tag and the second address) and block-copies it to arg0, which it returns (v0). This C is 18 differing lines (148 vs 152 B), register choices only (the loads, the
- * stores and the record copy are the original's); the permuter (25 min at -j8) found nothing better that is not a local that is read before it is set. */
+/* Reads the pair `arg3` of the sublist `arg2` of a stage node (`arg1` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at
+ * +0x18 + 4 * arg2; a sublist is a head word whose low byte is the count of header words that follow, then 8-byte pairs of packed pointers, tag in the top byte,
+ * address in the low 24 bits) and writes four words to `arg0`: the head word, the tag of the pair's second pointer, then the two addresses as KSEG0 pointers
+ * (low 24 bits | 0x80000000). The original builds them in a 16-byte stack record (first the head word, the first address, then the tag and the second address)
+ * and block-copies it to arg0, which it returns (v0). `rec` walks from the head word to the pair, and `w` holds the head word, then the pair's second word
+ * (one register each in the asm; a local per value is 17 to 18 differing lines). */
 typedef struct {
     u32 w[4];
 } Word4;
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     Word4 sp;
-    u32 tbl = *PS1_P(u32, (u32)arg1 + (u32)arg2 * 4 + 0x18); /* PS1-layout: the sublist word of the node */
-    u32 *rec;
-    u32 w1;
+    u32 *rec = PS1_P(u32, *PS1_P(u32, (u32)arg1 + (u32)arg2 * 4 + 0x18)); /* PS1-layout: the sublist word of the node */
+    u32 w;
 
-    sp.w[0] = *PS1_P(u32, tbl);
-    rec = PS1_P(u32, tbl + (sp.w[0] & 0xFF) * 4 + (u32)arg3 * 8 + 4);
+    w = rec[0];
+    rec = &(rec + (w & 0xFF))[(u32)arg3 * 2 + 1]; /* past the head word and its header words, to the pair */
+    sp.w[0] = w;
     sp.w[2] = (rec[0] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
-    w1 = rec[1];
-    sp.w[1] = w1 >> 24;
-    sp.w[3] = (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
+    w = rec[1];
+    sp.w[1] = w >> 24;
+    sp.w[3] = (w & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
     *(Word4 *)arg0 = sp;
     return arg0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DC84);
-#endif
 
 typedef struct { u8 b[8]; } Bytes8; /* byte-aligned: copied with two lwl/lwr pairs */
 typedef struct { u32 w[2]; } Row8;
