@@ -2470,15 +2470,15 @@ void func_80115848(StgRec *rec, u8 *entry) {
 
     if (func_8001DA58(0x608) == 0) {
         player = (PL_WORK *)D_800B51B0;
-        switch ((s8)entry[8]) {
+        switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            entry[8] = 1;
+            entry[8] = 1; /* PS1-layout */
             player->fBD |= 0x40;
             /* fall through */
         case 1:
             if (D_8011CCE0 >= 0x3D) {
                 if (func_801159F8(rec, entry) != 0) {
-                    entry[8] = 2;
+                    entry[8] = 2; /* PS1-layout */
                     func_80017C30(0xA);
                 }
             } else {
@@ -2487,14 +2487,14 @@ void func_80115848(StgRec *rec, u8 *entry) {
             break;
         case 2:
             if (D_80098A72 == 0) {
-                entry[8] = 3;
-                func_80053A08(0, (s8)entry[1]);
+                entry[8] = 3; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 func_8002EE90(0x2FF, 5);
             }
             break;
         case 3:
             if (!(D_80098A58 & 0x08000000)) {
-                entry[8] = 4;
+                entry[8] = 4; /* PS1-layout */
                 track = D_80098A58 + 1;
                 Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();

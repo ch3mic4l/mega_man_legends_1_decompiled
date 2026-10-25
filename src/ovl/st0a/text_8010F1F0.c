@@ -1054,7 +1054,7 @@ void func_80111118(StgRec *rec) {
     rec->f24 = (u32)(s32)rec->pos.z << 16;
     *(Bytes8 *)(blk + 0x24) = *(Bytes8 *)&rec->pos; /* PS1-layout */
     *(s32 *)(blk + 0x2C) = 0x808080; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)(blk + 4));
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)(blk + 4) /* PS1-layout */);
     vec.vz = 0x200;
     vec.vy = 0x200;
     vec.vx = 0x200;
