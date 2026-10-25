@@ -189,7 +189,7 @@ void func_80100724(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C356D = 0;
     D_800C3571 = 0xA;
     D_800C3570 = 2;
-    D_800C3564 = (s16) arg4;
+    D_800C3564 = arg4;
 }
 
 extern u32 D_80098A58;
