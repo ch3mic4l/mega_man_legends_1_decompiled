@@ -2826,7 +2826,7 @@ void func_800267AC(void *block, s32 mode) {
                     packed = *p;
                     PS1_FN(ModelFn, fns[packed >> 31])(PS1_KUSEG_P(u8, packed & PSX_TAG_ADDR_MASK), out[2]);
                 }
-                word <<= 1;
+                word = (u32)word << 1;
                 rec += 0xC;
             } while (rec < group_end);
         } else {
