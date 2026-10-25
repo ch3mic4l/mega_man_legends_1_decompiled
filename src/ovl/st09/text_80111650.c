@@ -149,9 +149,9 @@ void func_80111650(StgRec *actor) {
     StgPos32 saved_fix;
     PL_WORK *player;
     StgRec *linked;
-    s16 i;
-    u16 frames;
-    u16 step;
+    s16 i; /* s16 needed: s32 is 83 differing lines, 1208 -> 1196 B */
+    u32 frames;
+    u16 step; /* u16 needed: u32 or s32 is 2 differing lines */
 
     seq = (StgSeq4E0 *)((u8 *)actor + 0x4E0); /* PS1-layout: sub-record behind the record */
     player = (PL_WORK *)D_800B51B0;
@@ -163,7 +163,7 @@ void func_80111650(StgRec *actor) {
     case 1:
         frames = seq->f04 - 1;
         seq->f04 = frames;
-        if ((s16)frames < 0) {
+        if ((s16)frames < 0) { /* (s16) kept: without it 22 differing lines, 1208 -> 1164 B */
             actor->state = 2;
             actor->fAC = 4;
             actor->fAD = 0xFF;
@@ -192,7 +192,7 @@ void func_80111650(StgRec *actor) {
     case 2:
     case2:
         seq->f04 = seq->f04 - 1;
-        if ((s16)seq->f04 >= 0) {
+        if ((s16)seq->f04 >= 0) { /* (s16) kept: without it 29 differing lines, 1208 -> 1132 B */
             break;
         }
         actor->state = 3;
@@ -202,21 +202,21 @@ void func_80111650(StgRec *actor) {
             *(s8 *)((u8 *)actor + ((u32)(s32)i << 2) + 0xFB) = -1; /* PS1-layout: the top byte of the word at 0xF8 + 4 * i */
         }
     case 3:
-        func_8002FEA4((u8 *)actor, 0, actor->f46 * 16, 0);
+        func_8002FEA4((u8 *)actor, 0, actor->f46 * 16, 0); /* f46 is read twice, not cached: a local changes 43 lines, 1208 -> 1204 B */
         step = actor->f46;
         step = step + actor->f4E;
         actor->f46 = step;
-        actor->f20 = (u32)(*(u16 *)&actor->pos.y = (u16)actor->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
+        actor->f20 = (u32)(*(u16 *)&actor->pos.y = actor->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
         if (func_8004B414((u8 *)actor) & 0x1000) {
             actor->f00 &= 0xFD;
             i = func_80031E60((VECTOR *)&player->fix, (s32)player->rot.y, 0x800, (VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400);
             linked = PS1_P(StgRec, seq->f34);
-            if (!(linked->f0E & 1)) {
-                linked->f09 = ((linked->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
+            if (!(linked->f0E & 1)) { /* linked->f0E is read four times, not cached: a local changes 6 lines, 1208 -> 1196 B */
+                linked->f09 = ((linked->f0E & 0x10) || i != 0) ? 2 : 1;
             }
             linked = PS1_P(StgRec, seq->f38);
             if (!(linked->f0E & 1)) {
-                linked->f09 = ((linked->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
+                linked->f09 = ((linked->f0E & 0x10) || i != 0) ? 2 : 1;
             }
             ((StgStateHw *)PS1_P(StgRec, seq->f34))->state_f0B = 0;
             ((StgStateHw *)PS1_P(StgRec, seq->f38))->state_f0B = 0;
@@ -233,7 +233,7 @@ void func_80111650(StgRec *actor) {
             }
             actor->state = 4;
         }
-        actor->f20 = (u32)(*(u16 *)&actor->pos.y = (u16)actor->pos.y + 0x46) << 16;
+        actor->f20 = (u32)(*(u16 *)&actor->pos.y = actor->pos.y + 0x46) << 16;
         break;
     case 4:
         if ((PS1_P(StgRec, seq->f34)->f0E & 1) && (PS1_P(StgRec, seq->f38)->f0E & 1)) {

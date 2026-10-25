@@ -845,6 +845,7 @@ void func_80101C3C(StgRec *arg0) {
         *(s32 *)(group + 0x5C) = func_8004B414((u8 *)arg0); /* PS1-layout */
         arg0->pos.y = func_80048E6C((u8 *)arg0);
         ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+        /* NEEDED: arg0->pos.y is re-read at each use; cached in a local it is 17 differing lines */
         if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
             arg0->f09 = 0xA;
             *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout; matching: the combined halfword clear (two named byte clears change the code and grow the function) */

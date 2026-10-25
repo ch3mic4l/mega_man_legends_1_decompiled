@@ -1033,8 +1033,8 @@ void func_801065F8(StgRec *arg0) {
 
 void func_80106880(StgRec *arg0) {
     StgSub *sub;
-    s16 temp_v0;
-    s16 temp_v0_2;
+    s16 temp_v0; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
+    s16 temp_v0_2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
 
     sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
     switch (arg0->state) {
