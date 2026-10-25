@@ -1231,7 +1231,23 @@ void func_801272A4(StgFx *h) {
     arg0->f00 = var_v0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801272F8);
+void func_801272F8(StgRec *arg0) {
+    switch (arg0->f09) {
+    case 0:
+        if (D_800C4C51 == 0x21 && D_800C4C58 == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        arg0->f0E--;
+        if (*(s8 *)&arg0->f0E == 0) { /* sll 24: f0E is read as a signed byte here */
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        break;
+    }
+}
 
 void func_80127380(StgRec *h) {
     u8 *arg0 = (u8 *)h;
