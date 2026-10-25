@@ -1713,3 +1713,9 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Unit addr | Name | Kind | Source |
 |---|---|---|---|
 | st00 `0x80115848` | same | func | kept (MATCHING): five-state script step on `entry[8]`, run while scene flag 0x608 is clear: sets the 0x40 player flag, counts D_8011CCE0 to 0x3D, waits for `func_801159F8`, holds actors with `func_8002EE90(0x2FF, ...)`, queues the CD request `D_8011CCC0[(D_80098A58 + 1) & 0xFF]` and finally clears the flag and scene flag 0x608. Parameters `rec`, `entry`, locals `player`, `track`. No name: what the script is is not read |
+
+### m7-farmhits14 r1 (2026-10-25): st05, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st05 `0x8012C344` | same | func | kept (MATCHING): four-state sequence step of a st05 record, the sibling of func_8012C6A0 with message 0x35: counts D_800C1BA0[index].count up to 3, requests messages 2 and index + 3, skips to state 3 when D_80138018 >= 3, then func_8012B8FC resets the record. Parameter `rec`, local `count`. No name: what the record is is not read |
+

@@ -913,42 +913,46 @@ typedef struct {
 PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
 
-void func_8012C344(StgRec *arg0) {
-    u32 n;
+/* Sequence step of the st05 record like func_8012C6A0 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
+ * record up (func_8012B948), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
+ * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3;
+ * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record. */
+void func_8012C344(StgRec *rec) {
+    u32 count;
 
-    switch (arg0->f0B) {
+    switch (rec->f0B) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8012B948(arg0);
+            func_8012B948(rec);
             func_8001E3F0(7);
             func_80053A08(0, 0x35);
-            n = D_800C1BA0[(s8)arg0->f0F].count;
-            if (n < 3) {
-                D_800C1BA0[(s8)arg0->f0F].count = n + 1;
+            count = D_800C1BA0[(s8)rec->f0F].count;
+            if (count < 3) {
+                D_800C1BA0[(s8)rec->f0F].count = count + 1;
             }
-            arg0->f0B += 1;
+            rec->f0B += 1;
         }
         break;
     case 1:
         if (D_80138018 < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_8005C24C((s8)arg0->f0F * 3 + D_80138018);
+                func_8005C24C((s8)rec->f0F * 3 + D_80138018);
                 func_80053A08(0, 2);
-                arg0->f0B += 1;
+                rec->f0B += 1;
             }
         } else {
-            arg0->f0B = 3;
+            rec->f0B = 3;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, (s8)arg0->f0F + 3);
-            arg0->f0B += 1;
+            func_80053A08(0, (s8)rec->f0F + 3);
+            rec->f0B += 1;
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
-            func_8012B8FC(arg0);
+            func_8012B8FC(rec);
         }
         break;
     }
