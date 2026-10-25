@@ -44,6 +44,7 @@ static int have_cur;       /* the vector was live (found path) when the stand-in
 static s16 snap_vx, snap_vy, snap_vz; /* its components, copied while `cur` is still in the caller's frame */
 static s32 last_found, last_index, last_side;
 static u8 *last_rec;
+static s32 log_found[4], log_index[4], log_side[4]; /* every call, in order (the pick case) */
 
 /* stand-in (not the production callee): records the call; installed as ft_hook_func_80035724 (wraps.c) while this test runs */
 static void standin_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
@@ -54,6 +55,11 @@ static void standin_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
         snap_vx = vec->vx;
         snap_vy = vec->vy;
         snap_vz = vec->vz;
+    }
+    if (calls <= 4) {
+        log_found[calls - 1] = found;
+        log_index[calls - 1] = index;
+        log_side[calls - 1] = side;
     }
     last_found = found;
     last_rec = rec;
@@ -129,6 +135,58 @@ static void cleanup(void) {
     memset(g_scratch + 8, 0, 0x20);
 }
 
+#define WIN 0x0008994Cu /* D_8008994C: mode 0's row (depth limit, x min, x max, y min, y max) */
+
+/* near record k at (x, y, z), flags 0, linked to the object word at LINKED (bit 7 clear) */
+static void put_near(u32 k, s32 x, s32 y, s32 z) {
+    u8 *r = ps1ram + NEAR + 12 * k;
+
+    put16(r + 0, (u32)x);
+    put16(r + 2, (u32)y);
+    put16(r + 4, (u32)z);
+    put16(r + 6, 0);
+    put32(r + 8, (5u << 24) | LINKED);
+}
+
+/* the pick over five records, flag byte 0x30 (both sides). The projection puts (x, y, 0x400) at depth (0x800 >> 2) = 0x200 and screen (0xA0 + x / 8,
+ * 0x78 + y / 8); the player's depth gate is 0x100 + 0x32. Expectations from the asm (func_80034EB8.s), each choice with a margin of at least 2 pixels:
+ *   0 (0x40, 0, 0x400): x 0xA8, distance 8: first window (depth < 0x500, x 0x83..0xBD, y 1..0xEF) and the mode window (depth < 0x300, 0x80 < x < 0xC0,
+ *     0x40 < y < 0xB0): kept by both (the best distances start at |0xA0 - 0x7FFFFFFF|);
+ *   1 (-0x80, 0, 0x400): x 0x90, distance 0x10: in both windows, nearer to neither best (the mode side compares with the kept x, 0xA8: distance 8;
+ *     against the kept y, 0x78, it would win);
+ *   2 (0x30, 0x200, 0x400): x 0xA6, y 0xB8: distance 6 < 8 in the first window; above the mode window's y max: first side index 2;
+ *   3 (8, -0x400, 0x400): x 0xA1, y -8: y outside the first window (unsigned y - 1), outside the mode window: kept by neither;
+ *   4 (0, 0, -0x2E0): depth 0x120 >> 2 = 0x48, under the gate: kept by neither, though it lies on the centre column. It is the last tested point, so it
+ *     is the vector both calls get.
+ * So func_80035724(&cur, 1, rec, 2, 0), then func_80035724(&cur, 1, rec, 0, 1). */
+static void pick_case(void) {
+    u8 win_save[12];
+    u8 *pl = ps1ram + PLAYER;
+
+    memcpy(win_save, ps1ram + WIN, sizeof win_save);
+    scene(OBJ_B, 5);
+    pl[0x174] = 0x30;
+    put16(ps1ram + WIN + 0, 0x300);
+    put16(ps1ram + WIN + 2, 0x80);
+    put16(ps1ram + WIN + 4, 0xC0);
+    put16(ps1ram + WIN + 6, 0x40);
+    put16(ps1ram + WIN + 8, 0xB0);
+    memset(ps1ram + NEAR, 0, 12 * 5);
+    put_near(0, 0x40, 0, 0x400);
+    put_near(1, -0x80, 0, 0x400);
+    put_near(2, 0x30, 0x200, 0x400);
+    put_near(3, 8, -0x400, 0x400);
+    put_near(4, 0, 0, -0x2E0);
+    func_80034EB8();
+    FT_CHECK(calls == 2);
+    FT_CHECK(log_found[0] == 1 && log_index[0] == 2 && log_side[0] == 0);
+    FT_CHECK(log_found[1] == 1 && log_index[1] == 0 && log_side[1] == 1);
+    FT_CHECK(last_rec == ps1ram + PLAYER);
+    FT_CHECK(have_cur && snap_vx == 0 && snap_vy == 0 && snap_vz == -0x2E0);
+    memset(ps1ram + NEAR, 0, 12 * 5);
+    memcpy(ps1ram + WIN, win_save, sizeof win_save);
+}
+
 void functest_func_80034EB8(void) {
     u32 cnt;
 
@@ -154,6 +212,8 @@ void functest_func_80034EB8(void) {
     memcpy(&cnt, ps1ram + CNT, 4);
     FT_CHECK(cnt == 0);
     FT_CHECK(calls == 1 && last_found == 0 && last_index == -1 && last_side == 0 && last_rec == ps1ram + PLAYER);
+
+    pick_case();
 
     ft_hook_func_80035724 = NULL;
     cleanup();
