@@ -329,7 +329,6 @@ void func_80100B30(StgRec *arg0) {
 }
 
 void func_80100B84(StgRec *arg0) {
-    u8 var_v0;
 
     switch (arg0->f04) {
     case 0:
@@ -343,8 +342,7 @@ void func_80100B84(StgRec *arg0) {
             func_8001DA8C(0x70U);
             func_80017C30(2);
         }
-        var_v0 = 1;
-        arg0->f04 = var_v0;
+        arg0->f04 = 1;
         return;
     case 1:
         if ((func_8001DA58(0x4EU) != 0) && !(D_80098A58 & 0x08000000)) {
