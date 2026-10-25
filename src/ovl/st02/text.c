@@ -1040,7 +1040,7 @@ void func_80101CC0(StgHdlRec *scn) {
     switch (((StgRec *)scn)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            D_800B51B0[0] &= 0xFC;
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
             ((StgRec *)scn)->f04 += 1;
         }
         return;
@@ -1109,7 +1109,7 @@ void func_80101CC0(StgHdlRec *scn) {
             func_8001DCD0(0);
             ((StgRec *)scn)->f00 = 0;
             Cd_enqueue_2(0, 1);
-            D_800B51B0[0] |= 1;
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
         }
         return;
