@@ -2507,8 +2507,8 @@ void func_80110244(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011032C);
 
-void func_80110834(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80110834(StgRec *arg0) { /* a D_8011C860 handler, called through StgFn */
+    func_800318D8((u8 *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110854);
