@@ -810,7 +810,7 @@ void func_80112448(StgRec *r) {
         r->f66 = r->f56;
     }
     r->fDC += 0x22;
-    r->f20 = ((r->fDE + r->fE0) << 16) + rsin(r->fDC) * 0x190;
+    r->f20 = ((u32)(r->fDE + r->fE0) << 16) + (u32)(rsin(r->fDC) * 0x190);
     r->f56 = (r->f56 + 0x14) & 0xFFF;
     r->f44 -= 5;
     if (r->f44 < 0) {
@@ -829,7 +829,7 @@ void func_80112448(StgRec *r) {
         } else {
             ((s16 *)sub)[9] = h;
         }
-        r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+        r->f20 = ((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + (u32)(rsin(((s16 *)sub)[8]) * 0x190);
         func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
     }
 }
