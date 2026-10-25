@@ -1,9 +1,9 @@
 /* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
-/* The oracle of the save image's checksums (func_80065384.c, func_80065E08.c; Group C of the card design), in two independent parts, neither sharing anything with
- * `Save_sum_nth` / `Save_sum_results` / `Save_sum_combined` (the production C's table of six blocks and its one summing routine):
+/* The oracle of the save image's checksums (func_80065384.c, Save_image_check.c; Group C of the card design), in two independent parts, neither sharing anything with
+ * the production C (func_80065384's six SAVE_SEAL blocks and Save_image_check's six checks):
  *
  *   1. THE MODEL (`ss_pack`, `ss_verify`): the original's six blocks written out one by one, each with its own loop and its own literal bounds, seed word and masks, in the
- *      asm's load/store order (func_80065384.s, func_80065E08.s of the matching build's split): the words are read from, and the three results stored to, a local copy
+ *      asm's load/store order (func_80065384.s, Save_image_check.s of the matching build's split): the words are read from, and the three results stored to, a local copy
  *      of the image right after each block's loop (the asm stores them before the next block's loop starts), the combined words last. There is no block table and no
  *      shared summing routine. The verify model recomputes the same image on a copy and compares the 18 result words and the 4 combined words (the asm's compares only
  *      read, so its single observable is the 0 / 3 it returns).
@@ -186,7 +186,7 @@ __attribute__((unused)) static void ss_reseal(void) {
     memcpy(ps1ram + SS_RING, W, sizeof(W));
 }
 
-/* func_80065E08: 3 at the first mismatch of the 18 result words and 4 combined words against the recomputation, else 0 (the asm only reads) */
+/* Save_image_check: 3 at the first mismatch of the 18 result words and 4 combined words against the recomputation, else 0 (the asm only reads) */
 __attribute__((unused)) static s32 ss_verify(void) {
     u32 W[SS_WORDS], R[SS_WORDS], i;
 
