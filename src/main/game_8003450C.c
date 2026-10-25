@@ -248,30 +248,22 @@ void func_80034EB8(void) {
     }
     do {
         if (rec[0] & 1) {
-            u32 *m = SPAD(0x08);
-
             bestA = 0x7FFFFFFF;
             bestB = 0x7FFFFFFF;
             s2 = -1;
             a3 = -1;
-            gte_ctc2(0, m[0]);
-            gte_ctc2(1, m[1]);
-            gte_ctc2(2, m[2]);
-            gte_ctc2(3, m[3]);
-            gte_ctc2(4, m[4]);
-            gte_ctc2(5, m[5]);
-            gte_ctc2(6, m[6]);
-            gte_ctc2(7, m[7]);
+            gte_ctc2_rt(SPAD(0x08));
+            gte_ctc2_tr(SPAD(0x08));
             if (fl != D_800B51B0 + 0x174) {
                 cls = D_80097D03;
             } else {
                 cls = D_80097D02;
             }
-            gte_lwc2(0, rec, 0x14);
-            gte_lwc2(1, rec, 0x18);
+            gte_ldv0(rec + 0x14); /* PS1-layout */
             gte_ld_wait();
             gte_rtps();
-            zbase = ((s32)gte_mfc2(19) >> 2) + 0x32;
+            gte_mfc2_sz3q(&zbase);
+            zbase += 0x32;
             j = 0;
             if (n != 0) {
                 do {
@@ -285,11 +277,10 @@ void func_80034EB8(void) {
                             cur = *(SVECTOR *)&D_800A2F48[j];
                         }
                         if ((*(u32 *)(PS1_P(u8, (D_800A2F48[j].link & 0x7FFFFF) + PS1_KSEG0_BASE) + 4) & 0x80) == 0) {
-                            gte_lwc2(0, &cur, 0);
-                            gte_lwc2(1, &cur, 4);
+                            gte_ldv0(&cur);
                             gte_ld_wait();
                             gte_rtps();
-                            zcur = (s32)gte_mfc2(19) >> 2;
+                            gte_mfc2_sz3q(&zcur);
                             gte_swc2(14, &sxy, 0);
                             if (zbase < zcur) {
                                 s32 sx = (s16)sxy, sy = (s16)(sxy >> 16);
