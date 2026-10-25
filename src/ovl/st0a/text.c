@@ -1266,7 +1266,6 @@ s32 func_80102B50(StgRec *arg0) {
     return 1;
 }
 
-void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 D_80115938[];

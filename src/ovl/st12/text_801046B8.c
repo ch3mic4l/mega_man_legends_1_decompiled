@@ -65,7 +65,7 @@ extern u8 D_801091EC[];
 s32 func_801043E0(u8);
 extern u8 D_8010924C[];
 void func_80102118(StgRec *arg0);
-u8 func_80104470(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010227C(StgRec *arg0);
 void func_80102360(u8 *arg0);
 s32 func_80031D5C(s32, s32, s32);
@@ -514,11 +514,11 @@ void func_801051A0(StgRec *r) {
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_80109394[];
 
-/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter; a StgRec * local copy of it gives 12 differing lines, size 252 vs 240 B. */
-/* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
- * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_80109394[f08], calls func_8002C8CC
- * with 0xC and 0x200 when f00 bit 1 is set, and after the first frame (f0B is 0 and is set to 1) calls func_80032488 each
- * frame. */
+/* The per-frame step of a stage object of this overlay with a one-step delay (`obj` is its record; run through the object table, caller not traced): it keeps the
+ * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109394[byte +8] on it, calls func_8002C8CC (0xC, 0x200) when
+ * the record's flag 2 is set, and then steps the animation (func_80032488) only from the second step on: the first step sets the byte +0xB to 1 instead.
+ * The states are not decoded, so the function keeps its address name.
+ * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local takes a second saved register: 12 differing lines, 252 vs 240 B). */
 void func_80105218(ObjHdr *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -697,7 +697,68 @@ void func_80105690(ObjHdr *h) {
     tail->fC = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801046B8", func_801057F4);
+extern u16 D_801093EC[];
+extern u8 D_801093E0[];
+extern u8 D_801093D4[];
+
+/* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion words
+ * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
+ * D_801093EC indexed by the signed byte +0xE, the table addresses D_801093D4 (f10) and D_801093E0 (f78), the height from the ground (func_80048E6C), the
+ * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
+ * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded, so the function keeps its address name. */
+void func_801057F4(StgRec *rec) {
+    s32 size;
+
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x40;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    size = D_801093EC[*(s8 *)&rec->f0E];
+    rec->f15E = 0x4210;
+    rec->f78 = PS1_A(D_801093E0);
+    rec->f15C = size;
+    *(u16 *)((u8 *)rec + 0x15A) = size; /* PS1-layout */
+    *(u16 *)&rec->f158 = size;
+    rec->pos.y = func_80048E6C((u8 *)rec);
+    rec->f20 = (u32)(s32)rec->pos.y << 0x10;
+    *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
+    rec->f10 = PS1_A(D_801093D4);
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->f74 = 0;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    rec->f08 = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->sub.flags = 0;
+    *(u32 *)&rec->f354.x = 0;
+    *(u32 *)&rec->f354.z = 0;
+    *(s32 *)((u8 *)rec + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    switch (rec->f03) {
+    case 0:
+    default:
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)rec, 3, 0);
+        rec->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)rec, 2, 0);
+        rec->f08 = 7;
+        rec->f00 &= 0xFD;
+        return;
+    }
+}
 
 void func_80105974(StgRec *h) {
     u8 *arg0 = (u8 *)h;

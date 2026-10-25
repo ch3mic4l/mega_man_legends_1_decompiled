@@ -53,10 +53,56 @@ void func_801010A0(StgHdlRec *h);
 void func_801010A8(StgHdlRec *h);
 extern u32 D_80115414[];
 void func_80101198(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801011D4);
-
+extern u32 D_80115420[];
 extern u8 D_80116260[];
 extern u8 D_80116261;
+extern s8 Game_stage[];
+void func_801012CC(StgRec *arg0);
+
+/* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's func_80104F90 and its five siblings, whose watch-list form
+ * is in include/ovl/stgwatch.h): marks the record in use (f00 = 1), clears its two key bytes at +0x1C / +0x1D to -1, loads its first word from the per-stage
+ * table D_80115420[Game_stage] indexed by the entry-point byte D_800C1B61, clears the next word, empties the list at D_80116260 and starts the stage's
+ * sound/event request through func_8001DCD0 (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs func_801012CC. */
+void func_801011D4(StgRec *arg0) {
+    u32 first;
+
+    /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
+    arg0->f00 = 1;
+    *(s8 *)((u8 *)arg0 + 0x1D) = -1; /* PS1-layout */
+    *(s8 *)((u8 *)arg0 + 0x1C) = -1; /* PS1-layout */
+    /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
+    first = PS1_P(u32, D_80115420[Game_stage[0]])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x14) = first; /* PS1-layout */
+    *(s8 *)D_80116260 = -1;
+    D_80116261 = 0xFF;
+    switch (Game_stage[0]) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9: /* cases 9 and 14 keep separate identical bodies: grouping the labels changes the switch code and table */
+        func_8001DCD0(0x610);
+        break;
+    case 14:
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_801012CC(arg0);
+}
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its sixth unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
@@ -460,7 +506,6 @@ void func_80101EF0(StgRec *arg0) {
     PS1_FN(StgFn, D_80115500[arg0->f08])(arg0);
 }
 
-extern s8 Game_stage[];
 s32 func_80042238(u8 *);
 extern s16 D_800C1CA4[];
 extern s16 D_800C1CA6;

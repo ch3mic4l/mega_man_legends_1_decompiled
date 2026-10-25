@@ -178,7 +178,17 @@ s32 func_8001F3C8(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F580);
+/* Queues the sound/CD entry `id` with Cd_enqueue_6, first running the pools' clean-up when `free_pool` is set and remembering the id as Game_work's second id
+ * (D_800C1B7A) when `remember` is set. `id` is a halfword (the asm narrows the register for the store and the call). */
+void func_8001F580(s16 id, s32 free_pool, s32 remember) {
+    if (free_pool) {
+        Pool_free_below_entry_area();
+    }
+    if (remember) {
+        D_800C1B7A[0] = id;
+    }
+    Cd_enqueue_6(id);
+}
 
 extern s8 D_800B531A[], D_800B5322[]; /* Player_work bytes (outside the gp window: []) */
 extern u8 D_800B531B[];

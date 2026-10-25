@@ -1078,7 +1078,8 @@ critical-section balance (also across a switch); a 128 KiB local on the default 
 
 Moved to [`docs/pc-card.md`](pc-card.md) (the whole section, unchanged, with its subsections: the survey, the tool, the
 measured record, "Measured record, T1" and "T1 r2", "T2: image core", "T3: operation model and BIOS-call HLE", "T4: host
-side", "T5: replay check", "What this settles of \"Kernel and events\"").
+side", "T5: replay check", "What this settles of \"Kernel and events\""); T7-T8 (the card layer and the screens in C) are now in
+[`docs/pc-card.md`](pc-card.md) and T9a on (the load and Continue paths) in [`docs/pc-card-t9.md`](pc-card-t9.md).
 
 ## BIOS random generator
 
@@ -2686,21 +2687,21 @@ M7 task 19 T9a (lane 3, m7-card-t9a r1-r3): `pc_game --save-at MOMENT INDEX --sa
 that card (Load Data with a filled slot, the Yes/No question, the unpacker `func_80065AA8`) now runs in C up to `func_8001F9AC`. `func_800207F8`,
 `Moji_cmd_D9_choice_answer`, `Moji_draw_DB_glyph_pos`, `func_80037594`, `func_80019918` matched, `func_80065AA8` FUNCTIONAL (146 entries / 23,653,626 checks); `pc_functest`'s
 doubles of a function in its caller's translation unit are a functest-only `-fno-inline` copy of that unit, weakened (`FUNCTEST_DOUBLES`).
-`docs/pc-card.md` 'T9a' has the recipe, the Redux order and the tiers.
+`docs/pc-card-t9.md` 'T9a' has the recipe, the Redux order and the tiers.
 
 M7 task 19 T9zt (lane 3, m7-card-t9zt r1): the stage object's damage states (poked near the limit, or to 1 hit point) and the defeat chain from the card route run in C through six
 st05 functions (`func_8011C5D8`, `func_80102BDC`, `func_8012CEB8`, `func_8012CFDC`, `func_8012CC84` MATCHING; `func_8010301C` FUNCTIONAL, 28,547 checks). Two stops are left:
-`st05:func_8012CD7C` (damage chain) and `main:func_80055BB0` (every random walk from the card route reaches it: a text-script command). `docs/pc-card.md` 'T9zt'.
+`st05:func_8012CD7C` (damage chain) and `main:func_80055BB0` (every random walk from the card route reaches it: a text-script command). `docs/pc-card-t9.md` 'T9zt'.
 
-M7 task 20 T9zu (lane 3, m7-card-t9zu r1): the text command `main:func_80055BB0` and the mode-2 chain's `st05:func_8012CD7C`, `func_80103744`, `func_801103D8`, `func_8011061C`, then `main:func_80053158` (the one walk that still stopped) run in C (six, all MATCHING). Sixteen random walks from the reference cards then ran 90,000 to 120,000 frames with no stop; mode 2 stops next at `st05:func_8010B8B0`. `docs/pc-card.md` 'T9zu'.
-M7 task 20 T9zv (lane 3, m7-card-t9zv r1): the mode-2 chain `st05:func_8010B8B0`, `func_8010B9E4`, `func_8011070C`, `func_80102E3C`, `func_8010D5FC`, `Stg_player_in_front_box` run in C (six, all MATCHING). Mode 2 is clean for 60,000 frames on both seeds; 18 of 22 walks from the reference cards, the T9p cards, the SUPPORT route and the second door run clean; the others stop at `main:func_8003F3E8` (176 B) and `main:func_80057DB8` (60 B), and stage 3 at `st03:func_80102224`. `docs/pc-card.md` 'T9zv'.
-M7 task 20 T9zw (lane 3, m7-card-t9zw r1): stage 3's first stops `st03:func_80102224`, `func_8010D7C4`, `main:Camera_translate` (the camera block becomes the struct `CamPos`) and `st03:func_80108EC0` run in C (four, all MATCHING); the T9zv review fixes are done (`docs/naming.md`). Stage 3 is clean for 90,000 frames on three of four jump-profile walks and 120,000 on one of four mix walks; the next stop is `st03:func_80100BF8` (724 B). Details and the stop chain: `docs/pc-card.md` "T9zw".
+M7 task 20 T9zu (lane 3, m7-card-t9zu r1): the text command `main:func_80055BB0` and the mode-2 chain's `st05:func_8012CD7C`, `func_80103744`, `func_801103D8`, `func_8011061C`, then `main:func_80053158` (the one walk that still stopped) run in C (six, all MATCHING). Sixteen random walks from the reference cards then ran 90,000 to 120,000 frames with no stop; mode 2 stops next at `st05:func_8010B8B0`. `docs/pc-card-t9.md` 'T9zu'.
+M7 task 20 T9zv (lane 3, m7-card-t9zv r1): the mode-2 chain `st05:func_8010B8B0`, `func_8010B9E4`, `func_8011070C`, `func_80102E3C`, `func_8010D5FC`, `Stg_player_in_front_box` run in C (six, all MATCHING). Mode 2 is clean for 60,000 frames on both seeds; 18 of 22 walks from the reference cards, the T9p cards, the SUPPORT route and the second door run clean; the others stop at `main:func_8003F3E8` (176 B) and `main:func_80057DB8` (60 B), and stage 3 at `st03:func_80102224`. `docs/pc-card-t9.md` 'T9zv'.
+M7 task 20 T9zw (lane 3, m7-card-t9zw r1): stage 3's first stops `st03:func_80102224`, `func_8010D7C4`, `main:Camera_translate` (the camera block becomes the struct `CamPos`) and `st03:func_80108EC0` run in C (four, all MATCHING); the T9zv review fixes are done (`docs/naming.md`). Stage 3 is clean for 90,000 frames on three of four jump-profile walks and 120,000 on one of four mix walks; the next stop is `st03:func_80100BF8` (724 B). Details and the stop chain: `docs/pc-card-t9.md` "T9zw".
 
-M7 task 20 T9zx (lane 3): st03 `func_80100BF8` (FUNCTIONAL, functest) and five spawn / handler functions (MATCHING) run in C; next stops `func_8011006C` (188 B), `func_8010263C` (1,920 B). `docs/pc-card.md` "T9zx".
+M7 task 20 T9zx (lane 3): st03 `func_80100BF8` (FUNCTIONAL, functest) and five spawn / handler functions (MATCHING) run in C; next stops `func_8011006C` (188 B), `func_8010263C` (1,920 B). `docs/pc-card-t9.md` "T9zx".
 
-M7 task 20 T9zy (lane 3): st03 `func_8011006C`, `func_8010263C` and main `Camera_move_start`, `func_8002F884`, `Moji_cmd_A5_aim_camera` (MATCHING) and `func_80039E50` (FUNCTIONAL, functest) run in C. Stage-3 walks reach 120,000 frames; the stops left are on the unmerged swarm branch or in mml-coder5's files. `docs/pc-card.md` "T9zy".
+M7 task 20 T9zy (lane 3): st03 `func_8011006C`, `func_8010263C` and main `Camera_move_start`, `func_8002F884`, `Moji_cmd_A5_aim_camera` (MATCHING) and `func_80039E50` (FUNCTIONAL, functest) run in C. Stage-3 walks reach 120,000 frames; the stops left are on the unmerged swarm branch or in mml-coder5's files. `docs/pc-card-t9.md` "T9zy".
 
-M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_ENTRY_ALIASES` in `tools/pc/closure.py` for its table entry one word inside the function), st0c `func_80100C18`, `Stg_player_in_front_box` and main `Camera_move_start_scene_hold`, `Camera_move_end_scene_restore` (MATCHING) run in C; the 17 overlay callers of `Camera_move_start_scene_hold` hand it a four-word buffer. Card-route walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reach 120,000 frames. `docs/pc-card.md` "T9zz".
+M7 task 20 T9zz (lane 3): st03 `func_8010D400` (FUNCTIONAL, functest, and `R4_ENTRY_ALIASES` in `tools/pc/closure.py` for its table entry one word inside the function), st0c `func_80100C18`, `Stg_player_in_front_box` and main `Camera_move_start_scene_hold`, `Camera_move_end_scene_restore` (MATCHING) run in C; the 17 overlay callers of `Camera_move_start_scene_hold` hand it a four-word buffer. Card-route walks of the mix seeds 351..482 and the jump seeds 364 and 381..482 reach 120,000 frames. `docs/pc-card-t9.md` "T9zz".
 
 **Not yet tested** (every FUNCTIONAL function but the 143 with a test: 118 of 261). Three numbers describe the FUNCTIONAL set and they are the same set counted
 differently: 258 `#ifdef NON_MATCHING` blocks (`grep -c "^#ifdef NON_MATCHING"` over `src/main` and `src/ovl`); **261 FUNCTIONAL functions** (the original's function
