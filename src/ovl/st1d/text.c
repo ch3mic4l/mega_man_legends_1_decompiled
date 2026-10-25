@@ -848,7 +848,49 @@ void func_8010253C(u8 *arg0) {
     *(s16 *)&arg0[0x430] = (s16)(temp_v0 + 1); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102614);
+void func_80102614(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
+    u8 *temp_v0;
+
+    /* PS1-layout: record +0x43A (pad3B4), +0x0A byte, +0x42E halfword: unnamed */
+    if (arg0[0x43A] == 0xFF) {
+        if (h->fA6 & 8) {
+            func_8001A050(0x1C5, &h->pos);
+        }
+        if (h->fA7 == -1) {
+            arg0[0xA] = 0;
+            *(s16 *)&arg0[0x42E] = 0;
+            h->fAC = 1;
+            h->f0C = (u8)h->f0C & 0xFE;
+            func_800322A8(arg0, 1, 0);
+        }
+    } else if (((s8)h->f0E == arg0[0x43A]) || (h->f0D == arg0[0x43A])) {
+        temp_v0 = func_80036294(arg0[0x43A]);
+        if (temp_v0[0xA6] & 8) { /* PS1-layout: func_80036294 returns a u8 *: no record type */
+            func_8001A050(0x1C5, (StgPos *)(temp_v0 + 0x14));
+        }
+        if ((s8)temp_v0[0xA7] == -1) {
+            temp_v0[0xE] = temp_v0[0xE] & 0xDF;
+            arg0[0xA] = 0;
+            *(s16 *)&arg0[0x42E] = 0;
+            h->fAC = 1;
+            h->f0C = (u8)h->f0C & 0xFE;
+            func_800322A8(arg0, 1, 0);
+            if ((s8)h->f0E == arg0[0x43A]) {
+                temp_v0 = func_80036294(h->f0D);
+                temp_v0[0xE] = temp_v0[0xE] & 0xFB;
+            }
+        }
+    } else {
+        if (h->f0D > 0) {
+            temp_v0 = func_80036294(h->f0D);
+            temp_v0[0xE] = temp_v0[0xE] & 0xFB;
+        }
+        arg0[0xA] = 0;
+        *(s16 *)&arg0[0x42E] = 0;
+        h->f0C = ((u8)h->f0C & 0xFE) | 0x40;
+    }
+}
 
 void func_801027AC(StgRec *h) {
     u8 *arg0 = (u8 *)h;
