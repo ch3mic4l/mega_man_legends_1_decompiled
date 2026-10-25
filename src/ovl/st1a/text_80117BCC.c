@@ -619,7 +619,28 @@ void func_80119114(StgRec *arg0, void *cursors) {
     arg1->prev2 = arg1->cur2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011925C);
+extern u32 D_80132DA0[];
+extern s16 D_800B521E;
+
+void func_8011925C(ObjHdr *h) {
+    u8 *sub; /* PS1-layout: the sub-record at 0x440, and halfwords at 0x4B8 / 0x4BA */
+
+    PS1_FN(StgFn, D_80132DA0[((StgRec *)h)->f08])((StgRec *)h);
+    sub = (u8 *)h + 0x440;
+    if (*(s16 *)((u8 *)h + 0x4BA) < 2) {
+        if (D_800B521E <= 0) {
+            if (!(*(u32 *)((u8 *)h + 0x440) & 0x10200)) {
+                *(s16 *)((u8 *)h + 0x4BA) = 2;
+                *(s16 *)((u8 *)h + 0x4B8) = 0x3C;
+                func_8001A050(0x1E9, &((StgMove *)h)->pos);
+            }
+            ((StgRec *)h)->f440 |= 0x200;
+        } else {
+            ((StgRec *)h)->f440 &= 0xFDFF;
+        }
+    }
+    *(u32 *)(sub + 0x18) = 0;
+}
 
 extern s32 D_80139738[5];
 
