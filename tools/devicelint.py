@@ -419,6 +419,10 @@ class Fn:
                 if i == lc.stmt_idx:
                     if lc.init:
                         lc.writes.append(i)
+                    for ty, q, nm, ptr, arr, init, vol in parse_decl(t) or []:      # `s32 x = a->f00, y = x + 1;`: another declarator's initialiser reads x
+                        if nm != lc.name:
+                            for kind, _ in classify_use(init, lc.name, lc.is_ptr):
+                                self._note(lc, kind, i)
                     continue
                 if i in self.decl_stmt:                     # a later declarator's initialiser may read this local
                     for ty, q, nm, ptr, arr, init, vol in parse_decl(t) or []:

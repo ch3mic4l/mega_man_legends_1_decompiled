@@ -151,6 +151,11 @@ def test_d6_comment_naming_the_dead_read_allows_it():
     assert rules(fn("    s32 w;\n    w = a->f00; /* a dead read: the original loads it and drops it */\n    a->f04 = 1;")) == []
 
 
+def test_d6_a_read_in_another_declarators_initialiser_is_a_use():
+    assert rules(fn("    s32 x = a->f00, y = x + 1;\n    a->f04 = y;")) == []
+    assert "D6" in rules(fn("    s32 x = a->f00, y = 2;\n    a->f04 = y;"))    # the plain dead store is still caught
+
+
 def test_d6_a_store_through_a_pointer_local_is_a_use():
     assert rules(fn("    u8 *p = (u8 *)a;\n    p[4] = 1;\n    *p = 2;\n    p->f = 3;")) == []
 
