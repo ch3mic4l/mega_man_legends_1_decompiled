@@ -624,11 +624,6 @@ void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U16
 #undef SP_U8
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * 11 differing lines, score 545, 308 B against 312 B (15 lines, 760 before m7-lane6big14: the depth clamped before it is scaled, the reach
- * in the depth's register). Left: cc1 shares the bitmap address's high half and hoists it into an earlier delay slot, where the original
- * loads it in the delay slot of the depth test and jumps over the other arm. */
 extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points func_800221E0 drains */
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
@@ -667,17 +662,14 @@ void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos) {
                 func_8002196C(x, y, tile & 0xFFFF);
                 return;
             }
-            {
-                u32 *bits = MEMMAP_PTR(mac[2] >= (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(4)) ? STAGE_CLEAR_LOW_FIRST : STAGE_CLEAR_LOW_FIRST + 0x100);
-
-                bits[tile >> 5] |= (1u << 31) >> (tile & 0x1F);
+            if (mac[2] >= (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(4))) {
+                ((u32 *)MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST))[tile >> 5] |= (1u << 31) >> (tile & 0x1F);
+            } else {
+                ((u32 *)MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100))[tile >> 5] |= (1u << 31) >> (tile & 0x1F);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021834);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
