@@ -213,3 +213,4 @@ Island_map_step = 0x800625DC; // type:func
 Stage_copy_halfwords = 0x8001F798; // type:func
 Card_slot_save_load = 0x80067174; // type:func
 Save_image_check = 0x80065E08; // type:func
+Model_draw_placed = 0x8002A160; // type:func

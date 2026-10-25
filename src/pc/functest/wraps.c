@@ -701,7 +701,7 @@ FTG_V(FTG_392CC, func_800392CC, (void), (), 0, 0, 0)
 
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
-FTG_V(FTG_2A160, func_8002A160, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
+FTG_V(FTG_2A160, Model_draw_placed, (u8 * rec, s32 flags), (rec, flags), rec, flags, 0)
 /* the library's matrix scale and Y rotation: each has its OWN hook (a NULL hook calls the library, whatever other hook is installed: st05_orb_shift runs a generic hook for its bank lookup and
  * relies on the real RotMatrixY), set only by the test that records them (support_func_801D9C74.c) */
 FtScaleMat *ft_hook_ScaleMatrix;
@@ -1019,8 +1019,8 @@ _Static_assert(FT_SAME_TYPE(support__Support_roll_enhance_choice, Support_step_f
 _Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_choice, Support_step_fn), "__real_support__Support_roll_enhance_choice vs Support_step_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__func_801DA7DC, func_801DA7DC), "__real_support__func_801DA7DC vs its declaration");
 _Static_assert(FT_SAME_TYPE(support__func_801DA7DC, func_801DA7DC), "support__func_801DA7DC (the FTG_D double) vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8002A160, func_8002A160), "__real_func_8002A160 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8002A160, func_8002A160), "__wrap_func_8002A160 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Model_draw_placed, Model_draw_placed), "__real_Model_draw_placed vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Model_draw_placed, Model_draw_placed), "__wrap_Model_draw_placed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_ScaleMatrix, ScaleMatrix), "__real_ScaleMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_ScaleMatrix, ScaleMatrix), "__wrap_ScaleMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrixY, RotMatrixY), "__real_RotMatrixY vs its declaration");

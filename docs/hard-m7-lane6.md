@@ -129,7 +129,7 @@ not taken: gte.h is shared), its SZ0..SZ3 stores use four address registers buil
 C6 lint). The PC guard on a chained first face (`head < 2`) costs one word (head == 0: 6,440 at 2,412 B).
 
 Skipped: `func_80021B14` and `func_8002235C` (their C is a forwarder to the shared `Tile_faces`, so `--nonmatching` compares 32 B against 1,740 / 1,848: the
-score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `func_8002A160`, `func_80022A94` (hand-written GTE
+score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `Model_draw_placed`, `func_80022A94` (hand-written GTE
 asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `func_80028F90`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
 `game_8001F23C.c` today).
 

@@ -3795,14 +3795,14 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2);
  * flags bit 3; bit 7 moves the table value's bits 2.. up four places), the camera matrix multiplied by the model's into scratchpad 0xC0 and the camera's
  * translation moved by the position into 0xD4, and these loaded as the GTE rotation and translation for the draw. flags bit 5 steps the mesh on by 20 bytes
  * per the index. */
-void func_8002A160(u8 *rec, s32 flags) {
+void Model_draw_placed(u8 *rec, s32 flags) {
     extern u8 D_800C0DC0[];
-    s32 mac[3];
+    s32 turned[3];
     SVECTOR pos;
-    MATRIX m;
+    MATRIX mat;
     u16 sxy[2];
     s32 depth;
-    s32 sc;
+    s32 scale;
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tv(SPAD(0x30));
@@ -3827,21 +3827,21 @@ void func_8002A160(u8 *rec, s32 flags) {
         }
     }
     pos = *(SVECTOR *)(rec + 0x24);
-    m = *(MATRIX *)(rec + 4); /* PS1-layout */
-    sc = *(u8 *)SPAD(0x74);
-    if (sc != 0) {
-        pos.vx = (u32)pos.vx << sc;
-        pos.vy = (u32)pos.vy << sc;
-        pos.vz = (u32)pos.vz << sc;
-        m.m[0][0] = (u32)m.m[0][0] << sc;
-        m.m[0][1] = (u32)m.m[0][1] << sc;
-        m.m[0][2] = (u32)m.m[0][2] << sc;
-        m.m[1][0] = (u32)m.m[1][0] << sc;
-        m.m[1][1] = (u32)m.m[1][1] << sc;
-        m.m[1][2] = (u32)m.m[1][2] << sc;
-        m.m[2][0] = (u32)m.m[2][0] << sc;
-        m.m[2][1] = (u32)m.m[2][1] << sc;
-        m.m[2][2] = (u32)m.m[2][2] << sc;
+    mat = *(MATRIX *)(rec + 4); /* PS1-layout */
+    scale = *(u8 *)SPAD(0x74);
+    if (scale != 0) {
+        pos.vx = (u32)pos.vx << scale;
+        pos.vy = (u32)pos.vy << scale;
+        pos.vz = (u32)pos.vz << scale;
+        mat.m[0][0] = (u32)mat.m[0][0] << scale;
+        mat.m[0][1] = (u32)mat.m[0][1] << scale;
+        mat.m[0][2] = (u32)mat.m[0][2] << scale;
+        mat.m[1][0] = (u32)mat.m[1][0] << scale;
+        mat.m[1][1] = (u32)mat.m[1][1] << scale;
+        mat.m[1][2] = (u32)mat.m[1][2] << scale;
+        mat.m[2][0] = (u32)mat.m[2][0] << scale;
+        mat.m[2][1] = (u32)mat.m[2][1] << scale;
+        mat.m[2][2] = (u32)mat.m[2][2] << scale;
     }
     if (depth >= 0x709) {
         SW(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)rec) + 0x78) + 0x14;
@@ -3858,15 +3858,15 @@ void func_8002A160(u8 *rec, s32 flags) {
         SW(0xE0) = (u32)D_800C0DC0[(depth / 128) & 0x1F] << 16;
     }
     gte_ctc2_rt(SPAD(0x08));
-    gte_mtc2_ircol(&m.m[0][0]);
+    gte_mtc2_ircol(&mat.m[0][0]);
     gte_ld_wait();
     gte_rtir12();
     gte_mfc2_ircol(SPAD(0xC0));
-    gte_mtc2_ircol(&m.m[0][1]);
+    gte_mtc2_ircol(&mat.m[0][1]);
     gte_ld_wait();
     gte_rtir12();
     gte_mfc2_ircol(SPAD(0xC2));
-    gte_mtc2_ircol(&m.m[0][2]);
+    gte_mtc2_ircol(&mat.m[0][2]);
     gte_ld_wait();
     gte_rtir12();
     gte_mfc2_ircol(SPAD(0xC4));
@@ -3875,12 +3875,12 @@ void func_8002A160(u8 *rec, s32 flags) {
     gte_lwc2(1, &pos, 4);
     gte_ld_wait();
     gte_rtv0();
-    gte_swc2(25, mac, 0);
-    gte_swc2(26, mac, 4);
-    gte_swc2(27, mac, 8);
-    SW(0xD4) = SW(0x1C) + mac[0];
-    SW(0xD8) = SW(0x20) + mac[1];
-    SW(0xDC) = SW(0x24) + mac[2];
+    gte_swc2(25, turned, 0);
+    gte_swc2(26, turned, 4);
+    gte_swc2(27, turned, 8);
+    SW(0xD4) = SW(0x1C) + turned[0];
+    SW(0xD8) = SW(0x20) + turned[1];
+    SW(0xDC) = SW(0x24) + turned[2];
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {

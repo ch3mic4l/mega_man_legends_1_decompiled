@@ -1567,3 +1567,8 @@ the scene camera's step, but its caller and the camera block `D_800A3958` are no
 next to `Camera_yaw_limit` / `Camera_yaw_distance`; a later camera pass can name the three with the block. `func_8003AD14` (FUNCTIONAL, improved)
 keeps its name and its readable locals (`tbl`, `stage`, `grp`, `bits`, `base`, the counters `i` / `j` / `k`); the stage's 2-bit choice table it
 reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their names.
+
+### The placed model drawer (m7-lane6big11 r1, 2026-10-25)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |
