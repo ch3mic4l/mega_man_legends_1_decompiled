@@ -1535,7 +1535,60 @@ void func_80114A10(StgRec *arg0) {} /* called through D_8011E2E4 as StgFn; the p
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80114A18);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80114D5C);
+/* The part of the record from 0xBC on that func_80114D5C works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
+ * countdown, the byte at 0xC4, and the hit word at 0xD0. */
+typedef struct {
+    u16 f00;        /* 0x00 (0xBC) */
+    u8 pad02[0x2];
+    u16 f04;        /* 0x04 (0xC0), the countdown */
+    u8 pad06[0x2];
+    u8 f08;         /* 0x08 (0xC4) */
+    u8 pad09[0xB];
+    u32 f14;        /* 0x14 (0xD0), hit word */
+} StgTail114D5C;
+PS1_LAYOUT(StgTail114D5C, 0x18);
+
+void func_80114D5C(StgRec *arg0) {
+    StgTail114D5C *tail = (StgTail114D5C *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    s32 t;
+    StgFx *fx;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->f48 = 0;
+        arg0->f54 = 0;
+        arg0->f56 = PS1_P(StgRec, arg0->fF0)->f56;
+        arg0->f58 = 0xC00;
+        tail->f04 = 0x20;
+        tail->f08 = 0;
+        tail->f00 = (tail->f00 & 0xFFEF) | 0x40;
+    case 1:
+        t = tail->f04 - 1;
+        tail->f04 = t;
+        if ((s16)t >= 0) {
+            arg0->f46 = (0x20 - t) * 2;
+            arg0->pos.y += arg0->f46;
+            arg0->f20 = arg0->pos.y << 16;
+            if ((func_8004B414((u8 *)arg0) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+                break;
+            }
+        }
+        arg0->state = 2;
+    case 2:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 7;
+            fx->f2 = 0x80;
+            fx->f3 = 0;
+            fx->f38 = arg0->pos;
+        }
+        arg0->f00 &= 0xFD;
+        arg0->f0E |= 1;
+        tail->f00 = (tail->f00 | 1) & 0xFFA1;
+        break;
+    }
+}
 
 /* The part of the record from 0xBC on that func_80114EE0 works on: a flag halfword, the phase timer, the scale vector at 0xF4. */
 typedef struct {
