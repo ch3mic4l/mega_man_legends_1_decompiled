@@ -130,7 +130,7 @@ C6 lint). The PC guard on a chained first face (`head < 2`) costs one word (head
 
 Skipped: `func_80021B14` and `func_8002235C` (their C is a forwarder to the shared `Tile_faces`, so `--nonmatching` compares 32 B against 1,740 / 1,848: the
 score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `Model_draw_placed`, `func_80022A94` (hand-written GTE
-asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `func_80028F90`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
+asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `Model_draw_jointed`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
 `game_8001F23C.c` today).
 
 ## m7-lane6big8 (r1)
@@ -236,7 +236,7 @@ keeps its yaw in a t-register where the asm uses v0. A farm permuter run (8 core
 2,295) wraps state 4's second arm in `do { } while (0)` and divides by a dead copy (`d = t1; d = ... / d`), two scheduling devices, not used.
 
 **Not done.** `func_8001FE38`: no -G0 block cut (item 3: no addendum approved it). Skipped as the task says: `func_8002235C`, `func_80021B14`,
-`func_8002B644`, `func_8002C0C4`, `func_800346AC`. Next by score with no lane on them: `func_80028F90` (23,431), `func_8001BB4C` (21,838),
+`func_8002B644`, `func_8002C0C4`, `func_800346AC`. Next by score with no lane on them: `Model_draw_jointed` (23,431), `func_8001BB4C` (21,838),
 `func_8002466C` (14,544), `func_8002D50C` (14,298, has a functest); `func_8004BDC8` (246,191) and `func_800329D4` (50,242) stay out of reach by hand.
 
 ## m7-lane6big11 (r1)
@@ -253,13 +253,13 @@ Two xdecl exceptions: `D_80098824` and `D_800987D4` are `[]` in the -G32 unit an
 matrix, column or vector through `$12..$14` from a pointer rebuilt by lui/ori at every use. `include/gte.h` had the matrix ones
 (`gte_ctc2_rt` / `_tr` / `_tv`); added `gte_mtc2_ircol` / `gte_mfc2_ircol` (IR1..3 from / to the halfwords at +0, +6, +12: a matrix column)
 and `gte_mfc2_sz3q` (the word = SZ3 >> 2), with their identity test. A scratchpad pointer must be a `SPAD()` expression at each use: a
-pointer local is kept in a saved register (5,047 for `func_80028F90`).
+pointer local is kept in a saved register (5,047 for `Model_draw_jointed`).
 
-**func_80028F90 (FUNCTIONAL, functest).** 297 lines, 23,431, 1,496 B -> 31 lines, 215, 1,656 B (the size equal). Left: the frame, 0x50
+**Model_draw_jointed (FUNCTIONAL, functest).** 297 lines, 23,431, 1,496 B -> 31 lines, 215, 1,656 B (the size equal). Left: the frame, 0x50
 against 0x58, the screen word and the depth 8 bytes higher. An unused 8-byte local between the turned offset and the screen word makes it
 byte-identical (measured, plain `tools/diff.py`: MATCH), but a local only for the frame is not a MATCHING form. The same empty 8 bytes are in
-the frames of `func_8002831C` and `func_8002DEEC` (both still `INCLUDE_ASM`); `func_8002AB70`, `func_8002B2C8` and `func_8002BD48` have
-none. The functest (`src/pc/functest/func_80028F90.c`): the asm as a model on the PC GTE, 31 literal rows, 3,000 random cases (RAM,
+the frames of `Model_draw_jointed_st17` and `func_8002DEEC` (both still `INCLUDE_ASM`); `func_8002AB70`, `func_8002B2C8` and `func_8002BD48` have
+none. The functest (`src/pc/functest/Model_draw_jointed.c`): the asm as a model on the PC GTE, 31 literal rows, 3,000 random cases (RAM,
 scratchpad, all 64 GTE registers at the end and at every call), 21 flawed models each rejected at least 3 times; `func_80029608` is a
 FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee clobbers). Hand mutants of the C: 4 of 4 caught.
 
@@ -267,6 +267,103 @@ FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee cl
 `MATRIX` and an `SVECTOR`) -> 0: the bit-7 fog word as one expression over the table byte. The scale byte's load matches before, between or
 after the two copies. Renamed in a `[sym]` commit.
 
-**Next.** The same sequences should reach `func_8002831C` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
+**Next.** The same sequences should reach `Model_draw_jointed_st17` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
 `func_80034EB8` (14,978), `func_8002CBDC` (9,445), `func_80035508` (3,030), `func_8002BD48` (21,388), `func_8002AB70` and `func_8002B2C8`.
 Not attempted: `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
+
+## m7-lane6big12 r1 (2026-10-25): the jointed drawers and the inline-GTE family
+
+Base: the merge of master d458a8a41. Figures are `tools/diff.py` (plain for MATCHING, `--nonmatching` for FUNCTIONAL).
+
+| Function | Before | Now | Tier |
+|---|---|---|---|
+| `Model_draw_jointed` (was `func_80028F90`) | 31 lines, 215 | MATCH | MATCHING: `s32 tv[6]`, the frame slot the two siblings share (docs/compiler.md section 7) |
+| `Model_draw_jointed_st17` (was `func_8002831C`) | `INCLUDE_ASM` | MATCH | MATCHING: Model_draw_jointed's body, func_800289A0, IR0 = the scratchpad address 0x1F8000EC |
+| `func_8002DEEC` | `INCLUDE_ASM` (645) | 6 lines, 125, 1,248 B against 1,252 | FUNCTIONAL, functest (27 rows, 3,000 cases, 23 flawed models; hand mutant: 239 of 3,055 checks fail) |
+| `func_8002B2C8`, `func_8002BD48` | 220 lines, 21,388 each | MATCH | MATCHING (one family: the asm differs only in the callee); tests kept |
+| `func_8002AB70` | `INCLUDE_ASM` | MATCH | MATCHING: the same step, `func_8002AEE4` takes two arguments (its asm reads only a0, a1) |
+| `func_8002CBDC` | 160 lines, 9,445 | MATCH | MATCHING: POLY_FT4, SVECTOR[4] corners, `gte_ldv0` of the record |
+| `func_80035508` | 55 lines, 3,030 | byte-identical | FUNCTIONAL: only with a pad word (`s32 sxy[2]`) no sibling shares |
+| `func_80034EB8` | 271 lines, 14,978 | 241 lines, 12,763, 1,352 B against 1,444 | FUNCTIONAL; its test passes (228 lines, 12,332 before its walkers were typed `PL_WORK *`) |
+
+**The three jointed drawers.** One body: the record's position projected, the depth window, the on-screen bit, the near / middle / far
+block list, then per joint the matrix turned by the world rotation (`JOINT_TURN`, `include/jointdraw.h`), the offset turned and stored
+by `gte_swc2_mac` (one asm statement for the three MAC stores: three `gte_swc2` let cc1 hoist the address into a saved register in
+`func_8002DEEC`) and the block handed on. The st17 twin and `func_8002DEEC` load IR0 with the scratchpad *address* 0x1F8000EC before a
+joint's own colour (most likely a value-taking IR0 load handed the address).
+
+**func_8002DEEC's last instruction.** The fog table byte is loaded as `lui $at; ori $at, 0x0DC0; addu $at, idx; lbu 0($at)`: the
+`%lo` folded into an `ori` instead of the load's offset. Neither cc1 nor maspsx (2.56 and 2.21 tried) emits it; `func_8002DE5C` in the
+same object has `lui/ori` pairs of the same kind (docs/hard-m7-lane4d.md), so the object was most likely assembled by an older aspsx. A
+per-file aspsx setting would be a D1 question, not taken here.
+
+**The model draw steps.** `func_8002B2C8` matched once the list address is stored in each depth branch (cc1's cross-jump makes the
+original's single store) and `rec->lists` is read in each branch. `func_8002BD48` and `func_8002AB70` are the same body.
+
+**func_8002CBDC.** The depth goes through one stack word (SZ3 / 4, later AVSZ4's OTZ), the write pointer is bumped by
+`*SPAD(0x70) = (w = *SPAD(0x70)) + 0x28` (16 lines -> the size), the OT slot is a local (the macro's argument is evaluated twice),
+and `gte_ldv0(rec)` instead of two `gte_lwc2` gave `rec` and `a` their registers (fp and s7).
+
+**gte_ldv0 (new).** V0 from two words through one register with *no* memory clobber, as the Psy-Q macro: with it, a table entry read
+before the load is kept for the store after it (`func_80035508`'s object pointer). `gte_lwc2` has the clobber and forces a reread.
+
+**func_80035508.** With `gte_ldv0` and the table reread at each use the code is byte-identical, but the frame has an empty word between
+SXY2 (sp+0) and the depth (sp+8); no other function stores SXY2 and SZ3 / 4 this way, so the pad stays FUNCTIONAL (an SVECTOR for
+SXY2 matches too: the same pad).
+
+**Next.** `func_80034EB8`: its locals in the frame (the original keeps the kept vectors and both depths on the stack). Names for the
+model draw steps (`Stg_model_draw_start*` proposed in their comments) and `func_8002CBDC` in a naming pass. Not attempted:
+`func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
+
+## m7-lane6big13 r1 (2026-10-25): the older-aspsx count, func_8002CBDC back to FUNCTIONAL
+
+Base: the merge of master c272ca1ab (5b32a8279).
+
+**func_8002CBDC (review P2).** Its four `SVECTOR` pads are never written and are read by the word loads (LWC2): an unset-local read, so not
+MATCHING. With the pads set to 0 it is 984 B against 968 B (7 differing lines, score 433: the four stores); that form is FUNCTIONAL again
+(its functest passes, 9,197 checks) and the PS1 build takes the asm.
+
+**The older-aspsx count (for the user's decision).** Every function of `asm/us/main/nonmatchings` was searched for what aspsx 2.56, as maspsx
+models it, does not emit:
+
+| Trait | Sites | Functions |
+|---|---|---|
+| an `$at` expansion with the low half by `ori` (`lui $at; ori $at; addu $at, $at, idx; lbu 0($at)`) | 1 | `func_8002DEEC` (the only `ori $at, $at` in the game's C code; the other one is a LOGO library routine) |
+| `li` of a small constant by `ori r, $zero, n` (n < 0x8000; maspsx: aspsx below 2.50, where 2.56 gives `addiu`) | 3 | `func_8002DE5C` (2), `func_8002DEEC` (1) |
+| (the same, in hand-written code) | 3 | `func_80017618` (start-up: sets `$sp`; not cc1 output, not counted) |
+
+So the number is **2 functions**, adjacent in `game_8002D004.c` (`func_8002DE5C` walks the records and calls `func_8002DEEC`); every other
+function of that file has `addiu` for a small `li` (e.g. `func_8002FA38`, 14 sites) and the 2.56 `$at` form for symbols. Most likely the two
+were one small original object assembled by an aspsx 2.3x/2.4x.
+
+The `ori $at` load is the only memory access in the whole game with a *negative* numeric offset: cc1 writes `((u8 *)0x800C0DC0)[i]` as
+`lbu $2,-2146693696($4)` (a symbol gives `lbu $2,D($4)`). Positive numeric offsets (the scratchpad, `func_80025900`) are expanded `lui $at;
+addu $at, idx, $at; lbu %lo($at)`, which maspsx already does. **Probe** (scratch copy of maspsx, nothing committed): with the fog table read
+as `((u8 *)0x800C0DC0)[(z / 128) & 0x1F]`, `--aspsx-version=2.34` (maspsx then expands `li` itself; the `$at` symbol form is 2.30+, as in the
+file) and one added expansion (a load offset below -32768 as `li $at, n; addu $at, $at, base; op 0($at)`), `func_8002DEEC` is **word-identical**
+(299 words, jump targets masked). With the expansion at 2.56: 2 words off (the `li` by `addiu`); without it: 13 (2.34) / 15 (2.56).
+`func_8002DE5C` is not reached by the same setting: its `lui/ori` of the end address (a `li` / `la` of 0x800C4B00 by `ori`) comes with a
+separate `addiu -0x560` scheduled after `sw $ra`, which cc1 folds into the constant for every form tried (docs/hard-m7-lane4d.md); a
+`la sym` as `lui/ori` expansion under 2.34 gives the pair but not the separate add.
+
+**The decision.** (A) a per-block aspsx version for `func_8002DEEC` (2.34, a cut of `game_8002D004.c` like the `-G0` blocks) plus a maspsx
+patch for the negative numeric offset (`tools/maspsx-patches/`, limited to aspsx below 2.50: no other site in the game has such an offset, so
+nothing else moves), which makes it MATCHING; or (B) it stays FUNCTIONAL. `func_8002DE5C` stays asm either way for now.
+
+**func_8002D50C (closer).** 75 differing lines, score 1,869, 1,176 B against 1,172 B (240 lines, 14,298 before): the inline GTE sequences
+(`gte_ctc2_rt/tr`, `gte_lwc2`, `gte_swc2_mac`), the two branches each loading their own corner words, the tags by `addPrimLen` /
+`addPrimsLen`. Not MATCHING: halves of `v` that the original leaves unset (set to 0 here, the functest's model; without them the test fails on
+GTE registers 4 and 5), the record count read and cleared in the `-G0` form, and `&sxy` kept in `t9` across the loop by the original.
+
+**func_80034EB8 (closer).** 167 differing lines, score 7,361, 1,420 B against 1,444 B (241 lines, 12,763 before). What moved it: the frame's
+slots in the asm's order (screen point at 0x38, kept vectors at 0x40 / 0x48, current at 0x50, depths at 0x58 / 0x5C, and an unused 0x20 bytes
+below), the screen point as two halfwords (read `lhu` for the unsigned window test and `lh` for the kept x), the two window tests as two
+separate `if`s (the asm tests the depth gate again after the first), the player's record by index from `D_800B51B0`. Still off: cc1 derives
+the record pointer from the flag walker (the original keeps a byte offset from 0 on `D_800B51B0` and `&f174` as a separate walker), the mode
+table's row offset is hoisted out of both loops and spilled (the original computes it per record), and the near table's flags are read through
+`D_800A2F48 + 6` where the original holds `&D_800A2F48[0].flags` and `&D_800A2F48` in `s6` / `s7`. Its functest gained a five-record pick on
+both sides (12 checks; the old and the new C pass, three hand mutants fail).
+
+**Not reached in this round.** `func_8002466C` (no own functest: its only coverage is `func_80023EA8`'s, which runs the production function on
+both sides, so it needs an asm-modelled test first) and `func_8001BB4C` (3,236 B, no functest; its matching history is in `docs/hard.md`).
+Item 2 (the next FUNCTIONALs by score) was not started.

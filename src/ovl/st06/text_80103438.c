@@ -334,8 +334,8 @@ void func_80103EA4(StgHdlRec *h) {
 
 void func_80103ED0(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 6;
-    D_800C356F[0] = arg0;
+    D_800C356E = 6;
+    D_800C356F = arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -462,9 +462,9 @@ void func_80104344(StgHdlRec *h) {
     pl->savedPos.z = pl->savedFix.z >> 16;
     if (((StgRec *)h)->f10 == 0x96) {
         D_800C356C = 1; /* stored first in the C (the scheduler moves it below the next two): the constant 1 is loaded before 6 in the original */
-        D_800C356E[0] = 6;
+        D_800C356E = 6;
         D_800C3571 = 0xA;
-        D_800C356F[0] = 1;
+        D_800C356F = 1;
         D_800C356D = 0;
         D_800C3570 = 0xFF;
         ((StgRec *)h)->f0B = 1;
@@ -817,8 +817,8 @@ void func_80105234(StgHdlRec *h) {
     pl->savedPos.z = pl->savedFix.z >> 16;
     if (((StgRec *)h)->f10 == 0x96) {
         D_800C356C = 1; /* stored first in the C (the scheduler moves it below the next three): the constant 1 is loaded before 6 in the original */
-        D_800C356E[0] = 6;
-        D_800C356F[0] = 4;
+        D_800C356E = 6;
+        D_800C356F = 4;
         D_800C3571 = 0xA;
         D_800C356D = 0;
         D_800C3570 = 0xFF;

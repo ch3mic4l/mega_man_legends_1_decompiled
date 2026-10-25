@@ -314,13 +314,26 @@ FtModelBlock *ft_hook_func_80029608;
 void __real_func_80029608(void *head);
 void func_80029608(void *head);
 
-/* func_80029608 is C in its caller func_80028F90's unit (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
- * func_80028F90's test when it is set, else the production function (the equivalence test of src/pc/functest/func_80029608.c) */
+/* func_80029608 is C in its caller Model_draw_jointed's unit (a FUNCTEST_DOUBLES entry, as func_8002B644 above): this strong definition is what every caller reaches, the recording hook of
+ * Model_draw_jointed's test when it is set, else the production function (the equivalence test of src/pc/functest/func_80029608.c) */
 void func_80029608(void *head) {
     if (ft_hook_func_80029608 != NULL) {
         ft_hook_func_80029608(head);
     } else {
         __real_func_80029608(head);
+    }
+}
+
+/* func_8002E3D0 is asm in its caller func_8002DEEC's unit (an undefined symbol there: a FUNCTEST_GEN_WRAPS entry): the recording hook of func_8002DEEC's test when it is set, else
+ * the stub */
+FtModelBlock *ft_hook_func_8002E3D0;
+void __real_func_8002E3D0(void *head);
+void __wrap_func_8002E3D0(void *head);
+void __wrap_func_8002E3D0(void *head) {
+    if (ft_hook_func_8002E3D0 != NULL) {
+        ft_hook_func_8002E3D0(head);
+    } else {
+        __real_func_8002E3D0(head);
     }
 }
 
@@ -718,7 +731,7 @@ MATRIX *__wrap_RotMatrixY(s32 r, MATRIX *m) {
 }
 
 /* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
-FTG_V(FTG_28F90, func_80028F90, (u8 * obj), (obj), obj, 0, 0)
+FTG_V(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
 
 /* func_80023728's model block (src/pc/functest/func_80023728.c): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
@@ -996,8 +1009,8 @@ _Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_8001B33C, func_8001B33C), "__wrap_func_8001B33C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80023728, func_80023728), "__real_func_80023728 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80023728, func_80023728), "__wrap_func_80023728 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80028F90, func_80028F90), "__real_func_80028F90 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80028F90, func_80028F90), "__wrap_func_80028F90 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Model_draw_jointed, Model_draw_jointed), "__wrap_Model_draw_jointed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");
 _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");

@@ -1609,6 +1609,13 @@ unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 | `main 0x80066764` | `Card_choose_card` (was `func_80066764`) | func | behaviour (m7-swfix25, MATCHING): sub-state 0 of the card screens (`D_8008FD20[0]`, before `Card_load_slots`): starts the screen's three texts (the load or the save set by the state), then waits for the choice in `D_80098A58` (bit 30, the low byte): 0 / 1 are memory card 1 / 2 (kept in `D_80098A48`, on to sub-state 1), 2 is back (state 3); "card" not "slot", which `Card_load_slots` uses for the five save files. Local `choice` already named |
 | `main 0x8002D0D0` | locals kept (`hdr`, `aw`, `n1`, `n2`, `saw`, `bw`, `sbw`, `i`) | locals | behaviour (m7-swfix25, MATCHING): the header word `hdr` is also the inner loop counter once its two counts are taken (NEEDED, the user's ruling of 2026-10-24); the function keeps its `func_` name with `func_8002D004`, the shift blocks being unidentified (`include/memmap.h`) |
 
+### The m7-swfix27 conversions (r1, 2026-10-25)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x800C356E`, `0x800C356F` | type `u8` scalars (names kept) | type | behaviour (m7-swfix27): the stage request's area and entry bytes (Stg_req b16 / b17); every read is an `lbu`. A type fact, not a name |
+| `main 0x80019C20` | locals `hook`, `table`, `need`, `id` (the function keeps `func_`) | locals | behaviour (m7-swfix27, MATCHING): runs the requested area's music hook, then asks for the music change unless the area's table and the current stage's name the same entry; `table` holds one table word, then the other. The role is clear, the Capcom name is not, so it stays `func_80019C20` |
+
 ### The m7-swfix26 conversions (r1, 2026-10-24)
 
 | Address | Name | Kind | Source |
@@ -1673,3 +1680,11 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | st1d `0x80112D3C` | same | func | kept (MATCHING): five-state step handler on f09 waiting on scene flags (`D_801155A0[D_800C1B61[0]]`, the three of `D_801155AC`) and bits of `D_80098A58`; sets scene flag 0x2B when all three are set. Locals `fx`, `i`, `found`. No name: what the flags stand for is not read |
 | st1d `0x8010CDE4` | same | func | kept (MATCHING; step table `D_80114E2C`, state 0, signature checked by `tools/tablecheck.py`): sets a stage object up and makes two kind 0x48 children from the position pairs at 0x188 / 0x190, links them in f0D / f0E of the record and of the object f0C names. Locals `rec`, `child`, `target`, `i`. No name: what kind 0x48 is is not read |
 | st1d `0x801045F0` | same | func | kept (MATCHING): step handler with a countdown in the group at 0x328 (f04: 7, 6, 10, 7 frames over states 1-4); state 3 follows the ground height from `func_80048E6C` and snaps back to the position saved at +0x2E when it is more than 0x20 away; state 4 sets bits 0x21 in the group flags. Locals `rec`, `grp`, `dy`. No name: what the object is is not read |
+
+### The jointed model drawers (m7-lane6big12 r1, 2026-10-25)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80028F90` | `Model_draw_jointed` (was `func_80028F90`) | func | behaviour: MATCHING; draws one jointed model record (the pools func_80028DE0 steps, and the SUPPORT overlay's two command buffers): projects the record's position, drops it outside the depth limit or the screen window unless byte +0 bit 6 keeps it, sets the on-screen bit, picks the near / middle / far block list by depth and, for each joint, turns its matrix and offset through the world matrix into scratchpad 0xC0 and hands the block to func_80029608; locals `col` (the base colour) and `joint_col` |
+| `0x8002831C` | `Model_draw_jointed_st17` (was `func_8002831C`) | func | behaviour: MATCHING; Model_draw_jointed's twin that func_80028DE0 calls on stage 0x17 (`Game_stage == 0x17`): the same body with func_800289A0 as the block drawer and IR0 set to the scratchpad address 0x1F8000EC before a joint's own colour; locals as above |
+| `0x8002DEEC` | same | func | kept: FUNCTIONAL; the same drawer for the 0x560-byte records func_8002DE5C walks (no flag byte, its own offsets, func_8002E3D0 as the block drawer); the records are not identified, so a name would be a guess; locals as above |
+| `include/jointdraw.h` | `ModelHead`, `JOINT_COLOR_WORD`, `JOINT_COLOR_DPCS`, `JOINT_TURN` | type, macros | behaviour: the model block head the three hand on (moved from game_800203A8.c), the colour word of a 5-bit-per-channel halfword at scratchpad 0xE4 and its DPCS, the joint matrix turned into scratchpad 0xC0 |

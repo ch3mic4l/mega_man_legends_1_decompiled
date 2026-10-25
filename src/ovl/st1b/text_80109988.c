@@ -201,8 +201,8 @@ void func_8010A074(StgRec *arg0) {
         if (arg0->f09 == 1) {
             /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
             D_800C356C = 1;
-            D_800C356E[0] = 3;
-            D_800C356F[0] = 1;
+            D_800C356E = 3;
+            D_800C356F = 1;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
             D_800C3564 = 0x600;

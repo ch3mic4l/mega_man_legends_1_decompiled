@@ -604,8 +604,11 @@ user and added here.
 - **A narrow counter is MATCHING when the asm shows the original width** (user, 2026-10-24): e.g. `s16 slot` over four slots in st09
   `func_80107334`, where the asm sign-extends the counter with a shift pair after each step (only a halfword variable produces them) and no
   `s32` form matches; the comment cites that evidence, not the size difference.
-- **An unused frame slot the siblings share is MATCHING** (user, 2026-10-25): e.g. `s32 tv[6]` where three are used in main `func_80028F90`,
-  when the same empty slot is in the frames of sibling functions (`func_8002831C`, `func_8002DEEC`), so it is most likely a dead local in the
+- **An unused frame slot the siblings share is MATCHING** (user, 2026-10-25): e.g. `s32 tv[6]` where three are used in main `Model_draw_jointed`,
+  when the same empty slot is in the frames of sibling functions (`Model_draw_jointed_st17`, `func_8002DEEC`), so it is most likely a dead local in the
   original source; the comment names the siblings and the slot. A pad local only one function has stays FUNCTIONAL.
+- **No older-aspsx setting** (user, 2026-10-25): main `func_8002DEEC` and `func_8002DE5C` carry sequences maspsx's aspsx 2.56 model does not
+  emit (an `ori $at` expansion, `li` as `ori r, $zero, n`); they are the only two in main (count in `docs/hard-m7-lane6.md`, m7-lane6big13).
+  A per-block aspsx 2.34 cut plus a maspsx patch would match only `func_8002DEEC`, so both stay FUNCTIONAL; no per-block assembler versions.
 - **A rename resolves the formlint findings it exposes in its callers** (2026-10-23); when that reaches another lane's files, the name stays a
   proposal in `docs/naming.md`.

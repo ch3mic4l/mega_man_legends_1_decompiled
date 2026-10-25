@@ -2,12 +2,13 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libgpu.h"
-#include "stgreq_ids.h"
 #include "stgspawn.h"
 #include "gamehelpers.h"
 #include "cdqueue.h"
 #include "scene.h"
 #include "plwork.h"
+
+extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 /* Prefix of an actor record that the state handlers below touch (PS1-layout): a word at +0x10 that is zero while the handler may change the
  * state (func_8006849C tests the word at +0xC instead), the addresses of four sub-records at +0x24, +0x28, +0x2C, +0x30, and a word at +0x64 and one at +0xA4. */
