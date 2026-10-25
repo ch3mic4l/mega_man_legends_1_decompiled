@@ -10,7 +10,7 @@ expected objects) and `tree/` (the files of tools/diff.py's scoring: diff.py, re
 toolchain folder (`bin/gcc-*/cc1`, `tools/maspsx`, `.venv`).
 
 Per key: compile the draft with the unit's own stages (cpp ran before the upload); if that fails, ONE repair pass over the draft only (between the markers):
-m2c's `?` types become `s32`, a `void *X` read as `X->unkOFF` becomes a pointer to a throwaway struct (widths from the asm), `M2C_ERROR` lines go, an undeclared name gets a declaration (`s32 NAME();` when the draft calls it, else `extern s32 NAME;`);
+m2c's `?` types become `s32`, a `void *X` (or scalar pointer) read as `X->unkOFF` becomes a pointer to a throwaway struct (widths from the asm), `M2C_ERROR` lines go, an undeclared name gets a declaration (`s32 NAME();` when the draft calls it, else `extern s32 NAME;`);
 then compile again. A draft that compiles is scored by `diff.diff_function` (the same score and differing lines as `tools/diff.py`, symbols compared by
 name). The result is `res/KEY.out` (one JSON object), `res/KEY.meta` (`rc=0 secs=MS node=NODE`). A key that has its `.meta` is skipped (a job run again).
 """
@@ -28,6 +28,7 @@ from pathlib import Path
 BEGIN, END = "__ad_begin__", "__ad_end__"
 COMPILE_TIMEOUT = 180
 KEY_RE = re.compile(r"^[A-Za-z0-9_]{1,80}$")
+SCALAR_PTR = r"\b(?:void|[su](?:8|16|32))"          # the pointee types m2c gives a pointer whose struct it does not know (`X->unkOFF` on them is an error)
 UNDECLARED_RE = re.compile(r"[`'‘]?([A-Za-z_][A-Za-z0-9_]*)['’]? undeclared")
 
 
@@ -41,7 +42,7 @@ def split_draft(text):
 
 
 def synth_structs(draft, fields):
-    """`draft` with a throwaway struct for every `void *X` that the draft reads as `X->unkOFF` (m2c's form for a pointer of unknown type): the struct has a field per
+    """`draft` with a throwaway struct for every `void *X` (or `u8 *`, `s16 *`, ... scalar pointer) that the draft reads as `X->unkOFF` (m2c's form for a pointer of unknown type): the struct has a field per
     offset used, `unkOFF` as m2c spelled it, the width and signedness the function's own loads and stores show (`fields`: {offset: [width, 's'|'u']}, from the asm; s32 where
     the asm shows none; narrowed where the offset is misaligned or the next field is too near), padding between. A pointer-typed use (`X->unkA->unkB`) stays an error."""
     uses = {}
@@ -49,7 +50,7 @@ def synth_structs(draft, fields):
         uses.setdefault(m.group(1), {})[int(m.group(2), 16)] = "unk" + m.group(2)
     out = []
     for name, offs in sorted(uses.items()):
-        if not re.search(rf"void\s*\*\s*{re.escape(name)}\b", draft):
+        if not re.search(rf"{SCALAR_PTR}\s*\*\s*{re.escape(name)}\b", draft):
             continue
         body, pos = [], 0
         order = sorted(offs)
@@ -63,7 +64,7 @@ def synth_structs(draft, fields):
             body.append(f"    {sg if w < 4 else 's'}{w * 8} {offs[off]};")
             pos = off + w
         out.append((name, f"struct AdS_{name} {{\n" + "\n".join(body) + "\n};\n"))
-        draft = re.sub(rf"void\s*\*\s*{re.escape(name)}\b", f"struct AdS_{name} *{name}", draft)
+        draft = re.sub(rf"{SCALAR_PTR}\s*\*\s*{re.escape(name)}\b", f"struct AdS_{name} *{name}", draft)
     return "".join(t for _, t in out) + draft
 
 

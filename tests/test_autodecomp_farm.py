@@ -306,5 +306,10 @@ def test_void_pointer_reads_become_a_throwaway_struct():
     new = job.synth_structs(draft, fields)
     assert new.startswith("struct AdS_arg0 {\n    u8 pad0[1];\n    u8 unk1;\n    u8 pad2[2];\n    s16 unk4;\n    u8 pad6[10];\n    s32 unk10;\n};\n")
     assert "void f(struct AdS_arg0 *arg0)" in new and "struct AdS_temp_v0 *temp_v0;" in new and "s32 unk0;" in new
-    assert job.synth_structs("void f(s32 *p) {\n    p->unk4 = 1;\n}\n", {}) == "void f(s32 *p) {\n    p->unk4 = 1;\n}\n"      # not a void pointer: left alone
+    assert job.synth_structs("void f(Foo *p) {\n    p->unk4 = 1;\n}\n", {}) == "void f(Foo *p) {\n    p->unk4 = 1;\n}\n"      # a named struct: left alone
     assert "s8 unk3;" in job.synth_structs("void f(void *a) {\n    a->unk3 = 1;\n    a->unk4 = 2;\n}\n", {"3": [4, "s"]})       # a word at 3 is misaligned and too wide: narrowed
+
+
+def test_scalar_pointer_reads_become_a_struct_too():
+    new = job.synth_structs("void f(u8 *arg0, s16 *b) {\n    arg0->unk2 = b->unk0;\n}\n", {"2": [1, "u"], "0": [2, "s"]})
+    assert "void f(struct AdS_arg0 *arg0, struct AdS_b *b)" in new and "u8 unk2;" in new and "s16 unk0;" in new
