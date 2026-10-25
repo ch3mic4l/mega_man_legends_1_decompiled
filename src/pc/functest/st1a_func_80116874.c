@@ -57,12 +57,13 @@ typedef struct {
     u8 val;
 } Mut;
 #define NMUT 7
+#define NMUTS (NMUT + 2) /* the K_H + 0 candidate adds two more entries (the other handlers' state bytes) */
 
 static Log mlog, clog;
 static Log *curlog;
 static u8 *cur_ram;
 static u32 nth_of[K_H + NH];
-static Mut muts[NMUT];
+static Mut muts[NMUTS];
 static unsigned nmut;
 static s32 ret3648;
 static u8 pat_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE], img[PS1_RAM_SIZE], alt[PS1_RAM_SIZE];
@@ -262,8 +263,8 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
                 }
             }
         }
-        if (nmut > NMUT)
-            nmut = NMUT;
+        if (nmut > NMUTS)
+            nmut = NMUTS;
     }
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
