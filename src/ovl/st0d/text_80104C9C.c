@@ -2063,7 +2063,6 @@ void func_80109114(StgRec *arg0, StgPos *arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
-    u16 one;
 
     r = rand();
     if (((StgSpark *)arg1)->phase == 0) {
@@ -2078,8 +2077,7 @@ void func_80109114(StgRec *arg0, StgPos *arg1) {
         return;
     }
     ((StgSpark *)arg1)->step = ((StgSpark *)arg1)->step + 2;
-    one = 1;
-    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - one;
+    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - 1;
     ((StgSpark *)arg1)->f8 = ((StgSpark *)arg1)->f8 + 2;
     ((StgSpark *)arg1)->fC = (((StgSpark *)arg1)->fC - 8) - (r & 7);
     if (((StgSpark *)arg1)->life == 0) {
