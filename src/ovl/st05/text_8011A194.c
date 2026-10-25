@@ -6924,13 +6924,57 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129E84);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A16C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A3A8);
-
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {
     s16 w0, w1, w2, w3;
 } StgBox;
 PS1_LAYOUT(StgBox, 8);
+
+s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
+
+/* Whether the move of the stage record `a` (heading `padD8[1]`) stays inside the cells the record `b` allows: a four-halfword box of `a`'s cell and
+ * `b`'s cell is tested by func_8012A5E0 once per flag bit of the cell's table entry (`f`); returns 0 as soon as one test fails. */
+s32 func_8012A3A8(StgRec *a, StgRec *b) {
+    StgBox box;
+    StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
+    s16 d; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
+    u32 f;
+    s32 ok;
+    s32 cx;
+    s32 cz;
+
+    d = a->padD8[1];
+    cx = (a->pos.x >> 9) + 0x40;
+    if (d == 3) {
+        box.w0 = cx + 1;
+    } else {
+        box.w0 = cx;
+    }
+    cz = (a->pos.z >> 9) + 0x40;
+    if (d == 2) {
+        box.w1 = cz + 1;
+    } else {
+        box.w1 = cz;
+    }
+    box.w2 = (b->pos.x >> 9) + 0x40;
+    box.w3 = (b->pos.z >> 9) + 0x40;
+    f = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
+    ok = 1;
+    if ((!(f & 1) || func_8012A5E0(&box, d, 1, 0x10) != 0)
+        && (!(f & 0x10) || func_8012A5E0(&box, (d + 2) & 3, -1, 0x10) != 0)
+        && (!(f & 2) || func_8012A5E0(&box, d, 2, 0x10) != 0)
+        && (!(f & 0x20) || func_8012A5E0(&box, (d + 2) & 3, -2, 0x10) != 0)
+        && (!(f & 4) || func_8012A5E0(&box, d, 3, 0x10) != 0)
+        && (!(f & 0x40) || func_8012A5E0(&box, (d + 2) & 3, -3, 0x10) != 0)
+        && (!(f & 8) || func_8012A5E0(&box, (d + 3) & 3, -1, 0x10) != 0)) {
+        if ((f & 0x80) && func_8012A5E0(&box, (d + 3) & 3, 0, 6) == 0) {
+            ok = 0;
+        }
+    } else {
+        ok = 0;
+    }
+    return ok;
+}
 
 /* A test on the four halfwords of `arg0`, one arrangement per side `arg1` (0..3): returns 0 when one pair differs by `arg2` and the other coordinate lies
  * in the span `arg3` wide, else 1. The result and every local are s16 (the callers sign-extend the result); the figures of an s32 local are on its line. */

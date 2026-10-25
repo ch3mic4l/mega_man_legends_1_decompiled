@@ -506,7 +506,11 @@ typedef struct {
     s32 f04;        /* 0x04 (fD0) */
     u8 pad08[0x6];
     u8 f0E;         /* 0x0E (0xDA) */
-    u8 pad0F[0xD];
+    u8 f0F;         /* 0x0F (0xDB), flag bits */
+    s16 f10;        /* 0x10 (0xDC) */
+    u8 pad12[0x2];
+    s16 f14;        /* 0x14 (0xE0) */
+    u8 pad16[0x6];
     u32 f1C;        /* 0x1C (fE8) */
     u8 pad20[0x5];
     u8 f25;         /* 0x25 (0xF1) */
