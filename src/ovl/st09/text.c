@@ -1305,7 +1305,7 @@ void func_80102844(StgRec *rec) {
             rec->f46 = 0xA - grp->timer;
         }
     case 2:
-        func_8002FEA4((u8 *)rec, 0, rec->f46 << 7, 0);
+        func_8002FEA4((u8 *)rec, 0, (u32)(s32)rec->f46 << 7, 0);
         if (!(func_8004B414((u8 *)rec) & 0x1000)) {
             break;
         }
