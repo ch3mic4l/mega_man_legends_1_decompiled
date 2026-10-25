@@ -417,7 +417,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031EF0);
  * is taken from b to the static position D_80097CF4 instead). With flag's low 16 bits zero the result is one of two halves, (bearing + 0x800) & 0xFFF when the bearing is within 0x400 either side
  * of the angle and the bearing with 0x10000 otherwise; otherwise the circle is cut into four windows of 0x400 around the angle: (bearing + 0x800) & 0xFFF, ((bearing + 0x400) & 0xFFF) | 0x20000, the bearing | 0x10000 and
  * ((bearing - 0x400) & 0xFFF) | 0x30000. Callers: the turn step of a stage 5 actor (func_8010AECC's, flag 0 and 1) and others; the meaning of the results is not decoded. Proposed name: Bearing_turn_quadrant (docs/naming.md). */
-extern SVECTOR D_80097CF4; /* not $gp in the asm: size over 32 or unsized */
+extern u8 D_80097CF4[]; /* not $gp in the asm: size over 32 or unsized */
 
 s32 func_80031F84(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag) {
     s32 result = 0;
@@ -425,7 +425,7 @@ s32 func_80031F84(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag) {
 
     if (!(b->pad & 1)) {
         a = b;
-        b = &D_80097CF4;
+        b = (SVECTOR *)D_80097CF4;
     }
     t = func_80031198(a, b);
     if ((flag & 0xFFFF) == 0) {
