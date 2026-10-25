@@ -90,7 +90,29 @@ extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0);
 void func_80102760(StgRec *arg0);
 void func_801027BC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102AFC);
+void func_80102AFC(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 1, 0);
+        arg0->state++;
+        break;
+    case 1:
+    case 4:
+        break;
+    case 2:
+        if (*PS1_P(u8, arg0->f98) == 0) {
+            func_800322A8((u8 *)arg0, 2, 0);
+            arg0->state++;
+        }
+        break;
+    case 3:
+        if (*PS1_P(u8, arg0->f98) == 0x22) {
+            func_800322A8((u8 *)arg0, 3, 0x23);
+            arg0->state++;
+        }
+        break;
+    }
+}
 
 void func_80102BB8(StgRec *arg0) {
     if (arg0->state == 0) {
