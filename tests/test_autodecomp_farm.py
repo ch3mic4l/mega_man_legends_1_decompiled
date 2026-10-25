@@ -8,6 +8,7 @@ import os
 import shutil
 import stat
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -124,6 +125,7 @@ def test_split_draft_needs_both_markers():
 
 FAKE_CC1 = '''#!{python}
 import sys
+import time
 t = sys.stdin.read()
 if "BROKEN_TYPE" in t:
     sys.stderr.write("x.c:1: parse error before `BROKEN_TYPE'\\n")
@@ -135,6 +137,7 @@ sys.stdout.write(t)
 '''
 FAKE_AS = '''#!{python}
 import sys
+import time
 out = sys.argv[sys.argv.index("-o") + 1]
 open(out, "wb").write(sys.stdin.buffer.read())
 '''
@@ -503,17 +506,39 @@ def test_old_generations_are_pruned_only_after_the_grace_period(tmp_path, monkey
     gens = tmp_path / ".gen" / k
     for i in range(6):
         assert ad.write_nearmiss(tmp_path, {**d, "block": f"void f{i}(void) {{\n}}\n"}, 10 - i, "b", "x") == "written"
-    assert len(list(gens.iterdir())) == 6                       # nothing is older than the grace yet: a reader that took a path a minute ago still finds its files
+    assert len(list(gens.iterdir())) == 6                       # nothing is retired for GEN_GRACE yet: a reader that took a path a minute ago still finds its files
     names = sorted(p.name for p in gens.iterdir())
     for p in gens.iterdir():
-        os.utime(p, (1, 1))                                     # everything aged
+        os.utime(p, (1, 1))                                     # everything old by creation: that does not start the grace
     stale = gens / ".tmp-abandoned"
     stale.mkdir()
     os.utime(stale, (1, 1))
     assert ad.write_nearmiss(tmp_path, {**d, "block": "void g(void) {\n}\n"}, 1, "b", "x") == "written"
+    assert len(list(gens.iterdir())) == 7 and not stale.exists()      # the abandoned temporary is gone, the retired ones stay
+    for p in names[:-(ad.GEN_KEEP - 1)]:
+        os.utime(gens / p / ".retired", (1, 1))                 # the retirement is now long ago
+    assert ad.write_nearmiss(tmp_path, {**d, "block": "void h(void) {\n}\n"}, 0, "b", "x") == "written"
     left = sorted(p.name for p in gens.iterdir())
-    assert len(left) == ad.GEN_KEEP and left[:-1] == names[-(ad.GEN_KEEP - 1):] and not stale.exists()      # the newest GEN_KEEP, the abandoned temporary gone
-    assert ad.nearmiss_generation(tmp_path, k) is not None and "void g(void)" in current(tmp_path, k)["c"]
+    assert len(left) == ad.GEN_KEEP + 1 and left[0] == names[-(ad.GEN_KEEP - 1)]       # the long-retired ones are deleted; the one retired just now stays
+    assert ad.nearmiss_generation(tmp_path, k) is not None and "void h(void)" in current(tmp_path, k)["c"]
+
+
+def test_an_old_current_generation_stays_readable_for_the_grace_after_it_is_retired(tmp_path):
+    d = draft_dict()
+    k = "st05-text-func_80100000"
+    gens = tmp_path / ".gen" / k
+    assert ad.write_nearmiss(tmp_path, {**d, "block": "void first(void) {\n}\n"}, 20, "b", "x") == "written"
+    first = ad.nearmiss_generation(tmp_path, k)
+    os.utime(first, (1, 1))                                     # current for a long time
+    for i in range(ad.GEN_KEEP - 1):
+        assert ad.write_nearmiss(tmp_path, {**d, "block": f"void n{i}(void) {{\n}}\n"}, 10 - i, "b", "x") == "written"
+    assert first.is_dir() and not (first / ".retired").exists()  # still among the newest GEN_KEEP
+    assert ad.write_nearmiss(tmp_path, {**d, "block": "void last(void) {\n}\n"}, 1, "b", "x") == "written"
+    assert (first / ".retired").exists() and (first / "patch").is_file()      # retired now: the grace starts here, not at its creation
+    ad.prune_generations(gens, now=time.time() + ad.GEN_GRACE - 60)
+    assert (first / "c").is_file()                              # a reader that took its path just before the retirement still finds the files
+    ad.prune_generations(gens, now=time.time() + ad.GEN_GRACE + 60)
+    assert not first.exists() and len(list(gens.iterdir())) == ad.GEN_KEEP
 
 
 # ---- the near-miss is the draft that was scored -----------------------------------------------------------------------------------------

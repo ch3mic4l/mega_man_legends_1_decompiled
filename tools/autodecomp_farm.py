@@ -355,13 +355,24 @@ def nearmiss_generation(nm_dir, k):
 
 
 def prune_generations(gens, now=None):
-    """Delete the generations (and abandoned `.tmp-*` folders) of one near-miss that are not among the newest GEN_KEEP and older than GEN_GRACE."""
+    """Retire the generations of one near-miss that left the newest GEN_KEEP (a `.retired` file in the folder records when, the first time it is seen outside them), and delete a retired one
+    GEN_GRACE after that, not after its creation: a generation that was current for a long time stays readable for the whole grace once a newer one replaces it. Also deletes abandoned
+    `.tmp-*` folders older than GEN_GRACE."""
     now = time.time() if now is None else now
     done = sorted((g for g in gens.iterdir() if g.is_dir() and not g.name.startswith(".")), key=lambda g: g.name)
-    old = done[:-GEN_KEEP] + [g for g in gens.iterdir() if g.is_dir() and g.name.startswith(".tmp-")]
-    for g in old:
+    for g in done[:-GEN_KEEP]:
+        mark = g / ".retired"
         try:
-            if now - g.stat().st_mtime > GEN_GRACE:
+            if not mark.exists():
+                mark.touch()
+                os.utime(mark, (now, now))
+            elif now - mark.stat().st_mtime > GEN_GRACE:
+                shutil.rmtree(g, ignore_errors=True)
+        except OSError:
+            pass
+    for g in gens.iterdir():
+        try:
+            if g.is_dir() and g.name.startswith(".tmp-") and now - g.stat().st_mtime > GEN_GRACE:
                 shutil.rmtree(g, ignore_errors=True)
         except OSError:
             pass
