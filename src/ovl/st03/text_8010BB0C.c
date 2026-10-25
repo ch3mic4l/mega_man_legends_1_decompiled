@@ -204,7 +204,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void func_8010A788(StgRec *arg0);
 void func_8010A8D4(StgRec *arg0);
 void func_8010A8F4(StgRec *arg0);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DCD0(u32 arg0);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;

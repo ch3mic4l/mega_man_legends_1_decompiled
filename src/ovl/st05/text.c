@@ -359,7 +359,7 @@ s32 func_8001DE84(void);
 void func_80042314(u8 *);
 extern u32 D_80098A58;
 extern u8 D_800A395C;
-void func_8001A008(s16, s32, s32);
+void func_8001A008(u16, s32, s32);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80030150(s32 *, s16 *);
 extern u16 D_800B5206;

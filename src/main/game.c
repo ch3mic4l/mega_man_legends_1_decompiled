@@ -704,7 +704,7 @@ void func_8001D888(s32 arg0);
 void func_80019FB4(void);
 void func_80063BA8(void);
 void func_80017994(void);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_80031AA4(void);
 
 typedef void TaskFn(u8 *r);

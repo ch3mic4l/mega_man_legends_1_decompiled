@@ -372,7 +372,7 @@ extern u8 D_80125040[][16];
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 void func_80017C30(u32);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8001A050(s32 id, StgPos *pos);
 void func_8001B2F0(s16 arg0);
 void func_8001B314(void);

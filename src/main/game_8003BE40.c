@@ -292,7 +292,7 @@ void func_8003C418(void *rec) {
     }
 }
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 func_80050C2C(u8 *rec);
@@ -991,7 +991,7 @@ void func_8003DA34(u8 *rec) {
 }
 
 void func_8003E068(u8 *rec, s16 idx);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Phase 6's two endings: start the facing's animation (not forced) and step the phase, or take the turn. */
 #define PHASE6_START(anim)                \
@@ -1145,7 +1145,7 @@ void func_8003DC5C(u8 *rec) {
 #undef PHASE6_START
 #undef PHASE6_TURN
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 typedef struct {
     u16 m0, m1, m2, m3;
