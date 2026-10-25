@@ -848,7 +848,26 @@ void func_801263A8(StgFx *fx, void *arg1, void *arg2) { /* a StgFxFnArgs handler
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012642C);
+void func_8012642C(void *h, void *arg1) {
+    StgRec *arg0 = (StgRec *)h;
+    MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    VECTOR sc;
+
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    sc.vx = 0x1000;
+    sc.vy = 0x1000;
+    sc.vz = 0x1000;
+    sc.pad = 0;
+    ScaleMatrix(m, &sc);
+    RotMatrixY((s8)arg0->f0C << 6, m);
+}
 
 void func_801264AC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
