@@ -132,3 +132,28 @@ Skipped: `func_80021B14` and `func_8002235C` (their C is a forwarder to the shar
 score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `func_8002A160`, `func_80022A94` (hand-written GTE
 asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `func_80028F90`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
 `game_8001F23C.c` today).
+
+## m7-lane6big8 (r1)
+
+Range base `dbef4bcd` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Picks: the largest scores among
+main's FUNCTIONALs that no lane claims and that have a functest, after m7-lane6big7's skips.
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_8004441C` | 1,296 B | 327 -> 105 (score 24,658 -> 1,300; 1,008 -> 1,308 B) | FUNCTIONAL, improved (`c77f1141`): the asm's case order (the default with `case 0` first, which gives the table its seven entries from 0; the shared end block inside kind 2, reached by `goto` from the default and kind 1), f44/f46 through one `s16 *` (the asm's a0 = rec + 0x44: f44 is read again after every store through it, f3E is not), the table limit and the level in one variable (the asm loads the limit into the level's a2), the scale matrix and the colour word `static inline`, the colour as `(l << 8) \| (0x02000000 \| l) \| (l << 16)` (a sweep of the 120 orders and groupings: this one keeps the asm's shared `or; sw` tail in kind 5), kinds 1 and default with the division in the then-arm and `level = 0x80` in the else, kind 4's level as a shift then a clamp. Functest PASS (12,321 checks) |
+| `func_8003CD4C` | 984 B | 138 -> 58 (score 9,095 -> 670; 788 -> 992 B) | FUNCTIONAL, improved (`3a2fe98b`): phase 0 as the asm's two nested four-way switches (facing, then the facing it comes from), `pick = 0` at entry (the asm's s1, set before the jump table), the call skipped by `goto` for (d = 0, e = 0) and the out-of-range facings, the picks in the order whose copies the asm keeps (d = 1 case 3, d = 2 case 3, d = 3 case 2 first), phase 2's call as two calls (`!= 1` first), phases 0 and 2 updating the phase byte in place (`+= 2`; phases 3 and 5 keep the load-first form: in place they go 670 -> 895 / 1,170). Functest PASS (60,441 checks); two mutants (one pick, the d = 0 skip) fail 56 and 259 |
+| `func_800514FC` | 1,140 B | 47 -> 43 (score 925 -> 895) | FUNCTIONAL, improved (`d6f0ecba`); Addendum 1's `VERSION_PC` site measured, not kept: see below; functest PASS (27,006 checks) |
+
+**func_8004441C, residue.** The register choice: the asm keeps the f44 pointer in a0 and the level in a2 (rec in a1); the C allocates them the other way
+round (every declaration order and the `(u8 *)rec + 0x44` view give the same). Kind 2's `beqz` delay slot: the asm fills it with `li a2,0x80`; with the
+else-arm form the C leaves a nop, with `level = 0x80` before the test cc1 reuses that register for the `0x80 - f0A` (1,280 B, 2,005). `level` as s16/u16/u32
+is worse (3,595 and up).
+
+**func_8003CD4C, residue.** d = 3's pick 9 keeps its own copy (8 bytes) where the asm jumps to d = 1's; no order of d = 3's three cases changes it. Phases 3
+and 5 load the phase byte into v1 where the asm uses v0.
+
+**func_800514FC, Addendum 1.** The box-test call as `#ifdef VERSION_PC` (the typed two-argument call) / `#else` (an unprototyped one-argument call, a0 only):
+925 -> 350, then with the cell's list as its own pointer (`list`, the asm's v1 temp before `ent`) 335 / 345 on a built tree. Not MATCHING: two residues
+remain, (1) the identity's first word (`mw[0] = 0x1000`) is stored before `lh a0,0x56(s7)` where the asm stores it in RotMatrixY's delay slot (the
+asm's `move a1,s0` comes first), (2) the record pointers swap s3/s4 and s1/s2 (`ent` / `part`, `ent + 8` / `cnt`). So the site stays out (the addendum's
+rule) and only `list` is kept (925 -> 895).
