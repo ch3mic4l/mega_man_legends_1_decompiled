@@ -216,8 +216,8 @@ extern s8 D_800C356C[];
 
 void func_80100828(s8 arg0) {
     D_800C356C[0] = -1;
-    D_800C356E[0] = 0xC;
-    D_800C356F[0] = arg0;
+    D_800C356E = 0xC;
+    D_800C356F = arg0;
     D_800C3564[0] = 0;
     D_800C3562[0] = 0;
     D_800C3560[0] = 0;
@@ -477,13 +477,13 @@ void func_80100D88(StgHdlRec *arg0) {
         func_8001F070();
         if (((StgRec *)arg0)->f04 == 0xA && D_80098A72 == 0) {
             D_800C356C[0] = 2; /* stored first: the original loads the constant 2 before 0x13 (fixed store order) */
-            D_800C356E[0] = 0x13;
+            D_800C356E = 0x13;
             D_800C3560[0] = 0x100;
             D_800C3562[0] = -0x61;
             D_800C3564[0] = 0x80;
             D_800C356A[0] = 0x800;
             D_800C3571[0] = 0xFF;
-            D_800C356F[0] = 2;
+            D_800C356F = 2;
             D_800C356D[0] = 0;
             D_800C3570[0] = 2;
             ((StgRec *)arg0)->f00 = 0;

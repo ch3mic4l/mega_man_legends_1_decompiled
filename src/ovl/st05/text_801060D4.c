@@ -211,8 +211,8 @@ void func_80106524(StgHdlRec *arg0) {
     }
 }
 
-extern s8 D_800C356E[];
-extern s8 D_800C356F[];
+extern u8 D_800C356E;
+extern u8 D_800C356F;
 extern s16 D_80098A72;
 void func_80017C30(u32);
 
@@ -231,8 +231,8 @@ void func_80106564(TitleCtl *h) {
         break;
     case 2:
         D_800C356C = 2; /* written first, as the other request fillers do: the scheduler sinks this store below the 356A one (written after 356A it costs the hoisted li v1,2) */
-        D_800C356E[0] = 0xF;
-        D_800C356F[0] = 1;
+        D_800C356E = 0xF;
+        D_800C356F = 1;
         D_800C3560 = -0x40;
         D_800C3562 = -1;
         D_800C3564 = 0xD0;

@@ -593,21 +593,21 @@ void func_801150F4(ObjHdr *h) {
             /* the flag byte through a pointer: cc1 shares its address between the load and the store; PL_WORK->fBD |= 0x40 forms it twice */
             flags = &((PL_WORK *)D_800B51B0)->fBD;
             *flags |= 0x40;
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             func_80017C30(0xA);
             func_8001D854(0x10);
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 2:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             D_800C356C = 2;
-            D_800C356E[0] = 0x16;
-            D_800C356F[0] = (arg0->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
+            D_800C356E = 0x16;
+            D_800C356F = (arg0->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
             D_800C3560[0] = 0;
             D_800C3562[0] = 0;
             D_800C3564[0] = 0;

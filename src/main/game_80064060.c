@@ -11,8 +11,9 @@
 #include "plwork.h"
 #include "gauge.h"
 #include "gamehelpers.h"
-#include "stgreq_ids.h"
 #include "rec16.h"
+
+extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 
 extern s32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
