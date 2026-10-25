@@ -203,7 +203,7 @@ void func_80104C9C(StgRec *arg0, s32 *arg1) {
     s32 a1 = D_8010DC14[arg0->f0D];
     u32 s1 = D_8010DC28[arg0->f0D];
     u32 a0 = D_8010DC74[arg0->f0D];
-    u16 ang;
+    u32 ang;
     u8 *ent; /* the camera setup entry (PS1-layout: s16 words at 0, 2, 4, 6, bytes at 8, 9, 0xA) */
 
     switch (arg0->f09) {
