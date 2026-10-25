@@ -260,8 +260,8 @@ void func_80101D04(StgRec *arg0) {
             arg0->pos.y = y;
             arg0->f20 = (u32)y << 0x10;
         }
-        if (arg0->fAD != (u8)arg0->fAC) {
-            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        if (arg0->fAD != (u8)arg0->fAC) { /* (u8) kept on fAC (an s8 field): without it 20 differing lines, 444 -> 452 B */
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* (u8) kept: without it 8 differing lines, 444 -> 452 B */
         } else {
             func_80032488(arg0);
         }
@@ -389,8 +389,7 @@ void func_80102118(StgRec *arg0) {
 void func_8010227C(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
-        /* NEEDED: the (u8) casts stay and f0F is re-read at each use; caching it in a local is 12 differing lines, 228 -> 216 B */
-        arg0->f64 = ((arg0->f35C != 0) ? ((u8)arg0->f0F & 0xF) : ((u8)arg0->f0F >> 4)) << 8;
+        arg0->f64 = ((arg0->f35C != 0) ? (arg0->f0F & 0xF) : (arg0->f0F >> 4)) << 8; /* f0F is read twice on purpose: cached in a local it changes 12 lines, 228 -> 216 B */
         arg0->state = 5;
     } else if (--arg0->f350 == 0) {
         arg0->state = 1;
@@ -629,7 +628,7 @@ void Stg_turn_step(StgRec *obj) {
     if (obj->f362 == 0 ? (s16)turn < 0 : (s16)turn > 0) { /* codegen: one combined condition and one negation reproduce the original branch layout; two nested ifs do not */
         turn = -turn;
     }
-    if ((s16)turn == 0) {
+    if ((s16)turn == 0) { /* (s16) kept on turn: without it 8 differing lines, 304 -> 300 B */
         tail->f14 = 1 - tail->f14;
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
@@ -642,7 +641,7 @@ void Stg_turn_step(StgRec *obj) {
         obj->state = 6;
         return;
     }
-    obj->f56 = (obj->f56 + (s16)turn) & 0xFFF;
+    obj->f56 = (obj->f56 + turn) & 0xFFF;
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
@@ -757,9 +756,9 @@ void func_80102E44(StgRec *enemy) {
     case 2:
         hx = box->f14;
         hz = box->f16;
-        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
-        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
-        if (dx < (s16)hx && dz < (s16)hz) {
+        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1); /* (s16) kept on hx: without it 19 differing lines */
+        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1); /* (s16) kept on hz: without it 18 differing lines */
+        if (dx < (s16)hx && dz < (s16)hz) { /* (s16) kept on hx and hz: without either 29 or 25 differing lines, 552 -> 548 B */
             enemy->f44 = func_80104420(enemy, 1);
             enemy->fAC = 2;
         } else {
@@ -786,8 +785,8 @@ void func_8010306C(StgRec *arg0) {
     s16 lo;
     s16 half;
     s32 cur;
-    s16 lo2;  /* s16 needed: s32 is 18 differing lines, 416 -> 412 B */
-    s16 half2;  /* s16 needed: s32 is 17 differing lines, 416 -> 412 B */
+    s16 lo2; /* lo2 stays s16: as s32 it changes 18 lines, 416 -> 412 B */
+    s16 half2; /* half2 stays s16: as s32 it changes 17 lines, 416 -> 412 B */
     s32 cur2;
 
     if (Stg_player_in_front_box(arg0, 0x40, 0x64)) {
@@ -796,8 +795,7 @@ void func_8010306C(StgRec *arg0) {
 
             arg0->state = 6;
             arg0->f360 = old;
-            /* NEEDED: the (u8) cast stays; without it 10 differing lines, 416 -> 424 B */
-            arg0->f362 = (u8)arg0->fAC;
+            arg0->f362 = (u8)arg0->fAC; /* (u8) kept on fAC (an s8 field): without it 10 differing lines, 416 -> 424 B */
             return;
         }
         arg0->state = 1;
@@ -811,8 +809,7 @@ void func_8010306C(StgRec *arg0) {
         arg0->pos.x = lo + half;
         arg0->state = 5;
         arg0->f366 = 2;
-        /* NEEDED: f56 is re-read at each use; caching it in a local is 11 differing lines, 416 -> 412 B */
-        arg0->f64 = 0x1000 - arg0->f56;
+        arg0->f64 = 0x1000 - arg0->f56; /* arg0->f56 is read four times, not cached: a local changes 11 lines, 416 -> 412 B */
         arg0->f350 = arg0->f350 + 0xA;
     } else if (cur < (lo - half)) {
         arg0->pos.x = lo - half;
@@ -855,8 +852,7 @@ void func_8010320C(u8 *arg0) {
 void func_80103234(StgRec *arg0) {
     if (Stg_player_in_front_box(arg0, 0x40, 0x64)) {
         arg0->f360 = arg0->state;
-        /* NEEDED: the (u8) cast stays; without it 9 differing lines, 168 -> 176 B */
-        arg0->f362 = (u8)arg0->fAC;
+        arg0->f362 = (u8)arg0->fAC; /* (u8) kept on fAC (an s8 field): without it 9 differing lines, 168 -> 176 B */
         arg0->state = 6;
         arg0->fAC = func_801043D0(arg0->f02);
     } else {
@@ -1046,7 +1042,7 @@ void func_80103A38(StgRec *arg0) {
 void func_80103A74(StgRec *arg0) {
     StgSub *sub;
     s32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work */
     s32 k;
 
     arg0->sub.f4 = arg0->f56;
@@ -1055,22 +1051,19 @@ void func_80103A74(StgRec *arg0) {
     sub = &arg0->sub;
     if (r) {
         arg0->fAC = func_801043D0(arg0->f02);
-        /* NEEDED: the (s16) casts of the result stay and the call is repeated per use (without the casts 6-9 differing lines, 340 -> 332..336 B) */
-        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
-                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3) /* the (s16) casts stay: without either 6 or 7 differing lines, 340 -> 336 or 332 B */
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3); /* (s16) kept: without it 9 differing lines, 340 -> 332 B */
         sub->cnt++;
-        /* NEEDED: the (u8) cast stays; without it 1 differing line */
-        k = (u8)arg0->f0C;
+        k = (u8)arg0->f0C; /* (u8) kept: without it 1 differing line */
     } else {
-        /* NEEDED: the (s16) cast of the result stays; without it 5 differing lines, 340 -> 336 B */
-        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20) > 0;
+        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20) > 0; /* (s16) kept: without it 5 differing lines, 340 -> 336 B */
 
         sub->f6 = g;
         arg0->fAC = g ? 3 : 4;
         sub->cnt = 4;
-        k = (u8)arg0->f0C + 1;
+        k = (u8)arg0->f0C + 1; /* (u8) kept: without it 1 differing line */
     }
-    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
+    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)k); /* (u8) kept: without it 6 differing lines, 340 -> 336 B */
 }
 
 extern s8 D_800987B0[];
@@ -1311,14 +1304,14 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     s32 offset_x;
     s32 offset_z;
 
-    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0); /* (s16) kept: without it 4 differing lines, 168 -> 164 B */
     offset_x = ((s16 *)offset)[1];
     offset_z = ((s16 *)offset)[5];
     dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);
-    dz = margin + ((u16)obj->pos.z + offset_z - (u16)D_800B51C8[0]);
-    lim = (u16)margin << 1;
+    dz = margin + ((u16)obj->pos.z + offset_z - (u16)D_800B51C8[0]); /* both (u16) casts kept: without either 1 differing line */
+    lim = (u16)margin << 1; /* (u16) kept: without it 13 differing lines, 168 -> 164 B */
     if (dx < lim) {
-        if ((u16)dz < lim) {
+        if ((u16)dz < lim) { /* (u16) kept: without it 2 differing lines, 168 -> 164 B */
             return 1;
         }
     }

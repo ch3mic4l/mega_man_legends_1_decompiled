@@ -118,9 +118,7 @@ void func_80103BC8(StgRec *arg0);
 void func_80103C18(StgRec *arg0);
 extern u32 D_80109358[];
 void func_80103C7C(StgRec *arg0);
-u32 func_8003A13C(void);
 void func_80103E18(StgRec *arg0);
-s32 Camera_move_end_scene_restore(void);
 void func_80103EA0(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -294,9 +292,6 @@ void func_80105CF0(StgRec *arg0) {
         break;
     }
 }
-
-extern s8 Game_stage[];
-void func_8001DA8C(u32 n);
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105DA0);
 
