@@ -54,7 +54,7 @@ Back to `INCLUDE_ASM` (never on master; plain figures from `tools/diff.py` on th
 | `func_801003A0` | st1e | score 630, 9 lines | the target holds `li v1,-3` in a register across both flag stores (`and v0,v0,v1`); a plain `*p &= ~2` (or `*p = *p & ~2`) narrows to `andi v0,v0,0xfd` and the pointer registers swap |
 | `func_80100D84` | st1e | not tried | the target stores a `StgPos` (three halfwords) to the stack and never reads it; no plain C has those stores |
 | `func_80100A7C` | st16 | score 640, 11 lines | same `li -3` / `and` against `andi 0xfd`, and `a0`/`a1` for the object pointers |
-| `func_80101CE8` | st18 | `s32 out[4]`: ST18.BIN differs | the target frame is 8 bytes bigger than the four words `func_8002DC84` writes; the sibling callers (st13 `func_80114DAC`-area, st08) carry `sp18[4]` next to a `sp10` array, no 24-byte slot |
+| `func_80101CE8` | st18 | `s32 out[4]`: ST18.BIN differs | the target frame is 8 bytes bigger than the four words `func_8002DC84` writes; the sibling callers (st13, st08) carry `sp18[4]` next to a `sp10` array, no 24-byte slot |
 
 `func_80117904` (st00) is plain C again: defined `void (ObjHdr *)` with `(StgFx *)h` at each use (a local `StgFx *fx = h` costs a different frame/regs and breaks
 the match); tablecheck no longer lists it. The same five patterns were grepped over the rest of the sweep86 range (comments with "codegen"/"kept for"/"dead",
