@@ -852,7 +852,7 @@ extern u8 D_800C3571;
 
 void func_8010C3EC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    u8 ff;
+    s32 ff;
     s32 sel;
 
     switch (arg0->f08) {
