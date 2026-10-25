@@ -1583,7 +1583,12 @@ void func_8010DC84(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DCAC);
+void func_8010DCAC(StgRec *arg0) {
+    arg0->fAC = 2;
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* lbu: fAC is s8 */
+    arg0->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DD04);
 
@@ -1598,7 +1603,12 @@ void func_8010DD2C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DDA4);
+void func_8010DDA4(StgRec *arg0) {
+    arg0->fAC = 0x12;
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* lbu: fAC is s8 */
+    arg0->state++;
+}
 
 void func_8010DDFC(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 5) {
@@ -1627,7 +1637,11 @@ void func_8010DEEC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DF54);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DF5C);
+extern u32 D_8011C700[];
+void func_8010DF5C(StgRec *arg0) {
+    PS1_FN(StgFn, D_8011C700[arg0->state])(arg0);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DFB0);
 
@@ -1811,7 +1825,26 @@ void func_8010EBE4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EC54);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010ECF0);
+void func_8010ECF0(StgRec *arg0) {
+    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
+
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f1C = 0x02000000;
+    arg0->f20 = 0xE3FF0000;
+    arg0->fAC = 0;
+    arg0->f24 = 0x03000000;
+    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* lbu: fAC is s8 */
+    *(s8 *)&arg0->pad109[2] = -1; /* +0x10B */
+    *(s8 *)&arg0->pad101[6] = -1; /* +0x107 */
+    arg0->pad115[0x13] = 0xD; /* +0x128 */
+    scale[2] = 0x200;
+    scale[1] = 0x200;
+    scale[0] = 0x200;
+    arg0->f78 = 0;
+    arg0->pad101[2] = 0; /* +0x103 */
+    arg0->f15E = 0x14A5;
+    arg0->f08++;
+}
 
 void func_8010ED88(StgRec *arg0) {
     if (arg0->state == 0) {
