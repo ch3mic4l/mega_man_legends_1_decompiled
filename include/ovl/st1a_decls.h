@@ -205,7 +205,7 @@ typedef struct {
 } Ent8; /* PS1-layout: an 8-byte entry of the table at record offset 0x28 */
 extern u32 D_8008CE74;
 extern u8 D_80098788;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 extern u32 D_80098844;
 extern u32 D_8009884C;
 extern u32 D_80098934[];

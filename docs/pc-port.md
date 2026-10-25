@@ -274,7 +274,7 @@ set by `san_test.py`; an existing value wins). Choices, each measured:
    `--only F`, longest first, process groups, timeouts, `PC_JOBS` cap, nice 19; one program in the count, the summary line is unchanged). What differs from the
    normal run: (a) the children inherit the environment, so `ASAN_OPTIONS`/`UBSAN_OPTIONS` are exactly the ones `san_test.py` sets; (b) **no `RLIMIT_AS`**:
    ASan reserves ~14 TiB of address space for its shadow (`ulimit -v` of 4, 16 or 32 GiB each end in `ReserveShadowMemoryRange failed`), so the normal run's 4 GiB
-   cap cannot apply; measured instead, a sanitized child peaks at 40-65 MB resident (`func_8003430C` 65 MB, `func_80067174` 57 MB, `func_80051F08` 54 MB,
+   cap cannot apply; measured instead, a sanitized child peaks at 40-65 MB resident (`func_8003430C` 65 MB, `Card_slot_save_load` 57 MB, `func_80051F08` 54 MB,
    `st05_func_80103B10` 50 MB, `func_80054E54` (now `Moji_cmd_97_choice_select`) 40 MB: the five longest-running or largest), so 12 at once is under 1 GB and the CPU, not memory, is the limit
    (`--functest-jobs N` lowers it); (c) a child **fails on any sanitizer report in its output** (`functest_par.py --fail-on`, the pattern `SANITIZER_REPORT`; stderr is
    merged into the child's output) on top of functest_par's rules (exit 0, exactly one PASS line for one function with checks, no FAIL line); (d) the sanitized
@@ -2476,10 +2476,10 @@ the orders differ only for a record holding the global's own address, invalid on
 bytes of asm, from `func_8003450C`; listed FUNCTIONAL-first by the user, 2026-10-07).
 m7-card-t8 (lane 3, r1-r4): the card screens in C. `func_80013CA0` (the title's Continue object) and nine of the screens' dispatch and sub-state
 functions matched (no test); six FUNCTIONAL with a test each (`docs/pc-card.md`, "T8: the screens in C"): `func_8005382C` (the text starter) 3,775,222 checks,
-`Card_choose_card` (the card choice) 357,414, `Card_load_slots` (the load screen) 3,257,253, `func_80065384` and `func_80065E08` (the save image's checksums) 527 and
-9,424, `func_80067174` (the save screen) 4,928,472; 12,328,312 in all. Each compares all of `ps1ram` against its pre-image plus the expected changes, has a
+`Card_choose_card` (the card choice) 357,414, `Card_load_slots` (the load screen) 3,257,253, `func_80065384` and `Save_image_check` (the save image's checksums) 527 and
+9,424, `Card_slot_save_load` (the save screen) 4,928,472; 12,328,312 in all. Each compares all of `ps1ram` against its pre-image plus the expected changes, has a
 stray-store control and complete literal-image rows; the checksum tests judge an independent unrolled model and 18 literal images whose words were computed
-by running the original asm on synthetic formula data; `Card_choose_card` runs both its models from each literal row's pre-image; `func_80067174`'s save row takes
+by running the original asm on synthetic formula data; `Card_choose_card` runs both its models from each literal row's pre-image; `Card_slot_save_load`'s save row takes
 only the packed ring from the packer (pinned by a literal hash), every off-ring effect an explicit delta, and its step-10 rows load a literal image and its
 refusals. Capped mutation runs (2 GiB, 60 s CPU, 90 s) on all six. The scripted path still stops at `main:func_800346AC`.
 m7-card-t8f (lane 3, r1-r4): the Continue path past `func_80062368`. `func_80062368` (the Continue screen's sprite grid) and the message-window

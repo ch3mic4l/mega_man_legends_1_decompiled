@@ -219,7 +219,7 @@ void func_801081E0(StgRec *arg0) {
     case 4:
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         func_80108558(arg0, func_8004B414((u8 *)arg0));
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239);
@@ -608,7 +608,7 @@ void func_80109228(StgRec *arg0) {
         arg0->fAC = 9;
         arg0->f4E0[3] = (u8)(arg0->f4E0[3] + 1);
     }
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         arg0->f4E0[3] = 3U;
         arg0->fAC = 0;
         *(u16 *)&arg0->f4E0[0] = (u16)(*(u16 *)&arg0->f4E0[0] & 0xFFFB); /* PS1-layout */
@@ -621,7 +621,7 @@ void func_801092C8(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f4E0[3] = (u8)(arg0->f4E0[3] - 1);
     }
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         arg0->f4E0[3] = 3;
         arg0->fAC = 0;
         *(u16 *)arg0->f4E0 = (u16)(*(u16 *)arg0->f4E0 & 0xFFFB);

@@ -68,7 +68,7 @@ case shape and order, `func_80020BB4` and `func_8002A6E8` have no switch.
 
 Range base `42bbbda9` (the merge of master at `c6681526`); figures are `tools/diff.py FUNC --nonmatching`. Before the pick, addendum 1 (the review's
 P1 on `func_8005C2B8`): the HUD block's six records as one real array `Hud.rec[6]` (`26e2d7d4`; 140 / 2,745 -> 136 / 2,305, functest PASS, 3 hand
-mutants killed). `func_80067174` was skipped: coder2's tree was running its functest.
+mutants killed). `func_80067174` (now `Card_slot_save_load`) was skipped: coder2's tree was running its functest.
 
 | function | size | lines | state |
 |---|---|---|---|
@@ -77,3 +77,29 @@ mutants killed). `func_80067174` was skipped: coder2's tree was running its func
 | `func_80029608` | 1,072 B | score 12,313 -> 4,417 (147 lines; 1,052 B) | FUNCTIONAL, improved (`015bdb99`, on `7078a5e7`: `gte_mtc2_sxy3` / `gte_mtc2_sz3` / `gte_mtc2_sz4` in `include/gte.h`, one asm statement each, the identity test extended): the GTE writes as one statement (locals loaded first gave 9,877), the colour word read once before each loop, the OT base read per primitive and the slot address used for both link halves, the primitive pointer at scratchpad 0x70 itself (4,587 -> 4,417). Functest PASS (9,145 checks). Left: register allocation (the asm keeps 0x7000000 / 0x9000000 and 0xFFFFFF in s-registers, saves s0..s5). Tried: the loop count's decrement among the GTE ops (3,952; a scheduling device, not kept), at the loop body's top (4,597). |
 | `func_8006430C` | 1,040 B | 230 -> 112 (score 13,128 -> 3,148; 1,056 B) | FUNCTIONAL, improved (`69c7271c`): the texture store and the advance in each case that keeps the sprite; modes 9..12 one case with an inner switch, the count `n` kept across entries (initialised to 0, the asm's `s6`); the sprite tag one whole-word store, the draw-mode packet's `2 << 24` then `catPrim`; FxItemEntry's first halfword one `u16 cellmode` (the asm's one `lhu`, the end test the halfword's sign). Functest PASS (2,532 checks). Left: the frame (0x50 against 0x48) and register allocation. Tried: bitfields `cell:8` / `mode:8` (cc1 still loads bytes), the mode as `s32` (3,348) against `u32` (3,148). |
 | `func_8004B6AC` | 1,820 B | 288 -> 235 (score 12,468 -> 8,233; 1,840 B) | FUNCTIONAL, improved (`561a562d`, on `0bb78333`: two functest rows with a tie on the dominant axis); functest PASS (21,584 checks; `func_8004B414`'s 13,661 too), 3 of 3 hand mutants killed (two of them, `>=` on a tie, only after `0bb78333`). The dominant-axis test as `ABS(dx) > ABS(dz) && ABS(dx) > ABS(dy)`, then `ABS(dz) > ABS(dy)`, with a `?:` macro (fold splits the right operand into the asm's two-arm `bltz` compare and makes the left an `abs`; locals: 10,498, the operands the other way round: 8,353); the box list header through `PS1_KUSEG_P` of the masked address (no KSEG0 OR, as the asm); the ceiling's `top - 1` through a temp (fold reassociates otherwise); the part pointer and type read after the four box words; the adjustment's x sum read first. Left: cc1 hoists the scratchpad addresses 0xC2 and 0xD2 out of the cell loop into stack slots (the asm builds them with `lui` at each use; frame 0x80 against 0x70), and keeps `flag ^ 0x8000` on the stack where the asm holds it in `s8`. Tried: the part test as `(flag & 0x8000) \|\| !(... & 0x8000)` (12,708), `flag ^ 0x8000` in a local (12,608). |
+
+## m7-lane6big6 (r1)
+
+Range base `d4183f60`; figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. The score moves by about 10 with comment edits (offsets and
+relocations), so each figure was measured again after its comment was written. Picks: lane6big5's left-over `func_80067174`, then the largest scores among
+the main FUNCTIONALs no lane claims, skipping the files another lane edits today (`game_800203A8.c`: swfix; `game_8002D004.c`, `game_8001F23C.c`: swfix
+commits in the last two days).
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_80067174` | | | MATCHING (`3a3a7bcd`, `2552035e`), named `Card_slot_save_load` (`50defb62`, `c9270383`) |
+| `func_80065E08` | 1,716 B | | MATCHING (`a3063148`), named `Save_image_check` (`fc513542`); `docs/pc-card.md` and `docs/claims.md` still use the old name |
+| `func_8001456C` | 1,364 B | score 26,490 -> 2,550 | FUNCTIONAL, improved, with a new functest (`c0609178`, `df313ad3`); the farm permuter job never started inside its 3,000 s deadline (the queue) and was cancelled |
+| `func_80065384` | 1,828 B | score 39,856 -> 210 | FUNCTIONAL, improved (`d48f17bf`): the six blocks written out; the farm permuter (20 min, 8 cores, 23,202 iterations) only tied |
+| `func_80050C2C` | 2,256 B | score 28,936 -> 1,065 | FUNCTIONAL, improved (`27a2e9cc`): register allocation left; the farm permuter (20 min, 8 cores, 38,329 iterations) got 180 against its base 235 only inside a `do { } while (0)`, not kept |
+| `func_8004A060` | 3,116 B | 456 -> 343 (2,600 -> 3,112 B; score 21,135 -> 2,170) | FUNCTIONAL, improved (`f363e7f8`): the four ramps written out (they shared one body); its functest now covers every shape |
+| `func_80051F08` | 1,568 B | score 15,349 -> 929 | FUNCTIONAL, improved (`8527f403`): the axis tests written out; residue: the original's 0xF8-byte frame (in place) |
+| `func_80052B04` | 1,620 B | 277 -> 79 (1,588 -> 1,620 B; score 14,073 -> 1,126) | FUNCTIONAL, improved (`b3801a7a`): the retry as a goto, the adjustment as plain sequential updates, `ABS` written out at each comparison; residue: cc1 keeps the addresses of 0xC4 and 0xC2 in registers, register swaps |
+| `func_800514FC` | 1,140 B | 243 -> 47 (1,068 -> 1,144 B; score 14,680 -> 925) | FUNCTIONAL, improved (`30494d8f`): the identity matrix a word at a time, `func_8004B3C0`'s body written out, the probe copy in both arms. The box test's call: the original passes only a0 (a1 stays 0x1F8000C0 from the probe copy); an unprototyped one-argument call measures 355 but would hand the PC's box tests (they read their second argument) an undefined value, so it needs a `PC_HOOK` site first (a later task). The farm permuter (20 min, 8 cores, about 105,000 iterations) got 195 only by duplicating `ent += 0x10` into both arms of an `if`, a device, not kept |
+| `func_8004F44C` | 1,136 B | 219 -> 92 (860 -> 1,136 B; score 14,099 -> 1,998) | FUNCTIONAL, improved (`aeec6e4a`): the cases in the asm's order, `ABS` written out; functest PASS (110,113 checks), a `>=` mutant killed. Residue: the e[] stores scheduled after the next test's load, the first x move's own tail where the asm jumps into the second's; volatile reads 9,786, e[] as one expression 1,953 at 1,148 B |
+| `func_8004B6AC` | 1,820 B | 237 -> 168 (1,840 -> 1,824 B; score 8,243 -> 5,278) | FUNCTIONAL, improved (`3e019d65`): the passes and the cells as the asm's gotos, `flag ^ 0x8000` once per pass; functest PASS (21,584 checks), a pass-count mutant killed. Residue: cc1 keeps the addresses of 0xC2, 0xD2, 0xC4 in registers across the function (a for or do-while cell loop 5,965 at 1,844 B; the block-form adjustment 5,588) |
+| `func_80053B40` | 1,980 B | 2,789 | not changed: the original's frame is 0x50 against our 0x48, with an 8-byte slot at 0x20 that no instruction uses: an unused `RECT` declared after `rect` gives the 0x50 frame and 67 lines, score 2,510 (measured, not kept: an unused local only for the frame); the rest is scheduling |
+
+Skipped: `func_80034EB8` (hand-written GTE asm), the `game_800203A8.c` functions (swfix's file today), `func_800329D4` (its scratchpad symbols
+block a C form), `func_80038894` and `func_8001BB4C` (no functest; one per function would not fit the round), `func_800346AC` (lane6big5's attempts
+do not converge), `func_8004441C` (claimed by the decomp lane), `func_8004BDC8` (9,532 B, out of a round's reach).

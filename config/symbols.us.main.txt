@@ -213,3 +213,5 @@ Stage_copy_halfwords = 0x8001F798; // type:func
 Hud_row_take = 0x8005D620; // type:func
 Card_free_blocks = 0x80064C08; // type:func
 Card_choose_card = 0x80066764; // type:func
+Card_slot_save_load = 0x80067174; // type:func
+Save_image_check = 0x80065E08; // type:func

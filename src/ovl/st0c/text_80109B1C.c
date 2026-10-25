@@ -335,7 +335,7 @@ void func_8010A4B4(StgRec *arg0) {
         }
         return;
     case 2:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             arg0->state = 1;
         }
         break;

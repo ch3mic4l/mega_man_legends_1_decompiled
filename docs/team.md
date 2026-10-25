@@ -662,6 +662,9 @@ are someone else's job:
 - **No builds of your own.** The orchestrator builds the review tree with `tools/ci_local.sh --steps pc-check --keep` before
   dispatching and puts the verdict line (`make check`, hygiene, `pc-check`) in the brief: cite it, do not rerun it. Run `make check` /
   `make pc-check` yourself only when the brief gives no verdict line (`nice`, at most 4 jobs, output through `| tail`).
+- **Allowed in the review tree** (it is a scratch tree, not the coder's): `make expected` (formlint needs it), and `make pc` when one
+  functest probe needs the binary. The review file stays your only write outside that tree. No hand mutants of the source: say what a
+  mutant would show and the orchestrator or the coder runs it.
 - Keep command output short (`| tail`, `| grep`), and do not page through build logs.
 
 The orchestrator, for its part: no Codex review for a fix that touches only comments or docs (it checks those with the lints itself

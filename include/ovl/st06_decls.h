@@ -127,7 +127,7 @@ typedef struct {
 PS1_LAYOUT(StgQuad, 0x10);
 typedef void StgVoidFn(void);
 extern u8 D_80098788;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 extern u32 D_80098844;
 extern u32 D_8009884C;
 extern TitleCtl D_800989F8;

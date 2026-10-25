@@ -66,6 +66,7 @@ PYTHON = str(ROOT / ".venv" / "bin" / "python")
 DEFAULT_DIR = "build/pc-san"
 TIMEOUT = 900
 FUNCTEST_FACTOR = 4  # the whole parallel pc_functest run may take this many times the per-program timeout (it took 1038 s as one serial process, 145 functions, 23.6 million checks)
+FUNCTEST_FARM_FACTOR = 16  # on the farm the whole run may take this many (4 h at the default): a busy farm or a queue must not fail it (user 2026-10-24: longer runs are fine)
 FUNCTEST_CHILD_FACTOR = 2   # one sanitized function's own timeout, in per-program timeouts (functest_par's default, 1800 s, at the default --timeout)
 FUNCTEST_JOBS = JOBS_MAX   # sanitized pc_functest children at once: the PC_JOBS cap (16); a child peaks at 40-65 MB RSS (docs/pc-port.md, "Sanitizers"), so memory does not limit it, the CPU does (children run at nice 19)
 CUE = "disks/us/MML.cue"
@@ -287,8 +288,9 @@ def run_functest(rep, build, env, timeout, jobs, farm=False):
             "--fail-on", SANITIZER_REPORT.pattern]
     if farm:        # the same verdict rules, computed from the result files of jobs on the compute farm (tools/pc/functest_farm.py: --san sets the options and pattern above)
         argv = [PYTHON, str(ROOT / "tools" / "pc" / "functest_farm.py"), "--san", "--binary", f"{rel}/pc_functest",
-                "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)), "--deadline", str(int(timeout * FUNCTEST_FACTOR * 0.9))]
-    code, out, err, secs = run(argv, env, timeout * FUNCTEST_FACTOR)
+                "--timeout", str(int(timeout * FUNCTEST_CHILD_FACTOR)), "--deadline", str(int(timeout * FUNCTEST_FARM_FACTOR * 0.9))]
+    total = timeout * (FUNCTEST_FARM_FACTOR if farm else FUNCTEST_FACTOR)
+    code, out, err, secs = run(argv, env, total)
     line = last_line(out)
     if code == 0 and re.match(r"pc-functest FARM: PASS" if farm else r"pc-functest: PASS", line):
         rep.ok(name, secs, line[:110] if farm else f"{line[:80]}; {jobs} at once")
@@ -301,7 +303,7 @@ def run_functest(rep, build, env, timeout, jobs, farm=False):
         funcs = re.findall(r"(\w+) \(", m.group(1))
     label = f"{name} [{', '.join(funcs)}]" if funcs else name
     rep.failed.append(label)
-    why = f"timeout after {timeout * FUNCTEST_FACTOR:g} s (the failures found before it are below)" if code is None else f"exit {code}: {line[:200]}"
+    why = f"timeout after {total:g} s (the failures found before it are below)" if code is None else f"exit {code}: {line[:200]}"
     print(f"pc-san: {label} FAIL: {why}")
     if out.strip():
         print(out.rstrip("\n"))             # every failing function's whole output, as functest_par printed it
