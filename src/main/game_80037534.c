@@ -1721,26 +1721,31 @@ extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 re
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence test src/pc/functest/func_8003AD14.c (an asm model on the whole RAM, the calls recorded).
- * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). Not
- * matched: the C as written is 207 differing lines, 760 vs 1068 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped). */
-extern u32 D_80089F24[]; /* 16 words, each turned into a table entry by func_8003AC24 */
+ * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration").
+ * m7-lane6big10: 15,922 -> 312 (`tools/diff.py func_8003AD14 --nonmatching`: 57 lines, the asm's 1,068 B; the old form 760 B). The forms, each
+ * measured: the table as three nested loops over [2][2][4] and the walk as 0x800 records in blocks of 16, one choice word read per block
+ * (`base[i >> 4]`; together 6,791), the record number written `i + j` at each use (a local of its own is strength-reduced: 4,972); the
+ * halfword +6 through the literal `STAGE_IDX + 6` (the asm's hoisted 0x8015C006: 1,082 from 3,207); the walk reusing the table's `i` / `j`
+ * (NEEDED: the asm's saved registers and spill slots; fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982).
+ * Left: register choice only (the walk's outer counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every
+ * declaration order gives the same. */
+extern u32 D_80089F24[2][2][4]; /* the 16 keys of func_8003AD14's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 arg0);
 s32 func_8003B2D4(s32 arg0, s32 arg1);
 void func_8003B5B4(void);
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
- * table entries: a 2-bit choice from the stage's choice words (0 and 3: none; 1 and 2: sets the record's halfword to 0x64 / 0xC8 and its word
+ * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
  * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from func_8003B2D4's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
  * 0 after it. Nothing runs when the stage's group byte D_80089F04 is negative. */
 void func_8003AD14(void) {
-    s32 tbl[16];
-    s32 stage, grp, i, g, s4, n, o, k, sel;
-    u32 bits, obj;
-    s32 tagged;
-    u32 *p;
+    s32 tbl[2][2][4];
+    s32 stage, grp, i, j, k;
+    u32 bits;
+    s32 *base;
 
     if (*(u16 *)D_800C1B74 != 0) { /* PS1-layout: the low halfword of the word D_800C1B74, the bytes D_800C1B74 / D_800C1B75 */
         func_8003B5B4();
@@ -1750,9 +1755,13 @@ void func_8003AD14(void) {
     if (grp < 0) {
         return;
     }
-    *(u32 *)D_8015C008 = 1;
-    for (i = 0; i < 16; i++) {
-        tbl[i] = func_8003AC24(D_80089F24[i]);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 2; j++) {
+            for (k = 0; k < 4; k++) {
+                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+            }
+        }
     }
     if (Game_stage[0] == 6) {
         if ((u32)(func_8003B2D4(6, 0x1C7) - 1) < 2) {
@@ -1774,35 +1783,44 @@ void func_8003AD14(void) {
             D_8015D7A0[2] = 0xE10;
         }
     }
-    for (g = 0; g < 0x800; g += 16) {
-        bits = D_800BD3B8[grp * 0x80 + (g >> 4)];
-        for (s4 = 0; s4 < 16; s4++) {
-            n = g + s4;
-            o = n * 12; /* PS1-layout */
-            obj = *(u32 *)(D_8015C008 + o);
-            if (obj == 0) {
+    base = &D_800BD3B8[grp * 0x80];
+    /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
+    for (i = 0; i < 0x800; i += 16) { /* NEEDED: i and j reused from the table loops (see above) */
+        bits = base[i >> 4];
+        for (j = 0; j < 16; j++) {
+            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node == 0) {
                 return;
             }
-            if (n == 0) {
-                continue;
-            }
-            sel = (bits >> (s4 * 2)) & 3;
-            if (sel == 0) {
-                *(u16 *)(D_8015C006 + o) = 0;
-            } else if (sel == 1 || sel == 2) {
-                *(u16 *)(D_8015C006 + o) = sel == 1 ? 0x64 : 0xC8;
-                tagged = (u32)(stage - 5) < 2 && (*PS1_P(u32, obj) >> 16) == 0x8100; /* the object's tag halfword */
-                p = PS1_P(u32, (*(u32 *)(PS1_P(u8, obj) + 0x18) & 0x7FFFFF) | PS1_KSEG0_BASE); /* a stored address, low 23 bits */
-                k = (p[0] >> 14) & 3;
-                if (sel == 1) {
-                    *(s32 *)(D_8015C008 + o) = tagged ? tbl[k] : tbl[k + 8];
-                } else {
-                    *(s32 *)(D_8015C008 + o) = tagged ? tbl[k + 4] : tbl[k + 12];
+            if (i + j != 0) {
+                switch ((bits >> (j * 2)) & 3) {
+                case 0:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 0;
+                    break;
+                case 1:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 100;
+                    if ((u32)(stage - 5) < 2 && (*PS1_P(u32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node) & 0xFFFF0000) == 0x81000000) {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[0][0][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    } else {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[1][0][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    }
+                    break;
+                case 2:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 200;
+                    if ((u32)(stage - 5) < 2 && (*PS1_P(u32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node) & 0xFFFF0000) == 0x81000000) {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[0][1][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    } else {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[1][1][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    }
+                    break;
                 }
             }
         }
     }
-    *(u32 *)D_8015C008 = 0;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
