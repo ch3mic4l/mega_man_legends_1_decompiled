@@ -46,6 +46,7 @@ extern FtMove *ft_hook_func_8002FEA4;
 extern FtPosMove *ft_hook_func_8002FFC4;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
+extern FtProbeRec *ft_hook_func_80049C24; /* st1a_func_8011FFAC.c */
 extern FtSound *ft_hook_func_8001A050;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
