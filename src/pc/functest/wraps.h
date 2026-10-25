@@ -319,4 +319,14 @@ enum {
 extern FtSndMix *ft_hook_sndmix;
 extern u32 ft_sndmix_atv;
 
+/* func_8001BB4C.c (the loader's chunk dispatcher): its own recording hook, NULL in every other test, for the four CD routines and func_8001B33C (C in its unit:
+ * FUNCTEST_DOUBLES entries, strong definitions in wraps.c) and the five library calls (FUNCTEST_FIXED_WRAPS); `kind` is an FTL_ number, pointers come as host
+ * addresses (FTG_ARG) */
+enum { FTL_PAUSE = 1, FTL_MODE, FTL_OPEN, FTL_FINISH, FTL_B33C, FTL_LOADIMAGE, FTL_VABCLOSE, FTL_VABOPEN, FTL_VABTRANS, FTL_VABDONE };
+extern FtGenHook *ft_hook_ldr;
+void Cd_pause_drive(void);
+void Cd_set_mode(u8 mode);
+void func_8001CF98(s32 file);
+void Cd_request_finish(void);
+
 #endif
