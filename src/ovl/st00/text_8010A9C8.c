@@ -38,6 +38,8 @@ extern volatile u32 D_80122468; /* a stored address (u32 slot) */
 extern u16 D_8012246C;
 extern volatile u32 D_80122460; /* stored address (u32 slot) */
 extern u16 D_80122464;
+extern volatile u32 D_80122478, D_80122480, D_80122490, D_80122498; /* stored addresses (u32 slots) */
+extern u16 D_8012247C, D_80122484, D_80122494, D_8012249C;
 typedef struct { u8 id; u8 pad1; s16 ticks; } StgSeq; /* PS1-layout, 4 bytes */
 PS1_LAYOUT(StgSeq, 4);
 extern u32 D_8011A4D0[], D_8011A5B0[], D_8011A5D4[], D_8011A604[], D_8011A644[], D_8011A6CC[];
@@ -1517,9 +1519,19 @@ void func_8010D824(ObjHdr *h) {
     D_800B51C8[0] = ((StgRec *)h)->pos.z;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D8C0);
+extern u32 D_8011C5CC[];
+void func_8010D8C0(StgRec *arg0, s32 arg1) {
+    D_80122478 = D_8011C5CC[arg1];
+    D_8012247C = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122478), 0x2A, 0x33, 6));
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D934);
+extern u32 D_8011C5F4[];
+void func_8010D934(StgRec *arg0, s32 arg1) {
+    D_80122480 = D_8011C5F4[arg1];
+    D_80122484 = 0;
+    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D9A8);
 
@@ -1663,9 +1675,19 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E474);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E500);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E5F8);
+extern u32 D_8011C784[];
+void func_8010E5F8(StgRec *arg0, s32 arg1) {
+    D_80122490 = D_8011C784[arg1];
+    D_80122494 = 0;
+    func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122490), 0x2A, 0x33, 6));
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E66C);
+extern u32 D_8011C790[];
+void func_8010E66C(StgRec *arg0, s32 arg1) {
+    D_80122498 = D_8011C790[arg1];
+    D_8012249C = 0;
+    func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E6E0);
 
