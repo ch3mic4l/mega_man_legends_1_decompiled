@@ -1531,7 +1531,7 @@ slide:
                 g->flags |= 1;
             }
             lim = arg0->f66;
-            arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, arg0->f56, lim < 0 ? -lim : lim)) & 0xFFF;
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, arg0->f56, lim < 0 ? -lim : lim)) & 0xFFF;
         }
         break;
     }

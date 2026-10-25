@@ -211,7 +211,7 @@ void func_80116C14(void *h) {
         obj->f26 = 0x10;
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         obj->f24 = 0x28;
-        obj->f09 = obj->f3;
+        obj->f09 = obj->f3; /* re-reads f3 after the stores: a local copy of the kind changes the code (12 differing lines) */
         break;
     case 3:
         obj->f14 = 0x3D48002E;
