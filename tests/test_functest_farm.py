@@ -19,10 +19,13 @@ import importlib.util
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("functest_farm", ROOT / "tools/pc/functest_farm.py")
-ff = importlib.util.module_from_spec(spec)
-sys.modules["functest_farm"] = ff
-spec.loader.exec_module(ff)
+if "functest_farm" in sys.modules:      # one module object (and one FarmError) for every test file and for the tools that bind it at import time
+    ff = sys.modules["functest_farm"]
+else:
+    spec = importlib.util.spec_from_file_location("functest_farm", ROOT / "tools/pc/functest_farm.py")
+    ff = importlib.util.module_from_spec(spec)
+    sys.modules["functest_farm"] = ff
+    spec.loader.exec_module(ff)
 
 FAKE_SSH = r'''#!{python}
 import json, os, subprocess, sys

@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load(name, rel):
+    if name in sys.modules:             # one module object per name: autodecomp_farm and the other test files bind it at import time
+        return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, ROOT / rel)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
