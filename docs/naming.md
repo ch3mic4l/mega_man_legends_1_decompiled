@@ -1592,3 +1592,10 @@ unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
+### st14 `func_801011D4` (m7-sweep82, 2026-10-24): name kept
+MATCHING (sweep82). Comment written; the name stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st14 0x801011D4` | same | func | kept: the watch-record set-up shared with the st13 sibling, what is watched is not decoded |

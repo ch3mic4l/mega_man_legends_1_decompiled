@@ -59,6 +59,10 @@ extern u8 D_80116261;
 extern s8 Game_stage[];
 void func_801012CC(StgRec *arg0);
 
+/* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's func_80104F90 and its five siblings, whose watch-list form
+ * is in include/ovl/stgwatch.h): marks the record in use (f00 = 1), clears its two key bytes at +0x1C / +0x1D to -1, loads its first word from the per-stage
+ * table D_80115420[Game_stage] indexed by the entry-point byte D_800C1B61, clears the next word, empties the list at D_80116260 and starts the stage's
+ * sound/event request through func_8001DCD0 (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs func_801012CC. */
 void func_801011D4(StgRec *arg0) {
     u32 first;
 
