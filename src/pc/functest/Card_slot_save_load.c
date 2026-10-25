@@ -48,7 +48,7 @@
 #include <stdlib.h>
 
 s32 Card_slot_save_load(void *w);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void Save_image_build(void);
 
 static unsigned flaw; /* flawed-model controls: 0 = the faithful model */

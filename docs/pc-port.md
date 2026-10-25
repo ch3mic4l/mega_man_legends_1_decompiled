@@ -2447,7 +2447,7 @@ generations, attached slots, every open descriptor's fields, the directory searc
 software flush before `_card_load` (a duplicate-delivery fault: return 0, ready events 0x10), a 6,000-case seeded sweep (card states, stale events, injected
 faults and duplicate deliveries reaching the ERROR, hardware-nonzero and load-other branches), 14 flawed-model controls (13 rejected; the hardware flush before
 `_card_clear` is unobservable, backed by a 1,536-case fault grid), 17 mutants of the C (16 killed, the survivor that flush); the restart after `_card_clear` ≠ 1
-is not reachable on the HLE (asserted). `func_80064C08` (the free blocks of a card, FUNCTIONAL; 558,028 checks): rows run through the C and a model that loads
+is not reachable on the HLE (asserted). `Card_free_blocks` (the free blocks of a card, FUNCTIONAL; 558,028 checks): rows run through the C and a model that loads
 the pattern symbols and subtracts and shifts as the asm does (0..15 files, absent card, swapped pattern symbols, a device-less pattern, differing tails, size
 words that wrap or have the high bit set; no row with a non-zero terminator, which leaves the pattern unterminated), and 3,000 seeded directories (one in eight
 with an odd size word) against the model and the construction; three flawed models rejected (pattern literal, signed shift, tail literal); 10 of 13 mutants
@@ -2477,10 +2477,10 @@ the orders differ only for a record holding the global's own address, invalid on
 bytes of asm, from `func_8003450C`; listed FUNCTIONAL-first by the user, 2026-10-07).
 m7-card-t8 (lane 3, r1-r4): the card screens in C. `func_80013CA0` (the title's Continue object) and nine of the screens' dispatch and sub-state
 functions matched (no test); six FUNCTIONAL with a test each (`docs/pc-card.md`, "T8: the screens in C"): `func_8005382C` (the text starter) 3,775,222 checks,
-`func_80066764` (the card choice) 357,414, `Card_load_slots` (the load screen) 3,257,253, `func_80065384` and `Save_image_check` (the save image's checksums) 527 and
+`Card_choose_card` (the card choice) 357,414, `Card_load_slots` (the load screen) 3,257,253, `func_80065384` and `Save_image_check` (the save image's checksums) 527 and
 9,424, `Card_slot_save_load` (the save screen) 4,928,472; 12,328,312 in all. Each compares all of `ps1ram` against its pre-image plus the expected changes, has a
 stray-store control and complete literal-image rows; the checksum tests judge an independent unrolled model and 18 literal images whose words were computed
-by running the original asm on synthetic formula data; `func_80066764` runs both its models from each literal row's pre-image; `Card_slot_save_load`'s save row takes
+by running the original asm on synthetic formula data; `Card_choose_card` runs both its models from each literal row's pre-image; `Card_slot_save_load`'s save row takes
 only the packed ring from the packer (pinned by a literal hash), every off-ring effect an explicit delta, and its step-10 rows load a literal image and its
 refusals. Capped mutation runs (2 GiB, 60 s CPU, 90 s) on all six. The scripted path still stops at `main:func_800346AC`.
 m7-card-t8f (lane 3, r1-r4): the Continue path past `func_80062368`. `func_80062368` (the Continue screen's sprite grid) and the message-window
@@ -2489,7 +2489,7 @@ handlers `Moji_cmd_8A_speed`, `Moji_cmd_8C_window_rect`, `Moji_cmd_93_sub`, `Moj
 its load/store order and checked against every literal row, 8,000 seeded cases with path counters, 9 flawed models, stray-store controls inside the slot,
 outside every window and in the scratchpad, each through the real comparison and required to return the injected byte's exact offset; 43 rerun and 11 new
 mutants of its C rejected, plus 4 of the shared comparison (`docs/pc-card.md`, "T8 follow-up"). The shared screen fixture (`screenfix.h`) now compares the
-scratchpad too, and `func_80066764`'s literal rows compare it against a pre-image taken before each call: that test is 382,951 checks now. The Continue path
+scratchpad too, and `Card_choose_card`'s literal rows compare it against a pre-image taken before each call: that test is 382,951 checks now. The Continue path
 (START, DOWN, CROSS on the title) stops at `main:Moji_draw_A0_advance_x`; the scripted path still stops at `main:func_800346AC`.
 m7-userpath11 (decomp lane, r1-r2): `main:func_800346AC` (2,060 bytes of asm, listed FUNCTIONAL-first by the user) FUNCTIONAL, 89,969 checks. The original
 keeps one endpoint in its stack slots +8..+0xE from one call to the next of a `func_8003450C` pass (no callee in between); the C carries it as a third

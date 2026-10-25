@@ -425,7 +425,7 @@ void func_801149A8(StgRec *arg0) {
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80043340(s16 arg0, s32 arg1);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
@@ -501,7 +501,7 @@ void func_80114CF0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114D2C);
 
-void func_8005D620(u8 *, s32, s32, s32, s32);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern s32 D_80118C74;
 extern s32 D_80118C78;
 extern s32 D_80118C7C;
@@ -516,9 +516,9 @@ void func_80114E98(StgRec *arg0) {
         PS1_P(StgRec, D_80118D50[0])->f0D = 1;
         PS1_P(StgRec, D_80118D54)->f0D = 1;
         PS1_P(StgRec, D_80118D58)->f0D = 1;
-        func_8005D620(PS1_P(u8, D_80118D50[0]), 0, 0, 0x51, D_80118C74);
-        func_8005D620(PS1_P(u8, D_80118D54), 0, 0x14, 0x51, D_80118C78);
-        func_8005D620(PS1_P(u8, D_80118D58), 0, 0x28, 0x51, D_80118C7C);
+        Hud_row_take(PS1_P(u8, D_80118D50[0]), 0, 0, 0x51, D_80118C74);
+        Hud_row_take(PS1_P(u8, D_80118D54), 0, 0x14, 0x51, D_80118C78);
+        Hud_row_take(PS1_P(u8, D_80118D58), 0, 0x28, 0x51, D_80118C7C);
         arg0->f09++;
     }
 }

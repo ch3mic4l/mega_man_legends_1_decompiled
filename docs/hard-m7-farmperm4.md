@@ -16,7 +16,7 @@ A local that holds a value for a loop or a copy through a differently typed loca
   lines; what is left is where the `sb` of the flag lands relative to the range test.
 - **`main:func_80019D18`** (score 0): the hit changes the prototype of the callee `func_8001A008` to an unsigned parameter (no `sll/sra` of the id; a prototype shared by ~60 files and the
   definition) and reuses `hook` as the temporary of the `&&` test. An unprototyped call of the callee (the repo idiom of `Moji` commands) is 10 lines, worse.
-- **`main:func_8005D620`** (best 30 from 360): the permuter compares the table byte with `arg0 * 0` and addresses the stores as `cur + 0x24`; the honest half (`cur + 0x24`) is worse (34 lines).
+- **`main:Hud_row_take`** (best 30 from 360): the permuter compares the table byte with `arg0 * 0` and addresses the stores as `cur + 0x24`; the honest half (`cur + 0x24`) is worse (34 lines).
 - **`main:func_80025874`** (best 120 from 220): only a pile of `new_var` aliases.
 - **`main:func_8001840C`** (best 120): a `(char)` cast of a comparison and a store moved out of its `if` (the store would run unconditionally: not equivalent as written).
 - **`st00:func_8010324C`** (best 70): `rec->f48 = -abs_z_up` after the value was already negated: not the same expression.
@@ -32,6 +32,6 @@ A local that holds a value for a loop or a copy through a differently typed loca
 
 Hits (score 0): `func_8003545C` and `func_80031618` (converted), `func_80064A7C`, `func_80019D18`, `func_8001DCD0` (tricks, above). Others, score before -> best: `st00:func_8010324C` 110 -> 70,
 `st05:func_8011B534` 110 -> 70, `func_8001840C` 145 -> 120, `func_80025874` 160 -> 120, `func_8003F188` 185 -> 125, `func_80042094` 235 -> 115, `func_80032488` 270 -> 70, `func_80046A0C` 210 -> 30
-(a `new_var` alias of the table pointer), `func_8005D620` 185 -> 30, `func_800176A4` 205 -> 195; no better than the source it started from: `func_80031DCC`, `func_80031EF0`, `func_8002FA38`,
+(a `new_var` alias of the table pointer), `Hud_row_take` 185 -> 30, `func_800176A4` 205 -> 195; no better than the source it started from: `func_80031DCC`, `func_80031EF0`, `func_8002FA38`,
 `func_8003EEC0`, `st05:func_8011B0B4`, `st05:func_8010A9EC`; `st00:func_8010C35C` stays at 60 and `func_800545C8` at 120. Not run (the time box; best scores 270 to 345): `func_80058EA0`,
 `func_8005B5D8`, `func_800176DC`, `func_80058788`, `func_80021258`.

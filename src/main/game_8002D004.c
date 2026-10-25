@@ -27,22 +27,24 @@
 
 void func_8002D0D0(u8 *block, u32 offset);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D004.c (pc_functest: the offset of every x below 700 and of edge and random 32-bit values, both blocks, the unused first argument varied).
- * Matching stopped at 30 differing lines: the original keeps the quotient remainder and the multiply-high word in a2/a3 as extra call
- * arguments (the callee overwrites both), which C cannot reproduce. */
-/* Offsets the two shift blocks by arg1 and arg2: each value x is split into x / 6 (rows of 0x33 << 8) and x % 6 (columns of 0x2A). arg0 is unused. */
-void func_8002D004(s32 arg0, u32 arg1, u32 arg2) {
-    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_A), (arg1 / 6) * 0x3300 | (arg1 % 6) * 0x2A);
-    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), (arg2 / 6) * 0x3300 | (arg2 % 6) * 0x2A);
-}
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D004);
-#endif
+/* Offsets the two shift blocks by the cells cell_a and cell_b (the actor's signed bytes +0x168 and +0x169 in func_8003C4EC): a cell is a place in
+ * a grid six columns wide, its row (cell / 6) giving 0x33 << 8 of the offset and its column (cell % 6) 0x2A. rec, the caller's actor record, is
+ * not used. */
+void func_8002D004(s32 rec, u32 cell_a, u32 cell_b) {
+    u32 row, col;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8002D0D0.c (pc_functest: both loops' word positions and strides, the header counts, the offset sum; the block's pointer B is read after the first loop, as in the asm, so a block lying inside array A (loop A's store on that word) is followed, and the arrays are translated only when their count is not 0; docs/pc-port.md, "FUNCTIONAL equivalence tests").
- * Matching stopped at 58-81 differing lines (the original is a frameless leaf with one temporary per value; 304-316 vs 348 bytes). */
+    row = cell_a / 6;
+    col = cell_a % 6;
+    row *= 0x33;
+    col *= 0x2A;
+    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_A), row << 8 | col);
+    row = cell_b / 6;
+    col = cell_b % 6;
+    row *= 0x33;
+    col *= 0x2A;
+    func_8002D0D0(MEMMAP_PTR(SHIFT_BLOCK_B), row << 8 | col);
+}
+
 /* Adds `offset` to the position words of two arrays of records, copying them from the pristine copies stored behind each array. The block is
  * { header word, pointer A, pointer B }: the header's low byte n1 counts the 0x44-byte records at A (each two groups of three words at +0xC,
  * +0x14, +0x1C, 0x20 bytes apart), the next byte n2 the 0x54-byte records at B (two groups of four words, +0x24 too, 0x28 bytes apart); the originals lie
@@ -52,43 +54,31 @@ void func_8002D0D0(u8 *block, u32 offset) {
     u32 aw = ((u32 *)block)[1];
     u32 n1 = hdr & 0xFF;
     u32 n2 = (hdr >> 8) & 0xFF;
-    u32 bw;
-    u32 *pa, *pb, *sa, *sb;
-    u32 i, j;
-    s32 w, base;
+    u32 saw = aw + n1 * 0x44 + n2 * 0x54; /* the pristine copies behind each array */
+    u32 bw, sbw;
+    u32 i;
 
-    if (n1 != 0) {
-        pa = PS1_P(u32, aw);
-        sa = PS1_P(u32, aw + n1 * 0x44 + n2 * 0x54);
-        base = 0;
-        for (i = 0; i < n1; i++, base += 0x11) {
-            w = base;
-            for (j = 0; j < 2; j++, w += 8) {
-                pa[w + 3] = sa[w + 3] + offset;
-                pa[w + 5] = sa[w + 5] + offset;
-                pa[w + 7] = sa[w + 7] + offset;
-            }
+    /* NEEDED: the inner loops count in hdr, dead once n1 and n2 are taken from it (a separate counter: the header word in v0 instead of a2,
+     * 3 differing lines). The word index is written out at each access, and each array is translated where it is used (PS1_P), so nothing is
+     * dereferenced for a count of 0. */
+    for (i = 0; i < n1; i++) {
+        for (hdr = 0; hdr < 2; hdr++) {
+            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 3] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 3] + offset;
+            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 5] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 5] + offset;
+            PS1_P(u32, aw)[i * 0x11 + hdr * 8 + 7] = PS1_P(u32, saw)[i * 0x11 + hdr * 8 + 7] + offset;
         }
     }
     bw = ((u32 *)block)[2]; /* PS1-layout: read AFTER loop A, as the asm does (loop A's stores may land on this word) */
-    if (n2 != 0) {
-        pb = PS1_P(u32, bw);
-        sb = PS1_P(u32, bw + n1 * 0x44 + n2 * 0x54);
-        base = 0;
-        for (i = 0; i < n2; i++, base += 0x15) {
-            w = base;
-            for (j = 0; j < 2; j++, w += 0xA) {
-                pb[w + 3] = sb[w + 3] + offset;
-                pb[w + 5] = sb[w + 5] + offset;
-                pb[w + 7] = sb[w + 7] + offset;
-                pb[w + 9] = sb[w + 9] + offset;
-            }
+    sbw = bw + n1 * 0x44 + n2 * 0x54;
+    for (i = 0; i < n2; i++) {
+        for (hdr = 0; hdr < 2; hdr++) {
+            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 3] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 3] + offset;
+            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 5] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 5] + offset;
+            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 7] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 7] + offset;
+            PS1_P(u32, bw)[i * 0x15 + hdr * 0xA + 9] = PS1_P(u32, sbw)[i * 0x15 + hdr * 0xA + 9] + offset;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D0D0);
-#endif
 
 /* Finds a 12-byte entry of a model's packed table. arg0 is the model's address as a word (C1), arg1 packs four byte indices: the top byte picks
  * a word of the model at +0x70, which holds the address of a block of 0x14-byte rows; byte 1 picks the row and byte 2 a word in it (+0x18),
@@ -396,35 +386,31 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest src/pc/functest/func_8002DC84.c. Reads the pair `arg3` of the sublist `arg2` of a stage node (`arg1` is the
- * node's address, StgNode in include/stagedata.h: the sublist address is the word at +0x18 + 4 * arg2; a sublist is a head word whose low byte is the count of header words
- * that follow, then 8-byte pairs of packed pointers, tag in the top byte, address in the low 24 bits) and writes four words to `arg0`: the head word, the tag of the pair's
- * second pointer, then the two addresses as KSEG0 pointers (low 24 bits | 0x80000000). The original builds them in a 16-byte stack record (first the head word, the first
- * address, then the tag and the second address) and block-copies it to arg0, which it returns (v0). This C is 18 differing lines (148 vs 152 B), register choices only (the loads, the
- * stores and the record copy are the original's); the permuter (25 min at -j8) found nothing better that is not a local that is read before it is set. */
+/* Reads the pair `arg3` of the sublist `arg2` of a stage node (`arg1` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at
+ * +0x18 + 4 * arg2; a sublist is a head word whose low byte is the count of header words that follow, then 8-byte pairs of packed pointers, tag in the top byte,
+ * address in the low 24 bits) and writes four words to `arg0`: the head word, the tag of the pair's second pointer, then the two addresses as KSEG0 pointers
+ * (low 24 bits | 0x80000000). The original builds them in a 16-byte stack record (first the head word, the first address, then the tag and the second address)
+ * and block-copies it to arg0, which it returns (v0). `rec` walks from the head word to the pair, and `w` holds the head word, then the pair's second word
+ * (one register each in the asm; a local per value is 17 to 18 differing lines). */
 typedef struct {
     u32 w[4];
 } Word4;
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     Word4 sp;
-    u32 tbl = *PS1_P(u32, (u32)arg1 + (u32)arg2 * 4 + 0x18); /* PS1-layout: the sublist word of the node */
-    u32 *rec;
-    u32 w1;
+    u32 *rec = PS1_P(u32, *PS1_P(u32, (u32)arg1 + (u32)arg2 * 4 + 0x18)); /* PS1-layout: the sublist word of the node */
+    u32 w;
 
-    sp.w[0] = *PS1_P(u32, tbl);
-    rec = PS1_P(u32, tbl + (sp.w[0] & 0xFF) * 4 + (u32)arg3 * 8 + 4);
+    w = rec[0];
+    rec = &(rec + (w & 0xFF))[(u32)arg3 * 2 + 1]; /* past the head word and its header words, to the pair */
+    sp.w[0] = w;
     sp.w[2] = (rec[0] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
-    w1 = rec[1];
-    sp.w[1] = w1 >> 24;
-    sp.w[3] = (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
+    w = rec[1];
+    sp.w[1] = w >> 24;
+    sp.w[3] = (w & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE;
     *(Word4 *)arg0 = sp;
     return arg0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DC84);
-#endif
 
 typedef struct { u8 b[8]; } Bytes8; /* byte-aligned: copied with two lwl/lwr pairs */
 typedef struct { u32 w[2]; } Row8;

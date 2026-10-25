@@ -327,7 +327,7 @@ void func_80100A7C(StgRec *arg0) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001A008(s16, s32, s32);
+void func_8001A008(u16, s32, s32);
 void func_8003697C(void);
 void func_80039820(void);
 void func_8003A264();

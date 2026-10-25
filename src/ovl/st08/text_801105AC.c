@@ -330,7 +330,7 @@ void func_8010FCD0(StgRec *arg0);
 void func_8010FFB0(StgFx *h);
 extern u32 D_80114224[];
 void func_80110084(StgFx *arg0);
-void func_8001A008(s16, s32, s32);
+void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
 void func_801100C0();
 void func_80110150(void *);
