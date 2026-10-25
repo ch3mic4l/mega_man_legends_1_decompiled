@@ -1100,7 +1100,50 @@ void func_8010CD64(ObjHdr *h) {
     PS1_FN(StgFnU8, D_80114E2C[arg0->f08])((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
+void func_8010CDE4(StgRec *arg0) {
+    StgRec *o;
+    StgRec *t;
+    s8 i;
+
+    arg0->f00 |= 2;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word store over f15C and f15E */
+    arg0->f15E = 0x4210;
+    arg0->f78 = 0;
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    for (i = 0; i < 2; i++) {
+        o = (StgRec *)func_80031418();
+        if (o != 0) {
+            if (i == 0) {
+                arg0->f0D = o->f01;
+            } else {
+                arg0->f0E = o->f01;
+            }
+            o->f00 = 1;
+            o->f02 = 0x48;
+            o->f03 = i;
+            o->f04 = 0;
+            o->f05 = 0;
+            o->f56 = arg0->f56;
+            o->f0C = arg0->f0C;
+            o->f0D = arg0->f01;
+            o->f0E = 0;
+            o->f0F = 0;
+            o->pos = *(StgPos *)((u8 *)arg0 + (i << 3) + 0x188); /* PS1-layout */
+            o->f1C = o->pos.x << 16;
+            o->f20 = o->pos.y << 16;
+            o->f24 = o->pos.z << 16;
+        }
+    }
+    t = (StgRec *)func_80036294(arg0->f0C);
+    t->f0D = arg0->f0D;
+    t->f0E = arg0->f0E;
+    arg0->f08 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
 
