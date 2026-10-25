@@ -1634,9 +1634,11 @@ void func_8010FAB0(StgRec *r) {
     }
 }
 
-void func_8010FADC(u8 *arg0) {
-    func_80047148(arg0, arg0 + 0x180); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    func_80031824(arg0);
+void func_8010FADC(StgRec *arg0) {
+    u8 *rec = (u8 *)arg0; /* PS1-layout: the byte view of the record for the untyped callees and the +0x180 address */
+
+    func_80047148(rec, rec + 0x180); /* PS1-layout */
+    func_80031824(rec);
 }
 
 extern u32 D_80098844;
