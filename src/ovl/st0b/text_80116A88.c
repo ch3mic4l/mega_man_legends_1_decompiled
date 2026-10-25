@@ -811,14 +811,14 @@ void func_8011754C(StgRec *arg0) {
     case 0:
         if (D_800C1B61[0] == 3) {
             arg0->f0C = 0;
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = arg0->state + 1;
         }
         break;
     case 1:
         if (func_80117B14(arg0, 2) != 0) {
             func_80053A08(4, 7);
-            arg0->f0C = (u8)(arg0->f0C + 1);
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->f0C = arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
         }
         break;
     case 2:
@@ -832,8 +832,8 @@ void func_8011754C(StgRec *arg0) {
             PS1_P(StgRec, D_80120368)->f0E = 1;
             arg0->f1C = 0;
             arg0->f0B = 0;
-            arg0->f0C = (u8)(arg0->f0C + 1);
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->f0C = arg0->f0C + 1;
+            arg0->state = arg0->state + 1;
         }
         break;
     case 3:
@@ -845,7 +845,7 @@ void func_8011754C(StgRec *arg0) {
                     Cd_enqueue_2(0, 1, 0);
                 }
                 arg0->f0B = 0;
-                arg0->state = (u8)(arg0->state + 1);
+                arg0->state = arg0->state + 1;
             } else {
                 arg0->f09 = 5;
                 arg0->state = 0;
@@ -855,7 +855,7 @@ void func_8011754C(StgRec *arg0) {
     case 4:
         if (func_80042238((u8 *)pl) != 0) {
             func_80053A08(0, 0x1F);
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = arg0->state + 1;
         }
         break;
     case 5:
@@ -863,7 +863,7 @@ void func_8011754C(StgRec *arg0) {
             func_8001D854(0x10U);
             func_8001A008(0x101, 0, 0);
             func_80017C30(0xAU);
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = arg0->state + 1;
         }
         break;
     case 6:
@@ -871,14 +871,14 @@ void func_8011754C(StgRec *arg0) {
             PS1_P(StgRec, D_80120368)->f08 = 2;
             func_8005D87C();
             func_8005D6E8(PS1_P(u8, D_80120368));
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = arg0->state + 1;
         }
         break;
     case 7:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = arg0->state + 1;
         }
         break;
     case 8:
