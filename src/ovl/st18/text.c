@@ -767,7 +767,26 @@ void func_80101C08(ObjHdr *obj) {
     MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+extern s32 D_801027F4[];
+
+void func_80101CE8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 sp10[6]; /* the target reserves 24 bytes: the call fills the first four words */
+
+    arg0->f0C++;
+    if ((s8)arg0->f0C == 4) {
+        arg0->f0C = 0;
+        arg0->f0D++;
+        if (arg0->f0D == 4) {
+            func_800319F4((u8 *)arg0);
+            return;
+        }
+    }
+    func_8002DC84(sp10, arg0->f1C, 0, 5);
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, &D_801027F4[arg0->f0D * 2]);
+}
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
