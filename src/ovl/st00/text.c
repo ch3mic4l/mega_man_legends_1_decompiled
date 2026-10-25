@@ -465,7 +465,13 @@ void func_80100C30(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100D04);
+/* Title controller: at its counter 0 the second object takes f09 = 3 and state 0. */
+void func_80100D04(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj2)->f09 = 3;
+        PS1_P(StgRec, c->obj2)->state = 0;
+    }
+}
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 0xC, state 0 and its z moves by 0xC80000. */
 void func_80100D34(TitleCtl *c) {

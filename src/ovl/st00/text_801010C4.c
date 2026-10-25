@@ -298,7 +298,13 @@ void func_8010141C(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010148C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801014BC);
+/* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
+void func_801014BC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 5;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 void func_801014EC(TitleCtl *c) {
     StgRec *child;
@@ -395,7 +401,21 @@ void func_80101680(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016B0);
+/* Title controller: at its counter 0 the third object takes f09 = 3, state 0 and a zero in the word at 0x24; at 0x3C it takes f09 = 0 and
+ * state 0. */
+void func_801016B0(TitleCtl *c) {
+    StgRec *o = PS1_P(StgRec, c->f28);
+
+    if (c->f10 == 0) {
+        o->f09 = 3;
+        o->state = 0;
+        o->f24 = 0;
+    }
+    if (c->f10 == 0x3C) {
+        o->f09 = 0;
+        o->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016EC);
 
@@ -427,7 +447,12 @@ void func_80101794(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801017E8);
+/* Title controller: at its counter 0 the word at 0x24 of the third object is set to 0xFE400000. */
+void func_801017E8(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f24 = 0xFE400000;
+    }
+}
 
 void func_8010180C(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -441,7 +466,14 @@ void func_8010183C(TitleCtl *c) {
 
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101844);
+/* Title controller: at its counter 0 the third object takes f09 = 0 and state 0, and the object at 0x34 takes state 2. */
+void func_80101844(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f09 = 0;
+        PS1_P(StgRec, c->f28)->state = 0;
+        PS1_P(StgRec, c->f34)->state = 2;
+    }
+}
 
 void func_80101880(TitleCtl *c) {
 
@@ -500,7 +532,13 @@ void func_80101D88(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DAC);
+/* Title controller: at its counter 0 the sprite object takes f09 = 1 and state 0. */
+void func_80101DAC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 1;
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 void func_80101DDC(TitleCtl *c) {
 

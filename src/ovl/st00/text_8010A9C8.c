@@ -1600,7 +1600,10 @@ void func_8010DCAC(StgRec *obj) {
     obj->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DD04);
+/* State step: func_8002FEA4 moves obj by 0x50 along its heading. */
+void func_8010DD04(StgRec *obj) {
+    func_8002FEA4((u8 *)obj, 0x50, 0, 0);
+}
 
 extern u32 D_8011C6EC[];
 /* Object step: runs the state handler D_8011C6EC[state] on obj, then plays sound effect 0x90 when the byte pointed to by f98 is 6 or
@@ -1638,7 +1641,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE60);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE68);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DEA4);
+/* State step: starts animation 0x13 and advances state. */
+void func_8010DEA4(StgRec *obj) {
+    obj->fAC = 0x13;
+    func_800322A8((u8 *)obj, 0x13, 0);
+    obj->state++;
+}
 
 /* State step: once the byte pointed to by f98 equals 0x59, starts animation 0x14, sets f0E to 9 and f0F to 5 (meaning unknown) and
  * advances state. */
@@ -1693,7 +1701,13 @@ void func_8010E0AC(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E144);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E198);
+/* State step: advances state once the byte pointed to by f98 equals 0x1A; every call runs func_8002FEA4 on obj with -0x17. */
+void func_8010E198(StgRec *obj) {
+    if (*PS1_P(u8, obj->f98) == 0x1A) {
+        obj->state++;
+    }
+    func_8002FEA4((u8 *)obj, -0x17, 0, 0);
+}
 
 /* The same function as st00's func_80104764 (identical asm: tools/families.py). */
 void func_8010E1E4(StgRec *arg0) {
@@ -1705,7 +1719,13 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E20C);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E248);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E29C);
+/* State step: starts animation 0x1A, sets f0C to 0x2C (meaning unknown) and advances state. */
+void func_8010E29C(StgRec *obj) {
+    obj->fAC = 0x1A;
+    func_800322A8((u8 *)obj, 0x1A, 0);
+    obj->f0C = 0x2C;
+    obj->state++;
+}
 
 /* The same function as st00's func_8010CB7C (identical asm: tools/families.py). */
 void func_8010E2E8(StgRec *arg0) {
@@ -1714,11 +1734,26 @@ void func_8010E2E8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E31C);
+/* State step: advances state once the byte pointed to by f98 equals 0xF. */
+void func_8010E31C(StgRec *obj) {
+    if (*PS1_P(u8, obj->f98) == 0xF) {
+        obj->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E34C);
+/* State step: moves f24 back by 0x140000; once the byte pointed to by f98 equals 0x1A, adds 0x300000 to f20 and advances state. */
+void func_8010E34C(StgRec *obj) {
+    obj->f24 += 0xFFEC0000;
+    if (*PS1_P(u8, obj->f98) == 0x1A) {
+        obj->f20 += 0x300000;
+        obj->state++;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E394);
+/* State step: adds 0x300000 to the word at f20. */
+void func_8010E394(StgRec *obj) {
+    obj->f20 += 0x300000;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E3A8);
 
@@ -1822,11 +1857,22 @@ void func_8010E9C4(StgRec *arg0) {
     arg0->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EA04);
+/* State step: advances state once the byte pointed to by f98 equals 0x18. */
+void func_8010EA04(StgRec *obj) {
+    if (*PS1_P(u8, obj->f98) == 0x18) {
+        obj->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EA34);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EAA0);
+/* State step: adds 0x50000 to the word at f24, and advances state once the byte pointed to by f98 equals 0xE. */
+void func_8010EAA0(StgRec *obj) {
+    obj->f24 += 0x50000;
+    if (*PS1_P(u8, obj->f98) == 0xE) {
+        obj->state++;
+    }
+}
 
 /* State step: adds 0x200000 to f24 each call; when the byte pointed to by f98 equals 0x1C starts animation 1 and advances state. */
 void func_8010EAE0(StgRec *obj) {
@@ -1905,11 +1951,18 @@ void func_8010EE14(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x17, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EE7C);
+/* State step: func_8002FEA4 moves obj by 0x17 along its heading. */
+void func_8010EE7C(StgRec *obj) {
+    func_8002FEA4((u8 *)obj, 0x17, 0, 0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EEA4);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EEE0);
+/* State step: starts animation 0x12 and advances state. */
+void func_8010EEE0(StgRec *obj) {
+    func_800322A8((u8 *)obj, 0x12, 0);
+    obj->state++;
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF20);
 
@@ -2353,7 +2406,12 @@ void func_801101BC(StgRec *arg0, StgFx *arg1) {
     arg1->f38 = arg0->pos;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_801101F8);
+extern u32 D_8011C860[];
+/* Object step: runs the state handler D_8011C860[f08] on obj, then clears fD0. */
+void func_801101F8(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C860[obj->f08])(obj);
+    obj->fD0 = 0;
+}
 
 void func_80036470(u8 *block);
 extern u8 D_8011C880[];
