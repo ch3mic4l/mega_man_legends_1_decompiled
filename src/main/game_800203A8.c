@@ -3782,8 +3782,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80029C18);
 void func_8002A158(void) {
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
@@ -3799,112 +3797,92 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2);
  * per the index. */
 void func_8002A160(u8 *rec, s32 flags) {
     extern u8 D_800C0DC0[];
+    s32 mac[3];
     SVECTOR pos;
-    s16 m[9];
-    s16 *out = SPAD(0xC0);
-    u32 sxy;
-    s32 depth, limit, sc, i, mac[3];
-    u8 *hdr;
-    u32 mesh;
+    MATRIX m;
+    u16 sxy[2];
+    s32 depth;
+    s32 sc;
 
-    gte_ctc2(0, ((u32 *)SPAD(8))[0]);
-    gte_ctc2(1, ((u32 *)SPAD(8))[1]);
-    gte_ctc2(2, ((u32 *)SPAD(8))[2]);
-    gte_ctc2(3, ((u32 *)SPAD(8))[3]);
-    gte_ctc2(4, ((u32 *)SPAD(8))[4]);
-    gte_ctc2(5, ((u32 *)SPAD(0x30))[0]);
-    gte_ctc2(6, ((u32 *)SPAD(0x30))[1]);
-    gte_ctc2(7, ((u32 *)SPAD(0x30))[2]);
-    gte_lwc2(0, rec, 0x24);
-    gte_lwc2(1, rec, 0x28);
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tv(SPAD(0x30));
+    gte_lwc2(0, rec + 0x24, 0); /* PS1-layout: the position */
+    gte_lwc2(1, rec + 0x24, 4); /* PS1-layout: the position */
     gte_ld_wait();
     gte_rtps();
-    sxy = gte_mfc2(14);
-    depth = (s32)gte_mfc2(19) >> 2;
-    limit = *(u16 *)SPAD(6);
-    if (!((flags & 0x40) && depth < limit)) {
-        if (limit < depth) {
+    gte_swc2(14, sxy, 0);
+    gte_mfc2_sz3q(&depth);
+    if (!((flags & 0x40) && depth < *(u16 *)SPAD(6))) {
+        if (*(u16 *)SPAD(6) < depth) {
             return;
         }
         if (depth < (0x30 >> *(u8 *)SPAD(0x74))) {
             return;
         }
-        if ((u16)(sxy + 0x160) > 0x400) {
+        if ((u16)(sxy[0] + 0x160) > 0x400) {
             return;
         }
-        if ((u16)((sxy >> 16) + 0x88) > 0x400) {
+        if ((u16)(sxy[1] + 0x88) > 0x400) {
             return;
         }
     }
     pos = *(SVECTOR *)(rec + 0x24);
+    m = *(MATRIX *)(rec + 4); /* PS1-layout */
     sc = *(u8 *)SPAD(0x74);
-    for (i = 0; i < 9; i++) {
-        m[i] = *(s16 *)(rec + 4 + i * 2);
-    }
     if (sc != 0) {
-        pos.vx <<= sc;
-        pos.vy <<= sc;
-        pos.vz <<= sc;
-        for (i = 0; i < 9; i++) {
-            m[i] <<= sc;
-        }
+        pos.vx = (u32)pos.vx << sc;
+        pos.vy = (u32)pos.vy << sc;
+        pos.vz = (u32)pos.vz << sc;
+        m.m[0][0] = (u32)m.m[0][0] << sc;
+        m.m[0][1] = (u32)m.m[0][1] << sc;
+        m.m[0][2] = (u32)m.m[0][2] << sc;
+        m.m[1][0] = (u32)m.m[1][0] << sc;
+        m.m[1][1] = (u32)m.m[1][1] << sc;
+        m.m[1][2] = (u32)m.m[1][2] << sc;
+        m.m[2][0] = (u32)m.m[2][0] << sc;
+        m.m[2][1] = (u32)m.m[2][1] << sc;
+        m.m[2][2] = (u32)m.m[2][2] << sc;
     }
-    hdr = PS1_P(u8, *(u32 *)rec);
     if (depth >= 0x709) {
-        mesh = *(u32 *)(hdr + 0x78) + 0x14;
+        SW(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)rec) + 0x78) + 0x14;
     } else if (depth >= 0x2BD) {
-        mesh = *(u32 *)(hdr + 0x74) + 0x14;
+        SW(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)rec) + 0x74) + 0x14;
     } else {
-        mesh = *(u32 *)(hdr + 0x70) + 0x14;
+        SW(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)rec) + 0x70) + 0x14;
     }
-    SW(0xE8) = mesh;
     if (flags & 8) {
         SW(0xE0) = 0;
     } else if (flags & 0x80) {
-        u32 a = D_800C0DC0[(depth / 128) & 0x1F];
-
-        SW(0xE0) = (((a >> 2) << 6) + (a & 3)) << 16;
+        SW(0xE0) = (((D_800C0DC0[(depth / 128) & 0x1F] >> 2) << 6) + (D_800C0DC0[(depth / 128) & 0x1F] & 3)) << 16;
     } else {
-        SW(0xE0) = D_800C0DC0[(depth / 128) & 0x1F] << 16;
+        SW(0xE0) = (u32)D_800C0DC0[(depth / 128) & 0x1F] << 16;
     }
-    gte_ctc2(0, ((u32 *)SPAD(8))[0]);
-    gte_ctc2(1, ((u32 *)SPAD(8))[1]);
-    gte_ctc2(2, ((u32 *)SPAD(8))[2]);
-    gte_ctc2(3, ((u32 *)SPAD(8))[3]);
-    gte_ctc2(4, ((u32 *)SPAD(8))[4]);
-    for (i = 0; i < 3; i++) {
-        gte_mtc2(9, (u16)m[i]);
-        gte_mtc2(10, (u16)m[i + 3]);
-        gte_mtc2(11, (u16)m[i + 6]);
-        gte_ld_wait();
-        gte_mvmva(1, 0, 3, 3, 0);
-        out[i] = gte_mfc2(9);
-        out[i + 3] = gte_mfc2(10);
-        out[i + 6] = gte_mfc2(11);
-    }
-    gte_ctc2(0, ((u32 *)SPAD(8))[0]);
-    gte_ctc2(1, ((u32 *)SPAD(8))[1]);
-    gte_ctc2(2, ((u32 *)SPAD(8))[2]);
-    gte_ctc2(3, ((u32 *)SPAD(8))[3]);
-    gte_ctc2(4, ((u32 *)SPAD(8))[4]);
+    gte_ctc2_rt(SPAD(0x08));
+    gte_mtc2_ircol(&m.m[0][0]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC0));
+    gte_mtc2_ircol(&m.m[0][1]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC2));
+    gte_mtc2_ircol(&m.m[0][2]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC4));
+    gte_ctc2_rt(SPAD(0x08));
     gte_lwc2(0, &pos, 0);
     gte_lwc2(1, &pos, 4);
     gte_ld_wait();
-    gte_mvmva(1, 0, 0, 3, 0);
+    gte_rtv0();
     gte_swc2(25, mac, 0);
     gte_swc2(26, mac, 4);
     gte_swc2(27, mac, 8);
     SW(0xD4) = SW(0x1C) + mac[0];
     SW(0xD8) = SW(0x20) + mac[1];
     SW(0xDC) = SW(0x24) + mac[2];
-    gte_ctc2(0, ((u32 *)SPAD(0xC0))[0]);
-    gte_ctc2(1, ((u32 *)SPAD(0xC0))[1]);
-    gte_ctc2(2, ((u32 *)SPAD(0xC0))[2]);
-    gte_ctc2(3, ((u32 *)SPAD(0xC0))[3]);
-    gte_ctc2(4, ((u32 *)SPAD(0xC0))[4]);
-    gte_ctc2(5, ((u32 *)SPAD(0xC0))[5]);
-    gte_ctc2(6, ((u32 *)SPAD(0xC0))[6]);
-    gte_ctc2(7, ((u32 *)SPAD(0xC0))[7]);
+    gte_ctc2_rt(SPAD(0xC0));
+    gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
         func_8002A6E8(PS1_P(u8, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     } else {
@@ -3913,9 +3891,6 @@ void func_8002A160(u8 *rec, s32 flags) {
 }
 #undef SW
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002A160);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/func_8002A6E8.c; the title-rung
