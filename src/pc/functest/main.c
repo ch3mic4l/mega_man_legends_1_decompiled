@@ -84,6 +84,8 @@ static const struct {
     {"func_80042238", functest_func_80042238},
     {"func_800323FC", functest_func_800323FC},
     {"func_80031DCC", functest_func_80031DCC},
+    {"func_80031E60", functest_func_80031E60},
+    {"func_80031F84", functest_func_80031F84},
     {"func_80031EF0", functest_func_80031EF0},
     {"func_80051F08", functest_func_80051F08},
     {"Contact_probe_floor", functest_Contact_probe_floor},

@@ -373,7 +373,22 @@ s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031DCC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031E60); not matched: 10 differing lines (score 255), the same ones as its twin func_80031DCC: the asm keeps the bearing in v1 and the
+ * result in v0 from the start (`move v0, zero` right after the call), cc1 the bearing in v0 and the result in v1 with one `move v0, v1` more at the end (docs/hard-m7-stops9.md). */
+/* Is the bearing from a to b (func_800310CC, 0..0xFFF, positions of 16.16 words) inside two windows modulo 0x1000? func_80031DCC's twin WITHOUT the 0x800 in the second window: the inequalities are
+ * ((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1 and ((w2 + t - base2) & 0xFFF) <= 2 * (s16)w2 (bearing.h). Callers: the contact code of the stage 9 effects (reached by the seeded walks of m7-stops9; not traced further).
+ * The sums are done on unsigned words (the original wraps). Proposed name: Bearing_in_windows_vec (docs/naming.md). */
+s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
+    u32 ang = func_800310CC(a, b);
+    u32 d2 = ((u32)w2 + (ang - (u32)base2)) & 0xFFF;
+    u32 d1 = ((u32)w1 + (ang - (u32)base1)) & 0xFFF;
+
+    return (s32)d1 <= (s32)((u32)w1 << 0x10) >> 0xF && (s32)d2 <= (s32)((u32)w2 << 0x10) >> 0xF;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031E60);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031EF0); the stage-rung RAM compare (M7) is pending. Not matched: with `base2 - 0x800` in its own temp (as in its twin
@@ -394,4 +409,49 @@ s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2) 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031EF0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80031F84); not matched: 6 differing lines, all the order of the register saves in the prologue and the place of `result = 0`
+ * (the asm sets it before the first branch and saves s0 first; cc1 puts the zero in the branch's delay slot). The permuter's best (score 25, 12 minutes local) was an `if (t)` around the
+ * pad test with two identical arms, a device, and is not used (docs/hard-m7-stops9.md). */
+/* The quadrant of the bearing between two positions against an angle (the bearing is func_80031198's, 0..0xFFF; `b` is the second position, `b->pad` bit 0 says it is a real position: when it is clear the bearing
+ * is taken from b to the static position D_80097CF4 instead). With flag's low 16 bits zero the result is one of two halves, (bearing + 0x800) & 0xFFF when the bearing is within 0x400 either side
+ * of the angle and the bearing with 0x10000 otherwise; otherwise the circle is cut into four windows of 0x400 around the angle: (bearing + 0x800) & 0xFFF, ((bearing + 0x400) & 0xFFF) | 0x20000, the bearing | 0x10000 and
+ * ((bearing - 0x400) & 0xFFF) | 0x30000. Callers: the turn step of a stage 5 actor (func_8010AECC's, flag 0 and 1) and others; the meaning of the results is not decoded. Proposed name: Bearing_turn_quadrant (docs/naming.md). */
+extern SVECTOR D_80097CF4; /* not $gp in the asm: size over 32 or unsized */
+
+s32 func_80031F84(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag) {
+    s32 result = 0;
+    s32 t;
+
+    if (!(b->pad & 1)) {
+        a = b;
+        b = &D_80097CF4;
+    }
+    t = func_80031198(a, b);
+    if ((flag & 0xFFFF) == 0) {
+        s32 bearing = (s16)t;
+
+        if (((bearing - angle + 0x400) & 0xFFF) < 0x800) {
+            result = (bearing + 0x800) & 0xFFF;
+        } else {
+            result = (t & 0xFFF) | 0x10000;
+        }
+    } else {
+        s32 bearing = (s16)t;
+        s32 d = bearing - angle;
+
+        if (((d + 0x200) & 0xFFF) < 0x400) {
+            result = (bearing + 0x800) & 0xFFF;
+        } else if (((d + 0x600) & 0xFFF) < 0x400) {
+            result = ((bearing - 0x400) & 0xFFF) | 0x30000;
+        } else if (((d + 0xA00) & 0xFFF) < 0x400) {
+            result = (t & 0xFFF) | 0x10000;
+        } else if (((d + 0xE00) & 0xFFF) < 0x400) {
+            result = ((bearing + 0x400) & 0xFFF) | 0x20000;
+        }
+    }
+    return result;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031F84);
+#endif
