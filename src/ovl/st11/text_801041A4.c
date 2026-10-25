@@ -783,7 +783,76 @@ void func_80105F7C(StgRec *actor) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106174);
+/* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): `s[0x54]` is set when the actor's f80 is below
+ * 0x200000, `s[0x4E]` bits 2 and 8 (0xA) enable the step, `s[0x50]` and `s[0x51]` count down two delays, and `s[0x4F]` counts the throws left.
+ * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by func_8002FFC4 along the
+ * actor's heading, to one side or the other (the loop's two passes).
+ * The same function as st0a's func_8010A8B8 (identical asm: tools/families.py). */
+void func_80106174(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x2E8; /* PS1-layout */
+    StgRec *o;
+    s16 y; /* NEEDED: a halfword (5 listing lines differ as an s32) */
+    s8 i; /* NEEDED: a byte counter, the loop tests `sll 24` (as an s32 528 B against 544, 23 lines differ) */
+
+    if ((u32)arg0->f80 <= 0x1FFFFF) {
+        s[0x54] = 1; /* PS1-layout */
+    } else {
+        s[0x54] = 0; /* PS1-layout */
+    }
+    if (s[0x4E] & 0xA) { /* PS1-layout */
+        if (s[0x50] == 0) { /* PS1-layout */
+            s[0x4E] |= 8; /* PS1-layout */
+            if (s[0x51] == 0) { /* PS1-layout */
+                s[0x51] = 5; /* PS1-layout */
+                if (s[0x4F] != 0) { /* PS1-layout */
+                    i = 1;
+                    do {
+                        o = (StgRec *)func_80031518();
+                        if (o != NULL) {
+                            func_8001A050(0xEB, &arg0->pos);
+                            o->f00 = 1;
+                            o->f02 = 0x2E;
+                            o->f03 = 0x42;
+                            o->f64 = arg0->f56;
+                            o->pos.x = arg0->f180[1].vx;
+                            o->pos.z = arg0->f180[1].vz;
+                            o->f1C = o->pos.x << 16;
+                            o->f24 = o->pos.z << 16;
+                            if (s[0x54] == 0) { /* PS1-layout */
+                                y = arg0->f180[1].vy + 0x22;
+                                o->f66 = 0x80;
+                                o->pos.y = y;
+                                o->f20 = y << 16;
+                                if (i != 0) {
+                                    func_8002FFC4(&o->pos.x, &o->f1C, arg0->f56 & 0xFFF, 0x800, 0, 0x8F0);
+                                } else {
+                                    func_8002FFC4(&o->pos.x, &o->f1C, arg0->f56 & 0xFFF, 0x800, 0, 0xFF710);
+                                }
+                            } else {
+                                y = arg0->f180[1].vy + 0x78;
+                                o->f66 = 0;
+                                o->pos.y = y;
+                                o->f20 = y << 16;
+                                if (i != 0) {
+                                    func_8002FFC4(&o->pos.x, &o->f1C, arg0->f56 & 0xFFF, 0x800, 0, 0x280);
+                                } else {
+                                    func_8002FFC4(&o->pos.x, &o->f1C, arg0->f56 & 0xFFF, 0x800, 0, 0xFFD80);
+                                }
+                            }
+                        }
+                    } while (--i >= 0);
+                    s[0x4F]--; /* PS1-layout */
+                } else {
+                    s[0x4E] &= 0xF5; /* PS1-layout */
+                }
+            } else {
+                s[0x51]--; /* PS1-layout */
+            }
+        } else {
+            s[0x50]--; /* PS1-layout */
+        }
+    }
+}
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 typedef void StgByteFn(u8 *); /* the handlers of D_8010A444 take the record as a byte pointer (func_801067A0) */
