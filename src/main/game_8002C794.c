@@ -180,7 +180,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CB18);
  * radius a at the angles c - b and c + b (a quarter-circle fan: sine / cosine of the angle times a, shifted back by the scale) and the mirror image
  * of them through the point, the fourth the mirror of the first; they go through RTPT / RTPS with the translation of scratchpad 0x1C. The texture
  * is a fixed 0x3EF4 clut and 0x45 tpage with a window of 32 x 32 pixels whose position depends on whether f6 is set. Linked at the average depth / 2
- * (AVSZ4, through the depth word again). The pads of v are never written: LWC2 hands the GTE the word, which keeps only the low half (VZ). */
+ * (AVSZ4, through the depth word again).
+ * FUNCTIONAL: the original never writes the pads of v (LWC2 hands the GTE the whole word, which keeps only the low half, VZ), a read of
+ * unset bytes; with the four pads set to 0 the code is 984 B against 968 B (the four stores; 7 differing lines, score 433, tools/diff.py --nonmatching).
+ * Its equivalence test is src/pc/functest/func_8002CBDC.c. */
+#ifdef NON_MATCHING
 void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     SVECTOR v[4];
     s32 z;
@@ -228,6 +232,10 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     v[3].vx = x * 2 - v[0].vx;
     v[3].vy = y * 2 - v[0].vy;
     v[3].vz = zz * 2 - v[0].vz;
+    v[0].pad = 0;
+    v[1].pad = 0;
+    v[2].pad = 0;
+    v[3].pad = 0;
     gte_ctc2_tr(SPAD(8));
     gte_lwc2(0, v, 0);
     gte_lwc2(1, v, 4);
@@ -272,6 +280,9 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     ot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (z >> 1);
     addPrimLen(ot, p, 9);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CBDC);
+#endif
 #undef SPAD
 
 void func_8002CFA4(void) {
