@@ -1061,3 +1061,6 @@ Written up in `docs/hard-m7-lane4g.md`.
 ## m7-lane4h (lane 4, r1)
 
 Written up in `docs/hard-m7-lane4h.md`.
+
+## m7-farmhits7 (farmhits lane, r1)
+Written up in `docs/hard-m7-farmhits7.md`.
