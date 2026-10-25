@@ -1669,7 +1669,14 @@ void func_8010DF5C(StgRec *obj) {
     func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DFB0);
+/* State step: on state 0 starts animation 0x15 and advances state. */
+void func_8010DFB0(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->fAC = 0x15;
+        func_800322A8((u8 *)obj, 0x15, 0);
+        obj->state++;
+    }
+}
 
 /* The same function as st00's func_8010CEB8 (identical asm: tools/families.py). */
 void func_8010E004(StgRec *arg0) {
@@ -1680,7 +1687,14 @@ void func_8010E004(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E058);
+/* State step: on state 0 starts animation 0x17 and advances state. */
+void func_8010E058(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->fAC = 0x17;
+        func_800322A8((u8 *)obj, 0x17, 0);
+        obj->state++;
+    }
+}
 
 /* State step: on state 0 starts animation 0x18 and advances state; every call runs func_8002FEA4 on obj with -0x17 and plays sound
  * effect 0x90 when the byte pointed to by f98 is 2 or 0x25. */
@@ -1699,7 +1713,13 @@ void func_8010E0AC(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E144);
+/* State step: starts animation 0x19, runs func_80030150 on obj and advances state. */
+void func_8010E144(StgRec *obj) {
+    obj->fAC = 0x19;
+    func_800322A8((u8 *)obj, 0x19, 0);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    obj->state++;
+}
 
 /* State step: advances state once the byte pointed to by f98 equals 0x1A; every call runs func_8002FEA4 on obj with -0x17. */
 void func_8010E198(StgRec *obj) {
@@ -1755,7 +1775,12 @@ void func_8010E394(StgRec *obj) {
     obj->f20 += 0x300000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E3A8);
+extern u32 D_8011C718[];
+/* Object step: runs the state handler D_8011C718[state] on obj, then the motion update func_80030150. */
+void func_8010E3A8(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C718[obj->state])(obj);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+}
 
 /* State step: on state 0 sets the three position-like words f1C/f20/f24 to fixed values, starts animation 0x1B and advances state;
  * runs func_80030150 on obj every call. */
@@ -1964,7 +1989,13 @@ void func_8010EEE0(StgRec *obj) {
     obj->state++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF20);
+/* State step: once the byte pointed to by f98 equals 0x77, starts animation 0x14 (without setting fAC) and advances state. */
+void func_8010EF20(StgRec *obj) {
+    if (*PS1_P(u8, obj->f98) == 0x77) {
+        func_800322A8((u8 *)obj, 0x14, 0);
+        obj->state++;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF74);
 
