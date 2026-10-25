@@ -192,3 +192,49 @@ the command word before the link (6,300 and up), the record loop's end as `D_800
 
 Skipped (as m7-lane6big7/8): `func_8002235C`, `func_80021B14` (Tile_faces forwarders), `func_8002B644`, `func_8002C0C4` (hand-written GTE), `func_800346AC`.
 Next by score with no functest: `func_8003AD14` (15,922).
+
+## m7-lane6big10 (r1)
+
+Range base `d4ea76af` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Scope: main's
+FUNCTIONAL functions of 1,000 B or more by hand, `func_8003AD14` first, then the next by score.
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_8003AD14` | 1,068 B | score 15,922 -> 312 (57 lines; the old form 760 B) | FUNCTIONAL, a new functest (`02d66532`, 1,371 checks) and improved (`245826bf`) |
+| `func_80038894` | 2,616 B | score 25,633 -> 2,200 (211 lines; 3,140 -> 2,628 B) | FUNCTIONAL, a new functest (`a94834b5`, 380,135 checks) and improved (`b96638ec`, `11131af6`); readable locals (`96e9f6a1`) |
+
+**func_8003AD14, the forms.** The table as three nested loops over `[2][2][4]` and the walk as 0x800 records in blocks of 16 with one choice
+word read per block (6,791 together); the record number written `i + j` at each use (a local of its own is strength-reduced: 4,972); the halfword
++6 through the literal `STAGE_IDX + 6` (the asm's hoisted 0x8015C006: 1,082 from 3,207); the walk reusing the table loops' `i` / `j` (NEEDED,
+commented: fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982). **Residue:** register choice only (the walk's outer
+counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every declaration order gives the same. Two farm permuter runs
+(8 cores, 40 min each): from the 787 form the best (235) was the `i + j` rewrite already in the 312 form; from the 312 form the best (195) adds a
+conditional store that changes what the function does, not used.
+
+**func_80038894, the test.** An asm model of the scene camera's step over the whole RAM and scratchpad image, its calls recorded in order:
+`func_8001E550` and `func_800392CC` through the generic hook (new kinds `FTG_1E550`, `FTG_392CC`), `func_80049C54` through its hook, and
+`func_80037FB4` through its hook as a `FUNCTEST_DOUBLES` double now (the step calls it in its own object, where `--wrap` does not reach;
+`func_80023728`'s test keeps the same hook). 10 literal rows, 20,000 seeded cases (the mode and hold bytes off only 1/8 of the time, the yaw
+edges 0x1FF / 0x200 and 0x60 / 0x61), 27 paths each run 100 times or more, 14 flawed models rejected. Hand mutants of the C: the blend limit
+`> 0x5F` (72 checks fail), the distance clamp at `>= 0x302` (68), the shake step `-9` (4,011), the speed edge `> 0x48` (129); `>= 0x300`,
+`CAMB(7) <= 0xA` and `t > 0x200` are equivalent mutants (the clamp and the countdown give the same values at the edge).
+
+**func_80038894, the forms**, each measured (in the function's comment): the block through a pointer `cam` (the asm's s0) with the mode, state
+and hold bytes read absolutely (6,002 from 25,633; 3,140 -> 2,612 B); the target object's address read again at each use
+(5,202); +0x10 stored in each arm (4,592); the blend step as `+=` (4,255); state 3's press joining state 5's follow by a `goto` (3,770); the
+tail's angle wrap through a temp (3,690); the blended vector's words through scalars stored after the six divisions (2,975); state 4's turn as
+one shared add (2,830); the settle store as `-1` through the s8 (2,825); the settled copies +0x48 before +0x50 (2,805); the blend's second weight
+written at each use (2,450); state 4's other arm testing the equal case first (2,365); the speed read into a temp and then copied (2,200).
+Measured and not kept: state 4 without the wrap temps (2,960; in one arm 2,375), fresh scalars for the blended vector (2,460 to 2,811 in six
+mappings), another local for the follow's yaw (2,821 for each of seven), `ABS()` for the speed (2,480), `-d` of the reloaded halfword (2,365).
+
+**func_80038894, residue.** It can't be MATCHING: the blended aim passes a 4-word vector whose last word the asm never writes (an unset local,
+FUNCTIONAL by the 2026-10-23 ruling, as `func_80020BB4`; the C stores 0 there so the native build reads no stray stack). Of the rest: the asm's
+`Camera_yaw_distance` call loads a second argument (the block's +0x10) that the MATCHING one-parameter prototype can't give honestly (an old
+two-parameter prototype in the original, most likely); register choice in the blend (t1 / t2 swapped) and in the tail's six divisions; the follow
+keeps its yaw in a t-register where the asm uses v0. A farm permuter run (8 cores, 30 min) from the 2,200 form: the best (permuter score 1,460 from
+2,295) wraps state 4's second arm in `do { } while (0)` and divides by a dead copy (`d = t1; d = ... / d`), two scheduling devices, not used.
+
+**Not done.** `func_8001FE38`: no -G0 block cut (item 3: no addendum approved it). Skipped as the task says: `func_8002235C`, `func_80021B14`,
+`func_8002B644`, `func_8002C0C4`, `func_800346AC`. Next by score with no lane on them: `func_80028F90` (23,431), `func_8001BB4C` (21,838),
+`func_8002466C` (14,544), `func_8002D50C` (14,298, has a functest); `func_8004BDC8` (246,191) and `func_800329D4` (50,242) stay out of reach by hand.
