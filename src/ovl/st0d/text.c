@@ -1732,7 +1732,7 @@ extern StgAimSrc D_8010DB90[];
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
 void func_80104800(StgRec *arg0, StgAimRec *arg1);
 extern s32 D_8010DC00;
-u32 func_80030374(s16 *, s16 *);
+s32 func_80030374(s16 *, s16 *);
 extern u16 D_8010DB98;
 extern u16 D_800C1C84;
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
@@ -1799,7 +1799,7 @@ void func_80104444(StgRec *arg0, StgAimRec *arg1) {
     arg1->f20 += arg1->f24;
     arg0->f56 = arg1->f20 >> 16;
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, arg0->f48);
-    if (arg0->f09 == 0 && func_80030374(&arg0->pos.x, (s16 *)&D_8010DC00) < 0x40) {
+    if (arg0->f09 == 0 && (u32)func_80030374(&arg0->pos.x, (s16 *)&D_8010DC00) < 0x40) {
         tab = D_8010DB90;
         arg1->f2C = PS1_A(tab);
         if (tab->f00 != 0) {
@@ -1827,7 +1827,7 @@ void func_80104444(StgRec *arg0, StgAimRec *arg1) {
             D_800C1B6C = 0;
         }
         if (((s16)D_800C1B6E / 2) >= (s16)D_800C1B6C) {
-            *(u8 *)(PS1_P(u8, arg1->f28) + 0xC) |= 1;
+            *(u8 *)(PS1_P(u8, arg1->f28) + 0xC) |= 1; /* PS1-layout: byte +0xC of the record at f28 */
         }
     }
 }
