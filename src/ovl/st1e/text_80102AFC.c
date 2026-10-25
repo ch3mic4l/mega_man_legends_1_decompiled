@@ -248,10 +248,24 @@ void func_80103378(StgRec *arg0) {
     PS1_FN(StgFn, D_80105BB0[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801033B4);
-
 s32 func_801036AC(StgAnim *a);
 void func_800319F4(u8 *);
+extern u32 D_80105AA0[];
+extern u8 D_800AD168[]; /* main's image-word table */
+
+void func_801033B4(StgRec *obj) {
+    StgAnimCmd *cur, *first;
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
+    cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
+    ((StgAnim *)obj)->entry_ticks = cur->dur;
+    first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
+    ((StgAnim *)obj)->ticks_shown = 0;
+    ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
+    if (func_801036AC((StgAnim *)obj)) {
+        func_800319F4((u8 *)obj);
+    }
+    ((StgAnim *)obj)->f08 = 1;
+}
 void func_801034B8(StgRec *);
 void func_80103450(StgRec *arg0) {
     arg0->f0D++;
@@ -265,7 +279,6 @@ void func_80103450(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801034B8);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_801036AC(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
