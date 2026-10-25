@@ -776,7 +776,176 @@ void func_8003D124(u8 *rec, s16 idx) {
     func_80041E90(rec, z, 0, x);
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003D1E0);
+u8 *func_80031618(void);
+struct PosSrc;
+struct PosDst;
+void func_80042528(struct PosSrc *src, struct PosDst *dst, s16 mode);
+
+/* An actor record's step machine on the phase byte +0xA (the button-held halfword +0x11C, the previous one +0x11E): phase 0 starts animation 0x38; 1 sends
+ * the pool command 0x89 for the buttons of +0x128 / +0x12A; 2, 3 wait for the byte +0xA6 and the end of the move (+0xA7 = -1, cue 0x8C); 4 picks the
+ * turn rate and the animation (0x39 / 0x3C / 0x3D) from the held button groups (+0x124.., +0x12C, +0x12E) and moves the record with func_80041E90;
+ * 5 slows it down and resets. Phases 3 and 4 send the same command again for the buttons of the previous frame. Form notes: the two button groups are
+ * separate locals and the groups' masks are written `held & group` (the operand order of the `and` follows the pseudo numbers); `mask` is built from a
+ * second load of +0x12E (a shared local: 7 differing lines). */
+/* PS1-layout */
+void func_8003D1E0(u8 *rec) {
+    u16 held = *(u16 *)(rec + 0x11C); /* u16: as u32 or s32, 5 differing lines */
+    u16 held2 = *(u16 *)(rec + 0x11E); /* u16: as u32 or s32, 2 differing lines */
+    u8 *cmd;
+    s32 turn;
+    u16 grp; /* u16: as u32 or s32, 5 differing lines */
+    u16 grp2; /* u16: as u32 or s32, 34 differing lines, 1,276 -> 1,284 B */
+    s32 mask;
+    s32 both;
+
+    switch (rec[0xA]) {
+    case 0:
+        rec[0x174] |= 4;
+        func_80041DDC(rec, 0x38, 0, 0);
+        rec[0x44A]++;
+        rec[0xA] += 2;
+        break;
+    case 1:
+        if (*(u16 *)(rec + 0x128) & held) {
+            cmd = func_80031618();
+            if (cmd != 0) {
+                cmd[0] = 1;
+                cmd[2] = 0x89;
+                cmd[3] = 0;
+            }
+        }
+        if (*(u16 *)(rec + 0x12A) & held) {
+            cmd = func_80031618();
+            if (cmd != 0) {
+                cmd[0] = 1;
+                cmd[2] = 0x89;
+                cmd[3] = 1;
+            }
+        }
+        rec[0xA]++;
+        /* fall through */
+    case 2:
+        if (*(s8 *)(rec + 0xA6) == 0) {
+            rec[0x44A]++;
+            break;
+        }
+        rec[0xA] = 3;
+        *(s16 *)(rec + 0x44) = 0x340;
+        /* fall through */
+    case 3:
+        if (*(s8 *)(rec + 0xA7) != -1) {
+            func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+            break;
+        }
+        func_8001A008(0x8C, 0, 0);
+        rec[0xA]++;
+        /* fall through */
+    case 4:
+        grp = *(u16 *)(rec + 0x124);
+        if (held & (grp | *(u16 *)(rec + 0x126))) {
+            if (held & grp) {
+                turn = func_80042044(rec, 0x10, 0x10);
+                *(s16 *)(rec + 0x44) = 0x400;
+                *(u16 *)(rec + 0x48) = 0xC0;
+            } else {
+                turn = func_80042044(rec, 0x20, 0x20);
+                *(s16 *)(rec + 0x44) = 0x280;
+                *(u16 *)(rec + 0x48) = 0x140;
+                cmd = func_80031618();
+                if (cmd != 0) {
+                    func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 1);
+                }
+                cmd = func_80031618();
+                if (cmd != 0) {
+                    func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 2);
+                }
+            }
+        } else {
+            turn = func_80042044(rec, 0x18, 0x18);
+            *(s16 *)(rec + 0x44) = 0x340;
+            *(u16 *)(rec + 0x48) = 0x100;
+        }
+        mask = *(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E);
+        grp2 = *(u16 *)(rec + 0x12E);
+        both = held & mask;
+        if (both != 0 && both != mask) {
+            if (held & grp2) {
+                if (turn == 0) {
+                    turn = 1;
+                }
+                *(u16 *)(rec + 0x48) = -*(u16 *)(rec + 0x48);
+                if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) {
+                    *(s16 *)(rec + 0xB4) = 0x40;
+                }
+            } else {
+                if (turn == 0) {
+                    turn = 2;
+                }
+                if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) {
+                    *(s16 *)(rec + 0xB4) = -0x40;
+                }
+            }
+        } else {
+            *(u16 *)(rec + 0x48) = 0;
+        }
+        switch (turn) {
+        case 0:
+            func_80041DDC(rec, 0x39, 0, 0);
+            func_8001A008(0x8F, 0, 0);
+            break;
+        case 1:
+            func_80041DDC(rec, 0x3C, 0, 0);
+            if (*(u16 *)(rec + 0x128) & held) {
+                func_8001A008(0x8F, 0, 0);
+            }
+            break;
+        case 2:
+            func_80041DDC(rec, 0x3D, 0, 0);
+            if (*(u16 *)(rec + 0x12A) & held) {
+                func_8001A008(0x8F, 0, 0);
+            }
+            break;
+        }
+        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, *(s16 *)(rec + 0x48));
+        rec[0x44D] = 1;
+        if (!(*(u16 *)(rec + 0x134) & held) || !(rec[0x16B] & 2)) {
+            func_8001A008(0x8E, 0, 0);
+            func_8001A008(0x8F, 0, 0);
+            func_80041DDC(rec, 0x3A, 0, 0);
+            rec[0xA]++;
+        }
+        break;
+    case 5:
+        *(s16 *)(rec + 0x44) = *(u16 *)(rec + 0x44) - 0x28;
+        func_80042044(rec, 0x20, 0x20);
+        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0);
+        if (*(s8 *)(rec + 0xA7) == -1) {
+            rec[9] = 0;
+            *(s16 *)(rec + 0xA) = 0;
+            *(s16 *)(rec + 0x44) = 0;
+            rec[0x44A] = 0;
+        }
+        break;
+    }
+    if ((u32)(rec[0xA] - 3) < 2) {
+        if (*(u16 *)(rec + 0x12A) & held2) {
+            cmd = func_80031618();
+            if (cmd != 0) {
+                cmd[0] = 1;
+                cmd[2] = 0x89;
+                cmd[3] = 1;
+            }
+        }
+        if (*(u16 *)(rec + 0x128) & held2) {
+            cmd = func_80031618();
+            if (cmd != 0) {
+                cmd[0] = 1;
+                cmd[2] = 0x89;
+                cmd[3] = 0;
+            }
+        }
+    }
+}
 
 /* An action handler of an actor record (PS1-layout): the first time (+0xA clear) steps +0xA to 1 and clears the halfword +0xB6 and the byte +0x44D. It picks the turn step (2, 0x20 when the pad word
  * +0x11C shares a bit with +0x134, else 4, 0x48) and the animation: 0x40 / 0x60 (bit 0x80 of +0x174) when one of the bits 0xC0 of +0x174 is set, else 0 when +0x11C holds both words +0x128 and +0x12A, else 0xD.
@@ -3405,7 +3574,7 @@ void func_800424D4(PairSrc *src, PairDst *dst) {
 typedef struct { u16 x, y, z; } PosU16;
 /* PS1-layout views: the source record (three positions: the actor's at +0x14, two more at +0x400 and +0x418) and the destination (a command
  * header of four bytes and a position at +0x1C). */
-typedef struct {
+typedef struct PosSrc {
     u8 pad0[0x14];
     PosU16 pos;
     u8 pad1A[0x400 - 0x1A];
@@ -3413,7 +3582,7 @@ typedef struct {
     u8 pad406[0x418 - 0x406];
     PosU16 pos418;
 } PosSrc;
-typedef struct {
+typedef struct PosDst {
     u8 kind;
     u8 pad1;
     u8 flag;
