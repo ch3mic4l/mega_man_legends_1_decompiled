@@ -34,6 +34,7 @@ void func_8001F070(void);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
+void func_8003187C(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
@@ -2983,7 +2984,6 @@ void func_801101D4(StgRec *arg0) {
     *(u32 *)t->blk14 = 0;
 }
 
-void func_8003187C(u8 *arg0);
 
 void func_801103D0(StgRec *arg0) {
     func_8003187C((u8 *)arg0);
