@@ -1229,30 +1229,29 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019C20);
 #endif
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 8 differing lines (how the table id is tested and kept in a0; permuter 5 min found nothing). */
 /* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
- * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit. */
+ * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit.
+ * The original computes the test as a value (`found`, 0 without a table) and hands the table's halfword over unextended, so the
+ * callee takes a u16; `id` is set after the hook call (held in a0 then, not in a saved register). */
 void func_80019D18(void) {
     u32 hook = D_800823A0[Game_stage];
     u32 table;
-    u16 id = 0;
+    s32 id;
+    s32 found;
 
     if (hook != 0) {
         PS1_FN(StageHook, hook)(0);
     }
+    id = 0;
     table = D_80082320[Game_stage];
-    if (table != 0 && (id = PS1_P(u16, table)[D_800C1B61[0]]) != 0xFFFF) {
+    found = table != 0 && (id = PS1_P(u16, table)[D_800C1B61[0]]) != 0xFFFF;
+    if (found) {
         func_8001A008(id, 0, 0);
     } else {
         func_8001B33C();
     }
     D_80098958 &= ~0x800;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
-#endif
 
 extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
