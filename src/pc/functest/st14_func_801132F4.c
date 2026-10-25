@@ -87,6 +87,7 @@ static int sf_run(const char *what, const u8 *flagrow, u8 scene, s32 want, unsig
     w0 = sf_model(ps1ram, 0);
     got = st14__func_801132F4((StgRec *)(ps1ram + 0x1F0000));
     if (got != w0 || (want >= 0 && got != want)) {
+        /* PS1-layout: the three flag bytes Sce_flag[0xA4..0xA6] */
         fprintf(stderr, "st14 func_801132F4(%s) flags %02X %02X %02X scene %02X: got %d, model %d, row %d\n", what, flagrow[0], flagrow[1], flagrow[2], scene, got, w0, want);
         ok = 0;
     }

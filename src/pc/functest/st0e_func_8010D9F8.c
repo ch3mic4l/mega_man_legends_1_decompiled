@@ -91,6 +91,7 @@ static void sp_model(u8 *img, s32 kind, s32 idx, s32 count, const u8 *pos, unsig
             const u8 *row = use_b ? img + TB_OFF + (u32)idx * stride_b : img + TA_OFF + (u32)idx * stride_a;
             s32 sn, cs, sp;
 
+            /* PS1-layout: the effect record's bytes 0, 2, 3, 0xC, words 0x14, 0x18, 0x34, 0x38, 0x3C, halfwords 0x1C..0x20, 0x24, 0x28..0x2E, bytes 0x22, 0x23, and the table row's +2..+0x10 */
             e[0] = 1;
             e[2] = 0x11;
             e[3] = (u8)(flaw == 6 ? idx : kind);
@@ -117,6 +118,7 @@ static void sp_model(u8 *img, s32 kind, s32 idx, s32 count, const u8 *pos, unsig
                 sn = cs;
                 cs = t;
             }
+            /* PS1-layout: the speeds +0x28, +0x2C, the row halfwords +2, +4, +6 to +0x2A, +0x2E, +0x24 */
             wr16(e + 0x28, (u16)((sn * sp) >> (flaw == 8 ? 11 : 12)));
             wr16(e + 0x2C, (u16)((cs * sp) >> (flaw == 8 ? 11 : 12)));
             wr16(e + 0x2A, rd16(row + 2));
@@ -207,6 +209,7 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, u3
                     want0 |= (1u << 31) >> k;
                 else
                     want1 |= (1u << 31) >> (k - 32);
+                /* PS1-layout: the record's bytes and words as in the model above, the row's +2..+0x10 */
                 if (e[0] != 1 || e[2] != 0x11 || e[3] != (u8)kind || e[0xC] != (u8)idx || rd32(e + 0x18) != 0x2E808080u || rd16(e + 0x1C) != posv[0] || rd16(e + 0x1E) != posv[1] ||
                     rd16(e + 0x20) != posv[2] || rd16(e + 0x2A) != rd16(row + 2) || rd16(e + 0x2E) != rd16(row + 4) || rd16(e + 0x24) != rd16(row + 6) || e[6] != 3)
                     nb++;
