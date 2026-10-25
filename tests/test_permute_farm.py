@@ -439,6 +439,19 @@ def test_bad_arguments(bad):
         pf.parse(["func_X", *bad])
 
 
+@pytest.mark.parametrize("bad", [["--queue-wait", str(pf.MAX_WAIT + 1)], ["--queue-wait", "-1"], ["--deadline", str(pf.MAX_WAIT + 1)], ["--deadline", "-1"]])
+def test_a_run_longer_than_the_reference_lifetime_allows_is_refused(bad, capsys):
+    """A run's toolchain references count as dead after 7 days: a deadline or queue wait beyond 2 days could outlast them."""
+    with pytest.raises(SystemExit):
+        pf.parse(["func_X", *bad])
+    assert "more than 0 and at most" in capsys.readouterr().err
+
+
+def test_the_longest_accepted_run_ends_before_its_references_count_as_dead():
+    a = pf.parse(["func_X", "--deadline", str(pf.MAX_WAIT), "--queue-wait", str(pf.MAX_WAIT)])
+    assert a.deadline + a.queue_wait < pf.REF_LIVE_MINS * 60
+
+
 def test_pfjob_script_is_syntax_clean():
     import subprocess
     r = subprocess.run(["bash", "-n"], input=pf.PFJOB.encode(), capture_output=True)

@@ -63,6 +63,7 @@ WAIT_SECS = 300
 STALE_RUN_SECS = 12 * 3600
 PRUNE_MINS = 2 * 24 * 60              # a toolchain version nobody has used for this long goes
 RUN_RE = re.compile(r"^pf-[0-9a-f]{16}$")
+MAX_WAIT = 2 * 86400              # s: the longest --deadline or --queue-wait a run accepts; with both at the limit a run still ends (4 d) before its references count as dead (REF_LIVE_MINS)
 REF_LIVE_MINS = 7 * 24 * 60       # a run's reference to a toolchain version counts this long (a run lasts hours; one killed with -9 leaves its reference, which then pins the version for no longer)
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SIGNED = ("tools/maspsx/maspsx.py", "tools/decomp-permuter/permuter.py")     # always compared with the toolchain folder's copies (see toolchain_manifest for the rest)
@@ -594,8 +595,10 @@ def parse(argv):
     if a.seconds < 1 or a.seconds > 6 * 3600:
         ap.error("--time: 1 s .. 6 h")
     a.deadline = a.deadline or a.seconds + 1800
-    if a.queue_wait <= 0:
-        ap.error("--queue-wait: more than 0 seconds")
+    if not 0 < a.deadline <= MAX_WAIT:
+        ap.error(f"--deadline: more than 0 and at most {MAX_WAIT} seconds (2 days)")
+    if not 0 < a.queue_wait <= MAX_WAIT:
+        ap.error(f"--queue-wait: more than 0 and at most {MAX_WAIT} seconds (2 days)")
     a.ssh = shlex.split(a.ssh)
     return a
 

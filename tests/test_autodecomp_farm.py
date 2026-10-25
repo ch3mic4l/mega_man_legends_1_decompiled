@@ -388,6 +388,20 @@ def test_bad_arguments_are_refused():
         ad.parse(["--text-source", "/no/such/folder"])
 
 
+def test_a_run_longer_than_the_reference_lifetime_allows_is_refused(capsys):
+    """A run's toolchain references count as dead after 7 days: a deadline or queue wait beyond 2 days could outlast them."""
+    for bad in (["--deadline", str(pf_max() + 1)], ["--deadline", "0"], ["--queue-wait", str(pf_max() + 1)], ["--queue-wait", "-5"]):
+        with pytest.raises(SystemExit):
+            ad.parse(bad)
+        assert "at most" in capsys.readouterr().err
+    a = ad.parse(["--deadline", str(pf_max()), "--queue-wait", str(pf_max())])
+    assert a.deadline == pf_max() and a.queue_wait == pf_max() and 2 * pf_max() < ad.pf.REF_LIVE_MINS * 60
+
+
+def pf_max():
+    return ad.pf.MAX_WAIT
+
+
 # ---- the struct repair ------------------------------------------------------------------------------------------------------------------
 def test_mem_widths_read_the_asm_loads_and_stores():
     asm = "    lbu $v0, 0x1($a0)\n    lw $v1, 0x10($a0)\n    sh $v0, 8($a1)\n    sw $v0, 0x8($a0)\n    lw $a0, -4($sp)\n    addiu $v0, $a0, 3\n"
