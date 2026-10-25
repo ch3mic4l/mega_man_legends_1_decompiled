@@ -1,21 +1,18 @@
-/* Equivalence test of the FUNCTIONAL `func_80064C08` (src/main/game_80064060.c): the free blocks of the memory card in slot 0 or 1. The expectation is
- * the asm (func_80064C08.s of the matching build's split): the 7 bytes of the search pattern ("bu00:*" for slot 0, "bu10:*" otherwise) are copied from
- * the .sdata words D_8009808C/D_80098090/D_80098092 (slot 0) or D_80098094/D_80098098/D_8009809A (slot 1) to the stack, `firstfile(pattern, entry)`
- * is called, and while it (and then `nextfile(entry)`) returns the entry's own address the size word at +0x18 is subtracted from 0x1E000; the result
- * is that shifted right by 13 (logical). A card with no file, or no card (firstfile NULL), gives 15.
+/* Equivalence test of `Card_free_blocks` (MATCHING since m7-swfix25) (src/main/game_80064060.c): the free blocks of the memory card in slot 0 or 1. The
+ * expectation is the asm (Card_free_blocks.s of the matching build's split): the 7 bytes of the search pattern ("bu00:*" for slot 0, "bu10:*" otherwise:
+ * the 16 bytes at 0x8009808C, which are the string literals of the function's C file since m7-swfix25) are copied to the stack, `firstfile(pattern,
+ * entry)` is called, and while it (and then `nextfile(entry)`) returns the entry's own address the size word at +0x18 is subtracted from 0x1E000; the
+ * result is that shifted right by 13 (logical). A card with no file, or no card (firstfile NULL), gives 15.
  *
- * Rows by hand (absolute: 15 less the blocks of the files made with mcd_create), the symbols swapped (slot 0 then reads the other card's pattern), a
- * pattern that names no device (15), and a seeded sweep of directories (0 to 15 files of 1 to 15 blocks, every sum up to 15, both slots different,
- * absent cards), the C against the functest model (cardfix.c `m_free_blocks`, the walk written from the asm) and against the construction; ps1ram is
- * compared whole (the entry and the pattern live on the stack). Mutants of the C are in the report.
+ * Rows by hand (absolute: 15 less the blocks of the files made with mcd_create), and a seeded sweep of directories (0 to 15 files of 1 to 15 blocks,
+ * every sum up to 15, both slots different, absent cards), the C against the functest model (cardfix.c `m_free_blocks`, the walk written from the
+ * asm) and against the construction; ps1ram is compared whole (the entry and the pattern live on the stack). Mutants of the C are in the report.
  *
- * The model (cardfix.c `m_free_blocks`) is the asm written again: the pattern copied from the three symbols of the slot (word, halfword, byte), the
- * size subtracted as an unsigned 32-bit word, the result shifted logically. Every special row (the swapped symbols, the device-less pattern, the
- * tails, the size words that wrap or have the high bit set) is run through the C and the model against the same absolute expectation. Flawed
- * models are rejected: the pattern as a literal (15) and its tail as a literal (17) by those rows, the signed shift (16) by the size rows and by
- * the sweep, which patches a checksum-valid size word into some directories. The byte symbol is the pattern's terminator in the real data; a
- * non-zero one leaves the 7-byte pattern unterminated (in the asm too: `firstfile` reads on into the stack), so no row sets it and a defect of that
- * one byte (the C's byte forced to zero, the model's taken as a literal) cannot be shown. */
+ * The model (cardfix.c `m_free_blocks`) is the asm written again: the slot's pattern, the size subtracted as an unsigned 32-bit word, the result
+ * shifted logically. Every special row (the size words that wrap or have the high bit set) is run through the C and the model against the same
+ * absolute expectation. The flawed model, the signed shift (15), is rejected by the size rows and by the sweep, which patches a checksum-valid size
+ * word into some directories. (Before m7-swfix25 the patterns were read through their .sdata symbols, and rows swapped and patched them; a literal
+ * reads no RAM, so those rows went with the symbols.) */
 #include "functest.h"
 
 #include <stdio.h>
@@ -27,9 +24,7 @@
 #include "psyq/libcard.h"
 #include "runtime.h"
 
-s32 func_80064C08(s32 slot);
-
-extern u8 D_8009808C[], D_80098094[];
+s32 Card_free_blocks(s32 slot);
 
 static unsigned rng_state;
 static unsigned rnd(void) {
@@ -72,10 +67,10 @@ static void set_size(uint8_t *img, uint32_t block, uint32_t size) {
 static int model_bad;
 
 static void both(int slot, s32 want) {
-    s32 got = func_80064C08(slot);
+    s32 got = Card_free_blocks(slot);
 
     if (got != want) {
-        fprintf(stderr, "func_80064C08: slot %d: C %d, expected %d\n", slot, (int)got, (int)want);
+        fprintf(stderr, "Card_free_blocks: slot %d: C %d, expected %d\n", slot, (int)got, (int)want);
     }
     FT_CHECK(got == want);
     if (cf_layer_model.free_blocks(slot) != want) {
@@ -130,31 +125,12 @@ static void rows(void) {
     both(1, 15);
     both(0, 14);
 
-    /* the patterns are read from the symbols: swapped, slot 0 looks at the other card, and a pattern naming no device finds nothing */
-    cf_world(1, 1);
-    fill(cf_img0, 1, b1, 'F', NULL);
-    fill(cf_img1, 3, b3, 'G', NULL);
-    memcpy(D_8009808C, "bu10:*", 7);
-    memcpy(D_80098094, "bu00:*", 7);
-    both(0, 8);
-    both(1, 14);
-    memcpy(D_8009808C, "bu07:*", 7);
-    both(0, 15);
-
-    /* the tail of each pattern is read from its own symbols (the real tails are equal, ":*" and a terminator; here they differ): slot 0 asks for
-     * names of one character, slot 1 for any: the files "A00" and "G00" match only the second */
+    /* one file on each card: each slot sees its own */
     cf_world(1, 1);
     fill(cf_img0, 1, b1, 'A', NULL);
     fill(cf_img1, 1, b1, 'A', NULL);
     both(0, 14);
     both(1, 14);
-    memcpy(D_8009808C + 4, ":?", 3);
-    both(0, 15);
-    both(1, 14);
-    memcpy(D_8009808C + 4, ":*", 3);
-    memcpy(D_80098094 + 4, ":?", 3);
-    both(0, 14);
-    both(1, 15);
 
     /* the size word as a 32-bit word: one entry of each size on slot 1 (and, for the second sum, two entries), then the other card untouched */
     for (i = 0; i < (int)(sizeof(big) / sizeof(big[0])); i++) {
@@ -241,14 +217,14 @@ static int sweep(unsigned first, unsigned count, int expect_equal) {
         if (d != NULL) {
             bad++;
             if (expect_equal) {
-                fprintf(stderr, "func_80064C08: case %u: %s\n", a, d);
+                fprintf(stderr, "Card_free_blocks: case %u: %s\n", a, d);
             }
         }
     }
     return bad;
 }
 
-void functest_func_80064C08(void) {
+void functest_Card_free_blocks(void) {
     unsigned k;
 
     cf_obs_init(&obs_c);
@@ -268,8 +244,7 @@ void functest_func_80064C08(void) {
     obs_c.ram[0x2001] ^= 1;
     FT_CHECK(cf_obs_diff(&obs_c, &obs_m) == NULL);
 
-    /* the flawed models (cardfix.c): each is rejected by the rows (the model fails an absolute expectation the C meets); the signed shift is also
-     * rejected by the sweep, which the pattern defects are not (the sweep's symbols hold the real patterns) */
+    /* the flawed model (cardfix.c): rejected by the rows (the model fails an absolute expectation the C meets) and by the sweep */
     for (k = CF_WRONG_MAX + 1; k <= CF_WRONG_FREE_MAX; k++) {
         int swept;
 
@@ -277,8 +252,8 @@ void functest_func_80064C08(void) {
         model_bad = 0;
         rows();
         swept = sweep(0, 600, 0);
-        if (model_bad == 0 || (k == 16) != (swept != 0)) {
-            fprintf(stderr, "func_80064C08: flawed model %u: rows rejected %d times, sweep %d cases\n", k, model_bad, swept);
+        if (model_bad == 0 || swept == 0) {
+            fprintf(stderr, "Card_free_blocks: flawed model %u: rows rejected %d times, sweep %d cases\n", k, model_bad, swept);
             FT_CHECK(!"a flawed model is judged as expected");
         }
     }

@@ -994,7 +994,7 @@ static void test_aliases(void) {
 
 /* The card layer of the game (docs/pc-card.md, "Memory card"; design note 1.1, 1.3, 3.2) as test-only C, call by call from the asm of
  * Card_init (boot), Card_wait_sw_event / Card_wait_hw_event (the waits), Card_flush_sw_events / Card_flush_hw_events (the flushes), func_80064A7C (ready),
- * Card_probe (present?), func_80064C08 (free blocks), Card_file_write (save), Card_file_read (load) and Card_format (format). The waits test
+ * Card_probe (present?), Card_free_blocks (free blocks), Card_file_write (save), Card_file_read (load) and Card_format (format). The waits test
  * their four events in a fixed order and return on the first hit (a hit consumes it), bounded here so a wait that cannot end is a failure and
  * not a hang; the flushes are one TestEvent per event. Every card call goes through a wrapper that checks the clock did not move: the only
  * time that passes is the game's own VSync calls. Nothing drains the events between helpers, so what one helper leaves ready is what the
@@ -1115,7 +1115,7 @@ static int g_present(int slot) {
     return r == 1 ? 0 : (r == 2 ? 1 : (r == 0 ? 1 : -1));
 }
 
-/* func_80064C08(slot): blocks left, from the size word of every entry the directory walk returns */
+/* Card_free_blocks(slot): blocks left, from the size word of every entry the directory walk returns */
 static int g_free_blocks(int slot) {
     DIRENTRY buf;
     s32 left = 0x1E000;

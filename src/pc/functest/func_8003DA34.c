@@ -39,7 +39,7 @@
 void func_8003DA34(u8 *rec);
 void func_8003E068(u8 *rec, s16 idx);
 void func_80041DDC(void *rec, u8 anim, s16 phase, u8 force);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 

@@ -1239,7 +1239,7 @@ void func_8010CE2C(StgRec *arg0) {
 }
 
 extern u32 D_8011C474[];
-void func_8001A008(s16, s32, s32);
+void func_8001A008(u16, s32, s32);
 
 void func_8010CE40(StgRec *arg0) {
     u8 phase;

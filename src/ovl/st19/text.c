@@ -1955,7 +1955,7 @@ void func_80105474(ObjHdr *h) {
 void func_80032304(u8 *, s32, s32);
 u8 *func_80031418(void);
 void func_80036478(u8 *, u8, u32);
-void func_8005D620(u8 *, s32, s32, s32, s32);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
 extern u8 D_80117ACC[];
 
@@ -1964,7 +1964,7 @@ void func_8010556C(u8 *h) {
     u8 *sub;
     StgRec *child;
     s8 i; /* narrow loop index: the asm re-extends it (sll/sra 24) each pass (needed for the match) */
-    s16 m; /* the halfword all three stores take: reading f6E back for the later ones changes the code (needed for the match) */
+    s32 m; /* the value all three halfword stores take: reading f6E back for the later ones changes the code (needed for the match) */
 
     arg0->f54 = 0;
     arg0->f58 = 0;
@@ -1979,6 +1979,7 @@ void func_8010556C(u8 *h) {
     arg0->f78 = PS1_A(D_80117ACC);
     func_80036478((u8 *)arg0 + 0x334, 0, -0x60); /* PS1-layout */
     sub = (u8 *)arg0 + 0x2E8; /* PS1-layout: st19's sub-record */
+    /* arg0->f02 read again for each descriptor byte, not kept: cached in a local, 29 differing lines (684 -> 672 B) */
     *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: descriptor byte 0xA, stored at +0x73 */
     m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 6; /* PS1-layout: descriptor byte 8 */
     arg0->f6E = m;
@@ -2041,7 +2042,7 @@ void func_8010556C(u8 *h) {
     *(u32 *)(sub + 0x4) = 0; /* PS1-layout */
     *(u16 *)(sub + 0x74) = 0; /* PS1-layout */
     *(u16 *)(sub + 0x6E) = 0x68; /* PS1-layout */
-    func_8005D620((u8 *)arg0, 0, 0, 0x60, 0x2C786060);
+    Hud_row_take((u8 *)arg0, 0, 0, 0x60, 0x2C786060);
 }
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80105818);

@@ -172,6 +172,13 @@ MODES = ("section", "object")
 # the non-matching build (docs/shift.md, "Non-matching build"): ld places every input at the next multiple of this (SUBALIGN)
 INPUT_ALIGN = 4
 
+
+def fills_span(size, span):
+    """Whether an input of `size` linked bytes fills a yaml span of `span` bytes: the same size, or up to INPUT_ALIGN - 1
+    bytes less when the span ends on that alignment (the span then holds the pad ld puts before the next input: a C file's
+    `.sdata` whose last string literal is 7 bytes, m7-swfix25)."""
+    return size == span or (size < span and span % INPUT_ALIGN == 0 and span - size < INPUT_ALIGN)
+
 OBJ_RE = re.compile(r"^(?P<indent>\s*)(?P<obj>\S+\.o)\((?P<sec>[^)]*)\);\s*$")
 GP_RE = re.compile(r"^\s*_gp\s*=\s*0[xX][0-9A-Fa-f]+\s*;\s*$")
 MARKER_RE = re.compile(r"^(?P<indent>\s*)main_(?P<sec>[A-Z]+)_START\s*=\s*\.\s*;\s*$")
@@ -789,7 +796,9 @@ def measure_objects(scripted, objects, blob_object, new_path, orig_path):
                 out.append(Measure(core))
                 continue
             old = info(orig_path(obj), True)
-            if old.size(secname) != core:
+            if fills_span(old.size(secname), core):
+                core = old.size(secname)        # the matching object's own size: the rest of the span is the next input's alignment
+            else:
                 raise ShiftError(f"{orig.name}: the matching build's object {orig_path(obj)} has {old.size(secname):#x} bytes, the "
                                  f"original layout {core:#x}: it is not the matching build's")
             if not core and size:
@@ -1843,7 +1852,8 @@ def check_placement(layout, manifest, entries, symbols, from_dir, to_dir, ambigu
     own map; `symbols`: `absrefs.read_symbols` of its ELF):
 
       * a non-empty input at its original address + its delta, with its size in this build (the original's unless a
-        non-matching build changed it; the bss blob: the trimmed copy, cut before the zero tail, `manifest["trim_object"]`);
+        non-matching build changed it; the bss blob: the trimmed copy, cut before the zero tail, `manifest["trim_object"]`),
+        or up to INPUT_ALIGN - 1 bytes less when its span ends on that alignment (`fills_span`);
       * an input that is empty in the original layout empty (absent from the map, or of size 0);
       * the ten `main_<SECTION>_START` / `_END` markers: START at the section's first non-empty input, END after its last
         (bss: at the end of the image), `_gp` = `main_SDATA_START`, the tail symbol at its original address + the blob's
@@ -1874,7 +1884,7 @@ def check_placement(layout, manifest, entries, symbols, from_dir, to_dir, ambigu
         if got is None:
             problems.append(f"input {label} is not in the link map (predicted {want:#x}, {size:#x} bytes)")
             continue
-        if got[1] != size:
+        if not fills_span(got[1], size):
             problems.append(f"input {label} has {got[1]:#x} bytes in the link, predicted {size:#x}")
         if size and got[0] != want:
             problems.append(f"input {label} was linked at {got[0]:#x}, predicted {want:#x} (original {inp.lo:#x} + "

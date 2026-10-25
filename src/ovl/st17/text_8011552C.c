@@ -114,7 +114,7 @@ extern u32 D_8011C63C[];
 void func_80114EC4(StgFx *arg0);
 void func_80115014(u8 *arg0);
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DA8C(u32);
 void func_80053AA4(s32);
 void func_8005D6E8(void *);

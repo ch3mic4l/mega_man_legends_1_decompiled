@@ -442,27 +442,21 @@ s32 func_80064BB4(s32 slot) {
     return -1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-m7-swfix23.md): the
- * 0x60 frame (the entry at 0x10, a 24-byte buffer at 0x38) and the lw/lh/lb copy are a block move of the 7-byte pattern, as gcc expands a
- * strcpy of a string literal; here a memcpy of the .sdata words (10 differing lines). The asm reaches the pattern's halfword and byte $gp-relative,
- * which maspsx (like aspsx) does for a symbol plus an offset only when the symbol is defined in the unit: the literals were this file's .sdata,
- * which the split keeps in one shared segment. (The Pat7 struct copy before it: 17 lines, a 0x50 frame.) Free blocks of the card in slot 0/1:
- * 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry firstfile/nextfile return. */
-extern u32 D_8009808C[2], D_80098094[2]; /* the search patterns "bu00:*" and "bu10:*" (7 bytes each, word-aligned) in .sdata */
-
-s32 func_80064C08(s32 slot) {
+/* Free blocks of the card in slot 0/1: 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry firstfile/nextfile return.
+ * codegen (MATCHING since m7-swfix25): the patterns are string literals, which cc1 puts in this file's .sdata at -G32 (the split gives the
+ * file the 16 bytes at 0x8009808C, config/splat.us.main.yaml) and copies with a block move, reached $gp-relative. */
+s32 Card_free_blocks(s32 slot) {
     DIRENTRY ent;
-    u32 pat[6];
+    char pat[24];
     u32 left;
 
     left = 0x1E000;
     if (slot == 0) {
-        memcpy(pat, D_8009808C, 7);
+        strcpy(pat, "bu00:*");
     } else {
-        memcpy(pat, D_80098094, 7);
+        strcpy(pat, "bu10:*");
     }
-    if (firstfile((char *)pat, &ent) == &ent) {
+    if (firstfile(pat, &ent) == &ent) {
         left -= ent.size;
         while (nextfile(&ent) == &ent) {
             left -= ent.size;
@@ -470,13 +464,9 @@ s32 func_80064C08(s32 slot) {
     }
     return left >> 13;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064C08);
-#endif
 
 /* Still asm in the PS1 build and called from the C below (the PC build links the stubs). */
 s32 func_80064A7C(s32 slot);
-s32 func_80064C08(s32 slot);
 
 /* The save header frame: "SC", 0x11, 1, the 64-byte title at +4, 28 zero bytes, the 32-byte palette at +0x60 and the icon frame at +0x80. */
 extern u8 D_8008F9BC[]; /* 0x80 bytes: the icon */
@@ -526,7 +516,7 @@ s32 Card_file_write(s32 slot, const char *name, void *buf, s32 n) {
         return r;
     }
     blocks = (u32)(n + 0x1FFF) >> 13;
-    left = func_80064C08(slot);
+    left = Card_free_blocks(slot);
     strcpy(path, PS1_P(char, D_8008FA5C[slot]));
     strcat(path, name);
     fd = open(path, 2);
@@ -565,7 +555,7 @@ s32 Card_file_read(s32 slot, const char *name, void *buf, s32 n) {
         return r;
     }
     blocks = (u32)(n + 0x1FFF) >> 13;
-    left = func_80064C08(slot);
+    left = Card_free_blocks(slot);
     strcpy(path, PS1_P(char, D_8008FA5C[slot]));
     strcat(path, name);
     fd = open(path, 1);
@@ -1090,14 +1080,12 @@ s32 func_80066750(u8 *arg0) {
 extern u8 D_80098A48;
 extern s32 D_80098A58[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80066764.c (pc_functest). Compiled to nearly the same code (12 lines
- * differ; permuter best 945 of 1445): the original keeps the choice byte of D_80098A58 in two registers (one for the compares, one for the store
- * into D_80098A48) and has an extra jump to the return on the choice-below-2 path; no source form tried gave either. */
 /* Sub-state 0, the card choice: step 0 clears the text slots and starts the three texts of the screen (the load or the save set, by the state
  * 1), step 1 waits for a choice in D_80098A58 (bit 30 with the choice in the low byte): 0 and 1 are the two slots (kept in D_80098A48, on to
- * sub-state 1), 2 is back (state 3). Returns 1. */
-s32 func_80066764(ScreenWork *w) {
+ * sub-state 1), 2 is back (state 3). Returns 1.
+ * codegen (MATCHING since m7-swfix25): the choice as a switch on an s16 local gives the asm's bounds test, arm order and the two copies of the
+ * byte (the switch's and the store's). */
+s32 Card_choose_card(ScreenWork *w) {
     switch (w->step) {
     case 0:
         func_80053A30();
@@ -1116,18 +1104,19 @@ s32 func_80066764(ScreenWork *w) {
         u32 v = D_80098A58[0];
 
         if (v & 0x40000000) {
-            s32 choice = v & 0xFF;
+            /* NEEDED: the choice as an s16 of the low byte (as s32: 7 differing lines, 304 B; without the mask: 4): the asm's two copies of the byte. */
+            s16 choice = v & 0xFF;
 
-            if (choice >= 0) {
-                if (choice >= 2) {
-                    if (choice == 2) {
-                        w->state = 3;
-                    }
-                } else {
-                    w->sub = 1;
-                    *(s16 *)&w->step = 0; /* PS1-layout */
-                    D_80098A48 = choice;
-                }
+            switch (choice) {
+            case 0:
+            case 1:
+                w->sub = 1;
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
+                D_80098A48 = choice;
+                break;
+            case 2:
+                w->state = 3;
+                break;
             }
         }
         break;
@@ -1135,9 +1124,6 @@ s32 func_80066764(ScreenWork *w) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80066764);
-#endif
 
 
 /* Sub-state 1, loading the five slots: step 0 starts the three texts and the wait (0xF, at +0xC), calls func_80067884 and goes on; step 1 counts
@@ -1391,7 +1377,7 @@ s32 func_80066F40(ScreenWork *w) {
 extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[], D_8008CB30[], D_8008CB34[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
 extern u8 D_80098A04;
 extern u8 D_800C1B92[]; /* a byte of Game_work */
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 Save_image_check(void);
 
 /* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then D_8008CB20's)

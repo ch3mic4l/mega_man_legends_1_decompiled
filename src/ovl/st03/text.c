@@ -777,7 +777,7 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_8001F1DC(void);
 void func_8001E6C0(s32, s32, s32);
-void func_8001A008(s16, s32, s32);
+void func_8001A008(u16, s32, s32);
 void func_8001F158(void);
 void func_80030150(s32 *, s16 *);
 s32 func_8001DE84(void);

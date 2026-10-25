@@ -292,14 +292,14 @@ void func_8003C418(void *rec) {
     }
 }
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, s32 arg1);
 void func_8002C794(u8 *rec, s32 a, s32 b, s32 c);
-void func_8002D004(s32 arg0, u32 arg1, u32 arg2);
+void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
 void Actor_pose_build(void *rec);
 
@@ -625,7 +625,10 @@ void func_8003CBF8(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003CD4C.c. */
+/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003CD4C.c. m7-lane6big8 brought it from 138 differing
+ * lines, 788 of 984 bytes, score 9,095 to 58 lines, 992 bytes, score 670 (tools/diff.py --nonmatching): phase 0 as the asm's two nested four-way switches
+ * (the facing, then the facing it comes from; the call skipped by jumps), the turn's picks in the order whose copies the asm keeps, phase 2's call as two
+ * calls. The residue: one pick copy the asm merges with phase 0's other ones (8 bytes) and the phase byte's register in phases 3 and 5. */
 void func_8003D124(u8 *rec, s16 idx);
 
 /* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
@@ -637,33 +640,82 @@ void func_8003D124(u8 *rec, s16 idx);
  * phase 6 ends the action when the signed byte +0xA6 is 1. Phases 0, 2 (the walk not started), 3, 4 and 5 finish with func_8003D124(rec, +0x112). */
 /* PS1-layout */
 void func_8003CD4C(u8 *rec) {
-    s32 d, e, r, pick, call, ph, flags;
+    s32 d, ph;
+    s32 pick = 0; /* the animation phase 0 picks from the turn */
 
     switch (rec[0xA]) {
     case 0:
-        d = *(s8 *)(rec + 0x112);
-        pick = 0;
-        call = 0;
-        if ((u32)d < 4) {
-            e = *(s8 *)(rec + 0x113);
-            *(s16 *)(rec + 0x116) = d == 3 ? -0x400 : d << 10;
-            if ((u32)e < 4) {
-                r = (e - d) & 3;
-                pick = r == 0 ? (d == 0 ? 4 : 0) : r == 1 ? 5 : r == 2 ? 9 : 7;
-                call = !(d == 0 && r == 0);
-            } else {
-                call = d != 0;
+        switch (*(s8 *)(rec + 0x112)) { /* PS1-layout */
+        case 0:
+            *(s16 *)(rec + 0x116) = 0; /* PS1-layout */
+            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            case 0:
+                pick = 4;
+                goto turn_start;
+            case 1:
+                pick = 5;
+                break;
+            case 2:
+                pick = 9;
+                break;
+            case 3:
+                pick = 7;
+                break;
+            default:
+                goto turn_start;
             }
-            if (call) {
-                func_800423A0(rec);
+            break;
+        case 1:
+            *(s16 *)(rec + 0x116) = 0x400; /* PS1-layout */
+            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            case 3:
+                pick = 9;
+                break;
+            case 0:
+                pick = 7;
+                break;
+            case 2:
+                pick = 5;
+                break;
             }
+            break;
+        case 2:
+            *(s16 *)(rec + 0x116) = 0x800; /* PS1-layout */
+            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            case 3:
+                pick = 5;
+                break;
+            case 0:
+                pick = 9;
+                break;
+            case 1:
+                pick = 7;
+                break;
+            }
+            break;
+        case 3:
+            *(s16 *)(rec + 0x116) = -0x400; /* PS1-layout */
+            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            case 2:
+                pick = 7;
+                break;
+            case 0:
+                pick = 5;
+                break;
+            case 1:
+                pick = 9;
+                break;
+            }
+            break;
+        default:
+            goto turn_start;
         }
+        func_800423A0(rec);
+    turn_start:
         *(s16 *)(rec + 0x44) = 0x200;
-        ph = rec[0xA];
-        flags = rec[0x174];
         rec[0x113] = 0;
-        rec[0xA] = ph + 2;
-        rec[0x174] = flags | 4;
+        rec[0xA] += 2; /* PS1-layout */
+        rec[0x174] |= 4; /* PS1-layout */
         func_80041DDC(rec, pick, 0, 1);
         func_8003D124(rec, *(s8 *)(rec + 0x112));
         break;
@@ -674,11 +726,14 @@ void func_8003CD4C(u8 *rec) {
         break;
     case 2:
         if (*(s8 *)(rec + 0xA7) == -1) {
-            ph = rec[0xA];
             rec[0x44D] = 1;
-            rec[0xA] = ph + 2;
+            rec[0xA] += 2; /* PS1-layout */
             func_800423C8(rec);
-            func_80041DDC(rec, 1, *(s8 *)(rec + 0x112) == 1 ? 9 : 0, 0);
+            if (*(s8 *)(rec + 0x112) != 1) { /* PS1-layout */
+                func_80041DDC(rec, 1, 0, 0);
+            } else {
+                func_80041DDC(rec, 1, 9, 0);
+            }
         }
         func_8003D124(rec, *(s8 *)(rec + 0x112));
         break;
@@ -991,7 +1046,7 @@ void func_8003DA34(u8 *rec) {
 }
 
 void func_8003E068(u8 *rec, s16 idx);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Phase 6's two endings: start the facing's animation (not forced) and step the phase, or take the turn. */
 #define PHASE6_START(anim)                \
@@ -1145,7 +1200,7 @@ void func_8003DC5C(u8 *rec) {
 #undef PHASE6_START
 #undef PHASE6_TURN
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 typedef struct {
     u16 m0, m1, m2, m3;

@@ -114,7 +114,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047DD8);
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047EC8);
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
 void func_80048268(u8 *rec) {

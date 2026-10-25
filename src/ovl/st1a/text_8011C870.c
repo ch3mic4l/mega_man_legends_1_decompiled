@@ -708,7 +708,7 @@ void func_8011F208(void) {
 
 StgRec *func_8011F27C(void) {
     StgRec *r = (StgRec *)func_80031498();
-    s16 v;
+    s32 v;
 
     if (r != NULL) {
         r->f00 = 1;
@@ -735,7 +735,7 @@ StgRec *func_8011F27C(void) {
         r->f6E = v;
         r->fB0 = v;
         r->fB2 = v;
-        func_8005D620((u8 *)r, 0, 0, 0x81, 0x806468);
+        Hud_row_take((u8 *)r, 0, 0, 0x81, 0x806468);
         func_8005D4D4();
     } else {
         return NULL; /* the return in each arm (null arm first) keeps the early-out layout */
