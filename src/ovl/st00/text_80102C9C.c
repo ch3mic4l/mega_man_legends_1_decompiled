@@ -1001,7 +1001,7 @@ void func_801044B4(StgRec *obj) {
     obj->f08++;
 }
 
-void func_80104524(void) {
+void func_80104524(StgRec *arg0) { /* a D_8011BF24 handler (called through StgFn) that does nothing */
 
 }
 
