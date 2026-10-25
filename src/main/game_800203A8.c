@@ -1184,6 +1184,11 @@ typedef struct {
 } TitleRec;
 PS1_LAYOUT(TitleRec, 0x38);
 
+/* two halfwords copied as one 2-byte-aligned block (func_80023144's +0xC to +0x18) */
+typedef struct {
+    s16 x, y;
+} TitleXY;
+
 void func_80022FD4(u32 *arg0) {
     TitleRec *rec = (TitleRec *)D_800BBA90;
     s32 i;
@@ -1233,7 +1238,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022FD4);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_80023144.c (an asm model over the whole RAM, literal cases; it found the step halfwords
- * +0x20/+0x22 zero-extended, m7-lane6big9: the asm loads them signed). */
+ * +0x20/+0x22 zero-extended, m7-lane6big9: the asm loads them signed). m7-lane6big9 also took it from 282 differing lines, score 20,481,
+ * 1,416 B to 180 lines, score 4,715, 1,316 of 1,320 B (tools/diff.py --nonmatching on a built tree): a pointer walk over the records, the camera fields all from
+ * D_800A39F0, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
+ * as one word, the table pointer read once and the colour word once per tile. The rest is register choice and where cc1 puts three of the
+ * loop constants. */
 extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
@@ -1246,12 +1255,18 @@ void func_8002366C(u8 *arg0);
  * with func_8002366C; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
  * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
+/* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is D_800A3A12, +0x20 the halfword before it,
+ * -0x4C the word 0x800A39A4) */
+#define CAM_S16(o) (*(s16 *)((u8 *)D_800A39F0 + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
+#define CAM_S32(o) (*(s32 *)((u8 *)D_800A39F0 + (o))) /* PS1-layout: a word of the camera block */
+#define REC_U8(o) (((u8 *)rec)[o])
+#define REC_S16(o) (*(s16 *)((u8 *)rec + (o))) /* PS1-layout: a signed halfword of the 0x38-byte record */
+#define CURSOR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
+
 void func_80023144(void) {
-    TitleRec *rec = (TitleRec *)D_800BBA90;
-    u32 *prim_ptr = MEMMAP_PTR(SCRATCHPAD(0x70));
-    u8 *pp = PS1_P(u8, *prim_ptr);
-    u32 *ot;
-    s32 dx, dz, sq, dist, i;
+    TitleRec *rec;
+    u8 *pp, *chain;
+    s32 dx, dz, sq, dist;
 
     if (D_80098824[0] != 0) {
         return;
@@ -1260,67 +1275,63 @@ void func_80023144(void) {
     dx = D_800A39F0[0] - D_800A3A00[0];
     dz = D_800A39F0[2] - D_800A3A00[2];
     sq = dx * dx + dz * dz;
+    pp = PS1_P(u8, CURSOR);
+    chain = pp;
     dist = SquareRoot0(sq);
     if (dist != 0) {
         dist = (sq / dist + dist) >> 1;
     }
     D_80098970[0]++;
-    D_80098A78[0] -= (dist * rsin(D_800A3A12[0] - ratan2(dx, dz))) / 24;
-    for (i = 0; i < 11; i++, rec++) {
-        s16 *hv = (s16 *)rec; /* PS1-layout: hv[6], hv[7] are the halves of the word at +0xC */
+    D_80098A78[0] -= (dist * rsin(CAM_S16(0x22) - ratan2(dx, dz))) / 24;
+    for (rec = (TitleRec *)D_800BBA90; rec < (TitleRec *)D_800BBA90 + 11; rec++) {
+        if (REC_U8(0) & 1) { /* PS1-layout: the flag byte */
+            s32 t;
 
-        if (((u8 *)rec)[0] & 1) {
-            s32 w;
-
-            *(u32 *)&rec->h18 = rec->wC;
             rec->w10 = rec->w4;
             rec->w14 = rec->w8;
-            if ((rec->h0 >> 8) == 0) {
-                s32 t = (s16)rec->h24;
-                s32 a1 = *(s16 *)((u8 *)D_800A39F0 + 0x20); /* PS1-layout: the halfword before D_800A3A12 */
-                s32 v;
+            *(TitleXY *)&rec->h18 = *(TitleXY *)&rec->wC; /* PS1-layout: the halfwords +0xC/+0xE to +0x18/+0x1A */
+            t = REC_S16(0x24);
+            if (REC_U8(1) == 0) { /* PS1-layout: the byte at +1 */
+                s32 q = D_80098A78[0] / (t * t);
+                u32 a2 = REC_S16(0x20) * D_80098970[0];
+                s32 a1, w;
+                u32 h = (u32)REC_S16(0x1E) << 16;
 
-                rec->w4 = ((((((s16)D_800A3A12[0] + (s16)rec->h1C + D_80098A78[0] / (t * t)) * 8 +
-                              ((u32)((s16)rec->h20 * D_80098970[0]) >> 8)) &
-                             0x7FFF)
-                            << 5) *
-                           t * 2);
-                v = (a1 < 0x800 ? a1 : a1 - 0x1000) * 0xF0;
-                w = v / 13 - *(s32 *)((u8 *)D_800A39F0 - 0x4C); /* PS1-layout: the word 0x800A39A4 */
-                rec->w8 = ((u32)(s32)rec->h1E << 16) - ((u32)w << 11);
+                rec->w4 = ((((CAM_S16(0x22) + REC_S16(0x1C) + q) * 8 + (a2 >> 8)) & 0x7FFF) << 5) * t * 2;
+                a1 = CAM_S16(0x20);
+                w = (a1 < 0x800 ? a1 : a1 - 0x1000) * 0xF0 / 13 - CAM_S32(-0x4C);
+                rec->w8 = h - ((u32)w << 11);
             } else {
-                rec->w4 += (u32)(s16)rec->h20 << 8;
-                rec->w8 += (u32)(s16)rec->h22 << 8;
+                rec->w4 += (u32)REC_S16(0x20) << 8;
+                rec->w8 += (u32)REC_S16(0x22) << 8;
             }
             func_8002366C((u8 *)rec);
         }
-        if (((u8 *)rec)[0] & 2) {
+        if (REC_U8(0) & 2) { /* PS1-layout: the flag byte */
             DR_MODE *mode = (DR_MODE *)pp;
             SPRT *spr;
             u32 *tbl;
-            s32 cols = (s16)rec->h24, rows = (s16)rec->h26;
-            s32 row, col0, col, x, y, x0;
-            u32 clut = (u32)rec->h28 << 14;
-            u32 code = (((u32)rec->h30 & 0xFF) << 25) | 0x64000000;
-            u32 rgb = (u32)(rec->h2C | ((u32)rec->h2E << 16)) & PSX_TAG_ADDR_MASK;
-            void *last;
+            s32 cols, rows, hv7, row, col0, col, x, y;
+            u32 clut, code, m0;
 
-            setlen(mode, 2);
-            mode->code[0] = rec->h2A | ((rec->h30 >> 8) << 5) | 0xE1000000;
-            mode->code[1] = 0;
+            PSX_TAG_WORD(mode) = (u32)2 << PSX_TAG_LEN_SHIFT;
+            m0 = rec->h2A | ((u32)REC_U8(0x31) << 5) | 0xE1000000; /* PS1-layout: the byte at +0x31 */
             catPrim(mode, pp + sizeof(SPRT));
+            mode->code[1] = 0;
+            mode->code[0] = m0;
             pp += sizeof(SPRT);
-            last = mode;
-            row = (hv[7] < 0 ? hv[7] + 0x1F : hv[7]) >> 5;
-            col0 = (hv[6] < 0 ? hv[6] + 0x1F : hv[6]) >> 5;
-            y = -(s16)(hv[7] - ((u32)row << 5));
-            while (y < 0xF0) {
-                x0 = -(s16)(hv[6] - (((hv[6] < 0 ? hv[6] + 0x1F : hv[6]) >> 5) << 5));
+            cols = REC_S16(0x24);
+            hv7 = REC_S16(0xE);
+            rows = REC_S16(0x26);
+            clut = (u32)rec->h28 << 14;
+            code = (u32)REC_U8(0x30) << 25; /* PS1-layout: the byte at +0x30 */
+            tbl = PS1_P(u32, rec->p34);
+            row = hv7 / 32;
+            col0 = REC_S16(0xC) / 32;
+            for (y = -(s16)(hv7 - row * 32); y < 0xF0; y += 0x20) {
                 col = col0;
-                x = x0;
-                while (x < 0x140) {
+                for (x = -(s16)(REC_S16(0xC) % 32); x < 0x140; x += 0x20) {
                     spr = (SPRT *)pp;
-                    tbl = PS1_P(u32, rec->p34);
                     spr->x0 = x;
                     spr->y0 = y;
                     *(u32 *)&spr->u0 = tbl[row * cols + col] + clut; /* PS1-layout: u0, v0 and clut as one word */
@@ -1328,26 +1339,28 @@ void func_80023144(void) {
                     if (col >= cols) {
                         col = 0;
                     }
-                    setlen(spr, 4);
+                    PSX_TAG_WORD(spr) = (u32)4 << PSX_TAG_LEN_SHIFT;
                     catPrim(spr, pp + sizeof(SPRT));
-                    x += 0x20;
-                    setWH(spr, 0x20, 0x20);
-                    *(u32 *)&spr->r0 = rgb | code; /* PS1-layout: r0, g0, b0 and code as one word */
-                    last = spr;
+                    *(u32 *)&spr->w = 0x00200020; /* PS1-layout: w and h (32, 32) as one word */
+                    *(u32 *)&spr->r0 = (*(u32 *)&rec->h2C & PSX_TAG_ADDR_MASK) | code | 0x64000000; /* PS1-layout: r0, g0, b0 and code as one word, from +0x2C */
                     pp += sizeof(SPRT);
                 }
                 row++;
                 if (row >= rows) {
                     row = 0;
                 }
-                y += 0x20;
             }
-            ot = &PS1_P(TextDB, D_80098934[0])->ot0;
-            addPrims(&ot[(rec->h2E >> 8) & 0xFF], mode, last);
+            addPrims(&(&PS1_P(TextDB, D_80098934[0])->ot0)[REC_U8(0x2F)], chain, pp - sizeof(SPRT)); /* PS1-layout: the slot byte at +0x2F */
+            chain = pp;
         }
     }
-    *prim_ptr = PS1_A(pp);
+    CURSOR = PS1_A(pp);
 }
+#undef CAM_S16
+#undef CAM_S32
+#undef REC_U8
+#undef REC_S16
+#undef CURSOR
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023144);
 #endif
