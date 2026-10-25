@@ -1811,7 +1811,7 @@ void func_80104444(StgRec *arg0, StgAimRec *arg1) {
     }
     /* fBC is re-read, not cached in a local: the local puts the mask constant after the load, 42 differing lines, 956 -> 964 B */
     if ((*(s32 *)((u8 *)arg0 + 0xBC) & HIT_DAMAGE_MASK) != 0 && (*(s32 *)((u8 *)arg0 + 0xBC) & 0x1C000000)) { /* PS1-layout: the hit word at +0xBC */
-        hitA = *(s32 *)((u8 *)arg0 + 0xBC) & HIT_DAMAGE_MASK;
+        hitA = *(s32 *)((u8 *)arg0 + 0xBC) & HIT_DAMAGE_MASK; /* PS1-layout */
     }
     dmg = arg0->fC4;
     if ((dmg & HIT_DAMAGE_MASK) != 0 && (dmg & 0x1C000000)) {
