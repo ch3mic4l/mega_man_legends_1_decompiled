@@ -24,7 +24,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 ## Improved, still FUNCTIONAL
 
-- `func_8002D0D0` (`game_8002D004.c`, 348 B), 78 -> 3 lines (score 2,820 -> 15), committed (`d1b0eaf7`). Both loops as plain
+- `func_8002D0D0` (`game_8002D004.c`, 348 B), 78 -> 3 lines (score 2,820 -> 15), committed (`d1b0eaf7`) (**RESOLVED, MATCHING since m7-swfix25**: the permuter's reuse of `hdr` below, under the user's ruling of 2026-10-24; docs/hard-m7-swfix25.md). Both loops as plain
   `for` loops over `i` and `j` with the word index written out at each access, `pa[i * 0x11 + j * 8 + 3] = sa[i * 0x11 + j * 8 + 3] + offset`
   (and `i * 0x15 + j * 0xA` for B), the copies' address computed before the loops, no `if (n != 0)` around them. cc1 then keeps the inner
   index in a register and shifts it per access, as the asm does. The committed form translates each array with `PS1_P` at the access
