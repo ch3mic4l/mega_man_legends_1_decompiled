@@ -3289,7 +3289,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_80028F90.c. A handwritten function: the original is the Psy-Q-style inline GTE sequences
+ * (the matrix loads, the column moves and the depth store through $12..$14: gte_ctc2_rt / _tv / _tr, gte_mtc2_ircol, gte_mfc2_ircol, gte_mfc2_sz3q).
+ * m7-lane6big11: 297 differing lines, score 23,431, 1,496 B -> 31 lines, 215, 1,656 B (tools/diff.py --nonmatching). Left: the frame, 0x50 against
+ * the original's 0x58 (sxy and z 8 bytes higher): an unused 8-byte local between tv and sxy makes the function byte-identical (measured; the same
+ * empty slot is in func_8002831C and func_8002DEEC), but a local only for the frame is not a MATCHING form (docs/lane-rules.md). */
 /* The head of a model block (PS1-layout; the view's extent up to the vertex pointer, not the size of the block). */
 typedef struct {
     u8 ntri, nquad, nvert, pad;
@@ -3304,23 +3308,13 @@ extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
 void func_80029608(ModelHead *arg0);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* The rotation from the 5 words at p (control registers 0..4). */
-#define LOAD_ROT(p)             \
-    gte_ctc2(0, (p)[0]);        \
-    gte_ctc2(1, (p)[1]);        \
-    gte_ctc2(2, (p)[2]);        \
-    gte_ctc2(3, (p)[3]);        \
-    gte_ctc2(4, (p)[4])
-/* One column of the matrix at m (halfwords 3 apart per row) through the rotation, into the halfwords at d, d + 6 and d + 12. */
-#define MUL_COL(m, d)                \
-    gte_mtc2(9, (m)[0]);             \
-    gte_mtc2(10, (m)[3]);            \
-    gte_mtc2(11, (m)[6]);            \
-    gte_ld_wait();                   \
-    gte_mvmva(1, 0, 3, 3, 0);        \
-    (d)[0] = gte_mfc2(9);        \
-    (d)[3] = gte_mfc2(10);        \
-    (d)[6] = gte_mfc2(11)
+/* The joint offsets of a jointed model record (PS1-layout; the view's extent up to the first joint matrix): one SVECTOR per joint, its pad halfword
+ * the joint's colour. */
+typedef struct {
+    u8 head[0x180];
+    SVECTOR ofs[13];
+} JointOfs;
+PS1_LAYOUT(JointOfs, 0x1E8);
 /* The colour word of the 5-bit-per-channel halfword c, run through DPCS (the far colour mixes in), into the scratchpad word 0xE4. */
 #define SET_COLOR(c)                                                                                         \
     *(u32 *)SPAD(0xE4) = (((c) & 0x1F) << 3) | (((c) & 0x3E0) << 6) | (((c) & 0x7C00) << 9) | (((c) & 0x8000) << 10); \
@@ -3328,6 +3322,21 @@ void func_80029608(ModelHead *arg0);
     gte_ld_wait();                   \
     gte_dpcs();                      \
     gte_swc2(22, SPAD(0xE4), 0)
+/* The joint matrix at mt (halfwords) turned by the world rotation (scratchpad 0x08), column by column, into the rotation of the scratchpad matrix 0xC0. */
+#define TURN_JOINT(mt)                   \
+    gte_ctc2_rt(SPAD(0x08));             \
+    gte_mtc2_ircol((mt));                \
+    gte_ld_wait();                       \
+    gte_rtir12();                        \
+    gte_mfc2_ircol(SPAD(0xC0));          \
+    gte_mtc2_ircol((mt) + 2);            \
+    gte_ld_wait();                       \
+    gte_rtir12();                        \
+    gte_mfc2_ircol(SPAD(0xC2));          \
+    gte_mtc2_ircol((mt) + 4);            \
+    gte_ld_wait();                       \
+    gte_rtir12();                        \
+    gte_mfc2_ircol(SPAD(0xC4))
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
  * position vector, +0x88 the address of a table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x15E the base colour,
@@ -3338,25 +3347,21 @@ void func_80029608(ModelHead *arg0);
  * and for each joint turns its matrix and offset through the scratchpad matrix (+0x08) into the scratchpad matrix at 0xC0 (the translation words
  * 0xD4..0xDC) and hands the block to func_80029608. The depth-fade word 0xE0 comes from D_800C0DC0. */
 void func_80028F90(u8 *obj) {
-    u32 *m = SPAD(0x08);
-    s32 sp[2];
-    s32 z, cnt, i, d;
-    u16 *src;
-    s32 tv[3];
-    s32 c;
+    s32 tv[3];   /* the joint offset turned by the world rotation (MAC1..3) */
+    u16 sxy[2];  /* the screen xy of the position */
+    s32 z;       /* its depth, then the joint count */
+    s32 i;
+    s32 c, pc;
 
-    LOAD_ROT(m);
-    m = SPAD(0x30);
-    gte_ctc2(5, m[0]);
-    gte_ctc2(6, m[1]);
-    gte_ctc2(7, m[2]);
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tv(SPAD(0x30));
     gte_lwc2(0, obj + 0x14, 0);
     gte_lwc2(1, obj + 0x14, 4);
     gte_ld_wait();
     gte_rtps();
     gte_swc2(8, SPAD(0xEC), 0);
-    gte_swc2(14, sp, 0);
-    z = (s32)gte_mfc2(19) >> 2;
+    gte_swc2(14, sxy, 0);
+    gte_mfc2_sz3q(&z);
     obj[6] &= 0x7F;
     if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) {
         if (*(u16 *)SPAD(6) < z) {
@@ -3365,64 +3370,51 @@ void func_80028F90(u8 *obj) {
         if (z < (0x30 >> *(u8 *)SPAD(0x74))) {
             return;
         }
-        if ((u16)((u16)sp[0] + 0x160) > 0x400) {
+        if ((u16)(sxy[0] + 0x160) > 0x400) {
             return;
         }
-        if ((u16)((u16)((u32)sp[0] >> 16) + 0x88) > 0x400) {
+        if ((u16)(sxy[1] + 0x88) > 0x400) {
             return;
         }
     }
     obj[6] |= 0x80;
     *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
     if (z >= 0x709) {
-        d = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14;
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14;
     } else if (z >= 0x2BD) {
         if (*(u8 *)SPAD(0x78) & 8) {
-            d = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14;
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14;
         } else {
-            d = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x74) + 0x14;
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x74) + 0x14;
         }
     } else {
-        d = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14;
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14;
     }
-    *(u32 *)SPAD(0xE8) = d;
     c = *(s16 *)(obj + 0x15E);
-    cnt = *(s8 *)(obj + 0xF9);
+    z = *(s8 *)(obj + 0xF9);
     SET_COLOR(c);
-    for (i = 0; i < cnt; i++) {
+    for (i = 0; i < z; i++) {
         if (*(s8 *)(obj + 0xFB + i * 4) >= 0) {
-            u16 *out = SPAD(0xC0);
-
-            m = SPAD(0x08);
-            LOAD_ROT(m);
             if ((obj[1] & 0xE0) == 0x40) {
-                src = (u16 *)(obj + 0x240 + i * 0x20);
+                TURN_JOINT(obj + 0x240 + i * 0x20);
             } else {
-                src = (u16 *)(obj + 0x1E8 + i * 0x20);
+                TURN_JOINT(obj + 0x1E8 + i * 0x20);
             }
-            MUL_COL(src, out);
-            MUL_COL(src + 1, out + 1);
-            MUL_COL(src + 2, out + 2);
-            m = SPAD(0x08);
-            LOAD_ROT(m);
+            gte_ctc2_rt(SPAD(0x08));
             gte_lwc2(0, obj + 0x180 + i * 8, 0);
             gte_lwc2(1, obj + 0x180 + i * 8, 4);
             gte_ld_wait();
-            gte_mvmva(1, 0, 0, 3, 0);
+            gte_rtv0();
             gte_swc2(25, tv, 0);
             gte_swc2(26, tv, 4);
             gte_swc2(27, tv, 8);
             *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
             *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
-            m = SPAD(0xC0);
-            LOAD_ROT(m);
-            gte_ctc2(5, m[5]);
-            gte_ctc2(6, m[6]);
-            gte_ctc2(7, m[7]);
+            gte_ctc2_rt(SPAD(0xC0));
+            gte_ctc2_tr(SPAD(0xC0));
             if (c == 0) {
-                s32 pc = *(s16 *)(obj + i * 8 + 0x186);
-
+                pc = ((JointOfs *)obj)->ofs[i].pad;
                 SET_COLOR(pc);
             }
             func_80029608(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
@@ -3431,9 +3423,8 @@ void func_80028F90(u8 *obj) {
 }
 
 #undef SPAD
-#undef LOAD_ROT
-#undef MUL_COL
 #undef SET_COLOR
+#undef TURN_JOINT
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028F90);
 #endif
