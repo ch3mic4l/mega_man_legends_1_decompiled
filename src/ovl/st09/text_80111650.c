@@ -133,7 +133,7 @@ typedef struct {
 } StgSeq4E0;
 PS1_LAYOUT(StgSeq4E0, 0x3C);
 extern u16 D_8011E25C[];
-s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
+s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 void func_8003187C(u8 *arg0);
 /* State handler of an actor with two linked objects (the sub-record at +0x4E0 holds a frame countdown at +4 and the addresses of the linked objects at +0x34 and
  * +0x38). States 0 and 1 count 0x12 frames down and, every fourth frame, make an effect (kind 5) at the position of the next of the vectors at +0x180: the heading
@@ -209,7 +209,7 @@ void func_80111650(StgRec *actor) {
         actor->f20 = (u32)(*(u16 *)&actor->pos.y = (u16)actor->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
         if (func_8004B414((u8 *)actor) & 0x1000) {
             actor->f00 &= 0xFD;
-            i = func_80031E60((u8 *)&player->fix, player->rot.y, 0x800, (u8 *)&((StgMove *)actor)->fix, actor->f56, 0x400);
+            i = func_80031E60((VECTOR *)&player->fix, (s32)player->rot.y, 0x800, (VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400);
             linked = PS1_P(StgRec, seq->f34);
             if (!(linked->f0E & 1)) {
                 linked->f09 = ((linked->f0E & 0x10) || (s16)i != 0) ? 2 : 1;
