@@ -1272,58 +1272,61 @@ void func_8010265C(StgRec *arg0) {
     }
 }
 
-/* The group at 0x328 as func_80102844 uses it: a flag halfword, a frame counter, a step counter and the address of the player record (PS1_P). */
+/* The group at 0x328 as func_80102844 uses it: a flag halfword (bit 0 = turn finished), a countdown timer, a counter cleared on entry and the address of the player record (PS1_P). */
 typedef struct {
-    u16 f00;
+    u16 flags;
     u8 pad02[0x2];
-    s16 f04;
+    s16 timer;
     u8 pad06[0x2];
     s16 f08;
     u8 pad0A[0x4E];
-    u32 f58;
-} Stg09Grp328B;
-PS1_LAYOUT(Stg09Grp328B, 0x5C);
-void func_80102844(StgRec *arg0) {
-    Stg09Grp328B *g = (Stg09Grp328B *)((u8 *)arg0 + 0x328); /* PS1-layout */
-    s32 turn;
+    u32 player;
+} Stg09Approach;
+PS1_LAYOUT(Stg09Approach, 0x5C);
+/* Five-state approach of a st09 record towards the player: state 0 starts a 10 frame ramp that grows the field f46 (fed to func_8002FEA4),
+ * state 2 waits for func_8004B414 to report bit 0x1000, state 3 waits 3 frames, then picks a turn step towards the player (a third of the
+ * angle func_80031BEC finds) and state 4 turns the heading f56 by that step each frame, setting flag bit 0 once its 3 frames have run out. */
+void func_80102844(StgRec *rec) {
+    Stg09Approach *grp = (Stg09Approach *)((u8 *)rec + 0x328); /* PS1-layout */
+    s32 turn_step;
 
-    *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
-    switch (arg0->state) {
+    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 0x11;
-        g->f04 = 0xA;
-        g->f08 = 0;
+        rec->state = 1;
+        rec->fAC = 0x11;
+        grp->timer = 0xA;
+        grp->f08 = 0;
     case 1:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
-            arg0->state = 2;
+        grp->timer = grp->timer - 1;
+        if (grp->timer < 0) {
+            rec->state = 2;
         } else {
-            arg0->f46 = 0xA - g->f04;
+            rec->f46 = 0xA - grp->timer;
         }
     case 2:
-        func_8002FEA4((u8 *)arg0, 0, arg0->f46 << 7, 0);
-        if (!(func_8004B414((u8 *)arg0) & 0x1000)) {
+        func_8002FEA4((u8 *)rec, 0, rec->f46 << 7, 0);
+        if (!(func_8004B414((u8 *)rec) & 0x1000)) {
             break;
         }
-        arg0->state = 3;
-        arg0->fAC = 0x12;
-        g->f04 = 3;
+        rec->state = 3;
+        rec->fAC = 0x12;
+        grp->timer = 3;
     case 3:
-        g->f04 = g->f04 - 1;
-        if (g->f04 >= 0) {
+        grp->timer = grp->timer - 1;
+        if (grp->timer >= 0) {
             break;
         }
-        arg0->state = 4;
-        arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, g->f58) + 0x14), arg0->f56, 0x800) / 3; /* PS1-layout */
-        g->f04 = 3;
+        rec->state = 4;
+        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, grp->player) + 0x14), rec->f56, 0x800) / 3; /* PS1-layout */
+        grp->timer = 3;
     case 4:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
-            g->f00 |= 1;
+        grp->timer = grp->timer - 1;
+        if (grp->timer < 0) {
+            grp->flags |= 1;
         }
-        turn = arg0->f66;
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, g->f58) + 0x14), arg0->f56, turn < 0 ? -turn : turn)) & 0xFFF; /* PS1-layout */
+        turn_step = rec->f66;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, grp->player) + 0x14), rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
         break;
     }
 }

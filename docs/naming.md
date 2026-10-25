@@ -1719,3 +1719,8 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 |---|---|---|---|
 | st05 `0x8012C344` | same | func | kept (MATCHING): four-state sequence step of a st05 record, the sibling of func_8012C6A0 with message 0x35: counts D_800C1BA0[index].count up to 3, requests messages 2 and index + 3, skips to state 3 when D_80138018 >= 3, then func_8012B8FC resets the record. Parameter `rec`, local `count`. No name: what the record is is not read |
 
+
+### m7-farmhits14 r1 (2026-10-25): st09, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st09 `0x80102844` | same | func | kept (MATCHING): five-state approach of a st09 record towards the player: a 10 frame ramp grows f46 (fed to func_8002FEA4), state 2 waits for func_8004B414 bit 0x1000, state 3 waits 3 frames and picks a turn step (a third of func_80031BEC's angle), state 4 turns the heading f56 by it and sets flag bit 0 when its 3 frames are up. Parameter `rec`, locals `grp`, `turn_step`; local struct `Stg09Approach` fields `flags`, `timer`, `player`. No name: what the record is is not read |
