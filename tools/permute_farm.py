@@ -22,7 +22,7 @@ records decide, only that id is ever cancelled (`farm cancel --wait --timeout 60
 
 Cores: the account has 32 cores and 64 jobs for ALL lanes. `--cores` defaults to 8 (at most 16, the farm's per-job limit). When the farm is full the job queues
 (`farm ls` shows `queued`, `waiting 3m25s`): this tool keeps waiting, and the time in the queue does not count against the run: `--queue-wait` seconds at most in
-the queue (default 6 h, then the job is cancelled and the exit is 2), then `--deadline` seconds from the job's START (default time + 30 min: the permuter's own
+the queue (default 6 h, then the job is cancelled and the exit is 2), then `--deadline` seconds from the job's recorded START (the farm's `started`, not the first poll that sees it; default time + 30 min: the permuter's own
 `timeout` ends the search at `--time`, the deadline is only the safety net for a job that does not end; then the job is cancelled and the exit is 2). (Until
 2026-10-25 the deadline counted from the submit: runs that queued for 30 to 35 minutes were cancelled with 30 minutes of their search left.) A search of 10 minutes on 8 cores is about 80 core-minutes of the quota: use a short `--time` and a few cores for a first look.
 
@@ -195,41 +195,60 @@ class Run:
             raise ff.FarmError(f"submit not confirmed (the farm's records show {len(recs)} job(s) for key {key})")
         return recs[0]["id"]
 
-    def started(self, job):
-        """The farm's record of `job` when it has left the queue (running, or already ended), else None; a failed `farm ls` counts as not yet."""
+    def observe(self, job):
+        """(record, readable): the farm's record of `job` when it has left the queue (running, or already ended), else None; readable is False when the records could not be read."""
         try:
             rec = self.record(job)
         except ff.FarmError as e:
             self.say(f"cannot read the job's record ({e}); still waiting")
-            return None
+            return None, False
         if rec.get("started") or rec.get("state") in ("running", "done", "failed", "lost"):
-            return rec
-        return None
+            return rec, True
+        return None, True
 
     def wait(self, job):
-        """Wait for `job`: at most --queue-wait seconds while it is queued, then at most --deadline seconds from the moment it is seen running. Queue time is never run time."""
+        """Wait for `job`: at most --queue-wait seconds while it is queued, then at most --deadline seconds counted from the job's RECORDED start (`started` in the farm's
+        record; the first poll that sees it running may come minutes later). Queue time is never run time. A poll while the job is not yet seen running lasts at most
+        --deadline seconds too, and records that stay unreadable for --deadline seconds end the run (a running job must not keep the queue limit)."""
         a = self.a
         errors = 0
         submitted = time.monotonic()
-        limit_at, in_queue = submitted + a.queue_wait, True
+        queue_end, run_end, blind_since = submitted + a.queue_wait, None, None
         while True:
-            if time.monotonic() > limit_at:
-                if in_queue:
+            now = time.monotonic()
+            limit_at = queue_end if run_end is None else run_end
+            if now >= limit_at:
+                if run_end is None:
                     raise ff.FarmError(f"queue limit: the job was still waiting for a node after {a.queue_wait:g} s (it is cancelled)")
                 raise ff.FarmError(f"deadline: the job had not ended {a.deadline:g} s after it started (it is cancelled)")
-            left = max(1, min(WAIT_SECS, int(limit_at - time.monotonic())))
+            left = max(1, min(WAIT_SECS, int(limit_at - now)))
+            if run_end is None:
+                left = max(1, min(left, int(a.deadline)))
             rc, out, err = self.rem.farm(self.cwd, f"wait {ff.q(job)} --timeout {left}", timeout=left + 60)
             if rc in (0, 1):
                 return rc
             if rc == 124:
                 errors = 0
-                if in_queue:
-                    rec = self.started(job)
+                if run_end is None:
+                    rec, readable = self.observe(job)
+                    now = time.monotonic()
+                    if not readable:
+                        blind_since = now if blind_since is None else blind_since
+                        if now - blind_since >= a.deadline:
+                            raise ff.FarmError(f"the farm's records of job {job} were unreadable for {a.deadline:g} s: no way to tell whether it runs (it is cancelled)")
+                    else:
+                        blind_since = None
+                    if rec and rec.get("state") != "running":
+                        self.say(f"job {job} is running on {rec.get('node', '?')} after {int(now - submitted)} s in the queue (ended already: no deadline)")
+                        continue            # ended already: the next `farm wait` returns its exit at once, no deadline applies
                     if rec:
-                        in_queue = False
-                        now = time.monotonic()
-                        limit_at = now + a.deadline
-                        self.say(f"job {job} is running on {rec.get('node', '?')} after {int(now - submitted)} s in the queue; deadline {a.deadline:g} s from now")
+                        # elapsed run time from the farm's recorded start; never more than the time since this submit (a clock that differs from the farm's cannot grant or take more)
+                        started = rec.get("started")
+                        since_submit = now - submitted
+                        ran = since_submit if not started else min(since_submit, max(0.0, time.time() - float(started)))
+                        run_end = now + a.deadline - ran
+                        queued = since_submit - ran
+                        self.say(f"job {job} is running on {rec.get('node', '?')} after {int(queued)} s in the queue; deadline {a.deadline:g} s from its start, {max(0, int(a.deadline - ran))} s left")
                 continue
             errors += 1
             self.say(f"`farm wait` gave exit {rc}: {(err or out).strip()[:120]} ({errors}/10)")

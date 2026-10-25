@@ -396,3 +396,90 @@ def test_the_submit_names_where_nfs(env, capsys):
     assert env.run() == 0
     runs = [c["argv"] for c in env.st()["calls"] if c["argv"][0] == "run"]
     assert runs and all(r[r.index("--where") + 1] == "nfs" for r in runs)
+
+
+class FakeClock:
+    """A clock the fake `farm wait` advances: monotonic and wall time move together."""
+
+    def __init__(self):
+        self.t = 1000.0
+
+    def monotonic(self):
+        return self.t
+
+    def time(self):
+        return 1_700_000_000.0 + self.t
+
+
+class ClockRem:
+    """Stands in for ff.Remote: `farm wait` always times out (exit 124) after advancing the clock by its --timeout; the job's record says it started `started_at` (clock
+    seconds) and is running from then on (`record_from`: the first moment the record query works, None = never)."""
+
+    def __init__(self, clock, started_at, record_from=0.0):
+        self.clock, self.started_at, self.record_from = clock, started_at, record_from
+        self.waits = []
+
+    def farm(self, cwd, cmd, timeout=None):
+        assert cmd.startswith("wait ")
+        t = int(cmd.split("--timeout ")[1])
+        self.waits.append(t)
+        self.clock.t += t
+        return 124, "", ""
+
+    def records(self, cwd, prefix, active=False):
+        if self.record_from is None or self.clock.t < self.record_from:
+            raise ff.FarmError("farm ls failed")
+        if self.clock.t < self.started_at:
+            return [{"id": "j1", "state": "queued", "started": None}]
+        return [{"id": "j1", "state": "running", "node": "fake-node", "started": 1_700_000_000.0 + self.started_at}]
+
+
+def clock_run(monkeypatch, rem, clock, **kw):
+    import types
+    monkeypatch.setattr(pf.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(pf.time, "time", clock.time)
+    a = types.SimpleNamespace(runs_dir="/farm/home/x/ftruns", deadline=kw.get("deadline", 60.0), queue_wait=kw.get("queue_wait", 6 * 3600.0))
+    run = pf.Run(a, rem, {}, 60)
+    return run
+
+
+def test_the_deadline_counts_from_the_recorded_start_not_the_first_sight(monkeypatch, capsys):
+    """The farmhits7 review: the first `farm wait` can block 300 s, and the deadline then ran from the poll that saw the job, granting its whole budget again.
+    Here the job starts at once (clock 1000) with --deadline 100: the cancel decision falls at the real run time 100 s, not at poll + 100 s."""
+    clock = FakeClock()
+    rem = ClockRem(clock, started_at=1000.0)
+    run = clock_run(monkeypatch, rem, clock, deadline=100.0)
+    with pytest.raises(ff.FarmError, match="deadline"):
+        run.wait("j1")
+    assert clock.t - 1000.0 <= 101, clock.t       # the poll in the queue phase lasts at most --deadline, so the cancel comes at about 100 s of run time
+    assert max(rem.waits) <= 100
+
+
+def test_a_job_that_started_before_the_first_sight_gets_only_what_is_left(monkeypatch, capsys):
+    """Default-sized poll (300 s) and --deadline 400: the job started at 1000, the first poll returns at 1300 (it ran 300 s already): 100 s are left, not 400."""
+    clock = FakeClock()
+    rem = ClockRem(clock, started_at=1000.0)
+    run = clock_run(monkeypatch, rem, clock, deadline=400.0)
+    with pytest.raises(ff.FarmError, match="deadline"):
+        run.wait("j1")
+    assert 1400.0 <= clock.t <= 1401.0, clock.t   # 400 s of real run time, counted from the recorded start
+    assert "100 s left" in capsys.readouterr().err
+
+
+def test_a_clock_ahead_of_the_farms_cannot_take_more_than_the_time_since_submit(monkeypatch, capsys):
+    clock = FakeClock()
+    rem = ClockRem(clock, started_at=-5000.0)    # a recorded start long before this run was even submitted: capped by the time since the submit
+    run = clock_run(monkeypatch, rem, clock, deadline=400.0)
+    with pytest.raises(ff.FarmError, match="deadline"):
+        run.wait("j1")
+    assert clock.t - 1000.0 <= 400, clock.t
+
+
+def test_unreadable_records_end_the_run_instead_of_keeping_the_queue_limit(monkeypatch):
+    """Records that cannot be read for --deadline seconds while every wait times out: a bounded error, not the six hours of --queue-wait."""
+    clock = FakeClock()
+    rem = ClockRem(clock, started_at=1000.0, record_from=None)
+    run = clock_run(monkeypatch, rem, clock, deadline=100.0)
+    with pytest.raises(ff.FarmError, match="unreadable"):
+        run.wait("j1")
+    assert clock.t - 1000.0 <= 300
