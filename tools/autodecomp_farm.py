@@ -19,7 +19,7 @@ What it does, with no model in the loop (the first steps of `tools/next.py` -> `
  4. Back here: `DIR/autodecomp-<date>.tsv` (function, unit, bytes, compiles, repaired, score, differing lines, size built/expected, near-miss, error) and, for every
     compiling draft with score <= --cutoff (default 1500), a near-miss (`NEARMISS/.gen/KEY-FUNC/<generation>/{patch,c,score}`, one immutable folder per candidate, `NEARMISS/KEY-FUNC.gen` names the current one; KEY = the unit with `/` as `-`;
     the `.score` line `score=LINES item=UNIT func=FUNC base=REV ...` counts differing lines, as `swarm.sh giveup` writes it; a score 0 draft is a near-miss of 0 lines:
-    the feeder's next pass makes it a HIT0 row without a search). A flat `KEY-FUNC.score` the swarm kept with fewer or equal lines is never replaced. A generation is published by one rename of its folder and the pointer by one rename (unique temporary names, a lock per KEY): a reader never sees a mix of two runs.
+    the feeder's next pass makes it a HIT0 row without a search). A flat `KEY-FUNC.score` the swarm kept with fewer or equal lines is never replaced. A generation is published by one rename of its folder and the pointer by one rename (unique temporary names, a lock per KEY): a reader never sees a mix of two runs. **Reader contract:** when a reader acquires a near-miss it copies `patch`, `c` and `score` out of the generation folder (`acquire_nearmiss` is the reference reader) and uses only the copies: a generation is deleted GEN_GRACE after it is retired, so a path held longer than that (a reader that parks, a long review) would find nothing.
     The feeder (`.team/swarm-next/permfeed.sh`) only takes units of the shape `stNN|shl_NN|support/text...` and `main/NAME`; other units appear in the table, not in NEARMISS.
 
 Where files go: DIR (default `<swarm work dir>/autodecomp`, `$SWARM_WORKDIR` or `~/MML1/.team/swarm/work`) and NEARMISS (default `<work dir>/nearmiss`) are outside the repo, like
@@ -344,14 +344,36 @@ GEN_GRACE = 86400     # s: an older generation is deleted only after this long, 
 
 
 def nearmiss_generation(nm_dir, k):
-    """The folder of KEY `k`'s current generation (it holds `patch`, `c`, `score`, never changed after publication), or None: what a reader of the published near-miss does, once: it reads
-    `NEARMISS/KEY.gen` (one line, the generation's name), then every file from `NEARMISS/.gen/KEY/<name>/`; a patch hashed from there is the patch opened later."""
+    """The folder of KEY `k`'s current generation (it holds `patch`, `c`, `score`, never changed after publication), or None. Reading it is only the first half of a reader's job: it reads
+    `NEARMISS/KEY.gen` (one line, the generation's name), then COPIES `patch`, `c` and `score` out of `NEARMISS/.gen/KEY/<name>/` when it acquires the near-miss and uses only the copies
+    (the folder is deleted GEN_GRACE after its retirement, however long the reader keeps working); `acquire_nearmiss` does exactly that."""
     try:
         gid = (Path(nm_dir) / f"{k}.gen").read_text().strip()
     except OSError:
         return None
     g = Path(nm_dir) / ".gen" / k / gid
     return g if re.fullmatch(r"[0-9]{20}-[0-9a-f]{8}", gid) and g.is_dir() else None
+
+
+def acquire_nearmiss(nm_dir, k, dest):
+    """The reference reader: copy KEY `k`'s current `patch`, `c` and `score` into the folder `dest` and return {name: path of the copy}, or None when there is no (complete) near-miss.
+    The caller uses only the returned copies, never a path under `NEARMISS/.gen/`. The pointer is read once per try; a try that finds its generation gone or incomplete (a new
+    one was published and an older one pruned between the two steps) reads the pointer again, three tries at most."""
+    dest = Path(dest)
+    for _ in range(3):
+        g = nearmiss_generation(nm_dir, k)
+        if g is None:
+            return None
+        dest.mkdir(parents=True, exist_ok=True)
+        try:
+            copies = {}
+            for name in ("patch", "c", "score"):
+                shutil.copyfile(g / name, dest / name)
+                copies[name] = dest / name
+            return copies
+        except OSError:
+            continue
+    return None
 
 
 def prune_generations(gens, now=None):

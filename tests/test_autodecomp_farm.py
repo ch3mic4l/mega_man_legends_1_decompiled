@@ -554,6 +554,24 @@ def test_old_generations_are_pruned_only_after_the_grace_period(tmp_path, monkey
     assert ad.nearmiss_generation(tmp_path, k) is not None and "void h(void)" in current(tmp_path, k)["c"]
 
 
+def test_the_copies_a_reader_took_stay_readable_after_the_generation_is_deleted(tmp_path):
+    """Reader contract: copy `patch`, `c` and `score` out when acquiring, use only the copies; the generation may then be pruned at any time."""
+    d = draft_dict()
+    k = "st05-text-func_80100000"
+    assert ad.write_nearmiss(tmp_path, {**d, "block": "void first(void) {\n}\n"}, 20, "b", "x") == "written"
+    first = ad.nearmiss_generation(tmp_path, k)
+    copies = ad.acquire_nearmiss(tmp_path, k, tmp_path / "mine")
+    assert set(copies) == {"patch", "c", "score"} and all(p.parent == tmp_path / "mine" for p in copies.values())
+    assert copies["c"].read_text() == "void first(void) {\n}\n" and copies["patch"].read_text() == d["patch"] and "score=20 " in copies["score"].read_text()
+    for i in range(ad.GEN_KEEP):                                # newer generations retire the first one, then it is deleted after the grace
+        assert ad.write_nearmiss(tmp_path, {**d, "block": f"void n{i}(void) {{\n}}\n"}, 10 - i, "b", "x") == "written"
+    ad.prune_generations(tmp_path / ".gen" / k, now=time.time() + 1)
+    ad.prune_generations(tmp_path / ".gen" / k, now=time.time() + ad.GEN_GRACE + 60)
+    assert not first.exists()
+    assert copies["c"].read_text() == "void first(void) {\n}\n" and copies["patch"].read_text() == d["patch"] and "score=20 " in copies["score"].read_text()
+    assert ad.acquire_nearmiss(tmp_path, "st05-text-func_nothere", tmp_path / "x") is None and not (tmp_path / "x").exists()
+
+
 def test_an_old_current_generation_stays_readable_for_the_grace_after_it_is_retired(tmp_path):
     d = draft_dict()
     k = "st05-text-func_80100000"
