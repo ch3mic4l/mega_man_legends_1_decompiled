@@ -63,11 +63,43 @@ WAIT_SECS = 300
 STALE_RUN_SECS = 12 * 3600
 PRUNE_MINS = 2 * 24 * 60              # a toolchain version nobody has used for this long goes
 RUN_RE = re.compile(r"^pf-[0-9a-f]{16}$")
+REF_LIVE_MINS = 7 * 24 * 60       # a run's reference to a toolchain version counts this long (a run lasts hours; one killed with -9 leaves its reference, which then pins the version for no longer)
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SIGNED = ("tools/maspsx/maspsx.py", "tools/decomp-permuter/permuter.py")     # always compared with the toolchain folder's copies (see toolchain_manifest for the rest)
 PY_TREES = ("tools/maspsx/maspsx", "tools/maspsx/aspsx", "tools/decomp-permuter/src", "tools/decomp-permuter/perm_pycparser")   # their modules decide the scores too
 DATA_FILES = ("tools/decomp-permuter/default_weights.toml",)   # the only non-.py file either tool reads at run time (src/helpers.py: get_default_randomization_weights)
 CC1_RE = re.compile(r"bin/[A-Za-z0-9._+-]+/cc1\b")
+
+
+def refs_dir(parent, base):
+    """The folder of the references to the versions `<parent>/<base>-v*`: hidden and not matching `<base>*`, so no version glob and no prune sees it."""
+    return f"{parent}/.{base}-refs"
+
+
+def ref_path(parent, base, vsuffix, run_name):
+    return f"{refs_dir(parent, base)}/{vsuffix}.{run_name}"
+
+
+def add_ref_cmd(parent, base, vsuffix, run_name):
+    """Shell: record that run `run_name` uses version `<base><vsuffix>`, under the lock the prune takes (a prune that began first has finished, one that begins later sees the file)."""
+    d, f = refs_dir(parent, base), ref_path(parent, base, vsuffix, run_name)
+    return f"mkdir -p -- {ff.q(d)} && {{ flock 9 && touch -- {ff.q(f)}; }} 9>{ff.q(d + '/.lock')}"
+
+
+def prune_cmd(parent, base, keep_suffix, links):
+    """Shell: under the lock, remove the versions `<parent>/<base>-v*` (container side: the links) untouched for PRUNE_MINS that no live reference names (a file `-v<version>.pf-<token>` in
+    refs_dir younger than REF_LIVE_MINS), and the references of what it removed. Without `flock` nothing is removed."""
+    d = refs_dir(parent, base)
+    test = "[ -L \"$v\" ]" if links else "[ -e \"$v\" ] || [ -L \"$v\" ]"
+    rm = "rm -f --" if links else "rm -rf --"
+    return (f"command -v flock >/dev/null || exit 0; mkdir -p -- {ff.q(d)} && "
+            f"( flock 9 || exit 0; for v in {ff.q(parent + '/' + base + '-v')}*; do {test} || continue; n=${{v##*/}}; s=${{n#{ff.q(base)}}}; "
+            f"[ \"$s\" = {ff.q(keep_suffix)} ] && continue; "
+            f"[ -n \"$(find \"$v\" -maxdepth 0 -mmin +{PRUNE_MINS})\" ] || continue; "
+            f"[ -z \"$(find {ff.q(d)} -maxdepth 1 -name \"$s.pf-*\" -mmin -{REF_LIVE_MINS} | head -n 1)\" ] || continue; "
+            f"{rm} \"$v\"; find {ff.q(d)} -maxdepth 1 -name \"$s.pf-*\" -delete; done; "
+            f"find {ff.q(d)} -maxdepth 1 -name '*.pf-*' -mmin +{REF_LIVE_MINS} -delete ) 9>{ff.q(d + '/.lock')}; true")
+
 
 PFJOB = r'''#!/bin/bash
 # pfjob.sh SECS: the permuter on the package in this run folder (pkg/), under timeout; leaves pkg/permuter.log and pkg/job.txt. Nothing but the package is read.
@@ -151,6 +183,7 @@ class Run:
         self.job_tool = a.tool_dir          # the toolchain folder as the jobs see it: the container's own, or (a node run) the versioned copy this run verified
         self.created_node = False
         self.tmp_tool = None
+        self.refs = []                      # (remote, path) of the reference files this run wrote for the toolchain versions it uses (removed in cleanup)
 
     def say(self, msg):
         print(f"permute_farm: {msg}", file=sys.stderr, flush=True)
@@ -199,7 +232,9 @@ class Run:
         """A job of an `any` run may land on a lab machine, which needs the pinned path too: a link to the container's folder (the one check_tools has compared)."""
         a = self.a
         pin = a.tool_dir + vsuffix
-        rc, out, err = self.rem.text(f"ln -sfn -- {ff.q(a.tool_dir)} {ff.q(pin)}")
+        cparent, cbase = a.tool_dir.rsplit("/", 1)
+        self.refs.append((self.rem, ref_path(cparent, cbase, vsuffix, self.name)))
+        rc, out, err = self.rem.text(add_ref_cmd(cparent, cbase, vsuffix, self.name) + f" && ln -sfn -- {ff.q(a.tool_dir)} {ff.q(pin)}")
         if rc != 0:
             raise ff.NodeError(f"cannot make {pin} on {a.remote} (exit {rc}): {err.strip()[:200]}")
 
@@ -207,13 +242,18 @@ class Run:
         """Returns the suffix `-v<version>` of the node's toolchain folder this run uses: `<tool>-v<version>`, a sibling of the node's toolchain folder, never a replacement of it
         (the run folders of other jobs live inside it by default, and a folder a running job uses is never swapped). <version> names the sha1 list of check_tools (the bytes that
         decide a score). That folder has those bytes and a venv; else the container's folder (already compared with this tree) is copied there whole, except the run folders,
-        packages and ledger, unpacked beside it and moved in. Nothing is deleted but this run's own unpacking folder and the versions untouched for two days."""
+        packages and ledger, unpacked beside it and moved in. Nothing is deleted but this run's own unpacking folder and the versions untouched for two days that no run began in the last week names (a reference file per run in a hidden folder beside the toolchain, written before the version is looked at and removed when the run ends; prune and reference writes take one lock)."""
         a, rem = self.a, self.rem
         rels = toolchain_manifest(ROOT, self.files["compile.sh"])
         listing = " ".join(ff.q(r) for r in rels)
         want = {r: sha1_file(ROOT / r) for r in rels}
         vsuffix = "-v" + hashlib.sha1("".join(f"{r} {want[r]}\n" for r in sorted(want)).encode()).hexdigest()[:12]
         vtool = tool + vsuffix
+        parent, base = tool.rsplit("/", 1)
+        self.refs.append((node.rem, ref_path(parent, base, vsuffix, self.name)))
+        rc, out, err = node.rem.text(add_ref_cmd(parent, base, vsuffix, self.name), timeout=120)      # before anything else: from here on no other run's prune takes this version
+        if rc != 0:
+            raise ff.NodeError(f"cannot record this run's use of {vtool} on {node.name} (exit {rc}): {err.strip()[:200]}")
 
         def same():
             rc, out, err = node.rem.text(f"cd {ff.q(vtool)} && test -L .venv/bin/python && {{ sha1sum -- {listing} 2>/dev/null || true; }}", timeout=300)
@@ -241,11 +281,10 @@ class Run:
                 raise ff.NodeError(f"cannot copy the toolchain to {node.name} (exit {rc}): {err.strip()[:200]}")
             if not same():
                 raise ff.NodeError(f"the toolchain copy {vtool} on {node.name} differs from this tree's after the copy")
-        # in use now: the mtime says so; versions of other runs go after two days (a run ends within hours)
-        parent, base = tool.rsplit("/", 1)
-        node.rem.text(f"touch -- {ff.q(vtool)}; find {ff.q(parent)} -maxdepth 1 -name {ff.q(base + '-v*')} ! -name {ff.q(base + vsuffix)} -mmin +{PRUNE_MINS} -exec rm -rf -- {{}} + 2>/dev/null; true", timeout=120)
+        # in use now: the mtime says so, and this run's reference file; other versions go after two days unless a run that began less than a week ago names them (under the lock)
+        node.rem.text(f"touch -- {ff.q(vtool)}; " + prune_cmd(parent, base, vsuffix, links=False), timeout=120)
         cparent, cbase = a.tool_dir.rsplit("/", 1)
-        self.rem.text(f"find {ff.q(cparent)} -maxdepth 1 -type l -name {ff.q(cbase + '-v*')} -mmin +{PRUNE_MINS} -exec rm -f -- {{}} + 2>/dev/null; true", timeout=120)
+        self.rem.text(prune_cmd(cparent, cbase, vsuffix, links=True), timeout=120)
         return vsuffix
 
     def stage(self):
@@ -426,6 +465,10 @@ class Run:
                         problems.append(f"run folder {self.node_cwd} on {self.node.name} still exists (exit {rc})")
             if self.tmp_tool:
                 self.tmp_tool.unlink(missing_ok=True)
+            if not problems:                     # a job not confirmed cancelled may still use its versions: its references stay (and stop counting after REF_LIVE_MINS)
+                for rem, path in self.refs:
+                    rem.text(f"rm -f -- {ff.q(path)}", timeout=60)
+                self.refs = []
         finally:
             for r, c in zip(remotes, was):
                 r.cancellable = c

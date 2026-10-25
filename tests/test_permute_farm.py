@@ -624,6 +624,65 @@ def test_the_default_nested_layout_keeps_other_runs_and_their_toolchain(env, cap
     assert "permuter score 0" in capsys.readouterr().out
 
 
+def age(path, days):
+    os.utime(path, (time.time() - days * 86400,) * 2, follow_symlinks=False)
+
+
+def test_an_aged_toolchain_version_that_an_outstanding_run_references_is_kept(env, capsys):
+    """Review of the farmhits9 range: the two-day prune must not take a version a queued or running run still uses (node folder and the container's link alike); the reference goes with its run."""
+    env.cfg(node_all=True, scores=[0])
+    refs = env.node_tool.parent / f".{env.node_tool.name}-refs"
+    crefs = env.tool.parent / f".{env.tool.name}-refs"
+    used, unused = env.node_tool.parent / (env.node_tool.name + "-vused00000000"), env.node_tool.parent / (env.node_tool.name + "-vfree00000000")
+    cused, cunused = env.tool.parent / (env.tool.name + "-vused00000000"), env.tool.parent / (env.tool.name + "-vfree00000000")
+    for d in (used, unused):
+        d.mkdir()
+        age(d, 5)
+    for l in (cused, cunused):
+        l.symlink_to(env.tool)
+        age(l, 5)
+    for r in (refs, crefs):
+        r.mkdir()
+        (r / "-vused00000000.pf-0123456789abcdef").write_text("")                 # another run, outstanding
+        (r / "-vgone00000000.pf-0123456789abcdee").write_text("")
+        age(r / "-vgone00000000.pf-0123456789abcdee", 9)                          # a run killed long ago: its reference no longer counts
+    (refs / "-vold-ref0000000.pf-0123456789abcdef").write_text("")
+    old = env.node_tool.parent / (env.node_tool.name + "-vgone00000000")
+    old.mkdir()
+    age(old, 5)
+    assert env.run(*env.node_args()) == 0
+    assert used.exists() and cused.is_symlink()                                    # aged, but referenced
+    assert not unused.exists() and not cunused.is_symlink()                        # aged and unreferenced
+    assert not old.exists()                                                        # its only reference is older than the week
+    assert sorted(p.name for p in refs.iterdir() if p.name != ".lock") == ["-vold-ref0000000.pf-0123456789abcdef", "-vused00000000.pf-0123456789abcdef"]      # this run's own is gone
+    assert sorted(p.name for p in crefs.iterdir() if p.name != ".lock") == ["-vused00000000.pf-0123456789abcdef"]
+    assert "permuter score 0" in capsys.readouterr().out
+
+
+def test_a_version_is_referenced_from_the_start_of_the_run_and_the_reference_stays_while_a_job_is_not_confirmed_cancelled(env, capsys):
+    env.cfg(node_all=True, hold=True, fail_cmd=["node@box", "rm -rf -- " + str(env.node_runs)])
+    assert env.run(*env.node_args(), "--deadline", "1") == 2
+    (vdir,) = node_versions(env)
+    refs = env.node_tool.parent / f".{env.node_tool.name}-refs"
+    names = [p.name for p in refs.iterdir() if p.name != ".lock"]
+    assert len(names) == 1 and names[0].startswith(vdir.name.removeprefix(env.node_tool.name) + ".pf-")      # cleanup failed: the run folder is kept, so is the reference
+
+
+def test_the_prune_removes_nothing_without_flock(tmp_path):
+    import subprocess
+    d = tmp_path / "tc-v0000000000aa"
+    d.mkdir()
+    age(d, 5)
+    cmd = pf.prune_cmd(str(tmp_path), "tc", "-vkeep", links=False)
+    bash = subprocess.run(["bash", "-c", "command -v bash"], capture_output=True, text=True).stdout.strip()
+    empty = tmp_path / "nobin"
+    empty.mkdir()
+    r = subprocess.run([bash, "-c", cmd], env={"PATH": str(empty)}, capture_output=True, text=True)
+    assert r.returncode == 0 and d.exists()
+    r = subprocess.run([bash, "-c", cmd], capture_output=True, text=True)             # with flock it goes
+    assert r.returncode == 0 and not d.exists()
+
+
 def test_a_job_that_runs_on_a_lab_machine_is_read_from_the_container(env, capsys):
     env.cfg(scores=[0])                                    # node_all off: the farm places the job on the lab machines
     assert env.run(*env.node_args()) == 0
