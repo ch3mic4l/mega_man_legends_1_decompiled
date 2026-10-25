@@ -121,7 +121,8 @@ static void log_call(int kind, const long long *args, u32 n) {
     c = &curlog->c[curlog->n++];
     memset(c, 0, sizeof *c);
     c->kind = kind;
-    memcpy(c->v, args, n * sizeof args[0]);
+    if (n != 0)
+        memcpy(c->v, args, n * sizeof args[0]);
     memcpy(c->rec, ps1ram + cur->rec, SZ_R);
 }
 
