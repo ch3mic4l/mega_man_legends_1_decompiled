@@ -273,7 +273,7 @@ void func_80020A40(void) {
  * handwritten function: the original loads the three translation words into t4..t6 before its ctc2s (gte_ctc2_tv, m7-lane6big2) and keeps the
  * loop bounds in saved registers in an order cc1 does not choose; the C builds to 356 bytes against 360 (15 differing lines, score 345). */
 extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void func_8001782C(s32 *src, s32 *dst);
 void func_800221E0(void);
 
@@ -283,7 +283,7 @@ void func_800221E0(void);
 
 /* The tile map's draw step for mode 1 (a handwritten function in the original), the short sibling of func_80020BB4: clears D_8009886C, loads the
  * GTE translation from the scratchpad words 0x30..0x38 and sends every nonzero tile of the map window (the origin bytes 0x40, 0x41 up to the
- * extent bytes 0x42, 0x43) to func_80021834 with its position; the tile is the halfword at row * width (0x44) + column in the map at the
+ * extent bytes 0x42, 0x43) to Map_cell_cull with its position; the tile is the halfword at row * width (0x44) + column in the map at the
  * scratchpad word 0x48. The work area STAGE_CLEAR_LOW_FIRST gets its bits cleared (func_8001782C) and func_800221E0 runs. */
 void func_80020A4C(void) {
     s32 x, y, x0, x1, y0, y1;
@@ -304,7 +304,7 @@ void func_80020A4C(void) {
             pos.vx = (x * 0x200) - 0x7F00;
             tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
             if (tile != 0) {
-                func_80021834(x, y, tile, &pos);
+                Map_cell_cull(x, y, tile, &pos);
             }
         }
     }
@@ -321,7 +321,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020A4C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: the original never writes the stack vector's vy, which func_80021834 reads (lwc2), so its form reads an unset local; 120 differing
+ * Not MATCHING: the original never writes the stack vector's vy, which Map_cell_cull reads (lwc2), so its form reads an unset local; 120 differing
  * lines, 1712 vs 1700 bytes, score 2,151 (m7-lane6big2; 136, 1720 B, 3,836 before), docs/hard-m7-lane6.md. */
 extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
@@ -329,7 +329,7 @@ extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the secon
 extern s16 D_800A3A10[], D_800A3A12[];
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
 void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void func_8001782C(s32 *src, s32 *dst);
 void func_800221E0(void);
 
@@ -346,7 +346,7 @@ void func_800221E0(void);
  * a half-width from the same cosine, both clamped to the map's origin and extent bytes +0x40..+0x43 (scratchpad 0x100..0x106 get the skip window
  * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
  * and cosines, and func_80021258 (yaw bit 10 of D_800A3A12 - 0x200 clear) or func_80021548 draws the map with them. Then every nonzero tile of
- * the skip window's rows and columns goes to func_80021834 with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
+ * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (func_8001782C) and func_800221E0 runs. */
 void func_80020BB4(void) {
     s32 s, c, a, k, yaw, left, right, top, bottom, x, y;
@@ -442,7 +442,7 @@ void func_80020BB4(void) {
             pos.vx = (x * 0x200) - 0x7F00;
             tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
             if (tile != 0) {
-                func_80021834(x, y, tile, &pos);
+                Map_cell_cull(x, y, tile, &pos);
             }
         }
     }
@@ -463,7 +463,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020BB4);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -472,7 +472,7 @@ void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 /* The map's draw loop for the yaw quadrant func_80020BB4 selects with D_800A3A12 (the other quadrant is func_80021548): for each column x
  * of x0..x1 the visible rows y0..y1 are narrowed by the two row steps in scratchpad 0x108/0x10A (taken in the order the yaw's bit 11 picks)
- * and every nonzero tile outside the skip window 0x100..0x106 goes to func_80021834 with its screen position. */
+ * and every nonzero tile outside the skip window 0x100..0x106 goes to Map_cell_cull with its screen position. */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
     s32 d3, d4, a, cy, x, y, p5, p6, lo, hi, inwin, ci, ro;
     SVECTOR pos;
@@ -522,7 +522,7 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
                         pos.vz = (y << 9) - 0x7F00;
                         tile = *(PS1_P(s16, SP_U32(0x48)) + ro + ci);
                         if (tile != 0) {
-                            func_80021834(x, y, tile, &pos);
+                            Map_cell_cull(x, y, tile, &pos);
                         }
                     }
                     y++;
@@ -545,7 +545,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021258);
 #endif
 
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -554,7 +554,7 @@ void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 /* Draws the tile map's rows y0..y1-1, columns x0..x1: the scratchpad holds the map (PS1-layout: halfword table address at +0x48, origin
  * bytes +0x40/+0x41, row width +0x44), the view (+0x28, +0x2C), two per-row steps (+0x108, +0x10A, swapped when bit 11 of D_800A3A12 - 0x200 is
  * clear) and a skip window (rows +0x102..+0x106, columns +0x100..+0x104). Each row's column span is clamped to x0..x1 from the steps;
- * every nonzero tile outside the skip window goes to func_80021834 with its screen position (x << 9 and y << 9 minus 0x7F00, depth 0x190).
+ * every nonzero tile outside the skip window goes to Map_cell_cull with its screen position (x << 9 and y << 9 minus 0x7F00, depth 0x190).
  * MATCHING (m7-farmperm3, a farm permuter hit): the tile's x position is computed from x in each iteration (a running sum stepped by 0x200 left the column loop 5 lines off). */
 void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
     s32 y, x, i;
@@ -606,7 +606,7 @@ void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
                         pos.vx = ((u32)x << 9) - 0x7F00;
                         tile = *(PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48))) + i + row);
                         if (tile != 0) {
-                            func_80021834(x, y, tile, &pos);
+                            Map_cell_cull(x, y, tile, &pos);
                         }
                     }
                     x++;
@@ -634,10 +634,12 @@ void func_80021B14(u8 *arg0, SVECTOR *arg1, u32 arg2);
  * +2 of its 12-byte record at the table whose address is in scratchpad 0x4C; else minus half its bits 8..12). The point is rotated with the GTE;
  * its depth over 4 (clamped at 0), times 106 / 64, plus the halfword pad of pos is the reach: a point whose rotated x is outside +-reach is dropped, as is one
  * deeper than the halfword at scratchpad 0x76. A negative tile goes to func_8002196C; a positive one sets its bit (0x80000000 >> (tile & 0x1F)) in the
- * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4. */
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos) {
+ * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4.
+ * Called for every nonzero map tile by the map walk func_80020BB4 and its two quadrant loops func_80021258 / func_80021548; func_80020BB4 then
+ * clears from the first bitmap the bits the second has (func_8001782C). What the two bitmaps select in the drawer is not established. */
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     s32 mac[3];
-    s32 t;
+    s32 reach; /* the depth over 4 first, then the reach */
 
     if (tile > 0) {
         pos->vy = *(u16 *)(PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC + 2);
@@ -651,13 +653,13 @@ void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     gte_swc2(25, mac, 0);
     gte_swc2(26, mac, 4);
     gte_swc2(27, mac, 8);
-    t = mac[2] >> 2;
-    if (t < (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(0x76))) {
-        if (t < 0) {
-            t = 0;
+    reach = mac[2] >> 2;
+    if (reach < (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(0x76))) {
+        if (reach < 0) {
+            reach = 0;
         }
-        t = (((t * 8 - t) * 15 + t) >> 6) + pos->pad; /* the reach */
-        if (mac[0] >= -t && t >= mac[0]) {
+        reach = (((reach * 8 - reach) * 15 + reach) >> 6) + pos->pad;
+        if (mac[0] >= -reach && reach >= mac[0]) {
             if (tile < 0) {
                 func_8002196C(x, y, tile & 0xFFFF);
                 return;
