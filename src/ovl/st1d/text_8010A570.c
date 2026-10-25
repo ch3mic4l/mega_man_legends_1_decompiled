@@ -1111,7 +1111,7 @@ void func_8010CDE4(u8 *h) {
     arg0->f58 = 0;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word store over f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word store over f15C and f15E */
     arg0->f15E = 0x4210;
     arg0->f78 = 0;
     arg0->fAC = 0;
@@ -1134,7 +1134,7 @@ void func_8010CDE4(u8 *h) {
             o->f0D = arg0->f01;
             o->f0E = 0;
             o->f0F = 0;
-            o->pos = *(StgPos *)((u8 *)arg0 + (i << 3) + 0x188); /* PS1-layout */
+            o->pos = *(StgPos *)((u8 *)arg0 + ((u32)(s32)i << 3) + 0x188); /* PS1-layout */
             o->f1C = (u32)(s32)o->pos.x << 16;
             o->f20 = (u32)(s32)o->pos.y << 16;
             o->f24 = (u32)(s32)o->pos.z << 16;
