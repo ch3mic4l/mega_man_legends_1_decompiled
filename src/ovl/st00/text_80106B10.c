@@ -596,6 +596,12 @@ extern u32 D_8009884C;
 extern u8 D_8011C0A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
+/* The set-up of a stage object with two child objects (PS1-layout: the group at +0x4E0 with the links to its children at +0x514 and +0x518). It takes two objects from func_80031518
+ * (type 0x25, byte +2 = 0xA, byte +3 = 0 and 1, byte +0xC = the object's +1, byte +0xD = 2 and 4, the first with +0xE = 0x40 and +0xF = 1, the second with +0xE = 1 or 0 by the
+ * object's byte +3); a failed take lets go of the object's children (func_8003187C, func_800318D8). Then record flag 2, the group's flags 0x1E, func_80036478 on +0x504 with the
+ * descriptor byte +0xF of the table D_8009884C (by the bytes +2 and +3, entries of 0x10 bytes), the draw words, the state handler row at +0x78, the halfwords +0x6E, +0xB0 and
+ * +0xB2 = the descriptor byte +8 * 0x20 and the ground height (func_80048E6C). With byte +3 non-zero: +0x107 = -1, mode +8 = 1, animation 0 and the HUD row (Hud_row_take 0x51,
+ * 0x203050); else mode +8 = 4, +9 = 0xE and animation 1. The colour halfword +0x15E = 0x4210. */
 void func_801078B8(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *c;
@@ -722,65 +728,71 @@ typedef struct {
     u32 f14;
 } Stg4E0;
 
-void func_80107FAC(StgRec *arg0) {
-    Stg4E0 *t = (Stg4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+/* A patrol step of a stage object (PS1-layout: the group at +0x4E0, its counter at +0x4E4 and pause at +0x4E6), phase byte +0xA. Phase 0 sets animation +0xAC = 1 and the counter
+ * +0x4E4 = 0x50, +0x4E8 = 0, and falls into phase 1. Phase 1: with the distance word +0x80 at most 0xC7FFF the object is close, takes its animation from +0xAD and asks func_80031DCC
+ * whether the player lies within 0x800 of its heading (mode +9 = 6; else +9 = 3 with +0xD = 6) and ends the phase. Otherwise the counter counts down (negative: the same bearing
+ * test gives mode 2, or 3 with +0xD = 2, and the pause +0x4E6 = 0x3C), the heading +0x56 turns toward the player (func_80031BEC, limit 0x20), the object moves (func_8002FEA4 with
+ * 0x100), takes func_8004B414's hit mask, plays sound 0xC8 every fourth frame (+0xA4) and drops to the ground (func_80048E6C into +0x16 and the fixed-point +0x20). A height more
+ * than 0x20 from +0x2E restores the motion block from its second copy, and that or a hit in the mask 0xF00 gives mode +9 = 3, +0xD = 1 and ends the phase. */
+void func_80107FAC(StgRec *obj) {
+    Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
     s16 h;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 1;
+        obj->state = 1;
+        obj->fAC = 1;
         t->cnt = 0x50;
         t->f8 = 0;
         /* fall through */
     case 1:
-        if ((u32)arg0->f80 <= 0xC7FFF) {
-            arg0->fAC = arg0->fAD;
-            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
-                arg0->f09 = 6;
+        if ((u32)obj->f80 <= 0xC7FFF) {
+            obj->fAC = obj->fAD;
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                obj->f09 = 6;
             } else {
-                arg0->f09 = 3;
-                arg0->f0D = 6;
+                obj->f09 = 3;
+                obj->f0D = 6;
             }
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
             return;
         }
         t->cnt--;
         if (t->cnt < 0) {
-            if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
-                arg0->f09 = 2;
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                obj->f09 = 2;
             } else {
-                arg0->f09 = 3;
-                arg0->f0D = 2;
+                obj->f09 = 3;
+                obj->f0D = 2;
             }
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
             t->f6 = 0x3C;
         }
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20)) & 0xFFF;
-        func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
-        hit = func_8004B414((u8 *)arg0);
-        if ((arg0->fA4 & 3) == 0) {
-            func_8001A050(0xC8, &arg0->pos);
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20)) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0x100, 0, 0);
+        hit = func_8004B414((u8 *)obj);
+        if ((obj->fA4 & 3) == 0) {
+            func_8001A050(0xC8, &obj->pos);
         }
-        h = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = h;
-        ((StgMove *)arg0)->fix.y = (u32)(s32)h << 16;
-        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
-            arg0->f09 = 3;
-            arg0->f0D = 1;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
-            arg0->fAC = arg0->fAD;
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        h = func_80048E6C((u8 *)obj);
+        obj->pos.y = h;
+        ((StgMove *)obj)->fix.y = (u32)(s32)h << 16;
+        if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+            obj->f09 = 3;
+            obj->f0D = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
+            ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+            ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             return;
         }
         if (hit & 0xF00) {
-            arg0->f09 = 3;
-            arg0->f0D = 1;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
-            arg0->fAC = arg0->fAD;
+            obj->f09 = 3;
+            obj->f0D = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
         }
         return;
     }
@@ -791,8 +803,14 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108220);
 s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern s16 D_8011C14C[3];
 
-void func_801084D4(StgRec *arg0) {
-    Stg4E0 *t = (Stg4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+/* A patrol step of a stage object (PS1-layout: the group at +0x4E0, its counter at +0x4E4, pause at +0x4E6, word at +0x4F4), phase byte +0xA. Phase 0 sets animation +0xAC = 2, +0x4E8 = 0
+ * and reloads the counter from the pause, and falls into phase 1. Phase 1 counts the counter down; negative, bit 0x02000000 of the group word +0x4F4 or a distance word +0x80 of at
+ * most 0x47FFF set group flag bit 0 and return. Otherwise the object moves (func_8002FEA4 with 0x200), takes func_8004B414's hit mask and drops to the ground (func_80048E6C): a
+ * height more than 0x20 from +0x2E (the motion block is restored from its second copy) or a hit in the mask 0xF00 gives mode +9 = 3, +0xD = 2, the phase cleared and the pause
+ * +0x4E6 = the counter; func_80031E60's answer (the player's bearing) gives +0xD = 1 the same way. With +0xA6 = 1 it throws three effects (func_80031618: type 5, byte +2 = 0x80,
+ * +3 = 0x42, offset D_8011C14C[i] from the object) at the positions it moves through, then func_800398F8 and sound 0xC2. */
+void func_801084D4(StgRec *obj) {
+    Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
     s32 hit;
@@ -800,66 +818,66 @@ void func_801084D4(StgRec *arg0) {
     s16 h;
     s32 i;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 2;
+        obj->state = 1;
+        obj->fAC = 2;
         t->f8 = 0;
         t->cnt = t->f6;
         /* fall through */
     case 1:
         t->cnt--;
-        if (t->cnt < 0 || (t->f14 & 0x02000000) || (u32)arg0->f80 <= 0x47FFF) {
+        if (t->cnt < 0 || (t->f14 & 0x02000000) || (u32)obj->f80 <= 0x47FFF) {
             *(u16 *)t |= 1;
             return;
         }
-        func_8002FEA4((u8 *)arg0, 0x200, 0, 0);
-        hit = func_8004B414((u8 *)arg0);
-        h = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = h;
-        ((StgMove *)arg0)->fix.y = (u32)(s32)h << 16;
-        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
-            arg0->f09 = 3;
-            arg0->f0D = 2;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
-            arg0->fAC = arg0->fAD;
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        func_8002FEA4((u8 *)obj, 0x200, 0, 0);
+        hit = func_8004B414((u8 *)obj);
+        h = func_80048E6C((u8 *)obj);
+        obj->pos.y = h;
+        ((StgMove *)obj)->fix.y = (u32)(s32)h << 16;
+        if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+            obj->f09 = 3;
+            obj->f0D = 2;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
+            ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+            ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             t->f6 = t->cnt;
             return;
         }
         if (hit & 0xF00) {
-            arg0->f09 = 3;
-            arg0->f0D = 2;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
-            arg0->fAC = arg0->fAD;
+            obj->f09 = 3;
+            obj->f0D = 2;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
             t->f6 = t->cnt;
             return;
         }
-        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400) != 0) {
-            arg0->f09 = 3;
-            arg0->f0D = 1;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
-            arg0->fAC = arg0->fAD;
+        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+            obj->f09 = 3;
+            obj->f0D = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
             t->f6 = t->cnt;
             return;
         }
-        if (arg0->fA6 == 1) {
+        if (obj->fA6 == 1) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x42;
-                    func_8002FEA4((u8 *)arg0, D_8011C14C[i], 0, 0);
-                    fx->f38 = ((StgMove *)arg0)->pos;
-                    fx->f38.y = func_80048E6C((u8 *)arg0);
-                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                    func_8002FEA4((u8 *)obj, D_8011C14C[i], 0, 0);
+                    fx->f38 = ((StgMove *)obj)->pos;
+                    fx->f38.y = func_80048E6C((u8 *)obj);
+                    ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+                    ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
                 }
             }
-            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)arg0)->pos);
-            func_8001A050(0xC2, &((StgMove *)arg0)->pos);
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
+            func_8001A050(0xC2, &((StgMove *)obj)->pos);
         }
         return;
     }

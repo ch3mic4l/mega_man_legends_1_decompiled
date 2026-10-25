@@ -1663,3 +1663,16 @@ MATCHING (sweep82). Comment written; the name stays.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x8010E6A8` | same | func | kept: a ground-walking object step, the object is not decoded |
+
+### m7-families11 (lane 3, 2026-10-25): five families, names kept
+Five families of identical asm became MATCHING C (st03/st05 620 B, st00/st09 628 B, st03/st05 664 B, st00/st09 656 B, st00/st09 764 B). Each source function got a comment for
+humans, the parameter `arg0` became `obj`, and the copies a line naming their source. None is renamed: each is a per-frame step or set-up of a stage object whose kind
+the code does not decode, so no honest name exists (the rule of "The naming pass").
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80106950`, `st05 0x801095E0` | same | func | kept: an object step, the object is not decoded |
+| `st00 0x80107FAC`, `st09 0x8011047C` | same | func | kept: a patrol step, the object is not decoded |
+| `st03 0x801072F4`, `st05 0x80109F84` | same | func | kept: a step of an object with a child, not decoded |
+| `st00 0x801078B8`, `st09 0x8010FD88` | same | func | kept: the set-up of an object with two children, not decoded |
+| `st00 0x801084D4`, `st09 0x801109A4` | same | func | kept: a patrol step that throws three effects, not decoded |

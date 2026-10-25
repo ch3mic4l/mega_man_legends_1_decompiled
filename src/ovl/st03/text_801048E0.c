@@ -1067,74 +1067,81 @@ void func_80106880(StgRec *arg0) {
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 
-void func_80106950(StgRec *arg0) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+/* A step handler of a stage object (PS1-layout: the counters at +0x34C and +0x34E, the flag halfword at +0x348), phase byte +0xA. Phase 0 starts it: counter +0x34C = 4, animation
+ * +0xAC = 0x21, the offset pair +0x44 / +0x46 = 0xD / -0x18, +0x110 = 7, flag bit 3 and the word +0x350 cleared, the heading +0x56 kept to 12 bits, and with +0xC set the linked
+ * object (+0x380) is reset (+8 = 0, +0x64 = the heading, +0x9C = 0x20, +0xA0 = 0x10, +0xC cleared); it falls into phase 1. Phase 1 counts +0x34C down: while it stays
+ * non-negative and below 2 the object moves (func_8002FEA4 with +0x44 / +0x46) and func_8004B414 runs; below zero the counter becomes 7, phase 2, animation 0x22. Phase 2 counts
+ * down, sets +0x46 = (4 - counter) * 8, moves by +0x44 * 0x10 and a turned height, and reads func_8004B414's mask: bits 0xF00 clear +0x44, bit 0x1000 with the counter at or below 0
+ * goes on to phase 3 (counter 0x12, animation 0x23). Phase 3 counts down and, once negative, sets flag bits 1 and 8 and +0x110 = 6. Every call sets record flag 2 and steps the
+ * counter +0x34E mod 4; flag 2 is cleared again when the hit points +0x6E are at or below 0 and that counter is 0. */
+void func_80106950(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 hit;
     s32 n;
     s32 t;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
         sub->f4 = 4;
-        arg0->state = 1;
-        arg0->fAC = 0x21;
-        arg0->f44 = 0xD;
-        arg0->f46 = -0x18;
+        obj->state = 1;
+        obj->fAC = 0x21;
+        obj->f44 = 0xD;
+        obj->f46 = -0x18;
         sub->flags &= 0xFFF7;
-        arg0->f350 = 0;
-        arg0->f110 = 7;
-        arg0->f56 &= 0xFFF;
-        if (arg0->f0C != 0) {
+        obj->f350 = 0;
+        obj->f110 = 7;
+        obj->f56 &= 0xFFF;
+        if (obj->f0C != 0) {
             PS1_P(StgRec, sub->u38.link)->f08 = 0;
-            PS1_P(StgRec, sub->u38.link)->f64 = arg0->f56;
+            PS1_P(StgRec, sub->u38.link)->f64 = obj->f56;
             PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
             PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
-            arg0->f0C = 0;
+            obj->f0C = 0;
         }
         /* fallthrough */
     case 1:
         sub->f4--;
         if (sub->f4 >= 0) {
             if (sub->f4 < 2) {
-                func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
-                func_8004B414((u8 *)arg0);
+                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8004B414((u8 *)obj);
             }
         } else {
             sub->f4 = 7;
-            arg0->state = 2;
-            arg0->fAC = 0x22;
+            obj->state = 2;
+            obj->fAC = 0x22;
     case 2:
             t = (u16)sub->f4 - 1;
             n = 4 - t;
             sub->f4 = t;
-            arg0->f46 = n * 8;
-            func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
-            hit = func_8004B414((u8 *)arg0);
+            obj->f46 = n * 8;
+            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
+            hit = func_8004B414((u8 *)obj);
             if (hit != 0) {
                 if (hit & 0xF00) {
-                    arg0->f44 = 0;
+                    obj->f44 = 0;
                 }
                 if ((hit & 0x1000) && sub->f4 <= 0) {
                     sub->f4 = 0x12;
-                    arg0->state = 3;
-                    arg0->fAC = 0x23;
+                    obj->state = 3;
+                    obj->fAC = 0x23;
                 }
             }
         }
         break;
     case 3:
-        arg0->sub.f4 = (u16)arg0->sub.f4 - 1;
-        if (arg0->sub.f4 < 0) {
+        obj->sub.f4 = (u16)obj->sub.f4 - 1;
+        if (obj->sub.f4 < 0) {
             sub->flags |= 1;
-            arg0->f110 = 6;
+            obj->f110 = 6;
             sub->flags |= 8;
         }
         break;
     }
-    arg0->f00 |= 2;
+    obj->f00 |= 2;
     sub->f6 = (sub->f6 + 1) & 3;
-    if (arg0->f6E <= 0 && sub->f6 == 0) {
-        arg0->f00 &= 0xFD;
+    if (obj->f6E <= 0 && sub->f6 == 0) {
+        obj->f00 &= 0xFD;
     }
 }
 
@@ -1393,75 +1400,81 @@ void func_801071F4(StgRec *arg0) {
     }
 }
 
-void func_801072F4(StgRec *arg0) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+/* A step handler of a stage object that carries a child object (PS1-layout: the group at +0x348, the link to the child at +0x380), phase byte +0xA. Phase 0 clears +0xD and takes a
+ * child from func_80031518 (none: mode +9 = 0xF, phase cleared, +0xD = 1, return); the child gets byte +0 = 1, +8 = 4, +2 = 6 and +3 = 0x80; the object gets animation +0xAC = 0x30,
+ * the counter +0x34C = 0xF, +0x350 = 0, the bytes +0x10B and +0x10F = -1 and record flag 2, and falls into phase 1. Phase 1 counts down: while non-negative the heading +0x56 turns
+ * toward the player (func_80031BEC, limit 0x40), the height +0x16 drops by 4 (+0x20 follows in fixed point) and the child is set to the object's position with y less 0x64; once
+ * negative the child is reset (+8 = 0, +0x64 = the heading, +0x9C = 0x18, +0xA0 = 8), +0xC cleared, the counter 8 and phase 2. Phase 2 counts down, then (animation 0x11, counter 8)
+ * phase 3 counts down while the height +0x16 grows by 8 a frame; when it ends the mode +9 is 0xF, the phase cleared, +0xD = 1 and record flag 2 cleared. */
+void func_801072F4(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 t;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
-        arg0->f0D = 0;
+        obj->f0D = 0;
         sub->u38.link = PS1_A(func_80031518());
         if (sub->u38.link == 0) {
-            arg0->f09 = 0xF;
-            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
-            arg0->f0D = 1;
+            obj->f09 = 0xF;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->f0D = 1;
             return;
         }
         PS1_P(StgRec, sub->u38.link)->f00 = 1;
         PS1_P(StgRec, sub->u38.link)->f08 = 4;
         PS1_P(StgRec, sub->u38.link)->f02 = 6;
         PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
-        arg0->fAC = 0x30;
+        obj->fAC = 0x30;
         sub->f4 = 0xF;
-        arg0->state = 1;
-        arg0->f350 = 0;
-        *(s8 *)((u8 *)arg0 + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)arg0 + 0x10F) = -1; /* PS1-layout */
-        arg0->f00 |= 2;
+        obj->state = 1;
+        obj->f350 = 0;
+        *(s8 *)((u8 *)obj + 0x10B) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)obj + 0x10F) = -1; /* PS1-layout */
+        obj->f00 |= 2;
         /* fall through */
     case 1:
         t = (u16)sub->f4 - 1;
         sub->f4 = t;
         if ((s16)t >= 0) {
-            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x40)) & 0xFFF;
-            arg0->pos.y -= 4;
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
-            PS1_P(StgRec, sub->u38.link)->pos.x = arg0->pos.x;
-            PS1_P(StgRec, sub->u38.link)->pos.y = arg0->pos.y - 0x64;
-            PS1_P(StgRec, sub->u38.link)->pos.z = arg0->pos.z;
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
+            obj->pos.y -= 4;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+            PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
+            PS1_P(StgRec, sub->u38.link)->pos.y = obj->pos.y - 0x64;
+            PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
             PS1_P(StgRec, sub->u38.link)->f1C = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.x << 16;
             PS1_P(StgRec, sub->u38.link)->f20 = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.y << 16;
             PS1_P(StgRec, sub->u38.link)->f24 = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.z << 16;
             return;
         }
         PS1_P(StgRec, sub->u38.link)->f08 = 0;
-        PS1_P(StgRec, sub->u38.link)->f64 = arg0->f56;
+        PS1_P(StgRec, sub->u38.link)->f64 = obj->f56;
         PS1_P(StgRec, sub->u38.link)->f9C = 0x18;
         PS1_P(StgRec, sub->u38.link)->fA0 = 8;
-        arg0->f0C = 0;
+        obj->f0C = 0;
         sub->f4 = 8;
-        arg0->state = 2;
+        obj->state = 2;
         /* fall through */
     case 2:
         t = (u16)sub->f4 - 1;
         sub->f4 = t;
         if ((s16)t < 0) {
-            arg0->state = 3;
-            arg0->fAC = 0x11;
+            obj->state = 3;
+            obj->fAC = 0x11;
             sub->f4 = 8;
             /* fall through */
     case 3:
             t = (u16)sub->f4 - 1;
             sub->f4 = t;
             if ((s16)t < 0) {
-                arg0->f09 = 0xF;
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
-                arg0->f0D = 1;
-                arg0->f00 &= 0xFD;
+                obj->f09 = 0xF;
+                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+                obj->f0D = 1;
+                obj->f00 &= 0xFD;
                 return;
             }
-            arg0->pos.y += 8;
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            obj->pos.y += 8;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
         } else {
             return;
         }
