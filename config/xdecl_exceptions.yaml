@@ -18,3 +18,22 @@ exceptions:
     reason: >-
       text.c only stores to it (the unsized-array form matches those stores); in text_80105994.c func_80106C1C does `D_800C356C += 1` after a
       compare, which matches only as the scalar (the array form keeps the address in a register across the call: 304 vs 308 B, 9 differing lines)
+  - globals: [D_80098824]
+    files:
+      - src/main/game_80017618.c
+      - src/main/game.c
+      - src/main/game_8001FE38.c
+      - src/main/game_800203A8.c
+      - src/main/game_800485E4.c
+      - src/main/game_80064060.c
+    reason: >-
+      one word, declared `s32 D_80098824[]` in main (absolute lui addressing at -G32; at -G0 the [] form builds its address once); the -G0 loader
+      file game_80017618.c needs the scalar, which reloads the address per access as its functions do (its comment at the declaration)
+  - globals: [D_800987D4]
+    files:
+      - src/main/game_800485E4.c
+      - src/main/game_8001FE38.c
+      - src/main/game_8002037C.c
+    reason: >-
+      a byte of the gp window: the -G32 unit game_800485E4.c needs the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
+      the -G0 blocks game_8002037C.c and game_8001FE38.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19 and 2026-10-25)

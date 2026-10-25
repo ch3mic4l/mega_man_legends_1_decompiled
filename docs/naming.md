@@ -1647,3 +1647,17 @@ MATCHING (sweep82). Comment written; the name stays.
 |---|---|---|---|
 | `st1a 0x8010E6A8` | same | func | kept: a ground-walking object step, the object is not decoded |
 | `st1a 0x8011FFAC` | `func_8011FFAC`, proposed `Stg_trail_effect_step` | func | proposed, behaviour: the per-tick step of an effect object that leaves a trail: saves the motion block (`fix2 = fix`, `pos2 = pos`), counts `f0B` down and ends the object (`func_800318D8`) at 0; else the state `+0xA` steps 0, 2, 4, 6, 0 and indexes the byte tables `D_801330A4` / `D_801330A5` (bytes `+0x96` / `+0x97`), the phase `+0x9A` advances by 8 mod 64, the velocity (`f44 + f4C`, `f46`, `f48 + f50`, 16.16) moves `fix` and `func_80030150` rounds it to `pos`; the signed counter `f0E` spawns a trail effect (`func_80031618`, kind 1, the previous position `+0x90..+0x94`) when it is or reaches 0; then a hit (`func_80049C24` nonzero or `f9C & 0x02000000`) sets the state 4 and the bytes 0 / 0x40, else `f00 & 1` starts `func_800341BC` on `pos`; `f9C` is cleared. FUNCTIONAL (`src/pc/functest/st1a_func_8011FFAC.c`, m7-sweep84): 13 differing lines on the order of the `func_80030150` arguments' address computation (`docs/hard-m7-sweep83.md`) |
+
+### m7-lane6big10 r1 (2026-10-25): locals named, names kept
+`func_80038894` (FUNCTIONAL, improved, a new functest) got readable locals: the ten scratch words the asm keeps in registers are now `ang`, `goal`,
+`other`, `step`, `gap`, `wrap`, `total`, `fade`, `rest` and `speed`, with a comment at the declaration on what each holds in which state (they are
+reused across the states, as the asm's registers are; the declaration order is unchanged and the score stays 2,200). **It is not renamed**: it is
+the scene camera's step, but its caller and the camera block `D_800A3958` are not named either, and a name for the step alone would be a guess
+next to `Camera_yaw_limit` / `Camera_yaw_distance`; a later camera pass can name the three with the block. `func_8003AD14` (FUNCTIONAL, improved)
+keeps its name and its readable locals (`tbl`, `stage`, `grp`, `bits`, `base`, the counters `i` / `j` / `k`); the stage's 2-bit choice table it
+reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their names.
+
+### The placed model drawer (m7-lane6big11 r1, 2026-10-25)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |

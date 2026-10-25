@@ -1041,7 +1041,7 @@ static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
  * D_801DC268; D_801DC212 counts the scroll (it moves one step to 0 each frame, a sound plays when it gets there), D_801DC26C/26E is the panel's top left corner. In order: the cursor
  * quad (steps 5..9 of the weapon steps), the text lines of the chosen entry (func_801DA7DC: five lines and the highlighted one), three panel quads, the three groups of 13 work records (the
  * chosen entry's record gets a colour, a turn and a scale; the others a fixed matrix and an offset from the scroll counter and their distance from the chosen entry), the forty records' scale
- * and model draw (func_8002A160, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
+ * and model draw (Model_draw_placed, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
  * screen. */
 void func_801D9C74(void) {
     s32 sel = SUPSCR->sel;
@@ -1308,7 +1308,7 @@ void func_801D9C74(void) {
     for (i = 0; i < 0x28; i++, rec++) {
         ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x68)); /* PS1-layout */
         if (rec->b0 & 2) {
-            func_8002A160((u8 *)rec + 0x14, (s8)rec->b0);
+            Model_draw_placed((u8 *)rec + 0x14, (s8)rec->b0); /* PS1-layout: the model block at +0x14 */
         }
     }
     {
