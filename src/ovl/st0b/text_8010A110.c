@@ -1824,7 +1824,65 @@ void func_8010D558(StgRec *arg0, StgRec *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D6AC);
+/* Spawns the pair of objects either side of the record (the offset 0xC80 ahead, 0x1900 up, +-0x480 across, turned by the heading f56) and sends them off at
+ * the angles of a vector 0x600 ahead; a sound (0xD0) plays at the second when any object came out. arg1 is not used.
+ * The same function as st05's func_8011986C (identical asm: tools/families.py). */
+void func_8010D6AC(StgRec *arg0, StgRec *arg1) {
+    s32 vec[4];
+    StgPos ang;
+    StgPos32 off;
+    StgRec *o1;
+    StgRec *o2;
+    s32 n = 0;
+
+    func_80030058(vec, arg0->f56, 0x600, 0, 0);
+    func_80030150(vec, (s16 *)&ang);
+    o1 = (StgRec *)func_80031518();
+    if (o1 != NULL) {
+        o1->f00 = 3;
+        o1->f02 = 1;
+        o1->f04 = 0;
+        o1->f0F = 0x24;
+        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
+        ((StgMove *)o1)->fix = off;
+        ((StgMove *)o1)->fix.x += arg0->f1C;
+        ((StgMove *)o1)->fix.y += arg0->f20;
+        ((StgMove *)o1)->fix.z += arg0->f24;
+        func_80030150(&((StgMove *)o1)->fix.x, (s16 *)&((StgMove *)o1)->pos);
+        o1->f44 = ang.x << 8;
+        o1->f46 = 0x6000;
+        o1->f48 = ang.z << 8;
+        n = 1;
+        o1->f4A = 0;
+        o1->f50 = 0;
+        o1->f4E = 0;
+        o1->f4C = 0;
+    }
+    o2 = (StgRec *)func_80031518();
+    if (o2 != NULL) {
+        o2->f00 = 3;
+        o2->f02 = 1;
+        o2->f04 = 0;
+        o2->f0F = 0x24;
+        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
+        ((StgMove *)o2)->fix = off;
+        ((StgMove *)o2)->fix.x += arg0->f1C;
+        ((StgMove *)o2)->fix.y += arg0->f20;
+        ((StgMove *)o2)->fix.z += arg0->f24;
+        func_80030150(&((StgMove *)o2)->fix.x, (s16 *)&((StgMove *)o2)->pos);
+        o2->f44 = ang.x << 8;
+        o2->f46 = 0x6000;
+        o2->f48 = ang.z << 8;
+        n = 1;
+        o2->f4A = 0;
+        o2->f50 = 0;
+        o2->f4E = 0;
+        o2->f4C = 0;
+    }
+    if (n != 0) {
+        func_8001A050(0xD0, &((StgMove *)o2)->pos);
+    }
+}
 
 extern s16 D_8011B460[36];
 

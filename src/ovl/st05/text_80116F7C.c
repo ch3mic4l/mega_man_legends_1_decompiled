@@ -1545,7 +1545,7 @@ s32 func_8011953C(s16 x, s16 z, u32 d) {
     return 0;
 }
 
-void func_8011986C(u8 *, u16 *);
+void func_8011986C(StgRec *, u16 *);
 
 /* A stage object's turn (PS1-layout: s the flag halfword of the sub-block, +8 a halfword counter; bit 0x80 = turning, 0x100 = turned, 0x800 = effect started; rec +0xAC the
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
@@ -1558,7 +1558,7 @@ void func_80119718(u8 *rec, u16 *s) {
     if (s[0] & 0x80) {
         if (s[0] & 0x100) {
             if (!(s[4] & 3)) {
-                func_8011986C(rec, s);
+                func_8011986C((StgRec *)rec, s);
             }
             s[4] = s[4] + 1;
         } else {
@@ -1587,7 +1587,64 @@ void func_80119718(u8 *rec, u16 *s) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_8011986C);
+/* Spawns the pair of objects either side of the record (the offset 0xC80 ahead, 0x1900 up, +-0x480 across, turned by the heading f56) and sends them off at
+ * the angles of a vector 0x600 ahead; a sound (0xD0) plays at the second when any object came out. arg1 is not used. */
+void func_8011986C(StgRec *arg0, u16 *arg1) {
+    s32 vec[4];
+    StgPos ang;
+    StgPos32 off;
+    StgRec *o1;
+    StgRec *o2;
+    s32 n = 0;
+
+    func_80030058(vec, arg0->f56, 0x600, 0, 0);
+    func_80030150(vec, (s16 *)&ang);
+    o1 = (StgRec *)func_80031518();
+    if (o1 != NULL) {
+        o1->f00 = 3;
+        o1->f02 = 1;
+        o1->f04 = 0;
+        o1->f0F = 0x24;
+        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
+        ((StgMove *)o1)->fix = off;
+        ((StgMove *)o1)->fix.x += arg0->f1C;
+        ((StgMove *)o1)->fix.y += arg0->f20;
+        ((StgMove *)o1)->fix.z += arg0->f24;
+        func_80030150(&((StgMove *)o1)->fix.x, (s16 *)&((StgMove *)o1)->pos);
+        o1->f44 = ang.x << 8;
+        o1->f46 = 0x6000;
+        o1->f48 = ang.z << 8;
+        n = 1;
+        o1->f4A = 0;
+        o1->f50 = 0;
+        o1->f4E = 0;
+        o1->f4C = 0;
+    }
+    o2 = (StgRec *)func_80031518();
+    if (o2 != NULL) {
+        o2->f00 = 3;
+        o2->f02 = 1;
+        o2->f04 = 0;
+        o2->f0F = 0x24;
+        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
+        ((StgMove *)o2)->fix = off;
+        ((StgMove *)o2)->fix.x += arg0->f1C;
+        ((StgMove *)o2)->fix.y += arg0->f20;
+        ((StgMove *)o2)->fix.z += arg0->f24;
+        func_80030150(&((StgMove *)o2)->fix.x, (s16 *)&((StgMove *)o2)->pos);
+        o2->f44 = ang.x << 8;
+        o2->f46 = 0x6000;
+        o2->f48 = ang.z << 8;
+        n = 1;
+        o2->f4A = 0;
+        o2->f50 = 0;
+        o2->f4E = 0;
+        o2->f4C = 0;
+    }
+    if (n != 0) {
+        func_8001A050(0xD0, &((StgMove *)o2)->pos);
+    }
+}
 
 extern s16 D_8013192C[36];
 
