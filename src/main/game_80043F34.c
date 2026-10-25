@@ -235,7 +235,7 @@ extern u8 D_8008A1EA[];   /* kind 2: the step added to f0A */
 
 #ifdef NON_MATCHING
 /* The end every kind shares but the reset: the scale matrix at +0x18 (diagonal f3E, no translation) turned about Y by 128 * the counter f0B. */
-static void Stg_fx_matrix(StgInitRec *fx) {
+static inline void Stg_fx_matrix(StgInitRec *fx) {
     u8 turn = fx->f0B;
     u16 scale;
 
@@ -256,31 +256,57 @@ static void Stg_fx_matrix(StgInitRec *fx) {
 }
 
 /* The fade colour word from a level: the grey `level` in all three bytes under the code 2 (a negative level is 0 where the kind clamps it first). */
-static void Stg_fx_color(StgInitRec *fx, s32 level) {
-    fx->f40 = (u32)level | ((u32)level << 8) | 0x02000000 | ((u32)level << 16);
+static inline u32 Stg_fx_color(s32 level) {
+    return ((u32)level << 8) | (0x02000000 | (u32)level) | ((u32)level << 16);
 }
 
 /* The per-frame step of the stage fade-effect record (kind f03 & 0xF: 0 (3 and 8 up too), 1, 2, 4, 5 or 6): the counter f44 grows by f46, f3E by f44; each
  * kind then derives a grey level from them (the level is the fade, f40 the colour word) or ends the effect (f3E zero, the stage byte f08 up one), and all
  * but the end turn the scale matrix (Stg_fx_matrix). A zero divisor of the default kind is the original's `break 7` trap; not run (-1 only traps with the dividend
- * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/func_8004441C.c. */
+ * 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). FUNCTIONAL: test src/pc/functest/func_8004441C.c. m7-lane6big8 brought it from
+ * 327 differing lines, 1,008 of 1,296 bytes, score 24,658 to 105 lines, 1,308 bytes, score 1,300 (tools/diff.py --nonmatching): the asm's case order (the
+ * default first, the end block in kind 2), f44/f46 through one pointer, the limit and the level in one variable, the matrix and the colour word inline.
+ * The residue is the register choice (the asm keeps the f44 pointer in a0 and the level in a2, the C the other way round) and kind 2's delay slot. */
 void func_8004441C(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
-    s32 level, bound, value;
-    s32 entry_idx = fx->f0D * 4; /* halfword index of the 8-byte table entry */
+    s16 *step = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */
+    s32 level, value;
 
     switch (fx->f03 & 0xF) {
+    case 0:
+    default:
+        step[0] += step[1];
+        fx->f38.w += step[0];
+        level = 0x80;
+        if (step[0] <= 0) {
+            level = D_8008A1A8[fx->f0D * 4]; /* first the limit */
+            if (fx->f38.w < level) {
+                goto effect_end;
+            }
+            step[1] = 0;
+            step[0] = D_8008A1AA[fx->f0D * 4];
+            if (fx->f38.w <= D_8008A1AC[fx->f0D * 4]) {
+                level = (s32)((u32)(fx->f38.w - level) << 7) / fx->f38.w;
+            } else {
+                level = 0x80;
+            }
+        }
+        if (level < 0) {
+            level = 0;
+        }
+        fx->f40 = Stg_fx_color(level);
+        break;
     case 1:
-        fx->f44 = (u16)fx->f44 + (u16)fx->f46;
-        fx->f38.w = (u16)fx->f38.w + (u16)fx->f44;
+        step[0] += step[1];
+        fx->f38.w += step[0];
         if (fx->f38.w <= 0) {
             goto effect_end;
         }
-        bound = D_8008A1C8[entry_idx];
-        if (fx->f44 > 0 || bound < fx->f38.w) {
-            level = 0x80;
+        level = D_8008A1C8[fx->f0D * 4]; /* first the bound */
+        if (step[0] <= 0 && fx->f38.w <= level) {
+            level = 0x60 - (s32)((u32)(level - fx->f38.w) << 7) / level;
         } else {
-            level = 0x60 - (s32)((u32)(bound - fx->f38.w) << 7) / bound;
+            level = 0x80;
         }
         if (level >= 0x100) {
             level = 0xFF;
@@ -288,41 +314,47 @@ void func_8004441C(u8 *rec) {
         if (level < 0) {
             level = 0;
         }
-        Stg_fx_color(fx, level);
+        fx->f40 = Stg_fx_color(level);
         break;
     case 2:
-        fx->f44 = (u16)fx->f44 + (u16)fx->f46;
-        fx->f38.w = (u16)fx->f38.w + (u16)fx->f44;
-        if (fx->f44 <= 0) {
-            goto effect_end;
+        step[0] += step[1];
+        fx->f38.w += step[0];
+        if (step[0] <= 0) {
+        effect_end: /* the shared end of the kinds that finish: no colour, no matrix */
+            fx->f38.w = 0;
+            fx->f08++;
+            return;
         }
-        level = 0x80;
-        if (D_8008A1E8[entry_idx] < fx->f38.w) {
-            fx->f0A += D_8008A1EA[entry_idx * 2];
+        if (D_8008A1E8[fx->f0D * 4] < fx->f38.w) {
+            fx->f0A += D_8008A1EA[fx->f0D * 8];
             level = fx->f0A <= 0x80 ? 0x80 - fx->f0A : 0;
+        } else {
+            level = 0x80;
         }
-        Stg_fx_color(fx, level);
+        fx->f40 = Stg_fx_color(level);
         break;
     case 4:
-        fx->f44 = (u16)fx->f44 + (u16)fx->f46;
-        fx->f38.w = (u16)fx->f38.w + (u16)fx->f44;
+        step[0] += step[1];
+        fx->f38.w += step[0];
         level = 0x80;
-        if (fx->f44 <= 0) {
-            value = -0x14;
+        if (step[0] <= 0) {
             if (fx->f38.w < 0x64) {
                 fx->f38.w = 0;
                 fx->f08++;
             }
-            fx->f46 = 0;
-            fx->f44 = value;
-            level = fx->f38.w <= 0x400 ? fx->f38.w >> 3 : 0x80;
+            step[1] = 0;
+            step[0] = -0x14;
+            level = fx->f38.w >> 3;
+            if (fx->f38.w > 0x400) {
+                level = 0x80;
+            }
         }
-        Stg_fx_color(fx, level);
+        fx->f40 = Stg_fx_color(level);
         break;
     case 5:
-        fx->f44 = (u16)fx->f44 + (u16)fx->f46;
-        fx->f38.w = (u16)fx->f38.w + (u16)fx->f44;
-        if (fx->f44 < 0x82) {
+        step[0] += step[1];
+        fx->f38.w += step[0];
+        if (step[0] < 0x82) {
             fx->f0A++;
         }
         if (fx->f0A >= 8) {
@@ -330,50 +362,25 @@ void func_8004441C(u8 *rec) {
             fx->f08++;
         }
         value = 8 - fx->f0A;
-        fx->f40 = ((u32)value << 4) | ((u32)value << 12) | 0x02000000 | ((u32)value << 20);
+        fx->f40 = ((u32)value << 12) | (0x02000000 | ((u32)value << 4)) | ((u32)value << 20);
         break;
     case 6:
-        fx->f44 = (u16)fx->f44 + (u16)fx->f46;
-        fx->f38.w = (u16)fx->f38.w + (u16)fx->f44;
-        level = 0x80;
+        step[0] += step[1];
+        fx->f38.w += step[0];
         if (fx->f38.w > 0x800) {
             fx->f0A += 0xA;
             level = fx->f0A <= 0x80 ? 0x80 - fx->f0A : 0;
+        } else {
+            level = 0x80;
         }
-        Stg_fx_color(fx, level);
+        fx->f40 = Stg_fx_color(level);
         if (level == 0) {
             fx->f38.w = 0;
             fx->f08++;
         }
         break;
-    default:
-        fx->f44 = (u16)fx->f44 + (u16)fx->f46;
-        fx->f38.w = (u16)fx->f38.w + (u16)fx->f44;
-        level = 0x80;
-        if (fx->f44 <= 0) {
-            bound = D_8008A1A8[entry_idx];
-            if (fx->f38.w < bound) {
-                goto effect_end;
-            }
-            fx->f46 = 0;
-            fx->f44 = D_8008A1AA[entry_idx];
-            if (D_8008A1AC[entry_idx] < fx->f38.w) {
-                level = 0x80;
-            } else {
-                level = (s32)((u32)(fx->f38.w - bound) << 7) / fx->f38.w;
-            }
-        }
-        if (level < 0) {
-            level = 0;
-        }
-        Stg_fx_color(fx, level);
-        break;
     }
     Stg_fx_matrix(fx);
-    return;
-effect_end: /* the shared end of the kinds that finish: no colour, no matrix */
-    fx->f38.w = 0;
-    fx->f08++;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_8004441C);
