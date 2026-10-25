@@ -419,12 +419,22 @@ class AdRun(ff.Run):
         self.cwd = f"{a.runs_dir}/{self.name}"
         self.prefix = ff.run_prefix(KEY_PREFIX, self.token, tag)
         self.tmp_tool = None
+        self.refs = []                      # (remote, path) of the reference files this run wrote for the toolchain versions it uses (removed in cleanup)
         self.job_tool = a.tool_dir
         cc1s = sorted({d["recipe"]["cc1"][0] for d in drafts.values()})
         self.files = {"compile.sh": "\n".join(cc1s).encode()}      # what permute_farm's toolchain manifest reads: the cc1 binaries the drafts use
 
     def say(self, msg):
         print(f"autodecomp_farm: {msg}", file=sys.stderr, flush=True)
+
+    def cleanup(self):
+        """ff.Run's cleanup, then the toolchain references this run wrote: only when nothing is left running (a job not confirmed cancelled may still use its versions; its references stop counting after REF_LIVE_MINS)."""
+        problems = super().cleanup()
+        if not problems:
+            for rem, path in self.refs:
+                rem.text(f"rm -f -- {ff.q(path)}", timeout=60)
+            self.refs = []
+        return problems
 
     def static_files(self, keys):
         files = {"adjob.sh": (ADJOB.encode(), 0o755), "adjob.py": ((ROOT / "tools/autodecomp_job.py").read_bytes(), 0o644),

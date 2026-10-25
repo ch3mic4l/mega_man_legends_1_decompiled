@@ -253,6 +253,52 @@ def test_a_whole_run_returns_every_result_and_cleans_up(env):
     assert "mml-ad-" in " ".join(submits[0])
 
 
+def node_args(env, *extra):
+    """--where local: the run uses the node's own copy of the toolchain (a sibling folder of the container's)."""
+    return ["--where", "local", "--node-host", "node@box", "--node-config", str(env.node_cfg), "--node-runs-dir", str(env.node_runs), "--node-data-dir", str(env.node_data),
+            "--node-tool-dir", str(env.tool.parent / "node-tool")] + list(extra)
+
+
+def test_a_run_on_the_node_writes_its_toolchain_references_and_removes_them_with_the_run(env, monkeypatch):
+    """Review of farmhits11, P1: AdRun had no `refs`, so a --where local / any run died at its first reference; the references are `ad-*`, and the run removes its own."""
+    ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;")])
+    refs = env.tool.parent / f".{env.tool.name}-refs"
+    crefs = env.tool.parent / ".node-tool-refs"
+    seen = []
+    real = ad.AdRun.cleanup
+
+    def spy(self):
+        seen.append((sorted(p.name for p in refs.glob("*.ad-*")), sorted(p.name for p in crefs.glob("*.ad-*")), len(self.refs)))
+        return real(self)
+    monkeypatch.setattr(ad.AdRun, "cleanup", spy)
+    code, results, njobs, wall = ad.run_farm(ad.parse(["--remote", "fake@host", "--ssh", str(env.bin / "ssh"), "--runs-dir", str(env.runs), "--data-dir", str(env.data),
+                                                     "--tool-dir", str(env.tool), "--max-jobs", "2", "--deadline", "60"] + node_args(env)), ds, lambda m: None)
+    assert code == 0 and set(results) == set(ds)
+    ((container, node, n),) = seen
+    assert len(container) == 1 and len(node) == 1 and n == 2                       # both sides name this run while it ran
+    assert not list(refs.glob("*.ad-*")) and not list(crefs.glob("*.ad-*"))        # and none is left after cleanup
+
+
+def test_the_prune_keeps_a_version_that_an_autodecomp_run_references(tmp_path):
+    import subprocess
+    d, e = tmp_path / "tc-v0000000000aa", tmp_path / "tc-v0000000000bb"
+    for v in (d, e):
+        v.mkdir()
+        os.utime(v, (1, 1))
+    refs = tmp_path / ".tc-refs"
+    refs.mkdir()
+    (refs / "-v0000000000aa.ad-0123456789abcdef").write_text("")
+    (refs / "-v0000000000cc.ad-0123456789abcdee").write_text("")
+    os.utime(refs / "-v0000000000cc.ad-0123456789abcdee", (1, 1))
+    subprocess.run(["bash", "-c", pf_prune(tmp_path)], check=True)
+    assert d.exists() and not e.exists()
+    assert [p.name for p in refs.iterdir() if p.name != ".lock"] == ["-v0000000000aa.ad-0123456789abcdef"]      # the week-old one of a version that is gone expired
+
+
+def pf_prune(parent):
+    return ad.pf.prune_cmd(str(parent), "tc", "-vkeep", links=False)
+
+
 def test_a_lost_job_is_resubmitted_once_and_its_drafts_come_back(env):
     ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_rep", "int r;")])
     env.cfg(lost=["b001"])

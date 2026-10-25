@@ -88,7 +88,7 @@ def add_ref_cmd(parent, base, vsuffix, run_name):
 
 def prune_cmd(parent, base, keep_suffix, links):
     """Shell: under the lock, remove the versions `<parent>/<base>-v*` (container side: the links) untouched for PRUNE_MINS that no live reference names (a file `-v<version>.pf-<token>` in
-    refs_dir younger than REF_LIVE_MINS), and the references of what it removed. Without `flock` nothing is removed."""
+    refs_dir younger than REF_LIVE_MINS; `pf-*` for the permuter, `ad-*` for autodecomp), and the references of what it removed. Without `flock` nothing is removed."""
     d = refs_dir(parent, base)
     test = "[ -L \"$v\" ]" if links else "[ -e \"$v\" ] || [ -L \"$v\" ]"
     rm = "rm -f --" if links else "rm -rf --"
@@ -96,9 +96,9 @@ def prune_cmd(parent, base, keep_suffix, links):
             f"( flock 9 || exit 0; for v in {ff.q(parent + '/' + base + '-v')}*; do {test} || continue; n=${{v##*/}}; s=${{n#{ff.q(base)}}}; "
             f"[ \"$s\" = {ff.q(keep_suffix)} ] && continue; "
             f"[ -n \"$(find \"$v\" -maxdepth 0 -mmin +{PRUNE_MINS})\" ] || continue; "
-            f"[ -z \"$(find {ff.q(d)} -maxdepth 1 -name \"$s.pf-*\" -mmin -{REF_LIVE_MINS} | head -n 1)\" ] || continue; "
-            f"{rm} \"$v\"; find {ff.q(d)} -maxdepth 1 -name \"$s.pf-*\" -delete; done; "
-            f"find {ff.q(d)} -maxdepth 1 -name '*.pf-*' -mmin +{REF_LIVE_MINS} -delete ) 9>{ff.q(d + '/.lock')}; true")
+            f"[ -z \"$(find {ff.q(d)} -maxdepth 1 \\( -name \"$s.pf-*\" -o -name \"$s.ad-*\" \\) -mmin -{REF_LIVE_MINS} | head -n 1)\" ] || continue; "
+            f"{rm} \"$v\"; find {ff.q(d)} -maxdepth 1 \\( -name \"$s.pf-*\" -o -name \"$s.ad-*\" \\) -delete; done; "
+            f"find {ff.q(d)} -maxdepth 1 \\( -name '*.pf-*' -o -name '*.ad-*' \\) -mmin +{REF_LIVE_MINS} -delete ) 9>{ff.q(d + '/.lock')}; true")
 
 
 PFJOB = r'''#!/bin/bash
