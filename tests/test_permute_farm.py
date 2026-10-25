@@ -47,10 +47,18 @@ def start(job):
         job.update(state="running")
         return
     env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS=job["opts"]["-c"])
+    run_cwd = job["cwd"]
+    where = job["opts"].get("--where")
+    if where == "local" or (where == "any" and cfg.get("node_all")):
+        # the node sees its own copy of the run folder and of the toolchain at the same in-job paths: emulate that mapping (container prefix -> node prefix)
+        run_cwd = run_cwd.replace(cfg["nfs_runs"], cfg["node_runs"], 1)
+        job["node"] = "chris-box"
+        env["FARM_NODE"] = "chris-box"
+        env["NODE_JOB"] = "1"
     for kv in [job["opts"].get("-e")] if job["opts"].get("-e") else []:
         k, v = kv.split("=", 1)
-        env[k] = v
-    r = subprocess.run(job["argv"], env=env, capture_output=True, cwd=job["cwd"])
+        env[k] = v.replace(cfg["tool"], cfg["node_tool"]) if env.get("NODE_JOB") else v
+    r = subprocess.run(job["argv"], env=env, capture_output=True, cwd=run_cwd)
     job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
 a = sys.argv[1:]
 st["calls"].append({{"argv": a, "cwd": os.getcwd()}})
@@ -141,6 +149,10 @@ class Env:
         self.state.mkdir()
         self.runs = tmp / "runs"
         self.tool = tmp / "toolchain"
+        self.node_runs = tmp / "node-runs"
+        self.node_tool = tmp / "node-toolchain"
+        self.node_cfg = tmp / "node.json"
+        self.node_cfg.write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": str(tmp / "mirror"), "data_root": str(tmp / "node-data-root")}))
         self.bin = tmp / "bin"
         self.bin.mkdir()
         py = sys.executable
@@ -176,7 +188,7 @@ class Env:
         self.cfg()
 
     def cfg(self, **kw):
-        base = {"scores": [], "expect_j": 8}
+        base = {"scores": [], "expect_j": 8, "nfs_runs": str(self.runs), "node_runs": str(self.node_runs), "tool": str(self.tool), "node_tool": str(self.node_tool)}
         base.update(kw)
         (self.state / "cfg.json").write_text(json.dumps(base))
 
@@ -184,8 +196,11 @@ class Env:
         p = self.state / "state.json"
         return json.loads(p.read_text()) if p.exists() else {"jobs": [], "calls": [], "waits": 0, "cancels": []}
 
+    def node_args(self, *extra):
+        return ["--where", "any", "--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs), "--node-tool-dir", str(self.node_tool)] + list(extra)
+
     def run(self, *extra):
-        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *extra]
+        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs")), *extra]
         return pf.main(argv, root=self.tmp)
 
 
@@ -438,7 +453,7 @@ def clock_run(monkeypatch, rem, clock, **kw):
     import types
     monkeypatch.setattr(pf.time, "monotonic", clock.monotonic)
     monkeypatch.setattr(pf.time, "time", clock.time)
-    a = types.SimpleNamespace(runs_dir="/farm/home/x/ftruns", deadline=kw.get("deadline", 60.0), queue_wait=kw.get("queue_wait", 6 * 3600.0))
+    a = types.SimpleNamespace(where="nfs", runs_dir="/farm/home/x/ftruns", deadline=kw.get("deadline", 60.0), queue_wait=kw.get("queue_wait", 6 * 3600.0))
     run = pf.Run(a, rem, {}, 60)
     return run
 
@@ -483,3 +498,84 @@ def test_unreadable_records_end_the_run_instead_of_keeping_the_queue_limit(monke
     with pytest.raises(ff.FarmError, match="unreadable"):
         run.wait("j1")
     assert clock.t - 1000.0 <= 300
+
+
+# ---- the farm node (chris-box): its own copy of the run folder and of the toolchain folder ----------------------------------------------------------
+
+def node_runs_left(env):
+    return sorted(p.name for p in env.node_runs.glob("*")) if env.node_runs.exists() else []
+
+
+def tool_copies(env):
+    return sum(1 for l in (env.state / "ssh.log").read_text().splitlines() if "--exclude=./runs" in l)
+
+
+def test_node_gets_the_toolchain_and_the_package_and_the_result_is_read_from_it(env, capsys):
+    (env.tool / "runs").mkdir()
+    (env.tool / "runs/pf-someone").mkdir()
+    (env.tool / "pkg").mkdir()
+    (env.tool / "pkg/secret.o").write_text("game bytes of another run")
+    env.cfg(node_all=True, scores=[0])
+    assert env.run(*env.node_args()) == 0
+    cap = capsys.readouterr()
+    assert "toolchain folder to chris-box" in cap.err and "on chris-box" in cap.err
+    assert "node=chris-box" in cap.err and "permuter score 0" in cap.out
+    assert (env.node_tool / ".venv/bin/python").is_symlink()
+    assert (env.node_tool / "tools/decomp-permuter/permuter.py").read_text() == (env.tool / "tools/decomp-permuter/permuter.py").read_text()
+    assert not (env.node_tool / "runs").exists() and not (env.node_tool / "pkg").exists()      # no other run's folders, no game bytes
+    assert sorted(p.name for p in env.node_tool.parent.glob("node-toolchain*")) == ["node-toolchain"]    # the unpack folder is gone
+    assert env.st()["jobs"][0]["opts"]["--where"] == "any"
+    assert node_runs_left(env) == [] and list(env.runs.iterdir()) == []
+    assert not list(Path(os.environ.get("TMPDIR", "/tmp")).glob("permute-farm-tool-*"))
+
+
+def test_the_node_toolchain_is_copied_once_and_again_when_it_differs(env, capsys):
+    env.cfg(node_all=True, scores=[0])
+    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 1
+    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 1                  # identical bytes: not copied again
+    (env.node_tool / "tools/decomp-permuter/permuter.py").write_text("print('stale')\n")
+    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 2                  # drifted: refreshed
+    assert (env.node_tool / "tools/decomp-permuter/permuter.py").read_text() == FAKE_PERMUTER
+    assert "permuter score 0" in capsys.readouterr().out
+
+
+def test_a_job_that_runs_on_a_lab_machine_is_read_from_the_container(env, capsys):
+    env.cfg(scores=[0])                                    # node_all off: the farm places the job on the lab machines
+    assert env.run(*env.node_args()) == 0
+    cap = capsys.readouterr()
+    assert "node=fake-node" in cap.err and "permuter score 0" in cap.out
+    assert node_runs_left(env) == [] and list(env.runs.iterdir()) == []                # the staged copy on the node is removed too
+
+
+def test_where_local_runs_on_the_node_only(env, capsys):
+    env.cfg(scores=[0])
+    assert env.run(*env.node_args(), "--where", "local") == 0
+    assert env.st()["jobs"][0]["opts"]["--where"] == "local" and "node=chris-box" in capsys.readouterr().err
+
+
+def test_a_node_that_cannot_be_used_is_said_and_any_goes_on_with_nfs(env, capsys):
+    env.cfg(scores=[0])
+    env.node_cfg.write_text("{}")
+    assert env.run(*env.node_args()) == 0
+    cap = capsys.readouterr()
+    assert "is not used for this run" in cap.err and "--where nfs" in cap.err
+    assert env.st()["jobs"][0]["opts"]["--where"] == "nfs" and not env.node_tool.exists()
+    assert env.run(*env.node_args(), "--where", "local") == 2
+    assert "--where local" in capsys.readouterr().err
+
+
+def test_a_node_cleanup_failure_is_exit_2_and_names_what_is_left(env, capsys):
+    env.cfg(node_all=True, hold=True, fail_cmd=["node@box", "rm -rf -- " + str(env.node_runs)])
+    assert env.run(*env.node_args(), "--deadline", "1") == 2
+    err = capsys.readouterr().err
+    assert "still exists" in err or "kept" in err
+    assert len(node_runs_left(env)) == 1 and list(env.runs.iterdir()) == []
+
+
+def test_the_submit_for_a_forced_machine_and_avx2(env):
+    env.cfg(scores=[0])
+    assert env.run("--machine", "dl360") == 0
+    assert env.run("--avx2") == 0
+    jobs = env.st()["jobs"]
+    assert jobs[0]["opts"].get("--node") == "dl360" and "--avx2" not in jobs[0]["opts"]      # no --avx2 unless asked: dl360 and aramis-farm take permuter jobs
+    assert jobs[1]["opts"].get("--avx2") is True
