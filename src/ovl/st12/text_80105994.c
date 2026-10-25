@@ -299,6 +299,10 @@ extern s8 Game_stage[];
 void func_8001DA8C(u32 n);
 
 /* The same function as st03's func_8010F060 (identical asm under masking of the relocations). */
+/* The same function as st03's func_8010F060 (identical asm under masking of the relocations). The per-frame handler of an actor that plays one animation and
+ * then hands control back to the player: state f09 0 starts the animation (func_800322A8), 1 waits for func_8003A13C to finish, 2 waits for the pad (D_80098A58)
+ * and, in stage 0x12 with f0C == 0 and no pad bits, jumps to state 0x14; 3 and 0x15 restore the camera (Camera_move_end_scene_restore); 4 and 0x16 give the
+ * player back (clear bit 0x40 of Player_work.fBD, set flag 2) and 0x16 plays sound 0x238 and removes the actor (func_80031824). */
 void func_80105DA0(StgRec *arg0) {
     s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it; s32 instead of s16 changes 31 lines and shrinks the function from 472 to 460 bytes */
     u32 st = arg0->f09; /* read before the Player_work address so cc1 schedules the load first */
