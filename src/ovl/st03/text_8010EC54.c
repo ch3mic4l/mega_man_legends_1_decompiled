@@ -1271,8 +1271,8 @@ void func_80111070(u8 *arg0) { /* the table's type; the StgRec view is cast in p
         }
         if (((StgRec *)arg0)->f09 == 1) {
             D_800C356C = 1;
-            D_800C356E[0] = 3;
-            D_800C356F[0] = 1;
+            D_800C356E = 3;
+            D_800C356F = 1;
             D_800C356D[0] = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
