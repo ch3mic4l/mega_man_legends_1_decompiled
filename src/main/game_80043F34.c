@@ -1221,23 +1221,24 @@ void func_80046438(u8 *rec) {
     s32 room; /* the height left between the floor (less the entry's limit) and the record's height */
     s32 speed;
 
+    /* PS1-layout: the record's bytes +3 (kind), +8 (state), +0xA (table entry), +0xB (countdown), halfwords +0x2E (speed), +0x34 (gravity), +0x3A (height) and the position at +0x38 */
     rec[0xB]--;
     if (rec[0xB] == 0) {
-        rec[8]++;
-        rec[0xB] = (rand() & 7) + 0x1E;
+        rec[8]++; /* PS1-layout */
+        rec[0xB] = (rand() & 7) + 0x1E; /* PS1-layout */
     }
-    floor = func_80048EA4(rec + 0x38, (s32 *)(rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF);
-    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1;
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
+    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
-    if (room > *(s16 *)(rec + 0x3A)) {
-        speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
-        *(s16 *)(rec + 0x2E) = speed;
-        *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed;
+    if (room > *(s16 *)(rec + 0x3A)) { /* PS1-layout */
+        speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34); /* PS1-layout */
+        *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
+        *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
-    func_8004B5CC((StgPos *)(rec + 0x38), &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC);
+    func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
     func_80046A0C(rec);
-    if (rec[3] == 0) {
+    if (rec[3] == 0) { /* PS1-layout */
         func_800469A4(rec);
     }
 }
@@ -1252,24 +1253,25 @@ void func_800465C8(u8 *rec) {
     s32 speed;
     u8 count; /* a byte: the asm wraps it at 8 bits (formlint: a wider local differs in 12 lines) */
 
+    /* PS1-layout: the same record bytes and halfwords as func_80046438, and the flag byte +0 */
     count = rec[0xB] - 1;
     rec[0] ^= 2;
     rec[0xB] = count;
     if (count == 0) {
-        rec[8]++;
+        rec[8]++; /* PS1-layout */
     }
-    floor = func_80048EA4(rec + 0x38, (s32 *)(rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF);
-    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1;
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + D_8008A618 + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
+    lim = *(s16 *)(D_8008A622 + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
-    if (room > *(s16 *)(rec + 0x3A)) {
-        speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
-        *(s16 *)(rec + 0x2E) = speed;
-        *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed;
+    if (room > *(s16 *)(rec + 0x3A)) { /* PS1-layout */
+        speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34); /* PS1-layout */
+        *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
+        *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
     }
-    func_8004B5CC((StgPos *)(rec + 0x38), &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC);
+    func_8004B5CC((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + D_8008A618 + rec[0xA] * 0xC); /* PS1-layout */
     func_80046A0C(rec);
-    if (rec[3] == 0) {
+    if (rec[3] == 0) { /* PS1-layout */
         func_800469A4(rec);
     }
 }
