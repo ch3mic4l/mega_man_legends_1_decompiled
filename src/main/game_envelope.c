@@ -327,7 +327,18 @@ void func_8006885C(StateRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_8006888C);
+extern void func_80101D94(void); /* stage-18 overlay (src/ovl/st18/text.c) */
+
+/* Calls the stage-18 overlay's function func_80101D94 when the record's state word (+0x10) is 0xA. */
+void func_8006888C(StateRec *rec) {
+    if (rec->busy == 0xA) {
+#ifdef VERSION_PC
+        PC_HOOK(st18_pool_slot_make);
+#else
+        func_80101D94();
+#endif
+    }
+}
 
 /* Sets the sub-record at +0x2C to state 5, while the record is idle. */
 void func_800688BC(StateRec *rec) {
