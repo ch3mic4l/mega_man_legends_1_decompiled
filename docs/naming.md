@@ -1606,3 +1606,10 @@ MATCHING (sweep82). Comment written; the name stays.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st12 0x80105DA0` | same | func | kept: the scene-end handler of an actor, its role is not decoded |
+
+### st1a `func_80116874` (m7-sweep82, 2026-10-24): name kept
+MATCHING (sweep82). Comment written; the name stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80116874` | same | func | kept: an object step, what the object is is not decoded |

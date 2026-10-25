@@ -1248,6 +1248,10 @@ void func_801169B0(StgRec *arg0);
 void func_80116B78(StgRec *arg0);
 void func_80116C10(StgRec *r);
 
+/* The per-frame step of an object of the stage 26 overlay: copies the motion block (pos, fix, rot) to its second copy, keeps the animation number (fAD = fAC)
+ * and the state byte (+0x75 = f74), runs the shared pre-step func_801169B0, tests the record at +0x4E0 against the object with func_8003648C (always 1
+ * while f0C is 0), calls the handler of its state D_80132AEC[f09] and, unless f08 is 2, runs the hit and draw helpers func_80116C10 / func_80116B78 and the shadow
+ * func_8002C8CC when flag 2 is set. */
 void func_80116874(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     u8 *s1;
