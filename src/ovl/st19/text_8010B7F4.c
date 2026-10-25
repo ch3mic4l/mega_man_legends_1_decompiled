@@ -1430,7 +1430,22 @@ void func_8010DDB4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DE8C);
+extern s16 D_801182C0[];
+void func_8010DE8C(StgRec *arg0) {
+    s32 i = arg0->f0B & 7;
+    MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    RotMatrixZ(D_801182C0[i] >> 2, m);
+    RotMatrixY(arg0->f0B << 6, m);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DF18);
 
