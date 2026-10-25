@@ -440,43 +440,7 @@ void func_801071C0(u8 *obj) {
 }
 
 s32 func_801075D0(StgRec *);
-/* State handler of an st00 object with a phase counter f09 (caller unknown, installed through a table): phase 0 waits for bit 0 of f308, odd phases 1/3/5 call
- * func_801075D0 (spawns an effect record) and on success load state with 4 as a countdown, even phases 2/4/6 count state down to 0, phase 7 switches to f08 = 1 with state 0x1E.
- * Always ends with func_80107488 (damage check). Argument: the object record. No return value. */
-void func_80107230(StgRec *obj) {
-    u16 *flags = &obj->f308; /* codegen: the address kept in a register from the entry */
-
-    switch (obj->f09) {
-    case 0:
-        if (*flags & 1) {
-            obj->f09++;
-        }
-        break;
-    case 1:
-    case 3:
-    case 5:
-        /* codegen: the & 0xFF keeps the result narrowed to a byte; without it the function is 4 bytes shorter */
-        if (func_801075D0(obj) & 0xFF) {
-            obj->state = 4;
-            obj->f09++;
-        }
-        break;
-    case 2:
-    case 4:
-    case 6:
-        obj->state--;
-        if (obj->state == 0) {
-            obj->f09++;
-        }
-        break;
-    case 7:
-        obj->f08 = 1;
-        obj->f09 = 0;
-        obj->state = 0x1E;
-        break;
-    }
-    func_80107488(obj);
-}
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107230);
 
 /* The same function as st09's func_8010A938 (identical asm: tools/families.py). */
 void func_8010730C(u8 *h) {
