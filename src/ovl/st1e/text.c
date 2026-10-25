@@ -769,7 +769,23 @@ void func_80101844(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101930);
+StgRec *func_80101930(s32 *arg0, s16 arg1, s16 arg2, s8 arg3) {
+    s32 word4;
+    StgRec *e = (StgRec *)func_80031518();
+
+    if (e != NULL) {
+        e->f02 = 0x38;
+        e->f03 = arg3;
+        e->f00 |= 1;
+        e->fCC = arg0[0];
+        word4 = arg0[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
+        e->fDC = 0;
+        e->fDE = arg1;
+        e->fE0 = arg2;
+        e->fD4 = word4;
+    }
+    return e;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801019C0);
 
