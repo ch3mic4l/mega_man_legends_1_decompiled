@@ -86,7 +86,7 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgRec *);
+void func_801181E4(StgFx *);
 void func_80117B88(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
@@ -985,7 +985,19 @@ void func_80104474(ObjHdr *h) {
     func_801044B4((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_801044B4);
+void func_801044B4(StgRec *arg0) {
+    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
+
+    func_8002F9C4((u8 *)arg0, 0);
+    scale[2] = 0x200;
+    scale[1] = 0x200;
+    scale[0] = 0x200;
+    arg0->f15E = 0x4210;
+    arg0->fAC = 0;
+    arg0->f56 = 0xC00;
+    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0); /* lbu: fAC is s8 */
+    arg0->f08++;
+}
 
 void func_80104524(void) {
 
@@ -1048,7 +1060,19 @@ void func_80104764(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_8010478C);
+extern u32 D_8011BF10[], D_800C4C6C[]; /* D_800C4C6C: main's table of actor addresses */
+void func_80053158(u8 *, u8 *);
+void func_8010478C(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    m->fix2.z = m->fix.z;
+    ((u32 *)&m->rot2)[0] = ((u32 *)&m->rot)[0]; /* PS1-layout: the 8-byte block as two aligned words (a StgPos copy would be lwl/lwr) */
+    ((u32 *)&m->rot2)[1] = ((u32 *)&m->rot)[1];
+    PS1_FN(StgFn, D_8011BF10[arg0->state])(arg0);
+    func_80053158(PS1_P(u8, D_800C4C6C[0]), (u8 *)arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104808);
 
