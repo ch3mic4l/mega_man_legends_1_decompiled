@@ -392,5 +392,7 @@ void func_80112ED0(StgFx *h);
 void *func_80113C18(void *, s32, s16, s16, s32);
 s32 rcos(s32);
 s32 rsin(s32);
+extern u8 D_80113FC0[];
+extern u8 D_80114C94[];
 
 #endif
