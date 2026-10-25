@@ -392,6 +392,8 @@ void func_801100FC(StgRec *arg0);
 /* Step handler of a stage object (entry 4 of the mode table D_8013132C): the object turns toward the player (func_80031BEC on its heading f56, speed 0x20) for 0x28 frames in animation 1 (steps 0, 1);
  * step 2 switches to animation 0 and sets a 0x14-frame countdown; step 3 turns the wander angle in the sub-record (+0xA of the block at +0x368) toward the player in the same way until the
  * countdown ends; step 4 does nothing. Each countdown that reaches 0 moves to the next step. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 835 and the farm permuter's best is 10, not a match; kept as the PC body. Its byte identity at commit 8039d9f6f is the equivalence proof (no functest). */
 void func_80110214(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x368; /* PS1-layout: the sub-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -431,6 +433,9 @@ void func_80110214(StgRec *obj) {
         break; /* empty, for matching only: without the case the switch compiles to another dispatch (measured: 312 bytes against 304) */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110214);
+#endif
 
 void func_80110344(StgRec *r) {
     u8 st;
