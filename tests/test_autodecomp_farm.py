@@ -318,6 +318,8 @@ def test_bad_arguments_are_refused():
     for bad in (["--max-jobs", "0"], ["--max-jobs", "99"], ["--tool-dir", "relative/dir"], ["--remote", "no spaces here"], ["--mem", "lots"]):
         with pytest.raises(SystemExit):
             ad.parse(bad)
+    with pytest.raises(SystemExit):
+        ad.parse(["--text-source", "/no/such/folder"])
 
 
 # ---- the struct repair ------------------------------------------------------------------------------------------------------------------
@@ -345,6 +347,29 @@ def test_drop_known_decls_keeps_the_units_declarations():
     pre = "extern s16 D_800AD144[];\nvoid func_80101D94(s32 a);\nstatic s32 x;\nextern int __ad_begin__;\n"
     block = "extern s16 D_800AD144;\nvoid func_80101D94();\nextern s32 D_80099999;\nvoid func_8006888C(void *arg0) {\n    func_80101D94();\n}\n"
     assert ad.drop_known_decls(block, pre.split(ad.BEGIN)[0]) == "extern s32 D_80099999;\nvoid func_8006888C(void *arg0) {\n    func_80101D94();\n}\n"
+
+
+def test_adopt_prototype_takes_the_headers_types_and_keeps_the_drafts_names():
+    pre = "typedef struct Rec Rec;\nvoid func_8006888C(Rec *rec, u16 mode, unsigned char flag);\n"
+    block = "void func_8006888C(void *arg0, s32 arg1, s32 arg2) {\n    func_80101D94();\n}\n"
+    assert ad.adopt_prototype(block, "func_8006888C", pre) == "void func_8006888C(Rec *arg0, u16 arg1, unsigned char arg2) {\n    func_80101D94();\n}\n"
+    assert ad.adopt_prototype("s32 func_1(void) {\n    return 1;\n}\n", "func_1", "u16 func_1(void);\n") == "u16 func_1(void) {\n    return 1;\n}\n"
+    assert ad.adopt_prototype("void func_1(s32 arg0) {\n}\n", "func_1", "extern void *func_1(u8 *);\n") == "void *func_1(u8 *arg0) {\n}\n"
+
+
+def test_adopt_prototype_leaves_what_it_cannot_match():
+    block = "void func_1(s32 arg0, s32 arg1) {\n}\n"
+    assert ad.adopt_prototype(block, "func_1", "void func_1(s32 a);\n") == block         # other parameter count
+    assert ad.adopt_prototype(block, "func_1", "void func_1(void (*f)(void), s32 b);\n") == block      # a function-pointer parameter
+    assert ad.adopt_prototype(block, "func_1", "void func_1(s32 a, ...);\n") == block
+    assert ad.adopt_prototype(block, "func_1", "void func_2(s32 a, s32 b);\n") == block        # no prototype of this function
+
+
+def test_text_source_gives_the_source_text_of_another_tree(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/a.c").write_text("swarm text\n")
+    a = ad.parse(["--text-source", str(tmp_path)])
+    assert a.text_source == str(tmp_path)
 
 
 def test_nearmiss_replaces_its_own_earlier_one_but_keeps_the_swarms(tmp_path):

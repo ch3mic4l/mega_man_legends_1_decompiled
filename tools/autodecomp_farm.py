@@ -202,6 +202,45 @@ def drop_known_decls(block, pre):
     return "\n".join(l for l in block.split("\n") if not ((m := DECL_RE.match(l)) and m.group(1) in known))
 
 
+TYPE_WORDS = {"struct", "union", "enum", "unsigned", "signed", "long", "short", "const", "volatile"}
+
+
+def split_param(text):
+    """(type text, name or None) of one parameter of a prototype or definition: the last word is the name unless it is the type's only word, or follows a word that cannot end a type."""
+    t = text.strip()
+    m = re.match(r"^(.*?)(\w+)$", t)
+    if not m or not m.group(1).strip() or m.group(1).split()[-1] in TYPE_WORDS:
+        return t, None
+    return m.group(1).rstrip(), m.group(2)
+
+
+def adopt_prototype(block, func, pre):
+    """`block` (an m2c draft) with the header of `func`'s definition rewritten to the return and parameter types of the function's own prototype in `pre` (the preprocessed unit up
+    to the first marker), the draft's parameter names kept by position. m2c guesses the signature from the asm; a header prototype is what the project already knows, and a
+    different one is a `conflicting types` error. Unchanged when there is no prototype, the counts differ, or either is not plain (a function-pointer parameter, `...`, an array)."""
+    proto = None
+    for l in pre.split("\n"):
+        m = re.match(rf"^(?:extern\s+)?(?P<ret>[A-Za-z_][\w ]*?[\s*]+){re.escape(func)}\s*\((?P<params>[^()]*)\)\s*;\s*$", l)
+        if m:
+            proto = m
+            break
+    d = re.search(rf"^(?P<ret>[A-Za-z_][\w ]*?[\s*]+){re.escape(func)}\s*\((?P<params>[^()]*)\)\s*\{{", block, re.M)
+    if not proto or not d:
+        return block
+    pp, dp = [x.strip() for x in proto.group("params").split(",")], [x.strip() for x in d.group("params").split(",")]
+    pp, dp = [x for x in pp if x and x != "void"], [x for x in dp if x and x != "void"]
+    if len(pp) != len(dp) or any(("..." in x or "[" in x) for x in pp + dp):
+        return block
+    out = []
+    for i, (pt, dt) in enumerate(zip(pp, dp)):
+        ptype, _pname = split_param(pt)
+        _dtype, dname = split_param(dt)
+        out.append(f"{ptype}{'' if ptype.endswith('*') else ' '}{dname or f'arg{i}'}")
+    ret = proto.group("ret").rstrip()
+    head = f"{ret}{'' if ret.endswith('*') else ' '}{func}({', '.join(out) or 'void'}) {{"
+    return block[:d.start()] + head + block[d.end():]
+
+
 def make_patch(source, old, new):
     import difflib
     return "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{source}", f"b/{source}", n=3))
@@ -216,7 +255,10 @@ def prepare_one(root, cand, scratch, key, text_of):
     except decompile.diff.DiffError as e:
         return {"skip": f"no unit: {e}"}
     source = u["source"]
-    text = text_of(source)
+    try:
+        text = text_of(source)
+    except OSError as e:
+        return {"skip": f"no source: {e.filename or source}"[:200]}
     try:
         idx, _folder = decompile.locate(text, func, source)
     except decompile.DecompError as e:
@@ -231,7 +273,8 @@ def prepare_one(root, cand, scratch, key, text_of):
     try:
         pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key)
         known = drop_known_decls(block, pre.split(BEGIN)[0])
-        if known != block:      # the unit's own declarations stand: preprocess again without the draft's
+        known = adopt_prototype(known, func, pre.split(BEGIN)[0])
+        if known != block:      # the unit's own declarations and the function's own prototype stand: preprocess again without the draft's
             block = known
             pre, recipe, g = preprocess(root, unit, source, splice(text, idx, block), scratch, key)
     except Exception as e:  # noqa: BLE001  (a unit that does not preprocess is one function's reason)
@@ -462,6 +505,8 @@ def parse(argv):
     ap.add_argument("--cutoff", type=int, default=DEFAULT_CUTOFF, help="a near-miss for every compiling draft with a score up to this (default %(default)s)")
     ap.add_argument("--out", default=None, help="folder for the table (default <swarm work dir>/autodecomp)")
     ap.add_argument("--nearmiss-dir", default=None, help="the feeder's near-miss folder (default <swarm work dir>/nearmiss)")
+    ap.add_argument("--text-source", default=None, help="a checkout whose unit sources the drafts are spliced into and the near-miss patches made against (read only; default this tree); "
+                    "point it at the swarm tree (~/MML1-swarm) so a function it has already converted is left out and the patches fit what the feeder splices into")
     ap.add_argument("--no-families", action="store_true", help="keep family members")
     ap.add_argument("--no-claims", action="store_true", help="ignore docs/claims.md")
     ap.add_argument("--claims", default=None, help="the claims file (default docs/claims.md of this tree)")
@@ -500,6 +545,8 @@ def parse(argv):
         v = getattr(a, opt)
         if v is not None and (not ff.PATH_RE.match(v) or ".." in v or v.endswith("/") or "//" in v):
             ap.error(f"--{opt.replace('_', '-')} {v[:40]!r}: expected an absolute path of plain names")
+    if a.text_source and not Path(a.text_source).is_dir():
+        ap.error(f"--text-source {a.text_source[:60]!r}: not a folder")
     if not ff.SIZE_RE.match(a.mem):
         ap.error("--mem: expected a size such as 1G")
     return a
@@ -531,10 +578,11 @@ def prepare_all(a, root, say):
         cands = cands[:a.limit]
     say(f"{len(cands)} candidate function(s) ({len(skipped)} left out: claims, families)")
     texts = {}
+    text_root = Path(a.text_source) if a.text_source else root
 
     def text_of(source):
         if source not in texts:
-            texts[source] = (root / source).read_bytes().decode("utf-8", "surrogateescape")
+            texts[source] = (text_root / source).read_bytes().decode("utf-8", "surrogateescape")
         return texts[source]
 
     import tempfile
@@ -542,7 +590,10 @@ def prepare_all(a, root, say):
     with tempfile.TemporaryDirectory(prefix="autodecomp-") as scratch:
         for source in {diff_source(root, c) for c in cands}:
             if source:
-                text_of(source)
+                try:
+                    text_of(source)
+                except OSError:      # prepare_one reports it
+                    pass
         def one(i_c):
             i, c = i_c
             return c, prepare_one(root, c, scratch, f"f{i:04d}", text_of)
