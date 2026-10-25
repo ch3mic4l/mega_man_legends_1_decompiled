@@ -499,17 +499,18 @@ PS1_LAYOUT(JointOfsB, 0x4A0);
 /* The jointed model drawer of the 0x560-byte records func_8002DE5C walks (PS1-layout; +0x0C the position vector, +0x80 the address of the
  * table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x138 the joint matrices (0x20 apart), +0x438 each joint's offset
  * vector (8 apart), +0x43E its colour, +0x55E the base colour, +0x4F9 the joint count, +0x4F8 / +0x4FB the model block index and the skip flag
- * of each joint (4 apart)). func_80028F90's body without the record's flag byte (no on-screen bit, no always-draw bypass), with no mid-to-far
+ * of each joint (4 apart)). Model_draw_jointed's body without the record's flag byte (no on-screen bit, no always-draw bypass), with no mid-to-far
  * lift and no second matrix base: projects the position, returns when its depth is outside the scratchpad's limits or its screen xy outside the
  * window, picks the block by depth, then turns each joint through the world matrix into the scratchpad matrix 0xC0 and hands its block to
  * func_8002E3D0. A joint's own colour (when the base colour is 0) is mixed with IR0 set to the scratchpad address 0x1F8000EC, as in
- * func_8002831C. */
+ * Model_draw_jointed_st17. */
 void func_8002DEEC(u8 *obj) {
-    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused, as in func_80028F90 */
+    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] unused, as in Model_draw_jointed */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
     s32 i;
-    s32 c, pc;
+    s32 col;       /* the base colour (0: each joint has its own) */
+    s32 joint_col;
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tv(SPAD(0x30));
@@ -541,9 +542,9 @@ void func_8002DEEC(u8 *obj) {
     } else {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x80)) + 0x70) + 0x14; /* PS1-layout */
     }
-    c = *(s16 *)(obj + 0x55E); /* PS1-layout */
+    col = *(s16 *)(obj + 0x55E); /* PS1-layout */
     z = *(s8 *)(obj + 0x4F9); /* PS1-layout: the joint count */
-    JOINT_COLOR_WORD(c);
+    JOINT_COLOR_WORD(col);
     JOINT_COLOR_DPCS();
     for (i = 0; i < z; i++) {
         if (*(s8 *)(obj + 0x4FB + i * 4) >= 0) { /* PS1-layout */
@@ -559,9 +560,9 @@ void func_8002DEEC(u8 *obj) {
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
             gte_ctc2_rt(SPAD(0xC0));
             gte_ctc2_tr(SPAD(0xC0));
-            if (c == 0) {
-                pc = ((JointOfsB *)obj)->ofs[i].pad;
-                JOINT_COLOR_WORD(pc);
+            if (col == 0) {
+                joint_col = ((JointOfsB *)obj)->ofs[i].pad;
+                JOINT_COLOR_WORD(joint_col);
                 gte_mtc2(8, SCRATCHPAD(0xEC)); /* IR0 = the scratchpad ADDRESS (low half 0xEC), not the word stored there */
                 JOINT_COLOR_DPCS();
             }

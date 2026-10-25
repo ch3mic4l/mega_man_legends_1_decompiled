@@ -130,7 +130,7 @@ C6 lint). The PC guard on a chained first face (`head < 2`) costs one word (head
 
 Skipped: `func_80021B14` and `func_8002235C` (their C is a forwarder to the shared `Tile_faces`, so `--nonmatching` compares 32 B against 1,740 / 1,848: the
 score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `Model_draw_placed`, `func_80022A94` (hand-written GTE
-asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `func_80028F90`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
+asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `Model_draw_jointed`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
 `game_8001F23C.c` today).
 
 ## m7-lane6big8 (r1)
@@ -236,7 +236,7 @@ keeps its yaw in a t-register where the asm uses v0. A farm permuter run (8 core
 2,295) wraps state 4's second arm in `do { } while (0)` and divides by a dead copy (`d = t1; d = ... / d`), two scheduling devices, not used.
 
 **Not done.** `func_8001FE38`: no -G0 block cut (item 3: no addendum approved it). Skipped as the task says: `func_8002235C`, `func_80021B14`,
-`func_8002B644`, `func_8002C0C4`, `func_800346AC`. Next by score with no lane on them: `func_80028F90` (23,431), `func_8001BB4C` (21,838),
+`func_8002B644`, `func_8002C0C4`, `func_800346AC`. Next by score with no lane on them: `Model_draw_jointed` (23,431), `func_8001BB4C` (21,838),
 `func_8002466C` (14,544), `func_8002D50C` (14,298, has a functest); `func_8004BDC8` (246,191) and `func_800329D4` (50,242) stay out of reach by hand.
 
 ## m7-lane6big11 (r1)
@@ -253,13 +253,13 @@ Two xdecl exceptions: `D_80098824` and `D_800987D4` are `[]` in the -G32 unit an
 matrix, column or vector through `$12..$14` from a pointer rebuilt by lui/ori at every use. `include/gte.h` had the matrix ones
 (`gte_ctc2_rt` / `_tr` / `_tv`); added `gte_mtc2_ircol` / `gte_mfc2_ircol` (IR1..3 from / to the halfwords at +0, +6, +12: a matrix column)
 and `gte_mfc2_sz3q` (the word = SZ3 >> 2), with their identity test. A scratchpad pointer must be a `SPAD()` expression at each use: a
-pointer local is kept in a saved register (5,047 for `func_80028F90`).
+pointer local is kept in a saved register (5,047 for `Model_draw_jointed`).
 
-**func_80028F90 (FUNCTIONAL, functest).** 297 lines, 23,431, 1,496 B -> 31 lines, 215, 1,656 B (the size equal). Left: the frame, 0x50
+**Model_draw_jointed (FUNCTIONAL, functest).** 297 lines, 23,431, 1,496 B -> 31 lines, 215, 1,656 B (the size equal). Left: the frame, 0x50
 against 0x58, the screen word and the depth 8 bytes higher. An unused 8-byte local between the turned offset and the screen word makes it
 byte-identical (measured, plain `tools/diff.py`: MATCH), but a local only for the frame is not a MATCHING form. The same empty 8 bytes are in
-the frames of `func_8002831C` and `func_8002DEEC` (both still `INCLUDE_ASM`); `func_8002AB70`, `func_8002B2C8` and `func_8002BD48` have
-none. The functest (`src/pc/functest/func_80028F90.c`): the asm as a model on the PC GTE, 31 literal rows, 3,000 random cases (RAM,
+the frames of `Model_draw_jointed_st17` and `func_8002DEEC` (both still `INCLUDE_ASM`); `func_8002AB70`, `func_8002B2C8` and `func_8002BD48` have
+none. The functest (`src/pc/functest/Model_draw_jointed.c`): the asm as a model on the PC GTE, 31 literal rows, 3,000 random cases (RAM,
 scratchpad, all 64 GTE registers at the end and at every call), 21 flawed models each rejected at least 3 times; `func_80029608` is a
 FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee clobbers). Hand mutants of the C: 4 of 4 caught.
 
@@ -267,6 +267,6 @@ FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee cl
 `MATRIX` and an `SVECTOR`) -> 0: the bit-7 fog word as one expression over the table byte. The scale byte's load matches before, between or
 after the two copies. Renamed in a `[sym]` commit.
 
-**Next.** The same sequences should reach `func_8002831C` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
+**Next.** The same sequences should reach `Model_draw_jointed_st17` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
 `func_80034EB8` (14,978), `func_8002CBDC` (9,445), `func_80035508` (3,030), `func_8002BD48` (21,388), `func_8002AB70` and `func_8002B2C8`.
 Not attempted: `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).

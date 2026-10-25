@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, depth thresholds and expected values derived by hand from the asm. */
-/* Equivalence test of `func_80028F90` (src/main/game_800203A8.c, 1,656 bytes, a handwritten GTE function: the jointed model drawer, m7-lane6big11; MATCHING since m7-lane6big12, the test kept). The asm is
- * func_80028F90.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the scratchpad byte, halfword or word at n):
+/* Equivalence test of `Model_draw_jointed` (src/main/game_800203A8.c, 1,656 bytes, a handwritten GTE function: the jointed model drawer, m7-lane6big11; MATCHING since m7-lane6big12, the test kept). The asm is
+ * Model_draw_jointed.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the scratchpad byte, halfword or word at n):
  *
  *   - control 0..4 = the words sp(8..0x18) (lw lw ctc2 ctc2 lw lw lw ctc2 x3), control 5..7 = sp(0x30), sp(0x34), sp(0x38); V0 = the words at o+0x14, o+0x18 (lwc2 0, 1); RTPS;
  *     sp(0xEC) = IR0 (swc2 8); the screen word SXY2 goes to the stack (swc2 14); the depth z = SZ3 >> 2 (mfc2 19, sra, a stack word);
@@ -36,7 +36,7 @@
 #include "memmap.h"
 #include "wraps.h"
 
-void func_80028F90(u8 *obj);
+void Model_draw_jointed(u8 *obj);
 
 #define OFF_REC 0x00130000u /* the record in ps1ram (0x400 bytes) */
 #define OFF_TAB 0x00140000u /* the table of the three model block addresses (+0x70, +0x74, +0x78) */
@@ -256,7 +256,7 @@ static void model(Log *l) {
 static void run_c(void) {
     log_c.n = 0;
     ft_hook_func_80029608 = block_hook;
-    func_80028F90(ps1ram + OFF_REC);
+    Model_draw_jointed(ps1ram + OFF_REC);
     ft_hook_func_80029608 = NULL;
 }
 
@@ -549,7 +549,7 @@ static void row_run(const Row *r, unsigned idx) {
     ok = ok && fm_equal(&im_m, &im_c) && same_log(&log_m, &log_c);
     if (!ok) {
         n_rowfail++;
-        fprintf(stderr, "func_80028F90: row %u (%s) failed (o[6] 0x%02X, calls %u, arg0 0x%08X, E8 0x%08X)\n", idx + 1, r->name, im_c.ram[o + 6], log_c.n, log_c.arg[0],
+        fprintf(stderr, "Model_draw_jointed: row %u (%s) failed (o[6] 0x%02X, calls %u, arg0 0x%08X, E8 0x%08X)\n", idx + 1, r->name, im_c.ram[o + 6], log_c.n, log_c.arg[0],
                 (u32)im_c.scr[0xE8] | ((u32)im_c.scr[0xE9] << 8) | ((u32)im_c.scr[0xEA] << 16) | ((u32)im_c.scr[0xEB] << 24));
     }
     FT_CHECK(ok);
@@ -671,8 +671,8 @@ static void run_case(unsigned kind) {
     ok = fm_equal(&im_m, &im_c) && memcmp(g_m, g_c, sizeof(g_m)) == 0 && same_log(&log_m, &log_c);
     if (!ok) {
         n_bad++;
-        fprintf(stderr, "func_80028F90: random case %u (kind %u) differs (calls %u, model %u)\n", n_cases, kind % 4, log_c.n, log_m.n);
-        fm_cmp("func_80028F90", "the C", &im_m, &im_c);
+        fprintf(stderr, "Model_draw_jointed: random case %u (kind %u) differs (calls %u, model %u)\n", n_cases, kind % 4, log_c.n, log_m.n);
+        fm_cmp("Model_draw_jointed", "the C", &im_m, &im_c);
     }
     FT_CHECK(ok);
     {
@@ -714,7 +714,7 @@ static void run_case(unsigned kind) {
     n_cases++;
 }
 
-void functest_func_80028F90(void) {
+void functest_Model_draw_jointed(void) {
     unsigned i, nrows = (unsigned)(sizeof(rows) / sizeof(rows[0]));
     int f;
     u32 keep_g[64];
@@ -740,10 +740,10 @@ void functest_func_80028F90(void) {
              st_neg_count > 50 && st_calls > 1000);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80028F90: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Model_draw_jointed: the flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80028F90: %u rows + %u cases (%u calls); %u far-store controls; flawed models rejected:", nrows, n_cases, st_calls, n_far);
+    printf("Model_draw_jointed: %u rows + %u cases (%u calls); %u far-store controls; flawed models rejected:", nrows, n_cases, st_calls, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

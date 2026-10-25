@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, depth thresholds and expected values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_8002DEEC` (src/main/game_8002D004.c, 1,252 bytes, a handwritten GTE function: the jointed model drawer of the 0x560-byte records
  * func_8002DE5C walks, m7-lane6big12). The asm is func_8002DEEC.s of the matching build's split, transcribed access by access as `model()` below (o = the record, sp(n) = the
- * scratchpad byte, halfword or word at n); it is func_80028F90's (that test, func_80028F90.c, is the template) without the record's flag byte and with its own offsets:
+ * scratchpad byte, halfword or word at n); it is Model_draw_jointed's (that test, Model_draw_jointed.c, is the template) without the record's flag byte and with its own offsets:
  *
  *   - control 0..4 = the words sp(8..0x18), control 5..7 = sp(0x30), sp(0x34), sp(0x38); V0 = the words at o+0x0C, o+0x10 (lwc2 0, 1); RTPS; sp(0xEC) = IR0 (swc2 8); the screen
  *     word SXY2 goes to the stack (swc2 14); the depth z = SZ3 >> 2 (mfc2 19, sra, a stack word);
@@ -26,7 +26,7 @@
  * Expectations: (1) the literal rows: sp(0xE0), sp(0xE8), the call log (the argument by hand from the table words) and, for the identity rows, the scratchpad matrix 0xC0..0xDC,
  * hand-derived; the whole RAM and the scratchpad apart from 0xC0..0xEF (and the scrambled area after a call) unchanged; the model reaches the same values. (2) `model()` against
  * the C on 3,000 seeded random cases: the whole RAM and scratchpad, all 64 GTE registers at the end and at every call, the call log. (3) The flawed models F_* (each a careless
- * reading of the asm, among them func_80028F90's logic where this function differs) must each differ from the C on at least three cases. */
+ * reading of the asm, among them Model_draw_jointed's logic where this function differs) must each differ from the C on at least three cases. */
 #include "chain.h"
 #include "fullmem.h"
 #include "gte_state.h"
@@ -52,23 +52,23 @@ void func_8002DEEC(u8 *obj);
 enum {
     F_NONE,
     F_Z_SHIFT1,     /* z = SZ3 >> 1 */
-    F_POS_14,       /* the position at o+0x14 (func_80028F90's) */
+    F_POS_14,       /* the position at o+0x14 (Model_draw_jointed's) */
     F_LIMIT_LE,     /* return when sp(6) <= z */
-    F_BYPASS_BIT6,  /* func_80028F90's bypass on o[0] bit 6 */
+    F_BYPASS_BIT6,  /* Model_draw_jointed's bypass on o[0] bit 6 */
     F_LOW_NOSHIFT,  /* the lower limit 0x30 always */
     F_X_15F,        /* the x window + 0x15F */
     F_Y_SIGNED,     /* the y window as a signed compare */
     F_FOG_SHIFT6,   /* the fog index z >> 6 */
     F_MID_2BC,      /* the middle block from 0x2BC */
-    F_FAR_LIFT,     /* func_80028F90's lift of the middle block to far by sp(0x78) bit 3 */
+    F_FAR_LIFT,     /* Model_draw_jointed's lift of the middle block to far by sp(0x78) bit 3 */
     F_LIST_10,      /* the block + 0x10 */
     F_COL_ROWS,     /* the matrix by rows (halfwords 2 apart) instead of columns */
     F_COL_SIGNED_ST,/* the turned column stored at +2k, +2k+2, +2k+4 */
-    F_MAT_1E8,      /* the joint matrices at o+0x1E8 (func_80028F90's) */
+    F_MAT_1E8,      /* the joint matrices at o+0x1E8 (Model_draw_jointed's) */
     F_TR_NOADD,     /* sp(0xD4) = MAC1 */
     F_TR_V0TR,      /* the offset turned with the translation */
     F_COLOR_ALWAYS, /* the joint colour also when c != 0 */
-    F_IR0_NONE,     /* no IR0 load before a joint's DPCS (func_80028F90's) */
+    F_IR0_NONE,     /* no IR0 load before a joint's DPCS (Model_draw_jointed's) */
     F_IR0_WORD,     /* IR0 = the word stored at sp(0xEC), not its address */
     F_SKIP_GT0,     /* a joint drawn only when its byte is above 0 */
     F_COUNT_U8,     /* the joint count unsigned */
@@ -321,7 +321,7 @@ static void setup(const Case *c) {
     for (i = 0; i < 3; i++) {
         ps1ram[o + 0x0C + 2 * i] = (u8)c->pos[i];
         ps1ram[o + 0x0D + 2 * i] = (u8)((u16)c->pos[i] >> 8);
-        /* the same vector where func_80028F90 reads it, rotated, so that the flawed model F_POS_14 sees another point */
+        /* the same vector where Model_draw_jointed reads it, rotated, so that the flawed model F_POS_14 sees another point */
         ps1ram[o + 0x14 + 2 * i] = (u8)c->pos[(i + 1) % 3];
         ps1ram[o + 0x15 + 2 * i] = (u8)((u16)c->pos[(i + 1) % 3] >> 8);
     }

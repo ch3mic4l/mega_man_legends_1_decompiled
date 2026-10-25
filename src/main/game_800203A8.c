@@ -3252,16 +3252,17 @@ typedef struct {
 } JointOfs;
 PS1_LAYOUT(JointOfs, 0x1E8);
 
-/* The stage-0x17 twin of func_80028F90 (func_80028DE0 picks it there; the record layout is the same, see the comment at func_80028F90): the
+/* The stage-0x17 twin of Model_draw_jointed (func_80028DE0 picks it there; the record layout is the same, see the comment at Model_draw_jointed): the
  * same projection, depth and window tests, block pick and joint turns, but each block goes to func_800289A0 instead of func_80029608, and a
  * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
  * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
-void func_8002831C(u8 *obj) {
-    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used, as in func_80028F90 */
+void Model_draw_jointed_st17(u8 *obj) {
+    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used, as in Model_draw_jointed */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
     s32 i;
-    s32 c, pc;
+    s32 col;       /* the base colour (0: each joint has its own) */
+    s32 joint_col;
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tv(SPAD(0x30));
@@ -3301,9 +3302,9 @@ void func_8002831C(u8 *obj) {
     } else {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14; /* PS1-layout */
     }
-    c = *(s16 *)(obj + 0x15E); /* PS1-layout */
+    col = *(s16 *)(obj + 0x15E); /* PS1-layout */
     z = *(s8 *)(obj + 0xF9); /* PS1-layout: the joint count */
-    JOINT_COLOR_WORD(c);
+    JOINT_COLOR_WORD(col);
     JOINT_COLOR_DPCS();
     for (i = 0; i < z; i++) {
         if (*(s8 *)(obj + 0xFB + i * 4) >= 0) { /* PS1-layout */
@@ -3325,9 +3326,9 @@ void func_8002831C(u8 *obj) {
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
             gte_ctc2_rt(SPAD(0xC0));
             gte_ctc2_tr(SPAD(0xC0));
-            if (c == 0) {
-                pc = ((JointOfs *)obj)->ofs[i].pad;
-                JOINT_COLOR_WORD(pc);
+            if (col == 0) {
+                joint_col = ((JointOfs *)obj)->ofs[i].pad;
+                JOINT_COLOR_WORD(joint_col);
                 gte_mtc2(8, SCRATCHPAD(0xEC)); /* IR0 = the scratchpad ADDRESS (low half 0xEC), not the word stored there */
                 JOINT_COLOR_DPCS();
             }
@@ -3345,10 +3346,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800289A0);
 extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
-void func_8002831C(u8 *obj);
+void Model_draw_jointed_st17(u8 *obj);
 
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
- * byte +0 and +6 share bit 1 gets func_8002831C (stage 0x17) or func_80028F90; the frame counts the two passes took (VSync(1) differences,
+ * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
 void func_80028DE0(void) {
     s32 i;
@@ -3362,9 +3363,9 @@ void func_80028DE0(void) {
         obj = D_800C3580 + i * 0x5A4;
         if ((obj[0] & obj[6] & 2) != 0) {
             if (Game_stage[0] == 0x17) {
-                func_8002831C(obj);
+                Model_draw_jointed_st17(obj);
             } else {
-                func_80028F90(obj);
+                Model_draw_jointed(obj);
             }
         }
     }
@@ -3374,9 +3375,9 @@ void func_80028DE0(void) {
         obj = D_8009F108 + i * 0x3C0;
         if ((obj[0] & obj[6] & 2) != 0) {
             if (Game_stage[0] == 0x17) {
-                func_8002831C(obj);
+                Model_draw_jointed_st17(obj);
             } else {
-                func_80028F90(obj);
+                Model_draw_jointed(obj);
             }
         }
     }
@@ -3394,14 +3395,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
  * screen xy inside the window, picks the model block by depth (0x2BD, 0x709; the scratchpad flag +0x78 bit 3 lifts the middle one to far),
  * and for each joint turns its matrix and offset through the scratchpad matrix (+0x08) into the scratchpad matrix at 0xC0 (the translation words
  * 0xD4..0xDC) and hands the block to func_80029608. The depth-fade word 0xE0 comes from D_800C0DC0. */
-void func_80028F90(u8 *obj) {
+void Model_draw_jointed(u8 *obj) {
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used: the frame's empty slot between tv and sxy,
-                  * which the sibling drawers func_8002831C and func_8002DEEC have too (a dead local of the original source, docs/compiler.md
+                  * which the sibling drawers Model_draw_jointed_st17 and func_8002DEEC have too (a dead local of the original source, docs/compiler.md
                   * section 7) */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
     s32 i;
-    s32 c, pc;
+    s32 col;       /* the base colour (0: each joint has its own) */
+    s32 joint_col;
 
     gte_ctc2_rt(SPAD(0x08));
     gte_ctc2_tv(SPAD(0x30));
@@ -3441,9 +3443,9 @@ void func_80028F90(u8 *obj) {
     } else {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14; /* PS1-layout */
     }
-    c = *(s16 *)(obj + 0x15E);
+    col = *(s16 *)(obj + 0x15E);
     z = *(s8 *)(obj + 0xF9); /* PS1-layout: the joint count */
-    JOINT_COLOR_WORD(c);
+    JOINT_COLOR_WORD(col);
     JOINT_COLOR_DPCS();
     for (i = 0; i < z; i++) {
         if (*(s8 *)(obj + 0xFB + i * 4) >= 0) {
@@ -3465,9 +3467,9 @@ void func_80028F90(u8 *obj) {
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
             gte_ctc2_rt(SPAD(0xC0));
             gte_ctc2_tr(SPAD(0xC0));
-            if (c == 0) {
-                pc = ((JointOfs *)obj)->ofs[i].pad;
-                JOINT_COLOR_WORD(pc);
+            if (col == 0) {
+                joint_col = ((JointOfs *)obj)->ofs[i].pad;
+                JOINT_COLOR_WORD(joint_col);
                 JOINT_COLOR_DPCS();
             }
             func_80029608(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
