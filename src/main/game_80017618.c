@@ -2258,7 +2258,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8001BB4C.c: an asm model, literal rows, random scenes from every state).
- * Matching attempts: docs/hard.md (88 differing lines at best). The loader's chunk dispatcher: Cd_state 0..2 start the read (as
+ * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
+ * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
+ * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
+ * the absolute address, through D_800C5604 itself; the sector address as `(D_800987A8 << 11) + ring`; the texture-page row written out twice; the
+ * sequence table through its own symbols (D_80098AD4, D_80098AD1). Left: the record pointer and x in each other's registers, the shared 0x20
+ * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
  * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
  * take the data sectors: copies to RAM, image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the
@@ -2269,25 +2274,22 @@ extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
 void func_8001CF98(s32 file);
 
-/* row of the 16-row texture-page rotation the image records use: y shifted by the page it is in */
-static u32 Ldr_page_row(u32 y) {
-    u32 k = y + ((y & 0x100) >> 4);
-
-    k -= 0xF0;
-    k -= y & 0x100;
-    return k;
-}
-
 void func_8001BB4C(void) {
+    RECT *rect;
+    s32 *cnt;
     s32 *w;
+    s32 *q; /* the record's parameters, w[2..] */
+    s32 *r; /* the sound bank's words around its flag byte, w[7] */
+    u8 *ring;
     u8 *data;
     u32 *rec;
     u8 *dst;
     u8 *src;
-    SeqSlot *seq = (SeqSlot *)D_80098AD0; /* PS1-layout */
     u32 type;
     u32 x;
+    u32 y;
     u32 k;
+    s32 v;
 
     switch (Cd_state) {
     case 0:
@@ -2318,61 +2320,73 @@ void func_8001BB4C(void) {
             return;
         }
         while (Cd_ring_flags[D_800987A8] == 1) {
+            ring = Cd_sector_ring[0].data;
             w = D_800C5604;
-            data = Cd_sector_ring[D_800987A8].data;
-            rec = (u32 *)data;
+            q = w + 2;
+            r = w + 7;
             switch (D_800989C8) {
             case 0:
-                type = rec[0];
+                data = (D_800987A8 << 11) + ring;
+                type = *(u32 *)data;
                 D_80098A54 = type;
                 if (type == (u32)-1) {
                     Cd_state = 4;
                     return;
                 }
-                w[0] = rec[1];
-                w[1] = rec[2];
+                w[0] = ((u32 *)data)[1];
+                w[1] = ((u32 *)data)[2];
+                rec = (u32 *)data;
                 switch (type) {
                 case 0:
-                    w[2] = rec[3];
-                    w[1] -= 1;
+                    q[0] = rec[3];
+                    q[-1] -= 1;
                     break;
                 case 1:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[6] = rec[7];
-                    w[7] = rec[8];
-                    w[8] = rec[9];
-                    w[9] = rec[10];
-                    w[13] = 0;
-                    w[12] = 0;
-                    if (rec[3] != (u32)-1) {
+                    v = rec[3];
+                    q[0] = v;
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[4] = rec[7];
+                    q[5] = rec[8];
+                    q[6] = rec[9];
+                    q[7] = rec[10];
+                    q[11] = 0;
+                    q[10] = 0;
+                    rect = &D_8009BE48;
+                    if (v != -1) {
                         x = rec[3];
                         if (x < 0x140) {
-                            k = Ldr_page_row(rec[4]);
+                            y = rec[4];
+                            k = y + ((y & 0x100) >> 4);
+                            k -= 0xF0;
+                            k -= y & 0x100;
                             func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
-                            k = Ldr_page_row(rec[4]);
+                            y = rec[4];
+                            k = y + ((y & 0x100) >> 4);
+                            k -= 0xF0;
+                            k -= y & 0x100;
                             D_80098868 |= 1 << k;
                         } else {
-                            D_8009BE48.x = x;
+                            rect->x = x;
                             D_8009BE48.y = rec[4];
                             D_8009BE48.w = rec[5];
                             D_8009BE48.h = rec[6];
-                            LoadImage(&D_8009BE48, data + 0x100);
+                            LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                         }
                     }
-                    D_8009BE48.w = 0x20;
-                    D_8009BE48.h = 0x20;
-                    w[1] -= 1;
+                    rect->w = 0x20;
+                    rect->h = 0x20;
+                    cnt = &D_800C5604[1];
+                    *cnt -= 1;
                     break;
                 case 3:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[13] = 0;
-                    w[12] = 0;
+                    q[0] = rec[3];
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[11] = 0;
+                    q[10] = 0;
                     D_8009BE48.w = 0x20;
                     D_8009BE48.h = 0x20;
                     break;
@@ -2381,64 +2395,75 @@ void func_8001BB4C(void) {
                 case 10:
                     x = rec[3];
                     if (x < 0x100) {
-                        k = Ldr_page_row(rec[4]);
+                        y = rec[4];
+                        k = y + ((y & 0x100) >> 4);
+                        k -= 0xF0;
+                        k -= y & 0x100;
                         func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
-                        k = Ldr_page_row(rec[4]);
+                        y = rec[4];
+                        k = y + ((y & 0x100) >> 4);
+                        k -= 0xF0;
+                        k -= y & 0x100;
                         D_80098868 |= 1 << k;
                     } else {
-                        D_8009BE48.x = x;
+                        rect = &D_8009BE48;
+                        rect->x = x;
                         D_8009BE48.y = rec[4];
                         if (D_80098A54 != 10) {
                             D_8009BE48.w = rec[5];
-                            D_8009BE48.h = rec[6];
+                            v = rec[6];
                         } else {
-                            D_8009BE48.h = (rec[5] * rec[6]) >> 6;
+                            v = (rec[5] * rec[6]) >> 6;
                             D_8009BE48.w = 0x40;
                         }
-                        LoadImage(&D_8009BE48, data + 0x100);
+                        D_8009BE48.h = v;
+                        LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                     }
                     D_800989C8 = 0;
                     goto next;
                 case 5:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[6] = rec[3] * 0x1820 + VAB_AREA;
-                    *(u8 *)&w[7] = 1;
+                    q[0] = rec[3];
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[4] = rec[3] * 0x1820 + VAB_AREA;
+                    *(u8 *)&q[5] = 1;
                     if (rec[3] == 4) {
                         if (D_800C1CC8[4].id == rec[4]) {
-                            *(u8 *)&w[7] = 0;
+                            *(u8 *)&q[5] = 0;
                         }
                         if (D_80098958 & 0x800) {
                             func_8001B33C();
-                            *(u8 *)&w[7] = 1;
+                            *(u8 *)&q[5] = 1;
                         }
                     }
-                    if (*(u8 *)&w[7] == 1) {
+                    if (*(u8 *)&D_800C5604[7] == 1) {
                         D_800C1CC8[rec[3]].id = rec[4];
                         D_800C1CC8[rec[3]].w4 = rec[5];
                         if (D_800C1CC8[rec[3]].v != -1) {
                             SsVabClose(D_800C1CC8[rec[3]].v);
                         }
                     }
-                    w[1] -= 1;
+                    cnt = &D_800C5604[1];
+                    *cnt -= 1;
                     break;
                 case 7:
-                    w[4] = seq[rec[3]].addr = rec[5] + SEQ_AREA;
-                    *(u8 *)&w[5] = 0;
-                    if (seq[rec[3]].id != rec[4]) {
-                        seq[rec[3]].id = rec[4];
-                        *(u8 *)&w[5] = 1;
+                    D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
+                    *(u8 *)&D_800C5604[5] = 0;
+                    k = rec[3];
+                    if (D_80098AD0[k * 8] != rec[4]) {
+                        D_80098AD0[k * 8] = rec[4];
+                        *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
                 case 8:
-                    w[5] = seq[rec[3]].addr = rec[6] + SEQ_AREA;
-                    *(u8 *)&w[6] = 0;
-                    if (seq[rec[3]].id != rec[4]) {
-                        seq[rec[3]].id = rec[4];
-                        seq[rec[3]].b1 = rec[5];
-                        *(u8 *)&w[6] = 1;
+                    D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
+                    *(u8 *)&D_800C5604[6] = 0;
+                    k = rec[3];
+                    if (D_80098AD0[k * 8] != rec[4]) {
+                        D_80098AD0[k * 8] = rec[4];
+                        D_80098AD1[rec[3] * 8] = rec[5];
+                        *(u8 *)&D_800C5604[6] = 1;
                     }
                     break;
                 }
@@ -2446,64 +2471,69 @@ void func_8001BB4C(void) {
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC(data, PS1_P(u8, w[2]), 0x40);
+                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[2]), 0x40);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
                     dst = PS1_P(u8, w[2]);
-                    src = data;
-                    while (w[0] != 0) {
-                        *dst++ = *src++;
-                        w[0] -= 1;
+                    src = (D_800987A8 << 11) + ring;
+                    if (w[0] != 0) {
+                        do {
+                            *dst++ = *src++;
+                            w[0] -= 1;
+                        } while (w[0] != 0);
                     }
                 }
-                w[1] -= 1;
-                if (w[1] == 0) {
+                cnt = &D_800C5604[1];
+                *cnt -= 1;
+                if (*cnt == 0) {
                     D_800989C8 = 0;
                 }
                 break;
             case 2: /* an image of 32x32 blocks, one block per sector: origin w[6], w[7], w[8] x w[9] pixels */
-                D_8009BE48.x = w[6] + (w[12] << 5);
-                D_8009BE48.y = w[7] + (w[13] << 5);
-                LoadImage(&D_8009BE48, data);
-                w[12] += 1;
-                if (w[12] == (s32)((u32)w[8] >> 5)) {
-                    w[12] = 0;
-                    w[13] += 1;
-                    if (w[13] == (s32)((u32)w[9] >> 5)) {
+                rect = &D_8009BE48;
+                rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
+                D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
+                LoadImage(rect, (D_800987A8 << 11) + ring);
+                D_800C5604[12] += 1;
+                if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
+                    D_800C5604[12] = 0;
+                    D_800C5604[13] += 1;
+                    if (D_800C5604[13] == (s32)((u32)D_800C5604[9] >> 5)) {
                         D_800989C8 = 0;
                     }
                 }
                 break;
             case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                D_8009BE48.x = w[2] + (w[12] << 5);
-                D_8009BE48.y = w[3] + (w[13] << 5);
-                LoadImage(&D_8009BE48, data);
-                w[12] += 1;
-                if (w[12] == w[4]) {
-                    w[12] = 0;
-                    w[13] += 1;
-                    if (w[13] == w[5]) {
+                rect = &D_8009BE48;
+                rect->x = q[0] + ((u32)q[10] << 5);
+                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
+                LoadImage(rect, (D_800987A8 << 11) + ring);
+                q[10] += 1;
+                if (q[10] == q[2]) {
+                    q[10] = 0;
+                    q[11] += 1;
+                    if (q[11] == q[3]) {
                         D_800989C8 = 0;
                     }
                 }
                 break;
             case 6: /* a sound bank: header copy, then the body through the SPU */
-                if (*(u8 *)&w[7] == 0) {
-                    w[1] -= 1;
-                    if (w[1] == 0) {
+                if (*(u8 *)r == 0) {
+                    r[-6] -= 1;
+                    if (r[-6] == 0) {
                         D_800989C8 = 0;
                     }
-                } else if (w[5] >= 0x800) {
-                    func_800176DC(data, PS1_P(u8, w[6]), 0x40);
-                    w[6] += 0x800;
-                    w[5] -= 0x800;
-                } else if (w[5] != 0) {
-                    func_80017684((s32 *)data, PS1_P(s32, w[6]), w[5] / 4);
-                    w[5] = 0;
-                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
+                } else if (r[-2] >= 0x800) {
+                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, r[-1]), 0x40);
+                    r[-1] += 0x800;
+                    r[-2] -= 0x800;
+                } else if (r[-2] != 0) {
+                    func_80017684((s32 *)((D_800987A8 << 11) + ring), PS1_P(s32, r[-1]), r[-2] / 4);
+                    r[-2] = 0;
+                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly(data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                    if (SsVabTransBodyPartly((D_800987A8 << 11) + ring, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
@@ -2512,17 +2542,19 @@ void func_8001BB4C(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC(data, PS1_P(u8, w[4]), 0x40);
+                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[4]), 0x40);
                     }
                     w[0] -= 0x800;
                     w[4] += 0x800;
                 } else {
                     if (*(u8 *)&w[5] != 0) {
                         dst = PS1_P(u8, w[4]);
-                        src = data;
-                        while (w[0] != 0) {
-                            *dst++ = *src++;
-                            w[0] -= 1;
+                        src = (D_800987A8 << 11) + ring;
+                        if (w[0] != 0) {
+                            do {
+                                *dst++ = *src++;
+                                w[0] -= 1;
+                            } while (w[0] != 0);
                         }
                     }
                     D_800989C8 = 0;
@@ -2531,17 +2563,19 @@ void func_8001BB4C(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC(data, PS1_P(u8, w[5]), 0x40);
+                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[5]), 0x40);
                     }
                     w[0] -= 0x800;
                     w[5] += 0x800;
                 } else {
                     if (*(u8 *)&w[6] != 0) {
                         dst = PS1_P(u8, w[5]);
-                        src = data;
-                        while (w[0] != 0) {
-                            *dst++ = *src++;
-                            w[0] -= 1;
+                        src = (D_800987A8 << 11) + ring;
+                        if (w[0] != 0) {
+                            do {
+                                *dst++ = *src++;
+                                w[0] -= 1;
+                            } while (w[0] != 0);
                         }
                     }
                     D_800989C8 = 0;
