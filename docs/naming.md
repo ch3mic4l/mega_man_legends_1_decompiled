@@ -1613,3 +1613,10 @@ MATCHING (sweep82). Comment written; the name stays.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x80116874` | same | func | kept: an object step, what the object is is not decoded |
+
+### st1a `func_8010E6A8` (m7-sweep82, 2026-10-24): name kept
+MATCHING (sweep82). Comment written; the name stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8010E6A8` | same | func | kept: a ground-walking object step, the object is not decoded |
