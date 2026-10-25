@@ -3,8 +3,8 @@
  *
  *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, Support_draw_models. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
  *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
- *     func_801D8524 calls func_80023728 in main, C and tested on its own; Support_draw_models hands main's func_80028F90 the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
- *     func_80023728 and func_80028F90 by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
+ *     func_801D8524 calls func_80023728 in main, C and tested on its own; Support_draw_models hands main's Model_draw_jointed the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
+ *     func_80023728 and Model_draw_jointed by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
  *     so that reading an input too early is seen. The hook for func_80023728 also records its four arguments (the asm of func_801D8524 loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
  *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
@@ -154,7 +154,7 @@ static void stand_in_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
     f23728.a3 = a3;
     standin(3);
 }
-/* Support_draw_models is C and runs for real: it hands main's func_80028F90 the two command buffers, in this order. The generic hook is the double of that callee: the fourth and fifth events of the sequence */
+/* Support_draw_models is C and runs for real: it hands main's Model_draw_jointed the two command buffers, in this order. The generic hook is the double of that callee: the fourth and fifth events of the sequence */
 static int hook_n;
 static long long gen_hook(int kind, long long a, long long b, long long c) {
     (void)b;
