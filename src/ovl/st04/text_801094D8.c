@@ -249,49 +249,49 @@ extern s16 D_80111CB4[8];
  * state 1 does nothing but step on; state 2 turns f0B a step at a time (rebuilding the matrix at 0x18 as func_80109754 does)
  * until it reaches f0F, then steps on after one more pass; state 3 posts f0E through func_80063BC8 when f0D is 1 and f0E is
  * not -1; state 4 waits for bit 27 of D_80098A58 to clear, then resets f09, the state and the word at 0x48. */
-void func_801094D8(StgRec *arg0) {
-    MATRIX *m;
+void func_801094D8(StgRec *obj) {
+    MATRIX *rot;
     s32 idx;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
-        if (arg0->f0D != 1) {
-            func_8001A050(0x13C, &arg0->f38);
+        if (obj->f0D != 1) {
+            func_8001A050(0x13C, &obj->f38);
         }
-        arg0->f0F = (arg0->f0B + 0x10) & 0x3F;
-        arg0->state++;
+        obj->f0F = (obj->f0B + 0x10) & 0x3F;
+        obj->state++;
     case 1:
-        arg0->state = arg0->state + 1;
+        obj->state = obj->state + 1;
     case 2:
-        if ((s8)arg0->f0F != arg0->f0B) {
-            *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
-            idx = arg0->f0B & 7;
-            *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
-            m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
-            RotMatrixZ(D_80111CB4[idx] >> 2, m);
-            RotMatrixY((u32)arg0->f0B << 6, m);
-            arg0->f0B = (arg0->f0B + 1) & 0x3F;
-        } else if (arg0->state == 2) {
-            arg0->state = arg0->state + 1;
+        if ((s8)obj->f0F != obj->f0B) {
+            *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
+            idx = obj->f0B & 7; /* position found by a farm permuter run (score 0); written before the 0x30 store it keeps the scheduler's order */
+            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
+            RotMatrixZ(D_80111CB4[idx] >> 2, rot);
+            RotMatrixY((u32)obj->f0B << 6, rot);
+            obj->f0B = (obj->f0B + 1) & 0x3F;
+        } else if (obj->state == 2) {
+            obj->state = obj->state + 1;
         }
         break;
     case 3:
-        if (arg0->f0D == 1 && (s8)arg0->f0E != -1) {
-            func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, (s8)arg0->f0E);
+        if (obj->f0D == 1 && (s8)obj->f0E != -1) {
+            func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
         }
-        arg0->state = arg0->state + 1;
+        obj->state = obj->state + 1;
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            arg0->f09 = 0;
-            arg0->state = 0;
-            *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
+            obj->f09 = 0;
+            obj->state = 0;
+            *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
         }
         break;
     }
