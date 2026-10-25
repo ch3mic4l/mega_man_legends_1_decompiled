@@ -254,6 +254,23 @@ def test_a_lost_job_is_resubmitted_once(env, capsys):
     assert all(v["kind"] == "reached" for v in walks(env).values()) and len(walks(env)) == 3
 
 
+def test_retry_ids_stay_inside_the_three_digit_namespace():
+    assert wf.retry_ids(960, 39)[0] == "b961" and wf.retry_ids(960, 39)[-1] == "b999"
+    assert wf.retry_ids(998, 1) == ["b999"] and wf.retry_ids(5, 0) == []
+    for first, count in ((999, 1), (960, 40), (1, 999)):                                # one id past b999 is refused, never b1000
+        with pytest.raises(wf.ff.FarmError, match="job id"):
+            wf.retry_ids(first, count)
+
+
+def test_a_retry_that_would_pass_the_last_id_is_refused_before_any_job(env, monkeypatch, capsys):
+    monkeypatch.setattr(wf, "MAX_WALKS", 3)                                             # the namespace is full after 3 walks
+    env.give_cards([1])
+    env.cfg(lost=["b002"])
+    assert env.go("1", "1-3") == 2
+    assert "need a retry but only 0 job id(s) are free" in capsys.readouterr().err
+    assert len(env.calls("map")) == 1 and left(env) == []
+
+
 def fake_servbot(env, monkeypatch, body):
     """A `servbot` on PATH that runs `body` (shell) for `servbot current`; the run asks for the tag once."""
     sb = env.bin / "servbot"

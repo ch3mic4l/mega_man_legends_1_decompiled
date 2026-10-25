@@ -345,6 +345,16 @@ def tag_room(key_prefix, tag):
 
 # ---- the run ------------------------------------------------------------------------------------------------------------------------------------
 
+
+def retry_ids(first, count):
+    """The job ids of `count` retry jobs after `first` first-round jobs: b{first+1}..; they must stay inside functest_farm's three-digit
+    namespace (b001..b999), so a run that would need an id past MAX_WALKS is refused (the walks that were lost are named by the caller)."""
+    if first + count > MAX_WALKS:
+        raise ff.FarmError(f"{count} walk(s) need a retry but only {max(MAX_WALKS - first, 0)} job id(s) are free after the first round's {first} "
+                           f"(the ids are b001..b{MAX_WALKS}); run fewer walks, so that walks + lost walks stay at most {MAX_WALKS}")
+    return [f"b{first + i + 1:03d}" for i in range(count)]
+
+
 class WalkRun(ff.Run):
     run_prefix = "wk-"
     run_re = re.compile(r"^wk-[0-9a-f]{16}$")
@@ -407,6 +417,7 @@ class WalkRun(ff.Run):
                 hopeless.append(f"{n} (job {r.get('id', '?')} {r.get('state', 'not in the records')}: {reason[:80] or 'no result'})")
         if hopeless:
             raise ff.FarmError("no result and no retry for: " + ", ".join(hopeless))
+        retry_ids(len(batches), len(again))                 # refuses before any job is submitted
         return ([[n] for n in again], mem) if again else None
 
     def tsecs(self):
@@ -432,7 +443,7 @@ class WalkRun(ff.Run):
             retry = self.retry_batches(group, batches, ids, missing)
             if retry:
                 rbatches, rmem = retry
-                rids = [f"b{len(batches) + i + 1:03d}" for i in range(len(rbatches))]
+                rids = retry_ids(len(batches), len(rbatches))
                 self.stage(rbatches, len(batches) + 1)
                 group2, jobs2 = self.submit(rids, rmem, self.tsecs(), 2)
                 njobs += len(rbatches)
