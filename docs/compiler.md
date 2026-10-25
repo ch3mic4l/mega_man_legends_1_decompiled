@@ -590,5 +590,8 @@ user and added here.
   type, e.g. a record declared as the array it is (`D_800987B0`, m7-dwaudit2).
 - **A dead variable reused as a loop counter is MATCHING** (user, 2026-10-24): e.g. `for (hdr = 0; hdr < 2; hdr++)` after `hdr`'s last read
   (`func_8002D0D0`), with a comment that the reuse is NEEDED, when the variable is really dead there and the function uses no other device.
+- **A narrow counter is MATCHING when the asm shows the original width** (user, 2026-10-24): e.g. `s16 slot` over four slots in st09
+  `func_80107334`, where the asm sign-extends the counter with a shift pair after each step (only a halfword variable produces them) and no
+  `s32` form matches; the comment cites that evidence, not the size difference.
 - **A rename resolves the formlint findings it exposes in its callers** (2026-10-23); when that reaches another lane's files, the name stays a
   proposal in `docs/naming.md`.

@@ -74,7 +74,7 @@
  * name with a "/" and any --card1 option are refused, exit 2) is the generator of a card with a save file (docs/pc-card-paths.md, "T9a"): at
  * the moment (pass:P / cd:N+K, as --press) the game's own save code runs on the state the game is in: the packer Save_image_build builds the
  * 0x1F00-byte image in Cd_sector_ring, func_80065384 seals it with the checksums, and Card_file_write writes it to slot 0 as the file named
- * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (func_80067174, step 3); then the program ends (exit 0,
+ * D_800980AC[INDEX] ("BASLUS-00603-DASH0n"), the three calls the save screen makes (Card_slot_save_load, step 3); then the program ends (exit 0,
  * `pc_game: saved ...`, and the card file written back as at any exit). --save-stage N (0..127) sets Game_stage to N just before the packer runs,
  * so the save is of stage N (the load screen names the stage from that byte; the opening scene the scripted New Game path stays in is stage 0,
  * whose label is "No data!"): everything else in the image is the live state of that moment. The card file is game output: under build/,
