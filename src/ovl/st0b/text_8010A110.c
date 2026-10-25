@@ -3406,12 +3406,12 @@ typedef struct {
 PS1_LAYOUT(StgAimRec, 0x30);
 
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
-extern u16 D_800C1B6C;
+extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
-extern u16 D_800C1C84;
+extern u32 D_800C1C84[]; /* read as a halfword below */
 extern StgAimSrc D_8011BB48[];
 extern u16 D_8011BB50;
-extern s32 D_8011BBB8;
+extern u8 D_8011BBB8[];
 s32 func_80030374(s16 *, s16 *);
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 void func_801123C0(StgRec *arg0, StgAimRec *arg1);
@@ -3438,9 +3438,9 @@ void func_80112004(StgRec *arg0, StgAimRec *arg1) {
     /* f04 is re-read (u16 field, tested as s16): cached in a local, 20 differing lines, 956 -> 952 B */
     if ((s16)arg1->f04 <= 0) {
         if ((s16)arg1->f04 == 0) {
-            arg1->f10 = arg1->f06 << 16;
-            arg1->f14 = arg1->f08 << 16;
-            arg1->f20 = arg1->f0A << 16;
+            arg1->f10 = (u32)(s32)arg1->f06 << 16;
+            arg1->f14 = (u32)(s32)arg1->f08 << 16;
+            arg1->f20 = (u32)(s32)arg1->f0A << 16;
             next = arg1->f0C;
             if (next < 0) {
                 if (next != -1) {
@@ -3464,8 +3464,8 @@ void func_80112004(StgRec *arg0, StgAimRec *arg1) {
             D_800B51CC[2] += dz;
             D_800B51CC[6] += dx;
             D_800B51CC[8] += dz;
-            func_80030150(D_800B51CC, (s16 *)((u8 *)D_800B51CC - 8)); /* PS1-layout */
-            func_80030150(&D_800B51CC[6], (s16 *)((u8 *)D_800B51CC + 0x10)); /* PS1-layout */
+            func_80030150(D_800B51CC, (s16 *)((u8 *)D_800B51CC - 8)); /* PS1-layout: the hit word at +0xBC */
+            func_80030150(&D_800B51CC[6], (s16 *)((u8 *)D_800B51CC + 0x10)); /* PS1-layout: the hit word at +0xBC */
             arg1->f2C += 0xC;
         }
         func_801123C0(arg0, arg1);
@@ -3477,7 +3477,7 @@ void func_80112004(StgRec *arg0, StgAimRec *arg1) {
     arg1->f20 += arg1->f24;
     arg0->f56 = arg1->f20 >> 16;
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, arg0->f48);
-    if (arg0->f09 == 0 && (u32)func_80030374(&arg0->pos.x, (s16 *)&D_8011BBB8) < 0x40) {
+    if (arg0->f09 == 0 && (u32)func_80030374(&arg0->pos.x, (s16 *)D_8011BBB8) < 0x40) {
         tab = D_8011BB48;
         arg1->f2C = PS1_A(tab);
         if (tab->f00 != 0) {
@@ -3488,8 +3488,8 @@ void func_80112004(StgRec *arg0, StgAimRec *arg1) {
         arg0->f09++;
     }
     /* fBC is re-read, not cached in a local: the local puts the mask constant after the load, 42 differing lines, 956 -> 964 B */
-    if ((*(s32 *)&arg0->fBC & HIT_DAMAGE_MASK) != 0 && (*(s32 *)&arg0->fBC & 0x1C000000)) { /* PS1-layout */
-        hitA = *(s32 *)&arg0->fBC & HIT_DAMAGE_MASK;
+    if ((*(s32 *)((u8 *)arg0 + 0xBC) & HIT_DAMAGE_MASK) != 0 && (*(s32 *)((u8 *)arg0 + 0xBC) & 0x1C000000)) { /* PS1-layout: the hit word at +0xBC */
+        hitA = *(s32 *)((u8 *)arg0 + 0xBC) & HIT_DAMAGE_MASK;
     }
     dmg = arg0->fC4;
     if ((dmg & HIT_DAMAGE_MASK) != 0 && (dmg & 0x1C000000)) {
@@ -3498,13 +3498,13 @@ void func_80112004(StgRec *arg0, StgAimRec *arg1) {
     if (hitA < hitB) {
         hitA = hitB;
     }
-    if (hitA != 0 && D_800C1C84 == 0) {
+    if (hitA != 0 && *(u16 *)D_800C1C84 == 0) { /* PS1-layout: low halfword */
         func_800398F8(0x1E, 0x400, 0x2800, &arg0->pos.x);
         D_800C1B6C -= hitA;
-        if ((s16)D_800C1B6C < 0) {
+        if (D_800C1B6C < 0) {
             D_800C1B6C = 0;
         }
-        if (((s16)D_800C1B6E / 2) >= (s16)D_800C1B6C) {
+        if (((s16)D_800C1B6E / 2) >= D_800C1B6C) {
             *(u8 *)(PS1_P(u8, arg1->f28) + 0xC) |= 1; /* PS1-layout: byte +0xC of the record at f28 */
         }
     }
