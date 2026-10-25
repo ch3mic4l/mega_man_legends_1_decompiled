@@ -2017,7 +2017,82 @@ void func_80109E84(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109F84);
+/* The same function as st03's func_801072F4 (identical asm: tools/families.py). */
+void func_80109F84(StgRec *arg0) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    s32 t;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->f0D = 0;
+        sub->u38.link = PS1_A(func_80031518());
+        if (sub->u38.link == 0) {
+            arg0->f09 = 0xF;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+            arg0->f0D = 1;
+            return;
+        }
+        PS1_P(StgRec, sub->u38.link)->f00 = 1;
+        PS1_P(StgRec, sub->u38.link)->f08 = 4;
+        PS1_P(StgRec, sub->u38.link)->f02 = 6;
+        PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
+        arg0->fAC = 0x30;
+        sub->f4 = 0xF;
+        arg0->state = 1;
+        arg0->f350 = 0;
+        *(s8 *)((u8 *)arg0 + 0x10B) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)arg0 + 0x10F) = -1; /* PS1-layout */
+        arg0->f00 |= 2;
+        /* fall through */
+    case 1:
+        t = (u16)sub->f4 - 1;
+        sub->f4 = t;
+        if ((s16)t >= 0) {
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x40)) & 0xFFF;
+            arg0->pos.y -= 4;
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            PS1_P(StgRec, sub->u38.link)->pos.x = arg0->pos.x;
+            PS1_P(StgRec, sub->u38.link)->pos.y = arg0->pos.y - 0x64;
+            PS1_P(StgRec, sub->u38.link)->pos.z = arg0->pos.z;
+            PS1_P(StgRec, sub->u38.link)->f1C = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.x << 16;
+            PS1_P(StgRec, sub->u38.link)->f20 = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.y << 16;
+            PS1_P(StgRec, sub->u38.link)->f24 = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.z << 16;
+            return;
+        }
+        PS1_P(StgRec, sub->u38.link)->f08 = 0;
+        PS1_P(StgRec, sub->u38.link)->f64 = arg0->f56;
+        PS1_P(StgRec, sub->u38.link)->f9C = 0x18;
+        PS1_P(StgRec, sub->u38.link)->fA0 = 8;
+        arg0->f0C = 0;
+        sub->f4 = 8;
+        arg0->state = 2;
+        /* fall through */
+    case 2:
+        t = (u16)sub->f4 - 1;
+        sub->f4 = t;
+        if ((s16)t < 0) {
+            arg0->state = 3;
+            arg0->fAC = 0x11;
+            sub->f4 = 8;
+            /* fall through */
+    case 3:
+            t = (u16)sub->f4 - 1;
+            sub->f4 = t;
+            if ((s16)t < 0) {
+                arg0->f09 = 0xF;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B together */
+                arg0->f0D = 1;
+                arg0->f00 &= 0xFD;
+                return;
+            }
+            arg0->pos.y += 8;
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        } else {
+            return;
+        }
+        break;
+    }
+}
 
 void func_80030934(u8 *, u8 *, s32, s32);
 extern u32 D_80138094;
