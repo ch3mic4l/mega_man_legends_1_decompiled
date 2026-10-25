@@ -631,7 +631,11 @@ s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 i
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
 void func_80038894(void) {
-    s32 v, t, a0, a1, a2, a3, t1, t2, t3, d;
+    /* reused across the states (the asm's registers): case 0's blend weights `fade` / `other`, the follow's yaw `ang` and the player's speed
+     * `speed` (read through `goal`, which then takes Camera_yaw_distance's result); case 4's yaw `other`, goal yaw `goal`, distance `gap`, step
+     * `step` and wrap `wrap`; the aim's fade weights `total` / `fade` / `rest`, the yaw taken the short way round in `gap`, then the blended
+     * vector `ang` / `speed` / `goal` and the aim's arguments `step` / `gap` / `wrap` */
+    s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
     u8 *cam = (u8 *)D_800A3958;
 
@@ -662,18 +666,18 @@ void func_80038894(void) {
                 if (CAMS8(0xA) < 0) {
                     CAMB(0xA) = 0;
                 }
-                t2 = CAMS8(0xA);
-                a0 = 0x40 - t2;
-                CAMW(0xC) = (CAMW(0x24) * t2 + CAMW(0x3C) * a0) >> 6;
-                CAMW(0x14) = (CAMW(0x2C) * t2 + CAMW(0x44) * a0) >> 6;
-                CAMW(0x4C) = (CAMW(0x6C) * t2 + CAMW(0x8C) * a0) >> 6;
+                fade = CAMS8(0xA);
+                other = 0x40 - fade;
+                CAMW(0xC) = (CAMW(0x24) * fade + CAMW(0x3C) * other) >> 6;
+                CAMW(0x14) = (CAMW(0x2C) * fade + CAMW(0x44) * other) >> 6;
+                CAMW(0x4C) = (CAMW(0x6C) * fade + CAMW(0x8C) * other) >> 6;
                 if (CAMB(8) == 3) {
                     CAMW(0x10) = D_800B5206[0] + 0x800;
                 } else {
-                    CAMW(0x10) = (CAMW(0x28) * t2 + CAMW(0x40) * a0) >> 6;
+                    CAMW(0x10) = (CAMW(0x28) * fade + CAMW(0x40) * other) >> 6;
                 }
-                CAMW(0x48) = (CAMW(0x68) * t2 + CAMW(0x88) * (0x40 - t2)) >> 6;
-                CAMW(0x50) = (CAMW(0x70) * t2 + CAMW(0x90) * (0x40 - t2)) >> 6;
+                CAMW(0x48) = (CAMW(0x68) * fade + CAMW(0x88) * (0x40 - fade)) >> 6;
+                CAMW(0x50) = (CAMW(0x70) * fade + CAMW(0x90) * (0x40 - fade)) >> 6;
             } else {
                 CAMS8(0xA) = -1;
                 CAMW(0xC) = CAMW(0x3C);
@@ -696,37 +700,37 @@ void func_80038894(void) {
             } else {
                 CAM_FOLLOW_PLAYER();
                 if (D_80098668 == 1) {
-                    v = D_800B5206[0] + 0x800;
+                    ang = D_800B5206[0] + 0x800;
                 } else {
-                    t = D_800B5264[0];
-                    d = t;
-                    if (t < 0) {
-                        d = -d;
+                    goal = D_800B5264[0];
+                    speed = goal;
+                    if (goal < 0) {
+                        speed = -speed;
                     }
-                    D_80098694 = d;
-                    if (d != 0) {
-                        if (d >= 0x48) {
+                    D_80098694 = speed;
+                    if (speed != 0) {
+                        if (speed >= 0x48) {
                             D_80097D28 += 6;
                             if (D_80097D28 >= 0x48) {
                                 D_80097D28 = 0x48;
                             }
                         } else {
-                            D_80097D28 = d * 7 / 8;
+                            D_80097D28 = speed * 7 / 8;
                         }
                     } else {
-                        t = Camera_yaw_distance(D_800B5206[0] + 0x800);
-                        if (t >= 0x200) {
+                        goal = Camera_yaw_distance(D_800B5206[0] + 0x800);
+                        if (goal >= 0x200) {
                             D_80097D28 = 0x80;
                         } else {
-                            D_80097D28 = t / 4;
+                            D_80097D28 = goal / 4;
                             if (D_80097D28 < 0x18) {
                                 D_80097D28 = 0x18;
                             }
                         }
                     }
-                    v = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
+                    ang = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
                 }
-                CAMW(0x10) = v;
+                CAMW(0x10) = ang;
                 if (D_800B55FD[0] == 1) {
                     D_80098660 = CAMW(0x98);
                     D_80098662 = CAMW(0x9C);
@@ -778,28 +782,28 @@ void func_80038894(void) {
         }
         break;
     case 4:
-        a0 = CAMW(0x10) & 0xFFF;
-        t = (D_800B5206[0] + 0x800) & 0xFFF;
-        if (a0 < t) {
-            a2 = t - a0;
-            if (a2 > 0x60) {
-                a3 = t - 0x1000;
-                a1 = a2 < a0 - a3 ? 0x60 : -0x60;
+        other = CAMW(0x10) & 0xFFF;
+        goal = (D_800B5206[0] + 0x800) & 0xFFF;
+        if (other < goal) {
+            gap = goal - other;
+            if (gap > 0x60) {
+                wrap = goal - 0x1000;
+                step = gap < other - wrap ? 0x60 : -0x60;
                 goto turn;
             }
-        } else if (a0 != t) {
-            a2 = a0 - t;
-            if (a2 > 0x60) {
-                a3 = a0 - 0x1000;
-                a1 = a2 < t - a3 ? -0x60 : 0x60;
+        } else if (other != goal) {
+            gap = other - goal;
+            if (gap > 0x60) {
+                wrap = other - 0x1000;
+                step = gap < goal - wrap ? -0x60 : 0x60;
                 goto turn;
             }
         }
-        CAMW(0x10) = t;
+        CAMW(0x10) = goal;
         func_80039A38(PS1_A(D_80097D5C));
         goto turned;
     turn:
-        CAMW(0x10) += a1;
+        CAMW(0x10) += step;
     turned:
         CAM_FOLLOW_PLAYER();
         break;
@@ -814,34 +818,34 @@ void func_80038894(void) {
         CAMW(0x10) = D_800B5206[0] + 0x800;
         break;
     }
-    t1 = 0x100 - CAMB(3);
-    t2 = CAMB(2);
-    t3 = t1 - t2;
-    if (t2 != 0) {
-        a2 = CAMW(0x10);
-        a0 = CAMW(0x34);
-        if (a2 < a0) {
-            a3 = a0 - 0x1000;
-            if (a2 - a3 < a0 - a2) {
-                a2 += 0x1000;
+    total = 0x100 - CAMB(3);
+    fade = CAMB(2);
+    rest = total - fade;
+    if (fade != 0) {
+        gap = CAMW(0x10);
+        other = CAMW(0x34);
+        if (gap < other) {
+            wrap = other - 0x1000;
+            if (gap - wrap < other - gap) {
+                gap += 0x1000;
             }
         } else {
-            a3 = a2 - 0x1000;
-            if (a0 - a3 < a2 - a0) {
-                a2 = a3;
+            wrap = gap - 0x1000;
+            if (other - wrap < gap - other) {
+                gap = wrap;
             }
         }
-        v = (CAMW(0x78) * t3 + CAMW(0x48) * t2) / t1;
-        d = (CAMW(0x7C) * t3 + CAMW(0x4C) * t2) / t1;
-        a1 = (CAMW(0x30) * t3 + CAMW(0xC) * t2) / t1;
-        a2 = (CAMW(0x34) * t3 + a2 * t2) / t1;
-        a3 = (CAMW(0x38) * t3 + CAMW(0x14) * t2) / t1;
-        t = (CAMW(0x80) * t3 + CAMW(0x50) * t2) / t1;
-        vec[0] = v;
-        vec[1] = d;
-        vec[2] = t;
-        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don't-care while this path runs */
-        func_80037FB4(vec, a1, a2, a3);
+        ang = (CAMW(0x78) * rest + CAMW(0x48) * fade) / total;
+        speed = (CAMW(0x7C) * rest + CAMW(0x4C) * fade) / total;
+        step = (CAMW(0x30) * rest + CAMW(0xC) * fade) / total;
+        gap = (CAMW(0x34) * rest + gap * fade) / total;
+        wrap = (CAMW(0x38) * rest + CAMW(0x14) * fade) / total;
+        goal = (CAMW(0x80) * rest + CAMW(0x50) * fade) / total;
+        vec[0] = ang;
+        vec[1] = speed;
+        vec[2] = goal;
+        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don'goal-care while this path runs */
+        func_80037FB4(vec, step, gap, wrap);
         return;
     }
     CAMW(0x4C) = CAMW(0x4C) - CAMB(7);

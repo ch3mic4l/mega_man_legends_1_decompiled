@@ -1558,3 +1558,12 @@ unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
+### m7-lane6big10 r1 (2026-10-25): locals named, names kept
+`func_80038894` (FUNCTIONAL, improved, a new functest) got readable locals: the ten scratch words the asm keeps in registers are now `ang`, `goal`,
+`other`, `step`, `gap`, `wrap`, `total`, `fade`, `rest` and `speed`, with a comment at the declaration on what each holds in which state (they are
+reused across the states, as the asm's registers are; the declaration order is unchanged and the score stays 2,200). **It is not renamed**: it is
+the scene camera's step, but its caller and the camera block `D_800A3958` are not named either, and a name for the step alone would be a guess
+next to `Camera_yaw_limit` / `Camera_yaw_distance`; a later camera pass can name the three with the block. `func_8003AD14` (FUNCTIONAL, improved)
+keeps its name and its readable locals (`tbl`, `stage`, `grp`, `bits`, `base`, the counters `i` / `j` / `k`); the stage's 2-bit choice table it
+reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their names.
