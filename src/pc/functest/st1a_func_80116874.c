@@ -305,6 +305,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     for (k = 0; k < nmut; k++)
         if (muts[k].kind == FTG_ST1A_69B0 && muts[k].off == 0xC)
             f0c_after = muts[k].val;
+    /* PS1-layout: the record's motion block, bytes 0xAD / 0x75, the halfword 0x15E and the word 0x4F0 as numbers from the asm above */
     if (memcmp(r + 0x2C, keep_ram + REC + 0x14, 8) != 0 || memcmp(r + 0x34, keep_ram + REC + 0x1C, 16) != 0 || memcmp(r + 0x5C, keep_ram + REC + 0x54, 8) != 0 || /* PS1-layout */
         r[0xAD] != keep_ram[REC + 0xAC] || r[0x75] != keep_ram[REC + 0x74] || /* PS1-layout */
         (r[0x15E] != 0x10 || r[0x15F] != 0x42) || clog.n < 2 || clog.c[0].kind != FTG_ST1A_69B0 || /* PS1-layout */
