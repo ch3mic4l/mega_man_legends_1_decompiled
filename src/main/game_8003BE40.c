@@ -908,7 +908,7 @@ void func_8003D1E0(u8 *rec) {
             }
             break;
         }
-        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, *(s16 *)(rec + 0x48)); /* PS1-layout */
+        func_80041E90(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, 0, *(s16 *)(rec + 0x48) /* PS1-layout */);
         rec[0x44D] = 1; /* PS1-layout */
         if (!(*(u16 *)(rec + 0x134) & held) || !(rec[0x16B] & 2)) { /* PS1-layout */
             func_8001A008(0x8E, 0, 0);
