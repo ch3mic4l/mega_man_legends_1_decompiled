@@ -101,10 +101,12 @@ static void sp_model(u8 *img, s32 kind, s32 idx, s32 count, const u8 *pos, unsig
             wr16(e + 0x1E, rd16(pos + 2));
             wr16(e + 0x20, rd16(pos + (flaw == 9 ? 0 : 4)));
             if (use_b) {
+                /* PS1-layout: the record's words +0x34, +0x38, +0x3C from the row's +8, +0xC, +0x10 */
                 wr32(e + 0x34, rd32(row + (flaw == 11 ? 0xC : 8)));
                 wr32(e + 0x38, rd32(row + 0xC));
                 wr32(e + 0x3C, rd32(row + 0x10));
             } else {
+                /* PS1-layout: the record's word +0x14, bytes +0x22, +0x23 from the row's +8, +0xC, +0xD */
                 wr32(e + 0x14, rd32(row + 8));
                 e[0x22] = row[0xC];
                 e[0x23] = row[0xD];
