@@ -4078,7 +4078,70 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002A6E8);
 void func_8002AB68(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AB70);
+/* The list drawer of func_8002AB70 (asm): the list and the colour table only. */
+void func_8002AEE4(u32 list, s32 w30);
+
+/* The third of the model draw steps (func_8002B2C8, func_8002BD48): the same camera, depth, list and matrix work, the list drawn by
+ * func_8002AEE4 with the colour table only (no shade word, no flags). Proposed name Stg_model_draw_start0. */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+void func_8002AB70(StgModelRec *rec, s32 flags) {
+    s32 tv[3];
+    s32 z;
+
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tr(SPAD(0x08));
+    gte_lwc2(0, &rec->pos, 0);
+    gte_lwc2(1, &rec->pos, 4);
+    gte_ld_wait();
+    gte_rtps();
+    gte_mfc2_sz3q(&z);
+    if (*(u16 *)SPAD(6) < z) {
+        return;
+    }
+    if (z < 0x30) {
+        return;
+    }
+    if (z >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x78 / 4] + 0x14;
+    } else if (z >= 0x2BD) {
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x74 / 4] + 0x14;
+    } else {
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
+    }
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    gte_ctc2_rt(SPAD(0x08));
+    gte_mtc2_ircol(&rec->rot.m[0][0]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC0));
+    gte_mtc2_ircol(&rec->rot.m[0][1]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC2));
+    gte_mtc2_ircol(&rec->rot.m[0][2]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC4));
+    gte_ctc2_rt(SPAD(0x08));
+    gte_lwc2(0, &rec->pos, 0);
+    gte_lwc2(1, &rec->pos, 4);
+    gte_ld_wait();
+    gte_rtv0();
+    gte_swc2(25, tv, 0);
+    gte_swc2(26, tv, 4);
+    gte_swc2(27, tv, 8);
+    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
+    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
+    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+    gte_ctc2_rt(SPAD(0xC0));
+    gte_ctc2_tr(SPAD(0xC0));
+    if (flags & 0x20) {
+        func_8002AEE4(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30);
+    } else {
+        func_8002AEE4(*(u32 *)SPAD(0xE8), rec->w30);
+    }
+}
+#undef SPAD
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AEE4);
 
