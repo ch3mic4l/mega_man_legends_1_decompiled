@@ -1269,7 +1269,74 @@ void func_8010870C(ObjHdr *h) {
     s->f14.w0 = 0;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_801088B0.c); not matched, 4 differing lines (docs/hard-m7-stops9.md). */
+void func_80036478(u8 *, u8, u32);
+s32 func_8001DA58(u32);
+extern u8 D_8011DFAC[];
+
+void func_801088B0(u8 *obj) {
+    StgRec *arg0 = (StgRec *)obj; /* the state table D_8011DF88 calls it with a byte pointer */
+    s32 h;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->sub.flags = 0xE;
+    *(u32 *)((u8 *)arg0 + 0x34C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x350) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x35C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x360) = 0; /* PS1-layout */
+    func_80036478((u8 *)arg0 + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xF], -0x60); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x37E) = 4; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x37C) = arg0->pos.w; /* PS1-layout */
+    arg0->pos.w = 0;
+    h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
+    arg0->f78 = PS1_A(D_8011DFAC);
+    arg0->f10 = 0;
+    arg0->f6E = h;
+    arg0->fB0 = h;
+    arg0->fB2 = h;
+    switch (arg0->f03) {
+    case 0:
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the one after it */
+        func_800322A8((u8 *)arg0, 0, 0);
+        break;
+    case 1:
+        if (func_8001DA58(*(u16 *)((u8 *)arg0 + 0x37C)) == 0) { /* PS1-layout */
+            arg0->f08 = 1;
+            arg0->f09 = 4;
+            arg0->state = 0xFF;
+            arg0->f0B = 0;
+            arg0->f00 &= 0xFD;
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->sub.flags = (arg0->sub.flags | 0x40) & 0xFFF9;
+            break;
+        }
+        /* fall through */
+    default:
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        arg0->f08 = 1;
+        arg0->f09 = 1;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the state byte and the one after it */
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f66 = 0;
+        break;
+    }
+    arg0->f15E = 0x4210;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_801088B0);
+#endif
 
 extern u32 D_8011DF94[];
 s32 func_80109C94(StgRec *);
