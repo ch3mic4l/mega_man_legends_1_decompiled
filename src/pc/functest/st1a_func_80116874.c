@@ -277,8 +277,10 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     cur_ram = ps1ram;
     memset(nth_of, 0, sizeof nth_of);
     ft_gen_hook = gen;
+    ft_st1a_wrap = 1;
     st1a__func_80116874((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
+    ft_st1a_wrap = 0;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "st1a func_80116874 (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);

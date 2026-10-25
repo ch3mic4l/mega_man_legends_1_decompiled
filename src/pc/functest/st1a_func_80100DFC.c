@@ -231,9 +231,11 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     curlog = &clog;
     cur_ram = ps1ram;
     ft_gen_hook = gen;
+    ft_st1a_wrap = 1;
     ft_hook_func_80048C60 = hook48C60;
     st1a__func_80100DFC((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
+    ft_st1a_wrap = 0;
     ft_hook_func_80048C60 = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {

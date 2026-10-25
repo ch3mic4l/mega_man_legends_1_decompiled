@@ -1384,14 +1384,48 @@ FTS_TYPES(SsUtSetReverbDepth)
 FTS_TYPES(SsSetRVol)
 #undef FTS_TYPES
 
-/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns */
+/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
+ * st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
+ * The five --wrap routines of main (func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests): other tests (st03 func_80100BF8
+ * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
+int ft_st1a_wrap;
+#define FTG_ST1A_ON (ft_gen_hook != NULL && ft_st1a_wrap)
 FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
-FTG_R(FTG_3648C, func_8003648C, (void *a, u8 *b), (a, b), a, b, 0)
-
-/* st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by the caller */
-FTG_V(FTG_F580, func_8001F580, (s16 id, s32 pool, s32 keep), (id, pool, keep), id, pool, keep)
-FTG_V(FTG_EAE8, func_8001EAE8, (u8 * rec), (rec), rec, 0, 0)
-FTG_V(FTG_EC0C, func_8001EC0C, (void), (), 0, 0, 0)
-FTG_V(FTG_F070, func_8001F070, (void), (), 0, 0, 0)
+s32 __real_func_8003648C(void *a, u8 *b);
+s32 __wrap_func_8003648C(void *a, u8 *b) {
+    return FTG_ST1A_ON ? (s32)ft_gen_hook(FTG_3648C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8003648C(a, b);
+}
+void __real_func_8001F580(s16 id, s32 pool, s32 keep);
+void __wrap_func_8001F580(s16 id, s32 pool, s32 keep) {
+    if (FTG_ST1A_ON) {
+        ft_gen_hook(FTG_F580, FTG_ARG(id), FTG_ARG(pool), FTG_ARG(keep));
+    } else {
+        __real_func_8001F580(id, pool, keep);
+    }
+}
+u8 *__real_func_8001EAE8(u8 *rec);
+u8 *__wrap_func_8001EAE8(u8 *rec) {
+    if (FTG_ST1A_ON) {
+        ft_gen_hook(FTG_EAE8, FTG_ARG(rec), 0, 0);
+        return NULL;
+    }
+    return __real_func_8001EAE8(rec);
+}
+void __real_func_8001EC0C(void);
+void __wrap_func_8001EC0C(void) {
+    if (FTG_ST1A_ON) {
+        ft_gen_hook(FTG_EC0C, 0, 0, 0);
+    } else {
+        __real_func_8001EC0C();
+    }
+}
+void __real_func_8001F070(void);
+void __wrap_func_8001F070(void) {
+    if (FTG_ST1A_ON) {
+        ft_gen_hook(FTG_F070, 0, 0, 0);
+    } else {
+        __real_func_8001F070();
+    }
+}
