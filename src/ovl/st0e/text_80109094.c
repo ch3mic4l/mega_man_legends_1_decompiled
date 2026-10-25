@@ -1076,7 +1076,23 @@ void func_8010B554(u8 *arg0) {
     r->f2C = 0x1000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B5D8);
+extern u32 D_80110680[];
+
+void func_8010B5D8(u8 *h) {
+    u32 *hit = (u32 *)((u8 *)h + 0x48); /* PS1-layout: a word over f48/f4A */
+    StgRec *arg0 = (StgRec *)h; /* table handler type */
+    StgPos sp28;
+
+    if (*hit != 0) {
+        arg0->f09 = 1;
+    }
+    sp28 = arg0->f38;
+    sp28.y -= 0x28;
+    sp28.z -= 0x80;
+    func_800341BC((u8 *)&sp28, 0x3C, 0, 0xC000, arg0->f01, (u8 *)hit, 0x04000000, 0, 0x80);
+    PS1_FN(StgFn, D_80110680[arg0->f09])(arg0);
+    *hit = 0;
+}
 
 void func_8010B6A8(u8 *arg0) {
     func_80031A4C(arg0);
