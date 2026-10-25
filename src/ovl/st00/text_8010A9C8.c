@@ -2045,11 +2045,38 @@ void func_8010F0B4(StgRec *obj) {
     obj->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F140);
+/* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
+void func_8010F140(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x0, 0);
+        obj->state++;
+    } else {
+        func_80032538(obj);
+        func_800334C4((u8 *)obj);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F1A0);
+/* State step: on state 0 starts animation 0x15 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
+void func_8010F1A0(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x15, 0);
+        obj->state++;
+    } else {
+        func_80032538(obj);
+        func_800334C4((u8 *)obj);
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F200);
+/* State step: on state 0 starts animation 0x16 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
+void func_8010F200(StgRec *obj) {
+    if (obj->state == 0) {
+        func_800322A8((u8 *)obj, 0x16, 0);
+        obj->state++;
+    } else {
+        func_80032538(obj);
+        func_800334C4((u8 *)obj);
+    }
+}
 
 void func_8010F260(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -2437,6 +2464,7 @@ void func_801101BC(StgRec *arg0, StgFx *arg1) {
     arg1->f38 = arg0->pos;
 }
 
+void func_800334C4(u8 *);
 extern u32 D_8011C860[];
 /* Object step: runs the state handler D_8011C860[f08] on obj, then clears fD0. */
 void func_801101F8(StgRec *obj) {

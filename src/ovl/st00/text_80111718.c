@@ -3649,7 +3649,15 @@ void func_80118520(StgRec *arg0) {
     func_80118264(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118560);
+extern u32 D_8011CE50[];
+/* Object step: with f08 == 2 frees the record (func_80031988), else runs the handler D_8011CE50[f3]. */
+void func_80118560(StgFx *fx) {
+    if (fx->f08 == 2) {
+        func_80031988((u8 *)fx);
+    } else {
+        PS1_FN(StgFxFn, D_8011CE50[fx->f3])(fx);
+    }
+}
 
 /* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
 StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {

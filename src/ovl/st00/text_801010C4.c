@@ -417,7 +417,23 @@ void func_801016B0(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016EC);
+void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y);
+/* Title controller: at its counter 0 calls func_8011877C twice with a position on the stack (0x260, -0x1D70, -0xF0 and 0x1D0, -0x1D70, -0xB0) and the
+ * angles 0x250/0x50 and 0x250/0x8E0. */
+void func_801016EC(TitleCtl *c) {
+    StgPos pos;
+
+    if (c->f10 == 0) {
+        pos.x = 0x260;
+        pos.y = -0x1D70;
+        pos.z = -0xF0;
+        func_8011877C(&pos, 0x250, 0x50);
+        pos.x = 0x1D0;
+        pos.y = -0x1D70;
+        pos.z = -0xB0;
+        func_8011877C(&pos, 0x250, 0x8E0);
+    }
+}
 
 void func_80101764(TitleCtl *c) {
     StgRec *arg0 = (StgRec *)c;
