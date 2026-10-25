@@ -828,7 +828,35 @@ extern u8 D_8011BF04[];
 
 /* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_8011BF04 (6, 4, 4, 2);
  * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1. */
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80103FAC);
+s32 func_80103FAC(StgRec *rec) {
+    s16 sum = 0; /* a halfword: the asm sign-extends the sum after each add (shift-left / shift-right-arithmetic by 16); formlint: s32 gives 9 differing lines, 204 -> 192 B */
+    s16 i = 0; /* a halfword, the same sign-extensions after each step and before each index (formlint: s32 gives 18 differing lines, 204 -> 176 B) */
+    s32 nib = rec->f32A & 0xF;
+
+    for (; i < 4; i++) {
+        sum += D_8011BF04[i];
+        if (nib < sum) {
+            break;
+        }
+    }
+    rec->f09 = 2;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    switch (i) {
+    case 0:
+        rec->f66 = 0;
+        break;
+    case 1:
+        rec->f66 = 0x10;
+        break;
+    case 2:
+        rec->f66 = -0x10;
+        break;
+    default:
+        rec->f09 = 0;
+        break;
+    }
+    return 1;
+}
 
 u8 *func_80031518(void);
 
