@@ -593,14 +593,14 @@ void func_801150F4(ObjHdr *h) {
             /* the flag byte through a pointer: cc1 shares its address between the load and the store; PL_WORK->fBD |= 0x40 forms it twice */
             flags = &((PL_WORK *)D_800B51B0)->fBD;
             *flags |= 0x40;
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             func_80017C30(0xA);
             func_8001D854(0x10);
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 2:
