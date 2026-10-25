@@ -625,7 +625,10 @@ void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U8
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * 11 differing lines, score 545, 308 B against 312 B (15 lines, 760 before m7-lane6big14: the depth clamped before it is scaled, the reach
+ * in the depth's register). Left: cc1 shares the bitmap address's high half and hoists it into an earlier delay slot, where the original
+ * loads it in the delay slot of the depth test and jumps over the other arm. */
 extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points func_800221E0 drains */
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
@@ -639,7 +642,7 @@ void func_80021B14(u8 *arg0, SVECTOR *arg1, u32 arg2);
  * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4. */
 void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     s32 mac[3];
-    s32 t, v, reach;
+    s32 t;
 
     if (tile > 0) {
         pos->vy = *(u16 *)(PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC + 2);
@@ -655,13 +658,11 @@ void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     gte_swc2(27, mac, 8);
     t = mac[2] >> 2;
     if (t < (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(0x76))) {
-        v = t * 8;
         if (t < 0) {
             t = 0;
-            v = 0;
         }
-        reach = (((v - t) * 15 + t) >> 6) + pos->pad;
-        if (mac[0] >= -reach && reach >= mac[0]) {
+        t = (((t * 8 - t) * 15 + t) >> 6) + pos->pad; /* the reach */
+        if (mac[0] >= -t && t >= mac[0]) {
             if (tile < 0) {
                 func_8002196C(x, y, tile & 0xFFFF);
                 return;
