@@ -1569,7 +1569,7 @@ void func_80114D5C(StgRec *arg0) {
         if ((s16)t >= 0) {
             arg0->f46 = (0x20 - t) * 2;
             arg0->pos.y += arg0->f46;
-            arg0->f20 = arg0->pos.y << 16;
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
             if ((func_8004B414((u8 *)arg0) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
                 break;
             }
