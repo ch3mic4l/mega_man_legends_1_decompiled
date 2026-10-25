@@ -1021,7 +1021,80 @@ void func_8010E688(u8 *arg0) {
     func_80031824(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E6A8);
+/* The group at +0x348 of the record (PS1-layout, partial): the flags (bit 0: fire the effect, bit 1: a second effect, bit 5: the touch test of the group at +0x388),
+ * the colour halfwords and the vector the effects are fired from (a copy of f180[0], moved by the heading), then the two request words that are cleared every frame. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0xE];
+    u16 f10;        /* 0x10 */
+    u8 pad12[2];
+    s16 f14;        /* 0x14 */
+    u8 pad16[2];
+    u16 vx;         /* 0x18 */
+    u16 vy;         /* 0x1A */
+    u16 vz;         /* 0x1C */
+    u16 vw;         /* 0x1E */
+    u32 f20;        /* 0x20 */
+    u8 pad24[0xC];
+    u32 f30;        /* 0x30 */
+    u32 f34;        /* 0x34: the effect request at f30 is two words (func_800341BC writes the second) */
+} StgGrp348;
+PS1_LAYOUT(StgGrp348, 0x38);
+
+void func_8010E6A8(StgRec *arg0) {
+    StgGrp348 *g;
+    s32 ground;
+
+    arg0->fAD = arg0->fAC;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    *((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    *(u16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout: the halfword over f2 and cnt of sub */
+    PS1_FN(StgFn, D_80131E98[arg0->f08])(arg0);
+    g = (StgGrp348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the group at +0x348, viewed as StgGrp348 */
+    ((StgMove *)arg0)->fix.x = (u32)arg0->pos.x << 16;
+    ((StgMove *)arg0)->fix.y = (u32)arg0->pos.y << 16;
+    ((StgMove *)arg0)->fix.z = (u32)arg0->pos.z << 16;
+    if (func_8003648C((u8 *)arg0 + 0x388 /* PS1-layout */, (u8 *)arg0) != 0) {
+        g->flags |= 0x20;
+    } else {
+        g->flags &= 0xFFDF;
+    }
+    if ((u8)arg0->fAD != (u8)arg0->fAC) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    } else {
+        func_80032488(arg0);
+    }
+    func_8004B414((u8 *)arg0);
+    ground = func_80048E6C((u8 *)arg0);
+    if (*(s8 *)&arg0->f74 == 0) {
+        if ((arg0->pos.y - (s16)ground < 0 ? -(arg0->pos.y - (s16)ground) : (arg0->pos.y - (s16)ground)) > 0x100) {
+            arg0->f03 = 0;
+        }
+        if (arg0->pos.y < (s16)ground) {
+            arg0->pos.y += 0x28;
+            if ((s16)ground < arg0->pos.y) {
+                arg0->pos.y = ground;
+            }
+        } else {
+            arg0->pos.y = ground;
+        }
+    }
+    func_8002C8CC((u8 *)arg0, 0x80, 0x200, 0);
+    if (g->flags & 1) {
+        *(SVECTOR *)((u8 *)g + 0x18) = arg0->f180[0]; /* PS1-layout: the vector vx..vw */
+        func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, arg0->f01, (u8 *)g + 0x20 /* PS1-layout: f20 and the word after it */, g->f10 | 0x04880000, 0x800000, 0);
+        if (g->flags & 2) {
+            g->vx += (rsin((s16)arg0->f56 + 0x800) * 100) >> 12;
+            g->vz += (rcos((s16)arg0->f56 + 0x800) * 100) >> 12;
+            func_800341BC((u8 *)g + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, arg0->f01, (u8 *)g + 0x30 /* PS1-layout: f30 and the word after it */, g->f14 | 0x04880000, 0x800000, 0);
+        }
+    }
+    g->f20 = 0;
+    g->f30 = 0;
+}
 
 void func_8010E9E4(StgRec *arg0) {
     s32 m;

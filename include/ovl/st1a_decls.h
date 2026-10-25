@@ -337,6 +337,7 @@ extern u8 D_80131E38[];
 extern u32 D_80131E44[];
 extern u32 D_80131E5C[];
 extern u32 D_80131E80[];
+extern u32 D_80131E98[];
 extern u8 D_80131E8C[];
 extern u32 D_80131EB8[];
 extern u32 D_80131ED0[];
