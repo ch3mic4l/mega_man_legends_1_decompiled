@@ -445,7 +445,36 @@ void func_80100C9C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
+void func_80100D84(StgRec *arg0) {
+    StgRec *obj;
+    s32 clear;
+    StgPos sp10; /* written and never read: the target keeps the stores */
+
+    if (arg0->f10 == 0) {
+        func_8010033C(5);
+        clear = ~2;
+        obj = PS1_P(StgRec, arg0->f2C);
+        obj->f00 &= clear;
+        obj = PS1_P(StgRec, arg0->f28);
+        obj->f00 &= clear;
+        obj = PS1_P(StgRec, arg0->f30);
+        obj->f00 &= clear;
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 3;
+        *(u16 *)((u8 *)obj + 0x15C) = 0x20; /* PS1-layout: the halfwords at 0x158, 0x15A, 0x15C */
+        *(u16 *)((u8 *)obj + 0x15A) = 0x20;
+        *(u16 *)((u8 *)obj + 0x158) = 0x20;
+        obj->f1C = 0xFED40000;
+        obj->f20 = 0xFE700000;
+        obj->state = 0;
+        obj->f24 = 0;
+        obj->f56 = 0xDAC;
+        obj->f00 |= 2;
+        sp10.z = 0;
+        sp10.x = 0;
+        sp10.y = -0xC8;
+    }
+}
 
 void func_8010033C(s32);
 
@@ -1011,7 +1040,36 @@ set:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010238C);
+void func_8010238C(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 0x11, 0);
+        arg0->f0D = 0;
+        arg0->state++;
+        break;
+    case 1:
+        if (*PS1_P(u8, arg0->f98) == 9) {
+            arg0->f0D = 1;
+            arg0->state++;
+        }
+        break;
+    case 2:
+    case 5:
+        break;
+    case 3:
+        arg0->f0D = 0;
+        if (*PS1_P(u8, arg0->f98) == 0x14) {
+            arg0->state++;
+        }
+        break;
+    case 4:
+        arg0->f1C += 0x28000;
+        if (*PS1_P(u8, arg0->f98) == 0x3D) {
+            arg0->state++;
+        }
+        break;
+    }
+}
 
 void func_80102468(StgRec *arg0) {
     switch (arg0->state) {
