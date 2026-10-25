@@ -1042,7 +1042,7 @@ void func_80103A38(StgRec *arg0) {
 void func_80103A74(StgRec *arg0) {
     StgSub *sub;
     s32 r;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work */
     s32 k;
 
     arg0->sub.f4 = arg0->f56;
@@ -1051,12 +1051,12 @@ void func_80103A74(StgRec *arg0) {
     sub = &arg0->sub;
     if (r) {
         arg0->fAC = func_801043D0(arg0->f02);
-        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3) /* the (s16) casts stay: without either 6 or 7 differing lines, 340 -> 336 or 332 B */
-                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x800) >> 3); /* (s16) kept: without it 9 differing lines, 340 -> 332 B */
+        sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3) /* the (s16) casts stay: without either 6 or 7 differing lines, 340 -> 336 or 332 B */
+                                                                      : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3); /* (s16) kept: without it 9 differing lines, 340 -> 332 B */
         sub->cnt++;
         k = (u8)arg0->f0C; /* (u8) kept: without it 1 differing line */
     } else {
-        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl[0x14], arg0->f56, 0x20) > 0; /* (s16) kept: without it 5 differing lines, 340 -> 336 B */
+        s32 g = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20) > 0; /* (s16) kept: without it 5 differing lines, 340 -> 336 B */
 
         sub->f6 = g;
         arg0->fAC = g ? 3 : 4;
