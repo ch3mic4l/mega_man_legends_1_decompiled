@@ -208,7 +208,25 @@ void func_801006C0(ObjHdr *h) {
     var_v0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_8010072C);
+StgFx *func_8010072C(u16 *arg0, s16 arg1, s8 arg2) {
+    u16 half4;
+    StgFx *e = (StgFx *)func_80031618();
+
+    if (e != NULL) {
+        e->kind = 1;
+        e->f2 = 0xE;
+        e->f1C = arg0[0];
+        e->f1E = arg0[1];
+        half4 = arg0[2]; /* read early: the target loads it after the f1E store */
+        e->f0C = 0;
+        e->f3 = arg2;
+        e->f06 |= 0x20;
+        *(s16 *)&e->f28 = arg1; /* PS1-layout: the low halfword */
+        e->f20 = half4;
+        return e;
+    }
+    return NULL;
+}
 
 void func_801007C0(StgRec *arg0) {
     D_801078B8 = 0;
