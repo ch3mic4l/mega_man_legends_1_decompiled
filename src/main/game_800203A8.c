@@ -2769,7 +2769,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025900);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002626C);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * 22 differing lines, score 823, 416 B as the original (95 lines, 5,751, 464 B before m7-lane6big14: the scratchpad through one pointer at
+ * 0x100, the vector loaded by gte_ldv0 and stored by gte_swc2_mac, the depth scaled in place in the stack word the call reads back, the
+ * packed word through a pointer into the record, the mode's callbacks through a pointer). Left: two saved registers in each other's place
+ * (the record walk's group end and the 24-bit mask) and the packed word in a0 where the original has v1. */
 /* The callback table: four code addresses per mode (the second pair is not reached by this function), chosen by bit 31 of the packed word. */
 extern u32 D_80089890[];
 typedef void ModelFn(u8 *data, s32 depth);
@@ -2780,12 +2784,11 @@ typedef void ModelFn(u8 *data, s32 depth);
  * 0x1C21 / 0xAF1 to pick one of three packed words of the record the third word names (+0x20, +0x1C, +0x18; +0xC more while the halfword at
  * scratchpad 0x146 is zero). Its bit 31 selects the callback of the mode, which gets the 24-bit data address and the scaled depth. */
 void func_800267AC(void *block, s32 mode) {
+    u32 *spad = MEMMAP_PTR(SCRATCHPAD(0x100)); /* the vector at 0x140 (words 0x10, 0x11), its pad halfword 0x146 */
     u32 *bits = block;
     u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
     u8 *end = rec + 0x6000;
-    u32 *vec = MEMMAP_PTR(SCRATCHPAD(0x140));
-    u8 *scale = MEMMAP_PTR(SCRATCHPAD(0x74));
-    u16 *pad = MEMMAP_PTR(SCRATCHPAD(0x146));
+    u32 *fns = &D_80089890[mode * 4];
 
     bits[0] &= 0x7FFFFFFF;
     do {
@@ -2798,35 +2801,30 @@ void func_800267AC(void *block, s32 mode) {
             do {
                 if (word < 0) {
                     u32 *r = (u32 *)rec; /* PS1-layout */
-                    u8 *model = PS1_P(u8, (r[2] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+                    u8 *model = PS1_KUSEG_P(u8, r[2] & PSX_TAG_ADDR_MASK);
                     s32 out[3];
-                    s32 depth;
-                    u32 off;
+                    u32 *p;
                     u32 packed;
 
-                    vec[0] = r[0];
-                    vec[1] = r[1];
-                    gte_lwc2(0, vec, 0);
-                    gte_lwc2(1, vec, 4);
+                    spad[0x10] = r[0];
+                    spad[0x11] = r[1];
+                    gte_ldv0(&spad[0x10]);
                     gte_ld_wait();
                     gte_mvmva(1, 0, 0, 0, 0);
-                    gte_swc2(25, out, 0);
-                    gte_swc2(26, out, 4);
-                    gte_swc2(27, out, 8);
-                    depth = out[2] >> (*scale & 31);
-                    if (depth >= 0x1C21) {
-                        off = 0x20;
-                    } else if (depth >= 0xAF1) {
-                        off = 0x1C;
+                    gte_swc2_mac(out);
+                    out[2] >>= PS1_SHIFT_COUNT(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
+                    if (out[2] >= 0x1C21) {
+                        p = (u32 *)(model + 0x20); /* PS1-layout */
+                    } else if (out[2] >= 0xAF1) {
+                        p = (u32 *)(model + 0x1C); /* PS1-layout */
                     } else {
-                        off = 0x18;
+                        p = (u32 *)(model + 0x18); /* PS1-layout */
                     }
-                    if (*pad == 0) {
-                        off += 0xC;
+                    if (((u16 *)spad)[0x23] == 0) {
+                        p += 3;
                     }
-                    packed = *(u32 *)(model + off); /* PS1-layout */
-                    PS1_FN(ModelFn, D_80089890[mode * 4 + (packed >> 31)])(
-                        PS1_P(u8, (packed & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE), depth);
+                    packed = *p;
+                    PS1_FN(ModelFn, fns[packed >> 31])(PS1_KUSEG_P(u8, packed & PSX_TAG_ADDR_MASK), out[2]);
                 }
                 word <<= 1;
                 rec += 0xC;
