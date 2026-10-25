@@ -680,7 +680,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021834);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Not MATCHING: the original never writes the vector's pad, which the second LWC2 reads (set to 0 here). 23 differing lines, score 815, 420 B
+ * against 424 B (73 lines, 5,953, 464 B before m7-lane6big14: the translations by gte_ctc2_tv, the fog word through a scratchpad pointer set
+ * in the load delay, the fog index from the stack's depth word). Left: the original keeps the tile in t0 and the queue count's address
+ * unshared (a 16-bit tile parameter gives t0 but turns the caller's andi into sll/sra). */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for func_800221E0), or drawn now with func_80021B14 on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
@@ -692,18 +696,17 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
     u8 *tab;
     u32 p;
     s32 depth;
-    u32 *tr1 = MEMMAP_PTR(SCRATCHPAD(0x1C));
-    u32 *tr2 = MEMMAP_PTR(SCRATCHPAD(0x30));
+    u32 *fog;
 
     v.vx = (x * 0x200) - 0x7F00;
-    v.vy = -((u32)(tile & 0x1F00) >> 1);
     v.vz = (y * 0x200) - 0x7F00;
+    v.vy = -((u32)(tile & 0x1F00) >> 1);
     v.pad = 0;
     gte_lwc2(0, &v, 0);
     gte_lwc2(1, &v, 4);
-    gte_ld_wait();
+    fog = MEMMAP_PTR(SCRATCHPAD(0x130)); /* the original's two instructions of load delay (no gte_ld_wait) */
     gte_mvmva(1, 0, 0, 0, 0);
-    if (tile & 0x80) {
+    if ((s8)tile < 0) {
         tab = PS1_P(u8, D_80139F04[(((u32)tile << 1) & 0xF8) >> 2]);
     } else {
         tab = MEMMAP_PTR(STAGE_STG);
@@ -729,14 +732,10 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
     } else {
         p = *(u32 *)(tab + 0x18);
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = (u32)D_800C0DC0[((depth < 0 ? depth + 0x1FF : depth) >> 9) & 0x1F] << 16;
-    gte_ctc2(5, tr1[0]);
-    gte_ctc2(6, tr1[1]);
-    gte_ctc2(7, tr1[2]);
+    fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+    gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
     func_80021B14(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
-    gte_ctc2(5, tr2[0]);
-    gte_ctc2(6, tr2[1]);
-    gte_ctc2(7, tr2[2]);
+    gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002196C);
