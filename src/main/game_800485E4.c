@@ -6994,7 +6994,6 @@ s32 Moji_cmd_DF_answer_list_clear(MojiSlot *slot) {
     } while (i >= 0);
     return 1;
 }
-extern s32 D_800989A8;
 extern u8 D_800BE420[];
 
 /* A MojiDrawFn of opcode 0xDF, the draw-side twin of Moji_cmd_DF_answer_list_clear: builds the answer list D_800BE2F8 from the 64 bits of the bit list D_800BE420 (bit 0x80 of byte 0 is number 0): the
