@@ -202,7 +202,7 @@ void functest_st00_func_80111718(void);
 void functest_st00_func_80111810(void);
 void functest_st05_Stg_entry_setup(void);
 void functest_st05_Stg_entry_setup_dbl(void);
-void functest_st03_func_80100524(void);
+void functest_st03_Stg_entry_setup(void);
 void functest_st03_func_80100BF8(void);
 void functest_st03_func_80111F98(void);
 void functest_st03_func_8010A4EC(void);

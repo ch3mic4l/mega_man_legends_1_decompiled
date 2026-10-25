@@ -68,32 +68,32 @@ extern u32 D_80114BA0[], D_80114D08[]; /* 40-byte and 8-byte records, passed on 
 s32 func_8001DA58(u32);
 void func_801007B4(void);
 
-/* Draw set-up of the title entry D_800C1B61 selects, the sibling of st02's Stg_entry_setup (the rectangle table is addressed as the constant it is, include/ovl/stgrect.h: the
+/* Draw set-up of the title entry D_800C1B61 selects (the st03 copy of the Stg_entry_setup family, docs/naming.md; it ends in func_801007B4, the controller's next step; the rectangle table is addressed as the constant it is, include/ovl/stgrect.h: the
  * operand order of the original's `addu at,index,at`). The entry's rectangle goes to scratchpad 0x40..0x47, its word to 0x48, 0x8015C000 at 0x4C and a table word at 0x50. Then, with
  * D_800C1B62 zero: entry 1 asks flag 0x1A (set: Game_work 0x89..0x8B = 3, 1, 0 and D_800B55FE = 1; clear and flag 3 clear: D_800B55FE = 0 and the player's byte 0 |= 3), entries 0 and 2
  * store whether flag 0x1A is set in the player's byte 0x44E (which is D_800B55FE, the same byte), the others 0; with D_800C1B62 nonzero no flag is asked: entry 1 sets the three
  * Game_work bytes and byte 0x44E = 1, entries 0 and 2 byte 0x44E = 1, the others 0. The entry byte is reloaded after the branch for the table words and the spawn list, and again
- * after func_8002EA50 for the block and the record. Equivalence test kept: src/pc/functest/st03_func_80100524.c. */
-void func_80100524(void) {
-    s32 o;
+ * after func_8002EA50 for the block and the record. Equivalence test kept: src/pc/functest/st03_Stg_entry_setup.c. */
+void Stg_entry_setup(void) {
+    s32 rect_off;
     s32 x, y, w, h;
-    u32 word;
+    u32 rect_word;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     func_80022FD4(PS1_P(void, D_801146C4[D_800C1B61[0]]));
-    o = D_800C1B61[0] * 8;
-    w = STAGE_RECT_W(o);
+    rect_off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
-    h = STAGE_RECT_H(o);
+    h = STAGE_RECT_H(rect_off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
-    x = STAGE_RECT_X(o);
+    x = STAGE_RECT_X(rect_off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
-    y = STAGE_RECT_Y(o);
+    y = STAGE_RECT_Y(rect_off);
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
-    word = STAGE_RECT_WORD(o);
+    rect_word = STAGE_RECT_WORD(rect_off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = word;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_word;
     if (D_800C1B62[0] == 0) {
         switch (D_800C1B61[0]) {
         case 0:
