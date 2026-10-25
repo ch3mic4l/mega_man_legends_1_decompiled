@@ -1036,7 +1036,27 @@ void func_80115764(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801157D0);
+void func_801157D0(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        arg0->pos.x = -0xAF0;
+        arg0->f56 = -0x400;
+        func_800322A8((u8 *)arg0, 0x11, 0);
+        arg0->state = 3;
+        break;
+    case 1:
+        func_800322A8((u8 *)arg0, 0x12, 0);
+        arg0->state = 3;
+        break;
+    case 2:
+        func_800322A8((u8 *)arg0, 0x13, 0);
+        arg0->state = 3;
+        break;
+    case 3:
+        func_80032488(arg0);
+        break;
+    }
+}
 
 extern u32 D_8011A3A8[];
 
