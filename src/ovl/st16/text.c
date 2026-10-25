@@ -2,6 +2,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "memmap.h"
+#include "plwork.h"
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
 
@@ -274,7 +275,27 @@ void func_80100A08(StgHdlRec *h) {
 
 void func_80100A74(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
+void func_80100A7C(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *obj;
+    u8 *p;
+    s32 clear;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        func_80100970(2);
+        obj = PS1_P(StgRec, arg0->f24);
+        obj->f09 = 2;
+        obj->state = 0;
+        obj->f00 |= 3;
+        clear = ~2;
+        p = PS1_P(u8, arg0->f28);
+        *p &= clear;
+        obj = PS1_P(StgRec, arg0->f2C); /* obj is dead here: the register is reused for the second record */
+        *(u8 *)obj &= clear;
+        pl->f00 &= 0xFE;
+    }
+}
 
 s32 func_8001DA58(u32 n);
 
