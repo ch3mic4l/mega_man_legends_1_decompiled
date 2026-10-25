@@ -750,8 +750,10 @@ void func_80101AF4(StgHdlRec *arg0) {
         break;
     }
     if (((StgRec *)arg0)->f06 != 0) {
-        if (*PS1_P(u8, arg0->fA4) != 0xFF) {
-            PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0); /* PS1-layout: handler word at descriptor +4 */
+        u32 desc = arg0->fA4;
+
+        if (*PS1_P(u8, desc) != 0xFF) {
+            PS1_FN(StgHdlFn, PS1_P(u32, desc)[1])(arg0); /* PS1-layout: handler word at descriptor +4 */
         }
         if ((((StgRec *)arg0)->f06 != 0) && (((StgRec *)arg0)->f06 < 3U) && (func_8001DE84() != 0)) {
             func_80053A30();
