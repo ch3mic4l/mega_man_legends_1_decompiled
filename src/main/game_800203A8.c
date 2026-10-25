@@ -3238,7 +3238,138 @@ s32 func_80027F78(u8 *pl, u32 *ot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002831C);
+/* The head of a model block (PS1-layout; the view's extent up to the vertex pointer, not the size of the block). */
+typedef struct {
+    u8 ntri, nquad, nvert, pad;
+    u32 tri;  /* address of the ntri 12-byte triangle records */
+    u32 quad; /* address of the nquad 12-byte quad records */
+    u32 w;    /* the high half is or-ed into the first texture word of every primitive, the low half into the second */
+    u32 vtx;  /* address of the nvert 8-byte vertices */
+} ModelHead;
+PS1_LAYOUT(ModelHead, 0x14);
+
+extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
+void func_800289A0(ModelHead *arg0);
+void func_80029608(ModelHead *arg0);
+
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+/* The joint offsets of a jointed model record (PS1-layout; the view's extent up to the first joint matrix): one SVECTOR per joint, its pad halfword
+ * the joint's colour. */
+typedef struct {
+    u8 head[0x180];
+    SVECTOR ofs[13];
+} JointOfs;
+PS1_LAYOUT(JointOfs, 0x1E8);
+/* The colour word of the 5-bit-per-channel halfword c, run through DPCS (the far colour mixes in), into the scratchpad word 0xE4. */
+#define SET_COLOR(c)                                                                                         \
+    *(u32 *)SPAD(0xE4) = (((c) & 0x1F) << 3) | (((c) & 0x3E0) << 6) | (((c) & 0x7C00) << 9) | (((c) & 0x8000) << 10); \
+    gte_lwc2(6, SPAD(0xE4), 0);      \
+    gte_ld_wait();                   \
+    gte_dpcs();                      \
+    gte_swc2(22, SPAD(0xE4), 0)
+/* The joint matrix at mt (halfwords) turned by the world rotation (scratchpad 0x08), column by column, into the rotation of the scratchpad matrix 0xC0. */
+#define TURN_JOINT(mt)                   \
+    gte_ctc2_rt(SPAD(0x08));             \
+    gte_mtc2_ircol((mt));                \
+    gte_ld_wait();                       \
+    gte_rtir12();                        \
+    gte_mfc2_ircol(SPAD(0xC0));          \
+    gte_mtc2_ircol((mt) + 2);            \
+    gte_ld_wait();                       \
+    gte_rtir12();                        \
+    gte_mfc2_ircol(SPAD(0xC2));          \
+    gte_mtc2_ircol((mt) + 4);            \
+    gte_ld_wait();                       \
+    gte_rtir12();                        \
+    gte_mfc2_ircol(SPAD(0xC4))
+
+/* The stage-0x17 twin of func_80028F90 (func_80028DE0 picks it there; the record layout is the same, see the comment at func_80028F90): the
+ * same projection, depth and window tests, block pick and joint turns, but each block goes to func_800289A0 instead of func_80029608, and a
+ * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
+ * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
+void func_8002831C(u8 *obj) {
+    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used, as in func_80028F90 */
+    u16 sxy[2];  /* the screen xy of the position */
+    s32 z;       /* its depth, then the joint count */
+    s32 i;
+    s32 c, pc;
+
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tv(SPAD(0x30));
+    gte_lwc2(0, obj + 0x14, 0);
+    gte_lwc2(1, obj + 0x14, 4);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(8, SPAD(0xEC), 0);
+    gte_swc2(14, sxy, 0);
+    gte_mfc2_sz3q(&z);
+    obj[6] &= 0x7F;
+    if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) {
+        if (*(u16 *)SPAD(6) < z) {
+            return;
+        }
+        if (z < (0x30 >> *(u8 *)SPAD(0x74))) {
+            return;
+        }
+        if ((u16)(sxy[0] + 0x160) > 0x400) {
+            return;
+        }
+        if ((u16)(sxy[1] + 0x88) > 0x400) {
+            return;
+        }
+    }
+    obj[6] |= 0x80;
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
+    if (z >= 0x709) {
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
+    } else if (z >= 0x2BD) {
+        if (*(u8 *)SPAD(0x78) & 8) {
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
+        } else {
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x74) + 0x14; /* PS1-layout */
+        }
+    } else {
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14; /* PS1-layout */
+    }
+    c = *(s16 *)(obj + 0x15E);
+    z = *(s8 *)(obj + 0xF9); /* PS1-layout: the joint count */
+    SET_COLOR(c);
+    for (i = 0; i < z; i++) {
+        if (*(s8 *)(obj + 0xFB + i * 4) >= 0) {
+            if ((obj[1] & 0xE0) == 0x40) {
+                TURN_JOINT(obj + 0x240 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
+            } else {
+                TURN_JOINT(obj + 0x1E8 + i * 0x20); /* PS1-layout */
+            }
+            gte_ctc2_rt(SPAD(0x08));
+            gte_lwc2(0, obj + 0x180 + i * 8, 0);
+            gte_lwc2(1, obj + 0x180 + i * 8, 4);
+            gte_ld_wait();
+            gte_rtv0();
+            gte_swc2(25, tv, 0);
+            gte_swc2(26, tv, 4);
+            gte_swc2(27, tv, 8);
+            *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
+            *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
+            *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+            gte_ctc2_rt(SPAD(0xC0));
+            gte_ctc2_tr(SPAD(0xC0));
+            if (c == 0) {
+                pc = ((JointOfs *)obj)->ofs[i].pad;
+                *(u32 *)SPAD(0xE4) = ((pc & 0x1F) << 3) | ((pc & 0x3E0) << 6) | ((pc & 0x7C00) << 9) | ((pc & 0x8000) << 10);
+                gte_mtc2(8, SCRATCHPAD(0xEC)); /* IR0 = the scratchpad ADDRESS (low half 0xEC), not the word stored there */
+                gte_lwc2(6, SPAD(0xE4), 0);
+                gte_ld_wait();
+                gte_dpcs();
+                gte_swc2(22, SPAD(0xE4), 0);
+            }
+            func_800289A0(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
+        }
+    }
+}
+
+
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800289A0);
 
@@ -3287,50 +3418,6 @@ void func_80028DE0(void) {
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
 #endif
-
-/* The head of a model block (PS1-layout; the view's extent up to the vertex pointer, not the size of the block). */
-typedef struct {
-    u8 ntri, nquad, nvert, pad;
-    u32 tri;  /* address of the ntri 12-byte triangle records */
-    u32 quad; /* address of the nquad 12-byte quad records */
-    u32 w;    /* the high half is or-ed into the first texture word of every primitive, the low half into the second */
-    u32 vtx;  /* address of the nvert 8-byte vertices */
-} ModelHead;
-PS1_LAYOUT(ModelHead, 0x14);
-
-extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
-void func_80029608(ModelHead *arg0);
-
-#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* The joint offsets of a jointed model record (PS1-layout; the view's extent up to the first joint matrix): one SVECTOR per joint, its pad halfword
- * the joint's colour. */
-typedef struct {
-    u8 head[0x180];
-    SVECTOR ofs[13];
-} JointOfs;
-PS1_LAYOUT(JointOfs, 0x1E8);
-/* The colour word of the 5-bit-per-channel halfword c, run through DPCS (the far colour mixes in), into the scratchpad word 0xE4. */
-#define SET_COLOR(c)                                                                                         \
-    *(u32 *)SPAD(0xE4) = (((c) & 0x1F) << 3) | (((c) & 0x3E0) << 6) | (((c) & 0x7C00) << 9) | (((c) & 0x8000) << 10); \
-    gte_lwc2(6, SPAD(0xE4), 0);      \
-    gte_ld_wait();                   \
-    gte_dpcs();                      \
-    gte_swc2(22, SPAD(0xE4), 0)
-/* The joint matrix at mt (halfwords) turned by the world rotation (scratchpad 0x08), column by column, into the rotation of the scratchpad matrix 0xC0. */
-#define TURN_JOINT(mt)                   \
-    gte_ctc2_rt(SPAD(0x08));             \
-    gte_mtc2_ircol((mt));                \
-    gte_ld_wait();                       \
-    gte_rtir12();                        \
-    gte_mfc2_ircol(SPAD(0xC0));          \
-    gte_mtc2_ircol((mt) + 2);            \
-    gte_ld_wait();                       \
-    gte_rtir12();                        \
-    gte_mfc2_ircol(SPAD(0xC2));          \
-    gte_mtc2_ircol((mt) + 4);            \
-    gte_ld_wait();                       \
-    gte_rtir12();                        \
-    gte_mfc2_ircol(SPAD(0xC4))
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
  * position vector, +0x88 the address of a table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x15E the base colour,
