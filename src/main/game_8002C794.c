@@ -184,7 +184,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CB18);
 void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     SVECTOR v[4];
     s32 z;
-    u32 *p;
+    POLY_FT4 *p;
     u32 *ot;
     u32 w;
     s32 x, y, zz;
@@ -202,16 +202,16 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
         return;
     }
     *(u32 *)SPAD(0x70) = (w = *(u32 *)SPAD(0x70)) + 0x28;
-    p = PS1_P(u32, w);
+    p = PS1_P(POLY_FT4, w);
     if (d >= 0x241) {
         return;
     }
     if (d < 0x40) {
-        p[1] = 0x2E808080;
+        *(u32 *)&p->r0 = 0x2E808080; /* r0, g0, b0 and the code as one word */
     } else {
         s32 f = (0x240 - d) >> 2;
 
-        p[1] = 0x2E000000 | (f << 16) | (f << 8) | f;
+        *(u32 *)&p->r0 = 0x2E000000 | (f << 16) | (f << 8) | f;
     }
     x = (s16)rec->f0 << *(u8 *)SPAD(0x74);
     y = rec->f2 << *(u8 *)SPAD(0x74);
@@ -237,35 +237,35 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     gte_lwc2(5, v, 20);
     gte_ld_wait();
     gte_rtpt();
-    ((u16 *)p)[0xE / 2] = 0x3EF4;
-    ((u16 *)p)[0x16 / 2] = 0x45;
+    p->clut = 0x3EF4;
+    p->tpage = 0x45;
     if (rec->f6 != 0) {
-        ((u8 *)p)[0xC] = 0xC0;
-        ((u8 *)p)[0xD] = 0xE0;
-        ((u8 *)p)[0x14] = 0xDF;
-        ((u8 *)p)[0x15] = 0xE0;
-        ((u8 *)p)[0x1C] = 0xC0;
-        ((u8 *)p)[0x1D] = 0xFF;
-        ((u8 *)p)[0x24] = 0xDF;
-        ((u8 *)p)[0x25] = 0xFF;
+        p->u0 = 0xC0;
+        p->v0 = 0xE0;
+        p->u1 = 0xDF;
+        p->v1 = 0xE0;
+        p->u2 = 0xC0;
+        p->v2 = 0xFF;
+        p->u3 = 0xDF;
+        p->v3 = 0xFF;
     } else {
-        ((u8 *)p)[0xC] = 0xE0;
-        ((u8 *)p)[0xD] = 0xE0;
-        ((u8 *)p)[0x14] = 0xFF;
-        ((u8 *)p)[0x15] = 0xE0;
-        ((u8 *)p)[0x1C] = 0xE0;
-        ((u8 *)p)[0x1D] = 0xFF;
-        ((u8 *)p)[0x24] = 0xFF;
-        ((u8 *)p)[0x25] = 0xFF;
+        p->u0 = 0xE0;
+        p->v0 = 0xE0;
+        p->u1 = 0xFF;
+        p->v1 = 0xE0;
+        p->u2 = 0xE0;
+        p->v2 = 0xFF;
+        p->u3 = 0xFF;
+        p->v3 = 0xFF;
     }
-    gte_swc2(12, p, 8);
-    gte_swc2(13, p, 0x10);
-    gte_swc2(14, p, 0x18);
+    gte_swc2(12, p, 8); /* x0, y0 */
+    gte_swc2(13, p, 0x10); /* x1, y1 */
+    gte_swc2(14, p, 0x18); /* x2, y2 */
     gte_lwc2(0, &v[3], 0);
     gte_lwc2(1, &v[3], 4);
     gte_ld_wait();
     gte_rtps();
-    gte_swc2(14, p + 8, 0);
+    gte_swc2(14, &p->x3, 0);
     gte_ld_wait();
     gte_avsz4();
     gte_swc2(7, &z, 0);
