@@ -79,7 +79,7 @@ if cmd == "run":
     if existing:
         print(existing[0]["id"]); save(); sys.exit(0)
     st["next"] += 1
-    attempt = int(key.rsplit("-a", 1)[1])
+    attempt = int(key.split("@")[0].rsplit("-a", 1)[1])
     job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None, "started": None}}
     st["jobs"].append(job)
     if cfg.get("lost") and attempt == 1:
@@ -161,6 +161,7 @@ class Env:
             p = self.bin / name
             p.write_text(body.replace("{python}", py).replace("{{", "{").replace("}}", "}"))
             p.chmod(0o755)
+        tf.install_servbot(self.bin, monkeypatch)
         monkeypatch.setenv("PATH", f"{self.bin}{os.pathsep}{os.environ['PATH']}")
         monkeypatch.setenv("FAKE_FARM", str(self.state))
         monkeypatch.setenv("PERMUTE_FARM_FAST", "1")
@@ -250,6 +251,41 @@ def test_lost_job_is_resubmitted_once(env, capsys):
     jobs = env.st()["jobs"]
     assert [j["key"][-3:] for j in jobs] == ["-a1", "-a2"] and jobs[0]["state"] == "lost"
     assert list(env.runs.iterdir()) == []
+
+
+def test_the_servbot_task_ends_every_key(env, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "mml-task.7_x")
+    env.cfg(scores=[0])
+    assert env.run() == 0
+    keys = [j["key"] for j in env.st()["jobs"]]
+    assert keys and all(k.startswith("mml-pm-") and k.endswith("-a1@mml-task.7_x") and len(k) <= 100 for k in keys)
+    assert list(env.runs.iterdir()) == []                                       # the run found its own records by the prefix and cleaned up
+
+
+def test_no_servbot_task_means_no_tag(env):
+    env.cfg(scores=[0])
+    assert env.run() == 0
+    assert all("@" not in j["key"] for j in env.st()["jobs"])
+
+
+def test_a_lost_job_keeps_the_tag_on_the_resubmit(env, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "t1")
+    env.cfg(lost=True, scores=[0])
+    assert env.run() == 0
+    keys = [j["key"] for j in env.st()["jobs"]]
+    assert [k[-6:] for k in keys] == ["-a1@t1", "-a2@t1"] and keys[0][:-6] == keys[1][:-6]
+
+
+def test_a_long_tag_cuts_the_run_token_and_a_too_long_one_fails_before_any_farm_call(env, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "T" * 70)
+    env.cfg(scores=[0])
+    assert env.run() == 0
+    keys = [j["key"] for j in env.st()["jobs"]]
+    assert keys and all(k.startswith("mml-pm-") and k.endswith("@" + "T" * 70) and len(k) <= 100 for k in keys)
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "T" * 90)
+    before = len(env.st()["calls"])
+    assert env.run() == 2
+    assert len(env.st()["calls"]) == before
 
 
 def test_oom_job_is_resubmitted_with_more_memory(env):

@@ -248,6 +248,30 @@ def test_a_lost_job_is_resubmitted_once_and_its_drafts_come_back(env):
     assert len(env.calls("map")) == 2 and not list(env.runs.glob("*"))
 
 
+def test_the_servbot_task_ends_every_key_and_a_resubmit_keeps_it(env, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "mml-task.7_x")
+    ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_rep", "int r;")])
+    env.cfg(lost=["b001"])
+    code, results, njobs, wall = ad.run_farm(run_args(env, "--max-jobs", "2"), ds, lambda m: None)
+    assert code == 0 and set(results) == set(ds)
+    keys = [m[m.index("--key") + 1] for m in env.calls("map")]
+    assert len(keys) == 2 and keys[0].endswith("-a1@mml-task.7_x") and keys[1].endswith("-a2@mml-task.7_x") and all(k.startswith("mml-ad-") and len(k) <= 100 for k in keys)
+    assert not list(env.runs.glob("*"))
+
+
+def test_no_servbot_task_means_no_tag(env):
+    ds = drafts_for(env.tool, [("func_ok", "int a;")])
+    code, results, njobs, wall = ad.run_farm(run_args(env), ds, lambda m: None)
+    assert code == 0 and all("@" not in m[m.index("--key") + 1] for m in env.calls("map"))
+
+
+def test_a_tag_too_long_for_a_key_is_refused_before_any_submit(env, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "T" * 90)
+    ds = drafts_for(env.tool, [("func_ok", "int a;")])
+    code, results, njobs, wall = ad.run_farm(run_args(env), ds, lambda m: None)
+    assert code == 2 and results is None and not env.calls("map") and not list(env.runs.glob("*"))
+
+
 def test_a_toolchain_that_differs_is_refused_before_any_submit(env):
     (env.tool / "tools/maspsx/maspsx.py").write_text("changed\n")
     ds = drafts_for(env.tool, [("func_ok", "int a;")])
@@ -260,7 +284,8 @@ def test_main_writes_the_table_and_the_nearmisses(env, tmp_path, monkeypatch, ca
     skipped = [({"function": "func_claimed", "unit": "st05/text", "bytes": 8}, "claimed in docs/claims.md")]
     cands = [d["cand"] for d in ds.values()]
     monkeypatch.setattr(ad, "prepare_all", lambda a, root, say: (cands, ds, skipped))
-    monkeypatch.setattr(ad.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "cafebabe\n", "returncode": 0})() if a and a[0][:2] == ["git", "rev-parse"] else ad.subprocess.__dict__["run"](*a, **k))
+    real_run = ad.subprocess.run                                                # the stand-in below must not call itself for the other commands (`servbot current`, ...)
+    monkeypatch.setattr(ad.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "cafebabe\n", "returncode": 0})() if a and a[0][:2] == ["git", "rev-parse"] else real_run(*a, **k))
     out, nm = tmp_path / "out", tmp_path / "nm"
     nm.mkdir()
     (nm / "st05-text-func_ok.score").write_text("score=1 item=st05/text func=func_ok base=abc\n")      # the swarm kept a better one

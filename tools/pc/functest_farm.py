@@ -343,8 +343,49 @@ def env_file(binary_path, timeout, vmem_kb, san_env):
     return "\n".join(lines) + "\n"
 
 
+# ---- the Servbot task tag -------------------------------------------------------------------------------------------------------------------------
+
+KEY_MAX = 100                           # the farm's limit on a --key
+TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def servbot_tag():
+    """The Servbot task this process works for (`servbot current`), or "" when there is none (no `servbot`, exit 1, empty or odd output). Asked once per run:
+    the farm keys of a task's jobs end in `@TASK` (Servbot links the jobs to the task by that suffix)."""
+    try:
+        r = subprocess.run(["servbot", "current"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    tag = r.stdout.strip() if r.returncode == 0 else ""
+    return tag if TAG_RE.match(tag) else ""
+
+
+def tag_room(key_prefix, tag):
+    """How many characters of the run's token a key can hold beside the prefix, `-a99@` and the tag (KEY_MAX in all)."""
+    return KEY_MAX - len(key_prefix) - len("-a99@") - len(tag)
+
+
+def check_tag(key_prefix, tag):
+    """Fail clearly when the tag leaves no room for even a short token (the tag is never cut)."""
+    if tag and tag_room(key_prefix, tag) < 4:
+        raise FarmError(f"the Servbot task id {tag!r} is too long for a farm key ({KEY_MAX} characters)")
+
+
+def run_prefix(key_prefix, token, tag=""):
+    """`<key_prefix><token>-`: the run's records are found by it (startswith). With a tag the token is cut to fit the key limit, never the tag."""
+    if tag:
+        check_tag(key_prefix, tag)
+        token = token[:max(0, tag_room(key_prefix, tag))]
+    return f"{key_prefix}{token}-"
+
+
+def tagged_key(prefix, attempt, tag=""):
+    """The farm key of one attempt: `<prefix>a<N>`, plus `@TASK` for a Servbot task (a retry builds the same key again: idempotent within the run)."""
+    return f"{prefix}a{attempt}" + (f"@{tag}" if tag else "")
+
+
 class Run:
-    def __init__(self, a, rem, sig, names, binary, sha, kind, est, fail_on, san_env, out=None):
+    def __init__(self, a, rem, sig, names, binary, sha, kind, est, fail_on, san_env, out=None, tag=""):
         self.a, self.rem, self.sig = a, rem, sig
         self.names, self.binary, self.sha, self.kind, self.est = names, binary, sha, kind, est
         self.fail_on, self.san_env = fail_on, san_env
@@ -352,7 +393,8 @@ class Run:
         self.token = secrets.token_hex(8)
         self.name = f"ft-{self.token}"
         self.cwd = f"{a.runs_dir}/{self.name}"
-        self.prefix = f"{KEY_PREFIX}{self.token}-"
+        self.tag = tag                  # the Servbot task (asked once, by main); "" = none
+        self.prefix = run_prefix(KEY_PREFIX, self.token, tag)
         self.bin_path = f"{a.data_dir}/functest/pc_functest-{kind}-{sha}"
         self.tmp_upload = None
         self.tmp_upload_node = None
@@ -439,11 +481,15 @@ class Run:
         finally:
             tmp.unlink(missing_ok=True)
 
+    def job_key(self, attempt):
+        """The farm key of one attempt's `farm map`: always starts with `self.prefix` (the run's records are found by that prefix); ends in `@TASK` under a Servbot task."""
+        return tagged_key(self.prefix, attempt, self.tag)
+
     # ---- submit / wait / collect --------------------------------------------------------------------------------------------------------
     def submit(self, ids, mem, tsecs, attempt):
         """`farm map -d --key` over the batch ids; returns (group id, {batch id: job id}). A doubtful reply is settled by sending the identical command again
         (same key: the farm answers with the existing group), then by the farm's records; never with a new key."""
-        key = f"{self.prefix}a{attempt}"
+        key = self.job_key(attempt)
         self.submitting = True
         cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{" --avx2" if self.a.avx2 else ""} -n mml-ft bash ftjob.sh ::: " + " ".join(ids)
         reply = None
@@ -876,9 +922,15 @@ def main(argv=None):
     est = load_estimates(names, fp.load_times(a.farm_times), local_times, a.scale)
     kind = "san" if a.san else "plain"
     code, line, problems = 2, None, []
+    tag = servbot_tag()
+    try:
+        check_tag(KEY_PREFIX, tag)
+    except FarmError as e:
+        print(f"functest_farm: {e}", file=sys.stderr)
+        return 2
     with sig_:
         rem = Remote(a.ssh, a.remote, sig_, None)
-        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env)
+        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env, tag=tag)
         try:
             code, line = run.execute()
         except Cancelled:

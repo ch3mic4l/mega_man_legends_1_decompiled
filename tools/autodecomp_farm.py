@@ -281,12 +281,12 @@ class AdRun(ff.Run):
     ensure_node_tools = pf.Run.ensure_node_tools
     pin_container = pf.Run.pin_container
 
-    def __init__(self, a, rem, sig, drafts, out=None):
-        super().__init__(a, rem, sig, sorted(drafts), None, "-", "ad", {}, None, {}, out)
+    def __init__(self, a, rem, sig, drafts, out=None, tag=""):
+        super().__init__(a, rem, sig, sorted(drafts), None, "-", "ad", {}, None, {}, out, tag=tag)
         self.drafts = drafts
         self.name = f"ad-{self.token}"
         self.cwd = f"{a.runs_dir}/{self.name}"
-        self.prefix = f"{KEY_PREFIX}{self.token}-"
+        self.prefix = ff.run_prefix(KEY_PREFIX, self.token, tag)
         self.tmp_tool = None
         self.job_tool = a.tool_dir
         cc1s = sorted({d["recipe"]["cc1"][0] for d in drafts.values()})
@@ -349,7 +349,7 @@ class AdRun(ff.Run):
 
     def submit(self, ids, mem, tsecs, attempt):
         a = self.a
-        key = f"{self.prefix}a{attempt}"
+        key = self.job_key(attempt)
         self.submitting = True
         cmd = f"map -d --key {ff.q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{' --avx2' if a.avx2 else ''} -n mml-ad bash adjob.sh ::: " + " ".join(ids)
         return self.submit_map(cmd, key, ids)
@@ -567,9 +567,15 @@ def diff_source(root, c):
 def run_farm(a, drafts, say):
     sig_ = ff.Signals()
     code, results, njobs, wall, problems = 2, None, 0, 0.0, []
+    tag = ff.servbot_tag()
+    try:
+        ff.check_tag(KEY_PREFIX, tag)
+    except ff.FarmError as e:
+        print(f"autodecomp_farm: {e}", file=sys.stderr)
+        return 2, None, 0, 0.0
     with sig_:
         rem = ff.Remote(a.ssh, a.remote, sig_, None)
-        run = AdRun(a, rem, sig_, drafts)
+        run = AdRun(a, rem, sig_, drafts, tag=tag)
         try:
             results, njobs, wall = run.execute()
             code = 0
