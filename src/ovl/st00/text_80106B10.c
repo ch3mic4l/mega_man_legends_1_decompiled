@@ -439,7 +439,39 @@ void func_801071C0(u8 *obj) {
     func_80107488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107230);
+void func_80107230(StgRec *arg0) {
+    u16 *flags = &arg0->f308; /* codegen: the address kept in a register from the entry */
+
+    switch (arg0->f09) {
+    case 0:
+        if (*flags & 1) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+    case 3:
+    case 5:
+        if (func_801075D0(arg0) & 0xFF) {
+            arg0->state = 4;
+            arg0->f09++;
+        }
+        break;
+    case 2:
+    case 4:
+    case 6:
+        arg0->state--;
+        if (arg0->state == 0) {
+            arg0->f09++;
+        }
+        break;
+    case 7:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0x1E;
+        break;
+    }
+    func_80107488(arg0);
+}
 
 /* The same function as st09's func_8010A938 (identical asm: tools/families.py). */
 void func_8010730C(u8 *h) {
