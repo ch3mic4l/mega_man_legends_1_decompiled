@@ -730,6 +730,7 @@ void func_80106FCC(ObjHdr *h) {
     if (arg0->f00 & 1) {
         if (arg0->f328 & 4) {
             *(SVECTOR *)((u8 *)arg0 + 0x334) = arg0->f180[1]; /* PS1-layout */
+            /* (u16) on f330 kept: the plain form loads the s16 with lh where the original has lhu (1 differing line) */
             func_800341BC((u8 *)arg0 + 0x334 /* PS1-layout */, 0x50, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x33C /* PS1-layout */, (u16)arg0->f330 | 0x4880000, 0x800000, 0);
         }
         if (arg0->f00 & 1) {
@@ -751,9 +752,9 @@ void func_80106FCC(ObjHdr *h) {
                     ang = arg0->f56;
                     arg0->f56 = (*(u16 *)(s6 + 0x46) + ang) & 0xFFF; /* PS1-layout */
                     func_8002FEA4((u8 *)arg0, D_8011DF30[i], -0x8A0, 0);
-                    *(u16 *)(PS1_P(u8, *(u32 *)(s6 + 0x50 + i * 4)) + 0x1C) = (u16)arg0->pos.x; /* PS1-layout */
-                    *(u16 *)(PS1_P(u8, *(u32 *)(s6 + 0x50 + i * 4)) + 0x1E) = (u16)arg0->pos.y; /* PS1-layout */
-                    *(u16 *)(PS1_P(u8, *(u32 *)(s6 + 0x50 + i * 4)) + 0x20) = (u16)arg0->pos.z; /* PS1-layout */
+                    *(u16 *)(PS1_P(u8, *(u32 *)(s6 + 0x50 + i * 4)) + 0x1C) = arg0->pos.x; /* PS1-layout */
+                    *(u16 *)(PS1_P(u8, *(u32 *)(s6 + 0x50 + i * 4)) + 0x1E) = arg0->pos.y; /* PS1-layout */
+                    *(u16 *)(PS1_P(u8, *(u32 *)(s6 + 0x50 + i * 4)) + 0x20) = arg0->pos.z; /* PS1-layout */
                     i++;
                     ((StgMove *)arg0)->pos = D_8011E950;
                     ((StgMove *)arg0)->fix = D_8011E958;
