@@ -1398,6 +1398,12 @@ void func_8010DA30(StgRec *arg0) {
 
 extern u16 D_801182C0[8];
 
+/* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object, the same
+ * form as st04's func_801094D8: state 0 starts the sound 0x13C at its position unless f0D is 1, and sets the target heading
+ * f0F to f0B + 0x10 (one eighth of a turn, 6 bits); state 1 does nothing but step on; state 2 turns f0B a step at a time
+ * (rebuilding the matrix at 0x18) until it reaches f0F, then steps on after one more pass; state 3 posts f0E through
+ * func_80063BC8 when f0D is 1 and f0E is not -1; state 4 waits for bit 27 of D_80098A58 to clear, then resets f09, the state
+ * and the word at 0x48. */
 void func_8010DC10(StgRec *obj) {
     MATRIX *rot;
     s32 idx;

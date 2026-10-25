@@ -1693,3 +1693,8 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Unit addr | Name | Kind | Source |
 |---|---|---|---|
 | st04 `0x801094D8` | same | func | kept (MATCHING; jump table `jtbl_8010019C`): five-state step handler (states 0-3 fall through) of a turning object: starts sound 0x13C at its position unless f0D is 1, sets the target heading f0F = f0B + 0x10 (6 bits), turns f0B a step at a time rebuilding the matrix at 0x18 (as `func_80109754` does) until it reaches f0F, posts f0E through `func_80063BC8`, then waits for bit 27 of `D_80098A58` to clear and resets. Locals `obj`, `rot`, `idx`. No name: what the object is is not read |
+
+### m7-farmhits14 r1 (2026-10-25): st19, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st19 `0x8010DC10` | same | func | kept (MATCHING; jump table `jtbl_8010040C`): the st19 copy of st04's `func_801094D8` (five-state step handler of a turning object; table `D_801182C0` of eight turn angles). Locals `obj`, `rot`, `idx`. No name: what the object is is not read |
