@@ -1,0 +1,601 @@
+#!/usr/bin/env python3
+"""Auto-decomp on the compute farm: an m2c draft, a score and a near-miss for every function that is still INCLUDE_ASM (docs/commands.md).
+
+  .venv/bin/python tools/autodecomp_farm.py [--segments main,ovl-stage,ovl-shl,ovl-sup] [--only FUNC[,FUNC...]] [--limit N] [--cutoff 1500]
+         [--out DIR] [--nearmiss-dir DIR] [--where nfs|any|local] [--max-jobs 12] [--dry-run] [--no-families] [--no-claims] [--prepare-only]
+
+What it does, with no model in the loop (the first steps of `tools/next.py` -> `tools/decompile.py` -> `ninja && tools/diff.py`, for all of them):
+ 1. The candidates: `tools/next.py`'s ASM functions of the segments (blocked ones - a rodata layout the C file cannot give - are left out; HARD ones stay in),
+    minus the functions that `docs/claims.md` claims (re-read at the start of each run: a function or a C file named in a row that is not `done`), minus family
+    members (`tools/families.py`: every family with a MATCHING member is left to `family_apply.py`; of an all-ASM family one member is enough), minus anything
+    `tools/decompile.py` refuses (hand-written asm, a function inside a NON_MATCHING group).
+ 2. Here, in this tree, read-only: `tools/decompile.py FUNC --unit U` (m2c with the unit's context; a few processes at a time, `nice`), the draft spliced into a COPY
+    of the unit's text in memory (the tree is never written), preprocessed with the unit's own cpp (`configure.cc_stages`, `-DPERMUTER`: the other functions' INCLUDE_ASM
+    expand to nothing). Between two marker declarations the draft is the only part a repair may touch.
+ 3. On the farm, one-core jobs (`tools/autodecomp_job.py`, built like `functest_farm.py` / `permute_farm.py`: a run folder `ad-<token>` made for this run, results read from the
+    side where each job ran, the folder deleted and checked on every exit path, the deadline counted from the job's start): each draft goes through the unit's cc1 | maspsx |
+    as (the game-free toolchain folder, hashes compared as `permute_farm.py` does); one automatic repair pass if it does not compile (`?` -> `s32`, `M2C_ERROR` lines out,
+    an undeclared name declared); a draft that compiles is scored by `tools/diff.py`'s own `diff_function` against the expected object.
+ 4. Back here: `DIR/autodecomp-<date>.tsv` (function, unit, bytes, compiles, repaired, score, differing lines, size built/expected, near-miss, error) and, for every
+    compiling draft with score <= --cutoff (default 1500), a near-miss in the permuter feeder's format (`NEARMISS/KEY-FUNC.{patch,c,score}`, KEY = the unit with `/` as `-`;
+    the `.score` line `score=LINES item=UNIT func=FUNC base=REV ...` counts differing lines, as `swarm.sh giveup` writes it; a score 0 draft is a near-miss of 0 lines:
+    the feeder's next pass makes it a HIT0 row without a search). A near-miss the swarm kept with fewer or equal lines is never replaced. Written atomically, `.score` last.
+    The feeder (`.team/swarm-next/permfeed.sh`) only takes units of the shape `stNN|shl_NN|support/text...` and `main/NAME`; other units appear in the table, not in NEARMISS.
+
+Where files go: DIR (default `<swarm work dir>/autodecomp`, `$SWARM_WORKDIR` or `~/MML1/.team/swarm/work`) and NEARMISS (default `<work dir>/nearmiss`) are outside the repo, like
+`permfarm.sh`'s files; nothing is committed and nothing in any checkout is written (the unit's text is spliced in memory). Only the game-free toolchain folder and the
+run folder (the preprocessed drafts, the expected objects: game-derived, on the farm share only, deleted at the end) are on the farm.
+
+The farm's quota is shared (the feeder takes 12 cores): `--max-jobs` (default 12) one-core jobs, no more at once. `--where any` (the node chris-box, outside the quota) also stages the run
+folder and the toolchain there. Exit 0 done (the table is written), 2 a setup or farm error (no table), 130 cancelled with the cleanup confirmed.
+`--dry-run` prepares the drafts and the run folder's file list but touches neither the farm nor the near-miss folder; `--prepare-only` stops after step 2 (counts of drafts).
+"""
+import argparse
+import concurrent.futures
+import datetime
+import json
+import os
+import re
+import secrets
+import shlex
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import functest_farm as ff  # noqa: E402
+import permute_farm as pf  # noqa: E402
+
+BEGIN, END = "__ad_begin__", "__ad_end__"
+SEGMENTS = ("main", "ovl-stage", "ovl-shl", "ovl-sup")
+KEY_PREFIX = "mml-ad-"
+RUN_RE = re.compile(r"^ad-[0-9a-f]{16}$")
+ITEM_RE = re.compile(r"^((st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)|main/[A-Za-z][A-Za-z0-9_]{0,40})$")   # the feeder's valid_item
+FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+EST_SECS = 8.0                      # estimated farm seconds per draft (compile, repair, score)
+DEFAULT_CUTOFF = 1500
+DECOMP_JOBS = 8
+SCORE_FILES = ("tools/diff.py", "tools/reloc_resolve.py", "tools/asm-differ/diff.py", "diff_settings.py")
+PY_PACKAGES = ("colorama", "watchdog")      # asm-differ's imports that the farm's venv lacks: pure Python, staged from this tree's venv into pylib/ (the job puts it on sys.path)
+ADJOB = r'''#!/bin/bash
+# generated by tools/autodecomp_farm.py: runs one batch of drafts (no game data in this file)
+set -u
+batch=${1:-}
+case $batch in b[0-9][0-9][0-9]) ;; *) echo "adjob: bad batch '$batch'"; exit 2;; esac
+. ./env.sh      # AD_TOOL
+[ -x "$AD_TOOL/.venv/bin/python" ] || { echo "adjob: no toolchain $AD_TOOL"; exit 2; }
+mkdir -p res
+exec "$AD_TOOL/.venv/bin/python" "$(pwd -P)/adjob.py" --run "$(pwd -P)" --tool "$AD_TOOL" "$batch"
+'''
+
+
+class AdError(Exception):
+    pass
+
+
+# ---- the candidates ---------------------------------------------------------------------------------------------------------------------
+def parse_claims(text):
+    """(names, scoped, paths) from docs/claims.md: the functions (bare, or `unit:func` scoped to the link unit) and C files named in a row whose state does not start with
+    `done` / `not claimed`. A whole file in a claim keeps all its functions out."""
+    names, scoped, paths = set(), set(), set()
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not line.lstrip().startswith("|") or len(cells) < 3 or set(cells[0]) <= {"-", " "} or cells[0] == "lane":
+            continue
+        state = cells[-1].lower()
+        if state.startswith(("done", "not claimed", "dropped", "released")):
+            continue
+        for tok in re.findall(r"`([^`]+)`", " ".join(cells[1:-1])):
+            m = re.fullmatch(r"(?:([a-z0-9_]+):)?(func_[0-9A-Fa-f]{8}|[A-Za-z_][A-Za-z0-9_]*)", tok)
+            if tok.startswith("src/") and tok.endswith(".c"):
+                paths.add(tok)
+            elif m and m.group(2).startswith("func_") or (m and m.group(1)):
+                (scoped.add((m.group(1), m.group(2))) if m.group(1) else names.add(m.group(2)))
+    return names, scoped, paths
+
+
+def is_claimed(cand, source, claims):
+    names, scoped, paths = claims
+    link = cand["unit"].split("/")[0]
+    # `src/ovl/stNN/text.c` claimed: the overlay's split files `text_XXXXXXXX.c` are the same stage code (st00 was split after the claim was written)
+    siblings = any(p.endswith("/text.c") and source.startswith(p[:-len(".c")] + "_") for p in paths)
+    return cand["function"] in names or (link, cand["function"]) in scoped or source in paths or siblings
+
+
+def family_skips(cands, fams):
+    """{(link unit, function)} left out because of their family: all targets of an `apply` family (a MATCHING member exists: family_apply.py copies it), all but the first
+    candidate of a `match` family (all ASM)."""
+    have = {(c["unit"].split("/")[0], c["function"]) for c in cands}
+    skip = set()
+    for fam in fams:
+        if fam.get("cls") not in ("apply", "match"):
+            continue
+        mine = [(m["unit"], m["name"]) for m in fam["targets"] if (m["unit"], m["name"]) in have]
+        for k, item in enumerate(sorted(mine)):
+            if fam["cls"] == "apply" or k > 0:
+                skip.add(item)
+    return skip
+
+
+def load_candidates(root, segments, only=None):
+    import next as nx
+    out = []
+    for seg in segments:
+        ranked, _ = nx.run(root, seg, 10 ** 6, include_blocked=False, use_dupes=False)
+        out += [nx.as_dict(c) for c in ranked]
+    if only:
+        out = [c for c in out if c["function"] in only]
+    return out
+
+
+def load_families():
+    import dupes
+    import families as fm
+    blobs, _ = dupes.gather_blobs("us")
+    funcs = dupes.build_functions(blobs)
+    return [fm.classify(f) for f in fm.build_families(funcs, fm.scan_sources(ROOT), ROOT, names=fm.unit_names(ROOT))]
+
+
+# ---- the drafts -------------------------------------------------------------------------------------------------------------------------
+def run_decompile(root, func, unit):
+    """(block text, None) from tools/decompile.py, or (None, reason). The tool prints m2c's C and writes nothing without --write."""
+    py = Path(root) / ".venv/bin/python"
+    py = str(py) if py.exists() else sys.executable
+    p = subprocess.run(["nice", "-n", "10", py, str(Path(root) / "tools/decompile.py"), func, "--unit", unit], cwd=root, capture_output=True, text=True, timeout=600)
+    if p.returncode != 0:
+        return None, (p.stderr.strip().splitlines() or ["decompile failed"])[-1][:200]
+    return p.stdout, None
+
+
+def splice(text, idx_line, block, begin=BEGIN, end=END):
+    """`text` (the unit's source) with the INCLUDE_ASM line `idx_line` replaced by marker, draft, marker."""
+    lines = text.split("\n")
+    new = [f"extern int {begin};"] + block.rstrip("\n").split("\n") + [f"extern int {end};"]
+    return "\n".join(lines[:idx_line] + new + lines[idx_line + 1:])
+
+
+def preprocess(root, unit, source, text, scratch, key):
+    """(preprocessed text, recipe, g) for the spliced unit text: the unit's cpp in `root`, quote includes still found in the source's own folder."""
+    import configure
+    import m2ctx
+    comp = m2ctx.unit_compiler(unit, "us", source)
+    g = comp["g"]
+    cpp, cc1, maspsx, assembler = configure.cc_stages(comp, g, ("-DPERMUTER",))
+    path = Path(scratch) / f"{key}.c"
+    path.write_text(text)
+    p = subprocess.run([*cpp, "-iquote", str(Path(root) / Path(source).parent), str(path)], cwd=root, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise AdError("cpp: " + (p.stderr.strip().splitlines() or ["failed"])[-1][:200])
+    return p.stdout, {"cc1": cc1, "maspsx": maspsx, "as": assembler}, g
+
+
+def make_patch(source, old, new):
+    import difflib
+    return "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), f"a/{source}", f"b/{source}", n=3))
+
+
+def prepare_one(root, cand, scratch, key, text_of):
+    """Everything one draft needs: dict(key, func, unit, source, block, patch, pre, recipe, object) or a dict with `skip` = the reason."""
+    import decompile
+    func, unit = cand["function"], cand["unit"]
+    try:
+        u = decompile.diff.resolve(root, func, unit)
+    except decompile.diff.DiffError as e:
+        return {"skip": f"no unit: {e}"}
+    source = u["source"]
+    text = text_of(source)
+    try:
+        idx, _ = decompile.locate(text, func, source)
+    except decompile.DecompError as e:
+        return {"skip": str(e)[:200]}
+    block, why = run_decompile(root, func, unit)
+    if block is None:
+        return {"skip": why}
+    spliced = splice(text, idx, block)
+    try:
+        pre, recipe, g = preprocess(root, unit, source, spliced, scratch, key)
+    except Exception as e:  # noqa: BLE001  (a unit that does not preprocess is one function's reason)
+        return {"skip": f"{type(e).__name__}: {str(e)[:160]}"}
+    orig = text.split("\n")
+    patch_new = "\n".join(orig[:idx] + block.rstrip("\n").split("\n") + orig[idx + 1:])
+    return {"key": key, "func": func, "unit": unit, "source": source, "block": block, "patch": make_patch(source, text, patch_new + ("\n" if text.endswith("\n") else "")),
+            "pre": pre, "recipe": recipe, "object": Path(u["target"]).as_posix(), "g": g}
+
+
+# ---- near-misses ------------------------------------------------------------------------------------------------------------------------
+def nearmiss_key(unit, func):
+    return f"{unit.replace('/', '-')}-{func}"
+
+
+def write_nearmiss(nm_dir, d, lines, base, date):
+    """Write KEY-FUNC.{patch,c,score} (atomically, .score last) unless the swarm kept a near-miss with as few lines or fewer. Returns 'written', 'kept' or 'skipped: why'."""
+    if not ITEM_RE.match(d["unit"]):
+        return f"skipped: unit {d['unit']} is not one the feeder takes"
+    if not FUNC_RE.match(d["func"]) or not re.search(rf'^-INCLUDE_ASM\("[^"]*", {re.escape(d["func"])}\);', d["patch"], re.M):
+        return "skipped: the patch is not the conversion of the function"
+    k = nearmiss_key(d["unit"], d["func"])
+    nm = Path(nm_dir)
+    nm.mkdir(parents=True, exist_ok=True)
+    old = None
+    try:
+        m = re.match(r"score=(\d+) ", (nm / f"{k}.score").read_text())
+        old = int(m.group(1)) if m else None
+    except OSError:
+        pass
+    if old is not None and old <= lines:
+        return "kept"
+    for ext, data in (("patch", d["patch"]), ("c", d["block"])):
+        (nm / f"{k}.{ext}.tmp").write_text(data)
+        os.replace(nm / f"{k}.{ext}.tmp", nm / f"{k}.{ext}")
+    (nm / f"{k}.score.tmp").write_text(f"score={lines} item={d['unit']} func={d['func']} base={base} tree=autodecomp at={date}\n")
+    os.replace(nm / f"{k}.score.tmp", nm / f"{k}.score")
+    return "written"
+
+
+# ---- the farm run -----------------------------------------------------------------------------------------------------------------------
+class AdRun(ff.Run):
+    """A run of draft batches. Reuses functest_farm.Run's run folder, submit-by-map, wait, per-side result reading and cleanup, and permute_farm.Run's toolchain checks."""
+    check_tools = pf.Run.check_tools
+    setup_node = pf.Run.setup_node
+    ensure_node_tools = pf.Run.ensure_node_tools
+
+    def __init__(self, a, rem, sig, drafts, out=None):
+        super().__init__(a, rem, sig, sorted(drafts), None, "-", "ad", {}, None, {}, out)
+        self.drafts = drafts
+        self.name = f"ad-{self.token}"
+        self.cwd = f"{a.runs_dir}/{self.name}"
+        self.prefix = f"{KEY_PREFIX}{self.token}-"
+        self.tmp_tool = None
+        cc1s = sorted({d["recipe"]["cc1"][0] for d in drafts.values()})
+        self.files = {"compile.sh": "\n".join(cc1s).encode()}      # what permute_farm's toolchain manifest reads: the cc1 binaries the drafts use
+
+    def say(self, msg):
+        print(f"autodecomp_farm: {msg}", file=sys.stderr, flush=True)
+
+    def static_files(self, keys):
+        files = {"adjob.sh": (ADJOB.encode(), 0o755), "adjob.py": ((ROOT / "tools/autodecomp_job.py").read_bytes(), 0o644),
+                 "env.sh": (f"AD_TOOL={shlex.quote(self.a.tool_dir)}\n".encode(), 0o644)}
+        for rel in SCORE_FILES:
+            files[f"tree/{rel}"] = ((ROOT / rel).read_bytes(), 0o644)
+        for name in PY_PACKAGES:
+            try:
+                mod = __import__(name)
+            except ImportError as e:
+                raise ff.FarmError(f"asm-differ needs the python package {name}, which this venv lacks ({e}): cannot score on the farm") from e
+            top = Path(mod.__file__).parent
+            for f in sorted(top.rglob("*.py")):
+                if "__pycache__" not in f.parts and "tests" not in f.relative_to(top).parts:
+                    files[f"pylib/{name}/{f.relative_to(top).as_posix()}"] = (f.read_bytes(), 0o644)
+        objs = {}
+        for k in keys:
+            d = self.drafts[k]
+            files[f"in/{k}.i"] = (d["pre"].encode("utf-8", "replace"), 0o644)
+            files[f"in/{k}.json"] = (json.dumps({"func": d["func"], "unit": d["unit"], "recipe": d["recipe"], "object": d["object"].replace("/", "__")}).encode(), 0o644)
+            objs[d["object"]] = (ROOT / d["object"]).read_bytes()
+        for rel, data in objs.items():
+            files[f"obj/{rel.replace('/', '__')}"] = (data, 0o644)
+        return files
+
+    def stage(self, batches, first_index):
+        files = {}
+        for i, batch in enumerate(batches):
+            files[f"in/b{first_index + i:03d}.txt"] = ("\n".join(batch).encode() + b"\n", 0o644)
+            for n in batch:
+                self.fn_batch[n] = f"b{first_index + i:03d}"
+        if first_index == 1:
+            files.update(self.static_files([n for b in batches for n in b]))
+        else:                                  # a resubmitted batch: the inputs of its keys went up the first time
+            pass
+        blob = ff.make_tar(files)
+        import gzip
+        blob = gzip.compress(blob, 3)
+        tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"autodecomp-farm-{self.token}.tar.gz"
+        tmp.write_bytes(blob)
+        try:
+            for side, rem, cwd, flag in (("farm", self.rem, self.cwd, "created"),) + ((("node", self.node.rem, self.node_cwd, "created_node"),) if self.node else ()):
+                if not getattr(self, flag):
+                    setattr(self, flag, True)             # before the mkdir: a lost reply still gets its removal
+                    rc, out, err = rem.text(f"mkdir -p {ff.q(cwd + '/in')} {ff.q(cwd + '/res')} && cd -- {ff.q(cwd)} && pwd -P")
+                    if rc != 0 or out.strip() != cwd:
+                        raise ff.FarmError(f"cannot make the run folder {cwd} on {side} (exit {rc}, canonical {out.strip()!r}): {err.strip()[:200]}")
+                rc, out, err = rem.text(f"cd {ff.q(cwd)} && tar --no-same-owner -xzf -", stdin_path=tmp, timeout=1800)
+                if rc != 0:
+                    raise ff.FarmError(f"cannot stage the drafts on {side} (exit {rc}): {err.strip()[:200]}")
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def submit(self, ids, mem, tsecs, attempt):
+        a = self.a
+        key = f"{self.prefix}a{attempt}"
+        self.submitting = True
+        cmd = f"map -d --key {ff.q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{' --avx2' if a.avx2 else ''} -n mml-ad bash adjob.sh ::: " + " ".join(ids)
+        return self.submit_map(cmd, key, ids)
+
+    def submit_map(self, cmd, key, ids):
+        """The part of functest_farm.Run.submit after the command is built: the identical command again on a doubtful reply, then the records."""
+        reply = None
+        for k in range(4):
+            rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
+            if rc > 0 and rc != 255:
+                raise ff.FarmError(f"`farm map` was rejected (exit {rc}): {(err or out).strip()[:300]}")
+            lines = out.strip().splitlines()
+            jobs = {}
+            for line in lines[1:]:
+                m = re.match(r"^([0-9a-z]{6,12})\s+(b\d{3})\s*$", line)
+                if m:
+                    jobs[m.group(2)] = m.group(1)
+            if rc == 0 and lines and re.match(r"^[0-9a-z]{6,12}$", lines[0]) and set(jobs) == set(ids):
+                reply = (lines[0], jobs)
+                break
+            self.say(f"doubtful reply to `farm map` (exit {rc}); sending the identical command again (same key {key})")
+            time.sleep(min(2 ** k, 5) * (0 if os.environ.get("AUTODECOMP_FARM_FAST") else 1))
+        if reply is None:
+            recs = self.rem.records(self.cwd, key)
+            by = {re.sub(r".*\[(b\d{3})\]$", r"\1", r.get("name", "")): r["id"] for r in recs}
+            if set(by) != set(ids):
+                raise ff.FarmError(f"submit of {len(ids)} jobs not confirmed (the farm's records show {len(recs)} for key {key})")
+            reply = (recs[0].get("group") or "", by)
+        self.groups.append((reply[0], key))
+        return reply
+
+    def execute(self):
+        """({key: result dict}, jobs, wall seconds); raises FarmError / Cancelled."""
+        a = self.a
+        t0 = time.monotonic()
+        deadline_at = t0 + a.deadline
+        self.check_tools()
+        self.setup_node()
+        keys = sorted(self.drafts)
+        est = {k: EST_SECS for k in keys}
+        self.est = est
+        batches = ff.plan(keys, est, max(1.0, EST_SECS * len(keys) / a.max_jobs), a.max_jobs)
+        ids = [f"b{i + 1:03d}" for i in range(len(batches))]
+        self.stage(batches, 1)
+        tsecs = ff.job_seconds(max(batches, key=len), est, 180, 1 if a.avx2 else ff.DL360_SLOWDOWN) * 2
+        group, jobs = self.submit(ids, a.mem, tsecs, 1)
+        njobs = len(batches)
+        self.say(f"{len(batches)} job(s) submitted (group {group}), {a.mem} each, -t {tsecs}s; waiting")
+        self.wait(group, jobs.values(), deadline_at)
+        results = self.fetch()
+        missing = [k for k in keys if "meta" not in results.get(k, {}) or "out" not in results.get(k, {})]
+        if missing:
+            a.min_job = 1.0
+            retry = self.retry_batches(group, batches, ids, missing)
+            if retry:
+                rbatches, rmem = retry
+                rids = [f"b{len(batches) + i + 1:03d}" for i in range(len(rbatches))]
+                self.stage(rbatches, len(batches) + 1)
+                group2, jobs2 = self.submit(rids, rmem, tsecs, 2)
+                njobs += len(rbatches)
+                self.say(f"resubmitted {len(rbatches)} job(s) once (group {group2}, {rmem})")
+                self.wait(group2, jobs2.values(), deadline_at)
+                results = self.fetch()
+                missing = [k for k in keys if "meta" not in results.get(k, {}) or "out" not in results.get(k, {})]
+        if missing:
+            raise ff.FarmError("no result for: " + ", ".join(missing[:10]) + (f" ... ({len(missing)})" if len(missing) > 10 else ""))
+        self.report_nodes(self.rem.records(self.cwd, self.prefix))
+        parsed = {}
+        for k in keys:
+            try:
+                parsed[k] = json.loads(results[k]["out"])
+            except ValueError:
+                parsed[k] = {"func": self.drafts[k]["func"], "compiled": False, "error": "unreadable result"}
+        return parsed, njobs, time.monotonic() - t0
+
+
+# ---- the table --------------------------------------------------------------------------------------------------------------------------
+COLUMNS = ("function", "unit", "bytes", "compiles", "repaired", "score", "lines", "size_built_expected", "nearmiss", "note")
+
+
+def table_row(cand, d, res, nearmiss):
+    size = res.get("size")
+    return [cand["function"], cand["unit"], cand.get("bytes", ""), "yes" if res.get("compiled") else "no", "yes" if res.get("repaired") else "no",
+            "" if res.get("score") is None else res["score"], "" if res.get("lines") is None else res["lines"], f"{size[0]}/{size[1]}" if size else "",
+            nearmiss, (res.get("error") or "").replace("\t", " ").replace("\n", " ")[:160]]
+
+
+def summarize(rows):
+    """Text totals of the table: how many compile, the score buckets, how many went to the feeder."""
+    total = len(rows)
+    comp = [r for r in rows if r[3] == "yes"]
+    scores = [int(r[5]) for r in comp if r[5] != ""]
+    buckets = [("0", lambda s: s == 0), ("1-300", lambda s: 0 < s <= 300), ("301-1500", lambda s: 300 < s <= 1500), ("1501-5000", lambda s: 1500 < s <= 5000), (">5000", lambda s: s > 5000)]
+    lines = [f"functions in the table: {total}", f"drafts that compile: {len(comp)} ({sum(1 for r in comp if r[4] == 'yes')} after the repair pass)",
+             "score buckets (compiling drafts): " + ", ".join(f"{name}: {sum(1 for s in scores if f(s))}" for name, f in buckets),
+             f"near-misses written for the feeder: {sum(1 for r in rows if r[8] == 'written')} (kept the swarm's own: {sum(1 for r in rows if r[8] == 'kept')})"]
+    return "\n".join(lines)
+
+
+# ---- the main ---------------------------------------------------------------------------------------------------------------------------
+def work_dir():
+    return Path(os.environ.get("SWARM_WORKDIR") or Path.home() / "MML1/.team/swarm/work")
+
+
+def parse(argv):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--segments", default=",".join(SEGMENTS), help="tools/next.py segments (default %(default)s)")
+    ap.add_argument("--only", default=None, help="comma-separated function names: only these")
+    ap.add_argument("--limit", type=int, default=0, help="at most this many functions (smallest first); 0 = all")
+    ap.add_argument("--cutoff", type=int, default=DEFAULT_CUTOFF, help="a near-miss for every compiling draft with a score up to this (default %(default)s)")
+    ap.add_argument("--out", default=None, help="folder for the table (default <swarm work dir>/autodecomp)")
+    ap.add_argument("--nearmiss-dir", default=None, help="the feeder's near-miss folder (default <swarm work dir>/nearmiss)")
+    ap.add_argument("--no-families", action="store_true", help="keep family members")
+    ap.add_argument("--no-claims", action="store_true", help="ignore docs/claims.md")
+    ap.add_argument("--claims", default=None, help="the claims file (default docs/claims.md of this tree)")
+    ap.add_argument("--dry-run", action="store_true", help="prepare the drafts, touch neither the farm nor the near-miss folder")
+    ap.add_argument("--prepare-only", action="store_true", help="stop after the drafts are prepared (counts)")
+    ap.add_argument("--decomp-jobs", type=int, default=DECOMP_JOBS, help="m2c processes at once here (default %(default)s)")
+    ap.add_argument("--deadline", type=float, default=21600.0, help="seconds from the jobs' start; then they are cancelled, exit 2 (default %(default)s)")
+    ap.add_argument("--queue-wait", type=float, default=21600.0, help="unused (kept for permute_farm's command lines)")
+    ap.add_argument("--max-jobs", type=int, default=12, help="one-core jobs at most (default %(default)s: the feeder's share of the quota)")
+    ap.add_argument("--mem", default="1G", help="memory per job (default %(default)s)")
+    ap.add_argument("--remote", default=ff.REMOTE)
+    ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"))
+    ap.add_argument("--runs-dir", default=ff.RUNS_DIR)
+    ap.add_argument("--data-dir", default=ff.DATA_DIR)
+    ap.add_argument("--tool-dir", default=pf.TOOL_DIR, help="the game-free toolchain folder on the container (default %(default)s)")
+    ap.add_argument("--avx2", action="store_true")
+    ap.add_argument("--where", choices=ff.WHERE, default="nfs", help="nfs = the lab machines (default), any = also the node chris-box, local = the node only")
+    ap.add_argument("--node-host", default=ff.NODE_HOST)
+    ap.add_argument("--node-name", default=ff.NODE_NAME)
+    ap.add_argument("--node-config", default=ff.NODE_CONFIG)
+    ap.add_argument("--node-runs-dir", default=None)
+    ap.add_argument("--node-data-dir", default=None)
+    ap.add_argument("--node-tool-dir", default=None)
+    ap.add_argument("--machine", default=None)
+    ap.add_argument("--version", default="us")
+    a = ap.parse_args(argv)
+    a.min_job = 1.0
+    a.ssh = shlex.split(a.ssh)
+    a.verbose = False
+    if a.max_jobs < 1 or a.max_jobs > 32 or a.decomp_jobs < 1 or a.decomp_jobs > 16 or a.cutoff < 0:
+        ap.error("--max-jobs 1..32, --decomp-jobs 1..16, --cutoff not negative")
+    for opt in ("remote", "node_host"):
+        if not ff.HOST_RE.match(getattr(a, opt)):
+            ap.error(f"--{opt.replace('_', '-')}: expected user@host")
+    for opt in ("data_dir", "runs_dir", "tool_dir", "node_data_dir", "node_runs_dir", "node_tool_dir"):
+        v = getattr(a, opt)
+        if v is not None and (not ff.PATH_RE.match(v) or ".." in v or v.endswith("/") or "//" in v):
+            ap.error(f"--{opt.replace('_', '-')} {v[:40]!r}: expected an absolute path of plain names")
+    if not ff.SIZE_RE.match(a.mem):
+        ap.error("--mem: expected a size such as 1G")
+    return a
+
+
+def prepare_all(a, root, say):
+    """(cands, drafts {key: dict}, skipped [(cand, reason)]): steps 1 and 2."""
+    only = set(a.only.split(",")) if a.only else None
+    cands = load_candidates(root, [s for s in a.segments.split(",") if s], only)
+    skipped = []
+    if not a.no_claims:
+        path = Path(a.claims) if a.claims else root / "docs/claims.md"
+        claims = parse_claims(path.read_text())
+        import diff
+        src_of = {u["name"]: u["source"] for u in diff.load_units(root)}
+        keep = []
+        for c in cands:
+            if not only and is_claimed(c, src_of.get(c["unit"], ""), claims):
+                skipped.append((c, "claimed in docs/claims.md"))
+            else:
+                keep.append(c)
+        cands = keep
+    if not a.no_families and not only:
+        skip = family_skips(cands, load_families())
+        skipped += [(c, "family member") for c in cands if (c["unit"].split("/")[0], c["function"]) in skip]
+        cands = [c for c in cands if (c["unit"].split("/")[0], c["function"]) not in skip]
+    cands.sort(key=lambda c: (c["bytes"], c["unit"], c["function"]))
+    if a.limit:
+        cands = cands[:a.limit]
+    say(f"{len(cands)} candidate function(s) ({len(skipped)} left out: claims, families)")
+    texts = {}
+
+    def text_of(source):
+        if source not in texts:
+            texts[source] = (root / source).read_bytes().decode("utf-8", "surrogateescape")
+        return texts[source]
+
+    import tempfile
+    drafts, results = {}, {}
+    with tempfile.TemporaryDirectory(prefix="autodecomp-") as scratch:
+        for source in {diff_source(root, c) for c in cands}:
+            if source:
+                text_of(source)
+        def one(i_c):
+            i, c = i_c
+            return c, prepare_one(root, c, scratch, f"f{i:04d}", text_of)
+        with concurrent.futures.ThreadPoolExecutor(a.decomp_jobs) as ex:
+            for c, d in ex.map(one, list(enumerate(cands, 1))):
+                if "skip" in d:
+                    skipped.append((c, d["skip"]))
+                else:
+                    drafts[d["key"]] = {**d, "cand": c}
+    say(f"{len(drafts)} draft(s) prepared, {len(skipped)} left out")
+    return cands, drafts, skipped
+
+
+def diff_source(root, c):
+    import diff
+    try:
+        return diff.resolve(root, c["function"], c["unit"])["source"]
+    except diff.DiffError:
+        return None
+
+
+def run_farm(a, drafts, say):
+    sig_ = ff.Signals()
+    code, results, njobs, wall, problems = 2, None, 0, 0.0, []
+    with sig_:
+        rem = ff.Remote(a.ssh, a.remote, sig_, None)
+        run = AdRun(a, rem, sig_, drafts)
+        try:
+            results, njobs, wall = run.execute()
+            code = 0
+        except ff.Cancelled:
+            code = 130
+        except ff.FarmError as e:
+            print(f"autodecomp_farm: {e}", file=sys.stderr)
+            code = 2
+        finally:
+            problems = run.cleanup()
+    for p in problems:
+        print(f"autodecomp_farm: cleanup: {p}", file=sys.stderr)
+    if problems:
+        code = 2
+        results = None
+    return code, results, njobs, wall
+
+
+def main(argv=None):
+    a = parse(argv)
+    root = ROOT
+
+    def say(msg):
+        print(f"autodecomp_farm: {msg}", file=sys.stderr, flush=True)
+
+    try:
+        cands, drafts, skipped = prepare_all(a, root, say)
+    except (AdError, ff.FarmError, OSError) as e:
+        print(f"autodecomp_farm: {e}", file=sys.stderr)
+        return 2
+    reasons = {}
+    for c, why in skipped:
+        reasons[why.split(":")[0][:60]] = reasons.get(why.split(":")[0][:60], 0) + 1
+    if a.prepare_only or a.dry_run or not drafts:
+        say("skipped, by reason: " + ", ".join(f"{n} x {r}" for r, n in sorted(reasons.items(), key=lambda x: -x[1])))
+        say(f"--prepare-only/--dry-run: {len(drafts)} drafts, nothing sent")
+        return 0 if (a.prepare_only or a.dry_run) else 2
+    code, results, njobs, wall = run_farm(a, drafts, say)
+    if code == 130:
+        say("cancelled")
+        return 130
+    if code != 0 or results is None:
+        say("no table (a farm or setup error above)")
+        return 2
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+    date = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    out_dir = Path(a.out) if a.out else work_dir() / "autodecomp"
+    nm_dir = Path(a.nearmiss_dir) if a.nearmiss_dir else work_dir() / "nearmiss"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for k in sorted(drafts):
+        d, res = drafts[k], results[k]
+        note = ""
+        if res.get("compiled") and res.get("score") is not None and res["score"] <= a.cutoff:
+            note = write_nearmiss(nm_dir, d, res.get("lines") or 0, base, date)
+        rows.append(table_row(d["cand"], d, res, note))
+    for c, why in skipped:
+        rows.append([c["function"], c["unit"], c.get("bytes", ""), "no", "no", "", "", "", "", "left out: " + why[:150]])
+    table = out_dir / f"autodecomp-{date[:10]}.tsv"
+    table.write_text("\t".join(COLUMNS) + "\n" + "\n".join("\t".join(str(x) for x in r) for r in rows) + "\n")
+    summary = summarize([r for r in rows if not str(r[9]).startswith("left out")])
+    (out_dir / f"autodecomp-{date[:10]}.txt").write_text(summary + f"\nbase {base}, {njobs} job(s), {wall:.0f} s wall\nleft out, by reason: " + ", ".join(f"{n} x {r}" for r, n in sorted(reasons.items(), key=lambda x: -x[1])) + "\n")
+    print(summary)
+    say(f"table: {table}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,294 @@
+"""tools/autodecomp_farm.py and tools/autodecomp_job.py (no network, no game data, no build): the claims and family exclusions, the splice and the near-miss files
+(the feeder's format, atomic, never replacing a better swarm near-miss), the job's repair pass, and a whole run against the fake `ssh` / `farm` of
+test_functest_farm.py (the real generated `adjob.sh` runs at once; a fake cc1 / maspsx / as and a fake diff.py stand in for the toolchain and the scoring): the table,
+the near-miss folder, a lost job (one resubmit), the cleanup of the run folder."""
+import importlib.util
+import json
+import os
+import shutil
+import stat
+import sys
+from pathlib import Path
+
+import pytest
+
+TESTS = Path(__file__).resolve().parent
+ROOT = TESTS.parent
+sys.path.insert(0, str(TESTS))
+import test_functest_farm as tf  # noqa: E402  (the fake ssh / farm; it also loads functest_farm as `functest_farm`)
+
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import autodecomp_farm as ad  # noqa: E402
+import autodecomp_job as job  # noqa: E402
+
+
+# ---- the pure parts ---------------------------------------------------------------------------------------------------------------------
+CLAIMS = """# Claims
+| lane | scope | state |
+|---|---|---|
+| 3 | `func_80064060` and `st05:func_80100000` | done 2026-10-07 |
+| 3 | `func_80011111` (m7-x) | in progress |
+| match | `st05:func_80122222`, `src/ovl/st06/text.c` (the whole file) | in progress (m7-y) |
+| 3 | `func_80033333` | not claimed: dead |
+| decomp | `func_80044444`, `D_800B51B0`, `PL_WORK` | claimed |
+"""
+
+
+def test_claims_read_the_rows_that_are_not_done():
+    names, scoped, paths = ad.parse_claims(CLAIMS)
+    assert names == {"func_80011111", "func_80044444"}
+    assert scoped == {("st05", "func_80122222")}
+    assert paths == {"src/ovl/st06/text.c"}
+    c = lambda f, u: {"function": f, "unit": u}  # noqa: E731
+    claims = (names, scoped, paths)
+    assert ad.is_claimed(c("func_80011111", "main/game"), "src/main/game.c", claims)
+    assert ad.is_claimed(c("func_80122222", "st05/text"), "src/ovl/st05/text.c", claims)
+    assert not ad.is_claimed(c("func_80122222", "st06/text"), "src/ovl/st06x.c", claims)       # scoped to st05
+    assert ad.is_claimed(c("func_80199999", "st06/text"), "src/ovl/st06/text.c", claims)         # a whole claimed file
+    assert not ad.is_claimed(c("func_80064060", "main/game"), "src/main/game.c", claims)         # done
+    assert ad.is_claimed(c("func_80101111", "st06/text_80100000"), "src/ovl/st06/text_80100000.c", claims)      # a split file of the claimed text.c
+    assert not ad.is_claimed(c("func_80101111", "st07/text_80100000"), "src/ovl/st07/text_80100000.c", claims)
+
+
+def test_family_skips_keep_one_of_an_all_asm_family_and_none_of_an_apply_family():
+    cands = [{"unit": "st05/text", "function": f} for f in ("func_a", "func_b", "func_c", "func_d")]
+    fams = [{"cls": "match", "targets": [{"unit": "st05", "name": "func_b"}, {"unit": "st05", "name": "func_a"}]},
+            {"cls": "apply", "targets": [{"unit": "st05", "name": "func_c"}, {"unit": "st09", "name": "func_c"}]},
+            {"cls": "done", "targets": [{"unit": "st05", "name": "func_d"}]}]
+    assert ad.family_skips(cands, fams) == {("st05", "func_b"), ("st05", "func_c")}
+
+
+def test_splice_puts_markers_around_the_draft_and_keeps_the_rest():
+    text = "a\nINCLUDE_ASM(\"x\", f);\nb\n"
+    assert ad.splice(text, 1, "void f() {\n}\n") == "a\nextern int __ad_begin__;\nvoid f() {\n}\nextern int __ad_end__;\nb\n"
+
+
+def draft_dict(unit="st05/text", func="func_80100000", patch=None, block="void func_80100000(void) {\n}\n"):
+    patch = patch if patch is not None else (f'--- a/src/ovl/{unit}.c\n+++ b/src/ovl/{unit}.c\n@@ -1,3 +1,4 @@\n a\n-INCLUDE_ASM("asm/x", {func});\n+void {func}(void) {{\n+}}\n b\n')
+    return {"unit": unit, "func": func, "patch": patch, "block": block}
+
+
+def test_nearmiss_files_in_the_feeders_format(tmp_path):
+    d = draft_dict()
+    assert ad.write_nearmiss(tmp_path, d, 7, "abc1234", "2026-10-24T10:00:00") == "written"
+    k = "st05-text-func_80100000"
+    assert (tmp_path / f"{k}.patch").read_text() == d["patch"] and (tmp_path / f"{k}.c").read_text() == d["block"]
+    assert (tmp_path / f"{k}.score").read_text() == "score=7 item=st05/text func=func_80100000 base=abc1234 tree=autodecomp at=2026-10-24T10:00:00\n"
+    assert not list(tmp_path.glob("*.tmp"))
+    assert ad.write_nearmiss(tmp_path, d, 7, "abc1234", "x") == "kept"           # not better than what is there
+    assert ad.write_nearmiss(tmp_path, d, 3, "abc1234", "x") == "written"        # better: replaced
+    assert (tmp_path / f"{k}.score").read_text().startswith("score=3 ")
+
+
+def test_nearmiss_refuses_what_the_feeder_would_reject(tmp_path):
+    assert ad.write_nearmiss(tmp_path, draft_dict(unit="logo/text"), 1, "abc1234", "x").startswith("skipped: unit logo/text")
+    assert ad.write_nearmiss(tmp_path, draft_dict(patch="+nothing\n"), 1, "abc1234", "x").startswith("skipped: the patch")
+    assert ad.write_nearmiss(tmp_path, draft_dict(unit="main/game_8001DD88"), 0, "abc1234", "x") == "written"      # a score 0 draft is a near-miss of 0 lines
+    assert not list(tmp_path.glob("logo*"))
+
+
+def test_summary_counts():
+    rows = [["f1", "u", 8, "yes", "no", 0, 0, "", "written", ""], ["f2", "u", 8, "yes", "yes", 900, 4, "", "written", ""], ["f3", "u", 8, "yes", "no", 9000, 40, "", "", ""],
+            ["f4", "u", 8, "no", "no", "", "", "", "", "err"], ["f5", "u", 8, "yes", "no", 100, 2, "", "kept", ""]]
+    s = ad.summarize(rows)
+    assert "functions in the table: 5" in s and "drafts that compile: 4 (1 after the repair pass)" in s
+    assert "0: 1, 1-300: 1, 301-1500: 1, 1501-5000: 0, >5000: 1" in s and "written for the feeder: 2 (kept the swarm's own: 1)" in s
+
+
+# ---- the job ----------------------------------------------------------------------------------------------------------------------------
+def test_repair_changes_only_what_it_should():
+    draft = "? helper(s32 a);\nvoid f(void) {\n    s32 x;\n    x = cond ? a : b;\n    M2C_ERROR(/* bad */);\n    use(foo, bar(1));\n}\n"
+    err = "x.c:3: `foo' undeclared (first use this function)\nx.c:4: `bar' undeclared (first use this function)\n"
+    new = job.repair(draft, err)
+    assert "s32 helper(s32 a);" in new and "cond ? a : b" in new and "M2C_ERROR" not in new
+    assert "extern s32 foo;" in new and "s32 bar();" in new and "extern s32 bar;" not in new
+    assert job.repair("void f(void) {\n}\n", "") is None                       # nothing to change: no second compile
+
+
+def test_split_draft_needs_both_markers():
+    text = "x;\nextern int __ad_begin__;\nDRAFT\nextern int __ad_end__;\ny;\n"
+    b, d, a = job.split_draft(text)
+    assert d == "DRAFT\n" and b.endswith("__ad_begin__;\n") and a.startswith("extern int __ad_end__")
+    assert job.split_draft("extern int __ad_end__;\nextern int __ad_begin__;\n") is None and job.split_draft("x\n") is None
+
+
+FAKE_CC1 = '''#!{python}
+import sys
+t = sys.stdin.read()
+if "BROKEN_TYPE" in t:
+    sys.stderr.write("x.c:1: parse error before `BROKEN_TYPE'\\n")
+    sys.exit(1)
+if "foo_undeclared" in t and "extern s32 foo_undeclared;" not in t:
+    sys.stderr.write("x.c:2: `foo_undeclared' undeclared (first use this function)\\n")
+    sys.exit(1)
+sys.stdout.write(t)
+'''
+FAKE_AS = '''#!{python}
+import sys
+out = sys.argv[sys.argv.index("-o") + 1]
+open(out, "wb").write(sys.stdin.buffer.read())
+'''
+FAKE_DIFF = '''def function_symbols(path):
+    return {"func_ok": 1, "func_far": 1, "func_zero": 1, "func_rep": 1}
+
+
+def diff_function(root, func, base, target, context=3):
+    score = {"func_ok": 300, "func_far": 9000, "func_zero": 0, "func_rep": 40}[func]
+    return score, score // 100, "", None
+'''
+
+
+@pytest.fixture
+def toolkit(tmp_path):
+    """A fake toolchain folder (fake cc1 / maspsx / as, a venv python) and a fake tree root (tools/diff.py, the job, an expected object)."""
+    tool = tmp_path / "tool"
+    for rel, body in (("bin/fake/cc1", FAKE_CC1), ("bin/fake/as", FAKE_AS)):
+        p = tool / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(body.replace("{python}", sys.executable))
+        p.chmod(0o755)
+    (tool / "tools/maspsx").mkdir(parents=True)
+    (tool / "tools/maspsx/maspsx.py").write_text("import sys\nsys.stdout.write(sys.stdin.read())\n")
+    (tool / ".venv/bin").mkdir(parents=True)
+    (tool / ".venv/bin/python").symlink_to(sys.executable)
+    root = tmp_path / "tree"
+    (root / "tools").mkdir(parents=True)
+    shutil.copy(ROOT / "tools/autodecomp_job.py", root / "tools/autodecomp_job.py")
+    (root / "tools/diff.py").write_text(FAKE_DIFF)
+    (root / "expected/us").mkdir(parents=True)
+    (root / "expected/us/u.o").write_bytes(b"expected object")
+    return tool, root
+
+
+def recipe(tool):
+    return {"cc1": [str(tool / "bin/fake/cc1")], "maspsx": [str(tool / ".venv/bin/python"), "tools/maspsx/maspsx.py"], "as": [str(tool / "bin/fake/as")]}
+
+
+def pre(func, body="int x;"):
+    return f"decls\nextern int __ad_begin__;\nvoid {func}(void) {{ {body} }}\nextern int __ad_end__;\nrest\n"
+
+
+def drafts_for(tool, items):
+    out = {}
+    for i, (func, body) in enumerate(items, 1):
+        key = f"f{i:04d}"
+        out[key] = {"key": key, "func": func, "unit": "st05/text", "source": "src/ovl/st05/text.c", "block": f"void {func}(void) {{ {body} }}\n",
+                    "patch": f'--- a/src/ovl/st05/text.c\n+++ b/src/ovl/st05/text.c\n@@ -1 +1 @@\n-INCLUDE_ASM("asm/x", {func});\n+void {func}(void) {{ {body} }}\n',
+                    "pre": pre(func, body), "recipe": recipe(tool), "object": "expected/us/u.o", "cand": {"function": func, "unit": "st05/text", "bytes": 16}}
+    return out
+
+
+def test_job_compiles_repairs_and_scores(toolkit, tmp_path, monkeypatch):
+    tool, root = toolkit
+    run = tmp_path / "run"
+    ds = drafts_for(tool, [("func_ok", "int a;"), ("func_rep", "foo_undeclared = 1;"), ("func_far", "int c;"), ("func_zero", "BROKEN_TYPE q;")])
+    monkeypatch.setattr(ad, "ROOT", root)
+    monkeypatch.setattr(ad, "SCORE_FILES", ("tools/diff.py",))
+    r = ad.AdRun.__new__(ad.AdRun)
+    r.drafts, r.a = ds, type("A", (), {"tool_dir": str(tool)})()
+    files = r.static_files(sorted(ds))
+    files["in/b001.txt"] = ("\n".join(sorted(ds)).encode() + b"\n", 0o644)
+    for rel, (data, mode) in files.items():
+        p = run / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    assert job.main(["--run", str(run), "--tool", str(tool), "b001"]) == 0
+    res = {k: json.loads((run / "res" / f"{k}.out").read_text()) for k in ds}
+    assert res["f0001"]["compiled"] and not res["f0001"]["repaired"] and res["f0001"]["score"] == 300 and res["f0001"]["lines"] == 3
+    assert res["f0002"]["compiled"] and res["f0002"]["repaired"] and res["f0002"]["score"] == 40          # the one repair pass declared the name
+    assert res["f0003"]["score"] == 9000
+    assert not res["f0004"]["compiled"] and "BROKEN_TYPE" in res["f0004"]["error"] and res["f0004"]["score"] is None
+    assert (run / "res/f0001.meta").read_text().startswith("rc=0 secs=")
+    before = (run / "res/f0001.meta").read_text()
+    assert job.main(["--run", str(run), "--tool", str(tool), "b001"]) == 0 and (run / "res/f0001.meta").read_text() == before       # a job run again skips what it did
+
+
+# ---- a whole run against the fake farm --------------------------------------------------------------------------------------------------
+@pytest.fixture
+def env(tmp_path, monkeypatch, toolkit):
+    (tmp_path / "farmenv").mkdir()
+    e = tf.Env(tmp_path / "farmenv", monkeypatch)
+    tool, root = toolkit
+    monkeypatch.setattr(ad, "ROOT", root)
+    monkeypatch.setattr(ad, "SCORE_FILES", ("tools/diff.py",))
+    monkeypatch.setattr(ad.pf, "toolchain_manifest", lambda r, sh: ["tools/maspsx/maspsx.py"])
+    local = tmp_path / "local-tree"                                # the "tree" whose toolchain files are compared with the folder's: the same bytes
+    (local / "tools/maspsx").mkdir(parents=True)
+    shutil.copy(tool / "tools/maspsx/maspsx.py", local / "tools/maspsx/maspsx.py")
+    monkeypatch.setattr(ad.pf, "ROOT", local)
+    monkeypatch.setenv("AUTODECOMP_FARM_FAST", "1")
+    e.tool, e.root = tool, root
+    return e
+
+
+def run_args(env, *extra):
+    return ad.parse(["--remote", "fake@host", "--ssh", str(env.bin / "ssh"), "--runs-dir", str(env.runs), "--data-dir", str(env.data), "--tool-dir", str(env.tool),
+                     "--where", "nfs", "--max-jobs", "3", "--deadline", "60"] + list(extra))
+
+
+def test_a_whole_run_returns_every_result_and_cleans_up(env):
+    ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_rep", "foo_undeclared = 1;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_zero", "BROKEN_TYPE q;")])
+    code, results, njobs, wall = ad.run_farm(run_args(env), ds, lambda m: None)
+    assert code == 0 and njobs >= 1 and set(results) == set(ds)
+    assert [results[k]["score"] for k in sorted(ds)] == [300, 40, 9000, 0, None]
+    assert results["f0005"]["compiled"] is False
+    assert not (env.runs.exists() and list(env.runs.glob("*")))
+    submits = env.calls("map")
+    assert submits and all("--where" in s and s[s.index("--where") + 1] == "nfs" for s in submits) and "-c" in submits[0] and submits[0][submits[0].index("-c") + 1] == "1"
+    assert "mml-ad-" in " ".join(submits[0])
+
+
+def test_a_lost_job_is_resubmitted_once_and_its_drafts_come_back(env):
+    ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_rep", "int r;")])
+    env.cfg(lost=["b001"])
+    code, results, njobs, wall = ad.run_farm(run_args(env, "--max-jobs", "2"), ds, lambda m: None)
+    assert code == 0 and set(results) == set(ds) and all(r["compiled"] for r in results.values())
+    assert len(env.calls("map")) == 2 and not list(env.runs.glob("*"))
+
+
+def test_a_toolchain_that_differs_is_refused_before_any_submit(env):
+    (env.tool / "tools/maspsx/maspsx.py").write_text("changed\n")
+    ds = drafts_for(env.tool, [("func_ok", "int a;")])
+    code, results, njobs, wall = ad.run_farm(run_args(env), ds, lambda m: None)
+    assert code == 2 and results is None and not env.calls("map") and not list(env.runs.glob("*"))
+
+
+def test_main_writes_the_table_and_the_nearmisses(env, tmp_path, monkeypatch, capsys):
+    ds = drafts_for(env.tool, [("func_ok", "int a;"), ("func_far", "int c;"), ("func_zero", "int z;"), ("func_rep", "foo_undeclared = 1;")])
+    skipped = [({"function": "func_claimed", "unit": "st05/text", "bytes": 8}, "claimed in docs/claims.md")]
+    cands = [d["cand"] for d in ds.values()]
+    monkeypatch.setattr(ad, "prepare_all", lambda a, root, say: (cands, ds, skipped))
+    monkeypatch.setattr(ad.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "cafebabe\n", "returncode": 0})() if a and a[0][:2] == ["git", "rev-parse"] else ad.subprocess.__dict__["run"](*a, **k))
+    out, nm = tmp_path / "out", tmp_path / "nm"
+    nm.mkdir()
+    (nm / "st05-text-func_ok.score").write_text("score=1 item=st05/text func=func_ok base=abc\n")      # the swarm kept a better one
+    code = ad.main(["--remote", "fake@host", "--ssh", str(env.bin / "ssh"), "--runs-dir", str(env.runs), "--data-dir", str(env.data), "--tool-dir", str(env.tool),
+                    "--where", "nfs", "--max-jobs", "2", "--out", str(out), "--nearmiss-dir", str(nm), "--cutoff", "1500"])
+    assert code == 0
+    table = next(out.glob("autodecomp-*.tsv")).read_text().splitlines()
+    assert table[0].split("\t") == list(ad.COLUMNS)
+    rows = {r.split("\t")[0]: r.split("\t") for r in table[1:]}
+    assert rows["func_ok"][5] == "300" and rows["func_ok"][8] == "kept"
+    assert rows["func_zero"][8] == "written" and rows["func_rep"][4] == "yes" and rows["func_rep"][8] == "written"
+    assert rows["func_far"][5] == "9000" and rows["func_far"][8] == ""                       # over the cut-off: in the table only
+    assert rows["func_claimed"][9].startswith("left out: claimed")
+    assert (nm / "st05-text-func_zero.score").read_text().startswith("score=0 item=st05/text func=func_zero base=cafebabe ")
+    assert not (nm / "st05-text-func_far.score").exists()
+    assert "drafts that compile: 4" in capsys.readouterr().out
+
+
+def test_a_farm_error_writes_no_table(env, tmp_path, monkeypatch):
+    ds = drafts_for(env.tool, [("func_ok", "int a;")])
+    monkeypatch.setattr(ad, "prepare_all", lambda a, root, say: ([d["cand"] for d in ds.values()], ds, []))
+    env.cfg(broken=["b001"])
+    out, nm = tmp_path / "out", tmp_path / "nm"
+    code = ad.main(["--remote", "fake@host", "--ssh", str(env.bin / "ssh"), "--runs-dir", str(env.runs), "--data-dir", str(env.data), "--tool-dir", str(env.tool),
+                    "--where", "nfs", "--out", str(out), "--nearmiss-dir", str(nm)])
+    assert code == 2 and not list(out.glob("*.tsv")) and not nm.exists() and not list(env.runs.glob("*"))
+
+
+def test_bad_arguments_are_refused():
+    for bad in (["--max-jobs", "0"], ["--max-jobs", "99"], ["--tool-dir", "relative/dir"], ["--remote", "no spaces here"], ["--mem", "lots"]):
+        with pytest.raises(SystemExit):
+            ad.parse(bad)
