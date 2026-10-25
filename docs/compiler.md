@@ -589,7 +589,8 @@ scan behind §2.
 ## 7. Matching-form rulings
 
 Which C forms count as MATCHING (plain C) and which keep a function FUNCTIONAL. Briefs and reviews cite this list; a new case is ruled by the
-user and added here.
+user and added here. `tools/devicelint.py` reads the device rulings below off the text (`--rules` lists each rule with its ruling and allowed reason); a new ruling gets a rule or an allowed
+reason there.
 
 - **Scheduling devices are not MATCHING** (2026-10-23): operations that cancel (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a
   constant parked in a local, statement orders that nothing in the logic explains, `volatile` added only to steer the scheduler. A function whose
