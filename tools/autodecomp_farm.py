@@ -17,9 +17,9 @@ What it does, with no model in the loop (the first steps of `tools/next.py` -> `
     as (the game-free toolchain folder, hashes compared as `permute_farm.py` does); one automatic repair pass if it does not compile (`?` -> `s32`, `M2C_ERROR` lines out,
     an undeclared name declared); a draft that compiles is scored by `tools/diff.py`'s own `diff_function` against the expected object.
  4. Back here: `DIR/autodecomp-<date>.tsv` (function, unit, bytes, compiles, repaired, score, differing lines, size built/expected, near-miss, error) and, for every
-    compiling draft with score <= --cutoff (default 1500), a near-miss in the permuter feeder's format (`NEARMISS/KEY-FUNC.{patch,c,score}`, KEY = the unit with `/` as `-`;
+    compiling draft with score <= --cutoff (default 1500), a near-miss (`NEARMISS/.gen/KEY-FUNC/<generation>/{patch,c,score}`, one immutable folder per candidate, `NEARMISS/KEY-FUNC.gen` names the current one; KEY = the unit with `/` as `-`;
     the `.score` line `score=LINES item=UNIT func=FUNC base=REV ...` counts differing lines, as `swarm.sh giveup` writes it; a score 0 draft is a near-miss of 0 lines:
-    the feeder's next pass makes it a HIT0 row without a search). A near-miss the swarm kept with fewer or equal lines is never replaced. Written atomically, `.score` last.
+    the feeder's next pass makes it a HIT0 row without a search). A flat `KEY-FUNC.score` the swarm kept with fewer or equal lines is never replaced. A generation is published by one rename of its folder and the pointer by one rename (unique temporary names, a lock per KEY): a reader never sees a mix of two runs.
     The feeder (`.team/swarm-next/permfeed.sh`) only takes units of the shape `stNN|shl_NN|support/text...` and `main/NAME`; other units appear in the table, not in NEARMISS.
 
 Where files go: DIR (default `<swarm work dir>/autodecomp`, `$SWARM_WORKDIR` or `~/MML1/.team/swarm/work`) and NEARMISS (default `<work dir>/nearmiss`) are outside the repo, like
@@ -33,11 +33,13 @@ folder and the toolchain there. Exit 0 done (the table is written), 2 a setup or
 import argparse
 import concurrent.futures
 import datetime
+import fcntl
 import json
 import os
 import re
 import secrets
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -337,29 +339,68 @@ def nearmiss_draft(root, d, res, scratch):
     return {**d, "block": block, "patch": patch}, None
 
 
+GEN_KEEP = 3          # generations of one near-miss that are always kept (the newest)
+GEN_GRACE = 86400     # s: an older generation is deleted only after this long, so a reader that took its path a while ago still finds the files
+
+
+def nearmiss_generation(nm_dir, k):
+    """The folder of KEY `k`'s current generation (it holds `patch`, `c`, `score`, never changed after publication), or None: what a reader of the published near-miss does, once: it reads
+    `NEARMISS/KEY.gen` (one line, the generation's name), then every file from `NEARMISS/.gen/KEY/<name>/`; a patch hashed from there is the patch opened later."""
+    try:
+        gid = (Path(nm_dir) / f"{k}.gen").read_text().strip()
+    except OSError:
+        return None
+    g = Path(nm_dir) / ".gen" / k / gid
+    return g if re.fullmatch(r"[0-9]{20}-[0-9a-f]{8}", gid) and g.is_dir() else None
+
+
+def prune_generations(gens, now=None):
+    """Delete the generations (and abandoned `.tmp-*` folders) of one near-miss that are not among the newest GEN_KEEP and older than GEN_GRACE."""
+    now = time.time() if now is None else now
+    done = sorted((g for g in gens.iterdir() if g.is_dir() and not g.name.startswith(".")), key=lambda g: g.name)
+    old = done[:-GEN_KEEP] + [g for g in gens.iterdir() if g.is_dir() and g.name.startswith(".tmp-")]
+    for g in old:
+        try:
+            if now - g.stat().st_mtime > GEN_GRACE:
+                shutil.rmtree(g, ignore_errors=True)
+        except OSError:
+            pass
+
+
 def write_nearmiss(nm_dir, d, lines, base, date):
-    """Write KEY-FUNC.{patch,c,score} (atomically, .score last) unless the swarm kept a near-miss with as few lines or fewer. Returns 'written', 'kept' or 'skipped: why'."""
+    """Publish the near-miss of one function as a new immutable generation `NEARMISS/.gen/KEY/<name>/{patch,c,score}` (written under a unique temporary folder, renamed once), then
+    point `NEARMISS/KEY.gen` at it (a unique temporary file, renamed once): a reader that follows `KEY.gen` sees one candidate's files, never a mix of two, and the files it was given never change.
+    Two writers of one KEY take a lock, so the decision below and the publication are one step. Unless the swarm kept a flat `KEY.score` with as few lines or fewer. Returns 'written', 'kept' or 'skipped: why'."""
     if not ITEM_RE.match(d["unit"]):
         return f"skipped: unit {d['unit']} is not one the feeder takes"
     if not FUNC_RE.match(d["func"]) or not re.search(rf'^-INCLUDE_ASM\("[^"]*", {re.escape(d["func"])}\);', d["patch"], re.M):
         return "skipped: the patch is not the conversion of the function"
     k = nearmiss_key(d["unit"], d["func"])
     nm = Path(nm_dir)
-    nm.mkdir(parents=True, exist_ok=True)
-    old = None
-    try:
-        txt = (nm / f"{k}.score").read_text()
-        m = re.match(r"score=(\d+) ", txt)
-        old = int(m.group(1)) if m and " tree=autodecomp " not in txt else None      # this tool's own earlier near-miss is replaced by the new run's
-    except OSError:
-        pass
-    if old is not None and old <= lines:
-        return "kept"
-    for ext, data in (("patch", d["patch"]), ("c", d["block"])):
-        (nm / f"{k}.{ext}.tmp").write_text(data)
-        os.replace(nm / f"{k}.{ext}.tmp", nm / f"{k}.{ext}")
-    (nm / f"{k}.score.tmp").write_text(f"score={lines} item={d['unit']} func={d['func']} base={base} tree=autodecomp at={date}\n")
-    os.replace(nm / f"{k}.score.tmp", nm / f"{k}.score")
+    gens = nm / ".gen" / k
+    gens.mkdir(parents=True, exist_ok=True)
+    with open(nm / ".gen" / f"{k}.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        old = None
+        try:
+            txt = (nm / f"{k}.score").read_text()
+            m = re.match(r"score=(\d+) ", txt)
+            old = int(m.group(1)) if m and " tree=autodecomp " not in txt else None      # a flat file of this tool's own (an older layout) does not count: the swarm's does
+        except OSError:
+            pass
+        if old is not None and old <= lines:
+            return "kept"
+        tmp = Path(tempfile.mkdtemp(prefix=".tmp-", dir=gens))
+        (tmp / "patch").write_text(d["patch"])
+        (tmp / "c").write_text(d["block"])
+        (tmp / "score").write_text(f"score={lines} item={d['unit']} func={d['func']} base={base} tree=autodecomp at={date}\n")
+        gid = f"{time.time_ns():020d}-{secrets.token_hex(4)}"
+        os.rename(tmp, gens / gid)
+        fd, mtmp = tempfile.mkstemp(prefix=f".{k}.gen.", suffix=".tmp", dir=nm)
+        with os.fdopen(fd, "w") as f:
+            f.write(gid + "\n")
+        os.replace(mtmp, nm / f"{k}.gen")
+        prune_generations(gens)
     return "written"
 
 

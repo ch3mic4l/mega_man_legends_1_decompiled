@@ -1,5 +1,5 @@
 """tools/autodecomp_farm.py and tools/autodecomp_job.py (no network, no game data, no build): the claims and family exclusions, the splice and the near-miss files
-(the feeder's format, atomic, never replacing a better swarm near-miss), the job's repair pass, and a whole run against the fake `ssh` / `farm` of
+(immutable generations behind one pointer, never replacing a better swarm near-miss), the job's repair pass, and a whole run against the fake `ssh` / `farm` of
 test_functest_farm.py (the real generated `adjob.sh` runs at once; a fake cc1 / maspsx / as and a fake diff.py stand in for the toolchain and the scoring): the table,
 the near-miss folder, a lost job (one resubmit), the cleanup of the run folder."""
 import importlib.util
@@ -69,16 +69,24 @@ def draft_dict(unit="st05/text", func="func_80100000", patch=None, block="void f
     return {"unit": unit, "func": func, "patch": patch, "block": block}
 
 
-def test_nearmiss_files_in_the_feeders_format(tmp_path):
+def current(nm, k):
+    """The files of the current generation of near-miss `k`, read the way the feeder must: the pointer once, then the immutable folder."""
+    g = ad.nearmiss_generation(nm, k)
+    assert g is not None
+    return {n: (g / n).read_text() for n in ("patch", "c", "score")}
+
+
+def test_nearmiss_generation_in_the_published_layout(tmp_path):
     d = draft_dict()
     assert ad.write_nearmiss(tmp_path, d, 7, "abc1234", "2026-10-24T10:00:00") == "written"
     k = "st05-text-func_80100000"
-    assert (tmp_path / f"{k}.patch").read_text() == d["patch"] and (tmp_path / f"{k}.c").read_text() == d["block"]
-    assert (tmp_path / f"{k}.score").read_text() == "score=7 item=st05/text func=func_80100000 base=abc1234 tree=autodecomp at=2026-10-24T10:00:00\n"
-    assert not list(tmp_path.glob("*.tmp"))
+    cur = current(tmp_path, k)
+    assert cur["patch"] == d["patch"] and cur["c"] == d["block"]
+    assert cur["score"] == "score=7 item=st05/text func=func_80100000 base=abc1234 tree=autodecomp at=2026-10-24T10:00:00\n"
+    assert not list(tmp_path.glob("*.tmp")) and not list(tmp_path.glob(f"{k}.patch")) and not list(tmp_path.glob(f"{k}.score"))      # no flat file: a reader does not see half of a candidate
     assert ad.write_nearmiss(tmp_path, d, 7, "abc1234", "x") == "written"        # our own earlier near-miss is replaced (a swarm's is kept: the test below)
     assert ad.write_nearmiss(tmp_path, d, 3, "abc1234", "x") == "written"        # better: replaced
-    assert (tmp_path / f"{k}.score").read_text().startswith("score=3 ")
+    assert current(tmp_path, k)["score"].startswith("score=3 ")
 
 
 def test_nearmiss_refuses_what_the_feeder_would_reject(tmp_path):
@@ -305,12 +313,12 @@ def test_main_writes_the_table_and_the_nearmisses(env, tmp_path, monkeypatch, ca
     assert rows["func_zero"][8] == "written" and rows["func_rep"][4] == "yes" and rows["func_rep"][8] == "written"
     assert rows["func_far"][5] == "9000" and rows["func_far"][8] == ""                       # over the cut-off: in the table only
     assert rows["func_claimed"][9].startswith("left out: claimed")
-    assert (nm / "st05-text-func_zero.score").read_text().startswith("score=0 item=st05/text func=func_zero base=cafebabe ")
-    assert not (nm / "st05-text-func_far.score").exists()
+    assert current(nm, "st05-text-func_zero")["score"].startswith("score=0 item=st05/text func=func_zero base=cafebabe ")
+    assert ad.nearmiss_generation(nm, "st05-text-func_far") is None and ad.nearmiss_generation(nm, "st05-text-func_ok") is None
     assert "drafts that compile: 4" in capsys.readouterr().out
-    rep = (nm / "st05-text-func_rep.c").read_text()                                          # the repaired draft: the one compiled and scored, with its added declaration
+    rep = current(nm, "st05-text-func_rep")["c"]                                          # the repaired draft: the one compiled and scored, with its added declaration
     assert rep.startswith("extern s32 foo_undeclared;\n") and "foo_undeclared = 1;" in rep
-    assert "extern s32 foo_undeclared;" in (nm / "st05-text-func_rep.patch").read_text()
+    assert "extern s32 foo_undeclared;" in current(nm, "st05-text-func_rep")["patch"]
 
 
 def test_a_farm_error_writes_no_table(env, tmp_path, monkeypatch):
@@ -395,9 +403,71 @@ def test_nearmiss_replaces_its_own_earlier_one_but_keeps_the_swarms(tmp_path):
     k = ad.nearmiss_key(d["unit"], d["func"])
     assert ad.write_nearmiss(tmp_path, d, 5, "abc1234", "x") == "written"
     assert ad.write_nearmiss(tmp_path, d, 9, "abc1234", "y") == "written"          # our own: replaced even by a worse (re-measured) one
-    assert "score=9 " in (tmp_path / f"{k}.score").read_text()
+    assert "score=9 " in current(tmp_path, k)["score"]
     (tmp_path / f"{k}.score").write_text(f"score=3 item={d['unit']} func={d['func']} base=abc1234 tree=swarm at=z\n")
     assert ad.write_nearmiss(tmp_path, d, 9, "abc1234", "w") == "kept"
+    assert "score=9 " in current(tmp_path, k)["score"]
+
+
+def test_a_flat_file_of_this_tools_older_layout_is_replaceable_not_kept(tmp_path):
+    d = draft_dict()
+    k = ad.nearmiss_key(d["unit"], d["func"])
+    (tmp_path / f"{k}.score").write_text(f"score=1 item={d['unit']} func={d['func']} base=abc tree=autodecomp at=z\n")
+    assert ad.write_nearmiss(tmp_path, d, 9, "abc1234", "w") == "written"
+    assert (tmp_path / f"{k}.score").read_text().startswith("score=1 ")          # the old flat file is left alone; the feeder ignores flat tree=autodecomp files
+
+
+def test_a_reader_keeps_a_consistent_candidate_while_a_writer_publishes(tmp_path):
+    d1, d2 = draft_dict(block="void func_80100000(void) {\n/* one */\n}\n"), draft_dict(block="void func_80100000(void) {\n/* two */\n}\n")
+    k = "st05-text-func_80100000"
+    assert ad.write_nearmiss(tmp_path, d1, 5, "b1", "x") == "written"
+    g1 = ad.nearmiss_generation(tmp_path, k)
+    hashed = (g1 / "patch").read_text()                         # what the feeder hashed ...
+    assert ad.write_nearmiss(tmp_path, d2, 4, "b2", "y") == "written"       # ... a new run publishes in between ...
+    assert (g1 / "patch").read_text() == hashed and (g1 / "c").read_text() == d1["block"] and "base=b1" in (g1 / "score").read_text()      # ... and the folder it holds is unchanged
+    g2 = ad.nearmiss_generation(tmp_path, k)
+    assert g2 != g1 and (g2 / "c").read_text() == d2["block"] and "base=b2" in (g2 / "score").read_text()      # a reader that starts now sees the new candidate, whole
+    assert not [p for p in tmp_path.iterdir() if p.name.endswith(".tmp")]
+
+
+def test_two_writers_of_one_near_miss_do_not_share_temporary_names(tmp_path):
+    import threading
+    k = "st05-text-func_80100000"
+    ds = [draft_dict(block=f"void func_80100000(void) {{\n/* {i} */\n}}\n") for i in range(8)]
+    errs, res = [], []
+    def go(i):
+        try:
+            res.append(ad.write_nearmiss(tmp_path, ds[i], 10 + i, f"b{i}", "x"))
+        except BaseException as e:  # noqa: BLE001
+            errs.append(e)
+    ts = [threading.Thread(target=go, args=(i,)) for i in range(8)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert not errs and res == ["written"] * 8
+    cur = current(tmp_path, k)
+    assert any(cur["c"] == d["block"] for d in ds)                          # the pointer names one whole candidate
+    assert len(cur["c"]) and f"base=b{[d['block'] for d in ds].index(cur['c'])} " in cur["score"]      # its three files agree
+    assert not [p for p in tmp_path.iterdir() if p.name.endswith(".tmp")]
+    assert not [p for p in (tmp_path / ".gen" / k).iterdir() if p.name.startswith(".tmp-")]
+
+
+def test_old_generations_are_pruned_only_after_the_grace_period(tmp_path, monkeypatch):
+    d = draft_dict()
+    k = "st05-text-func_80100000"
+    gens = tmp_path / ".gen" / k
+    for i in range(6):
+        assert ad.write_nearmiss(tmp_path, {**d, "block": f"void f{i}(void) {{\n}}\n"}, 10 - i, "b", "x") == "written"
+    assert len(list(gens.iterdir())) == 6                       # nothing is older than the grace yet: a reader that took a path a minute ago still finds its files
+    names = sorted(p.name for p in gens.iterdir())
+    for p in gens.iterdir():
+        os.utime(p, (1, 1))                                     # everything aged
+    stale = gens / ".tmp-abandoned"
+    stale.mkdir()
+    os.utime(stale, (1, 1))
+    assert ad.write_nearmiss(tmp_path, {**d, "block": "void g(void) {\n}\n"}, 1, "b", "x") == "written"
+    left = sorted(p.name for p in gens.iterdir())
+    assert len(left) == ad.GEN_KEEP and left[:-1] == names[-(ad.GEN_KEEP - 1):] and not stale.exists()      # the newest GEN_KEEP, the abandoned temporary gone
+    assert ad.nearmiss_generation(tmp_path, k) is not None and "void g(void)" in current(tmp_path, k)["c"]
 
 
 # ---- the near-miss is the draft that was scored -----------------------------------------------------------------------------------------
