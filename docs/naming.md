@@ -1708,3 +1708,8 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Unit addr | Name | Kind | Source |
 |---|---|---|---|
 | st0a `0x80111118` | same | func | kept (MATCHING): init of a stage record: sets flags 6, clears the words at 0xC4/0xC8, fills the four words at 0xCC with the 0x88 word through `func_8002F9C4` (index in `f03`), seeds the 0xAC block from `pos`, builds a rotation and a 0x200-scaled matrix, a velocity from the facing `f56`, two random timers, then `func_80111864` and sound 0xF9. Parameter `rec`, locals `blk`, `i`, `vec`. No name: what the record is is not read |
+
+### m7-farmhits14 r1 (2026-10-25): st00, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st00 `0x80115848` | same | func | kept (MATCHING): five-state script step on `entry[8]`, run while scene flag 0x608 is clear: sets the 0x40 player flag, counts D_8011CCE0 to 0x3D, waits for `func_801159F8`, holds actors with `func_8002EE90(0x2FF, ...)`, queues the CD request `D_8011CCC0[(D_80098A58 + 1) & 0xFF]` and finally clears the flag and scene flag 0x608. Parameters `rec`, `entry`, locals `player`, `track`. No name: what the script is is not read |

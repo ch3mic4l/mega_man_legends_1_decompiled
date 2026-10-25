@@ -2460,21 +2460,25 @@ void func_801156C8(StgRec *obj, u8 *entry) {
 extern u32 D_8011CCC0[];
 extern u32 D_8011CCE0;
 
-void func_80115848(StgRec *arg0, u8 *arg1) {
-    PL_WORK *pl;
-    s32 n;
+/* Script step with five states in entry[8], run only while scene flag 0x608 is clear. State 0 sets the 0x40 bit of the player's flags and falls into
+ * state 1, which counts D_8011CCE0 up to 0x3D frames and then waits for func_801159F8 to accept the record. State 2 waits for D_80098A72 to clear,
+ * starts func_80053A08 and the 0x2FF hold; state 3 (once the 0x08000000 bit of D_80098A58 is clear) queues the CD request picked from the table
+ * D_8011CCC0 by the low byte of D_80098A58 + 1 (kept in player->f170), waits for the queue and holds again; state 4 clears the flag bit and scene flag 0x608. */
+void func_80115848(StgRec *rec, u8 *entry) {
+    PL_WORK *player;
+    s32 track;
 
     if (func_8001DA58(0x608) == 0) {
-        pl = (PL_WORK *)D_800B51B0;
-        switch ((s8)arg1[8]) {
+        player = (PL_WORK *)D_800B51B0;
+        switch ((s8)entry[8]) {
         case 0:
-            arg1[8] = 1;
-            pl->fBD |= 0x40;
+            entry[8] = 1;
+            player->fBD |= 0x40;
             /* fall through */
         case 1:
             if (D_8011CCE0 >= 0x3D) {
-                if (func_801159F8(arg0, arg1) != 0) {
-                    arg1[8] = 2;
+                if (func_801159F8(rec, entry) != 0) {
+                    entry[8] = 2;
                     func_80017C30(0xA);
                 }
             } else {
@@ -2483,25 +2487,25 @@ void func_80115848(StgRec *arg0, u8 *arg1) {
             break;
         case 2:
             if (D_80098A72 == 0) {
-                arg1[8] = 3;
-                func_80053A08(0, (s8)arg1[1]);
+                entry[8] = 3;
+                func_80053A08(0, (s8)entry[1]);
                 func_8002EE90(0x2FF, 5);
             }
             break;
         case 3:
             if (!(D_80098A58 & 0x08000000)) {
-                arg1[8] = 4;
-                n = D_80098A58 + 1;
-                Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)n << 24) >> 22))); /* PS1-layout */
+                entry[8] = 4;
+                track = D_80098A58 + 1;
+                Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();
-                pl->f170 = n;
+                player->f170 = track;
                 func_8002EE90(0x2FF, 0xA);
                 func_80017C30(2);
             }
             break;
         case 4:
             if (D_80098A72 == 0) {
-                pl->fBD &= 0xBF;
+                player->fBD &= 0xBF;
                 func_8001DA8C(0x608);
             }
             break;
