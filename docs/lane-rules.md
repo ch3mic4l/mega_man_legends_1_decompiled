@@ -1,0 +1,75 @@
+# Lane rules (the short sheet every coder and reviewer session reads)
+
+This sheet replaces reading `docs/team.md` and `docs/compiler.md` whole (user 2026-10-24: lower token use). `CLAUDE.md` is always loaded and still
+applies. Open the long docs only for the one section you need, and search them (`grep -n`) instead of reading them: `docs/naming.md` (300 KB),
+`docs/commands.md` (175 KB) and `docs/claims.md` (137 KB) are far too big to read.
+
+## Coder rules
+
+**Your task.** The prompt names the brief, the report path (absolute, under `/home/chris/MML1/.team/`) and your queue task id. Work only in the
+worktree and branch the brief names. Never touch `master`, never push. Commit as `CLAUDE.md` says ("Commits"), with `make check` green before
+every commit. Use only the `servbot` verbs on your own task that the prompt lists. Never add, cancel or reprioritise tasks.
+
+**Start.** `git merge --no-ff master` (`make check` green). That merge commit is your range base, unless the brief says otherwise. Fixes a review
+asks for come as an addendum at the end of your brief. Do them first. Never reset, amend or rebase commits that are parked, in review or merged.
+
+**Per function** (the loop in `CLAUDE.md`). Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → MATCHING
+(plain C).
+- **MATCHING means plain C.** The rulings (`docs/compiler.md` section 7; the user rules any new case):
+  - Not MATCHING: scheduling devices. That means operations that cancel (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a constant
+    parked in a local, a statement order nothing in the logic explains, an address taken early only to get a saved register, an overlapping or
+    fake record view used only for its address, `volatile` only to steer the scheduler, and a local only to shape the stack frame. A read of a
+    never-assigned local is UB, so it is FUNCTIONAL.
+  - Allowed: a defined but unused memory read, with its reason in a comment; unsized `[]` externs, and externs with their real type; a dead
+    variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (sign-extension pairs), with that evidence
+    in the comment.
+  - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
+    `docs/naming.md`.
+- **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. Big path stops
+  (over 1,000 B) go FUNCTIONAL first.
+- **Naming pass** after a function is done: a human comment, readable locals and parameters, and names for the function, its globals and its
+  fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row.
+- **Time box:** 45 min plus one permuter run, then FUNCTIONAL or a row in your hard doc. The farm permuter is `tools/permute_farm.py --where nfs`.
+  The farm is shared and slow is fine: give it a generous deadline and do other work meanwhile.
+- **Before each commit:** `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`. A function the
+  table calls also gets `tools/tablecheck.py --unit UNIT` (its handler type).
+- **Before the report:** `tools/formlint.py --range BASE`. Apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its figures.
+  Then run `extentlint`, `xdeclcheck`, `git diff --check BASE HEAD`, `make check`, `make pc-check` and `make hygiene`. Each result goes in the report.
+
+**Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
+- Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
+- Read files by line range (`sed -n A,Bp`, `Read` with offset and limit), not whole.
+- Read earlier reports only where your brief says, and only their summary and the part it names.
+- To wait on a long job, use `run_in_background` and let it wake you. Never `until ! pgrep -f NAME`, since it matches itself.
+- Never run `make pc-test-farm`, `make pc-san-test-farm`, a full `make pc-test` or `tools/ci_remote.sh` in the pane. Iterate with
+  `make pc-test-quick` or `build/pc/pc_functest --only NAME`.
+
+**Parking on the final tests.** When every commit is in and the checks above have results:
+1. Write the report with everything except the final-test lines and the `STATUS:` line, plus a line `Tested: <full sha of HEAD>`.
+2. Run `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --task ID` (it prints `jN`), then
+   `servbot park ID --job jN`. Reply with one line in the pane and stop. Your lane takes its next queued task meanwhile.
+3. When the task comes back RESUMED:
+   - PASS: add the final-test summary lines and `STATUS: DONE`, then `servbot done ID --report PATH`.
+   - FAIL: fix it in new commits and park again.
+   - A docs-only task needs no farmtest. Say so on the `Tested:` line.
+
+**The report.** Start it with a summary of at most 5 lines: what landed, what did not, any questions for the orchestrator. Then the details:
+commits, figures, check results. End with `STATUS: DONE` or `STATUS: BLOCKED` (the reason on the line above), then reply one line in the pane.
+Found more work? Say so in the report. The orchestrator queues it.
+
+## Reviewer rules
+
+Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the review tree (a scratch tree), the range, and what to check.
+- Report only actionable findings, most severe first. Each one has a `file:line`, the problem and a concrete fix.
+- The review file the brief names is your only write. End it with `VERDICT: APPROVE` or `VERDICT: CHANGES REQUESTED`, then `REVIEW: DONE`.
+- Never edit other files, commit, or run destructive commands.
+
+**Lean reviews.** A review is a reading of the diff plus the lints.
+- No PC test suites, no builds of your own. The brief's verdict line covers `make check`, hygiene and `pc-check`, and the orchestrator's formlint
+  result where given: cite them and do not rerun them.
+- For a finding that needs evidence, run that one test (`build/pc/pc_functest --only NAME`) and nothing more.
+- In the review tree you may run `make expected` and `make pc` for one probe. No source mutants: say what one would show.
+- Lints: `.venv/bin/python tools/extentlint.py`, `tools/xdeclcheck.py` and `git diff --check` over the range, plus `tools/tablecheck.py` for the
+  units touched. A `LINT` or `XDECL` line is a finding.
+- MATCHING forms are judged by the rulings in "Coder rules" above.
+- `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.
