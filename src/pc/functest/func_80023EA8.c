@@ -32,7 +32,7 @@
  * logs compared call by call (the whole scratchpad, a hash of the whole RAM, all 64 GTE registers); 18 controls change one input at the entry of the C's real compiled call and put it back
  * after the return (a corner halfword, the colour, clut, tpage and fog words, a screen word, a texture byte, a quad and a triangle index byte, the write pointer, the slot address and its
  * KSEG1 spelling, the slot's old word, a primitive's old tag word, GTE H, OFX, RT and TR), each rejected on every scene that reaches the split (run_controls). NOT covered: the split's own
- * output (func_8002466C has no test of its own; both sides run the production function), a chained face with no head ever drawn (head 1: the C skips it, the asm traps; the model drops these scenes and one row checks the C
+ * output (both sides run the production func_8002466C; its own test is src/pc/functest/func_8002466C.c), a chained face with no head ever drawn (head 1: the C skips it, the asm traps; the model drops these scenes and one row checks the C
  * alone), and the literal rows keep every GTE step inside its range (asserted) where the random scenes do not. */
 #include "rendtest.h"
 #include "wraps.h"

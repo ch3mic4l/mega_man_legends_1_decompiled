@@ -136,6 +136,7 @@ static const struct {
     {"func_8002A6E8", functest_func_8002A6E8},
     {"func_8002CBDC", functest_func_8002CBDC},
     {"func_8002D50C", functest_func_8002D50C},
+    {"func_8002466C", functest_func_8002466C},
     {"func_80025900", functest_func_80025900},
     {"func_80024F30", functest_func_80024F30},
     {"func_8002EA50", functest_func_8002EA50},
