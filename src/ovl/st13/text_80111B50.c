@@ -1127,7 +1127,23 @@ void func_80113C58(StgRec *arg0) {
     PS1_FN(StgFn, D_801189D4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113C94);
+extern u32 D_801188C4[];
+extern u8 D_800AD168[]; /* main's image-word table */
+s32 func_80113F8C(StgAnim *a);
+
+void func_80113C94(StgRec *obj) {
+    StgAnimCmd *cur, *first;
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_801188C4[((StgAnim *)obj)->script_id];
+    cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
+    ((StgAnim *)obj)->entry_ticks = cur->dur;
+    first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
+    ((StgAnim *)obj)->ticks_shown = 0;
+    ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
+    if (func_80113F8C((StgAnim *)obj)) {
+        func_800319F4((u8 *)obj);
+    }
+    ((StgAnim *)obj)->f08 = 1;
+}
 
 s32 func_80113F8C(StgAnim *a);
 void func_80113D98(StgRec *);
@@ -1143,7 +1159,6 @@ void func_80113D30(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113D98);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80113F8C(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
