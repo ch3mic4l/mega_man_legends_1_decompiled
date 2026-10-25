@@ -99,7 +99,23 @@ void func_80102BB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102C04);
+void func_80032304(u8 *, s32, s32);
+void func_80102C04(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_800322A8((u8 *)arg0, 4, 0);
+        arg0->state++;
+        break;
+    case 1:
+        if (*PS1_P(u8, arg0->f98) == 0x2C) {
+            func_80032304((u8 *)arg0, 3, 0x23);
+            arg0->state++;
+        }
+        break;
+    case 2: /* empty: without it the compare chain tests 0 first (144 B, 6 differing lines, against 136 B) */
+        break;
+    }
+}
 
 void func_80102C8C(StgRec *arg0) {
     if (arg0->state == 0) {
