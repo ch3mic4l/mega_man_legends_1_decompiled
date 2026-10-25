@@ -330,8 +330,8 @@ extern u8 D_800C3571;
 
 void func_80100D54(s8 arg0, s8 arg1) {
     D_800C356C = 2;
-    D_800C356E[0] = arg0;
-    D_800C356F[0] = arg1;
+    D_800C356E = arg0;
+    D_800C356F = arg1;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -737,10 +737,10 @@ void func_80101A60(StgRec *arg0) {
         /* D_800C356C is stored first: in the original order (after 356E/3560/3562) the 2 for it is
          * loaded after the 0xB instead of in the branch delay slot */
         D_800C356C = 2;
-        D_800C356E[0] = 0xB;
+        D_800C356E = 0xB;
         D_800C3560 = 0x3200;
         D_800C3562 = -0x262;
-        D_800C356F[0] = 2;
+        D_800C356F = 2;
         D_800C3564 = 0x400;
         D_800C356A = 0x400;
         D_800C356D = 0;
@@ -811,11 +811,11 @@ void func_80101D3C(StgRec *arg0) {
 
 void func_80101E04(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 0xD;
+    D_800C356E = 0xD;
     D_800C3560 = 0x700;
     D_800C3562 = -0x25C;
     D_800C3564 = -0x4AA;
-    D_800C356F[0] = arg0;
+    D_800C356F = arg0;
     D_800C356A = 0;
     D_800C356D = 0;
     D_800C3571 = 0xFF;

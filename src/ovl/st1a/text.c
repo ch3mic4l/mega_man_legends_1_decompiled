@@ -867,8 +867,8 @@ void func_801024A8(void) {
 
 void func_80102590(s32 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 0x1A;
-    D_800C356F[0] = (s8) arg0;
+    D_800C356E = 0x1A;
+    D_800C356F = arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -1322,8 +1322,8 @@ void func_801036F4(StgRec *arg0) {
         }
         D_800C356C = -1;
         D_800C3570 = 0xFF; /* stored here, not in its asm position: it keeps the 0xFF load ahead of the other stores */
-        D_800C356E[0] = 0x1A;
-        D_800C356F[0] = 0xF;
+        D_800C356E = 0x1A;
+        D_800C356F = 0xF;
         D_800C3562 = -1;
         D_800C3560 = 0;
         D_800C3564 = 0;
@@ -1393,15 +1393,15 @@ void func_80103A4C(void) {
 
 void func_80103B34(s8 arg0, s16 arg1, s16 arg2, s16 arg3, u16 arg4) {
     D_800C356C = -1;
-    D_800C356E[0] = 0x1A;
-    D_800C356F[0] = arg0;
+    D_800C356E = 0x1A;
+    D_800C356F = arg0;
     D_800C3560 = arg1;
     D_800C3562 = arg2;
     D_800C3564 = arg3;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C356A = (s16) arg4;
+    D_800C356A = arg4;
 }
 
 /* A tile (TILE, 0x10 bytes) and the draw-mode word (DR_MODE, 0xC bytes) after it, both linked into the display buffer's

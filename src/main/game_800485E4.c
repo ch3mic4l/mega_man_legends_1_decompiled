@@ -7196,16 +7196,17 @@ s32 func_80059728(MojiSlot *slot) {
 }
 
 extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, D_800BB6B8 + 2 * 0xC4 + 0x71) */
-extern u8 D_80098B2D[]; /* unsized: not $gp-relative in the asm (a byte of the answer word D_80098B2C) */
 
 /* A MojiCmdFn of a two-way answer with the swap of two list entries (the sibling of func_80059728, which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
  * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B1[0]] << 8. While the
  * counter is above 0 it counts down. Then both screen-effect slots are stopped (func_80063F28), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
- * entry D_800B5604[+0x71 + D_8009899C] with the entry D_800B5600[D_80098B2D[0]] (then func_80061320, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
+ * entry D_800B5604[+0x71 + D_8009899C] with the entry D_800B5600[byte 1 of the answer word D_80098B2C] (then func_80061320, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
  * storing the command's byte +4 in the halfword +0xC2 and starting two texts of the slot's data (+0x44) with func_8005382C (the command's bytes +1 and +2, then +3 and +4). With no button, by the list position x = D_8009899C and the limit y = D_800989D4 (both bytes): x not 0
  * and below y starts the screen effect 0x20018 in slot 0 and 0x20019 in slot 1; x not 0 and not below y only the first; x = 0 and y above 0 starts 0x20019 in slot 0.
- * FUNCTIONAL: 47 lines off in the NON_MATCHING build, register numbering (the original keeps the data word +0x44 in s3 and the slot in s0; two permuter runs, 30 minutes, stay at 340 to 360;
- * src/pc/functest/func_800598C8.c). */
+ * The byte is read as byte 1 of the word (`lui`/`lbu` per read, as in the original: an address with an offset stays absolute at -G32, where the scalar
+ * byte would be $gp-relative and the unsized `[]` keeps its address in a register; the word itself is $gp-relative, func_80053B40).
+ * FUNCTIONAL: 24 lines off in the NON_MATCHING build (628 vs 636 B), register numbering: the original loads the data word +0x44 first in the shared tail and keeps it in
+ * s3, this C's load sinks below the slot's last use and takes s0 (src/pc/functest/func_800598C8.c). */
 #ifdef NON_MATCHING
 s32 func_800598C8(MojiSlot *slot) {
     u32 text;
@@ -7236,8 +7237,8 @@ s32 func_800598C8(MojiSlot *slot) {
             func_8001A008(0x82, 1, 0);
             entry = &D_800B5604[slot->b71 + D_8009899C];
             old = *entry;
-            *entry = D_800B5600[D_80098B2D[0]];
-            D_800B5600[D_80098B2D[0]] = old;
+            *entry = D_800B5600[((u8 *)&D_80098B2C)[1]];
+            D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
             func_80061320();
         answered:
             text = slot->w44;

@@ -19,8 +19,9 @@
 #include "actorhit.h"
 #include "gamehelpers.h"
 #include "cdqueue.h"
-#include "stgreq_ids.h"
 #include "stgmodel.h"
+
+extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -228,9 +229,9 @@ extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, the
 /* Queues the request's sound file: the bank id of the table D_800893BC[D_800C356E] when it is not the loaded one (D_800C1B78), else the entry's
  * id (+1 + D_800C356F) when it is not negative and not the second id loaded (D_800C1B7A). */
 void func_8001F6C4(void) {
-    s16 *tab = PS1_P(s16, D_800893BC[((u8 *)D_800C356E)[0]]); /* PS1-layout: unsigned view (lbu) of the signed request byte */
+    s16 *tab = PS1_P(s16, D_800893BC[D_800C356E[0]]);
     s32 id = tab[0];
-    s32 entry = ((u8 *)D_800C356F)[0]; /* PS1-layout: unsigned view of the entry byte */
+    s32 entry = D_800C356F[0];
 
     if (D_800C1B78[0] == id) {
         id = tab[entry + 1];

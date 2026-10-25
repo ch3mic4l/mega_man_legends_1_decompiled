@@ -132,8 +132,8 @@ extern u8 D_800C3571;
 
 void func_801002C8(s8 arg0) {
     D_800C356C = -1;
-    D_800C356E[0] = 2;
-    D_800C356F[0] = arg0;
+    D_800C356E = 2;
+    D_800C356F = arg0;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -1040,7 +1040,7 @@ void func_80101CC0(StgHdlRec *scn) {
     switch (((StgRec *)scn)->f04) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            D_800B51B0[0] &= 0xFC;
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
             ((StgRec *)scn)->f04 += 1;
         }
         return;
@@ -1092,11 +1092,11 @@ void func_80101CC0(StgHdlRec *scn) {
         if (((StgRec *)scn)->f04 == 6 && D_80098A72 == 0) {
             s32 two = 2; /* matching: the constant in a local, and the identical arms below (the permuter's find) split the block so that the delay slot of the test above takes `li v1, 2` */
             if (scn) {
-                D_800C356E[0] = 3;
+                D_800C356E = 3;
             } else {
-                D_800C356E[0] = 3;
+                D_800C356E = 3;
             }
-            D_800C356F[0] = 1;
+            D_800C356F = 1;
             D_800C356C = two;
             D_800C3560 = 0;
             D_800C3562 = 0;
@@ -1109,7 +1109,7 @@ void func_80101CC0(StgHdlRec *scn) {
             func_8001DCD0(0);
             ((StgRec *)scn)->f00 = 0;
             Cd_enqueue_2(0, 1);
-            D_800B51B0[0] |= 1;
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
             func_80042314(D_800B51B0);
         }
         return;
