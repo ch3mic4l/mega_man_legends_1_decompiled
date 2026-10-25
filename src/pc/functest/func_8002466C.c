@@ -19,7 +19,7 @@
  * the row's own numbers (screen words: whatever the GTE gives, read from the model's result); the model and the C must equal them. (2) Random scenes, model against C:
  * memory, GTE registers and the return value, with the game's index lists and with random ones, dirty and clean tables, rotated cameras. Controls: one deleted store per
  * field of the model (each must change a literal row). The pad halves of the stack vectors: junk in the asm and the model, 0 in the C; the GTE ignores the upper half of a
- * VZ write, so no register differs. NOT covered: a write pointer or slot outside the window (the model drops such a scene). */
+ * VZ write, so no register differs. NOT covered: a write pointer or slot outside the window (the model drops such a scene), an index past 8 in the lists. */
 #include "rendtest.h"
 
 u32 func_8002466C(void);
@@ -397,11 +397,9 @@ static void sweep_scene(Counts *ct) {
         mt_wr16(g_scratch, 0x19A + 8 * k, (u32)mt_rnd(-lim, lim));
         mt_wr16(g_scratch, 0x19C + 8 * k, (u32)mt_rnd(big ? -lim : -0x100, big ? lim : 0x100));
     }
-    if (mt_rng() % 3 == 0) { /* random index lists: into the tables 0..8, or (one scene in 4 of these) anywhere up to 0x60 */
-        u32 hi = mt_rng() % 4 == 0 ? 0x60 : 9;
-
+    if (mt_rng() % 3 == 0) { /* random index lists, into the tables 0..8 (the game's come from D_80097C90; an index past 8 leaves the C's tables, UB there) */
         for (k = 0; k < 28; k++)
-            g_scratch[0x120 + k] = (u8)(mt_rng() % hi);
+            g_scratch[0x120 + k] = (u8)(mt_rng() % 9);
         ct->randlist++;
     } else {
         memcpy(g_scratch + 0x120, game_quads, 16);
