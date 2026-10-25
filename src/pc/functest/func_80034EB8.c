@@ -141,6 +141,7 @@ static void cleanup(void) {
 static void put_near(u32 k, s32 x, s32 y, s32 z) {
     u8 *r = ps1ram + NEAR + 12 * k;
 
+    /* PS1-layout: the record's x, y, z at 0, 2, 4, flags at 6, link at 8 */
     put16(r + 0, (u32)x);
     put16(r + 2, (u32)y);
     put16(r + 4, (u32)z);
@@ -165,7 +166,7 @@ static void pick_case(void) {
 
     memcpy(win_save, ps1ram + WIN, sizeof win_save);
     scene(OBJ_B, 5);
-    pl[0x174] = 0x30;
+    pl[0x174] = 0x30; /* PS1-layout: the flag byte, both sides */
     put16(ps1ram + WIN + 0, 0x300);
     put16(ps1ram + WIN + 2, 0x80);
     put16(ps1ram + WIN + 4, 0xC0);
