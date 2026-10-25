@@ -1124,7 +1124,7 @@ void func_8011FFAC(StgRec *arg0) {
         arg0->f1C += (u32)(arg0->f44 + arg0->f4C) << 16;
         arg0->f20 += (u32)arg0->f46 << 16;
         arg0->f24 += (u32)(arg0->f48 + arg0->f50) << 16;
-        func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
+        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
         if ((s8)arg0->f0E == 0 || (arg0->f0E = (s8)arg0->f0E - 1, (s8)arg0->f0E == 0)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
