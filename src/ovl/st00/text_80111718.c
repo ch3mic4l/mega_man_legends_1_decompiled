@@ -3515,15 +3515,15 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117D80);
 void func_80117D14(StgFx *);
 void func_80117D80(StgFx *);
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
-void func_80117F94(StgRec *arg0) {
-    if (arg0->f0D == 0) {
+void func_80117F94(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
+    if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (arg0->f08 == 0) {
-            func_80117D14((StgFx *)arg0);
+            func_80117D14(arg0);
         }
-        func_80117D80((StgFx *)arg0);
+        func_80117D80(arg0);
         return;
     }
-    func_80117CCC(arg0);
+    func_80117CCC((StgRec *)arg0);
 }
 
 /* The same function as st02's func_80104D30 (identical asm: tools/families.py). */
@@ -3543,12 +3543,12 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118050);
 
 void func_80118050(StgRec *);
 /* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
-void func_80118190(StgRec *arg0) {
-    if (arg0->f0D == 0) {
+void func_80118190(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
+    if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (arg0->f08 == 0) {
-            func_80117FF8((StgFx *)arg0);
+            func_80117FF8(arg0);
         }
-        func_80118050(arg0);
+        func_80118050((StgRec *)arg0);
     }
 }
 
@@ -3652,25 +3652,25 @@ void func_801182C0(StgRec *arg0) {
 }
 
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
-void func_801184B4(StgRec *arg0) {
-    if (arg0->f0D == 0) {
+void func_801184B4(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
+    if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (arg0->f08 == 0) {
             func_801182AC((u8 *)arg0);
         }
-        func_801182C0(arg0);
+        func_801182C0((StgRec *)arg0);
         return;
     }
-    func_80118264(arg0);
+    func_80118264((StgRec *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118518);
 
-void func_80118520(StgRec *arg0) {
-    if (arg0->f0D == 0) {
-        func_80118518(arg0);
+void func_80118520(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
+    if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
+        func_80118518((StgRec *)arg0);
         return;
     }
-    func_80118264(arg0);
+    func_80118264((StgRec *)arg0);
 }
 
 extern u32 D_8011CE50[];

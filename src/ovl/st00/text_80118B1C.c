@@ -637,7 +637,7 @@ void func_80117B68(u8 *arg0);
 void func_80117CCC(StgRec *arg0);
 void func_80118264(StgRec *arg0);
 void func_801182AC(u8 *arg0);
-void func_80118520(StgRec *arg0);
+void func_80118520(StgFx *arg0);
 void func_80118AA0(ObjHdr *h);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118B1C);
 
