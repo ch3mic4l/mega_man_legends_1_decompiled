@@ -346,8 +346,8 @@ void func_8002D50C(void) {
             gte_swc2(12, sxy, 0);
             gte_swc2(13, rec + 0x20, 0); /* PS1-layout */
             gte_swc2(13, sxy1, 0);
-            *(u32 *)(rec + 0x10) = (sxy[1] << 16) | (u16)sxy1[0]; /* PS1-layout */
-            *(u32 *)(rec + 0x18) = (sxy1[1] << 16) | (u16)sxy[0]; /* PS1-layout */
+            *(u32 *)(rec + 0x10) = ((u32)(s32)sxy[1] << 16) | (u16)sxy1[0]; /* PS1-layout */
+            *(u32 *)(rec + 0x18) = ((u32)(s32)sxy1[1] << 16) | (u16)sxy[0]; /* PS1-layout */
             gte_ctc2_rt(SPAD(8));
             gte_ctc2_tr(SPAD(8));
         } else {
