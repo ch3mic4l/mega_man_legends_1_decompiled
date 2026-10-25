@@ -61,48 +61,55 @@ void func_80112BB0(StgFx *h) {
     }
 }
 
-void func_80112D3C(StgFx *h) {
-    s8 i;
-    s32 n;
+/* Step handler (a state machine on the byte f09 of the record, f08 = 1 ends it) of a stage object that waits on scene flags
+ * and the pad/button word D_80098A58, with the table D_801155A0 picking a flag by the byte D_800C1B61[0]. State 0: while that
+ * flag (func_8001DA58) is clear go to state 1, else finish. State 1: wait for the flag to be set. State 2: wait until bit
+ * 0x08000000 of D_80098A58 clears. State 3: count how many of the three flags in D_801155AC are set, call func_80053A08 with
+ * 4 and that count + 3, and when all three are set set scene flag 0x2B (func_8001DA8C) and call func_8001D974; then state 4:
+ * wait until bit 0x800000 of D_80098A58 clears and finish. What the flags and the object stand for has not been read, so the
+ * function keeps its func_ name. */
+void func_80112D3C(StgFx *fx) {
+    s8 i; /* the scene flag being tested in state 3 */
+    s32 found; /* how many of the three flags are set */
 
-    switch (((StgRec *)h)->f09) {
+    switch (((StgRec *)fx)->f09) {
     case 0:
         if (func_8001DA58(D_801155A0[D_800C1B61[0]]) == 0) {
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)fx)->f09 = (u8)(((StgRec *)fx)->f09 + 1);
             return;
         }
-        ((StgRec *)h)->f08 = 1;
+        ((StgRec *)fx)->f08 = 1;
         return;
     case 1:
         if (func_8001DA58(D_801155A0[D_800C1B61[0]]) != 0) {
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)fx)->f09 = (u8)(((StgRec *)fx)->f09 + 1);
             return;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)fx)->f09 = (u8)(((StgRec *)fx)->f09 + 1);
             return;
         }
         break;
     case 3:
         i = 0;
-        n = 0;
+        found = 0;
         for (; i < 3; i++) {
             if (func_8001DA58(D_801155AC[i]) != 0) {
-                n++;
+                found++;
             }
         }
-        func_80053A08(4, n + 3);
-        if (n == 3) {
+        func_80053A08(4, found + 3);
+        if (found == 3) {
             func_8001DA8C(0x2B);
             func_8001D974();
         }
-        ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+        ((StgRec *)fx)->f09 = (u8)(((StgRec *)fx)->f09 + 1);
         return;
     case 4:
         if (!(D_80098A58 & 0x800000)) {
-            ((StgRec *)h)->f08 = 1;
+            ((StgRec *)fx)->f08 = 1;
             return;
         }
         break;

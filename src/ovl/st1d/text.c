@@ -848,47 +848,55 @@ void func_8010253C(u8 *arg0) {
     *(s16 *)&arg0[0x430] = (s16)(temp_v0 + 1); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
 
-void func_80102614(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    u8 *temp_v0;
+/* Step handler of a stage object that is linked to one other object by a byte at record +0x43A (0xFF: no link). Without a
+ * link: when bit 8 of fA6 is set it plays sound 0x1C5 (func_8001A050) at the object's position and, once fA7 is -1, clears the
+ * byte at +0x0A and the halfword at +0x42E, sets fAC to 1, clears bit 0 of f0C and calls func_800322A8(rec, 1, 0). With a link
+ * that is the object's own f0D/f0E (as a signed byte) it does the same for the linked object: plays the sound at that
+ * object's position, and when its byte +0xA7 is -1 clears its bit 0x20 of +0xE and then does the unlinking above, clearing
+ * bit 4 of the partner's +0xE where f0E is the link. A link that is neither (a stale one) clears bit 4 of +0xE of the object f0D names (when f0D > 0), the byte +0x0A and the
+ * halfword at +0x42E and sets bit 0x40 of f0C and clears bit 0. What the link and the +0xA7 byte mean has not been read, so the
+ * function keeps its func_ name. */
+void func_80102614(StgRec *rec) {
+    u8 *bytes = (u8 *)rec;
+    u8 *other; /* the object the link byte names */
 
     /* PS1-layout: record +0x43A (pad3B4), +0x0A byte, +0x42E halfword: unnamed */
-    if (arg0[0x43A] == 0xFF) {
-        if (h->fA6 & 8) {
-            func_8001A050(0x1C5, &h->pos);
+    if (bytes[0x43A] == 0xFF) {
+        if (rec->fA6 & 8) {
+            func_8001A050(0x1C5, &rec->pos);
         }
-        if (h->fA7 == -1) {
-            arg0[0xA] = 0; /* PS1-layout */
-            *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
-            h->fAC = 1;
-            h->f0C = (u8)h->f0C & 0xFE;
-            func_800322A8(arg0, 1, 0);
+        if (rec->fA7 == -1) {
+            bytes[0xA] = 0; /* PS1-layout */
+            *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+            rec->fAC = 1;
+            rec->f0C = (u8)rec->f0C & 0xFE;
+            func_800322A8(bytes, 1, 0);
         }
-    } else if (((s8)h->f0E == arg0[0x43A]) || (h->f0D == arg0[0x43A])) { /* PS1-layout */
-        temp_v0 = func_80036294(arg0[0x43A]); /* PS1-layout */
-        if (temp_v0[0xA6] & 8) { /* PS1-layout: func_80036294 returns a u8 *: no record type */
-            func_8001A050(0x1C5, (StgPos *)(temp_v0 + 0x14)); /* PS1-layout */
+    } else if (((s8)rec->f0E == bytes[0x43A]) || (rec->f0D == bytes[0x43A])) { /* PS1-layout */
+        other = func_80036294(bytes[0x43A]); /* PS1-layout */
+        if (other[0xA6] & 8) { /* PS1-layout: func_80036294 returns a u8 *: no record type */
+            func_8001A050(0x1C5, (StgPos *)(other + 0x14)); /* PS1-layout */
         }
-        if ((s8)temp_v0[0xA7] == -1) { /* PS1-layout */
-            temp_v0[0xE] = temp_v0[0xE] & 0xDF; /* PS1-layout */
-            arg0[0xA] = 0; /* PS1-layout */
-            *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
-            h->fAC = 1;
-            h->f0C = (u8)h->f0C & 0xFE;
-            func_800322A8(arg0, 1, 0);
-            if ((s8)h->f0E == arg0[0x43A]) { /* PS1-layout */
-                temp_v0 = func_80036294(h->f0D);
-                temp_v0[0xE] = temp_v0[0xE] & 0xFB; /* PS1-layout */
+        if ((s8)other[0xA7] == -1) { /* PS1-layout */
+            other[0xE] = other[0xE] & 0xDF; /* PS1-layout */
+            bytes[0xA] = 0; /* PS1-layout */
+            *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+            rec->fAC = 1;
+            rec->f0C = (u8)rec->f0C & 0xFE;
+            func_800322A8(bytes, 1, 0);
+            if ((s8)rec->f0E == bytes[0x43A]) { /* PS1-layout */
+                other = func_80036294(rec->f0D);
+                other[0xE] = other[0xE] & 0xFB; /* PS1-layout */
             }
         }
     } else {
-        if (h->f0D > 0) {
-            temp_v0 = func_80036294(h->f0D);
-            temp_v0[0xE] = temp_v0[0xE] & 0xFB; /* PS1-layout */
+        if (rec->f0D > 0) {
+            other = func_80036294(rec->f0D);
+            other[0xE] = other[0xE] & 0xFB; /* PS1-layout */
         }
-        arg0[0xA] = 0; /* PS1-layout */
-        *(s16 *)&arg0[0x42E] = 0; /* PS1-layout */
-        h->f0C = ((u8)h->f0C & 0xFE) | 0x40;
+        bytes[0xA] = 0; /* PS1-layout */
+        *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+        rec->f0C = ((u8)rec->f0C & 0xFE) | 0x40;
     }
 }
 

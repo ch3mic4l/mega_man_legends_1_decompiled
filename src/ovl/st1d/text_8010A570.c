@@ -1100,50 +1100,58 @@ void func_8010CD64(ObjHdr *h) {
     PS1_FN(StgFnU8, D_80114E2C[arg0->f08])((u8 *)arg0);
 }
 
-void func_8010CDE4(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    StgRec *o;
-    StgRec *t;
-    s8 i;
+/* Table handler of the stage objects' step table D_80114E2C (state 0 of the table, run through PS1_FN): sets a stage object up
+ * with two child objects. Marks the record live (bit 2 of f00), clears f54, f58, f78 and fAC, sets the word at f158 to 0x02000200,
+ * the pair at f15C/f15E to 0x200 / 0x4210, calls func_8002F9C4 and func_800322A8 on it, then makes two children with
+ * func_80031418 (a free object slot, 0 if none): each is initialised as object kind 0x48 numbered 0 or 1 (f03), takes the
+ * record's f56, f0C and f01 (as f0D), copies the position pair i (8 bytes at 0x188 + 8 * i) into its own position and scales
+ * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
+ * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
+ * moves the record on to state 1 (f08 = 1). What kind 0x48 is has not been read, so the function keeps its func_ name. */
+void func_8010CDE4(u8 *hdr) {
+    StgRec *rec = (StgRec *)hdr;
+    StgRec *child;
+    StgRec *target;
+    s8 i; /* the child being made: 0 or 1 */
 
-    arg0->f00 |= 2;
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word store over f15C and f15E */
-    arg0->f15E = 0x4210;
-    arg0->f78 = 0;
-    arg0->fAC = 0;
-    func_800322A8((u8 *)arg0, 0, 0);
+    rec->f00 |= 2;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word store over f15C and f15E */
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    rec->fAC = 0;
+    func_800322A8((u8 *)rec, 0, 0);
     for (i = 0; i < 2; i++) {
-        o = (StgRec *)func_80031418();
-        if (o != 0) {
+        child = (StgRec *)func_80031418();
+        if (child != 0) {
             if (i == 0) {
-                arg0->f0D = o->f01;
+                rec->f0D = child->f01;
             } else {
-                arg0->f0E = o->f01;
+                rec->f0E = child->f01;
             }
-            o->f00 = 1;
-            o->f02 = 0x48;
-            o->f03 = i;
-            o->f04 = 0;
-            o->f05 = 0;
-            o->f56 = arg0->f56;
-            o->f0C = arg0->f0C;
-            o->f0D = arg0->f01;
-            o->f0E = 0;
-            o->f0F = 0;
-            o->pos = *(StgPos *)((u8 *)arg0 + ((u32)(s32)i << 3) + 0x188); /* PS1-layout */
-            o->f1C = (u32)(s32)o->pos.x << 16;
-            o->f20 = (u32)(s32)o->pos.y << 16;
-            o->f24 = (u32)(s32)o->pos.z << 16;
+            child->f00 = 1;
+            child->f02 = 0x48;
+            child->f03 = i;
+            child->f04 = 0;
+            child->f05 = 0;
+            child->f56 = rec->f56;
+            child->f0C = rec->f0C;
+            child->f0D = rec->f01;
+            child->f0E = 0;
+            child->f0F = 0;
+            child->pos = *(StgPos *)((u8 *)rec + ((u32)(s32)i << 3) + 0x188); /* PS1-layout */
+            child->f1C = (u32)(s32)child->pos.x << 16;
+            child->f20 = (u32)(s32)child->pos.y << 16;
+            child->f24 = (u32)(s32)child->pos.z << 16;
         }
     }
-    t = (StgRec *)func_80036294(arg0->f0C);
-    t->f0D = arg0->f0D;
-    t->f0E = arg0->f0E;
-    arg0->f08 = 1;
+    target = (StgRec *)func_80036294(rec->f0C);
+    target->f0D = rec->f0D;
+    target->f0E = rec->f0E;
+    rec->f08 = 1;
 }
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);

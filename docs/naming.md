@@ -1665,3 +1665,10 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |
+
+### m7-farmhits13 r1 (2026-10-25): st1d, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st1d `0x80102614` | same | func | kept (MATCHING): step handler of a stage object linked to one other object by the byte at record +0x43A (0xFF: none); plays sound 0x1C5 for the link's position and unlinks (+0x0A, +0x42E, fAC, f0C, `func_800322A8`). Locals `rec`, `bytes`, `other`. No name: what the link and the +0xA7 byte mean is not read |
+| st1d `0x80112D3C` | same | func | kept (MATCHING): five-state step handler on f09 waiting on scene flags (`D_801155A0[D_800C1B61[0]]`, the three of `D_801155AC`) and bits of `D_80098A58`; sets scene flag 0x2B when all three are set. Locals `fx`, `i`, `found`. No name: what the flags stand for is not read |
+| st1d `0x8010CDE4` | same | func | kept (MATCHING; step table `D_80114E2C`, state 0, signature checked by `tools/tablecheck.py`): sets a stage object up and makes two kind 0x48 children from the position pairs at 0x188 / 0x190, links them in f0D / f0E of the record and of the object f0C names. Locals `rec`, `child`, `target`, `i`. No name: what kind 0x48 is is not read |
