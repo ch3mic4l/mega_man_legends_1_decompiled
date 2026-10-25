@@ -254,6 +254,12 @@ def test_d10_needed_comment_and_formlint_site_pass():
     assert rules(fn("    s16 w; /* kept s16: widening changes the register allocation (formlint) */\n    w = a->f00;\n    a->f04 = w;")) == []
 
 
+def test_d10_the_sibling_frame_slot_comment_that_d5_allows_is_clean():
+    body = "    s32 pad[6]; /* unused frame slot shared by sibling functions func_8002831C and func_8002DEEC */\n    a->f00 = 1;"
+    assert rules(fn(body)) == []
+    assert "D10" in rules(fn("    s32 pad[6]; /* unused frame slot: it fixes the frame size */\n    a->f00 = 1;"))   # without the siblings it is still a device
+
+
 def test_d10_a_comment_about_the_game_is_clean():
     assert rules(fn("    a->f08 = 1; /* the next wave of the spawn schedule starts here */")) == []
 

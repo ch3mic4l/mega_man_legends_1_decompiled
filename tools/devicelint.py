@@ -642,6 +642,8 @@ def rule_d10(fn, out):
     lines = fn.src.text.split("\n")
     for ln, body in fn.body_comments() + [(fn.src.line(fn.hs) - 1, fn.doc)]:
         m = SCHED.search(body)
+        if m and sibling_comment(body):
+            continue                    # the allowed unused frame slot that sibling functions share (D5 accepts it): it names the slot and the siblings
         if m and "NEEDED" in body:
             continue                    # the allowed-reason marker of a reused dead variable / a narrow counter with its evidence
         if m and fn.hs < fn.lo and ln <= len(lines) and ln > fn.src.line(fn.lo) and FORMLINT_SITE.search(lines[ln - 1]):
