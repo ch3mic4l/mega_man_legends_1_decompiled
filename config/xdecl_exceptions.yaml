@@ -29,3 +29,11 @@ exceptions:
     reason: >-
       one word, declared `s32 D_80098824[]` in main (absolute lui addressing at -G32; at -G0 the [] form builds its address once); the -G0 loader
       file game_80017618.c needs the scalar, which reloads the address per access as its functions do (its comment at the declaration)
+  - globals: [D_800987D4]
+    files:
+      - src/main/game_800485E4.c
+      - src/main/game_8001FE38.c
+      - src/main/game_8002037C.c
+    reason: >-
+      a byte of the gp window: the -G32 unit game_800485E4.c needs the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
+      the -G0 blocks game_8002037C.c and game_8001FE38.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19 and 2026-10-25)
