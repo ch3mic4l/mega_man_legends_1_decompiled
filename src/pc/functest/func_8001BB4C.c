@@ -528,14 +528,15 @@ static void random_header(u32 s, u32 type) {
         p[k] = rnd(0);
     }
     switch (type) {
-    case 0:
-        p[0] = DST + K0 + rnd(0x400);
+    case 0: /* a target of any byte, but a word one when a whole chunk follows (the asm's copier moves words; a stray byte target is an address error) */
+        p[0] = DST + K0 + (bytes >= 0x800 ? 4 * rnd(0x100) : rnd(0x400));
         break;
     case 1:
     case 4:
     case 9:
     case 10:
-        p[0] = rnd(4) == 0 ? (type == 1 && rnd(2) ? 0xFFFFFFFFu : 0x100 + rnd(0x300)) : rnd(type == 1 ? 0x140 : 0x100);
+        /* a page column copied by func_800176A4 (below 0x140 / 0x100) is even: its target is word-copied, an odd column an address error */
+        p[0] = rnd(4) == 0 ? (type == 1 && rnd(2) ? 0xFFFFFFFFu : 0x100 + rnd(0x300)) : 2 * rnd(type == 1 ? 0xA0 : 0x80);
         p[1] = (rnd(2) ? 0xF0 : 0x1E0) + rnd(16); /* page rows 0..15 */
         p[2] = 4 + rnd(13);
         p[3] = 4 + rnd(13);
@@ -557,8 +558,8 @@ static void random_header(u32 s, u32 type) {
     case 8:
         p[0] = rnd(4);
         p[1] = rnd(4) == 0 ? r8(SEQS + p[0] * 8) : rnd(0x100);
-        p[2] = type == 7 ? rnd(0x1000) : rnd(0x100);
-        p[3] = rnd(0x1000);
+        p[2] = type == 7 ? (bytes >= 0x800 ? 4 * rnd(0x400) : rnd(0x1000)) : rnd(0x100); /* the target offsets: word ones before a whole chunk, as type 0 */
+        p[3] = bytes >= 0x800 ? 4 * rnd(0x400) : rnd(0x1000);
         break;
     default:
         break;
@@ -574,8 +575,8 @@ static void random_sub(void) {
     w32(W, (rnd(3) == 0 ? 0x800 * (1 + rnd(2)) : 0) + rnd(0x40));
     w32(W + 4, 1 + rnd(3));
     switch (sub) {
-    case 1:
-        w32(W + 8, DST + K0 + rnd(0x400));
+    case 1: /* as random_header's type 0: a word target before a whole chunk */
+        w32(W + 8, DST + K0 + (r32(W) >= 0x800 ? 4 * rnd(0x100) : rnd(0x400)));
         break;
     case 2:
         w32(W + 0x20, 0x20 * (1 + rnd(3)) + rnd(0x20));
@@ -596,11 +597,11 @@ static void random_sub(void) {
         w8(W + 0x1C, rnd(3) != 0);
         break;
     case 8:
-        w32(W + 0x10, SEQA + K0 + rnd(0x1000));
+        w32(W + 0x10, SEQA + K0 + (r32(W) >= 0x800 ? 4 * rnd(0x400) : rnd(0x1000))); /* a word target before a whole chunk, as case 1 */
         w8(W + 0x14, rnd(3) != 0);
         break;
     case 9:
-        w32(W + 0x14, SEQA + K0 + rnd(0x1000));
+        w32(W + 0x14, SEQA + K0 + (r32(W) >= 0x800 ? 4 * rnd(0x400) : rnd(0x1000)));
         w8(W + 0x18, rnd(3) != 0);
         break;
     default:
