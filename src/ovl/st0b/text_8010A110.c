@@ -434,7 +434,6 @@ void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2) {
 void func_8010A604(StgRec *arg0, s32 arg1) {
     s32 r;
     s32 t;
-    s32 k;
 
     r = rand();
     if (PS1_P(StgSpark, arg1)->phase == 0) {
@@ -451,8 +450,7 @@ void func_8010A604(StgRec *arg0, s32 arg1) {
     PS1_P(StgSpark, arg1)->step += 2;
     PS1_P(StgSpark, arg1)->life--;
     PS1_P(StgSpark, arg1)->f8 += 2;
-    k = 8; /* constant held in a local only to reproduce the instruction scheduling */
-    PS1_P(StgSpark, arg1)->fC = PS1_P(StgSpark, arg1)->fC - k - (r & 7);
+    PS1_P(StgSpark, arg1)->fC = PS1_P(StgSpark, arg1)->fC - (8 + (r & 7));
     PS1_P(StgSpark, arg1)->fE = PS1_P(StgSpark, arg1)->fE + 0x10 + (((u32)r >> 2) & 7);
     if (PS1_P(StgSpark, arg1)->life == 0) {
         PS1_P(StgSpark, arg1)->phase = 0;
