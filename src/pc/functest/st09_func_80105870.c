@@ -86,6 +86,14 @@ typedef struct {
     St st[48];
 } Lit;
 
+/* The placement where a table store lands on R[0xD] needs an odd record address (UB for a StgRec, flagged by UBSan's alignment check and never
+ * produced on the PS1): the sanitizer build skips it. */
+#if defined(__SANITIZE_ADDRESS__)
+#define SAN_ODD_REC 1
+#else
+#define SAN_ODD_REC 0
+#endif
+
 enum {
     F_NONE, F_D_UNSIGNED, F_D_STALE, F_SB_ZERO, F_TAB_NOODD, F_CALL_ORDER, F_F00_AFTER, F_T_STALE, F_PTR_STALE, F_Y_31, F_F20_NOADD, F_F20_Y0, F_78_WRONG, F_0A_BYTE, F_HF_ZERO, F_HEIGHT_EARLY,
     F_38C_31, F_22A8_ARG, F_6478_ARG, F_FLAGS_E, F_NO_10, F_B2_ZERO, F_15E_EARLY, F_STRAY, F_NFLAW
@@ -585,11 +593,11 @@ static void sweep(u32 n) {
         case 0: cs.rec = 0x00140000u; break;
         case 1: cs.rec = 0x00100000u + ((r2 >> 8) & 0x3Cu); break;
         case 2: cs.rec = ((r2 >> 3) % 0x1F0000u) & ~3u; break;
-        case 3: cs.rec = TAB - 0xDu + 2u * (u32)(s32)cs.d; break;           /* a table store lands on R[0xD] itself */
+        case 3: cs.rec = TAB - 0xDu + 2u * (u32)(s32)cs.d; break;           /* a table store lands on R[0xD] itself: always an odd record, so not under UBSan (SAN_ODD_REC) */
         case 4: cs.rec = TAB - 0xCu + 2u * (u32)(s32)cs.d; break;           /* the zero of D_8011E949 lands on R[0xD] */
         default: cs.rec = 0x000B51B0u; break;                                /* the player record's address: other stage records overlay nothing the function reads */
         }
-        if (cs.rec + SZ_R >= PS1_RAM_SIZE) {
+        if (cs.rec + SZ_R >= PS1_RAM_SIZE || (SAN_ODD_REC && (cs.rec & 3u) != 0u)) {
             cs.rec = 0x00140000u;
         }
         if ((r2 & 3u) != 0u) { /* a callee changes a byte after its call */
@@ -641,6 +649,9 @@ void functest_st09_func_80105870(void) {
     }
     printf("\n");
     for (i = F_D_UNSIGNED; i < F_NFLAW; i++) {
+        if (SAN_ODD_REC && i == F_D_STALE) {
+            continue; /* only the odd placement (the first table store on R[0xD]) rejects it; `make pc-test` runs it */
+        }
         if (rejected[i] == 0) {
             fprintf(stderr, "func_80105870: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
