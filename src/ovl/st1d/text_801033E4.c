@@ -366,65 +366,68 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104180);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801043B8);
 
-void func_801045F0(StgRec *arg0) {
-    Stg1dGrp328C *g = (Stg1dGrp328C *)((u8 *)arg0 + 0x328); /* PS1-layout */
-    s32 d;
+/* Step handler of a stage object: countdowns of 7, 6, 10 and 7 frames over states 1-4. During the third (state 3) it
+ * follows the ground height (func_80048E6C) every frame and snaps back to the position saved at +0x2E if it drifts
+ * more than 0x20 from it. When the fourth ends it sets bits 0x21 in the group flags. */
+void func_801045F0(StgRec *rec) {
+    Stg1dGrp328C *grp = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
+    s32 dy;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 0x1C;
-        g->f04 = 7;
-        g->f08 = 0;
+        rec->state = 1;
+        rec->fAC = 0x1C;
+        grp->f04 = 7;
+        grp->f08 = 0;
         /* fallthrough */
     case 1:
-        g->f04 = g->f04 - 1;
-        if (g->f04 >= 0) {
+        grp->f04 = grp->f04 - 1;
+        if (grp->f04 >= 0) {
             return;
         }
-        arg0->state = 2;
-        g->f04 = 6;
+        rec->state = 2;
+        grp->f04 = 6;
         /* fallthrough */
     case 2:
-        g->f04 = g->f04 - 1;
-        if (g->f04 >= 0) {
+        grp->f04 = grp->f04 - 1;
+        if (grp->f04 >= 0) {
             return;
         }
-        arg0->state = 3;
-        g->f04 = 0xA;
+        rec->state = 3;
+        grp->f04 = 0xA;
         /* fallthrough */
     case 3:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
-            arg0->state = 4;
-            g->f04 = 7;
+        grp->f04 = grp->f04 - 1;
+        if (grp->f04 < 0) {
+            rec->state = 4;
+            grp->f04 = 7;
             goto state4;
         }
-        func_8002FEA4((u8 *)arg0, 0xF0, 0, 0);
-        func_8004B414((u8 *)arg0);
-        /* rereads pos.y from the record: a local holding it differs by 15 lines */
-        arg0->pos.y = func_80048E6C((u8 *)arg0);
-        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
-        d = arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-        if (d >= 0) {
-            if (d < 0x21) {
+        func_8002FEA4((u8 *)rec, 0xF0, 0, 0);
+        func_8004B414((u8 *)rec);
+        /* pos.y is reread from the record: a local holding it differs by 15 lines */
+        rec->pos.y = func_80048E6C((u8 *)rec);
+        rec->f20 = (u32)(s32)rec->pos.y << 16;
+        dy = rec->pos.y - *(s16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+        if (dy >= 0) {
+            if (dy < 0x21) {
                 return;
             }
             goto snap_back;
         }
-        if (*(s16 *)((u8 *)arg0 + 0x2E) - arg0->pos.y >= 0x21) { /* PS1-layout */
+        if (*(s16 *)((u8 *)rec + 0x2E) - rec->pos.y >= 0x21) { /* PS1-layout */
 snap_back:
-            arg0->f09 = 0xA;
-            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
-            arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-            arg0->f20 = *(u32 *)&arg0->f38;
+            rec->f09 = 0xA;
+            ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+            rec->pos.y = *(u16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+            rec->f20 = *(u32 *)&rec->f38;
         }
         return;
     case 4:
 state4:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
-            g->flags |= 0x21;
+        grp->f04 = grp->f04 - 1;
+        if (grp->f04 < 0) {
+            grp->flags |= 0x21;
         }
         break;
     default:
