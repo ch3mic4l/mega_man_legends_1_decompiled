@@ -4365,16 +4365,15 @@ void func_8012356C(StgRec *arg0) {
             return;
         }
         if (arg0->f09 == 1) {
-            /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
             D_800C356C = 1;
             D_800C356E[0] = 3;
             D_800C356F[0] = 1;
+            D_800C356D[0] = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
             D_800C3564 = 0x600;
             D_800C356A = 0xC00;
             D_800C3571 = 0xFF;
-            D_800C356D[0] = 0;
             D_800C3570 = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
