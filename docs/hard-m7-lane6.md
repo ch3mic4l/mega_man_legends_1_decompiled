@@ -284,7 +284,7 @@ Base: the merge of master d458a8a41. Figures are `tools/diff.py` (plain for MATC
 | `func_8002AB70` | `INCLUDE_ASM` | MATCH | MATCHING: the same step, `func_8002AEE4` takes two arguments (its asm reads only a0, a1) |
 | `func_8002CBDC` | 160 lines, 9,445 | MATCH | MATCHING: POLY_FT4, SVECTOR[4] corners, `gte_ldv0` of the record |
 | `func_80035508` | 55 lines, 3,030 | byte-identical | FUNCTIONAL: only with a pad word (`s32 sxy[2]`) no sibling shares |
-| `func_80034EB8` | 271 lines, 14,978 | 228 lines, 12,332, 1,336 B against 1,444 | FUNCTIONAL; its test passes |
+| `func_80034EB8` | 271 lines, 14,978 | 241 lines, 12,763, 1,352 B against 1,444 | FUNCTIONAL; its test passes (228 lines, 12,332 before its walkers were typed `PL_WORK *`) |
 
 **The three jointed drawers.** One body: the record's position projected, the depth window, the on-screen bit, the near / middle / far
 block list, then per joint the matrix turned by the world rotation (`JOINT_TURN`, `include/jointdraw.h`), the offset turned and stored
