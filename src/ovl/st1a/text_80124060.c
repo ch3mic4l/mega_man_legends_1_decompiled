@@ -367,31 +367,32 @@ void func_80124BA8(StgRec *h, void *arg1, void *arg2) {
     PS1_FN(StgFxFnArgs, D_8013323C[arg0->f3])(arg0, arg1, arg2);
 }
 
-void func_80124BE4(StgFx *arg0, void *h1, void *h2) {
-    StgRec *arg1 = (StgRec *)h1;
-    s16 *arg2 = (s16 *)h2;
+/* Stage object step with a partner record and a sub-record (caller not visible in C): waits for the partner to reach f09 6 / f10 0x3C, ramps the sub-record's third halfword up by 0xA to 0x500, waits for f09 0xD / f10 0x14, ramps it back down to 0, then idles (state f09 0 to 4). */
+void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-    switch (arg0->f09) {
+    switch (fx->f09) {
     case 0:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0x3C)) {
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0x3C)) {
+            fx->f09++;
         }
         break;
     case 1:
-        arg2[2] += 0xA;
-        if (arg2[2] == 0x500) {
-            arg0->f09++;
+        sub[2] += 0xA;
+        if (sub[2] == 0x500) {
+            fx->f09++;
         }
         break;
     case 2:
-        if ((arg1->f09 == 0xD) && (arg1->f10 == 0x14)) {
-            arg0->f09++;
+        if ((partner->f09 == 0xD) && (partner->f10 == 0x14)) {
+            fx->f09++;
         }
         break;
     case 3:
-        arg2[2] -= 0xA;
-        if (arg2[2] == 0) {
-            arg0->f09++;
+        sub[2] -= 0xA;
+        if (sub[2] == 0) {
+            fx->f09++;
         }
         break;
     case 4:
@@ -399,31 +400,32 @@ void func_80124BE4(StgFx *arg0, void *h1, void *h2) {
     }
 }
 
-void func_80124CBC(StgFx *arg0, void *h1, void *h2) {
-    StgRec *arg1 = (StgRec *)h1;
-    s16 *arg2 = (s16 *)h2;
+/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-    switch (arg0->f09) {
+    switch (fx->f09) {
     case 0:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0x3C)) {
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0x3C)) {
+            fx->f09++;
         }
         break;
     case 1:
-        arg2[2] -= 0xA;
-        if (arg2[2] == -0x500) {
-            arg0->f09++;
+        sub[2] -= 0xA;
+        if (sub[2] == -0x500) {
+            fx->f09++;
         }
         break;
     case 2:
-        if ((arg1->f09 == 0xD) && (arg1->f10 == 0x14)) {
-            arg0->f09++;
+        if ((partner->f09 == 0xD) && (partner->f10 == 0x14)) {
+            fx->f09++;
         }
         break;
     case 3:
-        arg2[2] += 0xA;
-        if (arg2[2] == 0) {
-            arg0->f09++;
+        sub[2] += 0xA;
+        if (sub[2] == 0) {
+            fx->f09++;
         }
         break;
     case 4:
@@ -457,32 +459,33 @@ void func_80124D94(StgRec *obj, StgRec *partner, s16 *sub) {
     }
 }
 
-void func_80124E50(StgFx *arg0, void *h1, void *h2) {
-    StgRec *arg1 = (StgRec *)h1;
-    s16 *arg2 = (s16 *)h2;
+/* Same shape as func_80124BE4 on the sub-record's second halfword: partner f09 6 / f10 0xE spawns func_801255CC, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
+void func_80124E50(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-    switch (arg0->f09) {
+    switch (fx->f09) {
     case 0:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0xE)) {
-            func_801255CC((StgRec *)arg0);
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0xE)) {
+            func_801255CC((StgRec *)fx);
+            fx->f09++;
         }
         break;
     case 1:
-        arg2[1] -= 0x400;
-        if (arg2[1] == 0x800) {
-            arg0->f09++;
+        sub[1] -= 0x400;
+        if (sub[1] == 0x800) {
+            fx->f09++;
         }
         break;
     case 2:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0x1E)) {
+            fx->f09++;
         }
         break;
     case 3:
-        arg2[1] -= 0x80;
-        if (arg2[1] == 0) {
-            arg0->f09++;
+        sub[1] -= 0x80;
+        if (sub[1] == 0) {
+            fx->f09++;
         }
         break;
     case 4:
@@ -490,32 +493,33 @@ void func_80124E50(StgFx *arg0, void *h1, void *h2) {
     }
 }
 
-void func_80124F4C(StgFx *arg0, void *h1, void *h2) {
-    StgRec *arg1 = (StgRec *)h1;
-    s16 *arg2 = (s16 *)h2;
+/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void func_80124F4C(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-    switch (arg0->f09) {
+    switch (fx->f09) {
     case 0:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0xA)) {
-            func_801255CC((StgRec *)arg0);
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0xA)) {
+            func_801255CC((StgRec *)fx);
+            fx->f09++;
         }
         break;
     case 1:
-        arg2[1] -= 0x400;
-        if (arg2[1] == 0x800) {
-            arg0->f09++;
+        sub[1] -= 0x400;
+        if (sub[1] == 0x800) {
+            fx->f09++;
         }
         break;
     case 2:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0x1E)) {
+            fx->f09++;
         }
         break;
     case 3:
-        arg2[1] -= 0x80;
-        if (arg2[1] == 0) {
-            arg0->f09++;
+        sub[1] -= 0x80;
+        if (sub[1] == 0) {
+            fx->f09++;
         }
         break;
     case 4:
@@ -523,32 +527,33 @@ void func_80124F4C(StgFx *arg0, void *h1, void *h2) {
     }
 }
 
-void func_80125048(StgFx *arg0, void *h1, void *h2) {
-    StgRec *arg1 = (StgRec *)h1;
-    s16 *arg2 = (s16 *)h2;
+/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void func_80125048(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-    switch (arg0->f09) {
+    switch (fx->f09) {
     case 0:
-        if ((arg1->f09 == 5) && (arg1->f10 == 8)) {
-            func_801255CC((StgRec *)arg0);
-            arg0->f09++;
+        if ((partner->f09 == 5) && (partner->f10 == 8)) {
+            func_801255CC((StgRec *)fx);
+            fx->f09++;
         }
         break;
     case 1:
-        arg2[1] -= 0x400;
-        if (arg2[1] == 0x800) {
-            arg0->f09++;
+        sub[1] -= 0x400;
+        if (sub[1] == 0x800) {
+            fx->f09++;
         }
         break;
     case 2:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0x1E)) {
+            fx->f09++;
         }
         break;
     case 3:
-        arg2[1] -= 0x80;
-        if (arg2[1] == 0) {
-            arg0->f09++;
+        sub[1] -= 0x80;
+        if (sub[1] == 0) {
+            fx->f09++;
         }
         break;
     case 4:
@@ -556,32 +561,33 @@ void func_80125048(StgFx *arg0, void *h1, void *h2) {
     }
 }
 
-void func_80125144(StgFx *arg0, void *h1, void *h2) {
-    StgRec *arg1 = (StgRec *)h1;
-    s16 *arg2 = (s16 *)h2;
+/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void func_80125144(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-    switch (arg0->f09) {
+    switch (fx->f09) {
     case 0:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0xC)) {
-            func_801255CC((StgRec *)arg0);
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0xC)) {
+            func_801255CC((StgRec *)fx);
+            fx->f09++;
         }
         break;
     case 1:
-        arg2[1] -= 0x400;
-        if (arg2[1] == 0x800) {
-            arg0->f09++;
+        sub[1] -= 0x400;
+        if (sub[1] == 0x800) {
+            fx->f09++;
         }
         break;
     case 2:
-        if ((arg1->f09 == 6) && (arg1->f10 == 0x1E)) {
-            arg0->f09++;
+        if ((partner->f09 == 6) && (partner->f10 == 0x1E)) {
+            fx->f09++;
         }
         break;
     case 3:
-        arg2[1] -= 0x80;
-        if (arg2[1] == 0) {
-            arg0->f09++;
+        sub[1] -= 0x80;
+        if (sub[1] == 0) {
+            fx->f09++;
         }
         break;
     case 4:

@@ -1617,11 +1617,12 @@ void func_80123154(ObjHdr *h) {
 
 extern u8 D_8013318C[];
 
-void func_801231A0(StgRec *arg0) {
-    StgRec *p = arg0;
+/* Init of a stage object (caller not visible in C): looks up the owner record with func_80036294(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then func_80123260. */
+void func_801231A0(StgRec *obj) {
+    StgRec *p = obj;
     u8 *own;
 
-    own = func_80036294(arg0->f0C);
+    own = func_80036294(obj->f0C);
     p->fF0 = (u32)own;
     p->f00 |= 0x26;
     *(u32 *)((u8 *)p + 0x54) = 0; /* PS1-layout: word stores over the s16 fields at 0x54, 0x58, 0x64 */
