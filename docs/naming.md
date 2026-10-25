@@ -1706,3 +1706,10 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | `0x8002831C` | `Model_draw_jointed_st17` (was `func_8002831C`) | func | behaviour: MATCHING; Model_draw_jointed's twin that func_80028DE0 calls on stage 0x17 (`Game_stage == 0x17`): the same body with func_800289A0 as the block drawer and IR0 set to the scratchpad address 0x1F8000EC before a joint's own colour; locals as above |
 | `0x8002DEEC` | same | func | kept: FUNCTIONAL; the same drawer for the 0x560-byte records func_8002DE5C walks (no flag byte, its own offsets, func_8002E3D0 as the block drawer); the records are not identified, so a name would be a guess; locals as above |
 | `include/jointdraw.h` | `ModelHead`, `JOINT_COLOR_WORD`, `JOINT_COLOR_DPCS`, `JOINT_TURN` | type, macros | behaviour: the model block head the three hand on (moved from game_800203A8.c), the colour word of a 5-bit-per-channel halfword at scratchpad 0xE4 and its DPCS, the joint matrix turned into scratchpad 0xC0 |
+
+### The families13 conversions (m7-families13 r1, 2026-10-25): names kept
+`st0b 0x80112004` and its copy `st0d 0x80104444` (956 B, identical asm) got their comment and readable parameters (`rec` the stage record, `aim` the aim sub-record at +0xCC, `entry` / `first` the table entries). **Neither is renamed**: each steps an aim record (the countdown, the next table entry, the move of the record and the player by the entry's position, the hit-word damage taken from the health) but the code does not show what object owns the record or what the table `D_8011BB48` (st0b) / `D_8010DB90` (st0d) holds beyond its 12-byte rows, so any `Subsys_verb_noun` would be a guess. The damage mask is `HIT_DAMAGE_MASK` (the same name and meaning as st05's, acknowledged in `config/pc_lint_acknowledged.yaml`). Fields keep their offset names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x80112004`, `st0d 0x80104444` | same | func | kept: the per-frame step of a record with an aim sub-record (table rows of 12 bytes, countdown, deltas from `func_801123C0` / `func_80104800`); the owner object is unknown |
