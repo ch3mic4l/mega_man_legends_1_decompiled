@@ -530,14 +530,14 @@ void func_8010AD14(ObjHdr *h) {
 
 extern u8 D_8011DFF0[];
 void func_8010B084(u8 *);
-void func_8003354C(void);
+void func_8003354C(u8 *);
 void func_8010AEEC(u8 *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
     u8 *rec;
     s32 h;
     u32 tblB;
 
-    func_8003354C();
+    func_8003354C((u8 *)arg0);
     arg0->f54 = 0;
     arg0->f58 = 0;
     arg0->f00 |= 2;

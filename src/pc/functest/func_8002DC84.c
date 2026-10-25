@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, packed words and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8002DC84` (src/main/game_8002D004.c): reads the pair a3 of the sublist a2 of a stage node (a1) and writes four words to a0.
+/* Equivalence test of `func_8002DC84` (MATCHING since m7-swfix26) (src/main/game_8002D004.c): reads the pair a3 of the sublist a2 of a stage node (a1) and writes four words to a0.
  * The asm (func_8002DC84.s of the matching build's split), step by step, with a0 = out, a1 = node, a2 = sublist index, a3 = pair index:
  *   - a2 = (a2 << 2) + a1; t0 = lw 0x18(a2) [the sublist address: the word at node + 0x18 + 4 * a2]; a2 = lw 0(t0) [the head word];
  *   - v1 = ((a2 & 0xFF) << 2) + t0 [the header words that follow the head word]; a3 = (a3 << 3) + 4; t0 = v1 + a3 [the pair: 8 * a3 bytes further, one word on];

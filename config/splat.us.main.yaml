@@ -46,6 +46,7 @@ segments:
       - [0x938, .rodata, game_800155A4]
       - [0x9e4, .rodata, game_80017618]
       - [0xab0, .rodata, game_8001F23C]
+      - [0x1140, .rodata, game_8001FE38]   # jtbl_80010940 and jtbl_80010988 (func_8001FE38's two tables) up to 0x80010A10
       - [0x1210, .rodata, game_800203A8]   # jtbl_80010A10 (func_800203A8's table) up to 0x80010A94
       - [0x1294, .rodata, actor_anim]
       - [0x1330, .rodata, game_80037534]
@@ -65,7 +66,8 @@ segments:
       - [0x7e18, c, game_80017618]       # up to func_8001DD88, -G0
       - [0xe588, c, game_8001DD88]       # func_8001DD88 and func_8001DDC0 (0x8001DD88..0x8001DDE4), the only functions of the unit that read globals through $gp: -G32 (D1 amendment 2026-10-21, eleventh)
       - [0xe5e4, c, game_8001DDE4]       # the rest of the original game_80017618 unit up to 0x8001F23C, -G0
-      - [0xfa3c, c, game_8001F23C]       # up to func_8002037C, -G32
+      - [0xfa3c, c, game_8001F23C]       # up to func_8001FE38, -G32
+      - [0x10638, c, game_8001FE38]       # func_8001FE38 alone (0x8001FE38..0x8002037C): -G0 (D1 amendment 2026-10-25, twelfth)
       - [0x10b7c, c, game_8002037C]       # func_8002037C alone (0x8002037C..0x800203A8): -G0 (D1 amendment 2026-10-19, tenth)
       - [0x10ba8, c, game_800203A8]       # the rest of the original game_8001F23C unit up to 0x8002C794, -G32
       - [0x1cf94, c, game_8002C794]       # func_8002C794..func_8002CFA4 (0x8002C794..0x8002D004), the shadow-record queue: -G0 (D1 amendment 2026-10-18, ninth)
@@ -93,6 +95,8 @@ segments:
       - [0x59838, asm, psyq_text]
       - [0x70ec8, data, data]
       - [0x88064, sdata, sdata]
+      - [0x8888c, .sdata, game_80064060] # Card_free_blocks's patterns "bu00:*" / "bu10:*" (0x8009808C..0x8009809C), string literals of that file
+      - [0x8889c, sdata, sdata_8009809C]
       - { start: 0x88958, type: bss, vram: 0x80098158 }
   - name: shl_slot
     type: code

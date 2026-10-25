@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The save image's checksums, checked on a memory-card image (docs/pc-card.md, "T9l"). Facts only: verdicts and word indices, never a data byte.
+"""The save image's checksums, checked on a memory-card image (docs/pc-card-t9.md, "T9l"). Facts only: verdicts and word indices, never a data byte.
 
     .venv/bin/python tools/pc/savesum_check.py FILE.mcd           every game save of the card (the entries named BASLUS-00603-*): ok / bad
     .venv/bin/python tools/pc/savesum_check.py FILE.mcd NAME      the one entry NAME

@@ -3621,8 +3621,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050C2C);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_800514FC.c. m7-lane6big6 brought it from
  * 243 differing lines, 1,068 of 1,140 bytes, score 14,680 to 47 lines, 1,144 bytes, score 925 (tools/diff.py --nonmatching): `mov` copied from the record and `pos` from it, the
  * identity a word at a time, func_8004B3C0's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
- * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes); an unprototyped one-argument call scores 355, one
- * delay slot apart (the identity's first word after RotMatrixY's arguments), but it would hand the PC build's box tests an undefined a1. */
+ * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
+ * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
+ * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells func_8004B1E0 finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
@@ -3674,18 +3675,18 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
     }
     while (n-- != 0) {
         s32 tile;
-        u8 *cell, *ent;
+        u8 *cell, *list, *ent;
 
         tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
         if (tile <= 0) {
             continue;
         }
         cell = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-        ent = PS1_KUSEG_P(u8, *(u32 *)(cell + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout */
+        list = PS1_KUSEG_P(u8, *(u32 *)(cell + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout */
         if (*(u16 *)(cell + 6) & 0xFFF) { /* PS1-layout */
-            ent = PS1_P(u8, *(u32 *)(ent + 4)); /* PS1-layout */
+            ent = PS1_P(u8, *(u32 *)(list + 4)); /* PS1-layout */
         } else {
-            ent = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
+            ent = PS1_P(u8, *(u32 *)(list + 8)); /* PS1-layout */
         }
         org[0] = *(u16 *)(cell + 0); /* PS1-layout */
         org[1] = *(u16 *)(cell + 2); /* PS1-layout */
@@ -3888,12 +3889,12 @@ void func_80051BAC(u8 *rec) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 /* The jump table is at 4 mod 8 of the file's .rodata, so this cannot match yet (docs/rodata.md). */
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
-s32 func_80052970(u32 obj, u32 target, s32 arg, s32 mode);
+s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
 /* Runs the queued tests (the 12-byte records from D_800BC058 to D_80098894) against every queued target (the words from D_800BC360 to D_80098898):
- * a record about the target itself is skipped; kinds 0 and 2 call func_80052970 (mode 0 / 1) and 1 and 3 func_80051F08 (flag 0 / 1) on the record,
+ * a record about the target itself is skipped; kinds 0 and 2 call Contact_move_target (mode 0 / 1) and 1 and 3 func_80051F08 (flag 0 / 1) on the record,
  * kinds 4..7 first copy the object's three halfwords (+0x38..+0x3C) and two words (+0x14, +0x44) into the work block D_8009A784 (each halfword
- * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 func_80052970 with -1 and mode 1; kinds 5, 7
+ * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 Contact_move_target with -1 and mode 1; kinds 5, 7
  * func_80051F08 with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
  * same target is tested again, up to nine times, then the next one. Last empties both queues. */
 void func_80051BE4(void) {
@@ -3915,13 +3916,13 @@ void func_80051BE4(void) {
                     if (rec->obj != *tgt) {
                         switch ((u32)rec->kind) {
                         case 0:
-                            hit = func_80052970(rec->obj, *tgt, rec->arg, 0);
+                            hit = Contact_move_target(rec->obj, *tgt, rec->arg, 0);
                             break;
                         case 1:
                             hit = func_80051F08(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 0);
                             break;
                         case 2:
-                            hit = func_80052970(rec->obj, *tgt, rec->arg, 1);
+                            hit = Contact_move_target(rec->obj, *tgt, rec->arg, 1);
                             break;
                         case 3:
                             hit = func_80051F08(rec->obj, *tgt, rec->obj, rec->arg, rec->val, 1);
@@ -3956,7 +3957,7 @@ void func_80051BE4(void) {
                             *(u32 *)(w + 0x74) = *(u32 *)(o + 0x14);
                             *(u32 *)(w + 0x64) = *(u32 *)(o + 0x44);
                             if ((rec->kind & 1) == 0) {
-                                hit = func_80052970(PS1_A(w - 0x14), *tgt, -1, 1);
+                                hit = Contact_move_target(PS1_A(w - 0x14), *tgt, -1, 1);
                             } else {
                                 hit = func_80051F08(PS1_A(w - 0x14), *tgt, rec->obj, -1, rec->val, 1);
                             }
@@ -4262,7 +4263,52 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80052970);
+typedef struct {
+    s32 w[4];
+} Words4; /* four words, copied as one record */
+
+/* The contact move of one target record against an object (the caller func_80051F08 asks it for each of the object's parts): both records are PS1 addresses (C1), accessed at raw byte offsets (PS1-layout).
+ * The object's two position vectors a and b come from func_800536B0 (arg selects its part), the box test vector from the word +0x78 of the target, and the flip is 0x8000 for the class 0 of the
+ * target's byte +1. When the floor probe finds ground, the target's current position (+0x1C..0x28) and its previous one (+0x34..0x40) are copied to the stack, carried along with the object's
+ * move (func_800534E0) and moved by the collision (func_80052B04, whose result bits 0x300, 0xC00 and 0x3000 say that x, z and y were corrected): the corrected axes are stored back into the target
+ * (+0x1C x, +0x24 z, +0x20 y), then func_80030150 rounds the position to the halfwords at +0x14. Returns the collision's answer (0 when there was no ground). */
+s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
+    u8 *tgt = PS1_P(u8, target);
+    s32 pad0[8]; /* codegen: unused stack the original's frame holds below and above the four vectors (0x20 and 0x10 bytes) */
+    s32 cur[4];
+    s32 sav[4];
+    s32 a[4];
+    s32 b[4];
+    s32 pad1[4];
+    s32 res;
+    u32 flip;
+
+    func_800536B0(obj, a, b, arg);
+    res = 0;
+    func_8004B3C0(PS1_P(Vec3i, *(u32 *)(tgt + 0x78))); /* PS1-layout */
+    flip = (func_8002FE74(*(u8 *)(tgt + 1)) == 0) << 0xF; /* PS1-layout */
+    if (Contact_probe_floor(target, obj, a, mode, flip) != 0) {
+        *(Words4 *)cur = *(Words4 *)(tgt + 0x1C); /* PS1-layout */
+        *(Words4 *)sav = *(Words4 *)(tgt + 0x34); /* PS1-layout */
+        func_800534E0(obj, target, a, b, cur, sav);
+        res = func_80052B04(obj, a, cur, sav, mode, flip);
+        if (res != 0) {
+            s32 *p = (s32 *)(tgt + 0x1C); /* PS1-layout */
+
+            if (res & 0x300) {
+                p[0] = cur[0];
+            }
+            if (res & 0xC00) {
+                p[2] = cur[2];
+            }
+            if (res & 0x3000) {
+                p[1] = cur[1];
+            }
+            func_80030150(p, (s16 *)(tgt + 0x14)); /* PS1-layout */
+        }
+    }
+    return res;
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052B04.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
@@ -4509,10 +4555,6 @@ void func_800534E0(u32 obj, u32 target, s32 *a, s32 *b, s32 *c, s32 *d) {
 /* The two position vectors of the contact test (func_80051F08): arg < 0 copies the record's current position (+0x1C..0x28) to a and its previous one (+0x34..0x40)
  * to b (four words each); otherwise a is the position in the record's table of 8-byte entries at +0x180 (three halfwords, shifted up into the high half), and b
  * is the previous position moved by the same offset (b = prev + (a - current)); the fourth words are left alone. */
-typedef struct {
-    s32 w[4];
-} Words4; /* four words, copied as one record */
-
 void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg) {
     u8 *o = PS1_P(u8, obj);
     u8 *e;
@@ -5889,7 +5931,7 @@ s32 func_80056234(MojiSlot *slot) {
 
 /* A MojiCmdFn (opcode 0xB5), the jump on two conditions: [cmd, entry if neither, entry if the second only, entry if the first only, entry if both] (the entry bytes at +1 .. +4; 0xFF = none: the parse
  * position steps past the 5 bytes). The conditions are the low bytes of func_8005DA1C(0) (the byte D_800BBD87 is clear) and func_8005DAEC(0) (the player slot's halfword at +0x4FA equals the table step
- * func_80037604 gives); what they mean for the player is not settled, so the name says only what it does. It is the first stop of Data's "Energy Charge" (docs/pc-card.md T9t). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
+ * func_80037604 gives); what they mean for the player is not settled, so the name says only what it does. It is the first stop of Data's "Energy Charge" (docs/pc-card-t9.md T9t). The delay counter (+4) becomes 5. A chosen entry is stored in the halfword
  * +0xC2 and selects the entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes
  * the text start (+0x48) and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
 s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
@@ -8125,8 +8167,23 @@ typedef struct {
     u8 pad4[4];
 } HudRec;
 PS1_LAYOUT(HudRec, 0x24);
+/* The same 0x24 bytes as the rows that Hud_row_take takes (2..4) and func_8005D844 sets up (5) write them. */
 typedef struct {
+    s8 mode;      /* 0x00: 0 free, 3 taken */
+    u8 pad1[0xB];
+    u8 bC;        /* 0x0C */
+    u8 bD;        /* 0x0D */
+    u8 pad2[2];
+    s32 w10;      /* 0x10 */
+    u8 pad3[4];
+    s16 h18, h1A; /* 0x18, 0x1A */
+    u8 pad4[4];
+    u32 obj;      /* 0x20: the PS1 address of the row's object */
+} HudRow;
+PS1_LAYOUT(HudRow, 0x24);
+typedef union {
     HudRec rec[6]; /* 0, 1, the three rows 2..4, 5 */
+    HudRow row[6]; /* the same records as rows */
 } Hud;
 PS1_LAYOUT(Hud, 0xD8);
 extern Hud D_800BBD78[]; /* one block; an incomplete array keeps the absolute addressing and passes it as an address */
@@ -8785,46 +8842,36 @@ void func_8005D528(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 
-#ifdef NON_MATCHING
-extern s32 D_800BBDD0[]; /* the word at +0x10 of each of the three rows, stride 0x24 */
-extern u8 D_800BBD84[], D_800BBD85[]; /* extents unknown; incomplete arrays preserve absolute addressing */
-extern s16 D_800BBD90[], D_800BBD92[];
-extern u32 D_800BBD98[];
+extern s32 D_800BBDC0[]; /* the words of rows 2..4 (func_8005D7C0 clears them) */
 
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_8005D620.c (pc_functest). Not matched (docs/hard.md): the compare loop and the stores agree
- * with the asm, but cc1 allocates the registers differently (30 differing lines, score 405 on the final tree, same size, 200 bytes; permuter 16 min, best score 310 from 565 in its own spelling). */
-/* Takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (rows 2..4 of the HUD records; a row is free while its first byte is 0; nothing happens when D_80098AF0, the
- * count of rows taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's first byte to 3, its bytes +0xD to 1 and +0xC to arg3, its halfwords +0x18 / +0x1A
- * to arg1 / arg2, its word +0x10 to arg4 and its word +0x20 to the address of arg0 (an object). func_8005D7C0 clears the table; what the rows are in the game is not known. */
-void func_8005D620(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
+/* Takes a free row of rows 2..4 of the HUD block D_800BBD78 (a row is free while its mode byte is 0; nothing happens when D_80098AF0, the count of rows
+ * taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's mode to 3, its bytes +0xD to 1 and +0xC to bC, its halfwords
+ * +0x18 / +0x1A to h18 / h1A, its word +0x10 to w10 and its word +0x20 to the address of obj (an object; the callers are the stage overlays' spawn
+ * code). func_8005D7C0 clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as
+ * func_8005D7C0 writes it: as D_800BBD78[0].row[i + 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184
+ * against 200 B; m7-swfix24). */
+void Hud_row_take(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
     u32 i;
-    s32 off = 0x48;
-    s32 cur;
 
     if ((u32)D_80098AF0 >= 3) {
         return;
     }
     for (i = 0; i < 3; i++) {
-        cur = off;
-        if (*(s8 *)((u8 *)D_800BBD78 + cur) == 0) {
+        if (D_800BBD78[0].row[i + 2].mode == 0) {
             goto found;
         }
-        off = cur + 0x24;
     }
     return;
 found:
-    *(s16 *)((u8 *)D_800BBD90 + off) = arg1;
-    *(s16 *)((u8 *)D_800BBD92 + off) = arg2;
+    D_800BBD78[0].row[i + 2].h18 = h18;
+    D_800BBD78[0].row[i + 2].h1A = h1A;
     D_80098AF0 += 1;
-    *(s8 *)((u8 *)D_800BBD78 + off) = 3;
-    *((u8 *)D_800BBD85 + off) = 1;
-    *((u8 *)D_800BBD84 + off) = arg3;
-    *(s32 *)((u8 *)D_800BBDD0 + i * 0x24) = arg4;
-    *(u32 *)((u8 *)D_800BBD98 + off) = PS1_A(arg0);
+    D_800BBD78[0].row[i + 2].mode = 3;
+    D_800BBD78[0].row[i + 2].bD = 1;
+    D_800BBD78[0].row[i + 2].bC = bC;
+    D_800BBDC0[i * 9 + 4] = w10;
+    D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D620);
-#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
 
@@ -8849,7 +8896,7 @@ void func_8005D7C0(void) {
     }
 }
 
-/* The sixth 0x24-byte row of the D_800BBD78 table of func_8005D620 (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
+/* The sixth 0x24-byte row of the D_800BBD78 table of Hud_row_take (mode 3 at +0, a byte at +0xC, 1 at +0xD, two halfwords at +0x18/+0x1A), set up in place by func_8005D844 and cleared by
  * func_8005D87C, which writes its words +0 ... +0x1C. Separate unsized symbols: a sized one lands in $gp and the original has a lui per store. The word symbols are viewed as bytes/halfwords
  * where func_8005D844 stores them. */
 extern s32 D_800BBE2C[], D_800BBE30[], D_800BBE34[], D_800BBE38[], D_800BBE3C[], D_800BBE40[], D_800BBE44[], D_800BBE48[];

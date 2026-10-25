@@ -78,7 +78,7 @@ void func_80031930(u8 *rec);
 s32 func_8005EBD4(void);
 void func_8005D4C0(void);
 s32 func_8003081C(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
 s32 func_80031268(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
 s32 func_8003129C(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
@@ -111,8 +111,8 @@ void func_80031824(u8 *rec);
 /* Two FUNCTIONAL functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): func_8002CA10 (src/main/game_8002C794.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a
  * record's field: a `void *`); Pool_free_below_entry_area (src/main/game_8002D004.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
- * the parameter is declared and ignored (a call with the extra argument is then well-typed). */
+ * it is declared unprototyped (a call with the extra argument, or with none as main's func_8001F580 does, is then well-typed). */
 void func_8002CA10(void *pos, s32 flags8, s32 div64, s32 low12);
-void Pool_free_below_entry_area(u8 *unused);
+void Pool_free_below_entry_area();
 
 #endif

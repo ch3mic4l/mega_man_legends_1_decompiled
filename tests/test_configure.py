@@ -136,8 +136,8 @@ def test_main_splat_config_uses_gp_at_start_of_sdata():
     assert cfg["sha1"] == disc["ROCK_NEO.EXE"]
     assert cfg["options"]["gp_value"] == 0x80097864
     assert cfg["options"]["include_asm_macro_style"] == "maspsx_hack"
-    sdata = [s for s in cfg["segments"][0]["subsegments"] if isinstance(s, list) and s[1] == "sdata"]
-    assert len(sdata) == 1
+    sdata = [s for s in cfg["segments"][0]["subsegments"] if isinstance(s, list) and s[1] in ("sdata", ".sdata")]
+    assert sdata and all(s[1] == "sdata" for s in sdata[:1])  # a C file's own `.sdata` row may follow (game_80064060, m7-swfix25)
     # file offset = vram - load address + 0x800 header; .sdata starts where gp points
     assert sdata[0][0] == 0x80097864 - 0x80010000 + 0x800
 

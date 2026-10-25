@@ -44,7 +44,7 @@ mutants of the production C rejected; `.team/m7-lane6big2-r2-report.md`).
 |---|---|---|---|
 | `Map_tile_by_index` | 24 B | MATCH -> MATCH | return type `s16` -> `s32` (`b469dedd`): all eight callers in the asm use `v0` as the `lh` left it, and the `s16` return made cc1 sign-extend again in each C caller. Before -> after (lines / score): `func_800497CC` 110/3,937 -> 108/3,637, `func_80048EA4` 137/7,779 -> 136/7,484, `func_80049470` 127/5,720 -> 124/5,545, `func_8004AF28` 107/3,964 -> 102/3,634, `func_8004B1E0` 52/3,657 -> 50/3,102, `func_8004B6AC` 290/12,778 -> 288/12,478, `func_80049C54` 179/8,225 -> 175/7,900, `func_800514FC` 244/14,685 -> 245/14,690. |
 | `func_80049C54` | 1,036 B | 179 -> 29 (1,100 -> 1,036 B; score 8,225 -> 160) | FUNCTIONAL, improved (`9c548395`, tags `8e85f6db`, `08893de6`, `9ffe3e54`); functest kept (PASS). Changes, each measured in place: the two 8-byte copies as `Bytes8` struct assignments (every caller passes a main-RAM record, so they cannot overlap scratchpad 0xC0..0xCF); the x wrap test as builtin `abs` (`bgez; negu; slti`) and the z one as `m >= 0 ? m > 0x4000 : -m > 0x4000` (the asm's two-arm `bltz` form; `?:`/if-else abs is folded to ABS_EXPR); the cell walk `while (n-- != 0)` from the last cell; the floor height through a temp (`top = floor - 1`: fold otherwise reassociates `(x - 1) - y`); one `part` pointer for each box's parts (cc1 then picks part+4 like the asm); the part's flag halfword held in a `u16` local (dropping it: 62 lines); the record's list header read through `PS1_KUSEG_P` of the masked address, as the asm does, into the box-list pointer itself (a separate `lists` pointer: 32 lines / 185). Left: register allocation of the box walk (the asm holds the entry in `s4`, its +8 in `s1`, the part in `s2` and the flag halfword in `s5`; cc1 swaps each pair). Tried without gain: `param` as `u32` / `s32` (same), `s16` (56 lines), `param`, `part` or `ent` declared at function scope (same), `?:` for the list choice, the mask expression in both arms (50 lines). Farm permuter 20 min on 8 cores (`build/permute_farm.py`, job `lx4p1nzi`): best score 50 only with a `do { ... } while (0)` around the box loop, a scheduling device, not honest C. |
-| `func_8005C2B8` | 1,128 B | 194 (9,172), not committed | **Experiment, not committed** (committed in m7-lane6big4, below) (no functest, and its seven callees, `func_8005C720` .. `func_8005D0FC`, are in its own unit: a test needs FUNCTEST_DOUBLES entries first). Reached 153 lines, 1,116 B against 1,128, score 2,820, with: `D_800BBD78` typed as the HUD block (`extern Hud`, six `HudRec`s of 0x24 bytes; `func_8005C258`, `func_8005D620` and `func_8005D7C0` stay MATCH); `case 0: default:` (jump-table entry 0 is the default code, entry 2 the epilogue); the six visible-byte stores and the position stores written out in the asm's order in cases 0, 3 and 5; the slides as `if (D_80098010-- != 0)`; case 2 a plain `return`; the last loop `for (u32 i ...)` over `D_800BBD78.rows[i]`. Left: the countdowns (the asm reaches `D_800BBD94` / `D_800BBD96` by `%hi/%lo` for both the load and the store; cc1 shares one address register: as `[]` externs 158 lines, with `--` / `= x - 1` 177), constant reuse in cases 0 and 3 (the asm keeps 1 in `a0`, 0x120 / 0x170 / -0x48 in `v1` / `a0`), the slide's `8 - a` computed first, and the last loop's reads, which the asm makes through `%lo(D_800BBDC0)(at)` with an index giv in `s0` and the argument pointer in `s1` (every struct-array, pointer and index form tried reduces both to one pointer: 147 to 175 lines). The order: a functest with doubles for the callees, then this form. |
+| `func_8005C2B8` | 1,128 B | 194 (9,172), not committed | **Experiment, not committed** (committed in m7-lane6big4, below) (no functest, and its seven callees, `func_8005C720` .. `func_8005D0FC`, are in its own unit: a test needs FUNCTEST_DOUBLES entries first). Reached 153 lines, 1,116 B against 1,128, score 2,820, with: `D_800BBD78` typed as the HUD block (`extern Hud`, six `HudRec`s of 0x24 bytes; `func_8005C258`, `Hud_row_take` and `func_8005D7C0` stay MATCH); `case 0: default:` (jump-table entry 0 is the default code, entry 2 the epilogue); the six visible-byte stores and the position stores written out in the asm's order in cases 0, 3 and 5; the slides as `if (D_80098010-- != 0)`; case 2 a plain `return`; the last loop `for (u32 i ...)` over `D_800BBD78.rows[i]`. Left: the countdowns (the asm reaches `D_800BBD94` / `D_800BBD96` by `%hi/%lo` for both the load and the store; cc1 shares one address register: as `[]` externs 158 lines, with `--` / `= x - 1` 177), constant reuse in cases 0 and 3 (the asm keeps 1 in `a0`, 0x120 / 0x170 / -0x48 in `v1` / `a0`), the slide's `8 - a` computed first, and the last loop's reads, which the asm makes through `%lo(D_800BBDC0)(at)` with an index giv in `s0` and the argument pointer in `s1` (every struct-array, pointer and index form tried reduces both to one pointer: 147 to 175 lines). The order: a functest with doubles for the callees, then this form. |
 | `func_8005EBD4` | 12 B | MATCH -> MATCH | return type `s16` -> `s32` (`519132b1`), the `Map_tile_by_index` case: the asm callers use `v0` as the `lh` left it. `func_800364B0` 158/8,828 -> 157/8,633, `func_80027F78` 178/8,636 -> 176/8,336. extentlint's rule 6 read the getter's `return D_800BBD96[0];` as a declaration of extent 0; fixed in `862d3695` (`[tools]`, with a test). |
 | `func_800364B0` | 1,228 B | 157 -> 29 (1,212 -> 1,224 B; score 8,633 -> 1,210) | FUNCTIONAL, improved (`8fc47514`); functest PASS. The states as a `switch` with `case 0: default:` (the asm's `==1`, `<2`, `==2` ladder; `if` chains and a `switch` without case 0: 52 lines); the out-of-range clear first, as the then-arm of an `if`/`else` around the switch, with the `clear:` label in it and one `return 0` at the end (state 0 `break`s to it; the clear at the end: 49 lines, the clear first without the `else`: 55 to 60, every `goto` written out: 54); the kind row's three bytes as the symbols the asm addresses (`D_800899AC`, `D_800899AD`, `D_800899AE`; one array: cc1 keeps the row address in `s3`, 74 -> 52). Left: cc1 keeps `D_80097D0C`'s address in `s2` across the two `func_80049C54` calls where the asm builds it at each call (as `u8 []` with a cast or `s32 []`: the same). Farm permuter 20 min on 8 cores (job `m44t0keg`): best permuter score 520 only with an unreachable assignment before `case 1:` and a split `>> 5 >> 5`, not honest C. |
 | `func_800203A8` | 1,104 B | 207 -> 138 (1,036 -> 1,040 B; score 8,590 -> 4,065) | FUNCTIONAL, improved (`d2374ad9`, `f19060ab`); no functest (equivalence by hand, in the commit). A plain `switch (*p)` (jump table over 0..0x20, the glyph code its default) whose cases `break` to one shared `p++` (the old `switch (c <= 0x20 ? c : -1)` with `p++; continue` in each case: 207); the header read byte by byte through `p`, `x = *p++ \| ((u32)x << 8)`; the pad word +2 read only under bit 0 of +0; the bank test `>= 0x5F` first; the scratchpad primitive pointer named at each use and the ordering-table entry read once per `addPrim`. Left: `D_800987DC` and `D_80098824` are `lui` per access (the `-G0` form) in a function that reaches `D_80097C40`, `D_80098340` .. through `$gp`, so no `-G` of the file fits; as `[]` externs (with `D_80098A58`, `D_8009893C`) 128 lines / 4,210, but the other main files declare them as scalars (xdeclcheck), so the commit keeps scalars. |
@@ -59,7 +59,7 @@ case shape and order, `func_80020BB4` and `func_8002A6E8` have no switch.
 
 | function | size | lines | state |
 |---|---|---|---|
-| `func_8005C2B8` | 1,128 B | 194 -> 153 (1,116 B against 1,128; score 9,172 -> 2,825; 143 / 2,760 on the round's final tree, the count moving with relocations elsewhere) | FUNCTIONAL, improved and now committed: a functest first (`1fbe016b`: recording doubles for the seven callees through FUNCTEST_DOUBLES, an asm model; 20 of 20 hand mutants killed), then the lane6big3 experiment's form (`fbb5aa52`): `D_800BBD78` as the HUD block (`HudRec` records of 0x24 bytes, the byte +0xE named `own_pos`), `case 0: default:`, the position stores in the asm's order; 153 lines, score 9,172 -> 2,825. `e7ea3229`: the block as `extern Hud D_800BBD78[]` (extentlint: a scalar whose address is taken); `func_8005C258`, `func_8005D620`, `func_8005D7C0` stay MATCH. Left: register allocation and the jump-table cases' tails. |
+| `func_8005C2B8` | 1,128 B | 194 -> 153 (1,116 B against 1,128; score 9,172 -> 2,825; 143 / 2,760 on the round's final tree, the count moving with relocations elsewhere) | FUNCTIONAL, improved and now committed: a functest first (`1fbe016b`: recording doubles for the seven callees through FUNCTEST_DOUBLES, an asm model; 20 of 20 hand mutants killed), then the lane6big3 experiment's form (`fbb5aa52`): `D_800BBD78` as the HUD block (`HudRec` records of 0x24 bytes, the byte +0xE named `own_pos`), `case 0: default:`, the position stores in the asm's order; 153 lines, score 9,172 -> 2,825. `e7ea3229`: the block as `extern Hud D_800BBD78[]` (extentlint: a scalar whose address is taken); `func_8005C258`, `Hud_row_take`, `func_8005D7C0` stay MATCH. Left: register allocation and the jump-table cases' tails. |
 | `func_800497CC` | 1,112 B | 108 -> 88 (1,120 B against 1,112; score 3,637 -> 1,102) | FUNCTIONAL, improved (`3e134e3e`, tag `7ca213d4`); functest PASS (16,737 checks). Each change measured in place: case 0 / 2 as `if (X > box[0] && X < box[1]) { break; } continue;` (106 / 3,052); the result cases as `best < box[3] && Y > box[2]` and `best < box[1] && X > box[0]` (95 / 1,627); the first switch's tests as `X > box[0]` and `!(Y > box[2] && Y < box[3])` (91 / 1,492); `part` assigned after box[3] (88 / 1,102). Tried without change: a pointer local for scratchpad 0xC0, a separate block local, `q` as `u16 *`. |
 | `func_80018BB8` | 1,624 B | 222 -> 162 (1,620 B; score 6,410 -> 2,410) | FUNCTIONAL, improved; a functest first (`cc0e182d`, `9d2ea3c0`: asm model on a shadow image, a synthetic quarter wave in ps1ram for the PC's `rsin`/`rcos`, 2,538 checks, 24 of 24 hand mutants killed), then the form (`c8584cf1`): the quads' set-up as the five words the asm stores (`func_80019210`'s form), the step byte `++` and the counter as plain stores and `--D_80098A6C == 0`. Left: register choice, and sub-state 1's counter load, which cc1 schedules above the last link's ordering-table store (a struct store and a fixed scalar do not conflict for gcc 2's alias test; the asm keeps the load after it). Tried: the counter through `D_80098A68.b4` (the asm's order, but the address held in a register: 166), as an array (167, and `func_80019210` 48 -> 70). |
 | `func_80050400` | 1,032 B | 169 -> 22 (736 -> 1,016 B; score 11,225 -> 685) | FUNCTIONAL, improved (`9eb792c4`); functest PASS (90,100 checks), 6 of 6 hand mutants of the new C killed. The asm evaluates each distance and each `\|e[n]\|` anew at every use (296 B more than the old C): `ABS` and `MIN` macros, the nearer edge chosen as `ABS(S - c) < ABS(S' - c)` (cc1 folds `-(S - c)` to `c - S`, the asm's `subu`); the last choice as one condition with the x move first, `!(ABS(e0) > ABS(e2) \|\| ff & 3) \|\| ((ABS(e0) < ABS(e2) \|\| ff & 0xC) && ABS(e0) < ABS(e2))`, the asm's redundant `& 0xC` test kept. Left: the third test's branch layout (the asm keeps a test and a jump per sign of `e[2]`; cc1 shares one). Tried: the third test as `?:` (22), as three `if`s with the moves written out (32), nested `if`s (55); a 20-minute farm permuter run (`tools/permute_farm.py`, 16 cores) gave no result: on the busy farm the job had not ended after 3,000 s and was cancelled. |
@@ -103,3 +103,170 @@ commits in the last two days).
 Skipped: `func_80034EB8` (hand-written GTE asm), the `game_800203A8.c` functions (swfix's file today), `func_800329D4` (its scratchpad symbols
 block a C form), `func_80038894` and `func_8001BB4C` (no functest; one per function would not fit the round), `func_800346AC` (lane6big5's attempts
 do not converge), `func_8004441C` (claimed by the decomp lane), `func_8004BDC8` (9,532 B, out of a round's reach).
+
+## m7-lane6big7 (r1)
+
+Range base `b60aafbd` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Picks: the largest scores among
+main's FUNCTIONALs that no lane claims. `game_800203A8.c` is no longer skipped: swfix's last change there (`func_80023C08`, MATCHING) is in master, and this
+range merges cleanly with master's tip.
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_80025900` | 2,412 B | 597 -> 174 (score 45,990 -> 6,735; 2,600 -> 2,416 B) | FUNCTIONAL, improved (`d2c9bf7e`, `3798a7cd`, `3a397df2`, `3f07447f`); **bug fix**: the old C dropped a back face on flag bit 25, the asm tests bit 24 (`sll v0, s1, 7; bltz` after the 0x1C0 test); functest 9 -> 19 checks, the bit-25 test fails the new row |
+| `func_80024F30` | 2,072 B | 543 -> 174 (score 41,424 -> 5,840; 2,292 -> 2,068 B) | FUNCTIONAL, improved (`2e150250`, `3f07447f`), with a new link-path functest (`src/pc/functest/func_80024F30.c`, 10 checks; four mutations fail it: the chained tag with the head's word, bit 25 for 24, bit 30 inverted, no PC guard) |
+| `func_80023EA8` | 1,988 B | 470 -> 185 (score 34,859 -> 6,796; 2,016 -> 1,992 B) | FUNCTIONAL, improved (`5096015b`); functest PASS (24,310 checks), the near-threshold mutation fails 2 |
+| `func_80014BCC` | 1,300 B | score 25,455 -> MATCH | MATCHING (`9e6271b2`), named `Motion_script_run` (`23179fb0`): the script address and index read again at every use, the loop on the opcode as s16, case 27 before case 26 (the asm's layout: 545 against 8,170 in value order), case 17's byte before the zero; `sub`'s first 0x14 bytes typed (`MotionSub`) |
+| `func_8002EA50` | 1,088 B | 230 -> 92 (score 19,489 -> 5,700; 712 -> 964 B) | FUNCTIONAL, improved (`1c4eb4e2`), with a new functest (`b0cd7c3b`, 34 checks; two mutations fail it): the helpers `static inline`, each kind with its own fill, the selector and player bytes of the entry read as bytes; residue: the player's record (the asm's base 0x58 into Player_work's second record) |
+
+The naming pass of the three (`df989c7e`) names their locals; the functions keep their numeric names. The three are one family (a model block's faces, POLY_FT4 from scratchpad 0x70 into the table at 0x3C) and now share one form: flag bits as sign tests of
+shifts (`FL_BIT`, the asm's `sll; bltz`), the five stack words as separate scalars (func_80025900: 13,596 -> 9,776), the block from 0x100 as `QuadWork`
+through one base (the asm's s0), the corner words through a pointer one past the flag word, the size test's skews computed first, the tag `9 << 24` in a local.
+The corner and origin shifts go through `SHL` (a u32 shift: a negative corner byte shifted with `<<` is undefined); its `& 31` is left out (func_80023EA8
+6,796 against 7,486 with it).
+
+Residue, measured in func_80025900's drafts (in place there): the asm's LWC2 has no memory clobber where `include/gte.h`'s has one (6,191 -> 5,929 without it;
+not taken: gte.h is shared), its SZ0..SZ3 stores use four address registers built first, and the 0xFFFFFF link mask sits in s6 (a mask local fails the PC's
+C6 lint). The PC guard on a chained first face (`head < 2`) costs one word (head == 0: 6,440 at 2,412 B).
+
+Skipped: `func_80021B14` and `func_8002235C` (their C is a forwarder to the shared `Tile_faces`, so `--nonmatching` compares 32 B against 1,740 / 1,848: the
+score says nothing; a match needs the body written twice), `func_8002B644`, `func_8002C0C4`, `func_80029C18`, `Model_draw_placed`, `func_80022A94` (hand-written GTE
+asm: no C form gets near), `func_80038894`, `func_8001BB4C`, `func_80028F90`, `func_80023144` (no functest; one per function would not fit the time left), `func_8001FE38` (swfix edits
+`game_8001F23C.c` today).
+
+## m7-lane6big8 (r1)
+
+Range base `dbef4bcd` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Picks: the largest scores among
+main's FUNCTIONALs that no lane claims and that have a functest, after m7-lane6big7's skips.
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_8004441C` | 1,296 B | 327 -> 105 (score 24,658 -> 1,300; 1,008 -> 1,308 B) | FUNCTIONAL, improved (`c77f1141`): the asm's case order (the default with `case 0` first, which gives the table its seven entries from 0; the shared end block inside kind 2, reached by `goto` from the default and kind 1), f44/f46 through one `s16 *` (the asm's a0 = rec + 0x44: f44 is read again after every store through it, f3E is not), the table limit and the level in one variable (the asm loads the limit into the level's a2), the scale matrix and the colour word `static inline`, the colour as `(l << 8) \| (0x02000000 \| l) \| (l << 16)` (a sweep of the 120 orders and groupings: this one keeps the asm's shared `or; sw` tail in kind 5), kinds 1 and default with the division in the then-arm and `level = 0x80` in the else, kind 4's level as a shift then a clamp. Functest PASS (12,321 checks) |
+| `func_8003CD4C` | 984 B | 138 -> 58 (score 9,095 -> 670; 788 -> 992 B) | FUNCTIONAL, improved (`3a2fe98b`): phase 0 as the asm's two nested four-way switches (facing, then the facing it comes from), `pick = 0` at entry (the asm's s1, set before the jump table), the call skipped by `goto` for (d = 0, e = 0) and the out-of-range facings, the picks in the order whose copies the asm keeps (d = 1 case 3, d = 2 case 3, d = 3 case 2 first), phase 2's call as two calls (`!= 1` first), phases 0 and 2 updating the phase byte in place (`+= 2`; phases 3 and 5 keep the load-first form: in place they go 670 -> 895 / 1,170). Functest PASS (60,441 checks); two mutants (one pick, the d = 0 skip) fail 56 and 259 |
+| `func_800514FC` | 1,140 B | 47 -> 43 (score 925 -> 895) | FUNCTIONAL, improved (`d6f0ecba`); Addendum 1's `VERSION_PC` site measured, not kept: see below; functest PASS (27,006 checks) |
+
+**func_8004441C, residue.** The register choice: the asm keeps the f44 pointer in a0 and the level in a2 (rec in a1); the C allocates them the other way
+round (every declaration order and the `(u8 *)rec + 0x44` view give the same). Kind 2's `beqz` delay slot: the asm fills it with `li a2,0x80`; with the
+else-arm form the C leaves a nop, with `level = 0x80` before the test cc1 reuses that register for the `0x80 - f0A` (1,280 B, 2,005). `level` as s16/u16/u32
+is worse (3,595 and up).
+
+**func_8003CD4C, residue.** d = 3's pick 9 keeps its own copy (8 bytes) where the asm jumps to d = 1's; no order of d = 3's three cases changes it. Phases 3
+and 5 load the phase byte into v1 where the asm uses v0.
+
+**func_800514FC, Addendum 1.** The box-test call as `#ifdef VERSION_PC` (the typed two-argument call) / `#else` (an unprototyped one-argument call, a0 only):
+925 -> 350, then with the cell's list as its own pointer (`list`, the asm's v1 temp before `ent`) 335 / 345 on a built tree. Not MATCHING: two residues
+remain, (1) the identity's first word (`mw[0] = 0x1000`) is stored before `lh a0,0x56(s7)` where the asm stores it in RotMatrixY's delay slot (the
+asm's `move a1,s0` comes first), (2) the record pointers swap s3/s4 and s1/s2 (`ent` / `part`, `ent + 8` / `cnt`). So the site stays out (the addendum's
+rule) and only `list` is kept (925 -> 895).
+
+## m7-lane6big9 (r1)
+
+Range base `ce8b7846` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Item 1 is the
+`include/gte.h` LWC2 form without the memory clobber (`gte_lwc2_m`, `200e7332`: the loaded word is the asm's `"m"` input, the PC side unchanged,
+`tests/test_gte_identity.py` 8 passed); then the largest scores no lane claims, after m7-lane6big7/8's skips.
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_80025900` | 2,412 B | score 6,735 -> 6,633 | FUNCTIONAL, improved (`e0a656bd`): the six RTPT loads through `gte_lwc2_m`; the RTPS-group loads (+120) and the DPCS load (+80) as `_m` cost more, all nine 6,833 |
+| `func_80024F30` | 2,072 B | score 5,840 -> 5,598 | FUNCTIONAL, improved (`e0a656bd`), the same six loads |
+| `func_80023EA8` | 1,988 B | score 6,796 -> 6,694 | FUNCTIONAL, improved (`e0a656bd`), the same six loads |
+| `func_8001FE38` | 1,348 B | 243 -> 172 (score 9,310 -> 6,155; at -G0 5,798 -> 2,610) | FUNCTIONAL, improved (`6607c2fd`): each append a post-increment of the cursor, `%s`'s pointer not const, `%c` as a byte (`include/vararg.h` `VA_U8`), a number's argument read inside the call, the `$` test first, `flags` cleared before `VA_START`, the range tests as two compares; functest PASS (200,692 checks) |
+| `func_80023144` | 1,320 B | 282 -> 180 (score 20,481 -> 4,715; 1,416 -> 1,316 B) | FUNCTIONAL, a new functest (`38c77ce7`, 2,416 checks; it found the step halfwords zero-extended, fixed there) and improved (`bdd7de64`) |
+
+**func_8001FE38, residue.** Most of it is the -G0 form: the asm reaches the cursor `D_8009893C` and the two debug switches `D_800987D4`/`D_800987DC`
+by `lui` per access, and the function ends exactly where the approved -G0 unit `game_8002037C.c` starts (D1 amendment 2026-10-19), which stores the same
+two switches. A -G0 block for it (a D1 decision gate: asked in the report) would take it to 2,610 / 104 lines. What -G0 leaves: the 0x10000000 the asm keeps
+in s1 (cc1 hoists the 0xF7FFF00F mask instead), the width loop (the asm walks it in a register and stores fmt each pass) and the order of a number's two
+argument registers. Measured and not kept: fmt as non-const (worse: 5,745 / 9,440), a copy of the digit pointer in the width loop, `while` forms, the
+`$` test against `*fmt`, `flags |= 0xF` as its own statement.
+
+**func_80023144, the test.** An asm model over a full copy of RAM, calling the same library callees (SquareRoot0, ratan2, rsin over a filled sine table);
+the C must leave the whole RAM and the scratchpad cursor byte-identical (the VSync(1) value checked against the clock); three literal cases. Hand
+mutations fail it: /24 as /23 (812 checks), the column wrap at `>` (754), no +0x18 copy (633), the angle edge at `<= 0x800` (2). It found a real bug:
+`TitleRec` holds h20/h22 as u16 and the moving step added them zero-extended where the asm loads them signed (572 checks failed before the fix).
+
+**func_80023144, residue.** The register choice (the asm's s-registers are one off from cc1's through the whole function), the loop constants (the asm
+hoists 0x02000000, 0xFFFFFF and 0x04000000 to the record loop and keeps 0x00200020 and the colour code in t-registers at the row loop; cc1 hoists
+0x00200020 to the record loop), the frame counter and scroll updates through an address register (the asm uses `lui` per access) and the draw's
+first loads in another order. Measured and not kept: the DR_MODE's command word with its OR the other way round (4,855), the store orders that put
+the command word before the link (6,300 and up), the record loop's end as `D_800BBCF8` (4,740), `0x00200020` as a local (6,487).
+
+Skipped (as m7-lane6big7/8): `func_8002235C`, `func_80021B14` (Tile_faces forwarders), `func_8002B644`, `func_8002C0C4` (hand-written GTE), `func_800346AC`.
+Next by score with no functest: `func_8003AD14` (15,922).
+
+## m7-lane6big10 (r1)
+
+Range base `d4ea76af` (master merged, `make check` green); figures are `tools/diff.py FUNC --nonmatching` on a fully built tree. Scope: main's
+FUNCTIONAL functions of 1,000 B or more by hand, `func_8003AD14` first, then the next by score.
+
+| function | size | lines | state |
+|---|---|---|---|
+| `func_8003AD14` | 1,068 B | score 15,922 -> 312 (57 lines; the old form 760 B) | FUNCTIONAL, a new functest (`02d66532`, 1,371 checks) and improved (`245826bf`) |
+| `func_80038894` | 2,616 B | score 25,633 -> 2,200 (211 lines; 3,140 -> 2,628 B) | FUNCTIONAL, a new functest (`a94834b5`, 380,135 checks) and improved (`b96638ec`, `11131af6`); readable locals (`96e9f6a1`) |
+
+**func_8003AD14, the forms.** The table as three nested loops over `[2][2][4]` and the walk as 0x800 records in blocks of 16 with one choice
+word read per block (6,791 together); the record number written `i + j` at each use (a local of its own is strength-reduced: 4,972); the halfword
++6 through the literal `STAGE_IDX + 6` (the asm's hoisted 0x8015C006: 1,082 from 3,207); the walk reusing the table loops' `i` / `j` (NEEDED,
+commented: fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982). **Residue:** register choice only (the walk's outer
+counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every declaration order gives the same. Two farm permuter runs
+(8 cores, 40 min each): from the 787 form the best (235) was the `i + j` rewrite already in the 312 form; from the 312 form the best (195) adds a
+conditional store that changes what the function does, not used.
+
+**func_80038894, the test.** An asm model of the scene camera's step over the whole RAM and scratchpad image, its calls recorded in order:
+`func_8001E550` and `func_800392CC` through the generic hook (new kinds `FTG_1E550`, `FTG_392CC`), `func_80049C54` through its hook, and
+`func_80037FB4` through its hook as a `FUNCTEST_DOUBLES` double now (the step calls it in its own object, where `--wrap` does not reach;
+`func_80023728`'s test keeps the same hook). 10 literal rows, 20,000 seeded cases (the mode and hold bytes off only 1/8 of the time, the yaw
+edges 0x1FF / 0x200 and 0x60 / 0x61), 27 paths each run 100 times or more, 14 flawed models rejected. Hand mutants of the C: the blend limit
+`> 0x5F` (72 checks fail), the distance clamp at `>= 0x302` (68), the shake step `-9` (4,011), the speed edge `> 0x48` (129); `>= 0x300`,
+`CAMB(7) <= 0xA` and `t > 0x200` are equivalent mutants (the clamp and the countdown give the same values at the edge).
+
+**func_80038894, the forms**, each measured (in the function's comment): the block through a pointer `cam` (the asm's s0) with the mode, state
+and hold bytes read absolutely (6,002 from 25,633; 3,140 -> 2,612 B); the target object's address read again at each use
+(5,202); +0x10 stored in each arm (4,592); the blend step as `+=` (4,255); state 3's press joining state 5's follow by a `goto` (3,770); the
+tail's angle wrap through a temp (3,690); the blended vector's words through scalars stored after the six divisions (2,975); state 4's turn as
+one shared add (2,830); the settle store as `-1` through the s8 (2,825); the settled copies +0x48 before +0x50 (2,805); the blend's second weight
+written at each use (2,450); state 4's other arm testing the equal case first (2,365); the speed read into a temp and then copied (2,200).
+Measured and not kept: state 4 without the wrap temps (2,960; in one arm 2,375), fresh scalars for the blended vector (2,460 to 2,811 in six
+mappings), another local for the follow's yaw (2,821 for each of seven), `ABS()` for the speed (2,480), `-d` of the reloaded halfword (2,365).
+
+**func_80038894, residue.** It can't be MATCHING: the blended aim passes a 4-word vector whose last word the asm never writes (an unset local,
+FUNCTIONAL by the 2026-10-23 ruling, as `func_80020BB4`; the C stores 0 there so the native build reads no stray stack). Of the rest: the asm's
+`Camera_yaw_distance` call loads a second argument (the block's +0x10) that the MATCHING one-parameter prototype can't give honestly (an old
+two-parameter prototype in the original, most likely); register choice in the blend (t1 / t2 swapped) and in the tail's six divisions; the follow
+keeps its yaw in a t-register where the asm uses v0. A farm permuter run (8 cores, 30 min) from the 2,200 form: the best (permuter score 1,460 from
+2,295) wraps state 4's second arm in `do { } while (0)` and divides by a dead copy (`d = t1; d = ... / d`), two scheduling devices, not used.
+
+**Not done.** `func_8001FE38`: no -G0 block cut (item 3: no addendum approved it). Skipped as the task says: `func_8002235C`, `func_80021B14`,
+`func_8002B644`, `func_8002C0C4`, `func_800346AC`. Next by score with no lane on them: `func_80028F90` (23,431), `func_8001BB4C` (21,838),
+`func_8002466C` (14,544), `func_8002D50C` (14,298, has a functest); `func_8004BDC8` (246,191) and `func_800329D4` (50,242) stay out of reach by hand.
+
+## m7-lane6big11 (r1)
+Range base `a71d6a11` (the merge of master). Figures are `tools/diff.py --nonmatching` (differing lines, score, size).
+
+**func_8001FE38 (FUNCTIONAL).** Cut into `src/main/game_8001FE38.c` at -G0 (D1 amendment 2026-10-25): the cursor and the debug switches
+are reached by lui/%lo per access, which only -G0 gives. 172 lines, 6,155 at -G32 -> 132 lines, 2,750 at -G0 -> 88 lines, 835 (a number's
+argument read as a `long` after %l, one shared call for the numbers, %u joining %d's tail, the width loop on a pointer of its own) -> 73
+lines, 475, 1,344 B against 1,348 (the digit through a pointer to it, the lead of a farm permuter run, 8 cores, 2,400 s). The run's other
+leads reuse the `VaList` as a temporary or add a `volatile`; not taken. Left: one register copy in the width loop and the offsets after it.
+Two xdecl exceptions: `D_80098824` and `D_800987D4` are `[]` in the -G32 unit and scalars in the -G0 files.
+
+**The original's inline GTE sequences.** The hand-written GTE functions of `game_800203A8.c` are the Psy-Q inline macros: each loads its
+matrix, column or vector through `$12..$14` from a pointer rebuilt by lui/ori at every use. `include/gte.h` had the matrix ones
+(`gte_ctc2_rt` / `_tr` / `_tv`); added `gte_mtc2_ircol` / `gte_mfc2_ircol` (IR1..3 from / to the halfwords at +0, +6, +12: a matrix column)
+and `gte_mfc2_sz3q` (the word = SZ3 >> 2), with their identity test. A scratchpad pointer must be a `SPAD()` expression at each use: a
+pointer local is kept in a saved register (5,047 for `func_80028F90`).
+
+**func_80028F90 (FUNCTIONAL, functest).** 297 lines, 23,431, 1,496 B -> 31 lines, 215, 1,656 B (the size equal). Left: the frame, 0x50
+against 0x58, the screen word and the depth 8 bytes higher. An unused 8-byte local between the turned offset and the screen word makes it
+byte-identical (measured, plain `tools/diff.py`: MATCH), but a local only for the frame is not a MATCHING form. The same empty 8 bytes are in
+the frames of `func_8002831C` and `func_8002DEEC` (both still `INCLUDE_ASM`); `func_8002AB70`, `func_8002B2C8` and `func_8002BD48` have
+none. The functest (`src/pc/functest/func_80028F90.c`): the asm as a model on the PC GTE, 31 literal rows, 3,000 random cases (RAM,
+scratchpad, all 64 GTE registers at the end and at every call), 21 flawed models each rejected at least 3 times; `func_80029608` is a
+FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee clobbers). Hand mutants of the C: 4 of 4 caught.
+
+**func_8002A160 -> Model_draw_placed (MATCHING).** 24,606 -> 820 with the sequences above (the record's matrix and position copied as a
+`MATRIX` and an `SVECTOR`) -> 0: the bit-7 fog word as one expression over the table byte. The scale byte's load matches before, between or
+after the two copies. Renamed in a `[sym]` commit.
+
+**Next.** The same sequences should reach `func_8002831C` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
+`func_80034EB8` (14,978), `func_8002CBDC` (9,445), `func_80035508` (3,030), `func_8002BD48` (21,388), `func_8002AB70` and `func_8002B2C8`.
+Not attempted: `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).

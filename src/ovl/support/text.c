@@ -305,7 +305,7 @@ typedef struct {
 PS1_LAYOUT(Support_quad, 0x10);
 #define Support_move_copy() (*(Support_quad *)(D_801DC208 + 0x28) = *(Support_quad *)(D_801DC208 + 0xC)) /* PS1-layout: D_801DC230 := D_801DC214 */
 
-/* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9r; step 2 starts Roll's talk): a state machine
+/* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte D_801DC209 (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from D_801DC230.. / D_801DC240..
  * to the live D_801DC214.. / D_801DC224.., func_801D8B68, D_801DC212 counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to D_801DC230..,
  * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
@@ -411,7 +411,7 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
 extern u8 D_801DC20A;
 extern u8 D_801DC20B; /* the second sub-step byte of the Roll menu's choices (state block + 3): Change Weapon's and Item Development's */
 
-/* The "Talk" choice of Roll's menu in the support car screen (seen on screen in the PC build with pc_game --support-at: the first press on Roll's menu lands here and her talk text appears; docs/pc-card.md T9r, T9t).
+/* The "Talk" choice of Roll's menu in the support car screen (seen on screen in the PC build with pc_game --support-at: the first press on Roll's menu lands here and her talk text appears; docs/pc-card-t9.md T9r, T9t).
  * Support_roll_talk_step calls it as its step 4 (the menu result 0 selects step 4, 5, 6 ...), once per frame, with no arguments and no result. A small state machine on the sub-step byte D_801DC20A: sub-step 0 starts
  * Roll's talk (the text at SUPPORT_TEXT, entry 10, in message slot 0) and sets the halfword D_801DC29C to 8, then counts up; sub-step 1 waits until the text state D_80098A58 is not negative (the text is over)
  * and counts up; sub-step 2 counts up; sub-step 3 puts the word 0x203 into the state block's first word (index 2, step 3: back to Roll's menu). */
@@ -1041,7 +1041,7 @@ static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
  * D_801DC268; D_801DC212 counts the scroll (it moves one step to 0 each frame, a sound plays when it gets there), D_801DC26C/26E is the panel's top left corner. In order: the cursor
  * quad (steps 5..9 of the weapon steps), the text lines of the chosen entry (func_801DA7DC: five lines and the highlighted one), three panel quads, the three groups of 13 work records (the
  * chosen entry's record gets a colour, a turn and a scale; the others a fixed matrix and an offset from the scroll counter and their distance from the chosen entry), the forty records' scale
- * and model draw (func_8002A160, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
+ * and model draw (Model_draw_placed, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
  * screen. */
 void func_801D9C74(void) {
     s32 sel = SUPSCR->sel;
@@ -1308,7 +1308,7 @@ void func_801D9C74(void) {
     for (i = 0; i < 0x28; i++, rec++) {
         ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x68)); /* PS1-layout */
         if (rec->b0 & 2) {
-            func_8002A160((u8 *)rec + 0x14, (s8)rec->b0);
+            Model_draw_placed((u8 *)rec + 0x14, (s8)rec->b0); /* PS1-layout: the model block at +0x14 */
         }
     }
     {
@@ -1854,7 +1854,7 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
 extern s16 D_801EE014;
 extern s16 D_801EE018;
 
-/* The SUPPORT screen's "Talk to Data" step (named Support_data_talk_step since m7-swfix16: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card.md T9s; the sibling of Support_roll_talk_step, which is Roll's): a state machine on the step byte D_801DC209 (twelve steps).
+/* The SUPPORT screen's "Talk to Data" step (named Support_data_talk_step since m7-swfix16: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9s; the sibling of Support_roll_talk_step, which is Roll's): a state machine on the step byte D_801DC209 (twelve steps).
  * Step 0 starts a 16-frame camera move (the old live words copied to D_801DC230.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
  * constants, steps 1 and 10 run it (D_801DC212 counts down, at 0 the step byte counts up; func_801D8B68); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
  * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is func_801DBBE0 (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1

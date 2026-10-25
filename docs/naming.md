@@ -149,7 +149,7 @@ get it when they match (the three `proposed` rows). No global or field was named
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `0x80016160` | `Support_screen_state` | func | behaviour: main state 5 (`D_80082114[5]`; `func_800158F0` maps the request byte `Game_work+0x81 == 1` to it): loads the SUPPORT overlay (file 0xCE or 0xCF by stage), starts it (`Support_init`), runs its per-frame step until it answers with a destination, then returns to state 3. The stage objects that write the request byte are nine overlay functions (`docs/pc-card.md` T9p) |
+| `0x80016160` | `Support_screen_state` | func | behaviour: main state 5 (`D_80082114[5]`; `func_800158F0` maps the request byte `Game_work+0x81 == 1` to it): loads the SUPPORT overlay (file 0xCE or 0xCF by stage), starts it (`Support_init`), runs its per-frame step until it answers with a destination, then returns to state 3. The stage objects that write the request byte are nine overlay functions (`docs/pc-card-t9.md` T9p) |
 | `0x801D8130` | `Support_init` | func | behaviour: the SUPPORT overlay's first entry (main calls it once): clears the overlay's 4 KB work area and the 0xA4-byte state block at `D_801DC208` through `func_800177CC` |
 | `0x800181D4` | `Load_screen_begin_step` | func | behaviour: entry 7 of the loading task's step table: after the frame's buffer byte turns non-zero it clears the two display records' offsets and flags, sets three busy flags and builds the loading screen's primitives (`func_800196A0`); sub-state 1 advances the step. Same code as entry 0, `Load_screen_begin_step0` (was `func_800180D4`, named in m7-swfix18 when it matched) |
 | `0x80019210` | `Load_screen_bands_close` | func (proposed) | behaviour: entry 5 of the step table: two grey bands (POLY_G4) close from the top and bottom of the screen over 60 frames (`D_80098A6C` counts down), then the fade overlay is turned on and the step advances. FUNCTIONAL, `src/pc/functest/func_80019210.c` |
@@ -157,7 +157,7 @@ get it when they match (the three `proposed` rows). No global or field was named
 | `0x8003A744` | `Light_fixed_models` | func (proposed) | behaviour: sets the GTE back colour, light matrix and colour matrix from the lighting globals, then hands every eight-byte item of the six headers at `DRAW_LIST_FIRST` (0x801F6048) to `func_8003A918`; the twin of `func_8003A538` (the stage's list at `D_8013A004`, would be `Light_stage_models`). FUNCTIONAL, `src/pc/functest/func_8003A744.c` |
 
 ### The card screens' route through the SUPPORT overlay (m7-card-t9q, 2026-10-12)
-The six stops of the `--support-at` path in the SUPPORT overlay (`docs/pc-card.md` T9q). Two MATCHING functions are renamed; `func_801D85D4`, `func_801D82DC` stay `func_` (the entry of
+The six stops of the `--support-at` path in the SUPPORT overlay (`docs/pc-card-t9.md` T9q). Two MATCHING functions are renamed; `func_801D85D4`, `func_801D82DC` stay `func_` (the entry of
 the tables or the step of the screen they are is not identified); the two FUNCTIONAL ones carry no name yet (`func_801D8490` a proposed one). No global was named: the buffers at `0x801EE000` /
 `0x801EE800` are called "command buffers" in comments only (their words 0x112003 / 0x52003 look like commands, but no reader of them was traced), and the constants `SUPPORT_CMD_A`, `SUPPORT_CMD_B`,
 `SUPPORT_TEXT` in `include/memmap.h` are tentative.
@@ -179,8 +179,8 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80023728` | `Scene_view_draw` | func (proposed) | behaviour: aims the scene camera (focus, distance, yaw, pitch) and runs the scene's model block. FUNCTIONAL, `src/pc/functest/func_80023728.c` |
-| `0x801D8824` | `Support_roll_talk_step` (was `func_801D8824`) | func | measured: the "Talk to Roll" branch of the support car menu (the camera moves to Roll, her text starts at `SUPPORT_TEXT` entry 5, the menu returns when it ends: `pc_game --support-at` screenshots, docs/pc-card.md T9r). MATCHING since m7-swfix15, renamed in m7-swfix16; test `src/pc/functest/support_Support_roll_talk_step.c` |
-| `0x801DB8F8` | `Support_data_talk_step` (was `func_801DB8F8`) | func | measured: the "Talk to Data" branch of the support car menu (the camera moves to Data, his menu "Energy Charge / Save / Tell me... / Nothing" shows, "Save" opens the card screens: `pc_game --support-at` screenshots, docs/pc-card.md T9s). MATCHING since m7-swfix15, renamed in m7-swfix16; test `src/pc/functest/support_Support_data_talk_step.c` |
+| `0x801D8824` | `Support_roll_talk_step` (was `func_801D8824`) | func | measured: the "Talk to Roll" branch of the support car menu (the camera moves to Roll, her text starts at `SUPPORT_TEXT` entry 5, the menu returns when it ends: `pc_game --support-at` screenshots, docs/pc-card-t9.md T9r). MATCHING since m7-swfix15, renamed in m7-swfix16; test `src/pc/functest/support_Support_roll_talk_step.c` |
+| `0x801DB8F8` | `Support_data_talk_step` (was `func_801DB8F8`) | func | measured: the "Talk to Data" branch of the support car menu (the camera moves to Data, his menu "Energy Charge / Save / Tell me... / Nothing" shows, "Save" opens the card screens: `pc_game --support-at` screenshots, docs/pc-card-t9.md T9s). MATCHING since m7-swfix15, renamed in m7-swfix16; test `src/pc/functest/support_Support_data_talk_step.c` |
 | `0x801D8564` | `Support_draw_models` | func | behaviour: MATCHING; hands `func_80028F90` (a jointed model record drawer) each of the two command buffers (`SUPPORT_CMD_A`, `SUPPORT_CMD_B`) |
 | `0x80054804` | `Moji_cmd_8D_wait_window` | func | behaviour: MojiCmdFn of opcode 0x8D (command table index 9): sets flag 0x10000000 on its own slot and waits (returns 0) while the slot the next byte names has bit 31 set and 0x20000 clear; else parse position +2 |
 | `0x80054874` | `Moji_cmd_8E_sound_request` | func | behaviour: MojiCmdFn of opcode 0x8E: requests the sound whose id is the halfword after the opcode (`func_8001A008`); parse position +3 |
@@ -193,7 +193,7 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 
 
 ### The SUPPORT screen's Roll and Data branches, second part (m7-card-t9t, 2026-10-13)
-All four on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-card.md T9t).
+All four on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-card-t9.md T9t).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -205,7 +205,7 @@ All four on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-
 `func_8005DA1C` (`D_800BBD87`, the cursor state of `func_8005D528`) and `func_8005DAEC` (the player slot's halfword at +0x4FA charged by 0x10) keep their names: what they mean for the player is not settled (their comments say what they do). `func_80037604` now returns `s32` like its siblings (`actorhelpers.h`), and `Player_row_offset` (header inline) is the 8-byte stride of the per-player words.
 
 ### The SUPPORT screen's "Leave" and Roll's menu choices (m7-card-t9u, 2026-10-13)
-All on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-card.md T9u).
+All on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-card-t9.md T9u).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -219,7 +219,7 @@ All on-screen facts are from the PC build (`pc_game --support-at`, docs/pc-card.
 `func_801DB2AC` ("OK" of the Item Development choice) keeps its name: what `func_80017C30` and `func_801DB43C` stand for is not settled (its comment says what it does). The scene-flag reading of `D_800BE3DB` is from the address (Sce_flag 0x800BE378 + 0x63 = flags 0x318..0x31F) and from the Support Car step that sets those flags; the on-screen list of destinations was not reached (the run stops at `func_80057D00` next).
 
 ### The stage's subdivided tile faces (m7-card-t9v, 2026-10-14)
-The stop behind the SUPPORT screen's "Leave" (docs/pc-card.md T9v). FUNCTIONAL, so the `func_` name stays and the proposed name is in the function's comment.
+The stop behind the SUPPORT screen's "Leave" (docs/pc-card-t9.md T9v). FUNCTIONAL, so the `func_` name stays and the proposed name is in the function's comment.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -267,7 +267,7 @@ The stop behind the SUPPORT screen's "Leave" (docs/pc-card.md T9v). FUNCTIONAL, 
 
 `st05:func_80116254` (MATCHING, m7-card-t9z; 300 B) keeps its name: the hit reaction of the stage objects with the sub-record at +0x308 (called by `func_801143D8`; it returns 1, which the callers ignore, so its declaration is `s32`, once, in `include/ovl/st05obj.h`; the five other st05 files' conflicting `void` copies were removed in m7-card-t9z r2): the word at +0x31C is the hit (low 24 bits the damage, bits 27 to 29 "it hurts"), the life +0x6E is reduced, the companion object at +0x33C is told (its bytes +0xE / +0xF), and the sounds 0xA0 / 0xA2 / 0xA3 (`func_8001A050`) say hurt / done for / not hurt. Parameter `obj` (was `arg0`), locals `hit`, `dmg`, `sub`. The mask is written `0x00FFFFFF` so the PC lint's OT-link rule (`otmask`) does not take the damage mask for an ordering-table address.
 
-`st05:func_80111898` (MATCHING, m7-card-t9za; 1,108 B) keeps its name: the entry of the dispatch table `D_8012D95C` (`ObjCall`), the per-frame step of a stage object with the sub-record at +0x328 and a companion object (the twin of `func_801137AC` for the +0x308 kind); it is the Leave choice's stop after `func_80116254` (`pc_game --support-at` run, docs/pc-card.md T9za). Parameter `h` (an `ObjHdr`), local `obj`, `sub` (`St05Rec328`, `include/ovl/st05obj.h`); the shared declaration is asserted against `ObjCall` in `wraps.c`. The pointer fields of the sub-record are stored addresses (`PS1_P`).
+`st05:func_80111898` (MATCHING, m7-card-t9za; 1,108 B) keeps its name: the entry of the dispatch table `D_8012D95C` (`ObjCall`), the per-frame step of a stage object with the sub-record at +0x328 and a companion object (the twin of `func_801137AC` for the +0x308 kind); it is the Leave choice's stop after `func_80116254` (`pc_game --support-at` run, docs/pc-card-t9.md T9za). Parameter `h` (an `ObjHdr`), local `obj`, `sub` (`St05Rec328`, `include/ovl/st05obj.h`); the shared declaration is asserted against `ObjCall` in `wraps.c`. The pointer fields of the sub-record are stored addresses (`PS1_P`).
 
 `st05:func_80111CEC` (MATCHING, m7-card-t9za; 660 B) keeps its name: entry 0 of the mode table `D_80131380`, the set-up of that object (flags, near-object entry, ground, mode and sub-state, companion object). Parameter `obj` (was `arg0`), locals `sub`, `comp`, `ent`, `ground`, `kind`. The `kind` local, the three copies of the halfword store at +0xA and the `ground` local are the matching form.
 
@@ -711,7 +711,7 @@ The opcode of a message command or draw handler is the index of its slot in `D_8
 | `0x801132AC` | same | func | kept: sub-state 8 of `D_80131398` (f09 = 8, same): the same turn with a countdown, then the companion at the sub-record's `+0x44` gets the byte, the 8 bytes `+0x54` and the height `+0x182 - 0xD0`; parameter `obj`, locals `sub`, `yaw` |
 
 ### Leave's sub-states 2 and 6 and the shot of the stage objects (m7-card-t9zf r1, 2026-10-16)
-All four are MATCHING and keep their names: no honest name says more than the table slot (which stage objects use the +0x328 sub-record, and what the shot is, is not known). Their comments (the block above each definition) were written with the conversion. **Correction of the T9ze rows above:** a creation value cannot start the sub-states 7 and 8 either: `func_80111CEC` (mode 0) overwrites `f08`/`f09` with 5/4, 1/3 or 1/1, so {0, 2, 6, 7, 8} are reached only by the hand-over of `func_80111F80` or by a debugger poke (`docs/pc-card.md`, T9zf).
+All four are MATCHING and keep their names: no honest name says more than the table slot (which stage objects use the +0x328 sub-record, and what the shot is, is not known). Their comments (the block above each definition) were written with the conversion. **Correction of the T9ze rows above:** a creation value cannot start the sub-states 7 and 8 either: `func_80111CEC` (mode 0) overwrites `f08`/`f09` with 5/4, 1/3 or 1/1, so {0, 2, 6, 7, 8} are reached only by the hand-over of `func_80111F80` or by a debugger poke (`docs/pc-card-t9.md`, T9zf).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -758,7 +758,7 @@ Functions converted to C by m7-headers11 got their comments and readable locals 
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `0x80045274` | same | func | kept: state 0 of the effect record `D_8008A290` dispatches (`D_8008A290[0]`, run by `func_80045238`): sets the flag bits 0x22 and copies row `+3` of `D_80097DF0` into the record (the words +0x14/+0x18, the bytes +0x22/+0x23, +0x24 and the next state +8); a `+3` of 0x10 or more gives +0x24 = 0x40 and the row of `+3 - 0x10`; reached by the debugger poke of `docs/pc-card.md` T9zf/T9zg [M] |
+| `0x80045274` | same | func | kept: state 0 of the effect record `D_8008A290` dispatches (`D_8008A290[0]`, run by `func_80045238`): sets the flag bits 0x22 and copies row `+3` of `D_80097DF0` into the record (the words +0x14/+0x18, the bytes +0x22/+0x23, +0x24 and the next state +8); a `+3` of 0x10 or more gives +0x24 = 0x40 and the row of `+3 - 0x10`; reached by the debugger poke of `docs/pc-card-t9.md` T9zf/T9zg [M] |
 | `0x80097DF0` | same (`StgFxDef[]`) | data | kept: 12-byte defaults rows of that record, indexed by its byte +3; the row count is not known |
 
 ### The other states of the shot's effect record (m7-card-t9zh r1, 2026-10-16)
@@ -813,7 +813,7 @@ Six functions got their comments and readable names. Two are renamed by their op
 | `0x8005FAE4` | same | func | kept: the handler of `func_8005F210` for the choices 5 to 13 (a scene flag picks the cue and the message); the list is not identified |
 
 ### The throw's object of m7-card-t9zj (m7-card-t9zj r1, 2026-10-17)
-Six functions of st05's object that Leave's mode-5 object spawns through `D_80130AAC` (the poke path of "T9zj" in `docs/pc-card.md`) got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: what the object is on screen was not seen (the sub-record at +0x348, the sub-state tables `D_80130AAC` and `D_80130AB8` and the twins of `func_80107E08` are the evidence), so the `func_` names stay; the tables keep theirs.
+Six functions of st05's object that Leave's mode-5 object spawns through `D_80130AAC` (the poke path of "T9zj" in `docs/pc-card-t9.md`) got their comments and readable locals and parameters ("The naming pass" above). **None is renamed**: what the object is on screen was not seen (the sub-record at +0x348, the sub-state tables `D_80130AAC` and `D_80130AB8` and the twins of `func_80107E08` are the evidence), so the `func_` names stay; the tables keep theirs.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -1202,7 +1202,7 @@ Six functions converted by m7-sweep64 got their comments and readable locals ("T
 
 ### The T9zx conversions (m7-card-t9zx r1, 2026-10-22)
 
-`st03:func_80100BF8` (FUNCTIONAL, with a functest) has a header comment and role names: the parameter `ctl` (the `TitleCtl`, whose state byte `ctl->state` the switch reads), `spawned` (the object `func_8001EAE8` returns for the table at `D_80116754`) and `val` (the saved first actor slot in state 4, otherwise the argument of `func_8001DA8C`; one local because the FUNCTIONAL form shares it). The function keeps its `func_` name: its states are chosen by flag queries whose meaning is not read (0 picks the next screen from the flags 6, 0x17, 1+2, 0x1A, 0xC, 0xE, 0xD, 4; 2 and 3 wait for 6, 0x604 or 0x1A; 4 and 5 save and free slot 0 of `D_800C4C6C`), so no honest name yet. Source of the structure: the asm and the functest rows (`docs/pc-card.md`, "T9zx").
+`st03:func_80100BF8` (FUNCTIONAL, with a functest) has a header comment and role names: the parameter `ctl` (the `TitleCtl`, whose state byte `ctl->state` the switch reads), `spawned` (the object `func_8001EAE8` returns for the table at `D_80116754`) and `val` (the saved first actor slot in state 4, otherwise the argument of `func_8001DA8C`; one local because the FUNCTIONAL form shares it). The function keeps its `func_` name: its states are chosen by flag queries whose meaning is not read (0 picks the next screen from the flags 6, 0x17, 1+2, 0x1A, 0xC, 0xE, 0xD, 4; 2 and 3 wait for 6, 0x604 or 0x1A; 4 and 5 save and free slot 0 of `D_800C4C6C`), so no honest name yet. Source of the structure: the asm and the functest rows (`docs/pc-card-t9.md`, "T9zx").
 
 The five MATCHING functions of the task have a header comment each and keep their `func_` names: `func_80111F98` and `func_8010FE24` (a stage object's spawn setup: the copies of position, vector and angles, the matrix from the angles at a scale of 0x200, the first handler through a table; parameter `ObjHdr *arg0` because the table `D_801144E8` is called with it), `func_80112098` and `func_8010FF4C` (the same setup; `func_8010FF4C` picks the step and phase bytes from the kind byte f03), `func_80112240` (the three-state handler of an object that binds the player, the twin of `func_80111EBC`). No name is honest yet: what the objects are is not read from the routes. Parameter and local names (r2 review, `[sym]`): the stage object in all five is `obj` (`func_80111F98`, `func_80112098`, `func_8010FE24`, `func_8010FF4C`, `func_80112240`; `func_80111F98`'s byte view of it stays `r`), and `func_80112240`'s `temp_a0` is `state` (the object's state byte); types and order unchanged.
 
@@ -1512,6 +1512,7 @@ Thirty-seven main functions converted to MATCHING by m7-lane4d r1 got their comm
 | `0x8006689C` | `Card_load_slots` (was `func_8006689C`) | func | behaviour (m7-lane6big2, MATCHING): sub-state 1 of the load screen (`docs/pc-card.md` T8, Group C): after a wait it reads the five slot files from the card (`Card_file_read` into the 0x180-byte record, DASH0..4) and sorts each by the result (missing, valid: the slot's text and bytes filled, other sub-states for the card errors, a broken file reset to the defaults); then the shown text and the wait for bit 19 of `D_80098A58`. `Card_` as the card functions it drives (`Card_file_read`); uncertain: whether the five are the game's save slots or its file list (the screen's texts are not read) |
 | `0x80067174` | `Card_slot_save_load` (was `func_80067174`) | func | behaviour (m7-lane6big6, MATCHING): sub-state 5 of the card screens (`docs/pc-card.md` T8, Group C, where it keeps its old name: that file is at the hygiene size limit): the slot texts, then a slot is picked from `D_80098A58` (5 is back); in state 1 it is saved (`Save_image_build`, `func_80065384`, `Card_file_write` of the ring `Cd_sector_ring`), in state 2 loaded (`Card_file_read`, the checksums of `Save_image_check`), the card results leading to sub-states 2, 3 and 4. Which screen sets state 1 or 2 is not read here; `+0x109` of the slot record (0 for a load, under 3 for a save) keeps its offset name |
 | `0x80065E08` | `Save_image_check` (was `func_80065E08`) | func | behaviour (m7-lane6big6, MATCHING): checks the save image in `Cd_sector_ring` after a load: the three sums of each of the six blocks (its words, its seed word) against the result words after the seed, then the four combined words; 3 at the first that differs, else 0. Called by `Card_slot_save_load`; `func_80065384` writes what it checks. `docs/pc-card.md` keeps the old name (hygiene size limit) |
+| `0x80014BCC` | `Motion_script_run` (was `func_80014BCC`) | func | behaviour (m7-lane6big7, MATCHING): runs a stage object's motion script (the state `MotionSub` at +0x348 of the record) until a step ends it: opcodes 1..25 set the position, angle, speed, offset, sound and delta fields of the record and the state, 26 jumps, 27 puts the record in state 2, 0 ends the step with the countdown; called by `func_800150E0` when the countdown is 0 |
 | `0x8001EC0C` | `Camera_run_script` | func (proposed) | behaviour (m7-lane6big2, MATCHING): runs the camera object `D_800BC730`'s script (the PS1 address in its word +0xC0) until a command blocks: waits on the scene record's frame word, bytes and words, sets object bytes, loads the position / rate / camera vectors, calls the fog set-ups, stops at 0xFF; then advances the three position vectors by their rates. Not applied: about a hundred overlay files declare it (`src/ovl/*`, the overlays' `_decls.h`), outside lane 6's files; for a rename by the owners of those files |
 | `0x8003DC5C` | same | func | kept (m7-lane6big2, MATCHING): the second scripted action of a player record by its phase byte +0xA, the sibling of `func_8003DA34` (stick steps, a turn in place in phase 6 by the facing byte +0x112, animations 0x14, 0x15, 0x17, 0x2A..0x2D, 0x3B); which action it is (the animations are not identified) is not read |
 | `0x8003F97C` | same | func | kept (m7-lane6big2, MATCHING): the walk / stand step of an actor record (word 2 of the action table `D_80089FF8`) by the facing byte +0x112: the held buttons against the facing's masks start `func_80040B68` and the action starters in the facing's order; which actor kind the table serves is not read |
@@ -1522,6 +1523,20 @@ Three main functions converted to MATCHING (`func_8001E068`, `func_8001E20C`, `f
 
 ### m7-lane4f r1 (2026-10-24): names kept
 Three main functions converted to MATCHING (`func_80013E0C`, `func_8006854C`, `func_80068DAC`) got their comments and readable locals in the conversion commits; **none is renamed**: the three are step handlers and a bit-field helper of record layouts only partly known (`StateRec`/`StateSub` fields are still offsets), so a name would claim more than the code shows.
+
+### m7-sweep76 naming pass (done in m7-sweep78 r1, 2026-10-24; the review's P2)
+The seven MATCHING functions of m7-sweep76 (stage 18's stops) got their comments and readable names. Two are renamed (the four steps of "Renaming a symbol": the symbols line, the C files of the unit, `make check`
+and `make expected`, `make pc-check`; no PC harness refers to either), five keep their address names.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st12 0x80104470` | `Stg_player_in_front_box` | func | the same function as st05 `0x8010FD68` and st0c `0x80105620`, which carry this name (identical asm, `tools/families.py`): the player lies in a box in front of the object (centre displaced along its heading, half-size `margin`). The other copies in overlays that have no symbols line for it keep `func_`; this one is named because the three st12 files that call it declare it, so the rename is one unit |
+| `main 0x80052970` | `Contact_move_target` | func | behaviour: its three callers are the contact test's kinds 0, 2, 4 and 6 (`func_80051F08`'s sibling loop in `game_800485E4.c`); it moves one target record against an object after `Contact_probe_floor` found ground: the target's two position vectors are carried with the object's move and moved by the collision, and the corrected axes are stored back. `Contact_probe_floor` (`0x80052674`) is the probe it starts with |
+
+Kept as `func_`: `st12 0x80102E44` (the idle choice of a roaming enemy: what the states and the three tables hold is not decoded; same function as st05 `func_8010E73C`), `0x80104518`, `0x80105218`, `0x80105690` (per-frame
+steps of three object kinds of the overlay: the callers are the object table's, and the state handler tables are undecoded) and `0x801057F4` (the set-up of one of them: tables not decoded). The comment of each says what it does
+and why it keeps its address.
+Locals and parameters: `func_80102E44` `arg0` -> `enemy`, `t` -> `box`, `s` -> `action`, `st` -> `next`; `func_80104518` `h` -> `obj`, local `arg0` -> `rec`; `func_80105218` and `func_80105690` (master's whole versions after the merge with master: `obj`, `tail`; my comment on the first); `func_801057F4` `arg0` -> `rec`, `temp_v1` -> `size`. `Contact_move_target`'s parameters and locals already had their names (`obj`, `target`, `tgt`, `cur`, `sav`).
 
 ### The m7-swfix21 conversions (r1, 2026-10-24): two names, four kept
 
@@ -1540,6 +1555,27 @@ Three main functions converted to MATCHING (`func_80013E0C`, `func_8006854C`, `f
 | `0x800566CC` | `Moji_draw_E5_short_list_text_request` (was `func_800566CC`) | func | behaviour (m7-swfix22, MATCHING): MojiDrawFn of opcode 0xE5 (slot 0x8008AE58: (0x8008AE58 − 0x8008AAC4) / 4 = 0xE5, read from `build/us/main.elf`'s data): starts the text of the slot named by the command's byte 1 with `func_8005382C`, the index being the command's byte 2 plus the entry of the 3-byte scenario-flag list `D_800B5600` picked by the signed byte +0x71 (with the message data word +0x44: that data with the sum less 1 as the entry; else the text `D_8008CAC8[sum]` with no entry); steps the draw position by 3. "short_list" for the 3-byte list, against `Moji_draw_E3_scenario_text_request`, which reads the 0x20-byte list `D_800B5604`; renamed with `tools/rename.py` (the functest moved with it). Locals `cmd`, `text`, `entry`, `num` already had role names |
 | `0x800564C8` | `Moji_draw_D6_text_request` (was `func_800564C8`) | func | m7-swfix22, MATCHING: see the row at the top of this file |
 
+### st09 `func_80107334` (m7-sweep79, 2026-10-24): name kept
+MATCHING since m7-sweep78. Locals named for their roles (`actor`, `group` = the group at +0x328, `slot`, `child`, `extra` / `extra_rec` = the fifth, table-filled record at group + 0x4C, `kind_row`, `hit_points`); the comment above it was already written. The function keeps its name: it is the set-up half of an actor whose kind the code does not show (the per-frame steps above it were not decoded either), and an honest one-line behaviour needs that. Fields and tables keep their offset names for the same reason.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80107334` | same | func | kept: set-up of a stage 9 actor with four child records and a table-filled fifth; the actor is unknown |
+
+### st1d `func_8010B988` (m7-sweep79, 2026-10-24): name kept
+MATCHING (the stage 29 stop of the sweep79 walks). Comment written, locals named (`actor`, `group` = the group at +0x348, `tmr` = the state timer record at +0x1D8 (`StgTmr`, taken up front like `group`, as func_8010BAEC and func_8010C070 do), `hit_points`). The name stays: it is the set-up half of an actor of stage 29 whose kind the code does not show.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x8010B988` | same | func | kept: set-up of a stage 29 actor (hit points from the per-kind record `D_80098844[byte +2]`); the actor is unknown |
+
+### main `func_8003354C` (m7-sweep79, 2026-10-24): name kept
+MATCHING (the stage 29 walks' second stop). Comment written (the 14 byte triples at +0x388 are, by the reading of `Actor_joint_pose_build`, the per-axis scale factors / 32 of the root matrix and the joints of a flag-0x40 record; the function resets them to 0x20 and sets the flag), locals named. The name stays (its sibling `func_80033500`, the +0x540 form, is not named either; which actor classes use which is not traced). Its six overlay callers now pass the record.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x8003354C` | same | func | kept: resets the joint scale triples at +0x388 to unity and sets flag 0x40; an honest name needs the actor classes that call it (st09, st0e, st13, st14, st1d set-ups) |
+
 ### The m7-swfix23 conversions (r1, 2026-10-24)
 
 | Address | Name | Kind | Source |
@@ -1555,5 +1591,73 @@ Kept (m7-swfix23, MATCHING; comments and readable locals already there, no hones
 `func_8003C2D8`, `func_8003C07C`, `func_80048A40`, `func_80065AA8`, `func_8001F3C8`, `func_800179FC`, `func_8001F828` (a per-stage table setter, as its
 unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
+
+### The m7-swfix24 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x800BBD78` | `HudRow` (the row view of `Hud`) | type | behaviour (m7-swfix24): the same 0x24-byte records as `HudRec`, the way `Hud_row_take` takes rows 2..4 and `func_8005D844` sets up row 5: `mode` (+0, 0 free, 3 taken), `bC` / `bD`, `w10`, `h18` / `h1A`, `obj` (+0x20, the PS1 address of the row's object). `Hud` is now a union of `rec[6]` and `row[6]`. Neutral field names: the bytes' and halfwords' meanings are not identified |
+| `main 0x8005D620` | `Hud_row_take` (was `func_8005D620`) | func | behaviour (m7-swfix24, MATCHING): takes the first free row of the three (2..4) while fewer than three are taken (`D_80098AF0`) and fills it from its five arguments; the parameters are named after the fields they set (`obj`, `h18`, `h1A`, `bC`, `w10`). Proposed in m7-swfix24, renamed in m7-swfix25 with `tools/rename.py` (the orchestrator's go-ahead named the st05 / st0a call sites; the symbol is also declared and called in st06, st0b, st13, st14, st19 and st1a, which the rename had to reach too: declarations and calls only; the functest moved with it) |
+| `main 0x8002D004` | parameters `rec`, `cell_a`, `cell_b`; locals `row`, `col` | locals | behaviour (m7-swfix24, MATCHING): each cell (the actor's signed bytes +0x168 / +0x169 in `func_8003C4EC`) is a place in a six-column grid, its row giving 0x33 << 8 of the shift blocks' offset and its column 0x2A; `rec` is the caller's record, unused. The function keeps its name: the shift blocks are not identified (`include/memmap.h`) |
+
+### The m7-swfix25 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x80064C08` | `Card_free_blocks` (was `func_80064C08`) | func | behaviour (m7-swfix25, MATCHING): the free blocks of the memory card in slot 0 / 1, 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry `firstfile` / `nextfile` return for the pattern `"bu00:*"` / `"bu10:*"`, shifted right by 13; named with the card layer it sits beside (`Card_probe`, `Card_file_write`, `Card_file_read`, `Card_format`); renamed with `tools/rename.py` (the functest moved with it). Locals `ent`, `pat`, `left` already had role names |
+| `main 0x80066764` | `Card_choose_card` (was `func_80066764`) | func | behaviour (m7-swfix25, MATCHING): sub-state 0 of the card screens (`D_8008FD20[0]`, before `Card_load_slots`): starts the screen's three texts (the load or the save set by the state), then waits for the choice in `D_80098A58` (bit 30, the low byte): 0 / 1 are memory card 1 / 2 (kept in `D_80098A48`, on to sub-state 1), 2 is back (state 3); "card" not "slot", which `Card_load_slots` uses for the five save files. Local `choice` already named |
+| `main 0x8002D0D0` | locals kept (`hdr`, `aw`, `n1`, `n2`, `saw`, `bw`, `sbw`, `i`) | locals | behaviour (m7-swfix25, MATCHING): the header word `hdr` is also the inner loop counter once its two counts are taken (NEEDED, the user's ruling of 2026-10-24); the function keeps its `func_` name with `func_8002D004`, the shift blocks being unidentified (`include/memmap.h`) |
+
+### The m7-swfix26 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x80019D18` | locals `hook`, `table`, `id`, `found` (the function keeps `func_`) | locals | behaviour (m7-swfix26, MATCHING): runs the stage's music hook, then starts the sequence the stage's table names for the entry point or steps the running ones; `found` is the test the asm computes as a value. The function's role is clear but not its Capcom name, so it stays `func_80019D18` |
+| `main 0x8001A008` | parameter `id` as `u16` (the function keeps `func_`) | param | behaviour (m7-swfix26): `func_80019D18` hands the table's halfword over unextended, so the command number is unsigned 16-bit; a type fact, not a name |
+| `main 0x8002DC84` | locals `rec`, `w` (the function keeps `func_`) | locals | behaviour (m7-swfix26, MATCHING): `rec` walks from the sublist's head word to the pair, and `w` holds the head word, then the pair's second word. The stage node's sublists are not understood well enough for a function name |
+
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
+### st14 `func_801011D4` (m7-sweep82, 2026-10-24): name kept
+MATCHING (sweep82). Comment written; the name stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st14 0x801011D4` | same | func | kept: the watch-record set-up shared with the st13 sibling, what is watched is not decoded |
+
+### st12 `func_80105DA0` (m7-sweep82, 2026-10-24): name kept
+MATCHING (sweep82). Comment written; the name stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st12 0x80105DA0` | same | func | kept: the scene-end handler of an actor, its role is not decoded |
+
+### st1a `func_80116874` (m7-sweep82, 2026-10-24): name kept
+MATCHING (sweep82). Comment written; the name stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80116874` | same | func | kept: an object step, what the object is is not decoded |
+
+### st1a `func_8010E6A8` (m7-sweep82, 2026-10-24): name kept
+MATCHING (sweep82). Comment written; the name stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8010E6A8` | same | func | kept: a ground-walking object step, the object is not decoded |
+| `st1a 0x8011FFAC` | `func_8011FFAC`, proposed `Stg_trail_effect_step` | func | proposed, behaviour: the per-tick step of an effect object that leaves a trail: saves the motion block (`fix2 = fix`, `pos2 = pos`), counts `f0B` down and ends the object (`func_800318D8`) at 0; else the state `+0xA` steps 0, 2, 4, 6, 0 and indexes the byte tables `D_801330A4` / `D_801330A5` (bytes `+0x96` / `+0x97`), the phase `+0x9A` advances by 8 mod 64, the velocity (`f44 + f4C`, `f46`, `f48 + f50`, 16.16) moves `fix` and `func_80030150` rounds it to `pos`; the signed counter `f0E` spawns a trail effect (`func_80031618`, kind 1, the previous position `+0x90..+0x94`) when it is or reaches 0; then a hit (`func_80049C24` nonzero or `f9C & 0x02000000`) sets the state 4 and the bytes 0 / 0x40, else `f00 & 1` starts `func_800341BC` on `pos`; `f9C` is cleared. FUNCTIONAL (`src/pc/functest/st1a_func_8011FFAC.c`, m7-sweep84): 13 differing lines on the order of the `func_80030150` arguments' address computation (`docs/hard-m7-sweep83.md`) |
+
+### m7-lane6big10 r1 (2026-10-25): locals named, names kept
+`func_80038894` (FUNCTIONAL, improved, a new functest) got readable locals: the ten scratch words the asm keeps in registers are now `ang`, `goal`,
+`other`, `step`, `gap`, `wrap`, `total`, `fade`, `rest` and `speed`, with a comment at the declaration on what each holds in which state (they are
+reused across the states, as the asm's registers are; the declaration order is unchanged and the score stays 2,200). **It is not renamed**: it is
+the scene camera's step, but its caller and the camera block `D_800A3958` are not named either, and a name for the step alone would be a guess
+next to `Camera_yaw_limit` / `Camera_yaw_distance`; a later camera pass can name the three with the block. `func_8003AD14` (FUNCTIONAL, improved)
+keeps its name and its readable locals (`tbl`, `stage`, `grp`, `bits`, `base`, the counters `i` / `j` / `k`); the stage's 2-bit choice table it
+reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their names.
+
+### The placed model drawer (m7-lane6big11 r1, 2026-10-25)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |

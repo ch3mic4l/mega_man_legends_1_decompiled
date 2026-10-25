@@ -177,7 +177,17 @@ s32 func_8001F3C8(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F580);
+/* Queues the sound/CD entry `id` with Cd_enqueue_6, first running the pools' clean-up when `free_pool` is set and remembering the id as Game_work's second id
+ * (D_800C1B7A) when `remember` is set. `id` is a halfword (the asm narrows the register for the store and the call). */
+void func_8001F580(s16 id, s32 free_pool, s32 remember) {
+    if (free_pool) {
+        Pool_free_below_entry_area();
+    }
+    if (remember) {
+        D_800C1B7A[0] = id;
+    }
+    Cd_enqueue_6(id);
+}
 
 extern s8 D_800B531A[], D_800B5322[]; /* Player_work bytes (outside the gp window: []) */
 extern u8 D_800B531B[];
@@ -662,156 +672,3 @@ void func_8001FDE4(ObjHdr *h) {
     D_800982FC = value;
     D_800982FA = value;
 }
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8001FE38.c. Structured from the asm (m7-lane6big5: 1,180 of 1,348 bytes, docs/hard-m7-lane6.md): the
- * rest is the cursor and the two debug switches, which the original addresses absolutely (a -G0 block, a D1 decision gate). The debug-text formatter: unless the debug text is switched off (D_80098A58 bit 0x400000, D_80098824,
- * or D_800987D4 set and different from D_800987DC) and the buffer is not full (the cursor D_8009893C below D_800BEF88), it appends to the buffer a record of
- * four header bytes taken from arg0 (bit 8, the low byte, bits 9..16, bits 17..19), then fmt formatted, then a 0 byte. In the format: `%` [flag - + space 0]
- * [width digits or *] [l] then b c d i o s u x X (numbers through func_800207F8, which writes at the cursor and returns the length), `%%`, `$$` (a `$`) and `$A`..`$d`
- * (the letter +0x3E, so 0x7F..0x9A); any other `$` is dropped. */
-extern s32 D_80098A58[];
-extern s32 D_80098824[];
-extern s8 D_800987D4, D_800987DC;
-extern u32 D_8009893C;
-extern s8 D_800BEF88[]; /* the end of the buffer: an incomplete array, only its address is used */
-s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width);
-
-/* append a byte at the cursor (the cursor is stored before the byte), through the function's local `p` */
-#define DBG_PUT(v) (p = D_8009893C, D_8009893C = p + 1, *PS1_P(u8, p) = (v))
-
-void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
-    VaList ap;
-    u32 flags, p;
-    s32 width, n;
-    const u8 *s;
-
-    if ((D_80098A58[0] & 0x400000) != 0 || D_80098824[0] != 0) {
-        return;
-    }
-    if (D_800987D4 != 0 && D_800987D4 != D_800987DC) {
-        return;
-    }
-    if (D_8009893C >= PS1_A(D_800BEF88)) {
-        return;
-    }
-    DBG_PUT((arg0 & 0x100) >> 8);
-    DBG_PUT(arg0);
-    DBG_PUT(arg0 >> 9);
-    DBG_PUT((arg0 >> 17) & 7);
-    VA_START(ap, fmt);
-    flags = 0;
-    while (*fmt != 0) {
-        if (*fmt == '%') {
-            fmt++;
-            switch (*fmt++) {
-            case '-':
-                flags |= 1u << 31; /* left-justify */
-                break;
-            case '+':
-                flags |= 0x2B0;
-                break;
-            case ' ':
-                flags |= 0x200;
-                break;
-            case '0':
-                flags |= 0x40000000;
-                break;
-            case '%':
-                DBG_PUT('%');
-                continue;
-            default:
-                fmt--;
-                break;
-            }
-            /* the width: digits, or * (the next argument), or none (-1, and the left-justify bit cleared) */
-            if ((u32)(*fmt - '0') < 10) {
-                width = 0;
-                do {
-                    width = width * 10 - '0' + *fmt++;
-                } while ((u32)(*fmt - '0') < 10);
-            } else {
-                width = -1;
-                if (*fmt == '*') {
-                    width = VA_S32(ap);
-                    fmt++;
-                } else {
-                    flags &= 0x7FFFFFFF;
-                }
-            }
-            if (*fmt++ == 'l') {
-                flags |= 0x10000000;
-            } else {
-                fmt--;
-            }
-            switch (*fmt++) {
-            case 'X':
-            case 'x':
-                flags &= 0xF7FFF00F;
-                n = VA_S32(ap);
-                D_8009893C += func_800207F8(flags | 0xF, n, D_8009893C, width);
-                break;
-            case 'd':
-            case 'i':
-                n = VA_S32(ap);
-                flags |= 0x08000000;
-                if (n < 0) {
-                    flags &= 0xFFFFF00F;
-                    flags |= 0x2D0;
-                }
-                D_8009893C += func_800207F8(flags | 9, n, D_8009893C, width);
-                break;
-            case 'u':
-                n = VA_S32(ap);
-                D_8009893C += func_800207F8(flags | 9, n, D_8009893C, width);
-                break;
-            case 'o':
-                flags &= 0xF7FFF00F;
-                n = VA_S32(ap);
-                D_8009893C += func_800207F8(flags | 7, n, D_8009893C, width);
-                break;
-            case 'b':
-                flags &= 0xF7FFF00F;
-                n = VA_S32(ap);
-                D_8009893C += func_800207F8(flags | 1, n, D_8009893C, width);
-                break;
-            case 'c':
-                DBG_PUT(VA_S32(ap));
-                break;
-            case 's':
-                /* at most `width` bytes (all of them with -1), then spaces up to the width */
-                s = PS1_P(u8, VA_S32(ap));
-                while ((DBG_PUT(*s++)) != 0) {
-                    if (width-- == 0) {
-                        break;
-                    }
-                }
-                D_8009893C--;
-                while (width-- > 0) {
-                    DBG_PUT(' ');
-                }
-                break;
-            default:
-                fmt--;
-                break;
-            }
-            flags = 0;
-        } else {
-            if (*fmt != '$') {
-                DBG_PUT(*fmt);
-            } else if (fmt[1] == '$') { /* PS1-layout: fmt[1], the next character of the string */
-                fmt++;
-                DBG_PUT('$');
-            } else if ((u32)(fmt[1] - 'A') < 0x1C) { /* PS1-layout: fmt[1], the next character of the string */
-                fmt++;
-                DBG_PUT(*fmt + 0x3E);
-            }
-            fmt++;
-        }
-    }
-    DBG_PUT(0);
-    VA_END(ap);
-}
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FE38);
-#endif

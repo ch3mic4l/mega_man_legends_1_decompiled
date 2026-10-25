@@ -292,14 +292,14 @@ void func_8003C418(void *rec) {
     }
 }
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
 void func_8005331C(u8 *rec, s32 arg1);
 void func_8002C794(u8 *rec, s32 a, s32 b, s32 c);
-void func_8002D004(s32 arg0, u32 arg1, u32 arg2);
+void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
 void Actor_pose_build(void *rec);
 
@@ -625,7 +625,10 @@ void func_8003CBF8(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003CD4C.c. */
+/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003CD4C.c. m7-lane6big8 brought it from 138 differing
+ * lines, 788 of 984 bytes, score 9,095 to 58 lines, 992 bytes, score 670 (tools/diff.py --nonmatching): phase 0 as the asm's two nested four-way switches
+ * (the facing, then the facing it comes from; the call skipped by jumps), the turn's picks in the order whose copies the asm keeps, phase 2's call as two
+ * calls. The residue: one pick copy the asm merges with phase 0's other ones (8 bytes) and the phase byte's register in phases 3 and 5. */
 void func_8003D124(u8 *rec, s16 idx);
 
 /* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
@@ -637,33 +640,82 @@ void func_8003D124(u8 *rec, s16 idx);
  * phase 6 ends the action when the signed byte +0xA6 is 1. Phases 0, 2 (the walk not started), 3, 4 and 5 finish with func_8003D124(rec, +0x112). */
 /* PS1-layout */
 void func_8003CD4C(u8 *rec) {
-    s32 d, e, r, pick, call, ph, flags;
+    s32 d, ph;
+    s32 pick = 0; /* the animation phase 0 picks from the turn */
 
     switch (rec[0xA]) {
     case 0:
-        d = *(s8 *)(rec + 0x112);
-        pick = 0;
-        call = 0;
-        if ((u32)d < 4) {
-            e = *(s8 *)(rec + 0x113);
-            *(s16 *)(rec + 0x116) = d == 3 ? -0x400 : d << 10;
-            if ((u32)e < 4) {
-                r = (e - d) & 3;
-                pick = r == 0 ? (d == 0 ? 4 : 0) : r == 1 ? 5 : r == 2 ? 9 : 7;
-                call = !(d == 0 && r == 0);
-            } else {
-                call = d != 0;
+        switch (*(s8 *)(rec + 0x112)) { /* PS1-layout */
+        case 0:
+            *(s16 *)(rec + 0x116) = 0; /* PS1-layout */
+            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            case 0:
+                pick = 4;
+                goto turn_start;
+            case 1:
+                pick = 5;
+                break;
+            case 2:
+                pick = 9;
+                break;
+            case 3:
+                pick = 7;
+                break;
+            default:
+                goto turn_start;
             }
-            if (call) {
-                func_800423A0(rec);
+            break;
+        case 1:
+            *(s16 *)(rec + 0x116) = 0x400; /* PS1-layout */
+            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            case 3:
+                pick = 9;
+                break;
+            case 0:
+                pick = 7;
+                break;
+            case 2:
+                pick = 5;
+                break;
             }
+            break;
+        case 2:
+            *(s16 *)(rec + 0x116) = 0x800; /* PS1-layout */
+            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            case 3:
+                pick = 5;
+                break;
+            case 0:
+                pick = 9;
+                break;
+            case 1:
+                pick = 7;
+                break;
+            }
+            break;
+        case 3:
+            *(s16 *)(rec + 0x116) = -0x400; /* PS1-layout */
+            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            case 2:
+                pick = 7;
+                break;
+            case 0:
+                pick = 5;
+                break;
+            case 1:
+                pick = 9;
+                break;
+            }
+            break;
+        default:
+            goto turn_start;
         }
+        func_800423A0(rec);
+    turn_start:
         *(s16 *)(rec + 0x44) = 0x200;
-        ph = rec[0xA];
-        flags = rec[0x174];
         rec[0x113] = 0;
-        rec[0xA] = ph + 2;
-        rec[0x174] = flags | 4;
+        rec[0xA] += 2; /* PS1-layout */
+        rec[0x174] |= 4; /* PS1-layout */
         func_80041DDC(rec, pick, 0, 1);
         func_8003D124(rec, *(s8 *)(rec + 0x112));
         break;
@@ -674,11 +726,14 @@ void func_8003CD4C(u8 *rec) {
         break;
     case 2:
         if (*(s8 *)(rec + 0xA7) == -1) {
-            ph = rec[0xA];
             rec[0x44D] = 1;
-            rec[0xA] = ph + 2;
+            rec[0xA] += 2; /* PS1-layout */
             func_800423C8(rec);
-            func_80041DDC(rec, 1, *(s8 *)(rec + 0x112) == 1 ? 9 : 0, 0);
+            if (*(s8 *)(rec + 0x112) != 1) { /* PS1-layout */
+                func_80041DDC(rec, 1, 0, 0);
+            } else {
+                func_80041DDC(rec, 1, 9, 0);
+            }
         }
         func_8003D124(rec, *(s8 *)(rec + 0x112));
         break;
@@ -1162,7 +1217,7 @@ void func_8003DA34(u8 *rec) {
 }
 
 void func_8003E068(u8 *rec, s16 idx);
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Phase 6's two endings: start the facing's animation (not forced) and step the phase, or take the turn. */
 #define PHASE6_START(anim)                \
@@ -1316,7 +1371,7 @@ void func_8003DC5C(u8 *rec) {
 #undef PHASE6_START
 #undef PHASE6_TURN
 
-void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 typedef struct {
     u16 m0, m1, m2, m3;
@@ -1393,8 +1448,91 @@ void func_8003E068(u8 *rec, s16 idx) {
  * +0x46 each frame (a fall) and, on the animation end, goes to phase 3 (animation 0x1C) or, with +0x74 clear, lands (phase 4, animation 0x1B); phase 3 adds 0x30 too and goes to phase 4 (animation 0x1B) when +0x74 is clear, or, on the animation end, starts animation 0x12 and sets +9 to 7 and the phase to 5;
  * phase 4, once +0xA6 is 1, gives +0x48 a value of +-0xC0 by the side, requests sound 0x93 and sets the byte +9 to 8 and the phase to 6. The play path reaches it by CROSS with R1 held.
  * It reads as a leap with a landing, but which action slot it is is not seen: the name stays. */
-void func_8003E224(u8 *rec);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E224);
+void func_8003E224(u8 *rec) {
+    s32 anim_end;
+
+    switch (rec[0xA]) { /* PS1-layout */
+    case 0:
+        *(s8 *)(rec + 0x110) = -1; /* PS1-layout */
+        if (*(s8 *)(rec + 0xA7) != -1) { /* PS1-layout */
+            return;
+        }
+        rec[0x74] = 1; /* PS1-layout */
+        *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+        *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+        rec[0xA] += 1; /* PS1-layout */
+        if (rec[0xB] != 0) { /* PS1-layout */
+            *(s16 *)(rec + 0x48) = -0x200; /* PS1-layout */
+            func_80041DDC(rec, 0x18, 0, 1);
+        } else {
+            *(s16 *)(rec + 0x48) = 0x200; /* PS1-layout */
+            func_80041DDC(rec, 0x19, 0, 1);
+        }
+        func_8001A008(0x92, 0, 0);
+        return;
+    case 1:
+        anim_end = *(s8 *)(rec + 0xA7); /* PS1-layout */
+        if (anim_end == -1) {
+            *(s16 *)(rec + 0x44) = 0x200; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = -0x80; /* PS1-layout */
+            *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+            rec[0xA] += 1; /* PS1-layout */
+            if (rec[0xB] != 0) { /* PS1-layout */
+                rec[0x112] = 3; /* PS1-layout */
+                *(s16 *)(rec + 0x116) = -0x400; /* PS1-layout */
+            } else {
+                rec[0x112] = 1; /* PS1-layout */
+                *(s16 *)(rec + 0x116) = 0x400; /* PS1-layout */
+            }
+            func_80041DDC(rec, 0x1A, 0, 1);
+        }
+        rec[0x74] = 1; /* PS1-layout */
+        break;
+    case 2:
+        *(u16 *)(rec + 0x46) += 0x30; /* PS1-layout */
+        if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
+            rec[0x110] = 0; /* PS1-layout */
+            if (*(s8 *)(rec + 0x74) != 0) { /* PS1-layout */
+                rec[0xA] += 1; /* PS1-layout */
+                func_80041DDC(rec, 0x1C, 0, 1);
+            } else {
+                *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+                rec[0xA] += 2; /* PS1-layout */
+                func_80041DDC(rec, 0x1B, 0, 1);
+            }
+        } else {
+            rec[0x74] = 1; /* PS1-layout */
+        }
+        break;
+    case 3:
+        *(u16 *)(rec + 0x46) += 0x30; /* PS1-layout */
+        if (*(s8 *)(rec + 0x74) == 0) { /* PS1-layout */
+            rec[0xA] += 1; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+            func_80041DDC(rec, 0x1B, rec[0xA4], 1); /* PS1-layout */
+        } else if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
+            func_80041DDC(rec, 0x12, 0, 1);
+            rec[9] = 7; /* PS1-layout */
+            rec[0xA] = 5; /* PS1-layout */
+        }
+        break;
+    case 4:
+        if (*(s8 *)(rec + 0xA6) == 1) { /* PS1-layout */
+            if (rec[0xB] != 0) { /* PS1-layout */
+                *(s16 *)(rec + 0x48) = 0xC0; /* PS1-layout */
+            } else {
+                *(s16 *)(rec + 0x48) = -0xC0; /* PS1-layout */
+            }
+            func_8001A008(0x93, 0, 0);
+            rec[9] = 8; /* PS1-layout */
+            rec[0xA] = 6; /* PS1-layout */
+            return;
+        }
+        break;
+    }
+    /* PS1-layout: halfwords +0x44, +0x46 and +0x48 */
+    func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003E4A8);
 
@@ -1563,8 +1701,127 @@ void func_8003EE68(u8 *rec);
 /* The step of an actor record's phase byte +0xA (0 and 1 start animation 0x1D and wait for +0xA7, 2 looks for a ledge one unit ahead of the record along the direction
  * ((+0x56 - +0x116 + 0x200) >> 10, the block at +0x78 gives the offsets) and either steps up to it or hands over to func_8003EE68, 3 to 6 play the animations). PS1-layout: raw byte offsets. Locals: `pad` the pad word +0x11C, `ahead` the probe position (the record's
  * position moved one unit along the quadrant `quadrant` by the block's offset, 0x98 lower), `edge` that position's moving axis +-1, `floor` the ground found there (+0x98), `gap` its distance from the record's height. */
-void func_8003EB08(u8 *rec);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003EB08);
+void func_8003EB08(u8 *rec) {
+    u16 pad = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    struct {
+        u16 vx, vy, vz, vpad; /* unsigned halfwords: the asm zero-extends them (lhu) and a wider field changes 40+ lines (formlint) */
+    } ahead;
+    s32 quadrant;
+    s32 floor;
+    s32 height;
+    s32 gap;
+    s32 edge;
+
+    switch (rec[0xA]) { /* PS1-layout */
+    case 0:
+        func_800423A0(rec);
+        func_80041DDC(rec, 0x1D, 0, 0);
+        func_8001A008(0x9F, 0, 0);
+        rec[0x44A] = 0; /* PS1-layout */
+        *(u16 *)(rec + 0xB4) = 0; /* PS1-layout */
+        rec[0x44D] = 0; /* PS1-layout */
+        rec[0xA]++; /* PS1-layout */
+        break;
+    case 1:
+        if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
+            func_80041DDC(rec, 0x1E, 0, 0);
+            rec[0xA]++; /* PS1-layout */
+        }
+        break;
+    case 2:
+        if (*(u16 *)(rec + 0x126) & pad) { /* PS1-layout */
+            rec[0xA] = 6; /* PS1-layout */
+            break;
+        }
+        ahead = *(typeof(ahead) *)(rec + 0x14); /* PS1-layout */
+        quadrant = ((*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116)) + 0x200) >> 10; /* PS1-layout */
+        if (quadrant & 1) {
+            if (quadrant & 2) {
+                edge = ahead.vx + 1;
+                ahead.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 2) + edge; /* PS1-layout */
+            } else {
+                edge = ahead.vx - 1;
+                ahead.vx = *PS1_P(u16, *(u32 *)(rec + 0x78) + 0) + edge; /* PS1-layout */
+            }
+        } else {
+            if (quadrant & 2) {
+                edge = ahead.vz + 1;
+                ahead.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 6) + edge; /* PS1-layout */
+            } else {
+                edge = ahead.vz - 1;
+                ahead.vz = *PS1_P(u16, *(u32 *)(rec + 0x78) + 4) + edge; /* PS1-layout */
+            }
+        }
+        ahead.vy -= 0x98;
+        floor = func_80048EA4((u8 *)&ahead, NULL, 0, rec[1]) + 0x98; /* PS1-layout */
+        height = *(s16 *)(rec + 0x16); /* PS1-layout */
+        gap = height - floor;
+        /* the step-up stores are written in both arms of the sign test (one copy per arm is the form that matches; the test of the pad word follows them) */
+        if (gap >= 0) {
+            if (gap < 0x20) {
+                *(s16 *)(rec + 0x16) = floor; /* PS1-layout */
+                *(s32 *)(rec + 0x20) = (u32)floor << 16; /* PS1-layout */
+            } else {
+                func_8003EE68(rec);
+                break;
+            }
+        } else {
+            if (floor - height < 0x20) {
+                *(s16 *)(rec + 0x16) = floor; /* PS1-layout */
+                *(s32 *)(rec + 0x20) = (u32)floor << 16; /* PS1-layout */
+            } else {
+                func_8003EE68(rec);
+                break;
+            }
+        }
+        if (*(u16 *)(rec + 0x124) & pad) { /* PS1-layout */
+            rec[0x75] = 2; /* PS1-layout */
+            rec[0x74] = 2; /* PS1-layout */
+            rec[0x76] = 0; /* PS1-layout */
+            *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
+            *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+            rec[0xA]++; /* PS1-layout */
+            *(s16 *)(rec + 0x46) = ((*(u16 *)(rec + 0x16) - *(u16 *)(rec + 0x2E)) << 5) - 0x90; /* PS1-layout */
+            func_80041DDC(rec, 0x1F, 0, 0);
+        }
+        break;
+    case 3:
+        func_80041E90(rec, 0, *(s16 *)(rec + 0x46), 0); /* PS1-layout */
+        if (*(s8 *)(rec + 0xA6) == 1) { /* PS1-layout */
+            rec[0xA]++; /* PS1-layout */
+        }
+        break;
+    case 4:
+        *(s16 *)(rec + 0x44) = 0x50; /* PS1-layout */
+        *(s16 *)(rec + 0x46) = -0x1B0; /* PS1-layout */
+        *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+        /* PS1-layout: halfwords +0x44 and +0x46 */
+        func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), 0);
+        rec[0xA]++; /* PS1-layout */
+        break;
+    case 5:
+        *(u16 *)(rec + 0x46) += 0x30; /* PS1-layout */
+        /* PS1-layout: halfwords +0x44 and +0x46 */
+        func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), 0);
+        if (*(s8 *)(rec + 0x74) == 0) { /* PS1-layout */
+            func_80041DDC(rec, 0x13, 0, 1);
+            func_8001A008(0x93, 0, 0);
+            rec[9] = 8; /* PS1-layout */
+            rec[0xA] = 6; /* PS1-layout */
+        }
+        if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
+            func_8003EE68(rec);
+        }
+        break;
+    case 6:
+        *(s16 *)(rec + 0x44) = -0x2A; /* PS1-layout */
+        *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+        *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
+        func_80041E90(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
+        func_8003EE68(rec);
+        break;
+    }
+}
 
 /* Starts the fall of an actor record (PS1-layout: raw byte offsets): mode 7, phase 4, +0x74 = +0x75 = 1, animation 0x12 (the tail of func_80040178 without the turn halfwords). */
 void func_8003EE68(u8 *rec) {

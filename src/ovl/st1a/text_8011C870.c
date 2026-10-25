@@ -708,7 +708,7 @@ void func_8011F208(void) {
 
 StgRec *func_8011F27C(void) {
     StgRec *r = (StgRec *)func_80031498();
-    s16 v;
+    s32 v;
 
     if (r != NULL) {
         r->f00 = 1;
@@ -735,7 +735,7 @@ StgRec *func_8011F27C(void) {
         r->f6E = v;
         r->fB0 = v;
         r->fB2 = v;
-        func_8005D620((u8 *)r, 0, 0, 0x81, 0x806468);
+        Hud_row_take((u8 *)r, 0, 0, 0x81, 0x806468);
         func_8005D4D4();
     } else {
         return NULL; /* the return in each arm (null arm first) keeps the early-out layout */
@@ -1092,7 +1092,68 @@ void func_8011FCE0(StgRec *arg0) {
     func_8001A050(0x1AF, &arg0->pos);
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_8011FFAC.c). The best plain form is 13 differing lines (600 B against 604 B, permuter score 515):
+ * cc1 computes &f1C and &pos, the arguments of func_80030150, before the join of the state update where the original computes them after it (docs/hard-m7-sweep83.md).
+ *
+ * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (func_800318D8) when it reaches 0.
+ * Otherwise the animation state advances 0, 2, 4, 6, 0 ...; it indexes the byte tables D_801330A4 / D_801330A5 for the bytes +0x96 / +0x97, the phase +0x9A advances by 8 (mod 64), the velocity
+ * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and func_80030150 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (func_80031618: kind 1,
+ * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0, and is then 2; the previous position becomes pos. Always last: a hit (func_80049C24
+ * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
+#ifdef NON_MATCHING
+extern u8 D_801330A4[];
+extern u8 D_801330A5[];
+
+void func_8011FFAC(StgRec *arg0) {
+    StgFx *fx;
+    u8 timer;
+    u8 cur;
+
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    timer = arg0->f0B - 1;
+    arg0->f0B = timer;
+    if (timer == 0) {
+        func_800318D8((u8 *)arg0);
+    } else {
+        cur = arg0->state;
+        arg0->state = (cur == 6) ? 0 : cur + 2;
+        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = D_801330A4[arg0->state];
+        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = D_801330A5[arg0->state];
+        *(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        arg0->f1C += (u32)(arg0->f44 + arg0->f4C) << 16;
+        arg0->f20 += (u32)arg0->f46 << 16;
+        arg0->f24 += (u32)(arg0->f48 + arg0->f50) << 16;
+        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
+        if ((s8)arg0->f0E == 0 || (arg0->f0E = (s8)arg0->f0E - 1, (s8)arg0->f0E == 0)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0xF;
+                fx->f3 = 4;
+                fx->f0C = 0;
+                fx->f1C = *(u16 *)&arg0->f90;
+                fx->f1E = *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */;
+                fx->f20 = *(u16 *)&arg0->f94;
+                arg0->f0E = 2;
+            }
+        }
+        *(u16 *)&arg0->f90 = (u16)arg0->pos.x;
+        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = (u16)arg0->pos.y;
+        *(u16 *)&arg0->f94 = (u16)arg0->pos.z;
+    }
+    if (func_80049C24((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
+        arg0->f08 = 4;
+        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = 0;
+        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = 0x40;
+    } else if (arg0->f00 & 1) {
+        func_800341BC((u8 *)&arg0->pos, *(u16 *)&arg0->f98 + 0x10, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, arg0->f0D | 0x08000000, 0, 0x80);
+    }
+    arg0->f9C = 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FFAC);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80120208);
 

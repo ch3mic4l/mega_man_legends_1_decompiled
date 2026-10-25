@@ -16,6 +16,9 @@
  *   gte_cfc2(n)                 CFC2: the u32 value of control register n (an expression), followed by a nop (below)
  *   gte_mfc2_nd(n), gte_cfc2_nd(n)  the same without the nop
  *   gte_lwc2(n, ptr, off)       LWC2: load data register n from the word at (u8 *)ptr + off (off a constant)
+ *   gte_lwc2_m(n, ptr, off)     the same LWC2 without gte_lwc2's memory clobber: the loaded word is the asm's "m" input, so cc1 still
+ *                               orders it after a store to that word, but may keep other memory values in registers across it (the
+ *                               original's loads do; a function that matches only so uses it)
  *   gte_swc2(n, ptr, off)       SWC2: store data register n to the word at (u8 *)ptr + off
  *   gte_ctc2_rt(ptr)            CTC2 of control registers 0..4 (the rotation matrix) from the five words at ptr, in the fixed
  *                               sequence of the original's inline loads (temporaries $12..$14: lw, lw, ctc2, ctc2, lw, lw, lw, ctc2 x3)
@@ -23,6 +26,10 @@
  *                               ptr, the start of a rotation matrix and its translation, serves both)
  *   gte_ctc2_tv(ptr)            CTC2 of control registers 5..7 (the translation) from the three words at ptr (a vector of its own), in
  *                               the original's order: three loads into $12..$14, then the three ctc2
+ *   gte_mtc2_ircol(ptr)         MTC2 of IR1..IR3 (data registers 9..11) from the halfwords at ptr, + 6, + 12 (one column of a
+ *                               3x3 matrix of halfwords), in the original's sequence: three lhu into $12..$14, then the three mtc2
+ *   gte_mfc2_ircol(ptr)         the reverse: MFC2 of IR1..IR3 into $12..$14, then the three halfword stores at ptr, + 6, + 12
+ *   gte_mfc2_sz3q(ptr)          the word at ptr = SZ3 >> 2 (arithmetic), through $12: mfc2, nop, sra, sw
  *   gte_mtc2_sxy3(x0, x1, x2)   MTC2 of SXY0..SXY2 (data registers 12..14) from three values in one statement, written in the original's
  *                               order 12, 14, 13: the three values are in registers before the first move (cc1 loads them together)
  *   gte_mtc2_sz3(z1, z2, z3)    the same for SZ1..SZ3 (data registers 17..19), in order
@@ -67,6 +74,7 @@
 #define gte_mfc2_nd(n) ({ u32 gte_v_; __asm__ volatile("mfc2 %0, $%1" : "=r"(gte_v_) : "i"(n)); gte_v_; })
 #define gte_cfc2_nd(n) ({ u32 gte_v_; __asm__ volatile("cfc2 %0, $%1" : "=r"(gte_v_) : "i"(n)); gte_v_; })
 #define gte_lwc2(n, ptr, off) __asm__ volatile("lwc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
+#define gte_lwc2_m(n, ptr, off) __asm__ volatile("lwc2 $%0, %1" : : "i"(n), "m"(*(const u32 *)((const u8 *)(ptr) + (off))))
 #define gte_swc2(n, ptr, off) __asm__ volatile("swc2 $%0, %2(%1)" : : "i"(n), "r"(ptr), "i"(off) : "memory")
 #define gte_cmd(imm25) __asm__ volatile("cop2 %0" : : "i"(imm25))
 #define gte_ctc2_rt(ptr) \
@@ -78,6 +86,14 @@
 #define gte_ctc2_tv(ptr) \
     __asm__ volatile("lw $12, 0(%0)\n\tlw $13, 4(%0)\n\tlw $14, 8(%0)\n\tctc2 $12, $5\n\tctc2 $13, $6\n\tctc2 $14, $7" \
                      : : "r"(ptr) : "$12", "$13", "$14", "memory")
+#define gte_mtc2_ircol(ptr) \
+    __asm__ volatile("lhu $12, 0(%0)\n\tlhu $13, 6(%0)\n\tlhu $14, 12(%0)\n\tmtc2 $12, $9\n\tmtc2 $13, $10\n\tmtc2 $14, $11" \
+                     : : "r"(ptr) : "$12", "$13", "$14", "memory")
+#define gte_mfc2_ircol(ptr) \
+    __asm__ volatile("mfc2 $12, $9\n\tmfc2 $13, $10\n\tmfc2 $14, $11\n\tsh $12, 0(%0)\n\tsh $13, 6(%0)\n\tsh $14, 12(%0)" \
+                     : : "r"(ptr) : "$12", "$13", "$14", "memory")
+#define gte_mfc2_sz3q(ptr) \
+    __asm__ volatile("mfc2 $12, $19\n\tnop\n\tsra $12, $12, 2\n\tsw $12, 0(%0)" : : "r"(ptr) : "$12", "memory")
 #define gte_mtc2_sxy3(x0, x1, x2) \
     __asm__ volatile("mtc2 %0, $12\n\tmtc2 %2, $14\n\tmtc2 %1, $13" : : "r"(x0), "r"(x1), "r"(x2))
 #define gte_mtc2_sz3(z1, z2, z3) \
@@ -115,6 +131,7 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
 #define gte_mfc2_nd(n) pc_gte_mfc2(n)
 #define gte_cfc2_nd(n) pc_gte_cfc2(n)
 #define gte_lwc2(n, ptr, off) pc_gte_lwc2((n), (const void *)((const u8 *)(ptr) + (off)))
+#define gte_lwc2_m(n, ptr, off) gte_lwc2(n, ptr, off)
 #define gte_swc2(n, ptr, off) pc_gte_swc2((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) pc_gte_cmd((u32)(imm25))
 #define gte_mtc2_sxy3(x0, x1, x2) pc_gte_mtc2_3(12, (u32)(x0), 14, (u32)(x2), 13, (u32)(x1))
@@ -136,6 +153,17 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
         const u32 *gte_p_ = (const u32 *)(ptr); \
         pc_gte_ctc2(5, gte_p_[0]); pc_gte_ctc2(6, gte_p_[1]); pc_gte_ctc2(7, gte_p_[2]); \
     } while (0)
+#define gte_mtc2_ircol(ptr) \
+    do { \
+        const u16 *gte_p_ = (const u16 *)(ptr); \
+        pc_gte_mtc2(9, gte_p_[0]); pc_gte_mtc2(10, gte_p_[3]); pc_gte_mtc2(11, gte_p_[6]); \
+    } while (0)
+#define gte_mfc2_ircol(ptr) \
+    do { \
+        u16 *gte_p_ = (u16 *)(ptr); \
+        gte_p_[0] = pc_gte_mfc2(9); gte_p_[3] = pc_gte_mfc2(10); gte_p_[6] = pc_gte_mfc2(11); \
+    } while (0)
+#define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)pc_gte_mfc2(19) >> 2)
 
 #else /* M2CTX or PERMUTER */
 
@@ -156,6 +184,7 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 #define gte_mfc2_nd(n) gte_mfc2_(n)
 #define gte_cfc2_nd(n) gte_cfc2_(n)
 #define gte_lwc2(n, ptr, off) gte_lwc2_((n), (const void *)((const u8 *)(ptr) + (off)))
+#define gte_lwc2_m(n, ptr, off) gte_lwc2(n, ptr, off)
 #define gte_swc2(n, ptr, off) gte_swc2_((n), (void *)((u8 *)(ptr) + (off)))
 #define gte_cmd(imm25) gte_cmd_((u32)(imm25))
 #define gte_mtc2_sxy3(x0, x1, x2) gte_mtc2_3_(12, (u32)(x0), 14, (u32)(x2), 13, (u32)(x1))
@@ -177,6 +206,17 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
         const u32 *gte_p_ = (const u32 *)(ptr); \
         gte_ctc2_(5, gte_p_[0]); gte_ctc2_(6, gte_p_[1]); gte_ctc2_(7, gte_p_[2]); \
     } while (0)
+#define gte_mtc2_ircol(ptr) \
+    do { \
+        const u16 *gte_p_ = (const u16 *)(ptr); \
+        gte_mtc2_(9, gte_p_[0]); gte_mtc2_(10, gte_p_[3]); gte_mtc2_(11, gte_p_[6]); \
+    } while (0)
+#define gte_mfc2_ircol(ptr) \
+    do { \
+        u16 *gte_p_ = (u16 *)(ptr); \
+        gte_p_[0] = gte_mfc2_(9); gte_p_[3] = gte_mfc2_(10); gte_p_[6] = gte_mfc2_(11); \
+    } while (0)
+#define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)gte_mfc2_(19) >> 2)
 
 #endif
 

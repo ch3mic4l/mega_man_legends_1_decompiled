@@ -1480,7 +1480,7 @@ void func_801170E0(StgRec *arg0) {
     }
 }
 
-void func_801171E0(void) {}
+void func_801171E0(StgRec *arg0) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
 
 void func_801172D8(StgRec *arg0);
 void func_801173B0(StgRec *arg0);

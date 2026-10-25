@@ -57,7 +57,7 @@ void func_80100EF0(StgRec *ctl) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_8001A008(s16, s32, s32);
+void func_8001A008(u16, s32, s32);
 void func_8002EE90(s32 a, s32 b);
 void func_8003187C(u8 *);
 void func_8003697C(void);
@@ -123,7 +123,7 @@ void func_801010A8(StgHdlRec *h) {
 }
 
 u8 *func_80031498(void);
-void func_8005D620(u8 *, s32, s32, s32, s32);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 void func_801010F4(void) {
     u8 *r;
@@ -147,7 +147,7 @@ void func_801010F4(void) {
         m->fix.x = (u32)m->pos.x << 0x10;
         m->fix.y = (u32)m->pos.y << 0x10;
         m->fix.z = (u32)m->pos.z << 0x10;
-        func_8005D620(r, 0, 0, 0x51, 0x7080);
+        Hud_row_take(r, 0, 0, 0x51, 0x7080);
     }
 }
 

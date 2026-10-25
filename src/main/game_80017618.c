@@ -284,7 +284,9 @@ extern u32 D_80098934[]; /* the address of the buffer being filled */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80017B24.c (pc_functest: the enable test on all 16 bits, the colour bytes, the buffer index 0..255, the OT link of the tile and the mode packet). */
-/* Matching stopped at 12 differing lines (a swap of two registers, permuter best score 140; docs/hard.md). */
+/* Matching stopped at 21 differing lines in place, 18 by diff.py --nonmatching (m7-swfix24, docs/hard-m7-swfix24.md; 61 before): the asm
+ * has a 0x18-byte frame this leaf does not need and swaps the registers of the buffer index and the 0xFF000000 mask. The buffer byte is
+ * re-read for each colour store, as the asm does (the byte stores may alias it), then read once for the two links. */
 extern TILE D_80098A28[]; /* the two full-screen TILEs, one per display buffer */
 extern DR_MODE D_80098A10[]; /* the two draw-mode packets before them */
 
@@ -296,14 +298,15 @@ PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the s
 
 /* Draw the fade overlay: set its colour and link the buffer's TILE and draw-mode packet into the buffer's table. */
 void func_80017B24(void) {
-    u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-
     if (D_80098A70[0] != 0) {
-        FadeDB *db = PS1_P(FadeDB, D_80098934[0]);
+        FadeDB *db;
+        u8 buf;
 
-        D_80098A28[buf].r0 = D_80098A76;
-        D_80098A28[buf].g0 = D_80098A76;
-        D_80098A28[buf].b0 = D_80098A76;
+        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].r0 = D_80098A76;
+        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].g0 = D_80098A76;
+        D_80098A28[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].b0 = D_80098A76;
+        buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        db = PS1_P(FadeDB, D_80098934[0]);
         addPrim(&db->ot1, &D_80098A28[buf]);
         addPrim(&db->ot1, &D_80098A10[buf]);
     }
@@ -1298,30 +1301,29 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019C20);
 #endif
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 8 differing lines (how the table id is tested and kept in a0; permuter 5 min found nothing). */
 /* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
- * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit. */
+ * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit.
+ * The original computes the test as a value (`found`, 0 without a table) and hands the table's halfword over unextended, so the
+ * callee takes a u16; `id` is set after the hook call (held in a0 then, not in a saved register). */
 void func_80019D18(void) {
     u32 hook = D_800823A0[Game_stage];
     u32 table;
-    u16 id = 0;
+    s32 id;
+    s32 found;
 
     if (hook != 0) {
         PS1_FN(StageHook, hook)(0);
     }
+    id = 0;
     table = D_80082320[Game_stage];
-    if (table != 0 && (id = PS1_P(u16, table)[D_800C1B61[0]]) != 0xFFFF) {
+    found = table != 0 && (id = PS1_P(u16, table)[D_800C1B61[0]]) != 0xFFFF;
+    if (found) {
         func_8001A008(id, 0, 0);
     } else {
         func_8001B33C();
     }
     D_80098958 &= ~0x800;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
-#endif
 
 extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
@@ -1433,7 +1435,7 @@ void func_80019FB4(void) {
 extern u8 D_800BE6D8[];
 
 /* Appends a kind-0 command to the sound command queue (0x14-byte records from D_800BE4F8, tail D_80098938): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. func_8001A110 runs the queue. */
-void func_8001A008(s16 id, s32 word_a, s32 word_b) {
+void func_8001A008(u16 id, s32 word_a, s32 word_b) {
     u8 *queue_tail = PS1_P(u8, D_80098938);
     u8 *rec;
 
