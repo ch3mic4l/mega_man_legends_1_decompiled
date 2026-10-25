@@ -1555,3 +1555,11 @@ unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
+### m7-stops9 r1 (2026-10-24): names proposed for two FUNCTIONAL stage 9 set-ups
+`st09:func_80105870` (text_80103E80.c) and `st09:func_801088B0` (text_801059D4.c) are FUNCTIONAL with their functests; each got its comment and readable names (`actor`, `hit_points`). Neither is renamed (FUNCTIONAL: its `INCLUDE_ASM` side and the functest key on the name): the names below are proposed for when they match. Both are set-ups of a stage 9 actor (record `StgRec`) of the same shape as `func_80107334`: the sub-record at +0x348 and the hit points from byte +8 of the per-kind record `D_80098844[byte +2]`; which actors they set up, and what the sub-record's fields stand for, is not decoded, so the proposal names the role only.
+
+| Address | Proposed name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposed, behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. FUNCTIONAL |
+| `st09 0x801088B0` | `Stg09_actor_init_b` | func | proposed, behaviour: as `func_80105870` with flags 0xE, branches on byte +3 (kind 1 with the scene flag at +0x37C clear starts in state 1/4 with state byte 0xFF). FUNCTIONAL |
