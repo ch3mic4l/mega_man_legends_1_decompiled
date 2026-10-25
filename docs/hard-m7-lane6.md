@@ -238,3 +238,35 @@ keeps its yaw in a t-register where the asm uses v0. A farm permuter run (8 core
 **Not done.** `func_8001FE38`: no -G0 block cut (item 3: no addendum approved it). Skipped as the task says: `func_8002235C`, `func_80021B14`,
 `func_8002B644`, `func_8002C0C4`, `func_800346AC`. Next by score with no lane on them: `func_80028F90` (23,431), `func_8001BB4C` (21,838),
 `func_8002466C` (14,544), `func_8002D50C` (14,298, has a functest); `func_8004BDC8` (246,191) and `func_800329D4` (50,242) stay out of reach by hand.
+
+## m7-lane6big11 (r1)
+Range base `a71d6a11` (the merge of master). Figures are `tools/diff.py --nonmatching` (differing lines, score, size).
+
+**func_8001FE38 (FUNCTIONAL).** Cut into `src/main/game_8001FE38.c` at -G0 (D1 amendment 2026-10-25): the cursor and the debug switches
+are reached by lui/%lo per access, which only -G0 gives. 172 lines, 6,155 at -G32 -> 132 lines, 2,750 at -G0 -> 88 lines, 835 (a number's
+argument read as a `long` after %l, one shared call for the numbers, %u joining %d's tail, the width loop on a pointer of its own) -> 73
+lines, 475, 1,344 B against 1,348 (the digit through a pointer to it, the lead of a farm permuter run, 8 cores, 2,400 s). The run's other
+leads reuse the `VaList` as a temporary or add a `volatile`; not taken. Left: one register copy in the width loop and the offsets after it.
+Two xdecl exceptions: `D_80098824` and `D_800987D4` are `[]` in the -G32 unit and scalars in the -G0 files.
+
+**The original's inline GTE sequences.** The hand-written GTE functions of `game_800203A8.c` are the Psy-Q inline macros: each loads its
+matrix, column or vector through `$12..$14` from a pointer rebuilt by lui/ori at every use. `include/gte.h` had the matrix ones
+(`gte_ctc2_rt` / `_tr` / `_tv`); added `gte_mtc2_ircol` / `gte_mfc2_ircol` (IR1..3 from / to the halfwords at +0, +6, +12: a matrix column)
+and `gte_mfc2_sz3q` (the word = SZ3 >> 2), with their identity test. A scratchpad pointer must be a `SPAD()` expression at each use: a
+pointer local is kept in a saved register (5,047 for `func_80028F90`).
+
+**func_80028F90 (FUNCTIONAL, functest).** 297 lines, 23,431, 1,496 B -> 31 lines, 215, 1,656 B (the size equal). Left: the frame, 0x50
+against 0x58, the screen word and the depth 8 bytes higher. An unused 8-byte local between the turned offset and the screen word makes it
+byte-identical (measured, plain `tools/diff.py`: MATCH), but a local only for the frame is not a MATCHING form. The same empty 8 bytes are in
+the frames of `func_8002831C` and `func_8002DEEC` (both still `INCLUDE_ASM`); `func_8002AB70`, `func_8002B2C8` and `func_8002BD48` have
+none. The functest (`src/pc/functest/func_80028F90.c`): the asm as a model on the PC GTE, 31 literal rows, 3,000 random cases (RAM,
+scratchpad, all 64 GTE registers at the end and at every call), 21 flawed models each rejected at least 3 times; `func_80029608` is a
+FUNCTEST_DOUBLES entry now (a recording double that scrambles what the callee clobbers). Hand mutants of the C: 4 of 4 caught.
+
+**func_8002A160 -> Model_draw_placed (MATCHING).** 24,606 -> 820 with the sequences above (the record's matrix and position copied as a
+`MATRIX` and an `SVECTOR`) -> 0: the bit-7 fog word as one expression over the table byte. The scale byte's load matches before, between or
+after the two copies. Renamed in a `[sym]` commit.
+
+**Next.** The same sequences should reach `func_8002831C` and `func_8002DEEC` (`INCLUDE_ASM`, the frame question above),
+`func_80034EB8` (14,978), `func_8002CBDC` (9,445), `func_80035508` (3,030), `func_8002BD48` (21,388), `func_8002AB70` and `func_8002B2C8`.
+Not attempted: `func_8001BB4C` (21,838), `func_8002466C` (14,544), `func_8002D50C` (14,298).
