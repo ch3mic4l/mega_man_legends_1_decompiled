@@ -14,7 +14,7 @@ The 25 stages 1-8, 10-13, 15-19, 21-25, 27, 28, 30 (100 walks), then stage 29 (s
 | 3 (10, 12), 18 (10, 12), 21 (10, 12), 27 (12) | | stopped at `main:func_8003E224` (644 B): **converted MATCHING** (below); all seven re-walked: 60,000 frames |
 | 19 (10), 29 (10) | | stopped at `main:func_8003EB08` (864 B): not converted (below) |
 | 25 (9, 10, 11, 12) | | stopped at `st19:Stg_entry_setup` (436 B): not converted (below) |
-| 29 (5, 9, 11, 12) | | stopped at `st1d:func_8010E384` (272 B): not converted (below) |
+| 29 (5, 9, 11, 12) | | stopped at `st1d:func_8010E384` (272 B): made FUNCTIONAL (below); the re-walk then stops elsewhere (end of this file) |
 | the other walks of 3, 18, 19, 21, 27 (seeds 9, 11, ...) | | 60,000 frames reached |
 
 Why three new stops: the device audit (`docs/hard-dwaudit.md`, m7-dwaudit2) sent `func_8003E224`, `func_8003EB08` and `st19:Stg_entry_setup` back to `INCLUDE_ASM` because each matched only with
