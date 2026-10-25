@@ -2999,6 +2999,7 @@ void func_8002786C(u8 *pl, u32 *ot) {
         CUR = D_800898EC[row][k];
         for (i = 0; i < n; i++) {
             /* the product with the part's matrix, one column (byte offset c) at a time */
+            /* PS1-layout: pl + 0x1C8, the parts' matrices; byte offsets 0, 2, 4 of a matrix, its columns */
 #define MUL_COLUMN(c) \
     gte_mtc2_ircol((u8 *)((MATRIX *)(pl + 0x1C8) + D_80089938[j]) + (c)); \
     gte_ld_wait(); \
