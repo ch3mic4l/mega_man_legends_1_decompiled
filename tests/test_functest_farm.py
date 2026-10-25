@@ -795,3 +795,46 @@ def test_stale_folders_on_the_node_are_expired_too(env, capsys):
     env.cfg(node_all=True)
     assert env.run(*env.node_args()) == 0
     assert node_runs_left(env) == []
+
+
+def plant_stale_after_wait(monkeypatch, env, victim, stale_side, selected_side):
+    """After the jobs ended, delete the victim's result on the side its batch ran on and leave a complete stale copy on the other side."""
+    real_wait = ff.Run.wait
+
+    def wait(self, group, jobs, deadline_at):
+        rc = real_wait(self, group, jobs, deadline_at)
+        sides = {"nfs": env.runs, "node": env.node_runs}
+        sel = next(sides[selected_side].glob("*/res"))
+        oth = next(sides[stale_side].glob("*/res"))
+        stale = {ext: (sel / f"{victim}.{ext}").read_text() for ext in ("out", "meta", "time") if (sel / f"{victim}.{ext}").exists()}
+        for ext in stale:
+            (sel / f"{victim}.{ext}").unlink()
+            (oth / f"{victim}.{ext}").write_text(stale[ext])
+        return rc
+
+    monkeypatch.setattr(ff.Run, "wait", wait)
+
+
+def test_a_stale_result_on_the_node_does_not_hide_a_missing_one_on_the_lab_side(env, capsys, monkeypatch):
+    env.cfg(node_batches=[])                       # every batch ran on the lab machines; the node's folder exists but holds nothing
+    plant_stale_after_wait(monkeypatch, env, "f_a", stale_side="node", selected_side="nfs")
+    assert env.run(*env.node_args(), "-v") == 2
+    cap = capsys.readouterr()
+    assert "no result and no retry for: f_a" in cap.err and "pc-functest FARM" not in cap.out
+    assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def test_a_stale_result_on_the_lab_side_does_not_hide_a_missing_one_on_the_node(env, capsys, monkeypatch):
+    env.cfg(node_all=True)
+    plant_stale_after_wait(monkeypatch, env, "f_a", stale_side="nfs", selected_side="node")
+    assert env.run(*env.node_args(), "-v") == 2
+    cap = capsys.readouterr()
+    assert "no result and no retry for: f_a" in cap.err and "pc-functest FARM" not in cap.out
+    assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def test_a_batch_the_farm_has_no_record_of_is_an_error_not_a_guess(env, capsys, monkeypatch):
+    env.cfg(node_all=True)
+    monkeypatch.setattr(ff.Remote, "records", lambda self, cwd, prefix, active=False: [])
+    assert env.run(*env.node_args()) == 2
+    assert "no record of batch" in capsys.readouterr().err

@@ -495,7 +495,8 @@ class Run:
 
     def fetch(self):
         """The results of the run, read from the side where each function's job ran: the container's copy for the lab machines, the node's copy for the node.
-        A function found on both sides (a job that was lost half way and ran again elsewhere) is read from the side of its LAST batch's job (`farm ls --json`)."""
+        Exactly that side is read, for the function's LAST batch's job (`farm ls --json`): a stale result on the other side is ignored and a result missing on the
+        recorded side stays missing (`finish` reports it lost); a batch without a record, or with a malformed machine, is an error."""
         rc, blob, err = self.rem.run(f"cd {q(self.cwd + '/res')} && tar -cf - .", timeout=300)
         if rc != 0:
             raise FarmError(f"cannot fetch the results (exit {rc}): {err.strip()[:200]}")
@@ -507,13 +508,24 @@ class Run:
             raise FarmError(f"cannot fetch the results from {self.node.name} (exit {rc}): {err.strip()[:200]}")
         on_node = read_results(blob)
         node_of = {}
-        for r in self.rem.records(self.cwd, self.prefix):
+        for r in self.rem.records(self.cwd, self.prefix):       # a resubmitted batch has several records under one name: the last one is where it ended
             m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
             if m:
                 node_of[m.group(1)] = r.get("node")
-        for n, entry in on_node.items():
-            if n not in results or node_of.get(self.fn_batch.get(n)) == self.node.name:
-                results[n] = entry
+        chosen = {}
+        for n in set(results) | set(on_node) | set(self.fn_batch):
+            batch = self.fn_batch.get(n)
+            if batch not in node_of:
+                raise FarmError(f"the farm has no record of batch {batch} (function {n}); its result is not read from either side")
+            side = node_of[batch]
+            if not side:                                        # the job never reached a machine (lost in the queue): nothing was written anywhere, the retry pass handles it
+                continue
+            if not isinstance(side, str):
+                raise FarmError(f"the farm's record of batch {batch} names an unknown machine ({side!r})")
+            src = on_node if side == self.node.name else results
+            if n in src:                                        # absent on the recorded side stays absent: `finish` reports it lost
+                chosen[n] = src[n]
+        results = chosen
         return results
 
     # ---- cleanup ------------------------------------------------------------------------------------------------------------------------
