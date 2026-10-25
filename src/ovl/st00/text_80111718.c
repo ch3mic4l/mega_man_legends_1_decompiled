@@ -25,6 +25,7 @@
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "cdqueue.h"
 #include "stgreq_ids.h"
 #include "stgmodel.h"
 #include "gamehelpers.h"
@@ -2456,7 +2457,57 @@ void func_801156C8(StgRec *obj, u8 *entry) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
+extern u32 D_8011CCC0[];
+extern u32 D_8011CCE0;
+
+void func_80115848(StgRec *arg0, u8 *arg1) {
+    PL_WORK *pl;
+    s32 n;
+
+    if (func_8001DA58(0x608) == 0) {
+        pl = (PL_WORK *)D_800B51B0;
+        switch ((s8)arg1[8]) {
+        case 0:
+            arg1[8] = 1;
+            pl->fBD |= 0x40;
+            /* fall through */
+        case 1:
+            if (D_8011CCE0 >= 0x3D) {
+                if (func_801159F8(arg0, arg1) != 0) {
+                    arg1[8] = 2;
+                    func_80017C30(0xA);
+                }
+            } else {
+                D_8011CCE0 += 1;
+            }
+            break;
+        case 2:
+            if (D_80098A72 == 0) {
+                arg1[8] = 3;
+                func_80053A08(0, (s8)arg1[1]);
+                func_8002EE90(0x2FF, 5);
+            }
+            break;
+        case 3:
+            if (!(D_80098A58 & 0x08000000)) {
+                arg1[8] = 4;
+                n = D_80098A58 + 1;
+                Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)n << 24) >> 22))); /* PS1-layout */
+                Cd_wait_idle();
+                pl->f170 = n;
+                func_8002EE90(0x2FF, 0xA);
+                func_80017C30(2);
+            }
+            break;
+        case 4:
+            if (D_80098A72 == 0) {
+                pl->fBD &= 0xBF;
+                func_8001DA8C(0x608);
+            }
+            break;
+        }
+    }
+}
 
 /* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
  * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
