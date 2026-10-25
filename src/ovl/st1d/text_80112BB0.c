@@ -75,20 +75,20 @@ void func_80112D3C(StgFx *fx) {
     switch (((StgRec *)fx)->f09) {
     case 0:
         if (func_8001DA58(D_801155A0[D_800C1B61[0]]) == 0) {
-            ((StgRec *)fx)->f09 = (u8)(((StgRec *)fx)->f09 + 1);
+            ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
             return;
         }
         ((StgRec *)fx)->f08 = 1;
         return;
     case 1:
         if (func_8001DA58(D_801155A0[D_800C1B61[0]]) != 0) {
-            ((StgRec *)fx)->f09 = (u8)(((StgRec *)fx)->f09 + 1);
+            ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
             return;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            ((StgRec *)fx)->f09 = (u8)(((StgRec *)fx)->f09 + 1);
+            ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
             return;
         }
         break;
@@ -105,7 +105,7 @@ void func_80112D3C(StgFx *fx) {
             func_8001DA8C(0x2B);
             func_8001D974();
         }
-        ((StgRec *)fx)->f09 = (u8)(((StgRec *)fx)->f09 + 1);
+        ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
         return;
     case 4:
         if (!(D_80098A58 & 0x800000)) {

@@ -1127,6 +1127,7 @@ void func_8010CDE4(u8 *hdr) {
     for (i = 0; i < 2; i++) {
         child = (StgRec *)func_80031418();
         if (child != 0) {
+            /* child->f01 is read in each branch: a local holding it is 8 bytes shorter (404 -> 396 B) */
             if (i == 0) {
                 rec->f0D = child->f01;
             } else {
