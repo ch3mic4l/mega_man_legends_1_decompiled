@@ -450,6 +450,8 @@ extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
 /* Adds an entry to the near-object list D_8009A300 (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
  * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
  * (+0xF) toggled and raises the count. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit d907a6a7e is the equivalence proof (no functest). */
 void func_80036C50(u32 id, u32 addr) {
     u8 *b = D_8009A306;
     u8 *p;
@@ -486,6 +488,9 @@ void func_80036C50(u32 id, u32 addr) {
         off += 0x14;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036C50);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by src/pc/functest/func_80036D40.c. No match: 13 differing lines
