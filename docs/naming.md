@@ -1591,6 +1591,31 @@ Kept (m7-swfix23, MATCHING; comments and readable locals already there, no hones
 `func_8003C2D8`, `func_8003C07C`, `func_80048A40`, `func_80065AA8`, `func_8001F3C8`, `func_800179FC`, `func_8001F828` (a per-stage table setter, as its
 unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
+
+### The m7-swfix24 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x800BBD78` | `HudRow` (the row view of `Hud`) | type | behaviour (m7-swfix24): the same 0x24-byte records as `HudRec`, the way `Hud_row_take` takes rows 2..4 and `func_8005D844` sets up row 5: `mode` (+0, 0 free, 3 taken), `bC` / `bD`, `w10`, `h18` / `h1A`, `obj` (+0x20, the PS1 address of the row's object). `Hud` is now a union of `rec[6]` and `row[6]`. Neutral field names: the bytes' and halfwords' meanings are not identified |
+| `main 0x8005D620` | `Hud_row_take` (was `func_8005D620`) | func | behaviour (m7-swfix24, MATCHING): takes the first free row of the three (2..4) while fewer than three are taken (`D_80098AF0`) and fills it from its five arguments; the parameters are named after the fields they set (`obj`, `h18`, `h1A`, `bC`, `w10`). Proposed in m7-swfix24, renamed in m7-swfix25 with `tools/rename.py` (the orchestrator's go-ahead named the st05 / st0a call sites; the symbol is also declared and called in st06, st0b, st13, st14, st19 and st1a, which the rename had to reach too: declarations and calls only; the functest moved with it) |
+| `main 0x8002D004` | parameters `rec`, `cell_a`, `cell_b`; locals `row`, `col` | locals | behaviour (m7-swfix24, MATCHING): each cell (the actor's signed bytes +0x168 / +0x169 in `func_8003C4EC`) is a place in a six-column grid, its row giving 0x33 << 8 of the shift blocks' offset and its column 0x2A; `rec` is the caller's record, unused. The function keeps its name: the shift blocks are not identified (`include/memmap.h`) |
+
+### The m7-swfix25 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x80064C08` | `Card_free_blocks` (was `func_80064C08`) | func | behaviour (m7-swfix25, MATCHING): the free blocks of the memory card in slot 0 / 1, 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry `firstfile` / `nextfile` return for the pattern `"bu00:*"` / `"bu10:*"`, shifted right by 13; named with the card layer it sits beside (`Card_probe`, `Card_file_write`, `Card_file_read`, `Card_format`); renamed with `tools/rename.py` (the functest moved with it). Locals `ent`, `pat`, `left` already had role names |
+| `main 0x80066764` | `Card_choose_card` (was `func_80066764`) | func | behaviour (m7-swfix25, MATCHING): sub-state 0 of the card screens (`D_8008FD20[0]`, before `Card_load_slots`): starts the screen's three texts (the load or the save set by the state), then waits for the choice in `D_80098A58` (bit 30, the low byte): 0 / 1 are memory card 1 / 2 (kept in `D_80098A48`, on to sub-state 1), 2 is back (state 3); "card" not "slot", which `Card_load_slots` uses for the five save files. Local `choice` already named |
+| `main 0x8002D0D0` | locals kept (`hdr`, `aw`, `n1`, `n2`, `saw`, `bw`, `sbw`, `i`) | locals | behaviour (m7-swfix25, MATCHING): the header word `hdr` is also the inner loop counter once its two counts are taken (NEEDED, the user's ruling of 2026-10-24); the function keeps its `func_` name with `func_8002D004`, the shift blocks being unidentified (`include/memmap.h`) |
+
+### The m7-swfix26 conversions (r1, 2026-10-24)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `main 0x80019D18` | locals `hook`, `table`, `id`, `found` (the function keeps `func_`) | locals | behaviour (m7-swfix26, MATCHING): runs the stage's music hook, then starts the sequence the stage's table names for the entry point or steps the running ones; `found` is the test the asm computes as a value. The function's role is clear but not its Capcom name, so it stays `func_80019D18` |
+| `main 0x8001A008` | parameter `id` as `u16` (the function keeps `func_`) | param | behaviour (m7-swfix26): `func_80019D18` hands the table's halfword over unextended, so the command number is unsigned 16-bit; a type fact, not a name |
+| `main 0x8002DC84` | locals `rec`, `w` (the function keeps `func_`) | locals | behaviour (m7-swfix26, MATCHING): `rec` walks from the sublist's head word to the pair, and `w` holds the head word, then the pair's second word. The stage node's sublists are not understood well enough for a function name |
+
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
 

@@ -1083,7 +1083,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zm/` (not committed
 
 **Next stop.** `st05:func_8011EFF8` (1,448 B, `src/ovl/st05/text_8011A194.c`; reached on the T9zk poke pair once `func_801024FC` is C and `func_800384A4` has a body; FUNCTIONAL-first with a functest). `main:func_800384A4` (76 B, `game_80037534.c`) is on the way and belongs to the lane that owns that file.
 
-### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:func_8011EFF8`, `st05:func_80101C24`, `main:func_8005D620`, `main:func_8005C978`, `main:func_8005CEFC`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
+### T9zn: the camera aim, the second state handler's animation step, the title state handler and the HUD stops (m7-card-t9zn: `main:func_800384A4`, `st05:func_8011EFF8`, `st05:func_80101C24`, `main:Hud_row_take`, `main:func_8005C978`, `main:func_8005CEFC`; six of the six allowed; the tenth amendment's `-G0` cut around `func_8002037C`; the `D_800C356E/F` declarations)
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed): `run.sh NAME build/t9zn/cnt4.gdb` (the T9zm recipe with the same counters).
 
@@ -1093,8 +1093,8 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 |---|---|---|---|---|---|---|---|---|---|
 | `func_800384A4` | `st05:func_8011EFF8` (1,448 B) | 1 | 10,315 | 2,202 | 1 | 1,989 | 61 | 1,988 | 1,548 |
 | `func_8011EFF8` | `st05:func_80101C24` (684 B) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
-| `func_80101C24` | `main:func_8005D620` (200 B, `game_800485E4.c`; called from `func_80101C24` through `func_8001D990`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
-| `func_8005D620` | `main:func_8005C978` (60 B, `game_800485E4.c`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
+| `func_80101C24` | `main:Hud_row_take` (200 B, `game_800485E4.c`; called from `func_80101C24` through `func_8001D990`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
+| `Hud_row_take` | `main:func_8005C978` (60 B, `game_800485E4.c`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `func_8005C978` | `main:func_8005CEFC` (512 B, index 206, reached from `func_8005C2B8`) | 1 | 10,315 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 | `func_8005CEFC` | `main:func_8005D39C` (292 B, index 207, the sprite call with an extra word) | 1 | 10,320 | 3,984 | 1 | 3,605 | 61 | 1,988 | 1,548 |
 
@@ -1105,7 +1105,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 | 1 | `main:func_800384A4` | 76 B | MATCHING | none | called by `func_8001E550` (the declaration in `game_80017618.c` is left as it is) | kept; comment and readable parameters in a `[sym]` commit |
 | 2 | `st05:func_8011EFF8` | 1,448 B | FUNCTIONAL (`--nonmatching`: 89 differing lines, 1,420 B against 1,448; `docs/hard.md`) | `src/pc/functest/st05_func_8011EFF8.c`: 41,515 checks, 13 flawed models all rejected, 25 hand mutations of the production C all rejected (one grid hole in the first set closed) | the animation-block step of the second state handler | kept |
 | 3 | `st05:func_80101C24` | 684 B | MATCHING (permuting the statement order: `f00 \|= 2`, the saved position, `f09++`, `fBD \|= 0x10`) | none | a title state handler, three steps (step 0 falls into step 1); the unguarded `fB0 = 0; f6E = 0` after `if (obj != NULL)` is the asm's | kept |
-| 4 | `main:func_8005D620` | 200 B | FUNCTIONAL (30 differing lines, same size, score 405 on the final tree, a register allocation; permuter 16 min, best 310; `docs/hard.md`) | `src/pc/functest/func_8005D620.c`: 2,156 checks, 13 flawed models all rejected, 15 hand mutations all rejected (140 to 594 failing checks each) | takes a free row of the three rows at `D_800BBD78 + 0x48` | kept |
+| 4 | `main:Hud_row_take` | 200 B | FUNCTIONAL (30 differing lines, same size, score 405 on the final tree, a register allocation; permuter 16 min, best 310; `docs/hard.md`) | `src/pc/functest/Hud_row_take.c`: 2,156 checks, 13 flawed models all rejected, 15 hand mutations all rejected (140 to 594 failing checks each) | takes a free row of the three rows at `D_800BBD78 + 0x48` | kept |
 | 5 | `main:func_8005C978` | 60 B | MATCHING | none | `D_8008D7C4`, `HudRowFn` (`u8 *`); the table has one entry (kind 0: `func_8005C9B4`) | kept |
 | 6 | `main:func_8005CEFC` | 512 B | MATCHING (permuter, 3 min: the pointer to the capacity halfword before the `D_80098B18` update; `x - units` repeated rather than assigned) | none | the bar of a HUD record, calls `func_8005D298` / `func_8005D39C` | kept |
 
@@ -1119,7 +1119,7 @@ Evidence tags as in T9p. Scripts and logs are under `build/t9zn/` (not committed
 
 Evidence tags as in T9p. Scripts and logs are under `build/t9zo/` (not committed): `run.sh NAME build/t9zo/cnt4.gdb` (the T9zn recipe with the same counters).
 
-**The T9zn review fixes [M].** `func_8005D620`'s st13 and st14 callers take `u8 *` (`3e485468`), `func_8005C9B4` is `void func_8005C9B4(u8 *)` with the ignored parameter (`b8b45fc7`), the `func_8005D620` figures are the final-tree 30 lines / score 405 and the functest path is corrected (`69934c96`), `docs/compiler.md` lists `game_8002037C.c` (`03b42b0e`).
+**The T9zn review fixes [M].** `Hud_row_take`'s st13 and st14 callers take `u8 *` (`3e485468`), `func_8005C9B4` is `void func_8005C9B4(u8 *)` with the ignored parameter (`b8b45fc7`), the `Hud_row_take` figures are the final-tree 30 lines / score 405 and the functest path is corrected (`69934c96`), `docs/compiler.md` lists `game_8002037C.c` (`03b42b0e`).
 
 **The pokes and the chain of stops [M].** The poke pair is unchanged (`func_8011214C` call 1,001 `f09` := 2, then `func_801228EC` call 100 `f09` := 4, `f0A` := 0; both fired in every run). Counts as in T9zn (fbf4 = `Pool_free_below_entry_area`, ca10 = `func_8002CA10`, b0b4 = `func_8011B0B4`, a70 = `func_80101A70`, e92c = `func_8011E92C`, cf8c = `func_8011CF8C`, ec1c = `func_8011EC1C`, 0850 = `func_80110850`); of them only ca10 moved; the others were fbf4 1, b0b4 3,984, a70 1, e92c 3,605, cf8c 61, ec1c 1,988, 0850 1,548 at every stop.
 
