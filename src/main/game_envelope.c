@@ -329,7 +329,7 @@ void func_8006885C(StateRec *rec) {
 
 extern void func_80101D94(void); /* stage-18 overlay (src/ovl/st18/text.c) */
 
-/* Calls the stage-18 overlay's function func_80101D94 when the record's state word (+0x10) is 0xA. */
+/* When the record's state word (+0x10, `busy`) is 0xA, calls the stage-18 overlay's func_80101D94, which takes a pool slot and sets it up as kind 1. The PC build reaches the overlay through a hook. */
 void func_8006888C(StateRec *rec) {
     if (rec->busy == 0xA) {
 #ifdef VERSION_PC

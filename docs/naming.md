@@ -1584,3 +1584,6 @@ unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 
 ### m7-lane4g r1 (2026-10-24): names kept
 Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `func_8003B4BC` and `func_80012988` went back to `INCLUDE_ASM` after the review) got their comments and readable locals in the conversion commits; **none is renamed**. `func_8003B4BC` is the saturating raise of a 2-bit choice (the sibling of `func_8003B540`, whose group table is not identified); `func_80057E50` is a message-window draw command for the number templates (its callee `func_8005BFC0` and the record `D_800C1B94` are not named); `func_80012988` moves a memory-viewer cursor (the viewer itself is not read); `func_80012FEC` is the development loader for a slot, the twin of `func_800130D0`. No Capcom name is attested for any, and `Subsys_verb_noun` would be a guess. Globals and fields keep their names.
+
+### m7-farmhits10 r1 (2026-10-25): name kept
+`main 0x8006888C` (`func_8006888C`, converted to MATCHING by hand from the autodecomp draft) got its comment and the typed record parameter; **not renamed**: it is a four-instruction guard (state word 0xA calls the stage-18 pool-slot maker), and the code does not say what state 0xA is, so any name would be a guess. The PC hook it needed is `st18_pool_slot_make` (`include/pc_hooks.h`), named after what `func_80101D94` does.
