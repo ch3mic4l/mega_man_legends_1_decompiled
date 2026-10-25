@@ -1248,36 +1248,7 @@ void func_801169B0(StgRec *arg0);
 void func_80116B78(StgRec *arg0);
 void func_80116C10(StgRec *r);
 
-/* The per-frame step of an object of the stage 26 overlay: copies the motion block (pos, fix, rot) to its second copy, keeps the animation number (fAD = fAC)
- * and the state byte (+0x75 = f74), runs the shared pre-step func_801169B0, tests the record at +0x4E0 against the object with func_8003648C (always 1
- * while f0C is 0), calls the handler of its state D_80132AEC[f09] and, unless f08 is 2, runs the hit and draw helpers func_80116C10 / func_80116B78 and the shadow
- * func_8002C8CC when flag 2 is set. */
-void func_80116874(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
-    u8 *s1;
-
-    s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout; set first so it lives in a saved register: taking it at the call instead gives 304 B, the original 316 B (as func_8010D914) */
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    arg0->f15E = 0x4210;
-    arg0->fAD = arg0->fAC;
-    *((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
-    func_801169B0(arg0);
-    if (arg0->f0C == 0) {
-        *(s32 *)((u8 *)arg0 + 0x4F0) = 1; /* PS1-layout */
-    } else {
-        *(s32 *)((u8 *)arg0 + 0x4F0) = func_8003648C(s1, (u8 *)arg0); /* PS1-layout */
-    }
-    PS1_FN(StgFn, D_80132AEC[arg0->f09])(arg0);
-    if (arg0->f08 != 2) {
-        func_80116C10(arg0);
-        func_80116B78(arg0);
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x118, 0x200, 0);
-        }
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
 
 void func_801169B0(StgRec *arg0) {
     s16 t;
