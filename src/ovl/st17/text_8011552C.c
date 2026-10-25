@@ -1192,7 +1192,7 @@ void func_801179C0(StgRec *arg0) {
 void func_80117A40(s32 arg0, s32 arg1) {
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
-    D_800C356F = (s8) arg1;
+    D_800C356F = arg1;
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
@@ -1618,16 +1618,16 @@ void func_8011892C(StgRec *arg0) {
 }
 
 void func_8011896C(u8 *arg0, s32 arg1) {
-    D_800C356F = (s8) arg1;
+    D_800C356F = arg1;
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
-    D_800C3560[0] = (s16) D_800B55E8;
-    D_800C3562[0] = (s16) D_800B55EA;
-    D_800C3564[0] = (s16) D_800B55EC;
-    D_800C356A[0] = (s16) D_800B55F2;
+    D_800C3560[0] = D_800B55E8;
+    D_800C3562[0] = D_800B55EA;
+    D_800C3564[0] = D_800B55EC;
+    D_800C356A[0] = D_800B55F2;
 }
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */

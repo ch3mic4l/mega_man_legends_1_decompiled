@@ -289,7 +289,7 @@ extern u16 D_800B55EC;
 extern u16 D_800B55F2;
 
 void func_80119838(u8 *arg0, s32 arg1) {
-    D_800C356F = (s8) arg1;
+    D_800C356F = arg1;
     D_800C356C[0] = -1;
     D_800C356E = 0x17;
     D_800C356D[0] = 0;
