@@ -6,7 +6,7 @@
 #include "stgreq_ids.h"
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
-void func_8010291C(StgRec *);
+void func_8010291C(StgFx *);
 void func_801022C0(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;

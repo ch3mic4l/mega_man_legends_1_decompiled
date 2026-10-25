@@ -12,7 +12,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
-void func_8010291C(StgRec *);
+void func_8010291C(StgFx *);
 void func_801022C0(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
@@ -569,14 +569,26 @@ void func_801028C8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010291C);
+extern s32 D_80103C90[];
+void func_8010291C(StgFx *arg0) {
+    arg0->f0F++;
+    if (arg0->f0F == 8) {
+        func_80031988((u8 *)arg0);
+        return;
+    }
+    arg0->f18 = D_80103C90[arg0->f0F];
+    arg0->f24 += 0x10;
+    if ((u16)arg0->f24 > 0x120) {
+        arg0->f24 = 0x120;
+    }
+}
 
 void func_8010299C(StgRec *arg0) {
     if (arg0->f08 == 0) {
         arg0->f00 |= 2;
         arg0->f08++;
     }
-    func_8010291C(arg0);
+    func_8010291C((StgFx *)arg0); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
 void func_801029E4(u8 *arg0) {
