@@ -1024,6 +1024,12 @@ split of main's `.sdata`, measured: byte-identical, census 4,855 -> 4,853), `Car
 `func_8001E968` from 48 to 20 lines (class 0xE0 in its own case), the `.sbss` lead for `func_80037440`, and the recheck of
 `func_8002CB18`'s permuter hits under that ruling (no reuse among them).
 
+## m7-swfix28 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix28.md`: `func_80019C20` without the dead store (`table` assigned, then read), the `-G0` block for
+`func_800598C8` measured and not cut (the function reads four globals through `$gp`), its byte read as byte 1 of the answer word (46 ->
+24 lines) and a sched1 lead for the s3/s0 slot that is left.
+
 ## m7-swfix27 (swfix lane, r1)
 
 Written up in `docs/hard-m7-swfix27.md`: `D_800C356E` / `D_800C356F` as `u8` scalars (the `-G32` units keep `u8 []`), the formlint
