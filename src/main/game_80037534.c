@@ -1130,6 +1130,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 extern u8 D_800A3960[];
 extern s8 D_800A395A[], D_800A395B[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 64e9d7836 is the equivalence proof (no functest). */
 s32 func_80039B80(void) {
     s32 v;
     s32 one; /* permuter: the constant steers the register choice */
@@ -1143,6 +1145,9 @@ s32 func_80039B80(void) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039B80);
+#endif
 
 void func_80039BA4(s8 arg0, s8 arg1) {
     D_800A395A[0] = arg0;
@@ -1294,6 +1299,8 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 /* Starts the camera move of Camera_move_start with the scene flags saved: the bytes D_800C4C49 and D_800C4C48 are kept in D_80098674 and D_80098670 (zero-extended), then D_800C4C49 is set to 0xFF and
  * D_800C4C48 to 1. The four arguments go on unchanged (target: a four-word buffer). The load of D_800C4C48 goes through a zero index variable (matching: with the constant [0] the load shares the
  * address of the store, 8 differing lines). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 6715f643a is the equivalence proof (no functest). */
 void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     s32 zero; /* matching: a variable index for the load of D_800C4C48 */
     s32 mark; /* matching: the 0xFF through an int local (a constant gives 1 differing line) */
@@ -1310,6 +1317,9 @@ void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     D_80098670 = old48;
     Camera_move_start(target, dist, yaw, pitch);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_move_start_scene_hold);
+#endif
 
 
 /* Starts a camera move to a new aim (PS1-layout offsets of the camera block): target is the 16-byte target vector (+0x88), dist the distance (+0x3C), yaw the goal yaw
