@@ -83,8 +83,9 @@ def test_nearmiss_files_in_the_feeders_format(tmp_path):
 
 def test_nearmiss_refuses_what_the_feeder_would_reject(tmp_path):
     assert ad.write_nearmiss(tmp_path, draft_dict(unit="logo/text"), 1, "abc1234", "x").startswith("skipped: unit logo/text")
+    assert ad.write_nearmiss(tmp_path, draft_dict(unit="main/game"), 1, "abc1234", "x").startswith("skipped: unit main/game")      # the feeder rejects a main patch
     assert ad.write_nearmiss(tmp_path, draft_dict(patch="+nothing\n"), 1, "abc1234", "x").startswith("skipped: the patch")
-    assert ad.write_nearmiss(tmp_path, draft_dict(unit="main/game_8001DD88"), 0, "abc1234", "x") == "written"      # a score 0 draft is a near-miss of 0 lines
+    assert ad.write_nearmiss(tmp_path, draft_dict(unit="st0a/text_80108794"), 0, "abc1234", "x") == "written"      # a score 0 draft is a near-miss of 0 lines
     assert not list(tmp_path.glob("logo*"))
 
 
