@@ -1665,7 +1665,8 @@ PS1_LAYOUT(QuadWork, 0xB8);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_80023EA8.c). m7-lane6big7 brought it from 470 differing lines,
  * score 34,859, 2,016 B to 185 lines, score 6,796, 1,992 B against 1,988 (tools/diff.py --nonmatching) in func_80025900's form (see there): that body without
- * the back-face darkening and the tint, with func_80024F30's back face. The residue is func_80025900's, and the PC guard on a chained first face. */
+ * the back-face darkening and the tint, with func_80024F30's back face. m7-lane6big9: the six LWC2 before RTPT through gte_lwc2_m, as there (6,796 -> 6,694,
+ * 188 lines, 1,980 B). The residue is func_80025900's, and the PC guard on a chained first face. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -1727,12 +1728,12 @@ void func_80023EA8(u8 *pair) {
         wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
         z1 = rec[2];
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
-        gte_lwc2(0, wk->v[0], 0);
-        gte_lwc2(1, wk->v[0], 4);
-        gte_lwc2(2, wk->v[0], 8);
-        gte_lwc2(3, wk->v[0], 12);
-        gte_lwc2(4, wk->v[0], 16);
-        gte_lwc2(5, wk->v[0], 20);
+        gte_lwc2_m(0, wk->v[0], 0);
+        gte_lwc2_m(1, wk->v[0], 4);
+        gte_lwc2_m(2, wk->v[0], 8);
+        gte_lwc2_m(3, wk->v[0], 12);
+        gte_lwc2_m(4, wk->v[0], 16);
+        gte_lwc2_m(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
@@ -2126,8 +2127,9 @@ void func_80024E94(u8 *data, s32 depth) {
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the link-path test src/pc/functest/func_80024F30.c (pc_functest);
  * the title-rung RAM compare (M7) is pending. m7-lane6big7 brought it from 543 differing lines, score 41,424, 2,292 B to 174 lines, score 5,840, 2,068 B
  * against 2,072 (tools/diff.py --nonmatching) in func_80025900's form (see there), with the asm's links: a chained face's tag stored as 9 << 24 before the
- * head's 24-bit link goes in, a slot face's tag as 9 << 24 | the slot word before the bit-24 test. The residue is func_80025900's (the LWC2 clobber, the SZ
- * stores, the masks in registers: t3 and s6 here) and the PC guard on a chained first face (head < 2, the asm tests head == 0). */
+ * head's 24-bit link goes in, a slot face's tag as 9 << 24 | the slot word before the bit-24 test. m7-lane6big9: the six LWC2 before RTPT through
+ * gte_lwc2_m, as there (5,840 -> 5,598, 176 lines, 2,056 B). The residue is func_80025900's (the SZ stores, the masks in registers: t3 and s6 here) and the PC
+ * guard on a chained first face (head < 2, the asm tests head == 0). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2186,12 +2188,12 @@ void func_80024F30(u32 *pair) {
         wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
         z1 = rec[2];
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
-        gte_lwc2(0, wk->v[0], 0);
-        gte_lwc2(1, wk->v[0], 4);
-        gte_lwc2(2, wk->v[0], 8);
-        gte_lwc2(3, wk->v[0], 12);
-        gte_lwc2(4, wk->v[0], 16);
-        gte_lwc2(5, wk->v[0], 20);
+        gte_lwc2_m(0, wk->v[0], 0);
+        gte_lwc2_m(1, wk->v[0], 4);
+        gte_lwc2_m(2, wk->v[0], 8);
+        gte_lwc2_m(3, wk->v[0], 12);
+        gte_lwc2_m(4, wk->v[0], 16);
+        gte_lwc2_m(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
@@ -2452,8 +2454,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
  * 2,416 B against 2,412 (tools/diff.py --nonmatching; the PC guard on a chained first face, head < 2, is the extra word: head == 0 gives 6,440 at 2,412 B): the flag bits as shift tests (the asm's `sll; bltz`), the five stack words as separate scalars (13,596 -> 9,776:
  * the asm's frame has them at 0x18..0x28, apart), the scratchpad block at 0x100 through one base (the asm's s0), the corner words through a pointer one past the
  * flag word, the size test's two skews computed before the test, the tag 9 << 24 in a local (the asm keeps it in s7). It also fixed the back-face test, which
- * read bit 25 where the asm reads bit 24. The residue, measured: the asm keeps the corner word in a register across the six LWC2 loads, so its load had
- * no memory clobber (gte.h's has one; without it 6,191 -> 5,929 in a draft), it stores SZ0..SZ3 from four address registers built first (a four-store
+ * read bit 25 where the asm reads bit 24. The asm keeps the corner word in a register across the six LWC2 before RTPT, so those loads had no memory clobber:
+ * m7-lane6big9 writes them with gte_lwc2_m (6,735 -> 6,633, 177 lines, 2,404 B; the two before RTPS and the one before DPCS keep gte_lwc2: as gte_lwc2_m
+ * they cost 120 / 80 more, all nine 6,833). The residue, measured: it stores SZ0..SZ3 from four address registers built first (a four-store
  * form gave 6,816 -> 6,191), and the 0xFFFFFF link mask in s6 (a mask local, against C6 on the PC, gave 3,808 at 2,420 B); docs/hard-m7-lane6.md. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
@@ -2515,12 +2518,12 @@ void func_80025900(u8 *pair) {
         wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
         z1 = rec[2];
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
-        gte_lwc2(0, wk->v[0], 0);
-        gte_lwc2(1, wk->v[0], 4);
-        gte_lwc2(2, wk->v[0], 8);
-        gte_lwc2(3, wk->v[0], 12);
-        gte_lwc2(4, wk->v[0], 16);
-        gte_lwc2(5, wk->v[0], 20);
+        gte_lwc2_m(0, wk->v[0], 0);
+        gte_lwc2_m(1, wk->v[0], 4);
+        gte_lwc2_m(2, wk->v[0], 8);
+        gte_lwc2_m(3, wk->v[0], 12);
+        gte_lwc2_m(4, wk->v[0], 16);
+        gte_lwc2_m(5, wk->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
