@@ -3667,7 +3667,23 @@ StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118648);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011877C);
+void func_8011877C(StgPos *arg0, s16 arg1, s16 arg2) {
+    StgFx *e;
+
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        e->kind = 1;
+        e->f2 = 9;
+        e->f0C = 9;
+        e->f0D = 0;
+        e->f0E = 0;
+        e->f28 = arg0->x << 16;
+        e->f2C = arg0->y << 16;
+        e->f30 = arg0->z << 16;
+        e->f38.x = arg1;
+        e->f38.y = arg2;
+    }
+}
 
 /* Step of a drifting stage object (kind not shown): sets f00 bit 2 in state 0, counts the byte f0E down and frees the object
  * (func_80031988) when it reaches 0; adds 0xFFFEFEFF to the word at +0x18 and 1 to the halfword at +0x24; when f03 is not 0 it
