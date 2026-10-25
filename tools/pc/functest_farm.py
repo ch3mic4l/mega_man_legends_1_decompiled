@@ -542,7 +542,8 @@ class Run:
     def fetch(self):
         """The results of the run, read from the side where each function's job ran: the container's copy for the lab machines, the node's copy for the node.
         Exactly that side is read, for the function's LAST batch's job (`farm ls --json`): a stale result on the other side is ignored and a result missing on the
-        recorded side stays missing (`finish` reports it lost); a batch without a record, or with a malformed machine, is an error."""
+        recorded side stays missing (`finish` reports it lost); a batch without a record is left missing like one that never reached a machine (the retry pass resubmits it
+        once), a malformed machine is an error."""
         rc, blob, err = self.rem.run(f"cd {q(self.cwd + '/res')} && tar -cf - .", timeout=300)
         if rc != 0:
             raise FarmError(f"cannot fetch the results (exit {rc}): {err.strip()[:200]}")
@@ -561,8 +562,8 @@ class Run:
         chosen = {}
         for n in set(results) | set(on_node) | set(self.fn_batch):
             batch = self.fn_batch.get(n)
-            if batch not in node_of:
-                raise FarmError(f"the farm has no record of batch {batch} (function {n}); its result is not read from either side")
+            if batch not in node_of:                            # no record: where it ran is unknown, so neither side is read; the retry pass resubmits it (a late record still dedups: same key)
+                continue
             side = node_of[batch]
             if not side:                                        # the job never reached a machine (lost in the queue): nothing was written anywhere, the retry pass handles it
                 continue
@@ -678,7 +679,7 @@ class Run:
         self.say(f"the node {node.name} takes jobs from its own copy ({node.runs_dir}, data {node.data_dir}); --where {self.where}")
 
     def retry_batches(self, group, batches, ids, missing):
-        """The batches to resubmit once: the missing functions of jobs that are `lost` or died of `out of memory`. Anything else missing is an error here."""
+        """The batches to resubmit once: the missing functions of jobs that are `lost`, died of `out of memory` or that the farm has no record of. Anything else missing is an error here."""
         recs = {}
         for r in self.rem.records(self.cwd, self.prefix):
             m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
@@ -689,7 +690,8 @@ class Run:
         for n in missing:
             r = recs.get(index[n], {})
             reason = str(r.get("reason") or "")
-            if r.get("state") == "lost":
+            if index[n] not in recs or r.get("state") == "lost":    # no record at all counts as lost
+
                 again.append(n)
             elif r.get("state") == "failed" and "out of memory" in reason:
                 again.append(n)

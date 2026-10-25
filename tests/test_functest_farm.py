@@ -916,8 +916,13 @@ def test_a_stale_result_on_the_lab_side_does_not_hide_a_missing_one_on_the_node(
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 
-def test_a_batch_the_farm_has_no_record_of_is_an_error_not_a_guess(env, capsys, monkeypatch):
+def test_a_batch_the_farm_has_no_record_of_is_resubmitted_once_then_an_error(env, capsys, monkeypatch):
     env.cfg(node_all=True)
     monkeypatch.setattr(ff.Remote, "records", lambda self, cwd, prefix, active=False: [])
     assert env.run(*env.node_args()) == 2
-    assert "no record of batch" in capsys.readouterr().err
+    maps = env.calls("map")
+    assert len(maps) == 2                                                       # one resubmit, never a third
+    keys = [m[m.index("--key") + 1] for m in maps]
+    assert keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-3] == keys[1][:-3]
+    cap = capsys.readouterr()
+    assert "no result for" in cap.err and "pc-functest FARM" not in cap.out
