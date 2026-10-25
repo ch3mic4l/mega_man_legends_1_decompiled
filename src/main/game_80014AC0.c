@@ -73,7 +73,7 @@ typedef struct {
 PS1_LAYOUT(MotionSub, 0x14);
 #define OP_PC (ms->pc)
 #define OP_ARG(k) (PS1_P(u16, ms->code)[OP_PC + (k)]) /* the script address and the index read again at each use, as the asm does */
-void func_80014BCC(u8 *rec, u8 *sub) {
+void Motion_script_run(u8 *rec, u8 *sub) {
     MotionSub *ms = (MotionSub *)sub;
 
     while (PS1_P(s16, ms->code)[OP_PC] != 0) { /* the opcode read as signed */
@@ -209,11 +209,11 @@ void func_80014BCC(u8 *rec, u8 *sub) {
 typedef struct { u8 b[8]; } B8;   /* the 8- and 16-byte records, as the original copies them (B8 byte-aligned, B16 word-aligned) */
 typedef struct { u32 w[4]; } B16;
 void func_8001A008(s16 arg0, s32 arg1, s32 arg2);
-void func_80014BCC(u8 *rec, u8 *sub);
+void Motion_script_run(u8 *rec, u8 *sub);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 /* One step of a stage object's motion record (rec, with its flag group sub at +0x348): copies the previous values (the angle byte +0xAC to +0xAD,
- * sub +0x13 to +0x14, the 8-byte groups at +0x14 and +0x54 and the vector at +0x1C), runs the script step func_80014BCC when the countdown
+ * sub +0x13 to +0x14, the 8-byte groups at +0x14 and +0x54 and the vector at +0x1C), runs the script step Motion_script_run when the countdown
  * (s16 at sub +6) is 0 and counts it down otherwise, adds the speeds (+0x4C..+0x50) to the velocity (+0x44..+0x48) and either moves the position
  * words (+0x1C..+0x24, 12-bit fixed) and the angles (+0x14..+0x18 from +0x1E..+0x26) when sub +0x12 is set or rotates the offset through
  * func_8002FEA4. Adds the deltas in sub +8..+0xE to +0x56 and +0x158..+0x15C. A live sound request (s8 +0xD, kind s8 +0xE 0..4) plays a
@@ -228,7 +228,7 @@ void func_800150E0(u8 *rec, u8 *sub) {
     *(B16 *)(rec + 0x34) = *(B16 *)(rec + 0x1C);
     *(B8 *)(rec + 0x5C) = *(B8 *)(rec + 0x54);
     if (*(s16 *)(sub + 6) == 0) {
-        func_80014BCC(rec, sub);
+        Motion_script_run(rec, sub);
     } else {
         (*(s16 *)(sub + 6))--;
     }
