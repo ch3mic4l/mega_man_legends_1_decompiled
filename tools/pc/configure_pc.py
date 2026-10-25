@@ -183,7 +183,7 @@ FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/ga
                     ("src/main/game_8005ECE0.c", "func_80060EC0", "real"),
                     ("src/main/game_8005ECE0.c", "func_80061840", "real"),
                     ("src/main/game_8005ECE0.c", "func_800602A4", "real"),
-                    # Island_map_draw (MATCHING) and func_80062880 (FUNCTIONAL), the SELECT menu's two draws, called by func_800625DC in its own unit (that test records the calls: wraps.c, FTG_627D8, FTG_62880)
+                    # Island_map_draw (MATCHING) and func_80062880 (FUNCTIONAL), the SELECT menu's two draws, called by Island_map_step in its own unit (that test records the calls: wraps.c, FTG_627D8, FTG_62880)
                     ("src/main/game_8006259C.c", "Island_map_draw", "real"),
                     ("src/main/game_8006259C.c", "func_80062880", "real"),
                     # the seven update and draw routines of the HUD records, called by func_8005C2B8 in its own unit (that test records the calls: wraps.c, FTG_5C868 .. FTG_5D0FC)

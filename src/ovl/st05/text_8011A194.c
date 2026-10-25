@@ -347,7 +347,7 @@ extern u32 D_801312CC[];
 void func_8010EC88(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010ECC4(StgRec *arg0);
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_8010EDB0(StgRec *arg0);
 void func_8010EE84(StgRec *arg0);
 u8 func_8010EF28(StgRec *);
@@ -4753,8 +4753,8 @@ void func_801243B8(StgRec *arg0) {
     switch (temp_v1) {
     case 0:
         arg0->state = (u8)(temp_a0 + 1);
-        *(u32 *)&arg0->f44 = 0; /* PS1-layout */
-        *(u32 *)&arg0->f48 = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(arg0)) {
@@ -4763,7 +4763,7 @@ void func_801243B8(StgRec *arg0) {
         }
         return;
     case 2:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             arg0->state = 1;
         }
         break;

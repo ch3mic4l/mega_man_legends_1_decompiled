@@ -342,7 +342,7 @@ extern u32 D_801312CC[];
 void func_8010EC88(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_8010ECC4(StgRec *arg0);
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_8010EDB0(StgRec *arg0);
 void func_8010EE84(StgRec *arg0);
 u8 func_8010EF28(StgRec *);
@@ -922,7 +922,7 @@ void func_8012AB24(StgRec *arg0) {
         }
         break;
     case 6:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             D_800A395C = 1;
             func_80039820();
             arg0->f09 = (u8)(arg0->f09 + 1);

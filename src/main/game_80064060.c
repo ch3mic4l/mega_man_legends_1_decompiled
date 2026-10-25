@@ -443,36 +443,26 @@ s32 func_80064BB4(s32 slot) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-ptrorder.md): the asm copies the
- * 7-byte pattern ("bu00:*" or "bu10:*", a word, a halfword and a byte in .sdata) to the stack with lw/lh/lb and sw/sh/sb and has a 0x60 frame; the C
- * does the same copy with lhu/lbu loads and a 0x50 frame, 12 bytes shorter. Free blocks of the card in slot 0/1: 0x1E000 bytes (15 blocks) less the
- * size word (+0x18) of every entry firstfile/nextfile return. */
-extern u32 D_8009808C, D_80098094;
-extern s16 D_80098090, D_80098098;
-extern s8 D_80098092, D_8009809A;
-
-typedef struct {
-    u32 w;
-    s16 h;
-    s8 b;
-} Pat7;
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064C08.c (pc_functest). Not matched (docs/hard-m7-swfix23.md): the
+ * 0x60 frame (the entry at 0x10, a 24-byte buffer at 0x38) and the lw/lh/lb copy are a block move of the 7-byte pattern, as gcc expands a
+ * strcpy of a string literal; here a memcpy of the .sdata words (10 differing lines). The asm reaches the pattern's halfword and byte $gp-relative,
+ * which maspsx (like aspsx) does for a symbol plus an offset only when the symbol is defined in the unit: the literals were this file's .sdata,
+ * which the split keeps in one shared segment. (The Pat7 struct copy before it: 17 lines, a 0x50 frame.) Free blocks of the card in slot 0/1:
+ * 0x1E000 bytes (15 blocks) less the size word (+0x18) of every entry firstfile/nextfile return. */
+extern u32 D_8009808C[2], D_80098094[2]; /* the search patterns "bu00:*" and "bu10:*" (7 bytes each, word-aligned) in .sdata */
 
 s32 func_80064C08(s32 slot) {
     DIRENTRY ent;
-    Pat7 pat;
+    u32 pat[6];
     u32 left;
 
     left = 0x1E000;
     if (slot == 0) {
-        pat.w = D_8009808C;
-        pat.h = D_80098090;
-        pat.b = D_80098092;
+        memcpy(pat, D_8009808C, 7);
     } else {
-        pat.w = D_80098094;
-        pat.h = D_80098098;
-        pat.b = D_8009809A;
+        memcpy(pat, D_80098094, 7);
     }
-    if (firstfile((char *)&pat, &ent) == &ent) {
+    if (firstfile((char *)pat, &ent) == &ent) {
         left -= ent.size;
         while (nextfile(&ent) == &ent) {
             left -= ent.size;
@@ -787,18 +777,17 @@ void func_80065384(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065384);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80065AA8.c (pc_functest). The match stops at the compiler's choice of address registers: it
- * keeps D_800C1B74's address in a register for the word store and the halfword store (and the two counters' for load and store), the original reads each with its own lui.
- * The load's unpacker, the inverse of Save_image_build: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
+/* The load's unpacker, the inverse of Save_image_build: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
  * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); D_800C1B74's low
  * halfword is cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
- * D_800C3560 come from D_800B5F70 unaligned, D_800C3570 is set to 2. */
+ * D_800C3560 come from D_800B5F70 unaligned, D_800C3570 is set to 2.
+ * The word at +0x64 and the two counters are reached as Game_work fields (D_800C1B10 + offset), the low halfword through D_800C1B74: cc1
+ * then gives each access its own lui, as the asm has it. With the symbols D_800C1B74 / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
+ * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
 extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
 extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], D_800C1B5C[];
-extern u8 D_800C1B76[], D_800C1B77[];
 extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
 extern u8 D_800C3570[];
 extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
@@ -844,13 +833,14 @@ void func_80065AA8(void) {
     D_800C1B8C[0] = D_800B5FB0[0];
     D_800C1B8D[0] = D_800B5FB1[0];
     D_800C1B72[0] = D_800B5F82[0];
-    D_800C1B74[0] = D_800B5F90[0];
+    *(s32 *)(D_800C1B10 + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
+    PS1_ORDER(); /* the host compiler takes D_800C1B74 for another object than D_800C1B10 and would reorder the two stores */
     *(u16 *)D_800C1B74 = 0; /* the low halfword of the word just stored (PS1-layout) */
-    if (D_800C1B76[0] >= 0x18) {
-        D_800C1B76[0] = 0;
+    if (D_800C1B10[0x66] >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
+        D_800C1B10[0x66] = 0;
     }
-    if (D_800C1B77[0] >= 6) {
-        D_800C1B77[0] = 0;
+    if (D_800C1B10[0x67] >= 6) {
+        D_800C1B10[0x67] = 0;
     }
     *(Raw8 *)D_800C3560 = *(Raw8 *)D_800B5F70;
     D_800C3570[0] = 2;
@@ -864,9 +854,6 @@ void func_80065AA8(void) {
     D_800C1B6B[0] = D_800B5F4F[0];
     D_800C356A[0] = D_800B5F78[0];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
-#endif
 
 /* Checks the save image's checksums in Cd_sector_ring (func_80065384 made them; the layout is described above it): for each of the six blocks the
  * three sums are taken again from its words and seed word and compared with the three result words after the seed, then the four combined words; 3 at the

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols and field values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80048A40` (src/main/game_800485E4.c; m7-card-t9zo): phase 2 of the door transition, `void func_80048A40(u8 *rec)`. The expectation comes from the
+/* Equivalence test of `func_80048A40` (MATCHING since m7-swfix23; src/main/game_800485E4.c; m7-card-t9zo): phase 2 of the door transition, `void func_80048A40(u8 *rec)`. The expectation comes from the
  * original asm (func_80048A40.s of the matching build's split), read instruction by instruction:
  *
  *   - the argument is kept (s0); func_80042314 is called with the player record, the address of D_800B51B0 (the first call, before any store);

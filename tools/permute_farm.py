@@ -14,7 +14,7 @@ the container, `<runs dir>/pf-<token>/` (default /farm/home/chris/mml/runs), mad
 `.team/swarm-next/permfarm3.sh cluster-setup` / `permfarm.sh cluster-setup`); this tool compares the hashes of maspsx and the permuter with this tree's first and
 refuses (exit 2) when they differ. Nothing is stored on the container's own disk. The package holds game code (target.o), so it lives only on the farm NFS.
 
-One job: `farm run -d --key mml-pm-<token>-a1 -c CORES -m MEM -t ...` from the run folder, the permuter with `-j CORES --stop-on-zero` under `timeout --time`.
+One job: `farm run -d --key mml-pm-<token>-a1 -c CORES -m MEM -t ... --where nfs` (explicit: the toolchain folder is not in the node chris-box's copy of the farm folder) from the run folder, the permuter with `-j CORES --stop-on-zero` under `timeout --time`.
 Waiting costs nothing (`farm wait ID --timeout 300` over ssh in a loop; a timeout is never a resubmit). A job that is `lost` or died of `out of memory` is
 resubmitted ONCE (key `-a2`, memory x1.5, at most 6G). This run's job is the one whose cwd is its run folder and whose key starts with its token: the farm's
 records decide, only that id is ever cancelled (`farm cancel --wait --timeout 60 ID`), never `--all`. Several runs (other lanes, `permfarm.sh`'s feeder,
@@ -177,7 +177,7 @@ class Run:
         a = self.a
         key = f"{self.prefix}a{attempt}"
         secs = self.seconds
-        cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --avx2 -n mml-pm -e PF_TOOL={ff.q(a.tool_dir)} bash pfjob.sh {secs}")
+        cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where nfs --avx2 -n mml-pm -e PF_TOOL={ff.q(a.tool_dir)} bash pfjob.sh {secs}")
         self.submitting = True
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)

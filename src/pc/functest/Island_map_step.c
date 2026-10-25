@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, sound and CD ids, pad masks and the expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8006259C` and `func_800625DC` (src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/islandmap.h). The expectation
- * comes from the original asm (func_8006259C.s, func_800625DC.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of `Island_map_reset` and `Island_map_step` (both MATCHING since m7-swfix23; src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/islandmap.h). The expectation
+ * comes from the original asm (Island_map_reset.s, Island_map_step.s of the matching build's split), read instruction by instruction:
  *
- *   - func_8006259C (64 B): lb D_800C1B62 (the game byte b52); a word 0 to D_800987F0; a word 0 to D_800987F4; then a byte to D_800987F4: 0 when the byte is below 9 (slti, signed), else 1.
+ *   - Island_map_reset (64 B): lb D_800C1B62 (the game byte b52); a word 0 to D_800987F0; a word 0 to D_800987F4; then a byte to D_800987F4: 0 when the byte is below 9 (slti, signed), else 1.
  *     So the eight bytes D_800987F0..F7 are 0 except byte +4, the mode. Nothing is called.
- *   - func_800625DC (508 B): lb the step D_800987F0 and lhu the pad D_800C0C2A, both at entry. Step 1 -> the step-1 arm; a step below 2 that is not 0 (negative) -> returns 0; step 2 -> the step-2 arm;
+ *   - Island_map_step (508 B): lb the step D_800987F0 and lhu the pad D_800C0C2A, both at entry. Step 1 -> the step-1 arm; a step below 2 that is not 0 (negative) -> returns 0; step 2 -> the step-2 arm;
  *     every other step (3 .. 0x7F) returns 0. Nothing is stored for those.
  *       step 0: func_80062880(); Island_map_draw(); then pad & 0x1009 (the pad of the ENTRY): func_8001A008(0x83, 1, 0), returns 1 (the step stays). Else with a = (pad & 0x4828) == 0 and
  *       b = (pad & 0x480) == 0: a == b returns 0 at once (no sound, no store); b set (a clear): the cursor D_800987F5 (lbu) + 1 stored; the mode D_800987F4 (lb) above 0: the sign-extended
@@ -37,8 +37,8 @@
 /* the rows list the fields they set (the others are zero) */
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 
-_Static_assert(FT_SAME_TYPE(func_8006259C, void (void)), "func_8006259C takes nothing and returns nothing");
-_Static_assert(FT_SAME_TYPE(func_800625DC, s32 (void)), "func_800625DC takes nothing and returns int");
+_Static_assert(FT_SAME_TYPE(Island_map_reset, void (void)), "Island_map_reset takes nothing and returns nothing");
+_Static_assert(FT_SAME_TYPE(Island_map_step, s32 (void)), "Island_map_step takes nothing and returns int");
 _Static_assert(FT_SAME_TYPE(func_80062880, void (void)), "func_80062880 (include/islandmap.h)");
 _Static_assert(FT_SAME_TYPE(Island_map_draw, void (void)), "Island_map_draw (include/islandmap.h)");
 
@@ -87,7 +87,7 @@ static unsigned g_seen[16];
 static unsigned g_checks;
 
 #define W(n) (g_wrong == (n))
-#define RK(c) do { g_checks++; if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "func_800625DC (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
+#define RK(c) do { g_checks++; if (!(c)) { fx_fail++; if (!g_wrong) { fprintf(stderr, "Island_map_step (%s): check failed: %s (line %d)\n", what, #c, __LINE__); } } } while (0)
 
 static u8 rd8(u32 off) {
     return ps1ram[off];
@@ -146,7 +146,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     return ev_record(kind, a, b, c);
 }
 
-/* the asm of func_8006259C */
+/* the asm of Island_map_reset */
 static void model_259C(void) {
     s32 stage = (s8)rd8(STG);
 
@@ -162,7 +162,7 @@ static void model_259C(void) {
     wr8(MENU + 4, (W(23) ? stage <= 9 : stage < 9) ? 0 : 1);
 }
 
-/* the asm of func_800625DC, label by label */
+/* the asm of Island_map_step, label by label */
 static s32 model_25DC(void) {
     s32 step = (s8)rd8(MENU);
     u32 pad = rd16(PADA);
@@ -304,7 +304,7 @@ static void run_one(const Case *c, int which, int is_model, Out *out) {
         out->ret = which == 0 ? (model_259C(), 0) : model_25DC();
     } else {
         ft_gen_hook = gen;
-        out->ret = which == 0 ? (func_8006259C(), 0) : func_800625DC();
+        out->ret = which == 0 ? (Island_map_reset(), 0) : Island_map_step();
         ft_gen_hook = NULL;
     }
     out->log = *cur;
@@ -356,7 +356,7 @@ static int differ(const Case *c, int which, const char *what) {
     run_one(c, which, 0, &k);
     d = image_diff(ps1ram, g_scratch, ram_model, sp_model);
     if (d != 0 && !g_wrong) {
-        fprintf(stderr, "func_800625DC (%s): the image differs at %s 0x%X\n", what, d > PS1_RAM_SIZE ? "scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
+        fprintf(stderr, "Island_map_step (%s): the image differs at %s 0x%X\n", what, d > PS1_RAM_SIZE ? "scratchpad" : "ps1ram", d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
     }
     return d != 0 || m.ret != k.ret || !same_log(&m.log, &k.log);
 }
@@ -368,7 +368,7 @@ typedef struct {
 } Want;
 typedef struct {
     const char *name;
-    int fn;    /* 0 func_8006259C, 1 func_800625DC */
+    int fn;    /* 0 Island_map_reset, 1 Island_map_step */
     Case in;
     s32 ret;
     u8 menu[8]; /* the eight bytes after */
@@ -385,7 +385,7 @@ typedef struct {
     { NAME, 1, { { 0, 0, 0, 0, MODE, CUR, 0, 0 }, PAD, 0, 0, 1, 0, 0, 0, 0 }, RET, { STEPAFTER, 0, 0, 0, MODE, CURAFTER, 0, 0 }, NEV, { __VA_ARGS__ } }
 
 static const Row rows[] = {
-    /* func_8006259C: the byte b52 against 9, signed; all eight bytes cleared first (the menu starts full of 0x55 + the guards) */
+    /* Island_map_reset: the byte b52 against 9, signed; all eight bytes cleared first (the menu starts full of 0x55 + the guards) */
     {"259C stage 0", 0, { { 1, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55 }, 0, 0, 0, 1, 0, 0, 0, 0 }, 0, { 0, 0, 0, 0, 0, 0, 0, 0 }, NOEV},
     {"259C stage 8", 0, { { 1, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55 }, 0, 8, 0, 1, 0, 0, 0, 0 }, 0, { 0, 0, 0, 0, 0, 0, 0, 0 }, NOEV},
     {"259C stage 9", 0, { { 1, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55 }, 0, 9, 0, 1, 0, 0, 0, 0 }, 0, { 0, 0, 0, 0, 1, 0, 0, 0 }, NOEV},
@@ -578,8 +578,8 @@ static void count_path(const Case *c, int fn) {
     }
 }
 
-void functest_func_800625DC(void) {
-    static const char *const what = "func_800625DC";
+void functest_Island_map_step(void) {
+    static const char *const what = "Island_map_step";
     unsigned i, n, w;
     Case c;
 
@@ -592,11 +592,11 @@ void functest_func_800625DC(void) {
     for (i = 0; i < NROWS; i++) {
         if (!row_ok(&rows[i], 1)) {
             fx_fail++;
-            fprintf(stderr, "func_800625DC: model differs from literal row '%s'\n", rows[i].name);
+            fprintf(stderr, "Island_map_step: model differs from literal row '%s'\n", rows[i].name);
         }
         if (!row_ok(&rows[i], 0)) {
             fx_fail++;
-            fprintf(stderr, "func_800625DC: C differs from literal row '%s'\n", rows[i].name);
+            fprintf(stderr, "Island_map_step: C differs from literal row '%s'\n", rows[i].name);
         }
         {
             Case rc = rows[i].in;
@@ -655,7 +655,7 @@ void functest_func_800625DC(void) {
             }
         }
         if (rej_row == 0 || rej_seed == 0) {
-            fprintf(stderr, "func_800625DC: flawed model %u not rejected (rows %u, seeded %u)\n", w, rej_row, rej_seed);
+            fprintf(stderr, "Island_map_step: flawed model %u not rejected (rows %u, seeded %u)\n", w, rej_row, rej_seed);
         }
         RK(rej_row > 0);
         RK(rej_seed > 0);
@@ -679,7 +679,7 @@ void functest_func_800625DC(void) {
         RK(!differ(&c, 0, "stage sweep"));
     }
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "func_800625DC paths:");
+        fprintf(stderr, "Island_map_step paths:");
         for (i = 0; i < 13; i++) {
             fprintf(stderr, " %u", g_seen[i]);
         }

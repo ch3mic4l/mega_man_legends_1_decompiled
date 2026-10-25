@@ -116,7 +116,7 @@ void func_801027FC(StgRec *arg0);
 void func_80063BC8(s32, s32, s32, s32);
 void func_80102838(StgRec *arg0);
 extern u32 D_80098A58;
-extern s8 D_800987B0;
+extern s8 D_800987B0[];
 void func_80102924(StgRec *arg0);
 void func_801029F8(StgRec *arg0);
 u8 func_80102A9C(StgRec *);
@@ -196,7 +196,7 @@ void func_80103F60(StgRec *arg0) {
         }
         break;
     case 3:
-        if (D_800987B0 == 0) {
+        if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
             arg0->f08 += 1;
         }

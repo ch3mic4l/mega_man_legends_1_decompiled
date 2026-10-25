@@ -22,10 +22,52 @@
 #include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
 #include "gamehelpers.h"
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124060);
-
 extern u8 D_8013975C[];
 extern u8 D_8013975D;
+extern u32 D_801331B4[];
+void func_80124158(StgRec *);
+
+/* Game_stage seen as a member of a one-byte record (PS1-layout), as in st09's func_801178B4 (the same function): a member access is reloaded after the stores below,
+ * a plain read of the scalar is kept in a register from the first use */
+typedef struct { s8 v; } Stage1;
+PS1_LAYOUT(Stage1, 1);
+
+void func_80124060(StgRec *arg0) {
+    /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
+    arg0->f00 = 1;
+    *((s8 *)arg0 + 0x1D) = -1;
+    *((s8 *)arg0 + 0x1C) = -1;
+    *(u32 *)&arg0->pos = PS1_P(u32, D_801331B4[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
+    *(u32 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout: the word 0x18..0x1B */
+    *(s8 *)D_8013975C = -1;
+    D_8013975D = 0xFF;
+    switch (((Stage1 *)&Game_stage)->v) {
+    case 0:
+        func_8001DCD0(0x630);
+        break;
+    case 9:
+        func_8001DCD0(0x610);
+        break;
+    case 14: /* a separate arm: the merged case 9/14 label changes lines and shrinks the function by 8 bytes */
+        func_8001DCD0(0x610);
+        break;
+    case 19:
+        func_8001DCD0(0x620);
+        break;
+    case 20:
+        func_8001DCD0(0x609);
+        break;
+    case 26:
+        func_8001DCD0(0x605);
+        break;
+    case 29:
+        func_8001DCD0(0x604);
+        break;
+    }
+    arg0->f08 = 1;
+    func_80124158(arg0);
+}
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c, its seventh unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
@@ -1072,7 +1114,54 @@ void func_80126CCC(StgFx *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80126EA8);
+extern u8 D_80133634[];
+void func_80126EA8(StgRec *arg0) {
+    s32 dz;
+
+    switch (arg0->f09) {
+    case 0:
+        if (D_800C1C84[0] & 8) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        if ((s8)arg0->f0E == 0x20) {
+            func_8001A008(0x105, 0, 0);
+        }
+        arg0->f0E--;
+        if ((s8)arg0->f0E == 0) {
+            func_8001A008(0x185, 0, 0);
+            func_8003AC9C(func_80048C60((s16 *)D_80133634), 0x10060200);
+            func_8003AC9C(func_80048C60((s16 *)(D_80133634 + 0x28)), 0x10060300);
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        dz = D_800B51C8[0] - 0x500;
+        if (dz >= 0 ? dz >= 0x201 : 0x500 - D_800B51C8[0] >= 0x201) {
+            func_8003AC9C(func_80048C60((s16 *)D_80133634), 0x63200);
+            func_8003AC9C(func_80048C60((s16 *)(D_80133634 + 0x28)), 0x63300);
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        if ((s8)arg0->f0E == 0) {
+            func_8001A008(0x106, 0, 0);
+        }
+        arg0->f0E++;
+        if ((s8)arg0->f0E == 0x20) {
+            func_8001A008(0x186, 0, 0);
+            arg0->f09 = 0;
+        }
+        break;
+    }
+    if ((s8)arg0->f0E == 0) {
+        arg0->f00 &= 0xFD;
+    } else {
+        arg0->f00 |= 2;
+    }
+    D_800C1C84[0] &= ~8;
+}
 
 void func_801270D4(StgFx *arg0) {
     s8 temp_v0;
@@ -1148,7 +1237,28 @@ void func_80127380(StgRec *h) {
     func_80031A4C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801273A0);
+/* The matrix at 0x18 of the record (PS1-layout): identity, scaled in x by the signed byte +0xE times 128 (y and z unscaled), turned about y by half a turn when the signed byte +0xD is not 0. */
+void func_801273A0(StgRec *arg0) {
+    VECTOR sp10;
+    MATRIX *mat;
+    s32 w = (s8)arg0->f0E; /* the cast is needed: f0E is a u8 field and the original loads it signed (lb); without it the load is an lbu, 1 differing line */
+
+    *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    sp10.vy = 0x1000;
+    sp10.vz = 0x1000;
+    sp10.pad = 0;
+    sp10.vx = (u32)w << 7;
+    mat = (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */;
+    ScaleMatrix(mat, &sp10);
+    RotMatrixY((arg0->f0D != 0) << 11, mat);
+}
 
 void func_8012742C(StgRec *arg0) {
     arg0->f00 |= 6;
@@ -1161,9 +1271,115 @@ void func_8012742C(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012748C);
+u8 *func_80031734(void);
+/* A companion object of kind 0x36 (state 5) whose position is the record's f38 with x moved by 0x300 (0x200 when the record's byte +3 is 4)
+ * and y and z copied; the two point at each other through the word at +0x44 (PS1-layout). */
+void func_8012748C(StgRec *arg0) {
+    StgRec *obj = (StgRec *)func_80031734();
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012751C);
+    if (obj != NULL) {
+        obj->f00 = 1;
+        obj->f02 = 0x36;
+        obj->f03 = 5;
+        /* matching form: each arm rereads arg0->f38.x; caching it in a local shares one load and gives 11 differing lines, 128 B instead of 144 */
+        if (arg0->f03 != 4) {
+            obj->f38.x = arg0->f38.x + 0x300;
+        } else {
+            obj->f38.x = arg0->f38.x + 0x200;
+        }
+        obj->f38.y = arg0->f38.y;
+        obj->f38.z = arg0->f38.z;
+        *(u32 *)((u8 *)obj + 0x44) = PS1_A(arg0); /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x44) = PS1_A(obj); /* PS1-layout */
+    }
+}
+
+/* The front/behind shading of the companion object (kind 0x36) set up by func_8012748C: the same projection test as func_80125840 (three points through the GTE: the player's
+ * D_800B51C4, an edge point and the record's position f38, the edge point at (0x200, 0, 0), or 0x300 when the byte +3 is not 4, turned half a turn when the signed byte +0xD is
+ * not 0 and moved by the position); the colour word +0x40 is 0x2404040 when the test says "behind", else 0x808080. */
+void func_8012751C(StgRec *arg0) {
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 scr_b_x;
+    s32 scr_a_x;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 num;
+    s32 den;
+    s32 dist;
+
+    dist = 0x200;
+    if (arg0->f03 != 4) {
+        dist = 0x300;
+    }
+    edge.vx = dist;
+    edge.vy = 0;
+    edge.vz = 0;
+    ((s32 *)&rot)[0] = 0x1000;
+    ((s32 *)&rot)[1] = 0;
+    ((s32 *)&rot)[2] = 0x1000;
+    ((s32 *)&rot)[3] = 0;
+    ((s32 *)&rot)[4] = 0x1000;
+    RotMatrixY((arg0->f0D != 0) << 11, &rot);
+    ApplyMatrix(&rot, &edge, &edge_off);
+    edge_off.vx += arg0->f38.x;
+    edge.vx = edge_off.vx;
+    edge_off.vy += arg0->f38.y;
+    edge.vy = edge_off.vy;
+    edge_off.vz += arg0->f38.z;
+    edge.vz = edge_off.vz;
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+    gte_lwc2(0, D_800B51C4, 0);
+    gte_lwc2(1, D_800B51C4, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    gte_swc2(25, &view_a, 0);
+    gte_swc2(26, &view_a, 4);
+    gte_swc2(27, &view_a, 8);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(14, &scr_a, 0);
+    gte_lwc2(0, &edge, 0);
+    gte_lwc2(1, &edge, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    gte_swc2(25, &view_b, 0);
+    gte_swc2(26, &view_b, 4);
+    gte_swc2(27, &view_b, 8);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(14, &scr_b, 0);
+    gte_lwc2(0, &arg0->f38, 0);
+    gte_lwc2(1, &arg0->f38, 4);
+    gte_ld_wait();
+    gte_mvmva(1, 0, 0, 0, 0);
+    gte_swc2(25, &view_c, 0);
+    gte_swc2(26, &view_c, 4);
+    gte_swc2(27, &view_c, 8);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(14, &scr_c, 0);
+    view_c_x = view_c.vx;
+    view_b_x = view_b.vx;
+    if (view_c_x != view_b_x) {
+        /* matching form: view_b.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+        num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+        den = (s32)((u32)view_c_x - (u32)view_b_x);
+
+        if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+            scr_a_x = scr_a.vx;
+            scr_b_x = scr_b.vx;
+            /* matching form: scr_c.vx is read twice, not cached; caching it in a local changes 10 listing lines (680 -> 672 B) */
+            if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                arg0->f40 = 0x2404040;
+                return;
+            }
+        }
+    }
+    arg0->f40 = 0x808080;
+}
 
 void func_801277C4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;

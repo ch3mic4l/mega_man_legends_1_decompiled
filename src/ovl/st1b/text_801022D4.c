@@ -793,7 +793,7 @@ void func_80103E94(StgRec *arg0) {
             sub->cnt++;
         }
     }
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         sub->cnt = 3;
         sub->flags &= 0xFFFB;
         arg0->fAC = func_80104DAC(arg0->f02);
@@ -806,7 +806,7 @@ void func_80103F68(StgRec *arg0) {
         arg0->fAC = func_80104DAC(arg0->f02);
         arg0->sub.cnt--;
     }
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         arg0->sub.cnt = 3;
         arg0->sub.flags &= 0xFFFB;
         arg0->fAC = func_80104DAC(arg0->f02);
@@ -886,7 +886,7 @@ void func_8010427C(StgRec *arg0) {
             sub->cnt++;
         }
     }
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         sub->cnt = 3;
         sub->flags &= 0xFFFB;
         arg0->fAC = func_80104DAC(arg0->f02);
@@ -940,7 +940,7 @@ void func_80104450(StgRec *arg0) {
 void func_801045A4(StgRec *arg0) {
     StgSub *s = &arg0->sub;
 
-    if (D_800987B0 == 0) {
+    if (D_800987B0[0] == 0) {
         s->flags &= 0xFFFB;
         if (s->f6 != 0) {
             arg0->fAC = 5;
@@ -1001,10 +1001,8 @@ void func_801047F4(StgRec *arg0) {
 }
 
 void func_8010487C(StgRec *arg0) {
-    do {
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
-    } while (0);
-    if (D_800987B0 == 0) {
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    if (D_800987B0[0] == 0) {
         arg0->sub.flags &= 0xFFFB;
         arg0->sub.cnt += 2;
         arg0->fAC = func_80104DAC(arg0->f02);
@@ -1059,14 +1057,12 @@ void func_80104A9C(StgRec *arg0) {
 }
 
 void func_80104B84(StgRec *arg0) {
-    arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
-    do {
-        if (D_800987B0 == 0) {
-            arg0->fAC = 9;
-            arg0->sub.flags &= 0xFFFB;
-            arg0->sub.cnt++;
-        }
-    } while (0);
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    if (D_800987B0[0] == 0) {
+        arg0->fAC = 9;
+        arg0->sub.flags &= 0xFFFB;
+        arg0->sub.cnt++;
+    }
 }
 
 void func_80104C04(StgRec *arg0) {
