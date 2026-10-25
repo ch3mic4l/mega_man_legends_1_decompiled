@@ -4584,19 +4584,6 @@ void Cd_enqueue_6(s32 arg0);
 void Cd_wait_idle(void);
 void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
-/* The code reaches the index (+6) and the word at +0x48 through their own symbols, each strided by the record size. */
-typedef struct {
-    s16 v;
-    u8 pad[0xC2];
-} SlotHalf;
-typedef struct {
-    s32 v;
-    u8 pad[0xC0];
-} SlotWord;
-PS1_LAYOUT(SlotHalf, 0xC4);
-PS1_LAYOUT(SlotWord, 0xC4);
-extern SlotHalf D_800BB6BE[]; /* = D_800BB6B8 + 6 */
-extern SlotWord D_800BB700[]; /* = D_800BB6B8 + 0x48 */
 
 /* Resets the five text windows of Moji_work: enqueues the CD command 6 (0x1E) and waits for the queue to drain, then for each window clears its flags and parse position,
  * sets its index (+6) to its number and its word at +0x48 to 0; D_80098B2C, D_80098A58 and D_80098960 are cleared. */
@@ -4611,8 +4598,8 @@ void Moji_work_reset(void) {
         win = &D_800BB6B8[win_no];
         D_800BB6B8[win_no].flags = 0;
         win->w6C = 0;
-        D_800BB6BE[win_no].v = win_no;
-        D_800BB700[win_no].v = 0;
+        D_800BB6B8[win_no].idx = win_no;
+        D_800BB6B8[win_no].w48 = 0;
         win_no++;
     } while (win_no < 5);
     D_80098B2C = 0;
