@@ -984,27 +984,27 @@ void func_8010755C(StgRec *arg0) {
                             o->f64 = arg0->f56;
                             o->pos.x = arg0->f180[1].vx;
                             o->pos.z = arg0->f180[1].vz;
-                            o->f1C = o->pos.x << 16;
-                            o->f24 = o->pos.z << 16;
+                            o->f1C = (u32)(s32)o->pos.x << 16;
+                            o->f24 = (u32)(s32)o->pos.z << 16;
                             if (s[0x54] == 0) { /* PS1-layout */
                                 y = arg0->f180[1].vy + 0x22;
                                 o->f66 = 0x80;
                                 o->pos.y = y;
-                                o->f20 = y << 16;
+                                o->f20 = (u32)(s32)y << 16;
                                 if (i != 0) {
-                                    func_8002FFC4(&o->pos.x, &o->f1C, arg0->f56 & 0xFFF, 0x800, 0, 0x8F0);
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, arg0->f56 & 0xFFF, 0x800, 0, 0x8F0);
                                 } else {
-                                    func_8002FFC4(&o->pos.x, &o->f1C, arg0->f56 & 0xFFF, 0x800, 0, 0xFF710);
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, arg0->f56 & 0xFFF, 0x800, 0, 0xFF710);
                                 }
                             } else {
                                 y = arg0->f180[1].vy + 0x78;
                                 o->f66 = 0;
                                 o->pos.y = y;
-                                o->f20 = y << 16;
+                                o->f20 = (u32)(s32)y << 16;
                                 if (i != 0) {
-                                    func_8002FFC4(&o->pos.x, &o->f1C, arg0->f56 & 0xFFF, 0x800, 0, 0x280);
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, arg0->f56 & 0xFFF, 0x800, 0, 0x280);
                                 } else {
-                                    func_8002FFC4(&o->pos.x, &o->f1C, arg0->f56 & 0xFFF, 0x800, 0, 0xFFD80);
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, arg0->f56 & 0xFFF, 0x800, 0, 0xFFD80);
                                 }
                             }
                         }
