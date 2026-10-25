@@ -2045,6 +2045,7 @@ void func_8010F0B4(StgRec *obj) {
     obj->f08++;
 }
 
+void func_800334C4(u8 *);
 /* State step: on state 0 starts animation 0x0 and advances state; afterwards each call steps the animation (func_80032538) and runs func_800334C4. */
 void func_8010F140(StgRec *obj) {
     if (obj->state == 0) {
@@ -2464,7 +2465,6 @@ void func_801101BC(StgRec *arg0, StgFx *arg1) {
     arg1->f38 = arg0->pos;
 }
 
-void func_800334C4(u8 *);
 extern u32 D_8011C860[];
 /* Object step: runs the state handler D_8011C860[f08] on obj, then clears fD0. */
 void func_801101F8(ObjHdr *h) {
