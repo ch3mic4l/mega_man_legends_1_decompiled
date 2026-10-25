@@ -114,7 +114,7 @@ static s32 hook48C60(s16 *p) {
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls */
 static void model(u8 *im, Log *l, unsigned flaw) {
     u8 *r = im + REC, *p = im + PLO;
-    u32 f5 = r[5], tile, v0;
+    u32 f5 = r[5], tile, v0; /* PS1-layout */
     int common = 0;
 
     l->n = 0;
@@ -132,10 +132,10 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         else
             event(FTG_EE90, 0x15E, 0x80, 0);
         if (flaw != 4)
-            r[0xA] = 0x80;
+            r[0xA] = 0x80; /* PS1-layout */
         event(K_48C60, A_F708, 0, 0);
         if (flaw == 4)
-            r[0xA] = 0x80;
+            r[0xA] = 0x80; /* PS1-layout */
         tile = (u32)ret48C60;
         if (flaw == 6)
             wr16(im + G_96F4, tile & 0xFF);
@@ -146,14 +146,14 @@ static void model(u8 *im, Log *l, unsigned flaw) {
 
             wr16(im + G_96F8, rd16(im + ((IDX + (u32)((flaw == 14 ? 8 : 12) * i)) & 0x1FFFFEu)));
         }
-        p[8] = 3;
-        p[9] = 0;
-        r[5] = (u8)(f5 + (flaw == 3 ? 2u : 1u));
+        p[8] = 3; /* PS1-layout */
+        p[9] = 0; /* PS1-layout */
+        r[5] = (u8)(f5 + (flaw == 3 ? 2u : 1u)); /* PS1-layout */
         return;
     }
     if (f5 == 1) {
         event(FTG_F580, 0xBC, 1, flaw == 9 ? 0 : 1);
-        r[5] = (u8)(f5 + 1);
+        r[5] = (u8)(f5 + 1); /* PS1-layout */
         common = flaw != 2;
     } else if (f5 == 2 || (flaw == 15 && f5 >= 3)) {
         common = 1;
@@ -162,34 +162,34 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         return;
     event(FTG_E6C0, 0, 0, 0);
     wr32(im + G_BC7F0, PS1_KSEG0_BASE | A_EB4C);
-    wr32(r + 0xA4, PS1_KSEG0_BASE | A_F580);
-    wr32(r + 0xC, 0);
-    p[8] = 3;
-    wr16(p + 0x43A, 0xFFFF);
-    wr32(p + 0x42C, 0xFFFF0000u);
-    wr16(p + 0x442, 0x800);
-    v0 = p[0xBD];
-    p[9] = 1;
-    wr16(p + 0x438, 0);
-    wr16(p + 0x43C, 0);
-    wr32(p + 0x428, 0);
-    wr32(p + 0x430, 0);
-    wr16(p + 0x440, 0);
-    wr16(p + 0x444, 0);
-    p[0x448] = 0x30;
+    wr32(r + 0xA4, PS1_KSEG0_BASE | A_F580); /* PS1-layout */
+    wr32(r + 0xC, 0); /* PS1-layout */
+    p[8] = 3; /* PS1-layout */
+    wr16(p + 0x43A, 0xFFFF); /* PS1-layout */
+    wr32(p + 0x42C, 0xFFFF0000u); /* PS1-layout */
+    wr16(p + 0x442, 0x800); /* PS1-layout */
+    v0 = p[0xBD]; /* PS1-layout */
+    p[9] = 1; /* PS1-layout */
+    wr16(p + 0x438, 0); /* PS1-layout */
+    wr16(p + 0x43C, 0); /* PS1-layout */
+    wr32(p + 0x428, 0); /* PS1-layout */
+    wr32(p + 0x430, 0); /* PS1-layout */
+    wr16(p + 0x440, 0); /* PS1-layout */
+    wr16(p + 0x444, 0); /* PS1-layout */
+    p[0x448] = 0x30; /* PS1-layout */
     if (flaw != 8)
-        p[0xBD] = (u8)(v0 | (flaw == 1 ? 0x20u : 0x10u));
+        p[0xBD] = (u8)(v0 | (flaw == 1 ? 0x20u : 0x10u)); /* PS1-layout */
     event(FTG_EAE8, flaw == 13 ? A_E958 + 4 : A_E958, 0, 0);
     if (flaw == 8)
-        p[0xBD] = (u8)(v0 | 0x10u);
-    r[4] = 1;
-    r[5] = flaw == 10 ? 1 : 0;
-    r[6] = 0;
+        p[0xBD] = (u8)(v0 | 0x10u); /* PS1-layout */
+    r[4] = 1; /* PS1-layout */
+    r[5] = flaw == 10 ? 1 : 0; /* PS1-layout */
+    r[6] = 0; /* PS1-layout */
     if (flaw != 7)
-        r[7] = 0;
+        r[7] = 0; /* PS1-layout */
     event(FTG_EC0C, 0, 0, 0);
     if (flaw == 7)
-        r[7] = 0;
+        r[7] = 0; /* PS1-layout */
     event(FTG_F070, 0, 0, 0);
 }
 
@@ -265,12 +265,12 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
         } else if (f5 == 0) {
             s32 i = (s32)(s16)ret48C60;
 
-            good = r[5] == 1 && r[0xA] == 0x80 && p[8] == 3 && p[9] == 0 && rd16(ps1ram + G_96F4) == (u16)ret48C60 &&
+            good = r[5] == 1 && r[0xA] == 0x80 && p[8] == 3 && p[9] == 0 && rd16(ps1ram + G_96F4) == (u16)ret48C60 && /* PS1-layout */
                    rd16(ps1ram + G_96F8) == rd16(keep_ram + IDX + 12 * i) && clog.n == 3;
         } else if (f5 == 1 || f5 == 2) {
-            good = r[4] == 1 && r[5] == 0 && r[6] == 0 && r[7] == 0 && rd32(r + 0xA4) == (PS1_KSEG0_BASE | A_F580) && rd32(r + 0xC) == 0 && p[8] == 3 && p[9] == 1 &&
-                   rd16(p + 0x43A) == 0xFFFF && rd32(p + 0x42C) == 0xFFFF0000u && rd16(p + 0x442) == 0x800 && p[0x448] == 0x30 && p[0xBD] == (u8)(keep_ram[PLO + 0xBD] | 0x10) &&
-                   rd32(p + 0x428) == 0 && rd32(p + 0x430) == 0 && rd16(p + 0x438) == 0 && rd16(p + 0x43C) == 0 && rd16(p + 0x440) == 0 && rd16(p + 0x444) == 0 &&
+            good = r[4] == 1 && r[5] == 0 && r[6] == 0 && r[7] == 0 && rd32(r + 0xA4) == (PS1_KSEG0_BASE | A_F580) && rd32(r + 0xC) == 0 && p[8] == 3 && p[9] == 1 && /* PS1-layout */
+                   rd16(p + 0x43A) == 0xFFFF && rd32(p + 0x42C) == 0xFFFF0000u && rd16(p + 0x442) == 0x800 && p[0x448] == 0x30 && p[0xBD] == (u8)(keep_ram[PLO + 0xBD] | 0x10) && /* PS1-layout */
+                   rd32(p + 0x428) == 0 && rd32(p + 0x430) == 0 && rd16(p + 0x438) == 0 && rd16(p + 0x43C) == 0 && rd16(p + 0x440) == 0 && rd16(p + 0x444) == 0 && /* PS1-layout */
                    rd32(ps1ram + G_BC7F0) == (PS1_KSEG0_BASE | A_EB4C) && clog.n == (int)(f5 == 1 ? 5 : 4);
         } else {
             good = memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0 && clog.n == 0;

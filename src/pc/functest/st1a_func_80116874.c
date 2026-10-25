@@ -174,14 +174,14 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         idx = r[9]; /* PS1-layout */
     st = r[8]; /* PS1-layout */
     if (flaw != 10)
-        wr32(r + 0x4F0, v0);
+        wr32(r + 0x4F0, v0); /* PS1-layout */
     {
         unsigned h = (rd32(im + TAB + 4u * idx) - HADDR(0)) / 0x100u;
 
         event(K_H + (int)h, REC, 0, 0);
     }
     if (flaw == 10)
-        wr32(r + 0x4F0, v0);
+        wr32(r + 0x4F0, v0); /* PS1-layout */
     if (flaw != 8)
         st = r[8]; /* PS1-layout */
     if (st != 2) {
@@ -305,7 +305,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     for (k = 0; k < nmut; k++)
         if (muts[k].kind == FTG_ST1A_69B0 && muts[k].off == 0xC)
             f0c_after = muts[k].val;
-    if (memcmp(r + 0x2C, keep_ram + REC + 0x14, 8) != 0 || memcmp(r + 0x34, keep_ram + REC + 0x1C, 16) != 0 || memcmp(r + 0x5C, keep_ram + REC + 0x54, 8) != 0 ||
+    if (memcmp(r + 0x2C, keep_ram + REC + 0x14, 8) != 0 || memcmp(r + 0x34, keep_ram + REC + 0x1C, 16) != 0 || memcmp(r + 0x5C, keep_ram + REC + 0x54, 8) != 0 || /* PS1-layout */
         r[0xAD] != keep_ram[REC + 0xAC] || r[0x75] != keep_ram[REC + 0x74] || /* PS1-layout */
         (r[0x15E] != 0x10 || r[0x15F] != 0x42) || clog.n < 2 || clog.c[0].kind != FTG_ST1A_69B0 || /* PS1-layout */
         rd32(r + 0x4F0) != (f0c_after == 0 ? 1u : (u32)ret3648)) { /* PS1-layout */
