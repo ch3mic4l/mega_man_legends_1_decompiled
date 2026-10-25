@@ -399,7 +399,6 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108BDC);
 void func_80108C88(s32 arg0, StgSpark *p) {
     s32 r;
     s32 t;
-    s32 k;
 
     r = rand();
     if (p->phase == 0) {
@@ -416,8 +415,7 @@ void func_80108C88(s32 arg0, StgSpark *p) {
     p->step += 2;
     p->life--;
     p->f8 += 2;
-    k = 8; /* constant held in a local only to reproduce the instruction scheduling */
-    p->fC = p->fC - k - (r & 7);
+    p->fC = p->fC - (8 + (r & 7));
     p->fE = p->fE + 0x10 + (((u32)r >> 2) & 7);
     if (p->life == 0) {
         p->phase = 0;
