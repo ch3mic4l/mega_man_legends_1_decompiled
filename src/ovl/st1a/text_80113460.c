@@ -1244,7 +1244,36 @@ void func_80116780(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
+void func_801169B0(StgRec *arg0);
+void func_80116B78(StgRec *arg0);
+void func_80116C10(StgRec *r);
+
+void func_80116874(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    u8 *s1;
+
+    s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout; set first so it lives in a saved register: taking it at the call instead gives 304 B, the original 316 B (as func_8010D914) */
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f15E = 0x4210;
+    arg0->fAD = arg0->fAC;
+    *((u8 *)arg0 + 0x75) = arg0->f74; /* PS1-layout */
+    func_801169B0(arg0);
+    if (arg0->f0C == 0) {
+        *(s32 *)((u8 *)arg0 + 0x4F0) = 1; /* PS1-layout */
+    } else {
+        *(s32 *)((u8 *)arg0 + 0x4F0) = func_8003648C(s1, (u8 *)arg0); /* PS1-layout */
+    }
+    PS1_FN(StgFn, D_80132AEC[arg0->f09])(arg0);
+    if (arg0->f08 != 2) {
+        func_80116C10(arg0);
+        func_80116B78(arg0);
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, 0x118, 0x200, 0);
+        }
+    }
+}
 
 void func_801169B0(StgRec *arg0) {
     s16 t;
