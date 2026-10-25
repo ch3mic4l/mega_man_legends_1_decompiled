@@ -287,7 +287,7 @@ extern StgOfs D_8011BE40[];
 
 void func_8010C994(StgRec *arg0, s32 *h) {
     StgPointsExt *arg1 = (StgPointsExt *)h;
-    s16 i; /* a signed halfword, as in the original: an s32 index changes the code and the size */
+    s16 i; /* a signed halfword: the asm sign-extends it with an sll/sra pair by 0x10 on each use (an s32 index changes the code and the size) */
     u8 *ent;
     s16 sum;
 
@@ -779,7 +779,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
 
 void func_8010E514(StgRec *arg0, StgPoints *arg1) {
-    s16 i;
+    s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
 
     for (i = 0; i < 0x10; i++) {
         StgPos *pt = (StgPos *)((u8 *)arg1 + (i * 8 + 0x20)); /* PS1-layout */
