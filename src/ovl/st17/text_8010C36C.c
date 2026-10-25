@@ -1928,7 +1928,7 @@ void func_80111298(StgRec *arg0) {
     if ((u32)arg0->fCC < 4) {
         c = 0x40 - arg0->fCC * 0x10;
         g = 0xE0 - arg0->fCC * 0x38;
-        arg0->f8C = 0x2E000000 | (c << 16) | ((g & 0xFF) << 8) | c;
+        arg0->f8C = 0x2E000000 | ((u32)c << 16) | ((g & 0xFF) << 8) | c;
     } else {
         arg0->f8C = 0x2E000000;
         arg0->f00 &= 0xFD;
