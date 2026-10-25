@@ -1389,3 +1389,9 @@ FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
 FTG_R(FTG_3648C, func_8003648C, (void *a, u8 *b), (a, b), a, b, 0)
+
+/* st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by the caller */
+FTG_V(FTG_F580, func_8001F580, (s16 id, s32 pool, s32 keep), (id, pool, keep), id, pool, keep)
+FTG_V(FTG_EAE8, func_8001EAE8, (u8 * rec), (rec), rec, 0, 0)
+FTG_V(FTG_EC0C, func_8001EC0C, (void), (), 0, 0, 0)
+FTG_V(FTG_F070, func_8001F070, (void), (), 0, 0, 0)

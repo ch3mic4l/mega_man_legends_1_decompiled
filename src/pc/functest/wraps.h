@@ -183,6 +183,8 @@ enum {
     FTG_1E550, FTG_392CC,
     /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
+    /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
+    FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
     FTG_N
 };
 
