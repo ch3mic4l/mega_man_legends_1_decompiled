@@ -910,7 +910,7 @@ void func_80105870(StgRec *actor) {
     actor->f6E = hit_points;
     actor->fB0 = hit_points;
     actor->fB2 = hit_points;
-    actor->pos.y = func_80048E6C((u8 *)actor) + 0x32;
+    actor->pos.y = func_80048E6C((u8 *)actor) + 0x32; /* PS1-layout: the callee takes the record as bytes; the 0x32 is added to its result */
     *(s16 *)((u8 *)actor + 0x38C) = -0x32; /* PS1-layout */
     actor->f08 = 1;
     actor->f09 = 1;

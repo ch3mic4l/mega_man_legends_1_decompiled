@@ -30,7 +30,7 @@ s32 func_80031F84(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag);
 
 #define POS_A 0x000C0000u
 #define POS_B 0x000C0100u
-extern SVECTOR D_80097CF4; /* the static position the callee gets when b's pad bit 0 is clear: compared by address (a data symbol of the build) */
+extern u8 D_80097CF4[]; /* the static position the callee gets when b's pad bit 0 is clear: compared by address (a data symbol of the build) */
 
 static u32 rng_state = 0x31F84u;
 static u32 rng(void) {
@@ -146,7 +146,7 @@ static void run_case(const char *tag, s32 t, s32 angle, s32 flag, u32 pad, int64
     mod = model(OK, t, angle, flag, pad, &swap);
     one_call = rec.calls == 1;
     if ((pad & 1) == 0) {
-        args = rec.a == (SVECTOR *)(ps1ram + POS_B) && rec.b == &D_80097CF4;
+        args = rec.a == (SVECTOR *)(ps1ram + POS_B) && rec.b == (SVECTOR *)D_80097CF4;
     } else {
         args = rec.a == (SVECTOR *)(ps1ram + POS_A) && rec.b == (SVECTOR *)(ps1ram + POS_B);
     }
