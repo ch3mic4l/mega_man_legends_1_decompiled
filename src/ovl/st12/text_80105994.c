@@ -293,7 +293,7 @@ void func_80105CF0(StgRec *arg0) {
     }
 }
 
-extern u16 Game_stage;
+extern s8 Game_stage[];
 u32 func_8003A13C(void);
 s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 
@@ -319,8 +319,7 @@ void func_80105DA0(StgRec *arg0) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* Game_stage is read as a signed byte (lb), the low byte of the u16 */
-            if (*(s8 *)&Game_stage == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) {
+            if (Game_stage[0] == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) {
                 arg0->f09 = 0x14;
             } else {
                 arg0->f09++;
