@@ -195,3 +195,14 @@ def test_plan_copy_copies_only_the_typedef_when_a_prototype_and_a_function_follo
     assert p["types"][0][1] == "typedef struct { int a; } Box;\n"
     assert "func_80100300" not in "".join(b for _, b in p["types"])
     assert p["body"].count("{\n") == 1                      # the copy is the source function alone
+
+
+def test_plan_copy_warns_when_the_copys_file_defines_a_used_type_below_the_copy(tmp_path):
+    src, tgt = make_tree(tmp_path)
+    s = tmp_path / "src/ovl/st90/text.c"
+    s.write_text(s.read_text().replace("/* Adds one.", "typedef struct {\n    int a;\n} Box;\n/* Adds one.").replace("s32 func_80100010(s32 a) {", "s32 func_80100010(s32 a) {\n    Box *b;"))
+    d = tmp_path / "src/ovl/st91/text.c"
+    d.write_text(d.read_text() + "typedef struct {\n    short a;\n} Box;\n")
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert [n for n, _ in p["types"]] == ["Box"]
+    assert any(w.startswith("TYPE Box: the unit defines it below the copy") for w in p["warns"])

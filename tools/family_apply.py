@@ -237,6 +237,8 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     reach = new + "".join(b for _, b in macros)                     # the text that must see each declaration: the body and the macros copied with it
     for name, block in type_blocks(stext).items():
         if re.search(r"\b%s\b" % re.escape(name), uses) and not re.search(r"\b%s\b" % re.escape(name), tsrc.replace(line.group(0), "")):
+            if re.search(r"^\}\s*%s;" % re.escape(name), ttext[line.end():], re.M):       # the copy's file defines it below the copy: two definitions would clash
+                warns.append(f"TYPE {name}: the unit defines it below the copy (move that definition above the copy or drop it, then check the sibling functions that use it)")
             types.append((name, block))
     for s, t in full.items():
         if s in (src["name"], current_name(src["unit"], src["name"], root)) or not re.search(r"\b%s\b" % re.escape(t), reach):
