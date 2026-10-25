@@ -174,10 +174,16 @@ void func_80101534(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101630);
-
 extern s32 D_800C4C58;
 extern s16 D_800BBCF8[];
+
+void func_80101630(StgRec *arg0) {
+    arg0->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
+    if (arg0->f0C != 0) {
+        arg0->f58 -= D_800BBCF8[D_800C4C58 & 0x3F] >> 10;
+    }
+}
+
 extern u16 D_8011AF0C[];
 
 void func_801016B4(StgRec *arg0) {
