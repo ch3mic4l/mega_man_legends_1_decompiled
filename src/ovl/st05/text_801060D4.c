@@ -1700,6 +1700,7 @@ void func_801095E0(StgRec *obj) {
         obj->f110 = 7;
         obj->f56 &= 0xFFF;
         if (obj->f0C != 0) {
+            /* NEEDED: the linked object is reached through sub->u38.link at each store; a local holding the pointer is 13 lines off and 16 B shorter (620 -> 604 B). */
             PS1_P(StgRec, sub->u38.link)->f08 = 0;
             PS1_P(StgRec, sub->u38.link)->f64 = obj->f56;
             PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
@@ -1738,6 +1739,7 @@ void func_801095E0(StgRec *obj) {
         }
         break;
     case 3:
+        /* NEEDED: the counter is reread through obj->sub.f4 for the test below; a local holding it is 4 lines off. */
         obj->sub.f4 = (u16)obj->sub.f4 - 1;
         if (obj->sub.f4 < 0) {
             sub->flags |= 1;
@@ -1747,6 +1749,7 @@ void func_801095E0(StgRec *obj) {
         break;
     }
     obj->f00 |= 2;
+    /* NEEDED: the step counter is reread through sub->f6 for the test below; a local holding it is 4 lines off. */
     sub->f6 = (sub->f6 + 1) & 3;
     if (obj->f6E <= 0 && sub->f6 == 0) {
         obj->f00 &= 0xFD;

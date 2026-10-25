@@ -2787,7 +2787,7 @@ void func_8010FD88(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
     u8 *c;
     s32 life;
-    s16 height;
+    s32 height;
 
     c = func_80031518();
     grp->link34 = PS1_A(c);
@@ -2805,6 +2805,7 @@ void func_8010FD88(StgRec *obj) {
     c = func_80031518();
     grp->link38 = PS1_A(c);
     if (c != 0) {
+        /* NEEDED: the child is reached through the group's link word (PS1_P(..., grp->link38)) at each store; a local holding the pointer is 34 lines off and 28 B shorter (656 -> 628 B). */
         PS1_P(StgRec, grp->link38)->f00 = 0x25;
         PS1_P(StgRec, grp->link38)->f02 = 0xA;
         PS1_P(StgRec, grp->link38)->f03 = 1;
@@ -2831,6 +2832,7 @@ void func_8010FD88(StgRec *obj) {
     grp->f8 = 0;
     grp->f14 = 0;
     grp->f18 = 0;
+    /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
     func_80036478((u8 *)grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(D_8011E1A4);
@@ -3019,7 +3021,8 @@ void func_8011047C(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
-    s16 h;
+    s32 y;
+    s32 h;
 
     switch (obj->state) {
     case 0:
@@ -3060,7 +3063,8 @@ void func_8011047C(StgRec *obj) {
         h = func_80048E6C((u8 *)obj);
         obj->pos.y = h;
         ((StgMove *)obj)->fix.y = (u32)(s32)h << 16;
-        if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+        y = obj->pos.y;
+        if (y - ((StgMove *)obj)->pos2.y >= 0 ? y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - y >= 0x21) {
             obj->f09 = 3;
             obj->f0D = 1;
             *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
@@ -3090,8 +3094,8 @@ void func_801109A4(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
     s32 hit;
-    s32 d;
-    s16 h;
+    s32 y;
+    s32 h;
     s32 i;
 
     switch (obj->state) {
@@ -3112,7 +3116,8 @@ void func_801109A4(StgRec *obj) {
         h = func_80048E6C((u8 *)obj);
         obj->pos.y = h;
         ((StgMove *)obj)->fix.y = (u32)(s32)h << 16;
-        if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) {
+        y = obj->pos.y;
+        if (y - ((StgMove *)obj)->pos2.y >= 0 ? y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - y >= 0x21) {
             obj->f09 = 3;
             obj->f0D = 2;
             *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
