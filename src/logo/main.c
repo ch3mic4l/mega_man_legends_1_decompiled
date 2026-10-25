@@ -507,6 +507,8 @@ void Logo_slice_done_cb(void) {
 
 /* Uploads the decoded movie frame to VRAM: when the movie is on (D_80059BD8), the twenty 16-pixel-wide slices from the frame buffer
  * (LOGO_FRAME_BUF, two frames, the older one by the parity D_80059C3C) to the rectangles of the current display buffer's set in Logo_slice_rects. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 224b47069 is the equivalence proof (no functest). */
 void Logo_movie_upload(void) {
     u32 slice_src;
     s32 i;
@@ -525,6 +527,9 @@ void Logo_movie_upload(void) {
         } while (i < 20);
     }
 }
+#else
+INCLUDE_ASM("asm/us/logo/nonmatchings/main", Logo_movie_upload);
+#endif
 
 extern void (*Logo_cmd_handlers[])(void);
 
