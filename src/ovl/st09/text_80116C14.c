@@ -156,10 +156,7 @@ void func_80116BD8(StgRec *arg0);
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
  * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
- * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80116C14.c); not matched, 9 differing lines (the constants of kind 2 and the order of the first
- * loads of kind 1: docs/hard-m7-stops9.md). */
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
 typedef struct {
     s8 b[3];
 } Bytes3;
@@ -183,8 +180,8 @@ void func_80116C14(void *h) {
         obj->f0B = 3;
         break;
     case 1:
-        obj->f14 = 0x3D48000E;
         obj->f24 = 1;
+        obj->f14 = 0x3D48000E;
         obj->f08 = 2;
         obj->f09 = 1;
         obj->f22 = 0x40;
@@ -206,11 +203,11 @@ void func_80116C14(void *h) {
         }
         break;
     case 2:
-        obj->f18 = 0x2E000080;
         obj->f14 = 0x3D48000E;
         obj->f22 = 0x40;
         obj->f23 = 0x20;
         obj->f08 = 3;
+        obj->f18 = 0x2E000080;
         obj->f26 = 0x10;
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         obj->f24 = 0x28;
@@ -245,9 +242,6 @@ void func_80116C14(void *h) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80116C14);
-#endif
 
 void func_80116EA4(StgRec *arg0) {
     arg0->f0B--;
