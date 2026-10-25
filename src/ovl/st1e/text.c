@@ -135,31 +135,7 @@ void func_8010033C(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-/* Scene-script step (handler-table caller not visible in C): on the controller's
- * first frame (f10 == 0) calls func_8010033C(3) to reset the shared D_800C356x scene state,
- * then puts the object at ctl->f24 into mode f09 = 4 at fixed position f24 = 0x06500000
- * (f1C = f20 = 0), state 0, flag 2 set, and clears flag 2 of the objects at ctl->f28 / f2C. */
-void func_801003A0(StgRec *ctl) {
-    StgRec *obj;
-    u8 *p;
-    s32 clear;
-
-    if (ctl->f10 == 0) {
-        func_8010033C(3);
-        obj = PS1_P(StgRec, ctl->f24);
-        obj->f24 = 0x06500000;
-        obj->f1C = 0;
-        obj->f20 = 0;
-        obj->f09 = 4;
-        obj->state = 0;
-        obj->f00 |= 2;
-        clear = ~2;
-        p = PS1_P(u8, ctl->f28);
-        *p &= clear;
-        p = PS1_P(u8, ctl->f2C);
-        *p &= clear;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801003A0);
 
 /* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
  * func_8010033C(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
@@ -454,40 +430,7 @@ void func_80100C9C(StgRec *arg0) {
     }
 }
 
-/* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
- * func_8010033C(5), clears flag 2 of the objects at ctl->f2C, f28 and f30, and puts the object
- * at f24 in mode f09 = 3: scales 0x20, f1C = 0xFED40000, f20 = 0xFE700000, f24 = 0,
- * f56 = 0xDAC, state 0, flag 2 set. The local pos is dead (kept for codegen). */
-void func_80100D84(StgRec *ctl) {
-    StgRec *obj;
-    s32 clear;
-    StgPos pos; /* written and never read: the target keeps the stores */
-
-    if (ctl->f10 == 0) {
-        func_8010033C(5);
-        clear = ~2;
-        obj = PS1_P(StgRec, ctl->f2C);
-        obj->f00 &= clear;
-        obj = PS1_P(StgRec, ctl->f28);
-        obj->f00 &= clear;
-        obj = PS1_P(StgRec, ctl->f30);
-        obj->f00 &= clear;
-        obj = PS1_P(StgRec, ctl->f24);
-        obj->f09 = 3;
-        *(u16 *)((u8 *)obj + 0x15C) = 0x20; /* PS1-layout: the halfwords at 0x158, 0x15A, 0x15C */
-        *(u16 *)((u8 *)obj + 0x15A) = 0x20; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x158) = 0x20; /* PS1-layout */
-        obj->f1C = 0xFED40000;
-        obj->f20 = 0xFE700000;
-        obj->state = 0;
-        obj->f24 = 0;
-        obj->f56 = 0xDAC;
-        obj->f00 |= 2;
-        pos.z = 0;
-        pos.x = 0;
-        pos.y = -0xC8;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
 
 void func_8010033C(s32);
 
