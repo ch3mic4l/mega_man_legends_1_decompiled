@@ -301,7 +301,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010148C);
 /* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
 void func_801014BC(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj)->f09 = 5;
+        PS1_P(StgRec, c->obj)->f09 = 5; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->obj)->state = 0;
     }
 }
@@ -406,7 +406,7 @@ void func_80101680(TitleCtl *c) {
 void func_801016B0(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->f28);
 
-    if (c->f10 == 0) {
+    if (c->f10 == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         o->f09 = 3;
         o->state = 0;
         o->f24 = 0;
@@ -485,7 +485,7 @@ void func_8010183C(TitleCtl *c) {
 /* Title controller: at its counter 0 the third object takes f09 = 0 and state 0, and the object at 0x34 takes state 2. */
 void func_80101844(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->f28)->f09 = 0;
+        PS1_P(StgRec, c->f28)->f09 = 0; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->f28)->state = 0;
         PS1_P(StgRec, c->f34)->state = 2;
     }
@@ -551,7 +551,7 @@ void func_80101D88(TitleCtl *c) {
 /* Title controller: at its counter 0 the sprite object takes f09 = 1 and state 0. */
 void func_80101DAC(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj)->f09 = 1;
+        PS1_P(StgRec, c->obj)->f09 = 1; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->obj)->state = 0;
     }
 }

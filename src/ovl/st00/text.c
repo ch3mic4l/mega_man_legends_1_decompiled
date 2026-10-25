@@ -468,7 +468,7 @@ void func_80100C30(TitleCtl *c) {
 /* Title controller: at its counter 0 the second object takes f09 = 3 and state 0. */
 void func_80100D04(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj2)->f09 = 3;
+        PS1_P(StgRec, c->obj2)->f09 = 3; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->obj2)->state = 0;
     }
 }

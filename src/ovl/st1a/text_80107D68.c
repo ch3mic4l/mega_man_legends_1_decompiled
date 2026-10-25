@@ -1689,7 +1689,7 @@ void func_8010C484(StgRec *obj, StgRec *partner, s16 *sub) {
         if (partner->f09 == 0x11 && partner->f10 == 1) {
             if (obj->f03 == 0) {
                 obj->f56 = 0x400;
-                obj->pos.x = (u16)obj->pos.x - 0x28;
+                obj->pos.x = (u16)obj->pos.x - 0x28; /* NEEDED: pos.x is re-read at each use (a local copy changes the codegen) */
                 obj->f1C = (u32)(s32)obj->pos.x << 16;
             } else {
                 obj->f56 = 0x800;

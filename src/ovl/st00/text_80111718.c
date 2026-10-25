@@ -3419,7 +3419,7 @@ void func_80117A94(StgFx *fx) {
     switch (fx->f3) {
     case 0:
         if (fx->f0B >= 0x3F) {
-            fx->f18 += D_8011CDF0[(s8)fx->f0E] << 3;
+            fx->f18 += D_8011CDF0[(s8)fx->f0E] << 3; /* NEEDED: f0E is re-read at each use (a local copy changes the codegen) */
         } else if (fx->f0B < 0x21) {
             fx->f18 -= D_8011CDF0[(s8)fx->f0E] << 2;
         }

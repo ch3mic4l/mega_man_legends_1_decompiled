@@ -374,7 +374,7 @@ void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
 
     switch (fx->f09) {
     case 0:
-        if ((partner->f09 == 6) && (partner->f10 == 0x3C)) {
+        if ((partner->f09 == 6) && (partner->f10 == 0x3C)) { /* NEEDED: the partner fields are re-read at each use (a local copy changes the codegen) */
             fx->f09++;
         }
         break;
@@ -407,7 +407,7 @@ void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
 
     switch (fx->f09) {
     case 0:
-        if ((partner->f09 == 6) && (partner->f10 == 0x3C)) {
+        if ((partner->f09 == 6) && (partner->f10 == 0x3C)) { /* NEEDED: the partner fields are re-read at each use (a local copy changes the codegen) */
             fx->f09++;
         }
         break;
