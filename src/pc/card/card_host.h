@@ -58,7 +58,7 @@ int pc_cardhost_default_path(char *out, size_t size, char *err, size_t err_size)
  * or written. */
 int pc_cardhost_plan(uint32_t slot, const char *path, int scratch, char *err, size_t err_size);
 
-/* A NEW card for the card generator (docs/pc-card.md, "T9a"), planned without any name resolution: `name` is one plain file name that must not exist
+/* A NEW card for the card generator (docs/pc-card-t9.md, "T9a"), planned without any name resolution: `name` is one plain file name that must not exist
  * (a generated card is never overwritten), in the directory `subdir` ("build/pc/cards", relative, plain names) of `root`. `root` is opened, then every
  * component of `subdir` through the descriptor of the one before, O_DIRECTORY|O_NOFOLLOW (a link, a file or anything else on the way is a refusal; a
  * component that does not exist yet is made at commit through the descriptor and reopened no-follow). From then on the directory is the descriptor:

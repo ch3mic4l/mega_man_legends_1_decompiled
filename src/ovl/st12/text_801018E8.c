@@ -3,6 +3,7 @@
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
+#include "objhdr.h"
 #include "ovl/stgrec.h"
 #include "objhdr.h"
 #include "psyq/libc.h"
@@ -235,7 +236,7 @@ void func_80101B44(StgRec *arg0) {
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80032488(void *);
 void func_80051B68(u8 *, s32, s32, u32);
-u8 func_80104470(StgRec *, s32, s32);
+u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_801042C8(StgRec *arg0);
 extern u32 D_80108BE4[][3];
 extern u32 D_8010914C[];
@@ -244,7 +245,7 @@ void func_80101D04(StgRec *arg0) {
     u32 *entry = D_80108BE4[arg0->f02];
     StgSub *sub = &arg0->sub; /* the original keeps the sub-record address in a register for the final flags test */
 
-    if (func_80104470(arg0, 0, arg0->f368) & 0xFF) {
+    if (Stg_player_in_front_box(arg0, 0, arg0->f368) & 0xFF) {
         arg0->fAD = arg0->fAC;
         ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
         ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -392,7 +393,7 @@ void func_8010227C(StgRec *arg0) {
         arg0->state = 5;
     } else if (--arg0->f350 == 0) {
         arg0->state = 1;
-    } else if (func_80104470(arg0, 0x40, 0x64) != 0) {
+    } else if (Stg_player_in_front_box(arg0, 0x40, 0x64) != 0) {
         arg0->fAC = func_801043D0(arg0->f02);
         arg0->f350 = 0x3C;
         arg0->state = 9;
@@ -483,7 +484,7 @@ void func_801025CC(StgRec *arg0) {
 s32 func_801043E0(u8);
 void func_80102688(StgRec *arg0) {
     if (--arg0->f350 == 0) {
-        if (func_80104470(arg0, 0x40, 0x64)) {
+        if (Stg_player_in_front_box(arg0, 0x40, 0x64)) {
             if (arg0->f35E >= arg0->f366 - 5) {
                 arg0->f350 = 0x3C;
             } else {
@@ -604,7 +605,7 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_80104470(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (Stg_player_in_front_box(arg0, 0x40, 0x64) & 0xFF) {
             arg0->fAC = func_801043D0(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;
@@ -615,7 +616,7 @@ step:
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
- * the tail (f8) ends in state 1, or, when func_80104470(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_801043D0(f02),
+ * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets func_801043D0(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {
@@ -634,7 +635,7 @@ void Stg_turn_step(StgRec *obj) {
         obj->state = 1;
     } else if (--tail->f8 == 0) {
         obj->state = 1;
-    } else if (func_80104470(obj, 0x40, 0x64) & 0xFF) {
+    } else if (Stg_player_in_front_box(obj, 0x40, 0x64) & 0xFF) {
         obj->fAC = func_801043D0(obj->f02);
         tail->f8 = 0x3C;
         obj->state = 6;
@@ -667,7 +668,7 @@ void func_80102C78(StgRec *arg0) {
 
 void func_80102D20(StgRec *arg0) {
     if (--arg0->f350 == 0) {
-        if (func_80104470(arg0, 0x40, 0x64)) {
+        if (Stg_player_in_front_box(arg0, 0x40, 0x64)) {
             arg0->fAC = func_801043E0(arg0->f02);
             arg0->f350 = 0x64;
             arg0->state = 5;
@@ -711,22 +712,25 @@ extern u8 D_80109304[];
 extern u8 D_801092D4[];
 extern u8 D_801092F4[];
 extern u8 D_80109314[];
-/* Picks the next action of the st05 enemy from a random row (D_801092E4 for kind 0x2A, else D_801092D4): 0 = walk (toward the player, func_801043E0, or
- * away when f0D bit 3 or a second random row says so), 1 = turn (func_801043D0), 2 = return to the home position when the object is outside its box
- * (else nothing), 3 = turn to a random heading and set f366; then draws the countdown f350 from D_80109314 and adds the action to the state.
- * The same function as st05's func_8010E73C (identical asm: tools/families.py). */
-void func_80102E44(StgRec *arg0) {
-    StgSubBox *t = (StgSubBox *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u8 *row;
-    u8 *away;
-    u8 *wait;
+/* The idle choice of a roaming enemy of this stage (the argument is its record `enemy`; no direct caller in C: it is reached through a state table, and it is
+ * the same function as st05's func_8010E73C, identical asm: tools/families.py). It draws a random action from a 16-entry table (D_801092E4 for kind
+ * 0x2A, else D_801092D4) and sets the animation (fAC), the word f44 (from func_80104420) and the turn target (f64) for it: 0 = walk (toward the player, or away
+ * when f0D bit 3 or a second random table says so), 1 = turn, 2 = go back toward the home position, only when the enemy stands outside its box (otherwise no
+ * action is taken and the state is left alone), anything else = turn to a random heading and note it in f366. It then draws the next countdown f350 from
+ * D_80109314 and adds the action to the state number (state + 1 + action), which selects the next handler. The tables' contents and what each state number
+ * does are not decoded, so the function keeps its address name (a name would have to claim what the states are). */
+void func_80102E44(StgRec *enemy) {
+    StgSubBox *box = (StgSubBox *)((u8 *)enemy + 0x348); /* PS1-layout */
+    u8 *row; /* the action table for this kind of enemy */
+    u8 *away; /* the table that decides whether a walk goes away from the player */
+    u8 *wait; /* the table the countdown f350 is drawn from */
     s32 hx;
     s32 hz;
     u16 dx; /* u16: the box test is unsigned on the halfword (andi at the compare); widening dx changes 32 lines (552 -> 548 B), dz 22 */
     u16 dz;
-    u8 s;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
+    u8 action;   /* u8: the row byte is kept narrow (andi 0xFF at the 0xFF test); widening it changes 33 lines (552 -> 548 B) */
 
-    if (arg0->f02 == 0x2A) {
+    if (enemy->f02 == 0x2A) {
         row = D_801092E4;
         away = D_80109304;
         wait = D_80109314; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
@@ -735,43 +739,43 @@ void func_80102E44(StgRec *arg0) {
         away = D_801092F4;
         wait = D_80109314;
     }
-    s = row[rand() & 0xF];
-    switch (s) {
+    action = row[rand() & 0xF];
+    switch (action) {
     case 0:
-        if ((arg0->f0D & 8) || away[rand() & 0xF] != 0) {
-            arg0->fAC = 2;
-            arg0->f44 = func_80104420(arg0, 2);
+        if ((enemy->f0D & 8) || away[rand() & 0xF] != 0) {
+            enemy->fAC = 2;
+            enemy->f44 = func_80104420(enemy, 2);
         } else {
-            arg0->fAC = func_801043E0(arg0->f02);
-            arg0->f44 = func_80104420(arg0, 1);
+            enemy->fAC = func_801043E0(enemy->f02);
+            enemy->f44 = func_80104420(enemy, 1);
         }
         break;
     case 1:
-        arg0->fAC = func_801043D0(arg0->f02);
+        enemy->fAC = func_801043D0(enemy->f02);
         break;
     case 2:
-        hx = t->f14;
-        hz = t->f16;
-        dx = arg0->pos.x - t->pos.x + ((s16)hx >> 1);
-        dz = arg0->pos.z - t->pos.z + ((s16)hz >> 1);
+        hx = box->f14;
+        hz = box->f16;
+        dx = enemy->pos.x - box->pos.x + ((s16)hx >> 1);
+        dz = enemy->pos.z - box->pos.z + ((s16)hz >> 1);
         if (dx < (s16)hx && dz < (s16)hz) {
-            arg0->f44 = func_80104420(arg0, 1);
-            arg0->fAC = 2;
+            enemy->f44 = func_80104420(enemy, 1);
+            enemy->fAC = 2;
         } else {
-            s = 0xFF;
+            action = 0xFF;
         }
         break;
     default:
-        arg0->f64 = rand() & 0xFFF;
-        arg0->fAC = func_801043E0(arg0->f02);
-        t->f1E = 1;
+        enemy->f64 = rand() & 0xFFF;
+        enemy->fAC = func_801043E0(enemy->f02);
+        box->f1E = 1;
         break;
     }
-    t->f8 = wait[rand() & 0xF];
-    if (s != 0xFF) {
-        s32 st = arg0->state + 1;
+    box->f8 = wait[rand() & 0xF];
+    if (action != 0xFF) {
+        s32 next = enemy->state + 1;
 
-        arg0->state = s + st;
+        enemy->state = action + next;
     }
 }
 
@@ -785,7 +789,7 @@ void func_8010306C(StgRec *arg0) {
     s16 half2;
     s16 cur2;
 
-    if (func_80104470(arg0, 0x40, 0x64) & 0xFF) {
+    if (Stg_player_in_front_box(arg0, 0x40, 0x64) & 0xFF) {
         if (arg0->f02 == 0x2A) {
             u8 old = arg0->state;
 
@@ -846,7 +850,7 @@ void func_8010320C(u8 *arg0) {
 }
 
 void func_80103234(StgRec *arg0) {
-    if (func_80104470(arg0, 0x40, 0x64)) {
+    if (Stg_player_in_front_box(arg0, 0x40, 0x64)) {
         arg0->f360 = arg0->state;
         arg0->f362 = (u8)arg0->fAC;
         arg0->state = 6;
@@ -1043,7 +1047,7 @@ void func_80103A74(StgRec *arg0) {
 
     arg0->sub.f4 = arg0->f56;
     arg0->sub.f2 = arg0->fAC;
-    r = func_80104470(arg0, 0xFA, 0xC8);
+    r = Stg_player_in_front_box(arg0, 0xFA, 0xC8);
     sub = &arg0->sub;
     if (r) {
         arg0->fAC = func_801043D0(arg0->f02);
@@ -1292,7 +1296,7 @@ s16 func_80104420(StgRec *arg0, s32 arg1) {
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
  * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
-u8 func_80104470(StgRec *obj, s32 ahead, s32 margin) {
+u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
     s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* matching: u16 (a wider local gives 164 B) */
@@ -1314,7 +1318,23 @@ u8 func_80104470(StgRec *obj, s32 ahead, s32 margin) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_80104518);
+extern u32 D_80109378[];
+
+/* The per-frame step of a stage object of this overlay (`obj` is its record; run through the object table by the stage's object loop, caller not traced):
+ * it keeps the previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109378[byte +3] on it and, when the record's flag 2
+ * is set, calls func_8002C8CC with 0xC and 0x200. Its caller is not traced and what the states are has not been decoded, so the function keeps its
+ * address name. */
+void func_80104518(ObjHdr *obj) {
+    StgRec *rec = (StgRec *)obj;
+
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    PS1_FN(StgFn, D_80109378[rec->f03])(rec);
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+    }
+}
 
 extern u8 D_80109388[];
 void func_801045E4(u8 *rec) {
