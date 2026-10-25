@@ -1808,7 +1808,61 @@ void func_8010FFD8(ObjHdr *arg0) {
     *(u32 *)((u8 *)r + 0x350) = 0; /* PS1-layout: a word over f350 and f352 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_80110090);
+extern u8 D_80131F74[];
+
+typedef struct StgTmr {
+    s16 f0; /* the state timer (record +0x1D8) */
+    s16 f2; /* countdown of the current step */
+    s8 f4;  /* frames until the next effect */
+    u8 f5;
+    u8 f6;  /* effect counter, wraps at 0x10 */
+    u8 f7;
+} StgTmr;
+PS1_LAYOUT(StgTmr, 8);
+
+/* The same function as st1d's func_8010B988 (identical asm under masking of the relocations): the set-up of an actor record: clears the
+ * counters at +0x54 / +0x58 and the motion words +0x350 / +0x354, sets flag 2, registers the record (func_8002F9C4) and starts the animation. */
+void func_80110090(StgRec *actor) {
+    StgTmr *tmr;
+    u8 *group;
+    s32 hit_points;
+
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f00 |= 2;
+    actor->f0F = actor->f03 & 0xF;
+    group = (u8 *)actor + 0x348; /* PS1-layout: the group at +0x348 */
+    tmr = (StgTmr *)((u8 *)actor + 0x1D8); /* PS1-layout: the state timer record at +0x1D8, taken up front like the group, as the sibling steps do (func_8010BAEC, func_8010C070) */
+    func_8002F9C4((u8 *)actor, (u8 *)actor + 0xF); /* PS1-layout: the address of f0F as a byte pointer */
+    actor->f158 = 0x02000200;
+    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x354) = 0; /* PS1-layout */
+    if (!(actor->f03 & 0xF0)) {
+        *(s8 *)((u8 *)actor + 0x3B4) = 0x28; /* PS1-layout */
+    } else {
+        *(s8 *)((u8 *)actor + 0x3B4) = 8; /* PS1-layout */
+    }
+    *(s16 *)(group + 0x66) = 0; /* PS1-layout */
+    tmr->f0 = 0;
+    *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
+    func_80036478(group + 0x18, 7, -0x60); /* PS1-layout */
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
+    actor->fAC = 0;
+    actor->f08 = 1;
+    actor->f15E = 0x4210;
+    actor->f78 = PS1_A(D_80131F74);
+    actor->f09 = 0;
+    actor->f74 = 0;
+    actor->f44 = 0x140;
+    actor->fAD = 0;
+    actor->f6E = hit_points;
+    actor->fB0 = hit_points;
+    actor->fB2 = hit_points;
+    func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
+    *(u32 *)(group + 0x60) = func_8004B414((u8 *)actor); /* PS1-layout */
+    *(s16 *)(group + 0x64) = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
+}
 
 void func_801101F4(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
