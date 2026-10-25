@@ -3412,7 +3412,29 @@ void func_80117970(StgFx *a) {
     a->f0B++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117A94);
+extern u32 D_8011CDF0[];
+/* Per-frame step of a short-lived effect record (StgFx; caller unknown, object table): kind f3 0 or 1 moves the word f18 by an amount from D_8011CDF0[f0E] (kind 0: down by
+ * four times it while f0B is below 0x21, up by eight times it from 0x3F on; kind 1: up by eight times it from 0xE1 on); then counts f0B down and advances f08 when it reaches 0. */
+void func_80117A94(StgFx *fx) {
+    switch (fx->f3) {
+    case 0:
+        if (fx->f0B >= 0x3F) {
+            fx->f18 += D_8011CDF0[(s8)fx->f0E] << 3;
+        } else if (fx->f0B < 0x21) {
+            fx->f18 -= D_8011CDF0[(s8)fx->f0E] << 2;
+        }
+        break;
+    case 1:
+        if (fx->f0B >= 0xE1) {
+            fx->f18 += D_8011CDF0[(s8)fx->f0E] << 3;
+        }
+        break;
+    }
+    fx->f0B--;
+    if (fx->f0B == 0) {
+        fx->f08++;
+    }
+}
 
 void func_80117B68(u8 *arg0) {
     func_80031988(arg0);
