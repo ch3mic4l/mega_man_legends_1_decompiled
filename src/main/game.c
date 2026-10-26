@@ -425,6 +425,8 @@ typedef void ThreadFn(void);
  * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
  * MATCHING (m7-farmperm3, a farm permuter hit): the running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two; with the address held in
  * a local (the earlier form) or through D_801F8300 everywhere it is 28 differing lines. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80012C80(void) {
     D_801F8300[0] = THREAD_SLOTS;
     do {
@@ -471,6 +473,9 @@ void func_80012C80(void) {
         CURRENT_SLOT_WORD += sizeof(ThreadSlot);
     } while (CURRENT_SLOT_WORD <= THREAD_SLOTS_LAST_BYTE);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
+#endif
 #undef SLOT_NOW
 
 /* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready.
