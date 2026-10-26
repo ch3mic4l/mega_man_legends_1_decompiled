@@ -349,7 +349,8 @@ void func_80120890(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-void func_801208B0(StgRec *arg0) {
+void func_801208B0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8012B910[arg0->f08])(arg0);
 }
 
@@ -399,7 +400,8 @@ void func_80120968(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120968);
 #endif
 
-void func_80120A0C(u8 *arg0) {
+void func_80120A0C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
