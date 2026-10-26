@@ -509,7 +509,8 @@ void func_80044BA0(u8 *rec) {
     rec[0xB] = hold;
     rec[9] = step_count;
     if ((u8)hold == 0) {
-        next_entry = (u8)(rec[0xA] + 1); /* kept as written: cast `(u8)` removed: 3 differing lines */
+        /* kept as written: cast `(u8)` removed: 3 differing lines */
+        next_entry = (u8)(rec[0xA] + 1); /* PS1-layout */
         rec[0xA] = rec[0xA] + 1;
         if (next_entry >= 6) {
             func_80031988(rec);

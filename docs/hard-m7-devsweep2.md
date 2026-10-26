@@ -18,7 +18,7 @@ Range base: the master merge `359cd9866`. Per function: (a) the plain form (`too
 ## Outcome counts
 
 (a) MATCHING plain forms: 24 function rows below; (c) FUNCTIONAL: 414 function rows below (some functions carry several findings).
-(The outcomes below are as of r1; the r2 section at the end restores 64 of the D10 and 120 of the D5 demotions, and the rows say so.)
+(The outcomes below are as of r1; the r2 section at the end restores 64 of the D10 and 119 of the D5 demotions, and the rows say so.)
 Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extension -> 12 at the end (D7 3, D10 9; the functions listed under *Not done*).
 
 ## Comment-only commits
@@ -103,7 +103,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80113354 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d137f1555 |
 | func_801164A8 | st00 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | d137f1555 |
 | func_80116750 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d137f1555 |
-| func_80119580 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 2f8752f56 |
+| func_80119580 | st00 | c FUNCTIONAL | kept at r2: the sibling pad is shared, but extentlint wants `(u32)g << 5` and every unsigned spelling of the two palette shifts changes the code (st00 is 8 bytes smaller) | 2f8752f56 |
 | func_80101B2C | st02 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a5276b290 |
 | func_80105AB8 | st02 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | e5b2f996c |
 | func_80105E60 | st02 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5b2f996c |
@@ -600,7 +600,7 @@ Range base `053e4573`. The review (`.team/m7-devsweep2-review.md`) sampled 8 D10
 | set | before | restored to MATCHING | kept FUNCTIONAL |
 |---|---|---|---|
 | D10 (a comment justified the code by the compiler) | 156 | 64 | 92 |
-| D5 (unused locals that shape the frame) | 141 | 120 | 21 |
+| D5 (unused locals that shape the frame) | 141 | 119 | 22 |
 
 `make check` is green after every commit; `tools/devicelint.py --range 053e4573 HEAD` is clean, and the census `--tree src` is 11 (D7 3, D10 8: the not-done
 functions of r1).
@@ -640,12 +640,12 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st1c: func_8010122C
 - st1d: func_8010AF10
 
-### Restored from D5 (120)
+### Restored from D5 (119)
 
 - logo: Logo_scene_movie, Logo_scene_wait
 - main: func_8001DA58, func_8003234C, func_800323FC, func_80032538, func_80044BA0, func_80045170
 - shl: func_800D8840, func_800D8A88
-- st00: func_80101364, func_80101F7C, func_80106218, func_8010F47C, func_8010F674, func_8010F9F4, func_80113354, func_80116750, func_80119580
+- st00: func_80101364, func_80101F7C, func_80106218, func_8010F47C, func_8010F674, func_8010F9F4, func_80113354, func_80116750
 - st02: func_80101B2C, func_80105E60
 - st03: func_8010B444, func_8010CD68, func_80112348, func_80112FF4, func_80113188, func_801134F4
 - st04: func_801083E4, func_801085EC, func_80108D18, func_80108EAC, func_8010901C, func_80109BE8
@@ -673,6 +673,6 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 
 ### Kept FUNCTIONAL
 
-D10: 92 (device named in each table row above). D5: 21, of which 17 have no sibling (`func_800331A0`, `func_80038370`, `func_800433FC`, `Contact_move_target`, `func_80067D10`, `func_800D8A7C`,
-`func_800D8894`, `func_800D8AE4`, `func_800D8854`, `func_80112E80`, `func_80112F70`, `func_801164A8`, `func_80105AB8`, `func_8010AFC0`, `func_80105D20`, `func_80114988`, `func_801019EC`) and 4 have another device
-(`func_80037CD8`, `func_801061D8`, `func_80102280`, `func_80102600`).
+D10: 92 (device named in each table row above). D5: 22, of which 17 have no sibling (`func_800331A0`, `func_80038370`, `func_800433FC`, `Contact_move_target`, `func_80067D10`, `func_800D8A7C`,
+`func_800D8894`, `func_800D8AE4`, `func_800D8854`, `func_80112E80`, `func_80112F70`, `func_801164A8`, `func_80105AB8`, `func_8010AFC0`, `func_80105D20`, `func_80114988`, `func_801019EC`) and 5 have another device or a lint conflict
+(`func_80037CD8`, `func_801061D8`, `func_80102280`, `func_80102600`; `func_80119580`: its signed palette shifts cannot take the `(u32)` form extentlint asks for without changing the code).
