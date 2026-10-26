@@ -242,7 +242,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_801056F0 | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1be108e2 |
 | func_8010A350 | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 0e4b2b289 |
 | func_8010E8A0 | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 0e4b2b289 |
-| func_80103858 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2f1160cd5 |
+| func_80103858 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote1: the plain form is 10 differing lines, 92 vs 104 bytes | 2f1160cd5 |
 | func_80104364 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2f1160cd5 |
 | func_80106278 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2f1160cd5 |
 | func_80106E4C | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2f1160cd5 |
@@ -314,7 +314,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80018850 | main | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `s8` counter and extra pointer locals (`init`, `db2`) that only steer the allocation | 9c82f0984 |
 | func_80019D18 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
 | func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after | 226662797 |
-| func_8002DD1C | main | c FUNCTIONAL | kept at r2, the code holds a device: a copy through a local pair and a local struct (`t0`, `t1`, `t`) before the store | 962584ce5 |
+| func_8002DD1C | main | c FUNCTIONAL | kept at r2, the code holds a device: a copy through a local pair and a local struct (`t0`, `t1`, `t`) before the store; m7-repromote1: `Row8 t; t = tbl[i];` 2 lines off (score 60), direct stores to the struct 5 lines (265), an initialiser 9 lines and 96 vs 76 bytes | 962584ce5 |
 | func_80043F70 | main | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 72bbaa67a |
 | Moji_cmd_A5_aim_camera | main | c FUNCTIONAL | kept at r2, the code holds a device: a stack-residue word (`PS1_RESIDUE`) and casts and masks kept because dropping one changes the code | 167278d7a |
 | Moji_cmd_A9_clear_bit16 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
