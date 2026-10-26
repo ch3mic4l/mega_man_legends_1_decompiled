@@ -2076,7 +2076,47 @@ void func_80106030(StgRec *arg0) {
 }
 
 void func_801060DC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801060DC);
+/* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
+ * to 0x808080, copies f74 to the byte after it, runs func_80106380 and stores func_8003648C's result at fE8, runs the state
+ * handler D_80110414[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
+ * D_80110430 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls func_8010645C,
+ * func_80106568 (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set.
+ * The same function as st09's func_80115E60 (identical asm: tools/families.py). */
+void func_801060DC(StgRec *obj) {
+    StgMove *m = (StgMove *)obj;
+    MATRIX *mat;
+    s32 scale[3];
+    u32 phase;
+
+    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+    m->fix2 = m->fix;
+    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+    ((StgRec *)obj)->fB4 = 0x808080;
+    *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
+    func_80106380((StgRec *)obj);
+    ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
+    PS1_FN(StgFn, D_80110414[((StgRec *)obj)->f09])((StgRec *)obj);
+    if (((StgRec *)obj)->f08 != 2) {
+        *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
+        mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */
+        phase = *(u8 *)((u8 *)obj + 0xCC); /* PS1-layout */
+        *(u8 *)((u8 *)obj + 0xCC) = phase + 1; /* PS1-layout */
+        ((StgRec *)obj)->fAE += D_80110430[phase];
+        *(u8 *)((u8 *)obj + 0xCC) &= 0x1F; /* PS1-layout */
+        RotMatrixYXZ((SVECTOR *)&m->rot, mat);
+        scale[0] = 0x200;
+        scale[1] = 0x200;
+        scale[2] = 0x200;
+        ScaleMatrix(mat, (VECTOR *)scale);
+        func_8010645C((StgRec *)obj);
+        if (((StgRec *)obj)->f09 != 6) {
+            func_80106568((StgRec *)obj);
+        }
+        if (((StgRec *)obj)->f00 & 2) {
+            func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
+        }
+    }
+}
 
 void func_80106288(StgRec *arg0) {
     u16 temp_v0;
