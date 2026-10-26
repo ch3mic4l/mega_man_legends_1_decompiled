@@ -391,7 +391,8 @@ void func_801053C4(ObjHdr *arg0) {}
 
 extern u32 D_8010E1E4[];
 
-void func_801053CC(StgRec *arg0) {
+void func_801053CC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010E1E4[arg0->f08])(arg0);
 }
 
@@ -1763,7 +1764,8 @@ void func_80108758(StgRec89 *arg0, s32 arg1) {
 }
 
 extern u32 D_8010E490[];
-void func_80108764(StgRec *arg0) {
+void func_80108764(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn2, D_8010E490[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
