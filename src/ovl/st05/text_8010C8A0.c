@@ -465,6 +465,8 @@ void func_8010CA98(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CE38(StgRec *arg0) {
     s32 temp_s0;
     s32 t;
@@ -501,6 +503,9 @@ void func_8010CE38(StgRec *arg0) {
         func_8001A050(0xD7, &((StgMove *)arg0)->pos);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010CE38);
+#endif
 
 /* A four-state attack handler of the st05 boss (the twin of func_8010C8A0 with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
  * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (func_8002FEA4, func_8004B414) on its last two
@@ -1010,6 +1015,8 @@ void func_8010E0A4(StgRec *arg0) {
 
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E0D8(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_80131230[0];
@@ -1046,6 +1053,9 @@ void func_8010E0D8(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E0D8);
+#endif
 
 void func_8010E244(StgRec *arg0) {
     StgSubTail *tail;
