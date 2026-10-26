@@ -22,7 +22,7 @@
 #include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
 #include "gamehelpers.h"
-extern u8 D_800B526D[]; /* an array here (one shared address register); text_80103CB8.c reads it as a byte */
+extern u8 D_800B526D[]; /* an array here (one shared address register); text.c and text_80103CB8.c read it as a byte */
 extern u8 D_8013975C[];
 extern u8 D_8013975D;
 extern u32 D_801331B4[];

@@ -391,6 +391,7 @@ u8 *func_8001EAE8(u8 *);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F158(void);
+void func_8001D648(u32);
 void func_8001F1DC(void);
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_8002CA10(void *, s32, s32, s32);

@@ -1740,16 +1740,6 @@ The overlay functions converted by m7-sweep88 (the st15/st18/st1e init handlers 
 |---|---|---|---|
 | `st0b 0x80112004`, `st0d 0x80104444` | same | func | kept: the per-frame step of a record with an aim sub-record (table rows of 12 bytes, countdown, deltas from `func_801123C0` / `func_80104800`); the owner object is unknown |
 
-### The m7-ovlbig1 r1 conversions (lane 3, 2026-10-25): names kept
-`st06 0x801197D0` (the seven-slot group step), `st1a 0x80104EC8` (the start-up state machine of an st1a record) and `st05 0x8011DFD4` (the per-frame step of an object that plays the animation table `D_80131A70`) got their comment and readable locals (`rec` the record, `slot` / `link` / `linked` / `back` / `peer` the slot records and link words, `row` / `ticks` the table row and frame counter, `pl` the player block, `at` the effect position). **None is renamed**: the owner object of each is unknown.
-
-| Address | Kept name | Kind | Source |
-|---|---|---|---|
-| `st06 0x801197D0`, `st1a 0x80104EC8`, `st05 0x8011DFD4` | same | func | kept: each is a state handler or step whose owner was not seen on screen |
-| `st0a 0x8010D6C0`, `st1d 0x80107788` | same | func | kept: the first is the seven-state step beside `func_8010D2F4` (owner not seen on screen); the second is the per-frame wrapper of a slot with the group at 0x328, a twin of st09 `func_80106FCC` (also unnamed) |
-| `st00 0x80109BD8`, `st00 0x80109F6C` | same | func | kept: two phase handlers of the +0x4E0 slot, twins of st09 `func_801120A8` (owner not seen on screen) |
-| `st0d 0x80101644` | same | func | kept: the start-up state machine of an st0d record (state byte f05); the caller was not seen, so no name |
-
 ### The sweep89 conversions (m7-sweep89 r1, 2026-10-25): names kept
 The overlay functions converted by m7-sweep89 (support `func_801DBD78`, st1e `func_801019C0`, st1a `func_801031C8` and `func_801022DC`, st1d `func_80101F08`, st0d `func_80102B14`, st19 `func_801039B8`) got a block comment and readable parameters and locals (`rec`, `target`, `cam_obj`, `init`, `row`). **None is renamed**: each is a state handler or helper reached through a handler table (or called from handlers) whose owner is not read yet.
 
@@ -1777,3 +1767,20 @@ The overlay functions converted by m7-sweep92 (st00 `func_8010148C`: a title-con
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log affc1c60e..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep93 conversions (m7-sweep93 r1, 2026-10-26): names kept
+The overlay functions converted by m7-sweep93 (st1e `func_801007B8`: a scene-script step that clears the flag 2 of three objects and spawns eleven effect records; st06 `func_80107F24`: a state step of the player record with saved-position set-up; st14 `func_80100580`: a scene-script handler with a 0xFF "done" state; st06 `func_8010EE38` / `func_8011335C`: twin state handlers of a scripted actor that turn it toward the player; st16 `func_80100F68`: a seven-state ramp machine on a halfword at +0xE) got a comment for humans and readable parameters (`ctl`, `player`, `actor`, `obj`); the names stay `func_` (what the objects are is not read yet).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log c62994cab..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The m7-ovlbig1 r1 conversions (lane 3, 2026-10-25): names kept
+`st06 0x801197D0` (the seven-slot group step), `st1a 0x80104EC8` (the start-up state machine of an st1a record) and `st05 0x8011DFD4` (the per-frame step of an object that plays the animation table `D_80131A70`) got their comment and readable locals (`rec` the record, `slot` / `link` / `linked` / `back` / `peer` the slot records and link words, `row` / `ticks` the table row and frame counter, `pl` the player block, `at` the effect position). **None is renamed**: the owner object of each is unknown.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st06 0x801197D0`, `st1a 0x80104EC8`, `st05 0x8011DFD4` | same | func | kept: each is a state handler or step whose owner was not seen on screen |
+| `st0a 0x8010D6C0`, `st1d 0x80107788` | same | func | kept: the first is the seven-state step beside `func_8010D2F4` (owner not seen on screen); the second is the per-frame wrapper of a slot with the group at 0x328, a twin of st09 `func_80106FCC` (also unnamed) |
+| `st00 0x80109BD8`, `st00 0x80109F6C` | same | func | kept: two phase handlers of the +0x4E0 slot, twins of st09 `func_801120A8` (owner not seen on screen) |
+| `st0d 0x80101644` | same | func | kept: the start-up state machine of an st0d record (state byte f05); the caller was not seen, so no name |

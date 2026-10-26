@@ -97,7 +97,7 @@ void func_8010097C(void) {
 }
 
 void func_8010098C(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8012E8DC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_8012E8DC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_801009E0(StgRec *arg0) {
@@ -1254,7 +1254,7 @@ void func_8010317C(StgRec *arg0) {
 }
 
 extern u8 D_800B526D;
-extern u16 D_800B55EA; /* u16 as in text_80105278.c (lhu); the store below goes through an s16 view */
+extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
  * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs func_80102590(0xF), then marks the object at +0x24 (flag bit 1 set, its
