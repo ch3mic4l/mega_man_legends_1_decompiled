@@ -1101,9 +1101,9 @@ void func_8011FCE0(StgRec *arg0) {
  * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and func_80030150 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (func_80031618: kind 1,
  * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0, and is then 2; the previous position becomes pos. Always last: a hit (func_80049C24
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
-#ifdef NON_MATCHING
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
+#ifdef NON_MATCHING
 
 void func_8011FFAC(StgRec *arg0) {
     StgFx *fx;
@@ -1156,8 +1156,6 @@ void func_8011FFAC(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FFAC);
 #endif
 
-extern u8 D_801330A4[];
-extern u8 D_801330A5[];
 /* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
 void func_80120208(StgRec *arg0) {
     StgFx *fx;

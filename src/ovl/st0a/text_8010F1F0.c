@@ -1208,8 +1208,8 @@ void func_8011191C(ObjHdr *h) {
         arg0->f0F = 0;
     }
     sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
-    sp28[1] = *(u16 *)((u8 *)arg0 + 0x92);
-    sp28[2] = *(u16 *)((u8 *)arg0 + 0x94);
+    sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
+    sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
     if (!(arg0->f03 & 1)) {
         if (arg0->state != 0) {
             func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
@@ -1252,28 +1252,28 @@ void func_80111A44(StgRec *arg0) {
     arg0->f8C = 0x2C808080;
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C - ((u32)arg0->f44 << 10); /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20;
-    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - ((u32)arg0->f48 << 10);
-    func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
+    *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - ((u32)arg0->f48 << 10); /* PS1-layout */
+    func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C)); /* PS1-layout */
     arg0->f78 = 0;
     if (arg0->f03 & 0x80) {
         /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
         *((u8 *)arg0 + 0x96) = D_80116518[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
-        *((u8 *)arg0 + 0x97) = D_8011651A[*(s8 *)&arg0->f0F * 2];
+        *((u8 *)arg0 + 0x97) = D_8011651A[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
     } else {
-        *((u8 *)arg0 + 0x96) = D_80116500[*(s8 *)&arg0->f0F * 2];
-        *((u8 *)arg0 + 0x97) = D_80116502[*(s8 *)&arg0->f0F * 2];
+        *((u8 *)arg0 + 0x96) = D_80116500[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_80116502[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
     }
-    *(u16 *)((u8 *)arg0 + 0x98) = 0x20;
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f74 = 1;
     arg0->f00 |= 2;
     if ((s16)func_8011239C(arg0)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         arg0->f08 = 3;
         arg0->f0D = 0;
     }
-    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x;
-    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10;
-    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z;
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
     arg0->f0E &= 0xFB;
     arg0->f08++;
 }

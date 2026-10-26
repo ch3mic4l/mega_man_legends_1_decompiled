@@ -145,7 +145,7 @@ void func_80105974(StgRec *arg0);
 void func_80105F78(StgRec *arg0);
 extern u32 D_801093F4[];
 void func_80106798(StgFx *arg0);
-void func_80106BFC(u8 *arg0);
+void func_80106BFC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_801070D0);
 
 void func_801075FC(StgMove *arg0);

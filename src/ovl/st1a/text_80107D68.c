@@ -275,7 +275,7 @@ void func_80108620(StgRec *arg0) {
  * UP (the st00-TRIANGLE variant). What the actor is stays unknown, so the name stays.
  * The same function as st00's func_80103654 (identical asm: tools/families.py). */
 void func_80108720(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x328;
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s32 step;
     s32 hit;
     s32 count;
@@ -286,57 +286,57 @@ void func_80108720(StgRec *rec) {
         rec->state = 1;
         rec->fAC = 7;
         rec->f44 = -0x10;
-        *(s16 *)(grp + 4) = D_80131604[0];
+        *(s16 *)(grp + 4) = D_80131604[0]; /* PS1-layout */
         flags = *(u16 *)grp;
-        *(s16 *)(grp + 8) = 0;
+        *(s16 *)(grp + 8) = 0; /* PS1-layout */
         *(u16 *)grp = flags & 0xFFF7;
-        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
+        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
             *(u16 *)grp = flags & 0xFFF3;
         }
     case 1:
-        if (*(s16 *)(grp + 4) < 0) {
+        if (*(s16 *)(grp + 4) < 0) { /* PS1-layout */
             rec->state = 2;
         }
     case 2:
-        count = *(u16 *)(grp + 4) - 1;
-        *(s16 *)(grp + 4) = count;
+        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
+        *(s16 *)(grp + 4) = count; /* PS1-layout */
         step = D_80131605[rec->f0B] - count;
         rec->f46 = step * 8;
         func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
         hit = func_8004B414((u8 *)rec);
-        *(s32 *)(grp + 0x48) = hit;
+        *(s32 *)(grp + 0x48) = hit; /* PS1-layout */
         if (hit == 0) {
             return;
         }
         if (hit & 0xF00) {
             rec->f44 = 0;
         }
-        if (*(s32 *)(grp + 0x48) & 0x1000) {
+        if (*(s32 *)(grp + 0x48) & 0x1000) { /* PS1-layout */
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
                 rec->state = 1;
                 rec->f44 = -0x10;
                 rec->fAC += 1;
-                *(s16 *)(grp + 4) = D_80131604[rec->f0B];
+                *(s16 *)(grp + 4) = D_80131604[rec->f0B]; /* PS1-layout */
                 *(u16 *)grp |= 8;
-            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
+            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
                 *(u16 *)grp |= 1;
             } else {
                 rec->state = 3;
                 rec->fAC = 0x11;
-                *(s16 *)(grp + 4) = 0x12;
+                *(s16 *)(grp + 4) = 0x12; /* PS1-layout */
             }
         }
         break;
     case 3:
-        *(u16 *)(grp + 4) -= 1;
-        if ((s16)*(u16 *)(grp + 4) < 0) {
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
             *(u16 *)grp |= 9;
             return;
         }
-        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
-        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF;
+        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80); /* PS1-layout */
+        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF; /* PS1-layout */
         break;
     }
 }

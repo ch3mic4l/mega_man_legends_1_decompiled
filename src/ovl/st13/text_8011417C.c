@@ -233,7 +233,7 @@ void func_801139A8(StgHdlRec *arg0);
 extern u32 D_801189D4[];
 void func_80113C58(StgRec *arg0);
 s32 func_80113F8C(StgAnim *a);
-void func_80113D98(StgRec *);
+void func_80113D98(StgAnim *);
 void func_80113D30(StgRec *arg0);
 s32 func_80042238(u8 *);
 void func_801144F4(void);
