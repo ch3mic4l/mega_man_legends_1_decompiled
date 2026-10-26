@@ -1172,6 +1172,9 @@ void func_80102AD4(StgRec *arg0, s32 *arg1, u8 *arg2) {
     PS1_FN(StgFn3, D_8010D5E0[arg0->f08])(arg0, (s32 *)D_800C4C48, arg2);
 }
 
+void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
+void func_801036B8(void *arg0, StgInitB *arg1, s32 arg2);
+
 typedef struct {
     u8 pad0[0x180];
     SVECTOR e[20];
@@ -1207,8 +1210,6 @@ void func_80102B14(StgRec *rec, s32 *scene, u8 *init) {
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102C00);
 
-void func_80103690(void *arg0, StgInitA *arg1, s32 arg2);
-void func_801036B8(void *arg0, StgInitB *arg1, s32 arg2);
 
 void func_80102F88(StgRec *arg0, s32 *arg1, u8 *h) {
     StgRec *sc = (StgRec *)arg1;
