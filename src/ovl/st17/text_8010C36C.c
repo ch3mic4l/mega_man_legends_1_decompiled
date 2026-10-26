@@ -783,7 +783,7 @@ void func_8010DD10(ObjHdr *h, s32 *buf) {
     StgRec *arg0 = (StgRec *)h;
     StgPoints *arg1 = (StgPoints *)buf;
     StgPos *pt;
-    s16 i; /* stays s16: an s32 index changes 116 lines and shrinks the function from 1108 to 1080 bytes */
+    s16 i; /* stays s16: the asm sign-extends the index after the increment (sll/sra 16 before the loop comparison at 0x8010DF18/0x8010DF1C); an s32 index also changes 116 lines and shrinks the function from 1108 to 1080 bytes */
     s32 sum0; /* the amount of slots 0 and 10, 1 and 11, 9: three pending decrements, applied after the loop */
     s32 sum1;
     s32 sum9;
