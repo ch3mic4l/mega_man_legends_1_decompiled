@@ -1100,7 +1100,47 @@ void func_801113CC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801114D0);
+/* A homing step: turns +0x56 toward the player (func_80031BEC, limit 0x20), sets the velocity (+0x44, +0x48) from that heading, moves the fixed-point
+ * position and rounds it into pos and the saved copy at +0xAC; when the timer +0x0B runs out or the squared distance +0x80 drops below (4 * +0x0C)^2
+ * (compared unsigned) it stops, rearms the timer (0xF0), sets +0x4E = 0x180, advances the mode and plays sound 0xFB. Cycles +0x0A through 0..2 and
+ * plays 0xFA while bit 1 of scratchpad +0x2 is set. */
+void func_801114D0(StgRec *arg0) {
+    s32 radius;
+
+    arg0->f56 += func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, arg0->f56 & 0xFFF, 0x20);
+    arg0->f44 = (u32)(-rsin(arg0->f56) * 5) >> 2;
+    arg0->f46 = 0;
+    arg0->f48 = (u32)(-rcos(arg0->f56) * 5) >> 2;
+    arg0->f1C += (u32)(s32)arg0->f44 << 8;
+    arg0->f20 += (u32)(s32)arg0->f46 << 8;
+    arg0->f24 += (u32)(s32)arg0->f48 << 8;
+    arg0->pos.x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0xAC) = arg0->pos.x; /* PS1-layout */
+    arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    arg0->fAE = arg0->pos.y;
+    arg0->pos.z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->fB0 = arg0->pos.z;
+    arg0->f0B--;
+    radius = arg0->f0C * 4;
+    if (arg0->f0B == 0 || (u32)arg0->f80 < (u32)(radius * radius)) {
+        arg0->f0B = 0xF0;
+        arg0->f44 = 0;
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+        arg0->f4C = 0;
+        arg0->f4E = 0x180;
+        arg0->f50 = 0;
+        arg0->f08++;
+        func_8001A050(0xFB, &arg0->pos);
+    }
+    arg0->state++;
+    if (arg0->state >= 3) {
+        arg0->state = 0;
+    }
+    if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 2) {
+        func_8001A050(0xFA, &arg0->pos);
+    }
+}
 
 void func_80051BAC(u8 *rec);
 
