@@ -411,7 +411,35 @@ void func_80106B10(StgRec *obj) {
     *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80106F48);
+typedef void StgU8Fn(u8 *);
+extern u32 D_8011C028[];
+/* The same function as st09's func_8010A574 (identical asm: tools/families.py). */
+void func_80106F48(StgRec *arg0) {
+    u8 *temp_s1;
+    u16 var_v0;
+
+    arg0->fAD = arg0->fAC;
+    temp_s1 = (u8 *)arg0 + 0x308;
+    arg0->f15E = 0x4210;
+    if (arg0->f08 != 0) {
+        if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) {
+            var_v0 = arg0->f308 | 1;
+        } else {
+            var_v0 = arg0->f308 & 0xFFFE;
+        }
+        arg0->f308 = var_v0;
+    }
+    PS1_FN(StgU8Fn, D_8011C028[arg0->f08])((u8 *)arg0);
+    if (arg0->f08 == 0) {
+        func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
+    } else {
+        func_800341BC(temp_s1 + 8, *(s16 *)(temp_s1 + 0x16), 0, 0x8000, arg0->f01, temp_s1 + 0x18, *(s32 *)(temp_s1 + 4), 0, 0);
+    }
+    if (arg0->fAD == (u8)arg0->fAC) {
+        func_80032488(arg0);
+    }
+    *(u32 *)(temp_s1 + 0x18) = 0;
+}
 
 extern u32 D_8008CE74;
 /* The same function as st09's func_8010A68C (identical asm: tools/families.py). */
@@ -1928,7 +1956,6 @@ extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
 void func_80109ED4(ObjHdr *h);
 extern u32 D_8011DFC4[];
-typedef void StgU8Fn(u8 *);
 void func_8010A574(StgRec *arg0, s32 arg1);
 void func_8010A9B0(u8 *arg0);
 void func_8010B998(u8 *arg0);
