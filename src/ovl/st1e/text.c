@@ -135,7 +135,28 @@ void func_8010033C(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801003A0);
+/* Scene-script step (like func_8010043C): at f10 == 0 calls func_8010033C(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
+ * at the fixed position (0, 0, 0x06500000) and clears the flag 2 of the objects at f28 and f2C. */
+void func_801003A0(StgRec *ctl) {
+    StgRec *obj;
+    s8 *flags;
+
+    if (ctl->f10 == 0) {
+        func_8010033C(3);
+        obj = PS1_P(StgRec, ctl->f24);
+        ((StgMove *)obj)->fix.z = 0x06500000;
+        ((StgMove *)obj)->fix.x = 0;
+        ((StgMove *)obj)->fix.y = 0;
+        obj->f09 = 4;
+        obj->state = 0;
+        obj->f00 |= 2;
+        /* the flag bytes are viewed as s8: through the u8 field the mask folds into an andi 0xFD (9 differing lines, score 630) where the original keeps -3 in a register */
+        flags = PS1_P(s8, ctl->f28);
+        *flags &= ~2;
+        flags = PS1_P(s8, ctl->f2C);
+        *flags &= ~2;
+    }
+}
 
 /* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
  * func_8010033C(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
