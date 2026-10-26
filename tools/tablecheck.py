@@ -42,8 +42,12 @@ overlay's C is not seen.
 Options: `--unit ID` (repeatable; default every unit that has a built ELF), `--funcs F ...` (report the findings whose
 handler is one of these functions, or whose call site is inside one of them: the swarm gate's mode), `--range BASE [HEAD]` (the
 same check over every function the range defines or changes in the C files of `src/`: as a handler and as a caller, a dispatcher
-and its inner dispatches; the units are the changed overlay units, or every unit when a `src/main` function changed; HEAD
-omitted: the working tree; the ELFs are the built ones, so build HEAD first), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
+and its inner dispatches; the units are the changed overlay units, or every unit when a `src/main` function changed; a unit is
+checked whole, every handler and caller, when the text outside its functions changed (a table entry, a typedef, a prototype, an
+extern; comments, blank lines and `INCLUDE_ASM` lines do not count) or when a header it includes changed (`include/*.h`,
+`src/**/*.h`, again without comments: the include graph is read from the `#include` lines), and every unit is checked whole when
+the text outside main's functions or `src/pc/runtime/fntwins.c` changed; HEAD omitted: the working tree; the ELFs are the
+built ones, so build HEAD first), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
 (another tree: its `src/ovl/<ID>/`, `include/`; the cpp flags are then the bare `-Iinclude` set), `--elf PATH` (the ELF
 of the single `--unit`; default `build/us/ovl/<ID>.elf` under the root, or under the repo for a foreign root).
 `--consensus` adds a second check for the tables that stay unresolved (the call is in asm, in a script interpreter, in
@@ -1338,11 +1342,9 @@ def units_with_elf(root, elf_root):
 
 # --- --range -----------------------------------------------------------------------------------------
 
-def function_blocks(text):
-    """{name: source text} of the C functions defined at column 0 of `text` (header up to `{`, body up to a `}` at column 0;
-    a name defined twice, as under #ifdef, keeps both). INCLUDE_ASM lines, prototypes, tables and typedefs are no blocks."""
-    lines = text.split("\n")
-    out = {}
+def _function_spans(lines):
+    """[(name, first line, last line)] of the C functions defined at column 0 of `lines` (see function_blocks)."""
+    out = []
     i = 0
     while i < len(lines):
         ln = lines[i]
@@ -1363,9 +1365,38 @@ def function_blocks(text):
             k = j + 1
             while k < len(lines) and lines[k] != "}":
                 k += 1
-        out[m.group(1)] = out.get(m.group(1), "") + "\n".join(lines[i:k + 1]) + "\n"
+        out.append((m.group(1), i, k))
         i = k + 1
     return out
+
+
+def function_blocks(text):
+    """{name: source text} of the C functions defined at column 0 of `text` (header up to `{`, body up to a `}` at column 0;
+    a name defined twice, as under #ifdef, keeps both). INCLUDE_ASM lines, prototypes, tables and typedefs are no blocks."""
+    lines = text.split("\n")
+    out = {}
+    for name, i, k in _function_spans(lines):
+        out[name] = out.get(name, "") + "\n".join(lines[i:k + 1]) + "\n"
+    return out
+
+
+_COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+
+
+def _meaning(text):
+    """`text` without comments, blank lines, trailing blanks and INCLUDE_ASM lines: what a change must alter to count."""
+    text = _COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    return [ln.rstrip() for ln in text.split("\n") if ln.strip() and not ln.lstrip().startswith("INCLUDE_ASM")]
+
+
+def residue(text):
+    """The meaningful lines of `text` outside its function definitions: tables, typedefs, prototypes, externs, directives."""
+    text = _COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    lines = text.split("\n")
+    drop = set()
+    for _, i, k in _function_spans(lines):
+        drop.update(range(i, k + 1))
+    return _meaning("\n".join(ln for n, ln in enumerate(lines) if n not in drop))
 
 
 def _git(root, *args):
@@ -1375,22 +1406,73 @@ def _git(root, *args):
     return r.stdout
 
 
-def changed_functions(root, base, head=None):
-    """{unit or "main": {function}} of the functions that `base`..`head` (None: the working tree) defines or changes in the C files of
-    src/ovl/<unit>/ and src/main/ (other directories hold no handlers or dispatchers of the game)."""
-    names = _git(root, "diff", "--name-only", base, *([head] if head else []), "--", "src").split()
-    if not head:
-        names += _git(root, "ls-files", "--others", "--exclude-standard", "--", "src").split()
-    found = {}
-    for path in sorted(set(names)):
-        parts = path.split("/")
-        if not path.endswith(".c"):
+_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]')
+_TWINS_FILE = "src/pc/runtime/fntwins.c"
+
+
+def _unit_of(path):
+    """"main" or the overlay unit of a C source path, None for any other file."""
+    parts = path.split("/")
+    if parts[:2] == ["src", "main"]:
+        return "main"
+    if parts[:2] == ["src", "ovl"] and len(parts) > 3:
+        return parts[2]
+    return None
+
+
+def units_including(root, head, headers):
+    """The units (src/ovl/<unit>/, or "main") whose C files include one of `headers` (repo paths), directly or through another
+    header. Read from the `#include` lines at `head` (None: the working tree), each resolved against the includer's directory,
+    include/ and src/; an include that resolves to no file matches every header of that name (conservative)."""
+    pat = r"^[[:space:]]*#[[:space:]]*include"
+    try:
+        out = _git(root, "grep", "-I", "-n", "-E", pat, *([head] if head else ["--untracked"]), "--", "include", "src")
+    except SetupError:
+        out = ""                               # git grep exits 1 when nothing matches
+    files = set((_git(root, "ls-tree", "-r", "--name-only", head, "--", "include", "src") if head
+                 else _git(root, "ls-files", "--cached", "--others", "--exclude-standard", "--", "include", "src")).split())
+    edges = {}                                 # includer path -> {included header path}
+    for ln in out.splitlines():
+        if head and ln.startswith(head + ":"):
+            ln = ln[len(head) + 1:]
+        path, _, rest = ln.partition(":")
+        m = _INCLUDE_RE.match(rest.partition(":")[2])
+        if not m:
             continue
-        if parts[:2] == ["src", "main"]:
-            unit = "main"
-        elif parts[:2] == ["src", "ovl"] and len(parts) > 3:
-            unit = parts[2]
-        else:
+        name = m.group(1)
+        target = next((c for c in (str(Path(path).parent / name), f"include/{name}", f"src/{name}") if c in files), None)
+        found = {target} if target else {h for h in headers if h.endswith("/" + name) or h == name}
+        edges.setdefault(path, set()).update(found)
+    hits, units, grew = set(headers), set(), True
+    while grew:
+        grew = False
+        for path, targets in edges.items():
+            if not targets & hits:
+                continue
+            if path.endswith(".c"):
+                units.add(_unit_of(path))
+            elif path not in hits:
+                hits.add(path)
+                grew = True
+    units.discard(None)
+    return units
+
+
+def changed_functions(root, base, head=None):
+    """(functions, whole): `functions` is {unit or "main": {function}} of the functions that `base`..`head` (None: the working tree)
+    defines or changes in the C files of src/ovl/<unit>/ and src/main/ (other directories hold no handlers or dispatchers of the
+    game); `whole` is the set of units to check whole, because something else a table check reads changed there: the text outside
+    the function definitions of one of the unit's C files (tables, typedefs, prototypes, externs; comments, blank lines and
+    INCLUDE_ASM lines do not count), or a header it includes (any unit then; comments do not count). "main" in `whole` stands for
+    every unit: a change to the text outside main's functions, or to the PC twin table src/pc/runtime/fntwins.c."""
+    names = _git(root, "diff", "--name-only", base, *([head] if head else []), "--", "src", "include").split()
+    if not head:
+        names += _git(root, "ls-files", "--others", "--exclude-standard", "--", "src", "include").split()
+    found, whole, headers = {}, set(), set()
+    for path in sorted(set(names)):
+        is_c, is_h = path.endswith(".c"), path.endswith(".h")
+        unit = _unit_of(path) if is_c else None
+        if not (unit or is_h or path == _TWINS_FILE):
             continue
         try:
             now = _git(root, "show", f"{head}:{path}") if head else (Path(root) / path).read_text(errors="replace")
@@ -1400,11 +1482,23 @@ def changed_functions(root, base, head=None):
             before = _git(root, "show", f"{base}:{path}")
         except SetupError:
             before = ""
+        if is_h:
+            if _meaning(before) != _meaning(now):
+                headers.add(path)
+            continue
+        if path == _TWINS_FILE:
+            if _meaning(before) != _meaning(now):
+                whole.add("main")
+            continue
+        if residue(before) != residue(now):
+            whole.add(unit)
         old_blocks = function_blocks(before)
         for name, block in function_blocks(now).items():
             if old_blocks.get(name) != block:
                 found.setdefault(unit, set()).add(name)
-    return found
+    if headers:
+        whole |= units_including(root, head, headers)
+    return found, whole
 
 
 def main(argv=None):
@@ -1412,7 +1506,8 @@ def main(argv=None):
     ap.add_argument("--unit", action="append", default=[])
     ap.add_argument("--funcs", nargs="+")
     ap.add_argument("--range", nargs="+", metavar=("BASE", "HEAD"),
-                    help="every function BASE..HEAD (HEAD: the working tree) defines or changes, checked as handler and as caller")
+                    help="every function BASE..HEAD (HEAD: the working tree) defines or changes, checked as handler and as caller; the whole unit "
+                         "when the text outside its functions (tables, typedefs, prototypes, externs) or a header it includes changed")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--consensus", action="store_true",
@@ -1430,14 +1525,16 @@ def main(argv=None):
         if args.range:
             if args.funcs or not 1 <= len(args.range) <= 2:
                 raise SetupError("--range takes BASE and an optional HEAD, and not --funcs")
-            changed = changed_functions(root, args.range[0], args.range[1] if len(args.range) > 1 else None)
+            changed, whole = changed_functions(root, args.range[0], args.range[1] if len(args.range) > 1 else None)
             in_main = changed.get("main", set())
-            every = units_with_elf(root, elf_root) if in_main else sorted(u for u in changed if u != "main" and (root / "src" / "ovl" / u).is_dir())
+            every = units_with_elf(root, elf_root) if in_main or "main" in whole else sorted(
+                u for u in set(changed) | whole if u != "main" and (root / "src" / "ovl" / u).is_dir())
             units = args.unit or every
-            only_of = {u: changed.get(u, set()) | in_main for u in units}
-            units = [u for u in units if only_of[u]]
+            # None: the whole unit (its tables, typedefs or a header it includes changed, or main's text outside functions)
+            only_of = {u: None if "main" in whole or u in whole else changed.get(u, set()) | in_main for u in units}
+            units = [u for u in units if only_of[u] is None or only_of[u]]
             if not units:
-                print("tablecheck: no handler or dispatcher function changed in the range: clean")
+                print("tablecheck: no handler, dispatcher, table or declaration changed in the range: clean")
                 return 0
         else:
             units = args.unit or units_with_elf(root, elf_root)

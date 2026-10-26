@@ -969,15 +969,93 @@ def test_range_reports_a_changed_handler_of_another_type_and_only_that_one(tmp_p
 
 
 def test_range_reports_a_new_dispatcher_calling_through_another_type(tmp_path, capsys):
-    code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC + "typedef void OtherFn2(u8 *);\n"
-                           "void new_dispatch(Rec *r) { PS1_FN(OtherFn2, D_80100100[r->f08])((u8 *)r); }\n")
+    code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC +
+                           "void new_dispatch(Rec *r) { PS1_FN(OtherFn, D_80100100[r->f08])((u8 *)r); }\n")
     assert code == 1
     assert out.count("[call in new_dispatch at ") == 3 and "old_dispatch" not in out
 
 
-def test_range_with_no_function_changed_is_clean(tmp_path, capsys):
+def test_range_with_only_an_unrelated_declaration_changed_is_clean(tmp_path, capsys):
+    # the unit is checked whole (an extern changed), and is clean
     code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC + "extern u32 D_80100200[];\n")
-    assert code == 0
+    assert code == 0 and "clean" in out
+
+
+# a unit whose func_80100010 takes u8 * (the table calls Rec *) and whose table entry 2 is changed from func_80100000 to it
+TABLE_BASE_SRC = """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+u32 D_80100100[] = { (u32)func_80100000, (u32)func_80100008, (u32)func_80100000 };
+void old_dispatch(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+"""
+
+
+def table_range(tmp_path, capsys, new_src, header=None, extra_files=None):
+    """Commit TABLE_BASE_SRC (the ELF of the head has the table A, B, C), then new_src and, when given, a new include/common.h text."""
+    tree(tmp_path, TABLE_BASE_SRC)
+    for rel, text in (extra_files or {}).items():
+        (tmp_path / rel).write_text(text)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "src" / "ovl" / "stzz" / "text.c").write_text('#include "common.h"\n' + new_src)
+    if header is not None:
+        (tmp_path / "include" / "common.h").write_text(header)
+    head = commit_all(tmp_path, "head")
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", base, head])
+    return code, capsys.readouterr().out
+
+
+def test_range_reports_a_table_entry_changed_to_an_incompatible_handler(tmp_path, capsys):
+    # only the table text changes: no handler and no dispatcher is touched, the finding is the table's
+    code, out = table_range(tmp_path, capsys, TABLE_BASE_SRC.replace(
+        "(u32)func_80100008, (u32)func_80100000 }", "(u32)func_80100008, (u32)func_80100010 }"))
+    assert code == 1
+    assert "func_80100010 (definition void (u8 *)) is called through D_80100100 as void (Rec *)" in out
+
+
+def test_range_with_a_comment_or_asm_line_changed_in_the_unit_is_not_checked_whole(tmp_path, capsys):
+    # func_80100010 is wrong in the base (the table is the ELF's); a comment, a blank line and an INCLUDE_ASM line are no change
+    code, out = table_range(tmp_path, capsys, TABLE_BASE_SRC.replace("u32 D_80100100[] =", "/* the table */\n\nINCLUDE_ASM(\"x\", func_80100020);\nu32 D_80100100[] ="))
+    assert code == 0 and "clean" in out
+
+
+def test_range_reports_a_header_typedef_changed_under_the_dispatcher(tmp_path, capsys):
+    # the dispatch type changes in the header only: every handler of Rec * is now the wrong type
+    code, out = table_range(tmp_path, capsys, TABLE_BASE_SRC, header=COMMON_H.replace("typedef void RecFn(Rec *);", "typedef void RecFn(u8 *);"))
+    assert code == 1
+    assert "func_80100000 (definition void (Rec *)) is called through D_80100100 as void (u8 *)" in out
+
+
+def test_range_with_a_header_comment_or_an_unincluded_header_changed_is_clean(tmp_path, capsys):
+    # a comment in the included header and a typedef change in a header the unit does not include: nothing to check
+    code, out = table_range(tmp_path, capsys, TABLE_BASE_SRC, header=COMMON_H + "/* a comment */\n",
+                            extra_files={"include/other.h": "typedef void RecFn(Rec *);\n"})
+    assert code == 0 and "clean" in out
+    (tmp_path / "include" / "other.h").write_text("typedef void RecFn(u8 *);\n")
+    head = commit_all(tmp_path, "other")
+    assert tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", "HEAD~1", head]) == 0
+
+
+def test_range_follows_a_header_through_another_header(tmp_path, capsys):
+    # common.h includes inner.h which holds the dispatch typedef; the unit includes only common.h
+    inner = "typedef void RecFn(Rec *);\n"
+    outer = COMMON_H.replace("typedef void RecFn(Rec *);\n", '#include "inner.h"\n')
+    tree(tmp_path, TABLE_BASE_SRC)
+    (tmp_path / "include" / "common.h").write_text(outer)
+    (tmp_path / "include" / "inner.h").write_text(inner)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "include" / "inner.h").write_text("typedef void RecFn(u8 *);\n")
+    head = commit_all(tmp_path, "head")
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", base, head])
+    assert code == 1 and "func_80100000 (definition void (Rec *)) is called through D_80100100 as void (u8 *)" in capsys.readouterr().out
+
+
+def test_residue_ignores_functions_comments_and_asm_lines():
+    text = "/* c */\nextern u32 D;\nINCLUDE_ASM(\"a\", f);\nvoid f(void) { /* x */ }\n\nu32 T[] = { 1 }; // t\n"
+    assert tablecheck.residue(text) == ["extern u32 D;", "u32 T[] = { 1 };"]
 
 
 def test_range_without_head_reads_the_working_tree(tmp_path, capsys):
