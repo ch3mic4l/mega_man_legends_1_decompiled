@@ -1774,3 +1774,10 @@ The overlay functions converted by m7-sweep93 (st1e `func_801007B8`: a scene-scr
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log c62994cab..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep94 conversions (m7-sweep94 r1, 2026-10-26): names kept
+The overlay functions converted by m7-sweep94 (st1e `func_80100A90`: a scene-script step that clears the flag 2 of nine objects and puts three of them into modes 3, 1 and 2, with `TitleCtl` f4C/f50 named; st03 `func_80101B70`: a scene-flag timer step that advances a two-bit state held in the flags 0x23A/0x23B and hands the matching record rows to `func_8001EB98`) got a comment for humans and readable locals and parameters (`ctl`, `obj`, `last`, `flag_hi`, `sel`, `cnt`); the names stay `func_` (what the objects are is not read yet).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 238874cd9..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |

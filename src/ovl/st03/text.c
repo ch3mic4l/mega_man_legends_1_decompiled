@@ -776,15 +776,18 @@ extern u8 D_80115368[];
 extern u8 D_801151C8[];
 void func_8001EB98(u8 *);
 
+/* Scene-flag timer step. The scene flags 0x23B and 0x23A form a two-bit state (sel). When the timer halfword at D_800C1B72 reaches 0xB (state 0), 0x15 (state 1)
+ * or 0x1F (state 2), the state advances (0 -> 1, 1 -> 2, 2 -> 3) by setting or clearing the two flags, and the timer restarts. Then the first cnt entries of a record
+ * table (base 2, or 10 when D_800C1B61[0] is 8) selected by the state are handed to func_8001EB98, one record of 0x14 bytes each. */
 void func_80101B70(void) {
-    s32 hi;
+    s32 flag_hi;
     s32 sel;
     u8 *cnt;
     s32 base;
     u32 i;
 
-    hi = func_8001DA58(0x23BU);
-    sel = (hi * 2) | func_8001DA58(0x23AU);
+    flag_hi = func_8001DA58(0x23BU);
+    sel = (flag_hi * 2) | func_8001DA58(0x23AU);
     /* matching form: each arm takes its own pointer to the timer and the reset tail is written in each arm (one shared pointer or a goto tail moves the registers) */
     switch (sel & 0xFF) {
     case 0: {
