@@ -173,6 +173,8 @@ void func_80113670(StgRec *h) {
     *(u32 *)&temp_s1[0x18] = 0; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (arg0 is a u8 * parameter) */
 }
 
+/* The device `s2 = (u8 *)arg0 + 0x308` (taken early for a saved register) is needed for the bytes, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
+#ifdef NON_MATCHING
 /* The same function as st09's func_8010A68C (identical asm: tools/families.py). */
 void func_80113788(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -218,6 +220,9 @@ void func_80113788(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
+#endif
 
 void func_80113BB0(StgRec *);
 void func_801138E8(StgRec *arg0) {
