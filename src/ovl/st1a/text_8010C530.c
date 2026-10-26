@@ -667,7 +667,38 @@ void func_8010D7E8(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D7E8);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010D914);
+/* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation
+ * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010DA60. Unless f08 is 2 it
+ * reads the tail group at +0x348 (func_8003648C, result stored at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
+ * func_80032488 otherwise), runs func_8010DDAC and func_8010DD24 and, with f00 bit 1 set, draws the object (func_8002C8CC).
+ * The same function as st14's func_8010B840 (identical asm: tools/families.py). */
+void func_8010D914(StgRec *rec) {
+    u8 *bytes = (u8 *)rec; /* PS1-layout */
+    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
+    u8 *tail = bytes + 0x348; /* PS1-layout */
+
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
+    rec->f15E = 0x4210;
+    rec->fAD = rec->fAC;
+    rec->pad75[0] = rec->f74; /* PS1-layout: the byte after f74, copied */
+    func_8010DA60(rec);
+    if (rec->f08 != 2) {
+        *(s32 *)((u8 *)rec + 0x358) = func_8003648C(tail, (u8 *)rec); /* PS1-layout */
+        PS1_FN(StgFn, D_80131E5C[rec->f09])(rec);
+        if ((u8)rec->fAC != rec->fAD) {
+            func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+        } else {
+            func_80032488(rec);
+        }
+        func_8010DDAC(rec);
+        func_8010DD24(rec);
+        if (rec->f00 & 2) {
+            func_8002C8CC((u8 *)rec, 0x78, 0x200, 0);
+        }
+    }
+}
 
 void func_8010DA60(StgRec *r) {
     s32 dmg;
