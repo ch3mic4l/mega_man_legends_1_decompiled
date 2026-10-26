@@ -1990,7 +1990,7 @@ extern u32 D_80118548[];
 extern u8 D_80118588[];
 
 void func_8010F274(StgRec *arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_801141BC[arg0->f03].count; i++) {
         func_800318D8(PS1_P(u8, D_80118548[i]));
@@ -2124,7 +2124,7 @@ void func_8010FD94(StgRec *arg0);
 extern u8 D_8009CF88[];
 
 void func_8010FCD0(StgRec *arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_801141BC[arg0->f03].count; i++) {
         func_8010FD94((StgRec *)(D_8009CF88 + D_80118588[i] * 0x10C)); /* PS1-layout */
