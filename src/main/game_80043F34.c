@@ -69,6 +69,8 @@ u8 *func_80031618(void);
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
  * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = D_80097DE0[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80043F70(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     u32 mode;
@@ -157,6 +159,9 @@ clear_state:
         func_8001A050(0xA1, &fx->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80043F70);
+#endif
 
 extern u32 D_8008A214[]; /* per f09 of the record: PS1 code address of its handler */
 extern u8 D_80097DDC[];  /* a byte per f0D */
