@@ -907,7 +907,8 @@ void func_8010207C(s8 arg0) {
 
 extern u32 D_8010C73C[];
 
-void func_8010215C(StgRec *arg0) {
+void func_8010215C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010C73C[arg0->f08])(arg0);
 }
 
@@ -1036,7 +1037,8 @@ void Stg_near_actor_step(StgRec *actor) {
     }
 }
 
-void func_80102514(u8 *arg0) {
+void func_80102514(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -1160,7 +1162,8 @@ void func_801028D0(StgRec *arg0) {
     }
 }
 
-void func_801029B4(u8 *arg0) {
+void func_801029B4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1403,7 +1406,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_801032A4(u8 *arg0) {
+void func_801032A4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1597,7 +1601,8 @@ void func_801036C0(StgRec *arg0) {
     }
 }
 
-void func_80103860(u8 *arg0) {
+void func_80103860(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -2074,7 +2079,8 @@ u8 func_80104AC4(StgRec *obj, s32 ahead, s32 margin) {
 
 extern u32 D_8010C974[];
 
-void func_80104B6C(StgRec *arg0) {
+void func_80104B6C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010C974[arg0->f08])(arg0);
 }
 
@@ -2150,7 +2156,8 @@ void func_80104CB8(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
 }
 
-void func_80104E08(u8 *arg0) {
+void func_80104E08(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -2344,7 +2351,8 @@ s32 func_801053BC(void) {
 
 extern u32 D_8010C9AC[];
 
-void func_80105474(StgRec *arg0) {
+void func_80105474(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010C9AC[arg0->f08])(arg0);
 }
 
@@ -2432,7 +2440,8 @@ void func_801055F0(StgRec *arg0) {
     }
 }
 
-void func_80105794(u8 *arg0) {
+void func_80105794(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
