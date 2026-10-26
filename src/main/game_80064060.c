@@ -790,6 +790,8 @@ extern u8 D_800C1B62[], D_800C1B63[], D_800C1B64[], D_800C1B65[], D_800C1B66[], 
 extern u8 D_800C1B88[];
 extern s8 D_800C356D[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80065AA8(void) {
     D_800C1B20[0] = D_800B5ED8[0];
     D_800C1B24[0] = D_800B5EDC[0];
@@ -845,6 +847,9 @@ void func_80065AA8(void) {
     D_800C1B6B[0] = D_800B5F4F[0];
     D_800C356A[0] = D_800B5F78[0];
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80065AA8);
+#endif
 
 /* Checks the save image's checksums in Cd_sector_ring (func_80065384 made them; the layout is described above it): for each of the six blocks the
  * three sums are taken again from its words and seed word and compared with the three result words after the seed, then the four combined words; 3 at the
