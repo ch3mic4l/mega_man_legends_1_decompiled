@@ -1859,7 +1859,17 @@ void func_80117AB4(StgRec *arg0) {
     arg0->f78 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);
+void func_80118138(void *h, void *arg1);
+
+/* Handler of the table D_80132C18 (StgFnSub shape): runs func_80117AB4, steps the state byte f08 and dispatches
+ * through func_80118138. */
+void func_80117B0C(void *h, void *arg1) {
+    StgRec *arg0 = (StgRec *)h;
+
+    ((void (*)())func_80117AB4)(arg0, arg1); /* the original passes arg1 too (a1 kept, never reloaded): an unprototyped call; with the one-argument prototype cc1 reads f08 through s0, not a0 */
+    arg0->f08++;
+    func_80118138(arg0, arg1);
+}
 
 void func_80117B58(StgRec *arg0, StgRec *arg1) {
     if (arg0->f09 == 0) {
