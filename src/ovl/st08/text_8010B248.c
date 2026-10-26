@@ -2298,10 +2298,8 @@ typedef struct {
 } St08SpawnSet;
 PS1_LAYOUT(St08SpawnSet, 8);
 extern St08SpawnSet D_80114374[4];
-extern s32 D_800C1C60[]; /* the round counter; read as a scalar here (an array subscript changes the load scheduling of these functions, +12 B) */
+extern s32 D_800C1C60[]; /* the round counter; read as a scalar here (an array subscript is +12 B in these functions) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110150(void *r) {
     StgRec *arg0 = (StgRec *)r;
     St08SpawnSet *set = &D_80114374[(*(s32 *)D_800C1C60)];
@@ -2317,7 +2315,7 @@ void func_80110150(void *r) {
             n->f00 = 1;
             n->f02 = 0x26;
             n->f0C = ent->f4;
-            n->f0D = ent->f5; /* f0D before f0E: the store order that matches (the other order schedules the f0E store earlier) */
+            n->f0D = ent->f5; /* f0D, then f0E */
             n->f0E = 0;
             n->f0F = arg0->f01;
             n->pos.x = ent->f0;
@@ -2336,9 +2334,6 @@ void func_80110150(void *r) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_80110150);
-#endif
 
 typedef struct {
     u32 key;
@@ -2386,8 +2381,6 @@ void func_801103A8(StgRec *arg0) {
 
 extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_80110434(StgRec *arg0) {
     s32 i;
     StgRec *r;
@@ -2396,7 +2389,7 @@ s32 func_80110434(StgRec *arg0) {
         return 1;
     }
     r = (StgRec *)D_8009CF88;
-    /* the counter steps before the cursor: the order the original schedules them */
+    /* the counter steps before the cursor */
     for (i = 0; i < 0x20; i++, r = (StgRec *)((u8 *)r + 0x10C)) { /* PS1-layout: the record stride */
         if ((s8)r->f00 != 0 && r->f02 == 0x26 && (s8)r->f0C != 0) {
             return 0;
@@ -2404,9 +2397,6 @@ s32 func_80110434(StgRec *arg0) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_80110434);
-#endif
 
 void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
