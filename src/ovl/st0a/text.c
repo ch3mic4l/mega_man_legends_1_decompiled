@@ -60,6 +60,8 @@ extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on 
 /* Draw set-up of the title entry D_800C1B61 selects: its rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, the clear area to 0x4C, a word of the entry's table to 0x50; then the spawn list and
  * the block and record the entry's tables name are started (as st01's Stg_entry_setup). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010037C(void) {
     s32 off;
     s32 x, y, w, h;
@@ -91,6 +93,9 @@ void func_8010037C(void) {
     func_8005DC10(0);
     func_801004E4();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_8010037C);
+#endif
 
 void func_8001DEE4(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
@@ -534,6 +539,8 @@ extern u8 D_801155A4[];
 extern s16 D_8011B5FC;
 extern s16 D_8011B600;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801011B4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -587,6 +594,9 @@ void func_801011B4(StgRec *arg0) {
     func_8001EC0C();
     func_8001F070();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801011B4);
+#endif
 
 void func_8005D7C0(void);
 extern u8 D_801155B4[];
