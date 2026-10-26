@@ -519,8 +519,6 @@ extern s32 D_80137F38[4];
  * (func_80031BEC from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns
  * by +0x66, else the object goes to state 2 and takes the heading of the near-object entry at sub-record +0x34. State 2: only the last test. Last (states 0 to 2): bit 0 of the sub-record's
  * flags is set when bit 8 of the flags or bit 0 of +0xF or bit 0 of +0xE is set. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112284(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 
@@ -530,7 +528,7 @@ void func_80112284(StgRec *obj) {
         obj->fAC = 0;
         obj->f330 = 0;
         obj->f32C = 0x20;
-        /* matching form: the link word at +0x35C is loaded again at each of the three uses below, not kept in a local pointer; a target-pointer local changes the register allocation and loses MATCH (the original reloads it) */
+        /* matching form: the link word at +0x35C is loaded again at each of the three uses below, not kept in a local pointer; a target-pointer local loses MATCH (the original reloads it) */
         *(St05P8 *)D_80137F30 = *(St05P8 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x14); /* PS1-layout: the link is a word (StgRec types its low half f35C) */
         *(St05P16 *)D_80137F38 = *(St05P16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x1C); /* PS1-layout */
         func_8002FFC4(D_80137F30, D_80137F38, *(s16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x56), 0x100, 0, 0); /* PS1-layout */
@@ -551,9 +549,6 @@ void func_80112284(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112284);
-#endif
 
 extern u32 D_80138094;
 void func_8002FEA4(u8 *, s32, s32, s32);

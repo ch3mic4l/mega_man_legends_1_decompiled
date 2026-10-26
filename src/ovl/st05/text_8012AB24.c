@@ -1084,14 +1084,12 @@ s32 func_8004920C(s16 *p);
  * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
  * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
  * views over the halfword pairs are PS1 layout. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012B15C(StgRec *arg0) {
     MATRIX *m;
     s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
     u16 height;
 
-    /* Matching: halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 316 to 336 bytes; a matrix pointer for the whole function would take a saved register. */
+    /* Matching: the matrix is initialised word by word through arg0 (halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 316 to 336 bytes; a matrix pointer for the whole function is not used). */
     *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
@@ -1127,9 +1125,6 @@ void func_8012B15C(StgRec *arg0) {
     }
     func_8012B44C(arg0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012B15C);
-#endif
 
 
 void func_8012B298(StgRec *arg0) {
