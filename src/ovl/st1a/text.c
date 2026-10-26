@@ -1254,6 +1254,7 @@ void func_8010317C(StgRec *arg0) {
 }
 
 extern u8 D_800B526D;
+extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
  * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs func_80102590(0xF), then marks the object at +0x24 (flag bit 1 set, its
