@@ -891,6 +891,8 @@ void func_80108C68(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108D18(StgRec *arg0) {
     PL_WORK *pl;
     s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
@@ -953,6 +955,9 @@ void func_80108D18(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108D18);
+#endif
 
 void func_80108EF0(StgRec *arg0) {
     arg0->f08 = 1;
