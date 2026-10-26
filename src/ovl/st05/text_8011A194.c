@@ -5939,6 +5939,8 @@ void func_80127738(StgRec *arg0) {
 
 /* Counts the byte at +0xB up to 0x18 (then the byte at +8 is set to 1): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at D_80137634 taken off. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801277A4(StgRec *arg0) {
     s32 i;
     s32 k; /* the byte offset into the tables, kept as its own counter beside i (stride 4 against 0xC) */
@@ -5965,6 +5967,9 @@ void func_801277A4(StgRec *arg0) {
     }
     arg0->f08 = 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801277A4);
+#endif
 
 void func_801278C8(StgRec *arg0) {}
 
@@ -6156,6 +6161,8 @@ extern u8 D_80137674[];
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
  * table at +0x10 and the counter +8 up by one; on stage 0x105 the flags 0x681.. of the owner in +0xD decide: the first calls func_80031A4C, the second turns bit 1 of +0xC on and
  * moves +3 on by 4, the third sets bit 0 of +0xC. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80127D08(StgRec *arg0) {
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
@@ -6197,6 +6204,9 @@ void func_80127D08(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80127D08);
+#endif
 
 u8 func_80128930(StgRec *, StgRec *);
 s32 Stg_selected_react(StgRec *);
@@ -6343,6 +6353,8 @@ extern u8 D_801376B4[];
 
 /* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80128B0C(StgRec *arg0) {
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
@@ -6369,6 +6381,9 @@ void func_80128B0C(StgRec *arg0) {
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80128B0C);
+#endif
 #undef ORB
 
 extern u32 D_8013769C[];
@@ -6715,6 +6730,8 @@ void func_80129618(ObjHdr *h) {
 
 extern u8 D_801376E0[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801296D8(StgRec *arg0) {
     s32 temp_v1;
     u8 *r = (u8 *)arg0;
@@ -6741,6 +6758,9 @@ void func_801296D8(StgRec *arg0) {
     *(s32 *)(r + 0x4C) = 0; /* PS1-layout */
     arg0->f08 = arg0->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801296D8);
+#endif
 
 void func_8012977C(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
