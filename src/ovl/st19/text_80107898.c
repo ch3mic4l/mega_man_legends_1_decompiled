@@ -226,7 +226,7 @@ void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(StgRec *arg0);
-void func_80107DD4(void *);
+void func_80107DD4(StgRec *arg0);
 s32 func_80108CAC(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
 
@@ -386,7 +386,62 @@ void func_80107898(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80107DD4);
+/* The tail group at +0x348 as func_80107DD4 sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
+ * word at +0x34, the eight-byte vector copied from +0x180 at +0x38 and the word cleared at +0x40. */
+typedef struct {
+    u8 pad0[0x14];
+    u8 flags;       /* 0x14 */
+    u8 hasFx;       /* 0x15 */
+    u8 pad16[2];
+    u32 status;     /* 0x18 */
+    u8 pad1C[0x18];
+    u32 word34;     /* 0x34 */
+    SVECTOR vec38;  /* 0x38 */
+    u32 word40;     /* 0x40 */
+} StgTail107DD4;
+PS1_LAYOUT(StgTail107DD4, 0x44);
+
+extern u32 D_80117ECC[];
+extern u8 D_8011F494;
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void func_8002C8CC(u8 *, s32, s32, s32);
+u8 func_80108DB4(StgRec *);
+void func_8010896C(StgRec *arg0);
+
+void func_80107DD4(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgTail107DD4 *sub = (StgTail107DD4 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    if (func_80108CAC(pl->pos, arg0->pos, 0x1F40, 0x1F40) & 0xFF) {
+        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+        arg0->f15E = 0x4210;
+        PS1_FN(StgFn, D_80117ECC[arg0->f09])(arg0);
+        func_8010896C(arg0);
+        if (arg0->fAD != (u8)arg0->fAC) {
+            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        arg0->fAD = arg0->fAC;
+        sub->vec38 = arg0->f180[0];
+        if (sub->hasFx) {
+            func_800341BC((u8 *)&sub->vec38, 0x3C, 0, 0x8000, arg0->f01, (u8 *)&sub->word40, sub->word34, 0, 0);
+        }
+        if (!(sub->flags & 2)) {
+            func_80051B68((u8 *)arg0, 3, -1, 0);
+        }
+        sub->word40 = 0;
+        sub->status = func_8004B414((u8 *)arg0);
+        if (D_8011F494 != 0) {
+            sub->status |= func_80108DB4(arg0) & 0xFF;
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+        }
+    }
+}
 
 void func_80108018(u8 *arg0) {
     func_80031824(arg0);
