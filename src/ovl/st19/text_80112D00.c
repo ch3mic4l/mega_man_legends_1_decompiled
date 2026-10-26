@@ -24,7 +24,7 @@ void func_80111EFC();
 extern s32 D_800C4C58;
 void func_8001DEE4(void);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);

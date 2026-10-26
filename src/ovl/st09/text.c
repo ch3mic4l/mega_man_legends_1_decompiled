@@ -140,7 +140,7 @@ void func_801005F4(void) {
 extern u32 D_8011DD20[];
 extern u8 D_800989F8[];
 void func_8010061C(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8011DD20[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_8011DD20[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_80100B20(s8 arg0);

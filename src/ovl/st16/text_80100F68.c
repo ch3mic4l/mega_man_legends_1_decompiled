@@ -278,7 +278,7 @@ void func_80101804(StgRec *r) {
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 2));
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 2));
             r->state++;
-            if (*D_800C1B62 != 7 || func_8001DA58(0x21) == 0) {
+            if (D_800C1B62[0] != 7 || func_8001DA58(0x21) == 0) {
                 func_80017C30(0xB);
             }
         }

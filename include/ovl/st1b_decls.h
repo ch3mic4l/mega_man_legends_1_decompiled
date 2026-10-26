@@ -93,7 +93,7 @@ extern u32 D_800C1B1C;
 extern u32 D_800C1B24;
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s8 D_800C1B6B;
 extern u16 D_800C1B72[];
 extern s8 D_800C1B88;

@@ -8,6 +8,7 @@
 #include "mojislot.h"
 #include "objhdr.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgcount.h"
 #include "ovl/st05obj.h"
 #include "ovl/titlectl.h"
 #include "plwork.h"
@@ -7377,11 +7378,6 @@ void func_80129A90(StgRec *arg0) {
     PS1_FN(StgFn, D_80137744[arg0->f08])(arg0);
 }
 
-typedef struct {
-    s16 count;
-    s16 pad[3];
-} StgCountEnt; /* 8-byte table entry, count first */
-PS1_LAYOUT(StgCountEnt, 8);
 extern StgCountEnt D_801376EC[];
 extern u32 D_80137FC8[];
 /* The 32-slot record pool (0x10C bytes a slot) starting at D_8009CF88. */

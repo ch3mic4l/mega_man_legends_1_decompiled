@@ -19,7 +19,7 @@
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_8010C7D8;
 extern StgEnt8 D_8010C7E0[];
 s16 func_80107CE4(StgRec *, s32);

@@ -100,7 +100,7 @@ void func_80100C84(StgHdlRec *arg0) {
         func_8001EC0C();
         func_8001F070();
         if (((StgRec *)arg0)->f04 == 0xA && D_80098A72[0] == 0) {
-            if (*D_800C1B62 == 7 && func_8001DA58(0x21) != 0) {
+            if (D_800C1B62[0] == 7 && func_8001DA58(0x21) != 0) {
                 D_800C356E = 0x17;
                 D_800C356F = 3;
                 D_800C3560 = 0;

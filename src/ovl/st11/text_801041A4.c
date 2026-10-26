@@ -19,7 +19,7 @@
 #include "movecheck.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_80109BB4;
 extern StgEnt8 D_80109BBC[];
 extern u8 D_80109BAC[];

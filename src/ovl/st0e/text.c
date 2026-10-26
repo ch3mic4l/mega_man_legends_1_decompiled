@@ -76,7 +76,7 @@ void func_8010030C(void) {
 }
 
 void func_8010031C(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8010FF04[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_8010FF04[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_8001E460(s32 a, s32 b, s32 c);

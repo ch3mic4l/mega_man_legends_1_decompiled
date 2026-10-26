@@ -45,7 +45,7 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
-    if (D_800C1B62 == 0 && entry == 2) {
+    if (D_800C1B62[0] == 0 && entry == 2) {
         D_800B55FE[0] = 1;
     } else {
         D_800B55FE[0] = 0;
@@ -65,7 +65,7 @@ extern u8 D_801226AC[];
 
 void func_801006B8(void) {
     u8 *keys = D_801226A4;  /* the original keeps the table and the byte's address in registers across the calls, the table first */
-    s8 *sel = &D_800C1B62;
+    s8 *sel = D_800C1B62;
 
     func_8001DEE4();
     func_8001E4C4(keys, *sel * 8 + D_801226AC);
@@ -84,7 +84,7 @@ void func_80100764(void) {
         PS1_FN(TitleFnR, D_80122650[D_800C1B61[0]])(&D_800989F8);
     }
     if (func_8001DA58(0x1FFU) != 0) {
-        PS1_FN(TitleFn, PS1_P(u32, D_80122610[D_800C1B62])[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(TitleFn, PS1_P(u32, D_80122610[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
     }
 }
 
@@ -351,7 +351,7 @@ s32 func_80100FD4(TitleCtl *h) {
             func_8001DA8C(0x7E4U);
             func_8001DA8C(0x7E5U);
         }
-        if (((func_8001DA58(0x245U) != 0) || (func_8001DA58(0x243U) != 0) || (func_8001DA58(0x244U) != 0)) && (D_800C1B62 < 0xB)) {
+        if (((func_8001DA58(0x245U) != 0) || (func_8001DA58(0x243U) != 0) || (func_8001DA58(0x244U) != 0)) && (D_800C1B62[0] < 0xB)) {
             func_8001DDE4(0x59);
         }
     }
@@ -360,7 +360,7 @@ s32 func_80100FD4(TitleCtl *h) {
 }
 
 s32 func_80101084(TitleCtl *arg0) {
-    if (D_800C1B62 >= 2) {
+    if (D_800C1B62[0] >= 2) {
         func_801011D8(&D_80122688);
     }
     func_8001DA8C(0x1FF);

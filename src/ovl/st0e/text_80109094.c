@@ -2198,7 +2198,7 @@ void func_8010E7BC(StgRec *arg0) {
 }
 
 void func_8010E7F8(StgRec *arg0) {
-    if (*(s8 *)&D_800C1B62 != 3 || D_800C1C84 == 0x3F) {
+    if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         arg0->f08 = 2;
         return;
     }

@@ -7,6 +7,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgcount.h"
 #include "psyq/libc.h"
 #include "scene.h"
 #include "memmap.h"
@@ -42,7 +43,7 @@ void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 func_8001DA58(u32 arg0);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 void func_80100578(void);
@@ -2174,12 +2175,7 @@ void func_8010F23C(StgRec *arg0) {
     func_8010FCD0(arg0);
 }
 
-typedef struct {
-    s16 count;  /* 0x00 */
-    s16 pad2;   /* 0x02 */
-    u32 pad4;   /* 0x04 */
-} St08Cnt;
-extern St08Cnt D_801141BC[];
+extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
 extern u8 D_80118588[];
 

@@ -91,7 +91,7 @@ extern u32 D_801129A0; /* the address of the stage record (a StgRec) */
 extern s8 D_800B5321;
 extern u32 D_800B5334;
 extern s8 D_800C1B10;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s8 D_800C1B91;
 extern s16 D_800C3560;
 extern s16 D_800C3562;

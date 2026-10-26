@@ -12,7 +12,7 @@
 #include "plwork.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_801058F8;
 extern StgEnt8 D_80105900[];
 s16 func_8010388C(StgRec *, s32);

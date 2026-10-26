@@ -1076,29 +1076,29 @@ void func_80119EFC(StgRec *arg0) {
 
     switch (*Game_stage) {
     case 5:
-        if (D_800C1B62 == 0) {
+        if (D_800C1B62[0] == 0) {
             arg0->f03 = 0;
-        } else if (D_800C1B62 == 1) {
+        } else if (D_800C1B62[0] == 1) {
             arg0->f03 = 1;
-        } else if (D_800C1B62 < 8) {
+        } else if (D_800C1B62[0] < 8) {
             arg0->f03 = 2;
         } else {
             arg0->f03 = 3;
         }
         break;
     case 6:
-        if (D_800C1B62 == 0) {
+        if (D_800C1B62[0] == 0) {
             arg0->f03 = 4;
-        } else if (D_800C1B62 < 6) {
+        } else if (D_800C1B62[0] < 6) {
             arg0->f03 = 5;
-        } else if (D_800C1B62 < 8) {
+        } else if (D_800C1B62[0] < 8) {
             arg0->f03 = 6;
         } else {
             arg0->f03 = 7;
         }
         break;
     case 8:
-        if (D_800C1B62 < 8) {
+        if (D_800C1B62[0] < 8) {
             arg0->f03 = 8;
         } else {
             arg0->f03 = 9;
@@ -1118,7 +1118,7 @@ void func_80119EFC(StgRec *arg0) {
         func_80031A4C((u8 *)arg0);
         return;
     }
-    for (i = 0; i < D_80125A04[arg0->f03][0]; i++) {
+    for (i = 0; i < D_80125A04[arg0->f03].count; i++) {
         slot = (StgRec *)func_80031518();
         if (slot == NULL) {
             continue;
@@ -1142,7 +1142,7 @@ void func_8011A114(StgRec *arg0) {
 void func_8011A14C(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
-    for (i = 0; i < D_80125A04[r->f03][0]; i++) {
+    for (i = 0; i < D_80125A04[r->f03].count; i++) {
         func_800318D8(PS1_P(u8, D_8012BAC8[i]));
     }
     func_80031A4C((u8 *)r);
@@ -1155,7 +1155,7 @@ void func_8011A204(StgRec *r) {
     u32 w;
 
     w = 0;
-    for (i = 0; i < D_80125A04[r->f03][0]; i++) {
+    for (i = 0; i < D_80125A04[r->f03].count; i++) {
         if ((i & 3) == 0) {
             w = *(u32 *)((u8 *)r + 0x14 + (i >> 2) * 4) /* PS1-layout */;
             D_8012BB08[i] = w;
@@ -1185,11 +1185,11 @@ void func_8011A2B4(StgRec *arg0) {
     s16 i;   /* narrow loop index kept: s32 changes 60 lines and shrinks the function from 744 to 704 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
 
     hit = 0;
-    for (i = 0; i < D_80125A04[arg0->f03][0]; i++) {
+    for (i = 0; i < D_80125A04[arg0->f03].count; i++) {
         r = (StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
         r->fDB &= 0xF9;
         sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
-        for (j = 0; j < D_80125A04[arg0->f03][0]; j++) {
+        for (j = 0; j < D_80125A04[arg0->f03].count; j++) {
             if (i != j) {
                 func_8011A59C(r, (StgRec *)(D_8009CF88 + D_8012BB08[j] * 0x10C)); /* PS1-layout */
             }
@@ -1203,7 +1203,7 @@ void func_8011A2B4(StgRec *arg0) {
                 sub->f0F &= 0xEF;
                 sub->f1C = 0xF;
             }
-            for (j = 0; j < D_80125A04[arg0->f03][0]; j++) {
+            for (j = 0; j < D_80125A04[arg0->f03].count; j++) {
                 if (i != j) {
                     hit = func_8011A7D8(r, (StgRec *)(D_8009CF88 + D_8012BB08[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
@@ -1333,7 +1333,7 @@ s16 func_8011AA10(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3) {
 void func_8011ABA8(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
-    for (i = 0; i < D_80125A04[r->f03][0]; i++) {
+    for (i = 0; i < D_80125A04[r->f03].count; i++) {
         func_8011AC6C((StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
     }
 }
