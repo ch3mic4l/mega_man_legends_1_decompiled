@@ -521,14 +521,13 @@ void func_80102368(StgRec *arg0);
  * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
  * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified, so it keeps its address name. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101F2C(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
     s32 v;
     s16 w2; /* matching form: narrow copy of v for the halfword store, which keeps the load sign-extended and the store from a second register */
+    /* unused frame slot shared with the sibling functions st0e:func_80109DEC, st13:func_80105A5C (in other stage overlays): the same 72 B frame, registers saved at sp+48/52/56/60/64/68, unused local area sp+16..47 */
     s32 pad[4]; /* matching form: unused, gives the original's 0x48-byte frame */
     s16 x; /* the compared x, stored back as it is; matching form: a halfword, widening it changes 17 listing lines, the register choices and the frame (0x48 to 0x40) */
     s32 ux; /* the second copy reloads x as an unsigned halfword: the (u16) casts keep that load (also for y and z) */
@@ -578,10 +577,10 @@ void func_80101F2C(StgRec *obj) {
             if (x == pl->pos.x && obj->f38.z == pl->pos.z) {
                 pl->pos.x = x;
                 pl->savedPos.x = x;
-                y = (u16)obj->f38.y;
+                y = (u16)obj->f38.y; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->pos.y = y;
                 pl->savedPos.y = y;
-                z = (u16)obj->f38.z;
+                z = (u16)obj->f38.z; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
                 pl->pos.z = z;
                 pl->savedPos.z = z;
@@ -596,13 +595,13 @@ void func_80101F2C(StgRec *obj) {
                 pos = (u8 *)&obj->f38;
                 pl->f09 = 1;
                 pl->fBD |= 0x10;
-                ux = (u16)obj->f38.x;
+                ux = (u16)obj->f38.x; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->pos.x = ux;
                 pl->savedPos.x = ux;
-                y = (u16)obj->f38.y;
+                y = (u16)obj->f38.y; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->pos.y = y;
                 pl->savedPos.y = y;
-                z = (u16)obj->f38.z;
+                z = (u16)obj->f38.z; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
                 pl->savedRot.x = 0;
                 pl->savedRot.z = 0;
@@ -664,9 +663,6 @@ void func_80101F2C(StgRec *obj) {
     obj->f0D = 0x78;
     func_80102368(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80101F2C);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011550C[];
@@ -1726,9 +1722,8 @@ void func_801047EC(StgRec *arg0) {
     arg0->f08++;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104808(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -1738,9 +1733,6 @@ void func_80104808(StgRec *arg0) {
         func_8001A050(0x105, &arg0->f38);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104808);
-#endif
 
 void func_8010487C(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
