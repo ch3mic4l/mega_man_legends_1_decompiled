@@ -1005,3 +1005,81 @@ def test_function_blocks_finds_definitions_of_every_shape():
             "#ifdef NON_MATCHING\nvoid g(void) {\n}\n#endif\n")
     blocks = tablecheck.function_blocks(text)
     assert sorted(blocks) == ["empty", "f", "g"] and "b++" in blocks["f"] and blocks["f"].startswith("void f(Rec *a,")
+
+
+CONSENSUS_SRC = """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+void run(Rec *r) { }
+"""
+
+
+def test_consensus_is_off_by_default(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC)
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 0 and "consensus" not in out
+
+
+def test_consensus_names_the_minority_of_an_uncalled_table(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC)
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus")
+    assert code == 1
+    assert ("src/ovl/stzz/text.c:6: func_80100010 (definition void (u8 *)) is in D_80100100+0x8, "
+            "whose other handlers have type void (Rec *) (func_80100000 func_80100008) [consensus]") in out
+    assert "func_80100000 (" not in out and "[tie]" not in out
+    assert "1 consensus finding(s)" in out
+
+
+def test_consensus_agreeing_table_is_clean(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC.replace("u8 *arg0", "Rec *arg0"))
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus")
+    assert code == 0 and "clean" in out
+
+
+def test_consensus_a_tie_is_marked_and_names_the_later_group(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC.replace("void func_80100008(Rec *arg0) {}\n", ""))
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path, words=(A, C)), "--consensus")
+    assert code == 1 and "func_80100010 (definition void (u8 *))" in out and "[tie]" in out
+    assert "func_80100000 (" not in out
+
+
+def test_consensus_ignores_asm_handlers_and_same_type_spelled_differently(tmp_path, capsys):
+    """A handler with no C definition (asm) has no type to disagree with; a typedef'd pointee is the same type."""
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+typedef Rec RecAlias;
+void func_80100010(RecAlias *arg0) {}
+void run(Rec *r) { }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus")
+    assert code == 0 and "clean" in out
+
+
+def test_consensus_leaves_a_call_finding_alone_and_skips_resolved_tables(tmp_path, capsys):
+    """The call check already names func_80100010 (called as RecFn); the consensus does not repeat it, and a table whose
+    every word is resolved is not a consensus table at all."""
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus")
+    assert code == 1 and "func_80100010 (definition void (u8 *)) is called through D_80100100" in out
+    assert "[consensus]" not in out and "0 consensus" not in out.replace("0 consensus finding(s)", "")
+
+
+def test_consensus_in_json_and_with_funcs_filter(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC)
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus", "--json")
+    data = json.loads(out)
+    assert code == 1 and data["findings"] == []
+    (f,) = data["consensus"]
+    assert (f["func"], f["table"], f["word"], f["majority"], f["agree"], f["tie"], f["unit"]) == (
+        "func_80100010", "D_80100100", "D_80100100+0x8", "void (Rec *)", ["func_80100000", "func_80100008"], False, "stzz")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus", "--funcs", "func_80100000")
+    assert code == 0 and "clean" in out

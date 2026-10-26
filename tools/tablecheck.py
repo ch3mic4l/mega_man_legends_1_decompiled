@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tablecheck: does every C function that a dispatch table reaches have the function type the table is called through?
 
-    .venv/bin/python tools/tablecheck.py [--unit ID ...] [--funcs F ...] [--json] [--verbose] [--root DIR] [--elf PATH] [--main-elf PATH] [--no-main-targets]
+    .venv/bin/python tools/tablecheck.py [--unit ID ...] [--funcs F ...] [--json] [--verbose] [--consensus] [--root DIR] [--elf PATH] [--main-elf PATH] [--no-main-targets]
 
 A function stored in a table (or in a record's handler word) and called through `PS1_FN(T, ...)` is, on the PS1, just an
 address: a handler that takes other arguments, returns another type or takes none still works there, because the
@@ -46,6 +46,13 @@ and its inner dispatches; the units are the changed overlay units, or every unit
 omitted: the working tree; the ELFs are the built ones, so build HEAD first), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
 (another tree: its `src/ovl/<ID>/`, `include/`; the cpp flags are then the bare `-Iinclude` set), `--elf PATH` (the ELF
 of the single `--unit`; default `build/us/ovl/<ID>.elf` under the root, or under the repo for a foreign root).
+`--consensus` adds a second check for the tables that stay unresolved (the call is in asm, in a script interpreter, in
+another overlay): the C handlers of one table must agree in type with each other, whatever the call is. The handlers of
+a table are grouped by definition type; the group with most handlers is the majority and every handler of another group
+is a finding naming it (`... [consensus]`; `[tie]` when the largest groups are equal in size, the first in table order
+stands as the majority). A table whose handlers read different records on purpose, or whose symbol spans the handler words
+of several records, is mixed by design: the finding stays and is listed in its doc, not forced. A handler that the call
+check already reports is not repeated. Exit 1 also for consensus findings; `--json` has a `consensus` list.
 Exit 0 clean, 1 mismatches, 2 setup error (missing ELF, cpp or parse failure).
 """
 import argparse
@@ -1098,8 +1105,9 @@ class UnitCheck:
             self.envs.append(Env(parse(text, str(rel)), str(rel)))
         self.main_sites = main_sites
 
-    def run(self, only_funcs=None):
+    def run(self, only_funcs=None, consensus=False):
         f = self.facts
+        self.consensus = []
         findings, seen_find, reached = [], set(), set()
         c_funcs, main_c = {}, {}
         for env in self.envs:
@@ -1172,7 +1180,56 @@ class UnitCheck:
                         continue
                     unresolved.setdefault(c[0], set()).add(f.func_at[v])
         findings.sort(key=lambda d: (d["file"], d["line"], d["table"]))
+        if consensus:
+            self.consensus = self.consensus_findings(c_funcs, unresolved, findings, only_funcs)
         return findings, {k: sorted(v) for k, v in sorted(unresolved.items())}, len(c_funcs) - len(main_c)
+
+    def consensus_findings(self, c_funcs, unresolved, findings, only_funcs):
+        """The C handlers of every table that has an unresolved word, grouped by definition type: a table whose handlers
+        disagree names the minority group (the smaller one; a tie names the later groups, the first word's type being
+        the table's). A handler that the call check already reports for the table (its call type is known) is the
+        call check's finding, not this one's."""
+        f = self.facts
+        out = []
+        reported = {(x["func"], x["table"]) for x in findings}
+        for table in sorted(unresolved):
+            groups = []                                        # [(canonical type, rendered, [(word address, function)])]
+            for a in sorted(f.words):
+                c = f.container_of(a)
+                if c is None or c[0] != table or f.words[a] not in f.func_at or f.func_at[f.words[a]] not in c_funcs:
+                    continue
+                fn = f.func_at[f.words[a]]
+                env, fd = c_funcs[fn]
+                try:
+                    t = env.canon(fd.decl.type)
+                except Unsupported:
+                    continue
+                for g in groups:
+                    if same_type(g[0], t):
+                        g[2].append((a, fn))
+                        break
+                else:
+                    groups.append((t, env.render(fd.decl.type), [(a, fn)]))
+            if len(groups) < 2:
+                continue
+            major = max(groups, key=lambda g: (len(g[2]), -groups.index(g)))
+            tie = sum(len(g[2]) == len(major[2]) for g in groups) > 1
+            for g in groups:
+                if g is major:
+                    continue
+                for a, fn in g[2]:
+                    if (fn, table) in reported:
+                        continue
+                    if only_funcs is not None and fn not in only_funcs:
+                        continue
+                    env, fd = c_funcs[fn]
+                    out.append({
+                        "file": fd.decl.coord.file, "line": fd.decl.coord.line, "func": fn, "definition": g[1], "table": table,
+                        "majority": major[1], "tie": tie, "word": f"{table}+0x{a - f.name_addr[table]:X}",
+                        "agree": [x[1] for x in major[2]],
+                    })
+        out.sort(key=lambda d: (d["file"], d["line"], d["table"]))
+        return out
 
 
 class MainSite:
@@ -1358,6 +1415,8 @@ def main(argv=None):
                     help="every function BASE..HEAD (HEAD: the working tree) defines or changes, checked as handler and as caller")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--consensus", action="store_true",
+                    help="also check that the C handlers of one table agree in type, whatever the call (a table with an unresolved caller)")
     ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--elf")
     ap.add_argument("--main-elf", help="main's ELF (default build/us/main.elf under the root, or under the repo for a foreign root)")
@@ -1386,33 +1445,41 @@ def main(argv=None):
             raise SetupError("--elf needs exactly one --unit" if not args.range else "--elf needs the range to touch exactly one unit")
         slot = main_slot_sites(root)
         main_funcs, main_defs = ({}, None) if args.no_main_targets else (main_functions(args.main_elf or elf_root.parent / "main.elf"), MainDefs(root))
-        allf, allu, total = [], {}, 0
+        allf, allu, allc, total = [], {}, [], 0
         only = set(args.funcs) if args.funcs else None
         for u in units:
             elf = args.elf or elf_root / f"{u}.elf"
             uc = UnitCheck(root, u, elf, slot, main_funcs, main_defs)
-            fs, un, n = uc.run(only_of[u] if only_of is not None else only)
-            for x in fs:
+            fs, un, n = uc.run(only_of[u] if only_of is not None else only, args.consensus)
+            for x in fs + uc.consensus:
                 x["unit"] = u
             allf += fs
+            allc += uc.consensus
             allu[u] = un
             total += n
     except SetupError as e:
         print(f"tablecheck: error: {e}", file=sys.stderr)
         return 2
     if args.json:
-        print(json.dumps({"findings": allf, "unresolved": allu, "c_functions": total}, indent=1))
+        out = {"findings": allf, "unresolved": allu, "c_functions": total}
+        if args.consensus:
+            out["consensus"] = allc
+        print(json.dumps(out, indent=1))
     else:
         for x in allf:
             via = "" if x.get("by_handler", True) else f" [call in {x['caller']} at {x['site']}]"
             print(f"{x['file']}:{x['line']}: {x['func']} (definition {x['definition']}) is called through {x['table']} as {x['calltype']}{via}")
+        for x in allc:
+            print(f"{x['file']}:{x['line']}: {x['func']} (definition {x['definition']}) is in {x['word']}, whose other handlers have type {x['majority']}"
+                  f" ({' '.join(x['agree'])}){' [tie]' if x['tie'] else ''} [consensus]")
         if args.verbose:
             for u, un in allu.items():
                 for t, fl in un.items():
                     print(f"unresolved: {u}: {t}: {len(fl)} C function(s): {' '.join(fl)}")
-        print(f"tablecheck: {len(units)} unit(s), {total} C functions in tables or records, {len(allf)} mismatch(es)"
-              if args.verbose or allf else f"tablecheck: {len(units)} unit(s) clean")
-    return 1 if allf else 0
+        cons = f", {len(allc)} consensus finding(s)" if args.consensus else ""
+        print(f"tablecheck: {len(units)} unit(s), {total} C functions in tables or records, {len(allf)} mismatch(es){cons}"
+              if args.verbose or allf or allc else f"tablecheck: {len(units)} unit(s) clean")
+    return 1 if allf or allc else 0
 
 
 if __name__ == "__main__":
