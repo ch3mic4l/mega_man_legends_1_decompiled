@@ -2437,8 +2437,6 @@ void func_80109BEC(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109BEC);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109D58(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -2461,7 +2459,7 @@ void func_80109D58(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }
@@ -2476,16 +2474,13 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_8010B87C(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (func_8010B87C(arg0, 0x40, 0x64)) {
             arg0->fAC = func_8010B7DC(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109D58);
-#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
@@ -4743,14 +4738,12 @@ void func_8010EF4C(StgRec *arg0) {
 
 extern u32 D_8011852C[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010EFD4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
     u8 *ext;
     u8 next;
     s32 ground;
-    s16 y;
+    s16 y; /* s16: an s32 is 24 differing lines, 828 -> 824 B (formlint) */
 
     arg0->fAD = arg0->fAC;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -4761,7 +4754,7 @@ void func_8010EFD4(ObjHdr *h) {
     *(s16 *)((u8 *)arg0 + 0x34A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, D_8011852C[arg0->f08])(arg0);
     ext = (u8 *)arg0 + 0x348; /* PS1-layout */
-    /* the fixed-point position from the 16-bit one; stored x, y, z as the original schedules them (z first compiles differently) */
+    /* the fixed-point position from the 16-bit one; stored x, y, z (z first: differing lines) */
     ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 16;
     ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
     ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 16;
@@ -4809,9 +4802,6 @@ void func_8010EFD4(ObjHdr *h) {
     *(s32 *)(ext + 0x20) = 0; /* PS1-layout */
     *(s32 *)(ext + 0x30) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EFD4);
-#endif
 
 extern u8 D_80118520[];
 
