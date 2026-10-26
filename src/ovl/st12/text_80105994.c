@@ -575,7 +575,34 @@ void func_80106798(StgFx *arg0) {
     PS1_FN(StgFxFn, D_801093F4[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801067D4);
+extern u32 D_801093FC[];
+void func_80051B68(u8 *, s32, s32, u32);
+void func_8002C8CC(u8 *, s32, s32, s32);
+/* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801093FC[f08], rebuilds the
+ * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
+ * The same function as st05's func_80123124 (identical asm: tools/families.py). */
+void func_801067D4(StgFx *h) {
+    MATRIX *orient;
+    s32 scale_xyz[3];
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_801093FC[((StgRec *)h)->f08])((StgRec *)h);
+    orient = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), orient); /* PS1-layout */
+    scale_xyz[0] = 0x200;
+    scale_xyz[1] = 0x200;
+    scale_xyz[2] = 0x200;
+    ScaleMatrix(orient, (VECTOR *)scale_xyz);
+    *(StgPos *)((u8 *)h + 0xAC) /* PS1-layout */ = ((StgMove *)h)->pos;
+    if (((StgRec *)h)->f00 & 1) {
+        func_80051B68((u8 *)h, 1, -1, 0x01000008);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+    }
+}
 
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
@@ -659,8 +686,8 @@ void func_80106A34(StgRec *arg0) {
     }
 }
 
-void func_80106BFC(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80106BFC(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 void func_80017C30(u32);
