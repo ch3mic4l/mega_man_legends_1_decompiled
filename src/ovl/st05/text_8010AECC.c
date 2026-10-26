@@ -501,7 +501,7 @@ extern u8 D_80130AEC[4]; /* the four f180 indexes the shower below takes its pos
 s32 func_8010B5BC(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
-    s16 i;
+    s16 i; /* asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     s32 turn_result;
     s16 damage_total;
     u32 damage_word;
