@@ -2361,7 +2361,6 @@ void func_8010F0A4(StgRec *r) {
     s32 dy;
     s16 a;
     s16 b;
-    s32 v;
     s32 lo;
     u16 n; /* counter kept in a u16 temporary: folding it into the store changes the scheduling */
 

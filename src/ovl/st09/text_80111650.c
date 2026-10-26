@@ -1241,7 +1241,6 @@ extern u8 D_8011E2D1[];
  * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC). */
 void func_80113D08(StgRec *rec) {
     StgFx *trail; /* the trail effect (kind 1) dropped every second frame */
-    s32 pad; /* an unused local: the original frame is 8 bytes larger */
     s32 step; /* the next phase of the 0,2,4,6 cycle */
 
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
