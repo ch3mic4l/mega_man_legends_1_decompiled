@@ -660,7 +660,20 @@ s32 func_8011E9E8(StgPos *pos) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011EA54);
+/* The larger twin of func_8011E9E8: whether the point (pos[0], pos[2] - 0x400) lies inside an octagon
+ * centred on the origin, |x| and |z| below 0x59C and |x| + |z| below 0x973. */
+s32 func_8011EA54(s16 *pos) {
+    s32 x;
+    s32 z;
+
+    x = pos[0];
+    z = pos[2] - 0x400;
+    if (x < 0x59C && z < 0x59C && x >= -0x59B && z >= -0x59B && z < x + 0x973 && z < -x + 0x973
+        && x - 0x973 < z && -x - 0x973 < z) {
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_8011EAC0(s16 *arg0) {
     s32 dx = arg0[0];
