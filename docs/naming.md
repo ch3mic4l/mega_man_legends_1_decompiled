@@ -1845,3 +1845,8 @@ The overlay functions converted by m7-sweep94 (st1e `func_80100A90`: a scene-scr
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log 238874cd9..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### m7-farmhits17 (2026-10-26): names kept
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st08 0x80106428` | same | func | kept: per-frame step of a stage object that slides along X in scene state 5 (frees itself past +-0x2BC, advances the scene byte counter from the +0x350 flag word); what the object is was not seen. Locals `obj`, `yaw`, `flag_rec`, `hit_pos`; `D_800C4C52`/`D_800C4C53`/`D_800C4C54` keep `D_` (the scene record's counter, its addend and the scene flags, roles from this function only) |
