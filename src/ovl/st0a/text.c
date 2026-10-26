@@ -1218,7 +1218,7 @@ s32 func_80102B50(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     u32 w = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word over f35C and f35E */
     u32 cnt = w & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
-    s16 i; /* narrow loop index: s32 changes 69 lines and shrinks the function from 600 to 588 bytes */
+    s16 i; /* narrow loop index: s32 changes 69 lines and shrinks the function from 600 to 588 bytes; asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     StgFx *fx;
     StgPos *pos;
     s32 r;
