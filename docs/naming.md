@@ -1753,3 +1753,10 @@ The overlay functions converted by m7-sweep90 (st0c `func_80100A40`, st1a `func_
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log 5dc09dfc3..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep91 conversions (m7-sweep91 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep91 (st00 `func_8010DE68`, `func_8010E20C`, `func_8010EBA8`, `func_8010EEA4`, `func_8010EF7C`, `func_80118AE0`, `func_80118FB8`: one-line dispatchers of a handler table indexed by the record's state byte (+0x0A) or f08 (+0x08); st1a `func_80123F24`: an object step) got a block comment and a readable parameter (`obj`, `h`). **None is renamed**: each is a handler or step reached through a table whose owner object is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 314143e8a..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
