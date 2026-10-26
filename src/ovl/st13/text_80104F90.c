@@ -746,12 +746,60 @@ void func_80105F14(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105F14);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106248);
+extern u8 D_800B526D;
+
+void func_80106248(StgRec *arg0) {
+    s32 d;
+    s32 y;
+    s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
+
+    /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in func_80106408 */
+    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+        if (arg0->f0D != 0x30) {
+            *(u16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout */
+            arg0->f0D--;
+            return;
+        }
+        func_80017C30(0xA);
+        arg0->f09 = 3;
+        return;
+    }
+    step = arg0->f0E;
+    step = (s8)step;
+    y = *(u16 *)((u8 *)arg0 + 0x3A) + step; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x3A) = y; /* PS1-layout */
+    if (!(arg0->f05 & 0xF0)) {
+        d = (s16)y;
+        d = d - (s32)arg0->f2C;
+        if ((d < 0 ? -d : d) >= 0x2E0) {
+            *(u16 *)((u8 *)arg0 + 0x3A) = arg0->f2C - 0x2E0; /* PS1-layout */
+            arg0->f09 = 0;
+            D_800B526D &= 0xBF;
+            arg0->state = 0;
+            func_8001A050(0x179, &arg0->f38);
+            arg0->f05 = (arg0->f05 & 0xF0) | 2;
+            if (arg0->f0B == 0) {
+                D_800C1CA6 = *(u16 *)((u8 *)arg0 + 0x3A); /* PS1-layout */
+                return;
+            }
+            D_800C1CA8 = *(u16 *)((u8 *)arg0 + 0x3A); /* PS1-layout */
+        }
+    } else {
+        if ((s32)arg0->f2C >= (s16)y) {
+            *(u16 *)((u8 *)arg0 + 0x3A) = (y + 0x10) + (y - (s32)arg0->f2C); /* PS1-layout */
+            arg0->f09 = 0;
+            D_800B526D &= 0xBF;
+            arg0->state = 0;
+            func_8001A050(0x179, &arg0->f38);
+            arg0->f05 = (arg0->f05 & 0xF0) | 2;
+            D_800C1CAA = 0;
+        }
+    }
+}
 
 extern s32 D_800B55DC;
 extern u16 D_800B55EA;
 extern s16 D_800B5206[];
-extern u8 D_800B526D;
 void func_80042314(u8 *);
 
 /*
