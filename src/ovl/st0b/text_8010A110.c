@@ -3129,6 +3129,7 @@ void func_80110EDC(StgRec *obj) {
     obj->f9C = 0;
     if (*(s32 *)((u8 *)obj + 0x44) != 0 /* PS1-layout: a word over f44 and f46 */ || obj->f48 != 0) {
         if (obj->f03 & 0x80) {
+            /* obj->f0F is read four times below: a local for it differs in 25 lines (628 B vs 660 B) */
             *((u8 *)obj + 0x96) = D_8011B740[(s8)obj->f0F * 2]; /* PS1-layout */
             *((u8 *)obj + 0x97) = D_8011B742[(s8)obj->f0F * 2]; /* PS1-layout */
         } else {

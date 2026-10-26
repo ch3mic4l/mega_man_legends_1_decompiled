@@ -5511,7 +5511,7 @@ void func_80126160(StgRec *obj) {
         mark->f38 = obj->pos;
         mark->f0F = (u8)obj->f56 >> 6;
         spawn = (StgRec *)func_8001EB98(D_80132354 + 0x28);
-        spawn->pos = PS1_P(StgRec, obj->fB8)->pos;
+        spawn->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
         *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
         *(StgPos *)&spawn->f54 = *(StgPos *)&PS1_P(StgRec, obj->fB8)->f54; /* PS1-layout */
         func_8002FEA4((u8 *)spawn, 0, 0, -0xC80);
@@ -5521,7 +5521,7 @@ void func_80126160(StgRec *obj) {
             fx->f02 = 0x80;
             fx->f03 = 0x41;
             fx->f38 = obj->pos;
-            fx->f38.y = (u16)obj->pos.y - 0x64;
+            fx->f38.y = obj->pos.y - 0x64;
             obj->fB8 = PS1_A(fx);
             obj->f44 = 0;
             obj->f00 &= 0xFD;

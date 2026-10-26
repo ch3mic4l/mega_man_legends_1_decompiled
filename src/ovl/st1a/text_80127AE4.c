@@ -596,9 +596,9 @@ void func_80128B28(StgRec *h) {
     StgGlintSub *motion = &glint->u.sub;
     s16 pos[3];
     s32 heading;
-    u8 shade;
+    u32 shade;
 
-    if (func_80049C54((u8 *)&glint->f1C, (u8 *)&glint->f1C, &D_80138CEC, glint->f01) == 0 && !(motion->hit & 0x02000000)) {
+    if (func_80049C54((u8 *)glint + 0x1C /* PS1-layout */, (u8 *)glint + 0x1C /* PS1-layout */, &D_80138CEC, glint->f01) == 0 && !(motion->hit & 0x02000000)) {
         glint->u.v.fade = motion->life < 6 ? motion->life * 16 : 0x80;
         shade = motion->f18;
         glint->f18 = 0x2E000000 | (shade << 16) | (shade << 8) | shade;
@@ -622,7 +622,7 @@ void func_80128B28(StgRec *h) {
         if (pos[1] < glint->f1E) {
             glint->f1E = pos[1];
         }
-        func_800341BC((u8 *)&glint->f1C, glint->f24, 0, 0xA000, glint->f01, (u8 *)&motion->hit, 0x68000010, 0, 0x80);
+        func_800341BC((u8 *)glint + 0x1C /* PS1-layout */, glint->f24, 0, 0xA000, glint->f01, (u8 *)&motion->hit, 0x68000010, 0, 0x80);
         motion->hit = 0;
         motion->life--;
         if (motion->life != 0) {

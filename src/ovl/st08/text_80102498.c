@@ -1893,7 +1893,7 @@ void func_80106428(StgRec *obj) {
         } else {
             obj->f15E = 0x7FFF;
         }
-        ((StgMove *)obj)->pos.x += obj->f44;
+        ((StgMove *)obj)->pos.x += obj->f44; /* obj->f44 is read twice: a local for it differs in 15 lines (692 B vs 688 B) */
         if (obj->f44 < 0) {
             if (((StgMove *)obj)->pos.x < -0x2BB) {
                 func_80031824((u8 *)obj);
@@ -1910,7 +1910,7 @@ void func_80106428(StgRec *obj) {
         if (obj->f0D != 0) {
             obj->f0D--;
             if (obj->f0D & 1) {
-                yaw = ((StgMove *)obj)->rot.y + 0x100 + ((obj->f03 ^ 1) * 0x30);
+                yaw = ((StgMove *)obj)->rot.y + 0x100 + ((obj->f03 ^ 1) * 0x30); /* obj->f03 is read twice: a local for it differs in 12 lines (684 B vs 688 B) */
             } else {
                 yaw = ((StgMove *)obj)->rot.y - 0x100 - ((obj->f03 ^ 1) * 0x30);
             }
