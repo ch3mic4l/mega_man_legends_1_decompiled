@@ -68,6 +68,8 @@ typedef struct {
     u8 pad4[0x10];
 } StgMsgCur;
 PS1_LAYOUT(StgMsgCur, 0x14);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108BD4(StgRec *arg0, StgRec *arg1, StgMsgCur *arg2) {
     s32 pad[4]; /* unused, matching only: the original frame is 0x10 bytes larger */
     s32 temp; /* the counter as compared; cnt below is its narrow copy that is stored back +1 (the plain single local compiles differently) */
@@ -262,6 +264,9 @@ step:
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80108BD4", func_80108BD4);
+#endif
 
 extern u32 D_8011B954[];
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2) {
