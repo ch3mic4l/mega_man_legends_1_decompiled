@@ -743,7 +743,7 @@ extern u8 D_801313D8[];
 void func_80112B58(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
-    u16 pitch;
+    u16 pitch; /* NEEDED: `pitch` stays u16: as u32 it changes 23 differing lines, size 1448 -> 1444 B */
     u16 *ang;
     u8 *shot;
 
