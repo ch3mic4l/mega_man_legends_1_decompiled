@@ -799,7 +799,42 @@ StgRec *func_80101930(s32 *src, s16 val_a, s16 val_b, s8 sub_kind) {
     return eff;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801019C0);
+void func_801019C0(ObjHdr *h) {
+    VECTOR vec;
+    u16 x, y, z;
+
+    if (((StgRec *)h)->f08 == 0) {
+        ((StgRec *)h)->f00 |= 6;
+        func_8002F9C4((u8 *)h, &((StgRec *)h)->f03);
+        ((StgRec *)h)->fB4 = 0x808080;
+        ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+    }
+    ((StgRec *)h)->fDC = ((StgRec *)h)->fDC + ((StgRec *)h)->fE0;
+    ((StgRec *)h)->f1C = (((StgRec *)h)->fCC << 16) + ((StgRec *)h)->fDC * rsin(((StgRec *)h)->fDE) * 16;
+    ((StgRec *)h)->f24 = (((StgRec *)h)->fD4 << 16) + ((StgRec *)h)->fDC * rcos(((StgRec *)h)->fDE) * 16;
+    ((StgRec *)h)->f90 = 0;
+    ((StgRec *)h)->f98 = 0;
+    ((StgRec *)h)->fA0 = 0;
+    *(s32 *)&((StgRec *)h)->fA4 = 0; /* PS1-layout: one word over fA4..fA7 */
+    ((StgRec *)h)->fA8 = 0;
+    ((StgRec *)h)->f20 = ((StgRec *)h)->fD0 << 16;
+    y = ((u16 *)&((StgRec *)h)->f20)[1];
+    ((StgRec *)h)->pos.y = y;
+    ((StgRec *)h)->fAE = y;
+    ((StgRec *)h)->f8C = 0x1000;
+    ((StgRec *)h)->f94 = 0x1000;
+    ((StgRec *)h)->f9C = 0x1000;
+    x = ((u16 *)&((StgRec *)h)->f1C)[1];
+    z = ((u16 *)&((StgRec *)h)->f24)[1];
+    ((StgRec *)h)->pos.x = x;
+    *(s16 *)((u8 *)h + 0xAC) = x; /* PS1-layout */
+    ((StgRec *)h)->pos.z = z;
+    ((StgRec *)h)->fB0 = z;
+    vec.vz = 0x1000;
+    vec.vy = 0x1000;
+    vec.vx = 0x1000;
+    ScaleMatrix((MATRIX *)&((StgRec *)h)->f8C, &vec); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
+}
 
 void func_80101AF0(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, 0);
