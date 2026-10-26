@@ -484,7 +484,7 @@ void func_80012E10(s32 idx, void (*fn)(void)) {
 }
 #undef SLOT_AT
 
-/* Hands `val` to the scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
+/* Hands `val` to the thread scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
 void func_80012E98(s16 val) {
     ThreadSlot *msg = PS1_P(ThreadSlot, D_801F8300[0]);
 
@@ -514,7 +514,7 @@ void func_80012F24(s32 idx) {
     ExitCriticalSection();
 }
 
-/* Asks the scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
+/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
 void func_80012F78(void (*fn)(void)) {
     D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
     D_800979D8 = 1;
