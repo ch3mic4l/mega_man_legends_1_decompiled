@@ -235,12 +235,61 @@ void func_80113C58(StgRec *arg0);
 s32 func_80113F8C(StgAnim *a);
 void func_80113D98(StgRec *);
 void func_80113D30(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_8011417C);
+s32 func_80042238(u8 *);
+void func_801144F4(void);
+extern u32 D_80118A98[];
+void func_801142D4(StgRec *arg0);
+void func_80042314(u8 *);
+/* The same function as st1b's func_8010B9DC (identical asm: tools/families.py). */
+void func_8011417C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            pl->f448 = 0x30;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: a word store over f0C..f0F */
+            arg0->f09 += 1;
+        }
+        return;
+    case 2:
+        func_801144F4();
+        arg0->f09 += 1;
+        return;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f0C = 2;
+            arg0->f0D = 0;
+            arg0->f0E = *PS1_P(u8, D_80118A98[arg0->f0C]);
+            arg0->f09 += 1;
+        }
+        return;
+    case 1:
+    case 4:
+        func_801142D4(arg0);
+        if (arg0->f0D == 4) {
+            arg0->f09 += 1;
+        }
+        return;
+    case 5:
+        func_80042314((u8 *)pl);
+        pl->f00 |= 2;
+        func_8001DCD0(0x60DU);
+        arg0->f0C = 1;
+        arg0->f0D = 0;
+        arg0->f0E = *PS1_P(u8, D_80118A98[arg0->f0C]);
+        arg0->f08 = 1;
+        return;
+    default:
+        return;
+    }
+}
 
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-extern u32 D_80118A98[];
 extern u8 D_80118AE8[];
 extern u8 D_801189E8[][8];
 
@@ -422,8 +471,6 @@ void func_801149A8(StgRec *arg0) {
     }
 }
 
-s32 func_80042238(u8 *);
-void func_80042314(u8 *);
 void func_80043340(s16 arg0, s32 arg1);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8005382C(s32 slot, u32 text, s32 entry);
