@@ -783,7 +783,7 @@ void func_8010DF28(StgRec *arg0) {
 }
 
 void func_8010DFB8(StgRec *arg0) {
-    /* kept s16: widening changes the register allocation and frame (function shrinks by 4 bytes) */
+    /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
 
