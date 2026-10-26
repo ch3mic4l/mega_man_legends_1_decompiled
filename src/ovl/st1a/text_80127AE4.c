@@ -1082,9 +1082,8 @@ void func_8012B5D4(StgRec *arg0) {
     Stg_anim_palette_step(arg0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
     s32 i;
     s32 idx;
@@ -1102,10 +1101,12 @@ void Stg_anim_palette_step(StgRec *arg0) {
     s32 bl;
     s32 gs;
     s32 bs;
+    s32 kind;
 
-    start = D_80139618[arg0->f03 * 3];
-    count = D_8013961A[arg0->f03 * 3];
-    if (D_8013961C[arg0->f03 * 3] != 0) {
+    kind = arg0->f03;
+    start = D_80139618[kind * 3];
+    count = D_8013961A[kind * 3];
+    if (D_8013961C[kind * 3] != 0) {
         if (count != 0) {
             i = 0; /* set inside the test: before it the move lands in the first branch's delay slot (kept for the match) */
             do {
@@ -1133,9 +1134,6 @@ void Stg_anim_palette_step(StgRec *arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_anim_palette_step);
-#endif
 
 s32 func_8012B830(StgAnim *a) {
     StgAnimCmd *c;
