@@ -227,6 +227,8 @@ void func_8010B63C(StgRec *arg0);
  * 1, 4 and 6 (1 and 6 once the scene byte D_800C4C51 reaches 3 / 7) start animation 8 and print message 0xB5 / 0xB7 / 0xB9; 3 (at D_800C4C51 == 5) turns
  * it toward the player; 2, 5 and 7 wait for the message window flag 0x08000000 of D_80098A58 to clear and advance the script (func_8001F158); 8 resets
  * the record (f0C = 0x5C) once the scene byte D_800C4C48 is 0. func_80051B68 runs in every step. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B444(u8 *rec) {
     StgRec *arg0 = (StgRec *)rec;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -295,6 +297,9 @@ void func_8010B444(u8 *rec) {
     }
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B444);
+#endif
 
 void func_8010B63C(StgRec *arg0) {
     s16 temp_v0;
