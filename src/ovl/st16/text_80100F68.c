@@ -32,7 +32,7 @@ extern u8 D_800C3570, D_800C3571;
 void func_80100374(s8 arg0);
 void func_80100668(StgHdlRec *arg0);
 void func_80100970(s8 arg0);
-void func_80100A74(void);
+void func_80100A74(StgHdlRec *arg0);
 void func_80100C44(StgHdlRec *arg0);
 void func_80100F60(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80100F68);
@@ -221,9 +221,9 @@ void func_80101790(ObjHdr *h) {
     func_800334C4((u8 *)r);
 }
 
-void func_801017F4(void) {}
+void func_801017F4(StgRec *arg0) {}
 
-void func_801017FC(void) {}
+void func_801017FC(StgRec *arg0) {}
 
 void func_80017C30(u32 arg0);
 StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
@@ -741,7 +741,8 @@ StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
 
 extern u32 D_80103F88[];
 
-void func_80102D80(StgRec *arg0) {
+void func_80102D80(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80103F88[arg0->f08])(arg0);
 }
 
