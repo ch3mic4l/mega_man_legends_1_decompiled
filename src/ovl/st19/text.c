@@ -1526,7 +1526,60 @@ void func_80103884(ObjHdr *h) {
     arg0->f0E = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801039B8);
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
+extern u8 D_801179CC[];
+
+typedef struct {
+    u8 pad0[0x20];
+    StgEnt8 e[3];
+} StgSubTab; /* PS1-layout: the sub-record at 0x2C8 as 8-byte entries from +0x20 */
+
+void func_801039B8(u8 *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 i;
+    u8 *sub;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 0x42;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    arg0->f70 = 0;
+    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    func_80036478((u8 *)arg0 + 0x300, 0, -0x60); /* PS1-layout */
+    arg0->f330 = 0;
+    arg0->f332 = 0;
+    arg0->f78 = PS1_A(D_801179CC);
+    *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
+    sub = (u8 *)arg0 + 0x2C8; /* PS1-layout: st19's sub-record */
+    arg0->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
+    arg0->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
+    arg0->sub.cnt = 0;
+    *(u8 *)&arg0->sub.f4 = 0; /* PS1-layout: the high byte of the halfword */
+    *(u32 *)((u8 *)arg0 + 0x2C8) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x2CC) = 0; /* PS1-layout */
+    arg0->f08 = 1;
+    arg0->f15E = 0;
+    for (i = 0; i < 5; i++) {
+        arg0->f180[i].pad = 0x4210;
+    }
+    arg0->fAC = 0;
+    func_800322A8((u8 *)arg0, 0, 0);
+    *(u16 *)(sub + 0x6C) = 0x960; /* PS1-layout */
+    *(u16 *)(sub + 0x7C) = 0xB4; /* PS1-layout */
+    sub[0x81] = 0; /* PS1-layout */
+    sub[0x82] = 0; /* PS1-layout */
+    *(u16 *)(sub + 0x6E) = 0; /* PS1-layout */
+    *(u16 *)(sub + 0x70) = 0; /* PS1-layout */
+    *(u16 *)(sub + 0x72) = 0; /* PS1-layout */
+    sub[0x85] = 0; /* PS1-layout */
+    for (i = 0; i < 3; i++) {
+        ((StgSubTab *)sub)->e[i].f0 = 0;
+    }
+}
 
 s32 func_8003648C(void *, u8 *);
 void func_80104B80(void);
@@ -1996,9 +2049,7 @@ void func_80105474(ObjHdr *h) {
 
 void func_80032304(u8 *, s32, s32);
 u8 *func_80031418(void);
-void func_80036478(u8 *, u8, u32);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
 extern u8 D_80117ACC[];
 
 void func_8010556C(u8 *h) {
