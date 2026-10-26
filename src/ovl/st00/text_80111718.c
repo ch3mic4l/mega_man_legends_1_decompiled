@@ -1955,7 +1955,7 @@ PS1_LAYOUT(StgRow, 0x10);
 extern u32 D_8011CC9C[];
 
 void func_80114460(StgRec *arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
     StgRow *p;
 
     arg0->f08 = 1;
