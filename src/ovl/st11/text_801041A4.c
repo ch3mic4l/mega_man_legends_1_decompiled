@@ -910,7 +910,33 @@ void func_80106394(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106558);
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106694);
+extern u32 D_8010A450[];
+/* The same function as st0a's func_8010ADD8 (identical asm: tools/families.py). */
+void func_80106694(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout */
+    u32 dmg;
+
+    if (func_800364B0((u8 *)arg0 + 0x338, (u8 *)arg0, arg0->f56 + arg0->f320.vy) == 0) { /* PS1-layout */
+        *(u8 *)&arg0->f36A = *(u8 *)&arg0->f36A & 0xEF;
+    } else {
+        *(u8 *)&arg0->f36A = (*(u8 *)&arg0->f36A | 0x10) & 0xFB;
+    }
+    dmg = *(u32 *)(sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
+    if (dmg != 0) {
+        arg0->f15E = 0x7FFF;
+        arg0->fB2 = arg0->f6E;
+        arg0->f6E = arg0->f6E - dmg;
+        sub[0x62] |= 4; /* PS1-layout: byte 0x36A of the record, the low flags of f36A */
+        if (arg0->f6E <= 0) {
+            arg0->f09 = 3;
+            arg0->state = 0;
+            sub[0x62] &= 0xF7; /* PS1-layout */
+        } else {
+            func_8001A050(0xA0, &arg0->pos);
+        }
+    }
+    PS1_FN(StgFn, D_8010A450[arg0->f09])(arg0);
+}
 
 void func_801067A0(u8 *arg0) {
     func_80031824(arg0);
