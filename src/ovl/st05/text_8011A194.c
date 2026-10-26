@@ -7484,7 +7484,66 @@ void func_80129DD4(u8 *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129E84);
+/* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
+typedef struct {
+    u8 pad00[0xF];
+    u8 f0F;         /* 0x0F (StgRec fDB) */
+    u8 pad10[0xC];
+    s16 f1C;        /* 0x1C (StgRec fE8) */
+} StgSubCCTimer;
+PS1_LAYOUT(StgSubCCTimer, 0x1E);
+void func_8012A16C(StgRec *, StgRec *);
+s16 func_8012A3A8(StgRec *, StgRec *);
+/* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
+void func_80129E84(StgRec *arg0) {
+    StgRec *r;
+    StgSubCCTimer *sub;
+    s16 j;   /* narrow loop index kept: widening it to s32 changes 54 lines and shrinks the function from 744 to 712 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
+    s16 hit; /* narrow result kept: s32 changes 33 lines and shrinks the function from 744 to 740 bytes */
+    s16 i;   /* narrow loop index kept: s32 changes 60 lines and shrinks the function from 744 to 704 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
+
+    hit = 0;
+    for (i = 0; i < D_801376EC[arg0->f03].count; i++) {
+        r = (StgRec *)(D_8009CF88 + D_80138008[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+        r->fDB &= 0xF9;
+        sub = (StgSubCCTimer *)((u8 *)r + 0xCC); /* PS1-layout */
+        for (j = 0; j < D_801376EC[arg0->f03].count; j++) {
+            if (i != j) {
+                func_8012A16C(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
+            }
+        }
+        if (sub->f0F & 0x20) {
+            if ((sub->f0F & 0x50) == 0x50) {
+                if (sub->f1C > 0) {
+                    sub->f1C--;
+                    continue;
+                }
+                sub->f0F &= 0xEF;
+                sub->f1C = 0xF;
+            }
+            for (j = 0; j < D_801376EC[arg0->f03].count; j++) {
+                if (i != j) {
+                    hit = func_8012A3A8(r, (StgRec *)(D_8009CF88 + D_80138008[j] * 0x10C)); /* PS1-layout */
+                    if (hit == 0) {
+                        break;
+                    }
+                }
+            }
+            if (hit != 0) {
+                sub->f1C = (u16)sub->f1C + 1;
+                if (sub->f1C >= 0x10) {
+                    sub->f1C = 0;
+                    if (!(sub->f0F & 0x40)) {
+                        sub->f0F |= 1;
+                    }
+                    sub->f0F &= 0xCF;
+                }
+            } else {
+                sub->f1C = 0;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A16C);
 
@@ -7498,7 +7557,7 @@ s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
 
 /* Whether the move of the stage record `a` (heading `padD8[1]`) stays inside the cells the record `b` allows: a four-halfword box of `a`'s cell and
  * `b`'s cell is tested by func_8012A5E0 once per flag bit of the cell's table entry (`f`); returns 0 as soon as one test fails. */
-s32 func_8012A3A8(StgRec *a, StgRec *b) {
+s16 func_8012A3A8(StgRec *a, StgRec *b) {
     StgBox box;
     StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
     s16 d; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
