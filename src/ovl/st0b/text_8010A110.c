@@ -3865,14 +3865,34 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112B00);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+extern u32 D_8011BBB0[];
+/* The same function as st0d's func_80104F40 (identical asm: tools/families.py). */
+void func_80112B00(StgRec *arg0, s32 *arg1) {
+    StgMove *m = (StgMove *)arg0;
+    VECTOR sp10;
+    MATRIX *temp_s1;
 
-void func_80112C18(StgRec *arg0, u16 *arg1) {
+    sp10 = *(VECTOR *)D_80100284; /* the unit declares the constant as s32[4] */
+    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+    m->fix2 = m->fix;
+    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+    PS1_FN(StgFn2, D_8011BBB0[arg0->f08])(arg0, arg1);
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
+    ScaleMatrix(temp_s1, &sp10);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+}
+
+void func_80112C18(StgRec *arg0, s32 *arg1) {
+    /* typed like its table (StgFn2); the record's first two halfwords are used */
     if (((StgRec *)arg0)->f0C == 0) {
-        ((StgMove *)arg0)->pos.y = (s16) (arg1[1] + ((D_800BBCF8[arg1[0] & 0x3F] * 5) >> 12));
-        arg1[0] = arg1[0] + 1;
+        ((StgMove *)arg0)->pos.y = (s16) (((u16 *)arg1)[1] + ((D_800BBCF8[((u16 *)arg1)[0] & 0x3F] * 5) >> 12));
+        ((u16 *)arg1)[0] = ((u16 *)arg1)[0] + 1;
     } else {
-        ((StgMove *)arg0)->pos.y = (s16) arg1[1];
+        ((StgMove *)arg0)->pos.y = (s16) ((u16 *)arg1)[1];
     }
     ((StgMove *)arg0)->fix.x = (u32) ((StgMove *)arg0)->pos.x << 0x10;
     ((StgMove *)arg0)->fix.y = (u32) ((StgMove *)arg0)->pos.y << 0x10;
