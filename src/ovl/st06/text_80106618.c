@@ -185,7 +185,280 @@ void func_80106AAC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106B98);
+extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+void Camera_move_start(s32 *, s32, s32, s32);
+
+/* A view of the camera object D_800BC730: the eye words at 0x10..0x18 and the target words at 0x40..0x48. */
+typedef struct {
+    u8 pad00[0x10];
+    s32 eye[3];   /* 0x10 */
+    u8 pad1C[0x24];
+    s32 at[3];    /* 0x40 */
+} StgCamObj;
+PS1_LAYOUT(StgCamObj, 0x4C);
+
+/* The scripted scene with the object at arg0->f24 (rec) and the one at arg0->f28 (step +5 = arg0->f05, phase +4 = arg0->f04): camera moves
+ * and messages (func_80053A08) in turn, the object made at step 5 (it becomes arg0->f24), the two objects of step 7 (stored at +0x28 and
+ * +0x2C), the player placed beside rec at step 8, rec turning to the other object, then the player turned and walked off; phase 1 ends
+ * with func_80053AA4 and Cd_enqueue_2 once the scene and the messages are idle. */
+void func_80106B98(StgRec *arg0) {
+    StgRec *rec = PS1_P(StgRec, arg0->f24);
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgCamObj *cam = (StgCamObj *)D_800BC730; /* PS1-layout */
+    StgMove *e;
+    StgRec *aux;
+    s32 target[3]; /* the point Camera_move_start turns to */
+    s8 *cnt;
+    u8 *walk;
+    SVECTOR *pa;
+    SVECTOR *pb;
+    s32 i;
+    s32 x;
+    s32 t;
+    s16 turn; /* stays s16: widening it to s32 gives 40 differing lines and 2172 bytes, not 2176 */
+
+    switch (arg0->f05) {
+    case 0:
+        func_80053A08(0, 0x15);
+        arg0->f05++;
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            target[0] = rec->pos.x;
+            target[1] = rec->pos.y - 0x80;
+            target[2] = rec->pos.z - 0x102;
+            Camera_move_start(target, 0, 0, 0);
+            D_8012BA00 = 1;
+            arg0->f05++;
+        }
+        break;
+    case 2:
+        if (func_8003A13C() == 0) {
+            rec->f0E = 8;
+            rec->f0D = 1;
+            func_80053A08(0, 0x16);
+            arg0->f05++;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80106A44(0x200, -0x300, 0x9E1, 0);
+            arg0->f05++;
+        }
+        break;
+    case 4:
+        cnt = &D_800C356C; /* read and written through its address: the plain `D_800C356C` form makes the function 2180 bytes, not 2176 */
+        if (*cnt == 2) {
+            *cnt += 1;
+            func_80039E50();
+            D_8012BA00 = 0;
+            arg0->f05++;
+        }
+        break;
+    case 5:
+        if (D_800C356C == 0) {
+            rec = (StgRec *)func_80031418();
+            if (rec != NULL) {
+                rec->f00 = 1;
+                rec->f02 = 5;
+                rec->f04 = 5;
+                rec->f03 = 0;
+                rec->f0E = 0;
+                rec->pos.x = 0x2C2;
+                rec->pos.y = -0x301;
+                rec->pos.z = 0x7D0;
+                rec->f56 = 0x800;
+                ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
+                ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
+                ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10;
+                arg0->f24 = PS1_A(rec);
+            }
+            func_8001E6C0(0, 0, 0);
+            /* the camera is aimed at the new object even when none was made (the original reads through the null result then) */
+            cam->eye[0] = (u32)(s32)rec->pos.x << 0x10;
+            cam->eye[1] = (u32)(rec->pos.y - 0x84) << 0x10;
+            cam->eye[2] = (u32)(rec->pos.z + 0x120) << 0x10;
+            cam->at[0] = 0x08000000;
+            cam->at[1] = 0;
+            cam->at[2] = 0xFFE00000;
+            arg0->f05++;
+        }
+        break;
+    case 6:
+        if (D_80098A72 == 0) {
+            rec->f0E = 8;
+            rec->f0D = 1;
+            func_80053A08(0, 0x6C);
+            arg0->f05++;
+        }
+        break;
+    case 7:
+        if (!(D_80098A58 & 0x08000000)) {
+            i = 0;
+            walk = (u8 *)arg0;
+            x = 0x1DDF;
+            cam->eye[0] = 0x09300000;
+            cam->eye[1] = 0xF8EB0000;
+            cam->eye[2] = 0x06DB0000;
+            cam->at[0] = 0x06100000;
+            cam->at[1] = 0x01540000;
+            cam->at[2] = 0xFFE00000;
+            do {
+                e = (StgMove *)func_80031518();
+                if (e != NULL) {
+                    e->pos.x = x;
+                    ((StgRec *)e)->f00 = 1;
+                    ((StgRec *)e)->f02 = 0x29;
+                    e->pos.y = -0x301;
+                    e->pos.z = -0x3E8;
+                    ((StgRec *)e)->f56 = 0x400;
+                    ((StgRec *)e)->f44 = 0x500;
+                    e->fix.x = (u32)(s32)e->pos.x << 0x10;
+                    e->fix.y = (u32)(s32)e->pos.y << 0x10;
+                    e->fix.z = (u32)(s32)e->pos.z << 0x10;
+                    *(u32 *)(walk + 0x28) = PS1_A(e); /* PS1-layout: the words at 0x28 and 0x2C */
+                }
+                walk += 4;
+                i++;
+                x += 0x35C;
+            } while (i < 2);
+            rec->f0E = 0;
+            rec->f0D = 1;
+            func_8001A008(0x18E, 1, 0);
+            arg0->f05++;
+        }
+        break;
+    case 8:
+        aux = PS1_P(StgRec, arg0->f28);
+        if (aux->pos.x < 0xBB8) {
+            cam->eye[0] = 0x02FA0000;
+            cam->eye[1] = 0xFC720000;
+            cam->eye[2] = 0x08C60000;
+            cam->at[0] = 0x08D00000;
+            cam->at[1] = 0x00340000;
+            cam->at[2] = 0xFFE00000;
+            pl->kind = 3;
+            pl->f09 = 1;
+            pl->fBD |= 0x10;
+            pl->savedPos.x = rec->pos.x - 0x64;
+            pl->savedPos.y = pl->pos.y;
+            pl->savedPos.z = rec->pos.z + 0x64;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 0x10;
+            pl->savedFix.y = (u32)(s32)pl->savedPos.y << 0x10;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 0x10;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = func_80031198((SVECTOR *)&pl->savedPos, (SVECTOR *)&rec->pos);
+            pl->savedRot.z = 0;
+            pl->f448 = 0x30;
+            func_8001A008(0x18F, 1, 0);
+            PS1_P(StgRec, arg0->f24)->f56 = 0;
+            arg0->f05++;
+        }
+        break;
+    case 9:
+        pa = (SVECTOR *)&rec->pos;
+        pb = (SVECTOR *)&PS1_P(StgRec, arg0->f28)->pos;
+        func_80031BEC(pa, pb, rec->f56, 0x40); /* the first turn step's result is not used (two calls in the original) */
+        if (rec->f56 < 0x200) {
+            turn = func_80031BEC(pa, pb, rec->f56, 0x40);
+            if (turn > 0) {
+                rec->f56 += turn;
+            }
+        } else {
+            func_80053A08(0, 0x6D);
+            arg0->f05++;
+        }
+        break;
+    case 10:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f10 = 0x10;
+            arg0->f05++;
+        }
+        break;
+    case 11:
+        if (arg0->f10 != 0) {
+            arg0->f10--;
+            cam->eye[0] += 880640.0; /* double arithmetic, as the original (__floatsidf/__adddf3/__fixdfsi) */
+            cam->eye[2] += -802816.0;
+            cam->at[0] += 3223552.0;
+            cam->at[1] += 0x20000;
+        }
+        t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40);
+        rec->f56 += t;
+        if (arg0->f10 == 0 && (s16)t == 0) {
+            func_80053A08(0, 0x6E);
+            pl->f448 = 0x32;
+            arg0->f05++;
+        }
+        break;
+    case 12:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x6F);
+            rec->f0E = 8;
+            rec->f0D = 1;
+            arg0->f05++;
+        }
+        break;
+    case 13:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x70);
+            pl->f448 = 0x32;
+            arg0->f05++;
+        }
+        break;
+    case 14:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x71);
+            rec->f0E = 8;
+            rec->f0D = 1;
+            arg0->f05++;
+        }
+        break;
+    case 15:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x72);
+            pl->f448 = 0x32;
+            arg0->f05++;
+        }
+        break;
+    case 16:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f448 = 0xD;
+            arg0->f10 = 0x10;
+            arg0->f05++;
+        }
+        break;
+    case 17:
+        if (arg0->f10 != 0) {
+            arg0->f10--;
+            pl->savedRot.y += 0x80;
+        } else {
+            pl->f448 = 1;
+            arg0->f10 = 0x1E;
+            arg0->f05++;
+        }
+        break;
+    case 18:
+        if (arg0->f10 != 0) {
+            arg0->f10--;
+            pl->fBD |= 0x10;
+            pl->savedPos.x -= 0x14;
+            pl->savedPos.z += 0x14;
+            pl->savedFix.x = (u32)(s32)pl->savedPos.x << 0x10;
+            pl->savedFix.z = (u32)(s32)pl->savedPos.z << 0x10;
+        } else {
+            arg0->f05 = 0;
+            arg0->f04++;
+        }
+        break;
+    }
+    if (func_8001DE84() != 0 && D_800C356C == 0 && D_80098A72 == 0 && arg0->f04 == 1) {
+        func_80053AA4(0);
+        Cd_enqueue_2(0, 1, 0);
+        arg0->f05 = 0;
+        arg0->f04++;
+    }
+}
 
 void func_80107418(StgRec *h) {
     s8 *temp_s0;
