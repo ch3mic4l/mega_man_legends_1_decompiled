@@ -1172,7 +1172,34 @@ void func_80102AD4(StgRec *arg0, s32 *arg1, u8 *arg2) {
     PS1_FN(StgFn3, D_8010D5E0[arg0->f08])(arg0, (s32 *)D_800C4C48, arg2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102B14);
+typedef struct {
+    u8 pad0[0x180];
+    SVECTOR e[20];
+} StgEnt18; /* PS1-layout: the record from 0x180 as 8-byte entries (StgRec.f180 stops at the 11th) */
+
+void func_80102B14(StgRec *arg0, s32 *arg1, u8 *arg2) {
+    s8 i;
+
+    arg0->f00 = (u8)(arg0->f00 | 2);
+    func_8002F9C4((u8 *)arg0, (u8 *)0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: one word over f15C and f15E */
+    arg0->f15E = 0;
+    for (i = 0; i < 18; i++) {
+        ((StgEnt18 *)arg0)->e[i].pad = 0x4210; /* PS1-layout: the 8-byte entries from 0x180 run on to 0x216, past StgRec.f180 */
+    }
+    ((StgEnt18 *)arg0)->e[18].pad = 0x4210;
+    ((StgEnt18 *)arg0)->e[19].pad = -0x3DF0;
+    arg0->fAC = 1;
+    arg0->f78 = 0;
+    arg0->fAD = 0xFF;
+    *(s16 *)(arg2 + 2) = 0; /* PS1-layout: the init record is untyped here (the table passes a u8 *) */
+    *(s16 *)arg2 = 0; /* PS1-layout */
+    func_80103690(arg0, (StgInitA *)arg2, 0);
+    func_801036B8(arg0, (StgInitB *)arg2, 0);
+    arg0->f09 = 0;
+    arg0->f08 = (u8)(arg0->f08 + 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102C00);
 
