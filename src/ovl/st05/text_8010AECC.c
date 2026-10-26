@@ -733,6 +733,8 @@ void func_8010BE44(u8 *arg0) {
 /* A three-state timer handler (st05): state 0 arms it (anim 9, timer f36C 10 frames), state 1 counts f36C down and then goes to state 2 (anim 10, 5 frames),
  * state 2 counts down and goes back to state 1 (anim 9, 16 + (f36A & 0x3F) frames: f36A holds a random value). The timer is decremented in the
  * test itself: a local for the new value lets the scheduler load f36A before it stores f110 (2 lines off). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BE64(StgRec *obj) {
     switch (obj->state) {
     case 0:
@@ -757,6 +759,9 @@ void func_8010BE64(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BE64);
+#endif
 
 void func_8010BF3C(StgRec *arg0) {
     s32 st = arg0->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
@@ -798,6 +803,8 @@ extern StgPos D_80130B24[3];
 /* The walk state of a stage object (st05, the table D_80130B08): state 0 arms it (anim 9, speed 0x80, timer 10, turn limit from the waypoint), state 1 alternates
  * anim 9 (16 + (f36A & 0x1F) frames) and anim 10 (5 frames) on the timer f36C, plays sound 0xD7 while fA6 is set, turns toward the waypoint D_80130B24[f03], moves,
  * and on reaching it (within sqrt(0x800)) stops (speed 0, state 2) and sets scene flag 0x61A + f03. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BFF8(StgRec *obj) {
     s32 st = obj->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
     s32 dx;
@@ -841,6 +848,9 @@ void func_8010BFF8(StgRec *obj) {
         func_8001DA8C(0x61A + obj->f03); /* operand order kept: `obj->f03 + 0x61A` loads f03 before the state byte (4 lines) */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BFF8);
+#endif
 
 extern u32 D_80130B3C[];
 
