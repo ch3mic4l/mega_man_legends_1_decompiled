@@ -254,7 +254,42 @@ void func_80102FA4(StgRec *arg0) {
     ((u16 *)&arg0->f2C)[1] = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102FD8);
+typedef struct {
+    s32 tick;
+    s16 row;
+    u16 step;
+} StgScroll;
+
+extern u8 D_8010563C[][4];
+void func_8010320C(s32, u32, s32);
+
+void func_80102FD8(StgRec *arg0) {
+    StgScroll *s = (StgScroll *)&arg0->f28; /* PS1-layout: tick, row, step from record offset 0x28 */
+    s16 row = *(s16 *)((u8 *)arg0 + 0x2C); /* PS1-layout */
+    u16 step = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+    s16 y = 0x102 - (s32)arg0->f28 % 18;
+
+    while (row >= 0 && y >= -0x11) {
+        y = y - (s16)step * 18;
+        func_8010320C(0, D_8010563C[row][0], y);
+        func_8010320C(1, D_8010563C[row][1], y);
+        func_8010320C(2, D_8010563C[row][2], y);
+        step = D_8010563C[row - 1][3];
+        row--;
+        y -= 0x12;
+    }
+    s->tick++;
+    if (s->tick == s->tick / 18 * 18) {
+        if (D_8010563C[s->row][3] == 0) {
+            s->row++;
+            s->step = 0;
+        } else if ((s16)++s->step == D_8010563C[s->row][3] + 1) {
+            s->row++;
+            s->step = 0;
+        }
+    }
+    if (s->row >= 0xA5) arg0->f08 = 2;
+}
 
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
