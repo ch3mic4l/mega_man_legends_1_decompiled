@@ -2143,6 +2143,8 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801128C4(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -2236,6 +2238,9 @@ void func_801128C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801128C4);
+#endif
 
 void func_80112CCC(StgRec *r) {
     u16 x;
