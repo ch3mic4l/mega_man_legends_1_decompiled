@@ -1184,7 +1184,7 @@ typedef struct {
 void func_80102B14(StgRec *rec, s32 *scene, u8 *init) {
     s8 i;
 
-    rec->f00 = (u8)(rec->f00 | 2);
+    rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, (u8 *)0);
     rec->f158 = 0x02000200;
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
@@ -1202,7 +1202,7 @@ void func_80102B14(StgRec *rec, s32 *scene, u8 *init) {
     func_80103690(rec, (StgInitA *)init, 0);
     func_801036B8(rec, (StgInitB *)init, 0);
     rec->f09 = 0;
-    rec->f08 = (u8)(rec->f08 + 1);
+    rec->f08 = rec->f08 + 1;
 }
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80102C00);

@@ -1542,7 +1542,7 @@ typedef struct {
  * of the sub-record at +0x2C8 with 0, and starts animation 0 (func_800322A8). */
 void func_801039B8(u8 *obj) {
     StgRec *rec = (StgRec *)obj;
-    u8 i;
+    u8 i; /* unsigned byte counter: a wider one changes 24+ lines and the size (needed for the match) */
     u8 *sub;
 
     rec->f54 = 0;

@@ -648,7 +648,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
  * With any other object the state just advances. What the object is is not read yet. */
 void func_80101F08(StgRec *rec) {
     StgRec *target;
-    u8 id;
+    u32 id;
 
     id = ((u8 *)rec)[0x43A]; /* PS1-layout: past the end of StgRec */
     if (id == 0xFF) {
@@ -656,11 +656,11 @@ void func_80101F08(StgRec *rec) {
             func_8001A050(0x1C4, &rec->pos);
         }
         if (rec->fA6 & 1) {
-            rec->f0C = (u8)(rec->f0C & 0xFD);
+            rec->f0C = rec->f0C & 0xFD;
         }
         if (rec->fA7 == -1) {
             rec->fAC = 6;
-            rec->state = (u8)(rec->state + 1);
+            rec->state = rec->state + 1;
             func_800322A8((u8 *)rec, 6, 0);
         }
     } else if (((s8)rec->f0E == id) || (rec->f0D == id)) {
@@ -669,14 +669,14 @@ void func_80101F08(StgRec *rec) {
             func_8001A050(0x1C4, &target->pos);
         }
         if (target->fA6 & 1) {
-            target->f0E = (u8)(target->f0E & 0xFD);
+            target->f0E = target->f0E & 0xFD;
         }
         if (target->fA7 == -1) {
-            rec->state = (u8)(rec->state + 1);
-            target->f0E = (u8)((target->f0E & 0xF7) | 0x10);
+            rec->state = rec->state + 1;
+            target->f0E = (target->f0E & 0xF7) | 0x10;
         }
     } else {
-        rec->state = (u8)(rec->state + 1);
+        rec->state = rec->state + 1;
     }
 }
 

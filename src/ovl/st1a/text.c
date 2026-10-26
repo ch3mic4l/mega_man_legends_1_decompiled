@@ -872,7 +872,7 @@ extern u8 D_8012F710[][7];
  * at 0x70. `src` is passed by the callers (an address) and not used. */
 void func_801022DC(s32 src, s32 row) {
     u32 pick;
-    s8 gray;
+    s8 gray; /* a signed byte: the wider type changes 16 lines (needed for the match) */
     TILE *tile;
     DR_MODE *dm;
     StgDB *db;
@@ -1309,8 +1309,9 @@ void func_801031C8(StgRec *rec) {
         func_80031824(PS1_P(u8, *(u32 *)&rec->f38));
         func_80031824(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
         func_80102590(0xF);
+        /* rec->f24 is read again for each of the three stores, only the first goes through a local: caching all three changes 23 lines and the size */
         cam_obj = PS1_P(StgRec, rec->f24);
-        cam_obj->f00 = (u8)(cam_obj->f00 | 2);
+        cam_obj->f00 = cam_obj->f00 | 2;
         PS1_P(StgRec, rec->f24)->f09 = 0;
         PS1_P(StgRec, rec->f24)->pos.y = -0x15;
         func_80017C30(2);

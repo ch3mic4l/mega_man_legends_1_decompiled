@@ -805,13 +805,13 @@ StgRec *func_80101930(s32 *src, s16 val_a, s16 val_b, s8 sub_kind) {
  * clears the rotation words of its matrix at +0x8C and rescales it with the 0x1000 (unit) vector. What the effect is is not read yet. */
 void func_801019C0(ObjHdr *obj) {
     VECTOR vec;
-    u16 x, y, z;
+    u32 x, y, z;
 
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 6;
         func_8002F9C4((u8 *)obj, &((StgRec *)obj)->f03);
         ((StgRec *)obj)->fB4 = 0x808080;
-        ((StgRec *)obj)->f09 = (u8)(((StgRec *)obj)->f09 + 1);
+        ((StgRec *)obj)->f09 = ((StgRec *)obj)->f09 + 1;
     }
     ((StgRec *)obj)->fDC = ((StgRec *)obj)->fDC + ((StgRec *)obj)->fE0;
     ((StgRec *)obj)->f1C = ((u32)(((StgRec *)obj)->fCC) << 16) + ((StgRec *)obj)->fDC * rsin(((StgRec *)obj)->fDE) * 16;
