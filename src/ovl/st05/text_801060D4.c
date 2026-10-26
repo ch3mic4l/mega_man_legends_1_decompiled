@@ -1434,7 +1434,7 @@ void func_80108BA4(StgRec *arg0) {
     PL_WORK *player;
     StgTail348 *tail;
     s32 wall_hit;
-    s16 turn_step;
+    s16 turn_step; /* NEEDED: the asm shows the halfword width (s32 gives 572 B, not 600 B) */
     s32 ground_y;
 
     tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record */
