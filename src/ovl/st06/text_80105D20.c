@@ -30,6 +30,8 @@ extern u8 D_80123F4C[];
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
  * saved position), 4 to 9 wait for the pad words and call the record's own handler through func_80105CE0 (the common tail of those states runs
  * func_8001EC0C and func_8001F070), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105D20(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     St06Req *req;
@@ -309,3 +311,6 @@ void func_80105D20(StgRec *arg0) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80105D20", func_80105D20);
+#endif
