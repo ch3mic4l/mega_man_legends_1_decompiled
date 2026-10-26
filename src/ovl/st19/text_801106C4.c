@@ -368,48 +368,12 @@ void func_801108C8(StgHdlRec *h) {
     pl->savedFix.x = (u32)camX << 16;
     frame = *frameP;
     if (frame >= 0xEC && (frame & 0xF) == 0) {
-        func_8001A050(0x90, &pl->savedPos);
+        func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
     }
     func_80111C6C((u8 *)pl);
 }
 
-/* A camera-script handler (st19): by the frame counter f10 it picks a camera preset with func_80111C08 (frame 0 also sets the
- * camera words D_800B55E8 / D_800B55D8 to -0x352; frames 0x14, 0x46 -> preset 2, 0x3C -> 3, 0x5A -> 4), steps the saved camera
- * x of the player work by 4 each call (halfword and its fixed-point copy), pulses func_8001A050(0x90, camera words) every 16
- * frames and ends with func_80111C6C on the player work. h: the handler record. Which scene this scripts is not known, so the
- * name stays. */
-void func_801109C0(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 cam_x;
-
-    switch (rec->f10) {
-    case 0x0:
-        D_800B55E8 = -0x352;
-        D_800B55D8 = -0x03520000;
-        func_80111C08(1);
-        break;
-    case 0x14:
-        func_80111C08(2);
-        break;
-    case 0x46: /* case order as in the original: the other order swaps the two shared call blocks (10 lines) */
-        func_80111C08(2);
-        break;
-    case 0x3C:
-        func_80111C08(3);
-        break;
-    case 0x5A:
-        func_80111C08(4);
-        break;
-    }
-    cam_x = pl->savedPos.x + 4;
-    pl->savedPos.x = cam_x;
-    pl->savedFix.x = cam_x << 16;
-    if ((rec->f10 & 0xF) == 0) {
-        func_8001A050(0x90, (StgPos *)&D_800B55E8);
-    }
-    func_80111C6C((u8 *)pl);
-}
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801109C0);
 
 void func_80110AB8(void) {}
 
