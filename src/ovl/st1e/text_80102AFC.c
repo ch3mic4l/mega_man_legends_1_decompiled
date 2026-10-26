@@ -298,7 +298,7 @@ void func_801033B4(StgRec *obj) {
     }
     ((StgAnim *)obj)->f08 = 1;
 }
-void func_801034B8(StgRec *);
+void func_801034B8(StgAnim *);
 void func_80103450(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -306,10 +306,42 @@ void func_80103450(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_801034B8(arg0);
+    func_801034B8((StgAnim *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801034B8);
+extern u16 D_80105B0C[];
+extern u16 D_80105B10[];
+extern u16 D_80105B0E[];
+/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+ * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
+ * colours once (count / 16 words).
+ * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
+void func_801034B8(StgAnim *a) {
+    s32 pad[4]; /* unused locals: the original frame is 0x10 bytes larger */
+    s32 base = D_80105B0C[a->script_id * 3];
+    s32 fade = D_80105B10[a->script_id * 3];
+    s32 n = D_80105B0E[a->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 39 differing lines (500 -> 496 B) */
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->entry_ticks;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((g << 5) | ~0x7FFF) | (bl << 10);
+        }
+        return;
+    }
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+    }
+}
 
 s32 func_801036AC(StgAnim *a) {
     StgAnimCmd *c;
