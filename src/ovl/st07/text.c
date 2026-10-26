@@ -315,7 +315,7 @@ void func_80100834(TitleCtl *c) {
 /* A title controller handler: at +0x10 == 0 clear title records 3 and 7's first bytes; at 0x82 spawn four effect records
  * (kind 1, f2 8, bit 5 of f06 set, f1C -0x100, f1E -0x2A0 - 32 i, f20 0x118 + 63 i, f09 6 - 2 i), i = 0..3. */
 void func_8010086C(TitleCtl *c) {
-    s16 i;
+    s16 i; /* asm: `sll a1,s0,16; sra a1,a1,16` sign-extends the s16 counter s0 */
     s32 k;
     StgFx *fx;
 
