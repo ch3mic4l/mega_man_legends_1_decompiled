@@ -773,7 +773,111 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010DA94);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010DD10);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E164);
+/* StgRec seen as 4-byte slots from +0xF8 (PS1-layout): byte 3 of slot i + 1 is the flag of point i. */
+typedef struct {
+    u8 pad0[0xF8];
+    s8 slot[11][4];
+} StgRecF8;
+PS1_LAYOUT(StgRecF8, 0x124);
+
+void func_8010E164(StgRec *arg0, StgPoints *arg1) {
+    StgFx *fx;
+    s16 i; /* stays s16: an s32 index changes 114 lines and shrinks the function from 944 to 860 bytes */
+    s16 n; /* stays s16: an s32 count changes 22 lines (944 -> 928 bytes) */
+
+    n = 0;
+    for (i = 0; i < 10; i++) {
+        if (arg1->f130[i] == 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                *((u8 *)fx + 4) = 0; /* PS1-layout: StgFx pad4 */
+                /* the cases in the asm's order (2, 0, 1, 9) and their f2/f3 stores in its order */
+                switch (i) {
+                case 2:
+                    fx->f2 = 0x14;
+                    fx->f3 = 1;
+                    fx->f0E = 0;
+                    *(u32 *)((u8 *)fx + 0x44) = PS1_A(&arg1->pts[2]); /* PS1-layout: StgFx pad44 */
+                    break;
+                case 0:
+                    fx->f2 = 0x14;
+                    fx->f3 = 2;
+                    fx->f0E = 0;
+                    *(u32 *)((u8 *)fx + 0x44) = PS1_A(&arg1->pts[0]); /* PS1-layout: StgFx pad44 */
+                    break;
+                case 1:
+                    fx->f3 = 3;
+                    fx->f2 = 0x14;
+                    fx->f0E = 0;
+                    *(u32 *)((u8 *)fx + 0x44) = PS1_A(&arg1->pts[1]); /* PS1-layout: StgFx pad44 */
+                    break;
+                case 9:
+                    fx->f3 = 4;
+                    fx->f2 = 0x14;
+                    fx->f0E = 0;
+                    *(u32 *)((u8 *)fx + 0x44) = PS1_A(&arg1->pts[9]); /* PS1-layout: StgFx pad44 */
+                    break;
+                default:
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x41;
+                    fx->f38 = arg1->pts[i];
+                    fx->f0D = 1;
+                    ((StgRecF8 *)arg0)->slot[i + 1][3] = -1; /* PS1-layout */
+                    func_8001A050(0xA1, &arg1->pts[i]);
+                    break;
+                }
+            }
+            arg1->f130[i] = 1;
+        } else if (arg1->f130[i] == 1) {
+            if (i == 2 || i == 0 || i == 1) {
+                n++;
+            }
+        }
+    }
+    /* f141 is read in each test: one cached read changes 20 lines (944 -> 928 bytes) */
+    if (n == 3 && !(arg1->f141 & 0x10)) {
+        arg1->f140 |= 0x10;
+    } else if (n == 1 && !(arg1->f141 & 8)) {
+        arg1->f140 |= 8;
+    }
+    if (arg1->f142 & 1) {
+        /* a while loop with the step at the end: a for loop fills the delay slot of the table's range test from the step (1 line) */
+        i = 3;
+        while (i < 9) {
+            if (arg1->f130[i] != 0xFF) {
+                arg1->f130[i]++;
+                if (arg1->f130[i] == 0xFF) {
+                    ((StgRecF8 *)arg0)->slot[i + 1][3] = 0; /* PS1-layout */
+                    *(u16 *)((u8 *)arg1 + 0xA0 + i * 2) = *(u16 *)((u8 *)arg1 + 0xB8 + i * 2); /* PS1-layout */
+                    /* the flag bytes are s8: through u8 the masks narrow to andi 0xFE/0xFD/0xFB instead of the hoisted -2/-3/-5 */
+                    switch (i) {
+                    case 3:
+                        PS1_P(s8, *(u32 *)((u8 *)arg1 + 0x10))[0xC] &= ~1; /* PS1-layout */
+                        break;
+                    case 4:
+                        PS1_P(s8, *(u32 *)((u8 *)arg1 + 0x10))[0xC] &= ~2; /* PS1-layout */
+                        break;
+                    case 5:
+                        PS1_P(s8, *(u32 *)((u8 *)arg1 + 0x10))[0xC] &= ~4; /* PS1-layout */
+                        break;
+                    case 6:
+                        PS1_P(s8, *(u32 *)((u8 *)arg1 + 0x10))[0xD] &= ~1; /* PS1-layout */
+                        break;
+                    case 7:
+                        PS1_P(s8, *(u32 *)((u8 *)arg1 + 0x10))[0xD] &= ~2; /* PS1-layout */
+                        break;
+                    case 8:
+                        PS1_P(s8, *(u32 *)((u8 *)arg1 + 0x10))[0xD] &= ~4; /* PS1-layout */
+                        break;
+                    }
+                }
+            }
+            i++;
+        }
+    }
+}
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
