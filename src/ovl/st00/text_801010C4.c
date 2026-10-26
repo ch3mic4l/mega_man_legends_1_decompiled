@@ -545,7 +545,59 @@ void func_80101B6C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101B9C);
+u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+extern u32 D_8012243C; /* address of an object (a StgRec) */
+extern u32 D_80122440; /* address of an object (a StgRec) */
+extern u32 D_80122444; /* address of an object (a StgRec) */
+extern u32 D_80122448; /* address of an object (a StgRec) */
+extern u32 D_8012244C; /* address of an object (a StgRec) */
+
+/* A step of the title scene controller (frame counter f10). On frame 0 it resets the object whose address is in f28 (f09 = 3, state 0). On frames 0xE6, 0xF0, 0xF5 and
+ * 0x104 it spawns an effect (func_80116D60, no owner, word -2) at a point offset from that object's position and keeps its address in D_8012243C..D_8012244C; frame 0xE6 spawns a
+ * second one at a fixed point. */
+void func_80101B9C(TitleCtl *ctl) {
+    StgMove *target = PS1_P(StgMove, ctl->f28);
+    /* kept as written: `base_x/y/z` as u32 or s32 changes 1 line each (the halfword zero-extension) */
+    u16 base_x = target->pos.x;
+    /* kept as written: as base_x */
+    u16 base_y = target->pos.y;
+    /* kept as written: as base_x */
+    u16 base_z = target->pos.z;
+    s16 at[3];
+
+    if (ctl->f10 == 0) {
+        PS1_P(StgRec, ctl->f28)->f09 = 3;
+        PS1_P(StgRec, ctl->f28)->state = 0;
+    }
+    if (ctl->f10 == 0xE6) {
+        at[0] = base_x - 0x40;
+        at[1] = base_y - 0x174;
+        at[2] = base_z + 0x58;
+        D_8012243C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        at[0] = -0x15E;
+        at[1] = -0x226;
+        at[2] = -0x384;
+        D_8012244C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0xF0) {
+        at[0] = base_x + 0x7E;
+        at[1] = base_y - 0x180;
+        at[2] = base_z + 0x28;
+        D_80122440 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0xF5) {
+        at[0] = base_x + 0x38;
+        at[1] = base_y - 0xE8;
+        at[2] = base_z + 0x78;
+        D_80122444 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0x104) {
+        at[0] = base_x - 0x28;
+        at[1] = base_y - 0x128;
+        at[2] = base_z + 0xC4;
+        D_80122448 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+}
 
 void func_80101D80(TitleCtl *c) {
 
@@ -570,12 +622,6 @@ void func_80101DAC(TitleCtl *c) {
 void func_80101DDC(TitleCtl *c) {
 
 }
-
-extern u32 D_8012243C; /* address of an object (a StgRec) */
-extern u32 D_80122440; /* address of an object (a StgRec) */
-extern u32 D_80122444; /* address of an object (a StgRec) */
-extern u32 D_80122448; /* address of an object (a StgRec) */
-extern u32 D_8012244C; /* address of an object (a StgRec) */
 
 void func_80101DE4(TitleCtl *c) {
     StgFx *fx;

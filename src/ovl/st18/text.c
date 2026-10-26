@@ -147,7 +147,51 @@ void func_80100298(StgRec *arg0) {
     func_801004C8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100318);
+/* Step of a rising stage object: in state 0 counts f0D up (state 1 at 0x10), turns f38.z by 128 and places f2C/f34 at the
+ * parent's (f28) x/z plus (0, 0, f40 + 8000 * sin(f0D * 64)) turned by the heading f38.w; in state 1 counts f0D up (f08 + 1 at
+ * 0x20); in both states lowers f30 by 2621440 (40 units of 16.16) through a double, as the original does. */
+void func_80100318(StgRec *arg0) {
+    s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
+    VECTOR v;
+    VECTOR out;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->f0D++;
+        if (arg0->f0D == 0x10) {
+            arg0->state++;
+        }
+        arg0->f38.z = (s32)((double)arg0->f38.z + 128.0);
+        v.vz = arg0->f40 + rsin((u32)(s32)arg0->f0D << 6) * 8000;
+        v.vx = v.vy = 0; /* one chained assignment: vy is stored before vx, as in the original (v.vx = 0; v.vy = 0; changes 4 words) */
+        /* the first word goes through a u32 view: the original orders it as a plain (non-array) store after the f38.w load;
+         * a plain rot[0] = 0x1000 changes 12 lines */
+        *(u32 *)&rot[0] = 0x1000;
+        rot[1] = 0;
+        rot[2] = 0x1000;
+        rot[3] = 0;
+        rot[4] = 0x1000;
+        rot[5] = 0;
+        rot[6] = 0;
+        rot[7] = 0;
+        RotMatrixY(arg0->f38.w, (MATRIX *)rot);
+        ApplyMatrixLV((MATRIX *)rot, &v, &out);
+        /* f28 is read again for each line (the original loads it twice): one cached parent changes 9 lines, 432 -> 428 bytes */
+        arg0->f2C = out.vx + ((u32)(s32)PS1_P(StgFx, arg0->f28)->f1C << 16);
+        arg0->f34 = out.vz + ((u32)(s32)PS1_P(StgFx, arg0->f28)->f20 << 16);
+        /* the f30 step is written in each case (cc1 merges the tails): one shared step after the switch changes 6 lines and
+         * shrinks the function from 432 to 428 bytes */
+        arg0->f30 = (s32)((double)(s32)arg0->f30 - 2621440.0);
+        break;
+    case 1:
+        arg0->f0D++;
+        if (arg0->f0D == 0x20) {
+            arg0->f08++;
+        }
+        arg0->f30 = (s32)((double)(s32)arg0->f30 - 2621440.0);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801004C8);
 

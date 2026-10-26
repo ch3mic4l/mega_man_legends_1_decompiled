@@ -209,7 +209,40 @@ void func_80100978(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100ACC);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100BD0);
+void func_8002F9EC(u8 *rec, u8 *key);
+u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2);
+
+/* Set-up of a stage object and its three-entry block in arg1 (entries 8 bytes apart): flags 0x42, the 0x200 size words and
+ * colour, then for entry i the halfwords x, y, 0x200 at +0xC, 0, y - 200, (i - 1) * 400 - 200 at +0x24 and two cleared words
+ * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before func_80101B58 builds from +0xC. Counts byte +8. */
+void func_80100BD0(StgRec *arg0, u8 *arg1) {
+    u8 *p;
+    s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
+
+    arg0->f00 |= 0x42;
+    func_8002F9EC((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    arg0->f78 = 0;
+    *(u16 *)(arg1 + 4) = 1; /* PS1-layout */
+    i = 0;
+    do {
+        p = arg1 + i * 8;
+        *(s16 *)(p + 0xC) = arg0->pos.x; /* PS1-layout */
+        *(s16 *)(p + 0xE) = arg0->pos.y; /* PS1-layout */
+        *(s16 *)(p + 0x10) = 0x200; /* PS1-layout */
+        *(s16 *)(p + 0x24) = 0; /* PS1-layout */
+        /* pos.y read again (the asm reloads it after the stores): caching it in a local changes 18 lines, 284 -> 280 B */
+        *(s16 *)(p + 0x26) = arg0->pos.y - 200; /* PS1-layout */
+        *(s16 *)(p + 0x28) = (i - 1) * 400 - 200; /* PS1-layout */
+        *(s32 *)(p + 0x3C) = *(s32 *)(p + 0x40) = 0; /* PS1-layout */
+        i++;
+    } while (i < 3);
+    *(s16 *)(arg1 + 0xC) -= 0x100; /* PS1-layout */
+    *(s16 *)(arg1 + 0x14) += 0x100; /* PS1-layout */
+    func_80101B58(arg0, 0, arg1 + 0xC); /* PS1-layout */
+    arg0->f08++;
+}
 
 void func_80100D2C(StgRec *arg0, u8 *arg1);
 void func_80100E5C(s32 arg0, s32 arg1);

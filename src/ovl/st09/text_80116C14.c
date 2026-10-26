@@ -381,7 +381,24 @@ void func_8011720C(ObjHdr *h) {
     PS1_FN(StgFn, D_8011E3BC[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80117248);
+extern StgPos D_8011E3C8[3];
+
+/* Sets up the three entries: each one's tile index (0xC + 2 * i) from the position D_8011E3C8[i], the halfword at 0x14 + 2 * i to 0x80,
+ * the delay byte (5 + i) to i * 64 and the tile row's y to -0x180; then clears the state bytes 8..0xB and steps the mode. */
+void func_80117248(StgRec *arg0) {
+    u32 i;
+
+    for (i = 0; i < 3; i++) {
+        ((u16 *)arg0)[6 + i] = func_80048C60((s16 *)&D_8011E3C8[i]); /* PS1-layout */
+        ((u16 *)arg0)[10 + i] = 0x80; /* PS1-layout */
+        /* base first: `((u8 *)arg0)[5 + i]` gives `addu v1,s1,s3` (1 line) */
+        ((u8 *)arg0 + i)[5] = i << 6; /* PS1-layout */
+        /* an s16 store: through the u16 field the constant is `li v1,0xfe80` (1 line) */
+        *(s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((u16 *)arg0)[6 + i]].b = -0x180; /* PS1-layout */
+    }
+    *(u32 *)((u8 *)arg0 + 8) = 0; /* PS1-layout: the three state bytes 8..0xA and 0xB in one word */
+    arg0->f04++;
+}
 
 s32 func_80048C60(s16 *);
 

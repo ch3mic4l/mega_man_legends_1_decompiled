@@ -2015,9 +2015,61 @@ void func_80111FB8(ObjHdr *h) {
     PS1_FN(StgFn, D_80115ED8[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111FF4);
-
+extern u8 D_80115ECC[];
 void func_801123AC(StgRec *arg0);
+
+/*
+ * Start-up step of an st14 effect record: points the record's table pointer (f78) at D_80115ECC, clears the words at +0xBC..+0xCC, sets the flags 6 in f00,
+ * builds the record's rotation matrix (at +0x8C) from its heading (f64 turned by 0x400, f66) and scales it (0x100, 0x200, 0x100). The record is moved 25 units
+ * along its heading (f66) by the velocity f44/f46/f48, the new position is saved in fAC/fAE/fB0 and in the fixed-point copy (f1C..f24), the position
+ * is copied to the second slot (StgMove fix2/pos2), then func_8002F9C4 and func_801123AC are called and the step advances (f08 + 1, f0F cleared).
+ * Argument: the record. No return value. The effect's owner is not known, so the name stays.
+ */
+void func_80111FF4(StgRec *rec) {
+    SVECTOR rot;
+    VECTOR scale;
+    MATRIX *matrix;
+
+    rec->f78 = PS1_A(D_80115ECC);
+    matrix = (MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */;
+    *(s32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
+    rec->fC0 = 0;
+    rec->fC4 = 0;
+    *(s32 *)((u8 *)rec + 0xC8) /* PS1-layout */ = 0;
+    rec->f00 |= 6;
+    rot.vx = (rec->f64 + 0x400) & 0xFFF;
+    rot.vy = rec->f66 & 0xFFF;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, matrix);
+    scale.vz = 0x100;
+    scale.vx = 0x100;
+    scale.vy = 0x200;
+    ScaleMatrix(matrix, &scale);
+    rec->f44 = (u32)(-rsin(rec->f66) * 25) >> 11;
+    rec->f46 = 0;
+    rec->f48 = (u32)(-rcos(rec->f66) * 25) >> 11;
+    rec->pos.x += rec->f44;
+    rec->pos.y += rec->f46;
+    rec->pos.z += rec->f48;
+    rec->f4C = 0;
+    rec->f4E = 0;
+    rec->f50 = 0;
+    *(s16 *)((u8 *)rec + 0xAC) = rec->pos.x; /* PS1-layout */
+    /* kept as written: reread `rec->pos.x/y/z` x2 cached in a local changes 23-31 lines (476 -> 472 B) */
+    rec->fAE = rec->pos.y;
+    rec->fB0 = rec->pos.z;
+    rec->f1C = (u32)rec->pos.x << 16;
+    rec->f20 = (u32)rec->pos.y << 16;
+    rec->f24 = (u32)rec->pos.z << 16;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    rec->fB4 = 0x2808080;
+    func_8002F9C4((u8 *)rec, 0);
+    func_801123AC(rec);
+    rec->f08 = rec->f08 + 1;
+    rec->f0F = 0;
+}
+
 void func_801121D0(StgRec *r) {
     SVECTOR rot;
     VECTOR scale;

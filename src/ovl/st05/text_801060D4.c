@@ -199,7 +199,125 @@ extern u32 D_80138038[];
 extern u32 D_80130638[];
 void func_8010602C(s32 arg0, s32 arg1);
 void func_80106074(s32 arg0);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801060D4);
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+extern s16 D_80098A72;
+extern u32 D_80098A58;
+extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
+extern s8 D_80137E78;
+void func_80039820(void);
+
+/* A cut-scene controller (state byte h->f04): state 0 sets scene flag 0x7E0; state 1 waits for func_80042238 on the player, then gives it
+ * kind 3, saves the position (0x400, -1, 0x1D1F) with a zero rotation, sets bit 0x10 of fBD and puts the camera object 0x3840 behind the
+ * player's heading; state 2 waits for the fade (D_80098A72); states 3 and 4 start messages 0x2F and 0x31 (4 once the pad word's bit
+ * 0x08000000 is clear); state 5 releases the player (func_80042314) and picks D_80137E78 at random below 24; state 6 keeps the camera
+ * behind the player (it stays there); state 7 starts message 0x35; state 8 fills the camera request (D_800C3560..D_800C3571, mode 1);
+ * state 9 waits for request mode 2, moves it to 3, clears flags 0x7E0 and 0x208, releases the player and ends the controller. */
+void func_801060D4(StgRec *h) {
+    u8 *cam = D_800BC730; /* PS1-layout */
+    u16 ang; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
+    s32 c;
+    s8 *mode;
+
+    switch (h->f04) {
+    case 0:
+        func_8001DA8C(0x7E0);
+        h->f04++;
+        break;
+    case 1:
+        if (func_80042238(D_800B51B0) != 0) {
+            ((PL_WORK *)D_800B51B0)->kind = 3;
+            ((PL_WORK *)D_800B51B0)->f09 = 1;
+            ((PL_WORK *)D_800B51B0)->savedPos.x = 0x400;
+            ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
+            ((PL_WORK *)D_800B51B0)->savedPos.z = 0x1D1F;
+            ((PL_WORK *)D_800B51B0)->savedFix.x = 0x04000000;
+            ((PL_WORK *)D_800B51B0)->savedFix.y = -0x10000;
+            ((PL_WORK *)D_800B51B0)->savedFix.z = 0x1D1F0000;
+            ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
+            ((PL_WORK *)D_800B51B0)->savedRot.y = 0;
+            ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
+            ((PL_WORK *)D_800B51B0)->f448 = 0;
+            ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+            func_8001E6C0(0, 0, 0);
+            /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
+            *(s32 *)(cam + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
+            ang = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
+            *(s32 *)(cam + 0x10) = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(ang) * 0x3840; /* PS1-layout */
+            c = rcos(ang);
+            *(s32 *)(cam + 0x44) = 0x800000; /* PS1-layout */
+            *(s32 *)(cam + 0x48) = 0x2000000; /* PS1-layout */
+            *(s32 *)(cam + 0x18) = ((PL_WORK *)D_800B51B0)->savedFix.z - c * 0x3840; /* PS1-layout */
+            *(s32 *)(cam + 0x14) = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000; /* PS1-layout */
+            h->f04++;
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            h->f04++;
+        }
+        break;
+    case 3:
+        func_80053A08(0, 0x2F);
+        h->f04++;
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0x31);
+            h->f04++;
+        }
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80042314(D_800B51B0);
+            D_80137E78 = rand() % 24;
+            h->f04++;
+        }
+        break;
+    case 6:
+        /* The heading is read as halfword 0x2B of the record (rot.y, PS1-layout), twice: through ->rot.y cse merges the two reads into one lh (3 differing lines);
+         * the yaw is stored before the angle is taken, as in state 1 (the other way round: 6 differing lines) */
+        *(s32 *)(cam + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
+        ang = (((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
+        *(s32 *)(cam + 0x10) = ((PL_WORK *)D_800B51B0)->fix.x - rsin(ang) * 0x3840; /* PS1-layout */
+        *(s32 *)(cam + 0x18) = ((PL_WORK *)D_800B51B0)->fix.z - rcos(ang) * 0x3840; /* PS1-layout */
+        *(s32 *)(cam + 0x14) = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000; /* PS1-layout */
+        break;
+    case 7:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_80053A08(0, 0x35);
+            h->f04++;
+        }
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            D_800C356C = 1;
+            D_800C356E = 8;
+            D_800C356F = 2; /* stored after 356E, as the request filler of st1b does; written after 356A (the asm's store order) the constant 2 is loaded later (3 differing lines) */
+            D_800C3560 = -0x21;
+            D_800C3562 = -0x41;
+            D_800C3564 = 0x20F;
+            D_800C356A = 0x800;
+            D_800C356D[0] = 0;
+            D_800C3571 = 0xA;
+            D_800C3570 = 2;
+            h->f04++;
+        }
+        break;
+    case 9:
+        mode = &D_800C356C; /* the request mode through a pointer: read and written as D_800C356C it is addressed absolutely twice (6 differing lines) */
+        if (*mode == 2) {
+            (*mode)++;
+            func_8001DCD0(0x7E0);
+            func_8001DCD0(0x208);
+            func_80042314(D_800B51B0);
+            D_800A395C = 1;
+            func_80039820();
+            h->f00 = 0;
+        }
+        break;
+    }
+}
 
 void func_80106514(void) {}
 
@@ -211,9 +329,6 @@ void func_80106524(StgHdlRec *arg0) {
     }
 }
 
-extern u8 D_800C356E;
-extern u8 D_800C356F;
-extern s16 D_80098A72;
 void func_80017C30(u32);
 
 /* Title controller, the intro cut: state 0 starts stage program 10, state 1 waits for the fade (D_80098A72) to end,
@@ -251,7 +366,6 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106564);
 #endif
 
 void func_8001F158(void);
-extern u32 D_80098A58;
 
 void func_80106670(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -342,7 +456,6 @@ void func_801068F4(StgHdlRec *arg0) {
     }
 }
 
-void func_80039820(void);
 void func_80053AA4(s32);
 extern u8 D_800B51B9;
 void func_8001E3F0(s32);

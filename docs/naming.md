@@ -1784,3 +1784,18 @@ The overlay functions converted by m7-sweep93 (st1e `func_801007B8`: a scene-scr
 | `st0a 0x8010D6C0`, `st1d 0x80107788` | same | func | kept: the first is the seven-state step beside `func_8010D2F4` (owner not seen on screen); the second is the per-frame wrapper of a slot with the group at 0x328, a twin of st09 `func_80106FCC` (also unnamed) |
 | `st00 0x80109BD8`, `st00 0x80109F6C` | same | func | kept: two phase handlers of the +0x4E0 slot, twins of st09 `func_801120A8` (owner not seen on screen) |
 | `st0d 0x80101644` | same | func | kept: the start-up state machine of an st0d record (state byte f05); the caller was not seen, so no name |
+
+### The sweep94 conversions (m7-sweep94 r1, 2026-10-26): names kept
+The overlay functions converted by m7-sweep94 (st1e `func_80100A90`: a scene-script step that clears the flag 2 of nine objects and puts three of them into modes 3, 1 and 2, with `TitleCtl` f4C/f50 named; st03 `func_80101B70`: a scene-flag timer step that advances a two-bit state held in the flags 0x23A/0x23B and hands the matching record rows to `func_8001EB98`) got a comment for humans and readable locals and parameters (`ctl`, `obj`, `last`, `flag_hi`, `sel`, `cnt`); the names stay `func_` (what the objects are is not read yet).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 238874cd9..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep95 conversions (m7-sweep95 r1, 2026-10-26): names kept
+The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical slide step of a stage object that moves the halfword y at +0x3A by the signed step f0E and ends by a frame count (stages 0xE, 0x14, 0x13) or by reaching the limit f2C; st14 `func_80111FF4`: the start-up step of an effect record that builds its rotation matrix from the heading, moves it 25 units along the heading and saves the position) got a comment for humans and readable locals and parameters (`obj`, `dist`, `new_y`, `rec`, `matrix`); the names stay `func_` (what the objects are is not read yet).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st13 0x80106248`, `st14 0x80111FF4` | same | func | kept: both are steps of records whose owner was not seen on screen |
+| `st00 0x80101B9C` | same | func | kept: a step of the title scene controller that spawns effects at frames 0xE6..0x104; params `ctl`, locals `target`, `base_x/y/z`, `at` (the effect spawn point); the effect function and the D_8012243C..4C slots are not understood well enough to name |

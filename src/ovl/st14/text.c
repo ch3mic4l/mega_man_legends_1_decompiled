@@ -193,7 +193,26 @@ void func_80100580(StgRec *ctl) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801006DC);
+/* A position halfword seen as a 512-unit cell index (the top 7 bits, signed) over the offset inside the cell (PS1-layout: the original
+ * reads it as this signed bitfield, lhu then sll 16 / sra 25). */
+typedef struct {
+    s16 sub : 9;
+    s16 cell : 7;
+} StgCellCoord;
+PS1_LAYOUT(StgCellCoord, 2);
+
+/* Is the player inside the box of cells (bytes x, z as signed origin, then width and depth) that box points to? */
+s32 func_801006DC(u8 *box) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgCellCoord *px = (StgCellCoord *)((u8 *)pl + 0x14); /* PS1-layout: pl->pos.x */
+    StgCellCoord *pz = (StgCellCoord *)((u8 *)pl + 0x18); /* PS1-layout: pl->pos.z */
+
+    /* PS1-layout: box is a 4-byte record: s8 x, s8 z (the origin cell), u8 width, u8 depth */
+    if ((u16)(px->cell - (s8)box[0]) < box[2] && (u16)(pz->cell - (s8)box[1]) < box[3]) {
+        return 1;
+    }
+    return 0;
+}
 
 extern u32 D_80115088[];
 
