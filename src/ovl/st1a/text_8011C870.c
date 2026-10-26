@@ -56,9 +56,9 @@ void func_8011C870(StgRec *arg0) {
                 fx->f2 = 0x80;
                 fx->f3 = 2;
                 fx->f38 = *(StgPos *)((u8 *)arg0 + 0x180 + i * 8); /* PS1-layout: the walk runs past f180[10] (up to 15 positions) */
-                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
-                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF));
-                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));
+                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
             }
         }
         *(s16 *)(s + 0xCE) = *(u16 *)(s + 0xCE) + 1; /* PS1-layout */
@@ -1886,6 +1886,97 @@ void func_8012367C(StgRec *arg0) {
 
 void func_8012369C(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801236A4);
+/* State handler of a part of the multi-part stage object (the owner's address in the block at +0xBC, see func_80123260). State 0 waits for the owner's
+ * f0F bit 3 (until then it clears f00 bit 1), then sets the colour word fB4 to 0x2E000000, the fall step f4E to 8, f46 and the counter at 0xC0 to 0, shows the
+ * part and moves on. State 1 lowers the block angle by f46, brightens fB4 by 0x80808 a frame up to 0x2E80807F (then 0x808080), spawns a spark StgFx (kind 5, 0x1D/0x42)
+ * at the part's position with a random scatter of -0x80..0x7F and counts the counter up; while the angle is not negative the part falls (pos.y += f46, f46 += f4E);
+ * once it is, the first part to land sets the owner's f0F bit 5, shakes the screen (func_800398F8) and, for part 5, spawns a dust StgFx at the owner's position on the
+ * ground (func_80048E6C) and plays sound 0x1E0; then the counter is set to 16. State 2 counts the counter at 0xC0 down, then sets the rise step f46 to a 60th of the
+ * way back to the owner's joint f0D, the counter to 60 and the owner's f0F bit 4. State 3 rises by f46 until the counter runs out, then snaps to the joint and sets the
+ * block flags 0x11. */
+void func_801236A4(StgRec *arg0) {
+    StgBlockBC *blk;
+    StgFx *fx;
+    u16 y; /* stays u16: a u32 or s32 local changes 1 line (formlint) */
+
+    blk = (StgBlockBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        if (!(PS1_P(StgRec, arg0->fF0)->f0F & 8)) {
+            arg0->f00 &= 0xFD;
+            return;
+        }
+        arg0->fB4 = 0x2E000000;
+        arg0->f4E = 8;
+        arg0->f46 = 0;
+        *(s16 *)((u8 *)arg0 + 0xC0) = 0; /* PS1-layout: the halfword counter at 0xC0 */
+        arg0->f00 |= 2;
+        arg0->state++;
+    case 1:
+        blk->angle -= arg0->f46;
+        if ((u32)arg0->fB4 < 0x2E808080) {
+            arg0->fB4 += 0x80808;
+        } else {
+            arg0->fB4 = 0x808080;
+        }
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x1D;
+            fx->f3 = 0x42;
+            fx->f0D = 3;
+            fx->f0E = 0;
+            fx->f38 = arg0->pos;
+            fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+            fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+            fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+        }
+        *(s16 *)((u8 *)blk + 4) += 1; /* PS1-layout: the halfword counter at 0xC0 */
+        if (blk->angle < 0) {
+            if (!(PS1_P(StgRec, blk->owner)->f0F & 0x20)) {
+                PS1_P(StgRec, blk->owner)->f0F |= 0x20;
+                func_800398F8(0x10, 0x400, 0x2000, (s16 *)&arg0->pos);
+                if (arg0->f0D == 5) {
+                    fx = (StgFx *)func_80031618();
+                    if (fx != NULL) {
+                        fx->kind = 5;
+                        fx->f2 = 0x80;
+                        fx->f3 = 6;
+                        fx->f0F = 2;
+                        fx->f38 = PS1_P(StgRec, blk->owner)->pos;
+                        fx->f38.y = func_80048E6C((u8 *)arg0);
+                        func_8001A050(0x1E0, &arg0->pos);
+                    }
+                }
+            }
+            arg0->state++;
+            *(s16 *)((u8 *)blk + 4) = 0x10; /* PS1-layout: the halfword counter at 0xC0 */
+            return;
+        }
+        arg0->pos.y += arg0->f46;
+        arg0->f20 = (u32)arg0->pos.y << 16;
+        arg0->f46 += arg0->f4E;
+        return;
+    case 2:
+        if (--*(s16 *)((u8 *)arg0 + 0xC0) < 0) { /* PS1-layout: the halfword counter at 0xC0 */
+            arg0->state++;
+            arg0->f46 = (PS1_P(StgJointRec, arg0->fF0)->pos[arg0->f0D].vy - arg0->pos.y) / 60; /* PS1-layout: the owner's joint positions (up to 16) */
+            *(s16 *)((u8 *)arg0 + 0xC0) = 60; /* PS1-layout */
+            PS1_P(StgRec, arg0->fF0)->f0F |= 0x10;
+        }
+        return;
+    case 3:
+        if (--*(s16 *)((u8 *)arg0 + 0xC0) < 0) { /* PS1-layout: the halfword counter at 0xC0 */
+            y = PS1_P(StgJointRec, arg0->fF0)->pos[arg0->f0D].vy; /* PS1-layout */
+            arg0->pos.y = y;
+            arg0->fBC |= 0x11;
+            arg0->f20 = (u32)y << 16;
+            return;
+        }
+        arg0->pos.y += arg0->f46;
+        arg0->f20 = (u32)arg0->pos.y << 16;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80123A64);
