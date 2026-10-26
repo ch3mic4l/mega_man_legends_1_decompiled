@@ -1755,10 +1755,49 @@ void func_80105D54(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);
-
 void func_8003346C(u8 *);
 void func_80033A28(u8 *);
+
+void func_80105F1C(StgRec *arg0) {
+    /* the asm forms the tail address before the branch (its addiu sits among the position updates): passing (u8 *)arg0 + 0x348 in the
+       else arm instead computes it in the call's delay slot (4 differing lines) */
+    StgRec *tail = (StgRec *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->pos.x = arg0->pos.x + arg0->f44; /* pos.x is read back below: a cached local changes 20 lines and shrinks the function 420 -> 416 B */
+    arg0->pos.y = arg0->pos.y + arg0->f46; /* pos.y is read back below: a cached local changes 19 lines and shrinks the function 420 -> 416 B */
+    arg0->pos.z = arg0->pos.z + arg0->f48; /* pos.z is read back below: a cached local changes 35 lines and shrinks the function 420 -> 416 B */
+    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 16;
+    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
+    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 16;
+    if (arg0->pos.z >= 0x400 || (*(u32 *)((u8 *)tail + 8) & 0x04000000)) { /* PS1-layout: the flag word at 0x350 */
+        /* one call per arm (merged into one jal by the compiler): one call with the id chosen first (a local or ?:) puts &arg0->pos in a2
+           and moves it to a1 in the delay slot (8 differing lines) */
+        if (*(u32 *)((u8 *)tail + 8) & 0x04000000) { /* PS1-layout */
+            func_8001A050(0x162, &arg0->pos);
+        } else {
+            func_8001A050(0x161, &arg0->pos);
+        }
+        if (arg0->f44 < 0) {
+            arg0->f44 = -0x50;
+        } else {
+            arg0->f44 = 0x50;
+        }
+        arg0->f48 = 0;
+        arg0->f46 = -0x3C;
+        arg0->f09 += 1;
+    } else {
+        func_80105B9C(arg0, tail);
+    }
+    arg0->f58 += 0x400;
+    func_80032538(arg0);
+    func_80033A28((u8 *)arg0);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = arg0->f58;
+    func_8003346C((u8 *)arg0);
+    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+}
 
 void func_801060C0(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
