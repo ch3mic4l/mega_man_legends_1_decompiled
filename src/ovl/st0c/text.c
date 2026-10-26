@@ -58,7 +58,42 @@ void func_801008FC(StgRec *rec) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100A40);
+void func_80100A40(StgRec *arg0) {
+    StgRec *rec = PS1_P(StgRec, D_801129A0);
+
+    D_800B51C4[0] = -0x188C;
+    D_800B51C6[0] = -1;
+    D_800B55E8 = -0x188C;
+    D_800B51C8[0] = 0x18C0;
+    D_800B55EC = 0x18C0;
+    D_800B51CC = 0xE7740000;
+    D_800B55D8 = 0xE7740000;
+    D_800B51D0 = 0xFFFF0000;
+    D_800B55DC = 0xFFFF0000;
+    D_800B51D4 = 0x18C00000;
+    D_800B55E0 = 0x18C00000;
+    D_800B55EA = -1;
+    D_800B55F0 = 0x400;
+    D_800B55F2 = 0;
+    D_800B55F4 = 0;
+    rec->f00 |= 6;
+    PS1_P(StgRec, D_801129A0)->f09 = 3;
+    PS1_P(StgRec, D_801129A0)->f0C = 0;
+    PS1_P(StgRec, D_801129A0)->pos.x = -0x1ADA;
+    PS1_P(StgRec, D_801129A0)->pos.y = -1;
+    PS1_P(StgRec, D_801129A0)->pos.z = 0x149B;
+    PS1_P(StgRec, D_801129A0)->f54 = 0;
+    PS1_P(StgRec, D_801129A0)->f1C = PS1_P(StgRec, D_801129A0)->pos.x << 16;
+    PS1_P(StgRec, D_801129A0)->f20 = PS1_P(StgRec, D_801129A0)->pos.y << 16;
+    PS1_P(StgRec, D_801129A0)->f24 = PS1_P(StgRec, D_801129A0)->pos.z << 16;
+    PS1_P(StgRec, D_801129A0)->f56 = 0x5B;
+    PS1_P(StgRec, D_801129A0)->f58 = 0;
+    *((u8 *)rec + 0xEC) = 2; /* PS1-layout: the byte at the start of fEC */
+    PS1_P(StgRec, D_801129A0)->f44 = 0x140;
+    func_80042314(D_800B51B0);
+    func_8002EE90(8, 2);
+    arg0->f00 = 0;
+}
 
 void func_80100BB0(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C0BC);
