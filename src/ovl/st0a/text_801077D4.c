@@ -531,6 +531,8 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_80107F14(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -553,6 +555,9 @@ s32 func_80107F14(StgRec *arg0) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80107F14);
+#endif
 
 void func_80108044(StgRec *arg0, s32 arg1) {
     s32 r;
@@ -701,6 +706,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80108478(StgRec *arg0, s8 arg1, s32 arg2) {
     u8 *rec;
     u8 *table;
@@ -766,6 +773,9 @@ u8 *func_80108478(StgRec *arg0, s8 arg1, s32 arg2) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80108478);
+#endif
 
 void func_80108624(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
