@@ -248,6 +248,32 @@ def test_d7_a_base_changed_between_the_address_and_its_use_is_a_snapshot():
     assert "D7" not in rules(fn("    u8 *s;\n    s = p + 8;\n    func_8002F9C4(p);\n    p = (u8 *)a;\n    s[0] = 1;", head))
 
 
+def test_d7_a_write_on_a_path_that_cannot_reach_the_use_is_not_a_change():
+    """m7-devicelint2-r2 review P2 1: `base = a->q;` in a block that returns before the use: every path to the use keeps the original base."""
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    use = "    saved[0] = 1;"
+    assert "D7" in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        return;\n    }\n" + use))
+    assert "D7" in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        goto out;\n    }\n" + use + "\nout:\n    return;"))
+    assert "D7" in rules(fn(pre + "    while (a->n--) {\n        if (a->flag) {\n            base += 4;\n            break;\n        }\n    }\n" + use))
+    # near misses: the block falls through, or the use sits inside the block, or the write is not in a block that ends
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n    }\n" + use))
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        func_8002F9C5(a);\n        saved[0] = 1;\n        return;\n    }\n    saved[1] = 2;"))
+    assert "D7" not in rules(fn(pre + "    base = a->q;\n" + use))
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        return;\n    }\n    base = a->r;\n" + use))
+
+
+def test_d7_an_inner_variable_of_the_same_name_is_not_the_base():
+    """m7-devicelint2-r2 review P2 2: `{ u8 *base = a->q; base[0] = 2; }` declares another `base`: the outer one never changes."""
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    use = "    saved[0] = 1;"
+    assert "D7" in rules(fn(pre + "    {\n        u8 *base = a->q;\n        base[0] = 2;\n    }\n" + use))
+    assert "D7" in rules(fn(pre + "    {\n        u8 *base = a->q;\n        base += 4;\n        base[0] = 2;\n    }\n" + use))
+    # near misses: the inner variable's scope has ended, so a write after the block is the outer base again
+    assert "D7" not in rules(fn(pre + "    {\n        u8 *base = a->q;\n        base[0] = 2;\n    }\n    base = a->r;\n" + use))
+    # a variable of another name declared in the block does not hide a write to the outer base
+    assert "D7" not in rules(fn(pre + "    {\n        u8 *other = a->q;\n        base = other;\n    }\n" + use))
+
+
 def test_d7_a_pointer_loaded_from_memory_is_not_an_address():
     body = "    u8 *g = a->p;\n    func_8002F9C4(a);\n    g[0] = 1;"
     assert "D7" not in rules(fn(body))

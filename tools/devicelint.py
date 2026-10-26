@@ -592,6 +592,46 @@ def base_changed(text, name):
     return False
 
 
+def block_of(fn, j):
+    """(open, close) statement indexes of the innermost `{ }` block holding statement `j`, or None at the function's top level. Macro statements appended
+    after the body (they have no braces) are ignored."""
+    stack, found = [], None
+    for k, (s, e, t) in enumerate(fn.stmts):
+        if t == "{":
+            stack.append(k)
+        elif t == "}" and stack:
+            o = stack.pop()
+            if o < j < k and (found is None or o > found[0]):
+                found = (o, k)
+    return found
+
+
+def ends_the_path(fn, blk):
+    """True if the block's last statement is `return`, `goto` or `break`: control leaves the block there and never falls out of its closing brace."""
+    k = blk[1] - 1
+    while k > blk[0] and fn.stmts[k][2].strip() in ("", ";"):
+        k -= 1
+    return k > blk[0] and bool(re.match(r"\s*(?:return|goto|break)\b", fn.stmts[k][2]))
+
+
+def base_changes_before_use(fn, i0, j, use, name):
+    """True if statement `j` (between the held address at `i0` and its use at `use`) changes the variable `name` in a way that reaches the use. Not counted
+    (devicelint2-r3 review P2s): a write in an inner block that declares its own `name`, and a write in a block that ends in `return` / `goto` / `break` while
+    the use lies outside it (a documented approximation of the flow: no path from that write reaches the use)."""
+    if not base_changed(fn.stmts[j][2], name):
+        return False
+    for d in fn.decl_stmt:
+        # a declaration of `name` after the held address is an inner variable of the same name (C declares before use): its scope runs to the end of its block
+        if i0 < d <= j and any(nm == name for _, _, nm, _, _, _, _ in parse_decl(fn.stmts[d][2]) or []):
+            blk = block_of(fn, d)
+            if blk and j < blk[1]:
+                return False
+    blk = block_of(fn, j)
+    if blk and not (blk[0] < use < blk[1]) and ends_the_path(fn, blk):
+        return False
+    return True
+
+
 def rule_d7(fn, out):
     bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 func_8010A68C)
     for lc in fn.locals:
@@ -617,7 +657,7 @@ def rule_d7(fn, out):
         i1 = min(uses)
         mids = [j for j in range(i0 + 1, i1) if fn.stmts[j][2] not in ("{", "}") and j not in fn.decl_stmt]
         held = {w for w in re.findall(r"[A-Za-z_]\w*", first[1]) if w != lc.name and (w in fn.params or any(o.name == w for o in fn.locals))}
-        if any(base_changed(fn.stmts[j][2], b) for j in range(i0 + 1, i1) for b in held):
+        if any(base_changes_before_use(fn, i0, j, i1, b) for j in range(i0 + 1, i1) for b in held):
             continue                        # a variable of the address expression is reassigned, modified or has its address taken before the use: the held address is a real snapshot of its old value
         calls = [j for j in mids if has_call(fn.stmts[j][2])]
         if calls and not any(re.search(r"\b" + re.escape(lc.name) + r"\b", fn.stmts[j][2]) for j in mids):
