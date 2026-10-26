@@ -972,6 +972,8 @@ extern u16 D_80117566[];
 void func_80102C7C(StgRec *arg0);
 s32 func_801029E0(StgRec *arg0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102280(StgRec *arg0) {
     StgFx *fx;
     s16 *yaw;
@@ -1046,8 +1048,13 @@ hit:
     arg0->pad75[1] = 0;
     *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102280);
+#endif
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801024F4(StgRec *arg0) {
     u16 x, y, z;
     StgFx *fx;
@@ -1079,7 +1086,12 @@ void func_801024F4(StgRec *arg0) {
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801024F4);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102600(StgRec *arg0) {
     StgFx *fx;
     s16 *yaw;
@@ -1164,7 +1176,12 @@ hit:
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102600);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102894(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     s32 sp10[4]; /* unused: the original frame is larger (matching form) */
@@ -1189,6 +1206,9 @@ void func_80102894(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f00 |= 2;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102894);
+#endif
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
