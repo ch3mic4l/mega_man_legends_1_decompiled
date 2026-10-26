@@ -945,7 +945,7 @@ extern u8 D_8010D854[];
 void func_8010B838(StgRec *arg0) {
     VECTOR sc;
     u32 flags;
-    u8 idx; /* narrow index: widening it changes 46 listing lines and shrinks the function from 688 to 660 bytes */
+    u8 idx; /* narrow index: widening it changes 46 listing lines and shrinks the function from 688 to 660 bytes; asm: `andi v0,a3,0xff` narrows the counter (a3) that an addiu steps */
 
     flags = arg0->f00;
     arg0->f00 = flags | 2;
