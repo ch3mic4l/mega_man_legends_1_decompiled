@@ -2164,7 +2164,7 @@ void func_801043B4(ObjHdr *h) {
     PS1_FN(StgFn, D_80106BFC[arg0->f08])(arg0);
 }
 
-void func_801043F0(void) {}
+void func_801043F0(StgRec *arg0) {}
 
 void func_801043F8(StgRec *r) {
     switch (r->state) {
