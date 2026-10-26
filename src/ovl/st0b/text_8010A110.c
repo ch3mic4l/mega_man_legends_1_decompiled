@@ -3693,6 +3693,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112F18);
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 void func_8011325C(StgRec *arg0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113120(StgRec *arg0) {
     s32 sp10[4]; /* codegen: unused frame local, reproduces the original's larger stack frame */
 
@@ -3705,6 +3707,9 @@ void func_80113120(StgRec *arg0) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113120);
+#endif
 
 extern u32 D_80098928;
 
@@ -4868,6 +4873,8 @@ void func_80116170(StgRec *r) {
 }
 
 /* The table passes the slot as a StgRec; this handler ages an effect record, so every access casts to StgFx (PS1-layout). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116228(StgRec *r) {
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     u32 i;
@@ -4888,6 +4895,9 @@ void func_80116228(StgRec *r) {
         ((StgFx *)r)->f1E = (s8)((StgFx *)r)->f0D - (D_8011BE8C[((StgFx *)r)->f09] >> 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116228);
+#endif
 
 extern u32 D_8011C164[];
 
