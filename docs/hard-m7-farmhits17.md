@@ -37,7 +37,9 @@ the jobs finished (inferred). Rule used here: start the client with `nohup` and 
 | `func_80111AB8` (st17) | 668 | score 325 | 30 min, not 0 | register allocation |
 | `func_80118B1C` (st00) | 656 | score 160 (near) | not run | family of `func_80113D90` (st0a, farm best 80, not 0) and `func_80104F18` (st14): one fix would serve three |
 | `func_80121968` (st1a) | 684 | score 3625 | not run | |
-| `func_80121164`, `func_80121C14`, `func_8011CB80` (st1a/text_8011C870) | 600..700 | 110, 1245, no figure | 30 min, not 0 | |
+| `func_80121164` (st1a/text_8011C870) | 692 | score 110 | 30 min, not 0 (one run for the three st1a/text_8011C870 rows) | |
+| `func_80121C14` (st1a/text_8011C870) | 704 | score 1245 | as above | |
+| `func_8011CB80` (st1a/text_8011C870) | 716 | 632 B, score 5772 (102 differing lines; re-measured in r2, the r1 figure was not kept) | as above | structure differs: the built body needs a 0x28 frame (extra saved `s3`) against the original's 0x20, and the branch layout of the last case differs |
 | `func_80110AC4` (st0a) | 668 | 676 B, score 4371 | farm best 2215, not 0 | same 668 B family: `func_801114E4` (st17), `func_801102A4` (st0b), `func_8010A924` (st19, 2165 above); not tried separately |
 
 Already logged hard on other branches, not re-attempted: the 716 B family (`func_8010B0A8`, `func_80108028`, `func_80107D4C`,
