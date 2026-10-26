@@ -308,7 +308,48 @@ void func_80100DFC(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100DFC);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100FC4);
+/* The step of an object driven by its handler table (the address at +0xA4, handler 1): states 0 and 2 run the handler; state 1 runs it
+ * and, when bit 0 of the state byte is set without bit 7, starts fade request 8 and moves to mode 2, state 0; state 3 runs it as state 1
+ * does until byte +8 reads 0xFF, then goes to state 0 of the next mode. Bit 0 of the state byte is set when func_8001DE84 reports the
+ * skip button. */
+void func_80100FC4(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+    case 2:
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        func_8001EC0C();
+        break;
+    case 1:
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        if (!(arg0->state & 0x80) && (arg0->state & 1)) {
+            func_80017C30(8);
+            arg0->f04 = 2;
+            arg0->f05 = 0;
+        }
+        func_8001EC0C();
+        break;
+    case 3:
+        /* case 1's body written out again: cc1 cross-jumps this copy into case 1's code (the asm branches back to it); with the
+         * arms swapped (== 0xFF first) the function is 20 lines off */
+        if (arg0->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+            if (!(arg0->state & 0x80) && (arg0->state & 1)) {
+                func_80017C30(8);
+                arg0->f04 = 2;
+                arg0->f05 = 0;
+            }
+        } else {
+            arg0->f05 = 0;
+            arg0->f04++;
+        }
+        func_8001EC0C();
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->state |= 1;
+    }
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801010E8);
 
