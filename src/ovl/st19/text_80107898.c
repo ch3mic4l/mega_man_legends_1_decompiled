@@ -226,7 +226,7 @@ void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(StgRec *arg0);
-void func_80107DD4(StgRec *arg0);
+void func_80107DD4(StgRec *actor);
 s32 func_80108CAC(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
 
@@ -408,37 +408,39 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 u8 func_80108DB4(StgRec *);
 void func_8010896C(StgRec *arg0);
 
-void func_80107DD4(StgRec *arg0) {
+/* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
+ * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with func_80108DB4's when D_8011F494 is set). */
+void func_80107DD4(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgTail107DD4 *sub = (StgTail107DD4 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
 
-    if (func_80108CAC(pl->pos, arg0->pos, 0x1F40, 0x1F40) & 0xFF) {
-        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-        arg0->f15E = 0x4210;
-        PS1_FN(StgFn, D_80117ECC[arg0->f09])(arg0);
-        func_8010896C(arg0);
-        if (arg0->fAD != (u8)arg0->fAC) {
-            func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
+    if (func_80108CAC(pl->pos, actor->pos, 0x1F40, 0x1F40) & 0xFF) {
+        ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+        ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+        ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+        actor->f15E = 0x4210;
+        PS1_FN(StgFn, D_80117ECC[actor->f09])(actor);
+        func_8010896C(actor);
+        if (actor->fAD != (u8)actor->fAC) {
+            func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
         } else {
-            func_80032488(arg0);
+            func_80032488(actor);
         }
-        arg0->fAD = arg0->fAC;
-        sub->vec38 = arg0->f180[0];
-        if (sub->hasFx) {
-            func_800341BC((u8 *)&sub->vec38, 0x3C, 0, 0x8000, arg0->f01, (u8 *)&sub->word40, sub->word34, 0, 0);
+        actor->fAD = actor->fAC;
+        tail->vec38 = actor->f180[0];
+        if (tail->hasFx) {
+            func_800341BC((u8 *)&tail->vec38, 0x3C, 0, 0x8000, actor->f01, (u8 *)&tail->word40, tail->word34, 0, 0);
         }
-        if (!(sub->flags & 2)) {
-            func_80051B68((u8 *)arg0, 3, -1, 0);
+        if (!(tail->flags & 2)) {
+            func_80051B68((u8 *)actor, 3, -1, 0);
         }
-        sub->word40 = 0;
-        sub->status = func_8004B414((u8 *)arg0);
+        tail->word40 = 0;
+        tail->status = func_8004B414((u8 *)actor);
         if (D_8011F494 != 0) {
-            sub->status |= func_80108DB4(arg0) & 0xFF;
+            tail->status |= func_80108DB4(actor) & 0xFF;
         }
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x30, 0x200, 0);
+        if (actor->f00 & 2) {
+            func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
         }
     }
 }
