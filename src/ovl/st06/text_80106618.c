@@ -274,10 +274,11 @@ void func_80106B98(StgRec *arg0) {
                 arg0->f24 = PS1_A(rec);
             }
             func_8001E6C0(0, 0, 0);
-            /* the camera is aimed at the new object even when none was made (the original reads through the null result then) */
-            cam->eye[0] = (u32)(s32)rec->pos.x << 0x10;
-            cam->eye[1] = (u32)(rec->pos.y - 0x84) << 0x10;
-            cam->eye[2] = (u32)(rec->pos.z + 0x120) << 0x10;
+            /* the camera is aimed at the new object even when none was made: the original then reads through the null result, i.e. low RAM,
+             * which PS1_P_LOW maps on the PC (the allocation-success guard above stays) */
+            cam->eye[0] = (u32)(s32)PS1_P_LOW(StgRec, PS1_A(rec))->pos.x << 0x10;
+            cam->eye[1] = (u32)(PS1_P_LOW(StgRec, PS1_A(rec))->pos.y - 0x84) << 0x10;
+            cam->eye[2] = (u32)(PS1_P_LOW(StgRec, PS1_A(rec))->pos.z + 0x120) << 0x10;
             cam->at[0] = 0x08000000;
             cam->at[1] = 0;
             cam->at[2] = 0xFFE00000;
