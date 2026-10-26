@@ -1358,7 +1358,7 @@ void func_80110024(StgRec *arg0) {
 void func_80110130(StgRec *obj) {
     s16 *yaw;
     s16 bit;
-    s32 sp10[4]; /* unused frame slot shared with the sibling func_80110EDC (st0b): the original frame is 0x10 bytes larger */
+    s32 sp10[4]; /* unused frame slot (sp+0x10..0x1f): the original has a 0x30-byte frame with s0/s1/ra saved at +0x20/+0x24/+0x28 and nothing stored in +0x10..+0x1f, the same layout as the independent siblings st03 func_80105694 and st05 func_80108324 / func_80111F80 (checked in their objects) */
 
     if (obj->f9C & 0x20000000) {
         yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls */
