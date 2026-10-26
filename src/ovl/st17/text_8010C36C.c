@@ -2502,6 +2502,8 @@ extern u8 D_8011C271[];
 extern u16 D_8011C2A4[];
 extern u16 D_8011C2A6[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113894(StgRec *rec)
 {
     StgFx *fx = (StgFx *)rec;
@@ -2542,6 +2544,9 @@ void func_80113894(StgRec *rec)
     fx->f28 = (s8)fx->f0D * 10 + 0xA0;
     fx->f20 = *pz;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113894);
+#endif
 
 void func_80113A70(StgRec *arg0) {
     u32 temp_v0;
