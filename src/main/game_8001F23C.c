@@ -128,6 +128,8 @@ void func_800179FC(void);
  * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
  * by the mode byte at +0x44E, runs the per-frame calls and returns 0. Game_work's +0x6A through the symbol and +0x7E through a pointer to it,
  * as the asm (with both as byte offsets into D_800C1B10, and +0x44E / +0x44F read unsigned: 46 differing lines). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8001F3C8(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
@@ -177,6 +179,9 @@ s32 func_8001F3C8(void) {
     func_8001DCD0(0x1FF);
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F3C8);
+#endif
 
 /* Queues the sound/CD entry `id` with Cd_enqueue_6, first running the pools' clean-up when `free_pool` is set and remembering the id as Game_work's second id
  * (D_800C1B7A) when `remember` is set. `id` is a halfword (the asm narrows the register for the store and the call). */
