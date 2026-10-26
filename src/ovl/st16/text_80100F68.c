@@ -787,6 +787,7 @@ void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_80103EE4[k];
     s32 count = D_80103EE6[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;

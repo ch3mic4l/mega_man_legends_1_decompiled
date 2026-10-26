@@ -693,6 +693,7 @@ void func_80101618(StgRec *arg0) {
     s32 a1;
     s32 a2;
     u8 *prim;
+    /* unused frame slot shared with the sibling functions func_801017AC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B != 0) {
@@ -740,6 +741,7 @@ void func_801017AC(StgRec *arg0) {
     s32 a1;
     s32 a2;
     u8 *prim;
+    /* unused frame slot shared with the sibling functions func_80101618 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B < 0x18U) {

@@ -359,8 +359,8 @@ extern u8 D_8010E210[][4];
 
 void func_80108A08(StgRec *arg0) {
     VECTOR sc;
-    u8 flags;
-    u8 idx; /* narrow index: an s32 index changes the code (46 listing lines, the function size) */
+    u32 flags;
+    u8 idx; /* narrow index: an s32 index changes the code (46 listing lines, the function size); asm: `andi v0,a3,0xff` narrows the counter (a3) that an addiu steps */
 
     flags = arg0->f00;
     arg0->f00 = flags | 2;

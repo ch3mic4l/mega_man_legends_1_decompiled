@@ -789,7 +789,7 @@ void Logo_scene_fade(void) {
 
 /* Scene 1: sets the display up for width index 0 (320 wide) and waits until the command queue is empty, then moves to the next scene. */
 void Logo_scene_wait(void) {
-    s32 pad[2];
+    s32 pad[2]; /* unused 8-byte local area, sibling of Logo_scene_movie: both allocate a 32 B frame and save only ra at sp+24 */
 
     switch (Logo_scene_step) {
     case 0:
@@ -808,7 +808,7 @@ void Logo_scene_wait(void) {
 /* Scene 2: sets the display up for width index 0 and queues the movie (Logo_cmd_enqueue_movie with source 0xD0, last frame 0x91, skip buttons 0x2008),
  * then waits until the queue is empty and moves to the next scene. */
 void Logo_scene_movie(void) {
-    s32 pad[2];
+    s32 pad[2]; /* unused 8-byte local area, sibling of Logo_scene_wait: both allocate a 32 B frame and save only ra at sp+24 */
 
     switch (Logo_scene_step) {
     case 0:

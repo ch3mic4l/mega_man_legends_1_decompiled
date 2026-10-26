@@ -330,6 +330,7 @@ void func_8001E6C0(s32, s32, s32);
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
  * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
 void func_80101330(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80100E08, func_801168C0, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
     func_8001E6C0(0, 0, 0);
@@ -377,6 +378,8 @@ void func_80039C54(s32 *, s32, s32, s32);
  * position and hands the player back (func_80042314); it does not step the state. The step is written in each case because cc1 then merges the tails
  * the way the original has them. `p` points at the player's f09 (the original keeps its address in a register for the call at the end: p - 9 is the record).
  * The vector is written x, y, z: another order changes the load schedule. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101420(StgRec *arg0) {
     u8 *p;
     VECTOR v;
@@ -458,6 +461,9 @@ void func_80101420(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101420);
+#endif
 
 void func_801016E8(void) {}
 
@@ -3003,7 +3009,7 @@ extern u32 D_8012F454;
 extern u32 D_800C4C6C[];
 void func_80105C18(s32 arg0) {
     StgEnt8 *e = &D_80130668[(s8)arg0];
-    s16 i;
+    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;
     u32 rec;
     D_8012F454 = 0;

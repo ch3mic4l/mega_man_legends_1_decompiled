@@ -519,7 +519,7 @@ extern u8 D_8011BF5C[]; /* four thresholds, added up */
  * gives the case. Sets +0x9 = 1 and then, by case: 0: +0x9 = 3; 1: +0x66 = 0x10 (via 0); 2: +0x66 = 0x10; 3: +0x66 = -0x10. Always returns 1. */
 s32 func_80105D10(StgRec *arg0) {
     s16 sum = 0; /* halfword like the original's running sum: an s32 gives 9 differing lines (220 -> 208 B) */
-    s16 i; /* halfword like the original's index (re-extended each pass): an s32 gives 19 differing lines (220 -> 192 B) */
+    s16 i; /* halfword like the original's index (re-extended each pass): an s32 gives 19 differing lines (220 -> 192 B); asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
     s32 r = *(u16 *)((u8 *)arg0 + 0x34A) & 0xF; /* PS1-layout: the halfword over the group's f2 and cnt */
 
     for (i = 0; i < 4; i++) {
@@ -552,6 +552,8 @@ s32 func_80105D10(StgRec *arg0) {
  * below the length (and bit 0x20000000 clear) the sound is 0xA0, else sound 0xA2 and the turn: func_80031198 gives the bearing to the target (the record's position, or the
  * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of func_801041B0 for the group at +0x348. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 s32 func_80105DEC(StgRec *arg0) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
@@ -607,6 +609,11 @@ s32 func_80105DEC(StgRec *arg0) {
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80105DEC);
+/* The 8 zero bytes of the original's rodata that its `SVECTOR origin = {0, 0, 0, 0}` copy reads; the asm names them (the C above compiled to the same bytes). */
+const SVECTOR D_801000CC = {0, 0, 0, 0};
+#endif
 
 void func_80106218(StgRec *arg0);
 void func_8010606C(StgRec *arg0);
@@ -626,6 +633,8 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010606C(StgRec *arg0) {
     s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
     s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
@@ -658,9 +667,13 @@ void func_8010606C(StgRec *arg0) {
     arg0->f1DA = D_8011BF60[arg0->f03].y;
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
+#endif
 
 void func_80106218(StgRec *arg0) {
     s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+    /* unused frame slot shared with the sibling functions func_801131D8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
 
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);

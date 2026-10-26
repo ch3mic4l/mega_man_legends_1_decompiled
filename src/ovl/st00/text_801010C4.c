@@ -167,6 +167,8 @@ void func_8010102C(TitleCtl *c);
  * scheduler puts the store after the halfwords). Measured in place with tools/diff.py func_801010C4 --unit st00/text_801010C4: the
  * FUNCTIONAL form, 43 differing lines, 668 vs 672 B; the player record per state, 17 lines, 680 B; the colour bytes unsigned, 7
  * lines (the 2 loaded late); a local for the 2, the same 7; D_800C3570 stored first, 12. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -241,9 +243,13 @@ void func_801010C4(TitleCtl *ctl) {
         func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801010C4);
+#endif
 
 void func_80101364(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
+    /* unused frame slot shared with the sibling functions func_80112AC0, func_80112AF4, func_801174CC (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     if (c->f10 == 0) {
@@ -628,6 +634,7 @@ extern u8 D_8011BE44[];
 
 void func_80101F7C(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* unused frame slot shared with the sibling functions func_80104BE4, func_80106584, func_80107B48 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;

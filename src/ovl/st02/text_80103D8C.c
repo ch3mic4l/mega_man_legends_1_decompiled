@@ -992,6 +992,8 @@ typedef struct {
 } StgBurstDB;
 PS1_LAYOUT(StgBurstDB, 0x7C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010592C(StgBurst *arg0) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
@@ -1020,6 +1022,9 @@ void func_8010592C(StgBurst *arg0) {
     ot = &PS1_P(StgBurstDB, D_80098934[0])->ot;
     addPrim(ot, p);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010592C);
+#endif
 
 u8 *func_80031618(void);
 
@@ -1040,6 +1045,8 @@ void func_80105A48(s16 arg0, s16 arg1, s16 arg2) {
 
 void func_8002CA10(void *, s32, s32, s32);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105AB8(ObjHdr *arg0) {
     VECTOR scale;
     s32 padA[2]; /* unused frame local, see padB */
@@ -1083,6 +1090,9 @@ void func_80105AB8(ObjHdr *arg0) {
     *(s16 *)((u8 *)arg0 + 0x10) = *(u16 *)((u8 *)arg0 + 0x10) - 0x28; /* PS1-layout */
     func_8002CA10(&((StgFx *)arg0)->f38, 0x1F4, 0x200, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);
+#endif
 
 u8 *func_80031734(void);
 
@@ -1159,6 +1169,7 @@ extern u16 D_80107D78[], D_80107D7A[], D_80107D7C[]; /* a table of {u16 palette 
 /* The same palette step as the other overlays' Stg_anim_palette_step, on this overlay's table. */
 /* The record is viewed through arg0 at each use: a StgAnim *a local copy compiles the argument register differently (12 differing lines). */
 void func_80105E60(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:func_801134F4, st05:func_8012D61C (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* unused locals: the original frame is larger */
     s32 base = D_80107D78[((StgAnim *)arg0)->script_id * 3];
     s32 fade = D_80107D7C[((StgAnim *)arg0)->script_id * 3];

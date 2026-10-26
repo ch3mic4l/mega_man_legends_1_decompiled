@@ -117,6 +117,8 @@ extern s8 D_800B55FE[];
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. In scene D_800C1B62 = 0 D_800B55FE becomes 1 when
  * flag 0x1A is set, else 0; in any other scene D_8010C47E becomes 3 (below scene 7) or 0x1B and the player's byte f44E 1. Then the spawn list (func_8002EA50), the block and record
  * (func_800371A0), func_8005DC10(0) and the controller's next step func_80100DE8. The player pointer is taken after the 0x48 store (matching form: it then stays out of a saved register). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -160,6 +162,9 @@ void Stg_entry_setup(void) {
     func_8005DC10(0);
     func_80100DE8();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", Stg_entry_setup);
+#endif
 
 void func_80100DE8(void) {
     func_8001DEE4();
@@ -953,6 +958,8 @@ void func_80102568(StgRec *obj) {
     obj->f15E = 0x190C;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801028DC(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;
     s32 hit;
@@ -1000,6 +1007,9 @@ turn: /* shared: snap back to the saved position and half-turn */
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801028DC);
+#endif
 
 s32 func_80102A60(StgRec *arg0) {
     StgDamageTail *t = (StgDamageTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -1442,7 +1452,7 @@ void func_80103AFC(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }

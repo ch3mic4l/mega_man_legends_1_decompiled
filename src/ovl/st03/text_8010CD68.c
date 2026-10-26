@@ -246,6 +246,7 @@ void func_8010D0B4(StgRec *arg0);
 extern u8 D_800C4C51;
 
 void func_8010CD68(u8 *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010B444 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
     s16 step;
 

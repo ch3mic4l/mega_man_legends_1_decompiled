@@ -166,6 +166,8 @@ void func_80100324(void) {
  * st01 does), the player pointer set just before the switch (set at the top it lives across func_80022FD4 in a saved register) and
  * a second index local for the last call. Measured in place with tools/diff.py func_8010038C: the FUNCTIONAL form (the per-field
  * symbols D_80164004..8), 26 differing lines; the macros, 20; the word read first, 16; the player pointer set late, 3. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010038C(void) {
     s32 i;
     s32 rect;
@@ -218,6 +220,9 @@ void func_8010038C(void) {
     func_800371A0((u8 *)&D_8011AD1C[D_8011ADE4[entry] * 2], (u8 *)&D_8011AC54[entry * 10]);
     func_8005DC10(D_8011A0FC[D_800C1B61[0]]);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010038C);
+#endif
 
 void func_80100598(void) {
     Ent4 *p = D_8011ADF8;

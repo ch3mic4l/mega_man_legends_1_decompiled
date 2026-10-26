@@ -271,7 +271,8 @@ void func_80113CF4(ObjHdr *obj) {
 }
 
 void func_80113DE4(StgRec *arg0) {
-    s16 h;
+    s32 h;
+    /* unused frame slot shared with the sibling functions func_801141EC, func_8011D2B4, func_8011D720 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
 
     arg0->f64 = 0x80;

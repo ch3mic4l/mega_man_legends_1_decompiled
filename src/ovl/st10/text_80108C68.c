@@ -318,6 +318,8 @@ void func_80108FC4(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109074(StgRec *arg0) {
     s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */
     u32 st = arg0->f09; /* read before the Player_work address so cc1 schedules the load first */
@@ -393,6 +395,9 @@ void func_80109074(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109074);
+#endif
 
 void func_8010924C(StgRec *arg0) {
     arg0->f08 = 1;
@@ -1369,6 +1374,7 @@ extern u8 D_80114906[16];
 extern u8 D_80114907[16];
 
 void func_8010BAC0(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010BC54 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
     u8 *e;
     s32 cnt;
@@ -1418,6 +1424,7 @@ void func_8010BBE8(StgRec *arg0) {
 
 /* Four byte columns of one 4-byte-stride table, each declared at its own address (the original addresses each separately). */
 void func_8010BC54(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010BAC0 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
     u8 *e;
     s32 cnt;
@@ -1500,6 +1507,7 @@ PS1_LAYOUT(St05Orb, 0x50);
 extern u8 D_80114930[];
 void func_80031A4C(u8 *arg0);
 void func_8010BE48(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010925C, func_8010CF28, func_8010D8FC (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 

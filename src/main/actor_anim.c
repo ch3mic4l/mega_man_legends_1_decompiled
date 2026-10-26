@@ -182,6 +182,7 @@ void func_8003234C(u8 *rec, u8 unused) {
     s32 scratch;
     u32 next;
     u8 *word_ptr;
+    /* unused frame slot shared with the sibling functions func_80032488, Moji_cmd_84_wait_stop, func_800545C8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     u8 pad[8];
 
     delay = rec[0xA5] - 1;
@@ -253,6 +254,7 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     AnimEntry *e;
     u32 first;
     u32 ent;
+    /* unused frame slot shared with the sibling functions func_80012988, func_8001DA58, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8];
 
     ent = r->entry;
@@ -320,11 +322,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80032488);
 void func_80032538(void *rec) {
     u8 *r = rec;
     s32 entry = *(u32 *)(r + 0x98);
-    s8 delay;
+    s8 delay; /* kept as written: local `delay`: s8 -> s32 changes 11 lines (156 -> 148 B) */
     s32 control;
     s32 scratch;
     u32 next;
     u8 *word_ptr;
+    /* unused frame slot shared with the sibling functions Load_screen_end_step1, Load_screen_end_step, func_80019C20 (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     u8 pad[8];
 
     delay = r[0xA5] - 1;
@@ -564,6 +567,8 @@ extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, 
  * added to its translation, the matrix is turned by the rotation `rot` (the two matrices multiplied), and the record gets the bone's matrix
  * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (`bone` * 8, `bone` << 5). */
 /* PS1-layout */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
     VECTOR moved;
     VECTOR scale;
@@ -596,6 +601,9 @@ void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
     scale.vz = scale.vx;
     ScaleMatrix((MATRIX *)(rec + (matrix_off + 0x1C8)), &scale);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800331A0);
+#endif
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_80098A80; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */

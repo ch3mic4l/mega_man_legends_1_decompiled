@@ -425,6 +425,8 @@ typedef void ThreadFn(void);
  * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
  * MATCHING (m7-farmperm3, a farm permuter hit): the running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two; with the address held in
  * a local (the earlier form) or through D_801F8300 everywhere it is 28 differing lines. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80012C80(void) {
     D_801F8300[0] = THREAD_SLOTS;
     do {
@@ -471,6 +473,9 @@ void func_80012C80(void) {
         CURRENT_SLOT_WORD += sizeof(ThreadSlot);
     } while (CURRENT_SLOT_WORD <= THREAD_SLOTS_LAST_BYTE);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
+#endif
 #undef SLOT_NOW
 
 /* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready.
@@ -484,7 +489,7 @@ void func_80012E10(s32 idx, void (*fn)(void)) {
 }
 #undef SLOT_AT
 
-/* Hands `val` to the scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
+/* Hands `val` to the thread scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
 void func_80012E98(s16 val) {
     ThreadSlot *msg = PS1_P(ThreadSlot, D_801F8300[0]);
 
@@ -514,7 +519,7 @@ void func_80012F24(s32 idx) {
     ExitCriticalSection();
 }
 
-/* Asks the scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
+/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
 void func_80012F78(void (*fn)(void)) {
     D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
     D_800979D8 = 1;
@@ -1264,6 +1269,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
 /* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0x38..0x108, y 0xB0..0xC0
  * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
  * (0x140, 0x100) and the clut at (0, 0x1F1). Advances the primitive write pointer past both. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant zero parked in a local read eight times (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80014394(void) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
@@ -1294,6 +1301,9 @@ void func_80014394(void) {
     p++;
     *prim_ptr = PS1_A(p);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80014394);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence test src/pc/functest/func_8001456C.c. Near-match: 51 differing lines, size 1360 vs 1364 bytes (score 2550; it was 304 lines,

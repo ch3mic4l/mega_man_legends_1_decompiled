@@ -233,7 +233,7 @@ s32 func_8010D8A4(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;
@@ -349,6 +349,8 @@ void func_8010DD0C(StgRec *arg0) {
 }
 
 extern u8 D_801251C0[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010DD70(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -384,6 +386,9 @@ void func_8010DD70(StgRec *arg0) {
     arg0->f0D = 0;
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DD70);
+#endif
 
 void func_8010DE88(StgRec *r) {
     s16 temp_v0;
@@ -478,6 +483,8 @@ void func_8010E11C(StgRec *arg0) {
 }
 
 extern u8 D_801251E4[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E234(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -513,6 +520,9 @@ void func_8010E234(StgRec *arg0) {
     arg0->f0D = 0;
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E234);
+#endif
 
 s32 func_8010EB68(void);
 

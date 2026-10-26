@@ -204,6 +204,8 @@ void func_8011494C(StgRec *arg0) {
 
 extern u8 D_800B5558[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114988(StgRec *arg0) {
     SVECTOR dir;
     s32 pad[4]; /* unused frame space: the original's VECTOR sits 0x10 bytes above the SVECTOR */
@@ -239,6 +241,9 @@ void func_80114988(StgRec *arg0) {
     ApplyMatrix(&arg0->f160, &dir, &sp28);
     VectorNormalS(&sp28, (SVECTOR *)((u8 *)arg0 + 0x44)); /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114988);
+#endif
 
 void func_80114AE8(StgRec *arg0) {
     arg0->f08++;
@@ -305,6 +310,8 @@ void func_80114CFC(StgRec *r) {
     func_80114F48(r);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114DC4(StgRec *arg0) {
     StgSaved06 *base = &arg0->f2C8;
     s32 temp_v0;
@@ -327,6 +334,9 @@ void func_80114DC4(StgRec *arg0) {
     func_80032538(arg0);
     func_800334C4((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114DC4);
+#endif
 
 void func_80114EE4(StgRec *h) {
     u8 *arg0 = (u8 *)h;

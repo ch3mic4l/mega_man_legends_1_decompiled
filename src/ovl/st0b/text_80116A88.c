@@ -1186,8 +1186,10 @@ extern u32 D_8011C42C[];
 
 void func_801185D4(ObjHdr *arg0) {
     VECTOR scale;
+    /* unused frame slot shared with the sibling functions st0c:func_8010B6D8 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad1[2]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses (8 bytes between scale and m, 0x40 above m) */
     MATRIX m;
+    /* unused frame slot shared with the sibling functions st0c:func_8010B6D8 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad2[16];
     MATRIX *mat;
 

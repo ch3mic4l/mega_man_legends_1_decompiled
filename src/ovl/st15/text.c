@@ -150,6 +150,8 @@ void func_8010031C(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a bit constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801003A0(StgRec *arg0) {
     s32 bit = 2; /* the bit lives in a variable: a literal ~2 compiles to andi 0xFD instead of the original's and with a register holding -3 */
     StgRec *obj;
@@ -182,6 +184,9 @@ void func_801003A0(StgRec *arg0) {
         obj->state = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801003A0);
+#endif
 
 void func_801004A0(StgRec *arg0) {
     StgRec *temp_v0;
@@ -1086,6 +1091,7 @@ void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_801030E8[k];
     s32 count = D_801030EA[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;

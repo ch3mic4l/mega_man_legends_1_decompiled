@@ -625,6 +625,8 @@ extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the
  * bytes of the table row D_801DBF48[i] copied to +0x38; the word 0x808080 at +0x40; the words 0x200, 0, 0x200, 0, 0x200 at +0x18..+0x28), hands each to func_8002FA10 (record, record + 3) and counts the
  * byte at +8 up; then clears the halfwords D_801DC212 and D_801DC29A and sets D_801DC268 to D_801DC0A4[D_800B5322[0]]. No arguments, no result. Name: unknown. MATCHING (the 0x200 is a variable
  * assigned at the top of the loop, the records are indexed, not walked by a pointer: both steer the register allocation). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801D9388(void) {
     SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
     s32 i;
@@ -660,6 +662,9 @@ void func_801D9388(void) {
     D_801DC212[0x44] = 0; /* PS1-layout: D_801DC29A */
     D_801DC268 = sel;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
+#endif
 
 void func_801D9504(void) {
     func_801D9C74();

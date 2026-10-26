@@ -891,7 +891,7 @@ void func_80110438(StgRec *arg0) {
     if (ret != 0 || (arg0->f9C & 0x02000000)) {
         arg0->f0B = 0x18;
         arg0->fCC = 0;
-        arg0->f08 = (u8)(arg0->f08 + 1);
+        arg0->f08 = arg0->f08 + 1;
         func_8001A050(0xF2, &arg0->pos);
         return;
     }
@@ -909,7 +909,7 @@ void func_80110438(StgRec *arg0) {
         *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
         return;
     }
-    arg0->f0B = arg0->f0B - 1;
+    arg0->f0B = arg0->f0B - 1; /* reread, not cached in a local: a local is 14 differing lines, 1088 -> 1084 B (formlint) */
     if (arg0->f0B == 0) {
         func_800318D8((u8 *)arg0);
     } else {
@@ -918,7 +918,7 @@ void func_80110438(StgRec *arg0) {
         *(StgPos *)((u8 *)arg0 + 0xA4) = *(StgPos *)&sp28; /* PS1-layout */
         arg0->f44 = (sp28.vx * 0x19) >> 2;
         arg0->f46 = (sp28.vy * 0x19) >> 2;
-        arg0->f48 = (sp28.vz * 0x19) >> 2; /* stored before the position update: the order that schedules like the original */
+        arg0->f48 = (sp28.vz * 0x19) >> 2; /* stored before the position update */
         arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
@@ -1041,6 +1041,8 @@ void func_8011105C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111118);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801112C0(StgRec *arg0) {
     s32 tx;
     s32 ty;
@@ -1074,6 +1076,9 @@ void func_801112C0(StgRec *arg0) {
         arg0->state = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801112C0);
+#endif
 
 void func_801113CC(StgRec *arg0) {
     SVECTOR *pos;
@@ -1099,6 +1104,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801114D0);
 
 void func_80051BAC(u8 *rec);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a limit parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80111680(StgRec *arg0) {
     s32 tx;
     s32 ty;
@@ -1133,6 +1140,9 @@ void func_80111680(StgRec *arg0) {
     arg0->state = 3;
     func_80051BAC((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
+#endif
 
 void func_80111788(StgMove *arg0) {
     VECTOR vec;
@@ -1202,6 +1212,7 @@ void func_80111EB0(StgRec *arg0) {
     s32 ty;
     s32 tz;
     StgFx *spawned;
+    /* unused frame slot shared with the sibling functions func_80103E24, func_80111A44, func_80112250 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
     tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
@@ -1241,6 +1252,7 @@ typedef struct {
 PS1_LAYOUT(Words16, 0x10);
 
 void func_80112250(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80103E24, func_80111A44, func_80111EB0 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     arg0->f88 = 0x3D48000E;
@@ -1248,7 +1260,7 @@ void func_80112250(StgRec *arg0) {
     arg0->f7C = 0;
     *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
-    /* the saved halfwords are stored x, y, z: with z before y the loads schedule differently */
+    /* the saved halfwords are stored x, y, z */
     ((StgFxView *)((u8 *)arg0 + 0x8C))->f90 = arg0->pos.x; /* PS1-layout */
     ((StgFxView *)((u8 *)arg0 + 0x8C))->f92 = arg0->pos.y - 0x10; /* PS1-layout */
     ((StgFxView *)((u8 *)arg0 + 0x8C))->f94 = arg0->pos.z; /* PS1-layout */
@@ -1603,6 +1615,8 @@ void func_80113888(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 /* The set-up of a shot (the same function as st05's Stg_shot_init, with a different store order): aim from the player's heading or the shot's own, spread by a random amount, velocity from the unit vector. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a store order (the table address after the two clears) that only fixes the register allocation (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_801131C4(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -1695,6 +1709,9 @@ void func_801131C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801131C4);
+#endif
 void func_801135CC(StgRec *r) {
     u16 x;
     u16 y;

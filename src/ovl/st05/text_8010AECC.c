@@ -439,6 +439,8 @@ void func_8010B0C4(StgRec *arg0) {
     arg0->f15E = 0x190C;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B438(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;
     s32 hit;
@@ -486,6 +488,9 @@ turn: /* shared: snap back to the saved position and half-turn */
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B438);
+#endif
 
 extern u32 D_80098844;
 /* The damage handler of the object func_8010A860 sets up (called by func_8010A9EC when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
@@ -496,7 +501,7 @@ extern u8 D_80130AEC[4]; /* the four f180 indexes the shower below takes its pos
 s32 func_8010B5BC(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
-    s16 i;
+    s16 i; /* asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     s32 turn_result;
     s16 damage_total;
     u32 damage_word;
@@ -727,7 +732,7 @@ void func_8010BE44(u8 *arg0) {
 
 /* A three-state timer handler (st05): state 0 arms it (anim 9, timer f36C 10 frames), state 1 counts f36C down and then goes to state 2 (anim 10, 5 frames),
  * state 2 counts down and goes back to state 1 (anim 9, 16 + (f36A & 0x3F) frames: f36A holds a random value). The timer is decremented in the
- * test itself: a local for the new value lets the scheduler load f36A before it stores f110 (2 lines off). */
+ * test itself. */
 void func_8010BE64(StgRec *obj) {
     switch (obj->state) {
     case 0:
@@ -808,7 +813,7 @@ void func_8010BFF8(StgRec *obj) {
         obj->state = obj->state + 1;
         obj->fAC = 2;
         obj->f44 = 0x80;
-        obj->f64 = D_80130B24[obj->f03].w; /* kept between the f44 and f110 stores: the scheduler places the f03 load by the statement's position (3 lines) */
+        obj->f64 = D_80130B24[obj->f03].w; /* stored between f44 and f110, in field order */
         obj->f110 = 9;
         obj->f36C = 0xA;
         return;

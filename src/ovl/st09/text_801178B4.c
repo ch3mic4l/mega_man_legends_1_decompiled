@@ -708,6 +708,8 @@ void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the p
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80118DC0(StgRec *arg0) {
     u8 *p2C = (u8 *)arg0 + 0x2C; /* PS1-layout */
     u8 hit;
@@ -764,6 +766,9 @@ void func_80118DC0(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118DC0);
+#endif
 
 s32 func_80118FC0(StgRec *arg0) {
     s32 hit = arg0->f30;
@@ -895,6 +900,7 @@ void func_80119374(StgRec *arg0) {
 }
 
 void func_80119390(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80119D6C (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -1175,6 +1181,7 @@ void func_80119D50(StgRec *arg0) {
 }
 
 void func_80119D6C(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80119390 (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */

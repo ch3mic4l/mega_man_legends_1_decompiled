@@ -68,12 +68,9 @@ typedef struct {
     u8 pad4[0x10];
 } StgMsgCur;
 PS1_LAYOUT(StgMsgCur, 0x14);
-void func_80108BD4(StgRec *arg0, void *scene, void *cur) {
-    StgRec *arg1 = (StgRec *)scene; /* main's scene record, read through the record view */
-    StgMsgCur *arg2 = (StgMsgCur *)cur;
-    s32 pad[4]; /* unused slot (D5 ruling): without it the frame is 0x20 (target 0x30: 0x10-0x1F unused, s0/s1/ra at 0x20/0x24/0x28; 8 differing lines, score 106). The siblings
-                 * func_801091EC, func_80107330 and func_8010976C (same message-script steppers) have exactly that frame, 0x30 with only 0x20/0x24/0x28 used,
-                 * from their own byte locals; this function has no live local of that kind, so the slot is kept as a pad */
+void func_80108BD4(StgRec *arg0, StgRec *arg1, StgMsgCur *arg2) {
+    /* unused frame slot shared with the sibling functions func_80106EE4, func_80107330, func_801074B8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
+    s32 pad[4]; /* unused, matching only: the original frame is 0x10 bytes larger */
     s32 temp; /* the counter as compared; cnt below is its narrow copy that is stored back +1 (the plain single local compiles differently) */
     s16 cnt;
 

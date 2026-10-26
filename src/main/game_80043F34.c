@@ -69,6 +69,8 @@ u8 *func_80031618(void);
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
  * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = D_80097DE0[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80043F70(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     u32 mode;
@@ -157,6 +159,9 @@ clear_state:
         func_8001A050(0xA1, &fx->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80043F70);
+#endif
 
 extern u32 D_8008A214[]; /* per f09 of the record: PS1 code address of its handler */
 extern u8 D_80097DDC[];  /* a byte per f0D */
@@ -492,6 +497,7 @@ void func_80044AEC(u8 *rec) {
  * defaults is loaded (D_8008A240[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, D_8008A248[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void func_80044BA0(u8 *rec) {
     u32 next_entry;
+    /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
     u32 step_count;
     u32 hold;
@@ -503,7 +509,8 @@ void func_80044BA0(u8 *rec) {
     rec[0xB] = hold;
     rec[9] = step_count;
     if ((u8)hold == 0) {
-        next_entry = (u8)(rec[0xA] + 1);
+        /* kept as written: cast `(u8)` removed: 3 differing lines */
+        next_entry = (u8)(rec[0xA] + 1); /* PS1-layout */
         rec[0xA] = rec[0xA] + 1;
         if (next_entry >= 6) {
             func_80031988(rec);
@@ -704,7 +711,8 @@ void func_800450B0(StgFx *fx) {
  * for the steps 0..5, +0xB = D_8008A278[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = D_8008A280[+9] * (signed +0xC) >> 4; past step 5 the
  * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
 void func_80045170(StgFx *fx) {
-    u8 step;
+    u32 step;
+    /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     s32 pad[2]; /* never used; it makes the 8 bytes of frame the original has */
 
     fx->f09++;
