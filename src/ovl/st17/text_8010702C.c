@@ -837,7 +837,34 @@ void func_80108998(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_80108A28);
+typedef void StgFnArgs(StgRec *, void *, void *);
+extern u32 D_8011B844[];
+void func_801091EC(StgRec *, void *);
+
+/* The per-frame step of an st17 stage object (queued-object table entry): the same step as the st0a and st1a ones with another
+ * table (D_8011B844 by f08) and sub-record (the script cursor at f4E0). It saves the previous position, fixed-point position and
+ * angle, copies fAC to fAD, calls the state handler, runs func_801091EC on the cursor, then func_800322A8 (animation change to
+ * fAC; the cursor's halfword at +2 as the third argument) if fAC changed, else func_80032488 (the animation tick). h: the
+ * object. The name stays: the object's role is not known. */
+void func_80108A28(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+    u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
+    u8 *cursor;
+
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->fAD = rec->fAC;
+    cursor = rec->f4E0;
+    PS1_FN(StgFnArgs, D_8011B844[rec->f08])(rec, D_800C4C48, cursor);
+    func_801091EC(rec, cursor);
+    new_anim = rec->fAC;
+    if (new_anim != rec->fAD) {
+        func_800322A8((u8 *)h, (s32)new_anim, (s32)((StgTabRec *)cursor)->f02);
+    } else {
+        func_80032488((StgRec *)h);
+    }
+}
 
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);

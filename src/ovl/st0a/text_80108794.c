@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "stgqueue.h"
 #include "bearing.h"
+#include "ovl/st0a_decls.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
@@ -2979,4 +2980,29 @@ void func_8010F0D4(void *arg0) {
     func_8010CB1C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010F0F4);
+extern u32 D_801162B0[];
+void func_8010FA88(StgRec *, void *);
+
+/* The per-frame step of an st0a stage object (queued-object table entry). It saves the position, fixed-point position and angle
+ * into their previous-frame copies, copies fAC to fAD, calls the state handler the table D_801162B0 gives for f03 (the record, the
+ * scene record, the sub-record at 0x480), runs func_8010FA88 on the sub-record, then calls func_800322A8 (animation change to fAC)
+ * if fAC changed, else func_80032488 (the animation tick). h: the object. The state handlers' common job is not known, so the
+ * name stays. */
+void func_8010F0F4(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+    u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
+
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->fAD = rec->fAC;
+    PS1_FN(StgFnArgs, D_801162B0[rec->f03])(rec, (StgOwnerRec *)D_800C4C48, (StgTimerRec *)((u8 *)rec + 0x480 /* PS1-layout: the sub-record */));
+    func_8010FA88(rec, (u8 *)rec + 0x480 /* PS1-layout */);
+    new_anim = rec->fAC;
+    /* the u8 * casts below take h: a cast of the local copy rec adds a register move (4 lines differ) */
+    if (new_anim != rec->fAD) {
+        func_800322A8((u8 *)h, (s32)new_anim, 0);
+    } else {
+        func_80032488((u8 *)h);
+    }
+}

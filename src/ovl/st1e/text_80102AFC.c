@@ -166,7 +166,7 @@ void func_80102D24(StgRec *arg0) {
     }
 }
 
-void func_80102940(void *);
+void func_80102940(StgRec *);
 extern u32 D_801052D4[];
 
 void func_80102D70(StgRec *arg0) {
@@ -460,7 +460,7 @@ void func_801039C4(StgRec *rec) {
     func_8002DC84(hdr, rec->f1C, 0, 5);
     func_8002DD1C(uv, hdr[2], 0);
     rec->f0C++;
-    if ((s8)rec->f0C == D_80105BFD[rec->f0D][0]) {
+    if (rec->f0C == D_80105BFD[rec->f0D][0]) {
         rec->f0D++;
         rec->f0C = 0;
         if (rec->f0D == 5) {

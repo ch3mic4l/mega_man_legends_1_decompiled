@@ -1531,7 +1531,65 @@ void func_80103884(ObjHdr *h) {
     arg0->f0E = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801039B8);
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
+extern u8 D_801179CC[];
+
+typedef struct {
+    u8 pad0[0x20];
+    StgEnt8 e[3];
+} StgSubTab; /* PS1-layout: the sub-record at 0x2C8 as 8-byte entries from +0x20 */
+
+/* The init state of an st19 stage record (rec): sets flag bits 0x42, runs func_8002F9C4, sets the colour words at +0x158/+0x15C, clears the words at
+ * +0x64, +0x70 and +0x74 and the sub-record bytes and halfwords around +0x2C8/+0x330/+0x34B, runs func_80036478 on +0x300, stores the address
+ * D_801179CC at +0x78, takes the bytes +0xA / +0xC of the descriptor that D_80098844 -> +0x104 points at (into +0x73 and, shifted up by 4, into
+ * +0x32C and +0x32E), fills the halfword at +6 of the first five eight-byte entries from +0x180 with 0x4210 and the words at +0x20 of the three entries
+ * of the sub-record at +0x2C8 with 0, and starts animation 0 (func_800322A8). */
+void func_801039B8(u8 *obj) {
+    StgRec *rec = (StgRec *)obj;
+    u8 i; /* unsigned byte counter (D9): the asm zero-extends it (`andi v0,a0,0xFF` for the entry offset and before `sltiu v0,v0,5`); an int counter drops the andi and is 36 B short (352 vs 388 B, 24 differing lines) */
+    u8 *sub;
+
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f00 |= 0x42;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    rec->f70 = 0;
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    func_80036478((u8 *)rec + 0x300, 0, -0x60); /* PS1-layout */
+    rec->f330 = 0;
+    rec->f332 = 0;
+    rec->f78 = PS1_A(D_801179CC);
+    *((u8 *)rec + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
+    sub = (u8 *)rec + 0x2C8; /* PS1-layout: st19's sub-record */
+    rec->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
+    rec->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
+    rec->sub.cnt = 0;
+    *(u8 *)&rec->sub.f4 = 0; /* PS1-layout: the high byte of the halfword */
+    *(u32 *)((u8 *)rec + 0x2C8) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x2CC) = 0; /* PS1-layout */
+    rec->f08 = 1;
+    rec->f15E = 0;
+    for (i = 0; i < 5; i++) {
+        rec->f180[i].pad = 0x4210;
+    }
+    rec->fAC = 0;
+    func_800322A8((u8 *)rec, 0, 0);
+    *(u16 *)(sub + 0x6C) = 0x960; /* PS1-layout */
+    *(u16 *)(sub + 0x7C) = 0xB4; /* PS1-layout */
+    sub[0x81] = 0; /* PS1-layout */
+    sub[0x82] = 0; /* PS1-layout */
+    *(u16 *)(sub + 0x6E) = 0; /* PS1-layout */
+    *(u16 *)(sub + 0x70) = 0; /* PS1-layout */
+    *(u16 *)(sub + 0x72) = 0; /* PS1-layout */
+    sub[0x85] = 0; /* PS1-layout */
+    for (i = 0; i < 3; i++) {
+        ((StgSubTab *)sub)->e[i].f0 = 0;
+    }
+}
 
 s32 func_8003648C(void *, u8 *);
 void func_80104B80(void);
@@ -2016,9 +2074,7 @@ void func_80105474(ObjHdr *h) {
 
 void func_80032304(u8 *, s32, s32);
 u8 *func_80031418(void);
-void func_80036478(u8 *, u8, u32);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-extern u32 D_80098844; /* the stored address of a table (a scalar: a store through a record field does not invalidate its load) */
 extern u8 D_80117ACC[];
 
 void func_8010556C(u8 *h) {

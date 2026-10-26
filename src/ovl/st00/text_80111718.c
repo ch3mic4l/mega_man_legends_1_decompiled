@@ -3870,11 +3870,9 @@ void func_80118AA0(ObjHdr *h) {
 }
 
 extern u32 D_8011CE60[];
-/* The same function as st00's func_801116DC (identical asm: tools/families.py). */
+/* Object step (D_8011A604 entry, ObjCall): runs the handler D_8011CE60[f08] on the slot viewed as a StgRec. */
 void func_80118AE0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h; /* the table passes the record as an ObjHdr * */
-
-    PS1_FN(StgFn, D_8011CE60[arg0->f08])(arg0);
+    PS1_FN(StgFn, D_8011CE60[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", D_80100308);

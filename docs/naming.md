@@ -1721,17 +1721,24 @@ The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state 
 | `0x8002DEEC` | same | func | kept: FUNCTIONAL; the same drawer for the 0x560-byte records func_8002DE5C walks (no flag byte, its own offsets, func_8002E3D0 as the block drawer); the records are not identified, so a name would be a guess; locals as above |
 | `include/jointdraw.h` | `ModelHead`, `JOINT_COLOR_WORD`, `JOINT_COLOR_DPCS`, `JOINT_TURN` | type, macros | behaviour: the model block head the three hand on (moved from game_800203A8.c), the colour word of a 5-bit-per-channel halfword at scratchpad 0xE4 and its DPCS, the joint matrix turned into scratchpad 0xC0 |
 
+### The map cell cull (m7-lane6big15 r1, 2026-10-25)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80021834` | `Map_cell_cull` (was `func_80021834`) | func | behaviour: MATCHING; for one map cell (x, y, tile) the map walk func_80020BB4 and its quadrant loops func_80021258 / func_80021548 hand it: sets the point's height from the tile, rotates it with the GTE, drops it outside the depth limit (scratchpad 0x76) or the depth-scaled reach, then sends a negative tile to func_8002196C or sets the tile's bit in one of the two bitmaps at STAGE_CLEAR_LOW_FIRST by depth; locals `mac` (the rotated point), `reach` (the depth over 4, then the reach). The bitmaps' meaning for the drawer is not established, so they keep their memmap name |
+
+### The sweep88 conversions (m7-sweep88 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep88 (the st15/st18/st1e init handlers `func_80100FF0`, `func_80101644`, `func_8010227C`, `func_80102A88`, the st1e trigger handlers `func_80102134`, `func_80102940`, st0e `func_80100BAC`, st0c `func_801008FC`, the queued-object runners st04 `func_80101F58` and st09 `func_80100BF0`) got a block comment and readable parameters and locals (`rec`, `entry`, `scene_rec`). **None is renamed**: each is a state handler or runner reached through a handler table whose owner is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 56734938b..HEAD` | same | func | kept: handlers whose owner object is not read yet |
+
 ### The families13 conversions (m7-families13 r1, 2026-10-25): names kept
 `st0b 0x80112004` and its copy `st0d 0x80104444` (956 B, identical asm) got their comment and readable parameters (`rec` the stage record, `aim` the aim sub-record at +0xCC, `entry` / `first` the table entries). **Neither is renamed**: each steps an aim record (the countdown, the next table entry, the move of the record and the player by the entry's position, the hit-word damage taken from the health) but the code does not show what object owns the record or what the table `D_8011BB48` (st0b) / `D_8010DB90` (st0d) holds beyond its 12-byte rows, so any `Subsys_verb_noun` would be a guess. The damage mask is `HIT_DAMAGE_MASK` (the same name and meaning as st05's, acknowledged in `config/pc_lint_acknowledged.yaml`). Fields keep their offset names.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0b 0x80112004`, `st0d 0x80104444` | same | func | kept: the per-frame step of a record with an aim sub-record (table rows of 12 bytes, countdown, deltas from `func_801123C0` / `func_80104800`); the owner object is unknown |
-
-### The map cell cull (m7-lane6big15 r1, 2026-10-25)
-| Address | Name | Kind | Source |
-|---|---|---|---|
-| `0x80021834` | `Map_cell_cull` (was `func_80021834`) | func | behaviour: MATCHING; for one map cell (x, y, tile) the map walk func_80020BB4 and its quadrant loops func_80021258 / func_80021548 hand it: sets the point's height from the tile, rotates it with the GTE, drops it outside the depth limit (scratchpad 0x76) or the depth-scaled reach, then sends a negative tile to func_8002196C or sets the tile's bit in one of the two bitmaps at STAGE_CLEAR_LOW_FIRST by depth; locals `mac` (the rotated point), `reach` (the depth over 4, then the reach). The bitmaps' meaning for the drawer is not established, so they keep their memmap name |
 
 ### The m7-ovlbig1 r1 conversions (lane 3, 2026-10-25): names kept
 `st06 0x801197D0` (the seven-slot group step), `st1a 0x80104EC8` (the start-up state machine of an st1a record) and `st05 0x8011DFD4` (the per-frame step of an object that plays the animation table `D_80131A70`) got their comment and readable locals (`rec` the record, `slot` / `link` / `linked` / `back` / `peer` the slot records and link words, `row` / `ticks` the table row and frame counter, `pl` the player block, `at` the effect position). **None is renamed**: the owner object of each is unknown.
@@ -1742,3 +1749,31 @@ The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state 
 | `st0a 0x8010D6C0`, `st1d 0x80107788` | same | func | kept: the first is the seven-state step beside `func_8010D2F4` (owner not seen on screen); the second is the per-frame wrapper of a slot with the group at 0x328, a twin of st09 `func_80106FCC` (also unnamed) |
 | `st00 0x80109BD8`, `st00 0x80109F6C` | same | func | kept: two phase handlers of the +0x4E0 slot, twins of st09 `func_801120A8` (owner not seen on screen) |
 | `st0d 0x80101644` | same | func | kept: the start-up state machine of an st0d record (state byte f05); the caller was not seen, so no name |
+
+### The sweep89 conversions (m7-sweep89 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep89 (support `func_801DBD78`, st1e `func_801019C0`, st1a `func_801031C8` and `func_801022DC`, st1d `func_80101F08`, st0d `func_80102B14`, st19 `func_801039B8`) got a block comment and readable parameters and locals (`rec`, `target`, `cam_obj`, `init`, `row`). **None is renamed**: each is a state handler or helper reached through a handler table (or called from handlers) whose owner is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 0dcb8d178..HEAD` | same | func | kept: handlers whose owner object is not read yet |
+
+### The sweep90 conversions (m7-sweep90 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep90 (st0c `func_80100A40`, st1a `func_80118560`, st0a `func_8010FBD0` and `func_8010F0F4`, st17 `func_80106760` and `func_80108A28`, st00 `func_8010E500`) got a block comment and readable parameters and locals (`self`, `target`, `rec`, `block`, `timer`, `spark`, `new_anim`, `cam_x`, `cursor`). **None is renamed**: each is a state handler, step or helper reached through a handler table or queue whose owner object is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 5dc09dfc3..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep91 conversions (m7-sweep91 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep91 (st00 `func_8010DE68`, `func_8010E20C`, `func_8010EBA8`, `func_8010EEA4`, `func_8010EF7C`, `func_80118AE0`, `func_80118FB8`: one-line dispatchers of a handler table indexed by the record's state byte (+0x0A) or f08 (+0x08); st1a `func_80123F24`: an object step) got a block comment and a readable parameter (`obj`, `h`). **None is renamed**: each is a handler or step reached through a table whose owner object is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 314143e8a..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep92 conversions (m7-sweep92 r1, 2026-10-26): names kept
+The overlay functions converted by m7-sweep92 (st00 `func_8010148C`: a title-controller step that puts the sprite object in mode 4; `func_8010E248`, `func_8010EA34`: object state steps that start an animation; `func_8010EC54`: the per-frame step that publishes the record's position to the camera words, an `ObjCall` table entry; st1e `func_801003A0`: a scene-script step that parks the sprite object at a fixed position) got a block comment and readable parameters (`c`, `obj`, `h`/`rec`, `ctl`). **None is renamed**: each is a handler or step reached through a table or a script whose owner object is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log affc1c60e..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |

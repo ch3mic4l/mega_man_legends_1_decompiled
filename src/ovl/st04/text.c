@@ -880,9 +880,35 @@ void func_80101E68(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101F58);
-
 s32 func_8002FE74(u32 arg0);
+
+/* Runs the queued stage objects: each set bit of the queue mask (D_8010AFBC, bit 31 first) names a record in D_80111D98; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
+void func_80101F58(void) {
+    s32 i = 0;
+
+    if (D_8010AFBC != 0) {
+        do {
+            if (D_8010AFBC & ((1u << 31) >> i)) {
+                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
+                u8 *p = PS1_P(u8, D_80111D98[i]);
+
+                switch (func_8002FE74(p[1])) { /* PS1-layout */
+                case 0x20:
+                    p[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+                    break;
+                case 0x60:
+                    p[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+                    break;
+                }
+                D_8010AFBC &= ~((1u << 31) >> i);
+            }
+            i++;
+        } while (D_8010AFBC != 0);
+    }
+}
+
 extern s32 D_8010AFBC;
 extern u32 D_80111D98[];
 
@@ -907,7 +933,8 @@ void func_8010207C(s8 arg0) {
 
 extern u32 D_8010C73C[];
 
-void func_8010215C(StgRec *arg0) {
+void func_8010215C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010C73C[arg0->f08])(arg0);
 }
 
@@ -1036,8 +1063,8 @@ void Stg_near_actor_step(StgRec *actor) {
     }
 }
 
-void func_80102514(u8 *arg0) {
-    func_80031824(arg0);
+void func_80102514(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 extern u32 D_8010C76C[];
@@ -2074,7 +2101,8 @@ u8 func_80104AC4(StgRec *obj, s32 ahead, s32 margin) {
 
 extern u32 D_8010C974[];
 
-void func_80104B6C(StgRec *arg0) {
+void func_80104B6C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010C974[arg0->f08])(arg0);
 }
 
@@ -2150,8 +2178,8 @@ void func_80104CB8(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
 }
 
-void func_80104E08(u8 *arg0) {
-    func_80031824(arg0);
+void func_80104E08(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 /* A stage object that walks toward the point at +0x374/+0x378 of its sub-record (state 0 runs once: counts the state up, sets the animation number f44 to 0x1C0 and
@@ -2344,7 +2372,8 @@ s32 func_801053BC(void) {
 
 extern u32 D_8010C9AC[];
 
-void func_80105474(StgRec *arg0) {
+void func_80105474(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010C9AC[arg0->f08])(arg0);
 }
 
@@ -2432,8 +2461,8 @@ void func_801055F0(StgRec *arg0) {
     }
 }
 
-void func_80105794(u8 *arg0) {
-    func_80031824(arg0);
+void func_80105794(StgRec *arg0) {
+    func_80031824((u8 *)arg0);
 }
 
 void func_801057B4(StgRec *arg0) {

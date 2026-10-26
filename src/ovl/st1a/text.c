@@ -1253,7 +1253,50 @@ void func_8010317C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801031C8);
+extern u8 D_800B526D;
+extern u16 D_800B55EA; /* u16 as in text_80105278.c (lhu); the store below goes through an s16 view */
+
+/* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
+ * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs func_80102590(0xF), then marks the object at +0x24 (flag bit 1 set, its
+ * byte +9 cleared, its y position -0x15) and calls func_80017C30(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
+ * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
+void func_801031C8(StgRec *rec) {
+    StgRec *cam_obj;
+
+    switch (rec->f10) {
+    case 0:
+        D_800BBB38 = 0;
+        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x28))); /* PS1-layout */
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
+        func_80031824(PS1_P(u8, rec->f34));
+        func_80031824(PS1_P(u8, *(u32 *)&rec->f38));
+        func_80031824(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
+        func_80102590(0xF);
+        /* rec->f24 is read again for each of the three stores, only the first goes through a local: caching all three changes 23 lines and the size */
+        cam_obj = PS1_P(StgRec, rec->f24);
+        cam_obj->f00 = cam_obj->f00 | 2;
+        PS1_P(StgRec, rec->f24)->f09 = 0;
+        PS1_P(StgRec, rec->f24)->pos.y = -0x15;
+        func_80017C30(2);
+        break;
+    case 1:
+        D_800B51B8 = 3;
+        D_800B51B9 = 1;
+        *(s16 *)&D_800B55EA = -1; /* PS1-layout */
+        D_800B55EC = 0x898;
+        D_800B55DC = 0xFFFF0000;
+        D_800B55E0 = 0x08980000;
+        D_800B55F2 = 0x800;
+        D_800B55E8 = 0;
+        D_800B55D8 = 0;
+        D_800B55F0 = 0;
+        D_800B55F4 = 0;
+        D_800B55F8 = 0x30;
+        D_800B526D |= 0x10;
+        break;
+    }
+}
 
 void func_80103330(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

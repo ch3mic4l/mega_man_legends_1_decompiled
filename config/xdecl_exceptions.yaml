@@ -39,14 +39,17 @@ exceptions:
       the -G0 blocks game_8002037C.c and game_8001FE38.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19 and 2026-10-25)
   - globals: [D_800B526D]
     files:
+      - src/ovl/st1a/text.c
       - src/ovl/st1a/text_80103CB8.c
       - src/ovl/st1a/text_80124060.c
       - src/ovl/st1a/text_8012B97C.c
     reason: >-
-      the stage init func_80104EC8 (text_80103CB8.c) ORs a bit into it as a scalar byte (`lui v1; lbu` and a separate `lui at; sb`); the other two files
-      match only with the unsized-array form (one address register shared by the load and the store)
+      func_801031C8 (text.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
+      unsized-array form keeps the address in a0 across them (score 635, 16 differing lines). The stage init func_80104EC8 (text_80103CB8.c) ORs a
+      bit into it as a scalar byte (`lui v1; lbu` and a separate `lui at; sb`). The other two files match with the array form (m7-sweep89)
   - globals: [D_800B55EA]
     files:
+      - src/ovl/st1a/text.c
       - src/ovl/st1a/text_80103CB8.c
       - src/ovl/st1a/text_80105278.c
     reason: >-

@@ -638,7 +638,44 @@ void func_80101904(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101F08);
+/* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
+ * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
+ * (func_800322A8) and advances its state. With one that is also the object bytes f0E / f0D name, the same flags are handled on that object
+ * (func_80036294 looks it up) and, once its fA7 is -1, the record advances and the object gets bit 4 set and bit 3 cleared in its flag byte at +0xE.
+ * With any other object the state just advances. What the object is is not read yet. */
+void func_80101F08(StgRec *rec) {
+    StgRec *target;
+    u32 id;
+
+    id = ((u8 *)rec)[0x43A]; /* PS1-layout: past the end of StgRec */
+    if (id == 0xFF) {
+        if (rec->fA6 & 4) {
+            func_8001A050(0x1C4, &rec->pos);
+        }
+        if (rec->fA6 & 1) {
+            rec->f0C = rec->f0C & 0xFD;
+        }
+        if (rec->fA7 == -1) {
+            rec->fAC = 6;
+            rec->state = rec->state + 1;
+            func_800322A8((u8 *)rec, 6, 0);
+        }
+    } else if (((s8)rec->f0E == id) || (rec->f0D == id)) {
+        target = (StgRec *)func_80036294(id);
+        if (target->fA6 & 4) {
+            func_8001A050(0x1C4, &target->pos);
+        }
+        if (target->fA6 & 1) {
+            target->f0E = target->f0E & 0xFD;
+        }
+        if (target->fA7 == -1) {
+            rec->state = rec->state + 1;
+            target->f0E = (target->f0E & 0xF7) | 0x10;
+        }
+    } else {
+        rec->state = rec->state + 1;
+    }
+}
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
