@@ -368,7 +368,99 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801043B8);
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801045F0);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_8010478C);
+/* The group at 0x328 of the record as the actor slots of this file see it (PS1-layout, offsets from 0x328): flags, a countdown at +4, a halfword at +8,
+ * the 8 bytes at +0xC and the word at +0x14 (the object func_800341BC is started on). */
+typedef struct {
+    u16 flags;    /* 0x00 */
+    u8 pad02[2];
+    u16 timer;    /* 0x04 */
+    u8 pad06[2];
+    u16 f08;      /* 0x08 */
+    u8 pad0A[2];
+    P8 fC;        /* 0x0C */
+    u32 f14;      /* 0x14 */
+    u32 f18;      /* 0x18: the near-object flags word that func_800341BC reads and writes at its sixth argument + 4 */
+} Stg02Timer;
+PS1_LAYOUT(Stg02Timer, 0x1C);
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_801024C0 with a longer run; the byte +0xA is the phase, 0 falls into 1,
+ * 1 into 2 and 2 into 3). Phase 0 sets the animation 0x1D and the group timer 0xD; phases 1 and 4 turn (func_8002FEA4 with -0x50 and -0x80), follow the ground
+ * (func_80048E6C into y) and, when y is more than 0x20 from the saved y (+0x2E), restore the saved position and set +0x9 = 0xA and clear +0xA. Phases 1, 2, 3 count
+ * the timer down into the next phase (timers 3, 8, 4); phase 4 sets the group flags 0x21 on underflow.
+ * The same function as st09's func_8010265C (identical asm: tools/families.py). */
+void func_8010478C(StgRec *arg0) {
+    Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s16 y;
+    s16 y2;
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x1D;
+        g->timer = 0xD;
+        g->f08 = 0;
+        /* fallthrough */
+    case 1:
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            arg0->state = 2;
+            g->timer = 3;
+        } else {
+            func_8002FEA4((u8 *)arg0, -0x50, 0, 0);
+            func_8004B414((u8 *)arg0);
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            y = arg0->pos.y;
+            y2 = ((StgMove *)arg0)->pos2.y;
+            d = y - y2;
+            if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
+                arg0->f09 = 0xA;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+                arg0->f20 = ((StgMove *)arg0)->fix2.y;
+            }
+            return;
+        }
+        /* fallthrough */
+    case 2:
+        g->timer--;
+        if ((s16)g->timer >= 0) {
+            return;
+        }
+        arg0->state = 3;
+        g->timer = 8;
+        /* fallthrough */
+    case 3:
+        g->timer--;
+        if ((s16)g->timer >= 0) {
+            return;
+        }
+        arg0->state = 4;
+        g->timer = 4;
+        return;
+    case 4:
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            g->flags |= 0x21;
+        }
+        func_8002FEA4((u8 *)arg0, -0x80, 0, 0);
+        func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        y = arg0->pos.y;
+        y2 = ((StgMove *)arg0)->pos2.y;
+        d = y - y2;
+        if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
+            arg0->f09 = 0xA;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+            arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+            arg0->f20 = ((StgMove *)arg0)->fix2.y;
+        }
+        break;
+    default:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104974);
 
