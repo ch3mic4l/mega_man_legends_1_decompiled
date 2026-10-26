@@ -1752,7 +1752,7 @@ void func_80103850(StgRec *arg0) {
     }
 }
 
-void func_8010388C(void) {}
+void func_8010388C(StgRec *arg0) {}
 
 void func_80103894(StgRec *arg0) {
     if (arg0->state == 0) {
