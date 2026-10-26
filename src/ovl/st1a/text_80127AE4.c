@@ -1072,6 +1072,8 @@ void func_8012B5D4(StgRec *arg0) {
     Stg_anim_palette_step(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *arg0) {
     s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
     s32 i;
@@ -1121,6 +1123,9 @@ void Stg_anim_palette_step(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_anim_palette_step);
+#endif
 
 s32 func_8012B830(StgAnim *a) {
     StgAnimCmd *c;
