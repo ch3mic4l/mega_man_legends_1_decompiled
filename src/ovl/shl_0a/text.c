@@ -25,8 +25,6 @@ extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
  * position, release by func_80031930); else the previous fixed-point position and the position are saved at +0x34 and +0x2C, the vertical speed f46 gains
  * f4E, the 16.16 position advances by the speed (f44, f46, f48) << 8, its high halfwords become the position (and its copy at +0x90), and the frame
  * counter f0B picks the byte pair at +0x96/+0x97 from D_800D8F40 before the near-object registration of func_800D8E48. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800D8A88(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 x;
@@ -34,8 +32,11 @@ void func_800D8A88(StgHdlRec *h) {
     s32 z;
     s32 idx;
     s32 hit;
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     VECTOR v;    /* matching: the original's frame holds the 32 bytes of the three vectors of the shell template's homing step (shl_08 func_800D8AE0), which this shell does not use (without them the frame is 0x18 instead of 0x38) */
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     SVECTOR dir;
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     SVECTOR out;
 
     hit = func_80037694((u8 *)r, 0x40);
@@ -75,9 +76,6 @@ void func_800D8A88(StgHdlRec *h) {
     *(u8 *)((u8 *)r + 0x97) = D_800D8F40[idx + 1]; /* PS1-layout */
     func_800D8E48(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_0a/nonmatchings/text", func_800D8A88);
-#endif
 
 extern s8 D_800B56F4;
 
