@@ -700,6 +700,8 @@ void func_801191A4(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80119210(StgRec *arg0) {
     s32 i;
     s32 k;
@@ -733,6 +735,9 @@ void func_80119210(StgRec *arg0) {
     }
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119210);
+#endif
 
 void func_80119338(StgRec *arg0) {
     s32 temp_s0;
@@ -744,6 +749,8 @@ void func_80119338(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801193A4(StgRec *arg0) {
     s32 i;
     s32 k;
@@ -777,6 +784,9 @@ void func_801193A4(StgRec *arg0) {
     }
     arg0->f08 = 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801193A4);
+#endif
 
 void func_801194C8(void) {}
 
@@ -1466,6 +1476,8 @@ void func_8011B5B4(StgRec *arg0) {
     PS1_FN(StgFn, D_8012B22C[arg0->f08])(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011B5F0(StgRec *arg0) {
     SVECTOR sv;
     VECTOR dir;
@@ -1522,6 +1534,9 @@ void func_8011B5F0(StgRec *arg0) {
     func_8011BF08(arg0);
     PS1_FN(StgFn, D_8012B20C[D_8012B0F4[arg0->f03 * 0x2C]])(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011B5F0);
+#endif
 
 void func_8011C0CC(u8 *);
 void func_8011BFB0(StgRec *);
@@ -1840,6 +1855,8 @@ void func_8011D18C(ObjHdr *h) {
     func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011D2B4(StgRec *arg0) {
     u32 vx;
     u32 vz;
@@ -1890,6 +1907,9 @@ void func_8011D2B4(StgRec *arg0) {
     arg0->f0E &= 0xFB;
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D2B4);
+#endif
 
 /* Per-frame step of a moving stage object (its kind is not known). f9C is the word of contact flags the collision code sets; it is cleared here every frame. With bit 0x20000000
  * the object gets a velocity (f44, f46 = -0x1000, f48) from the player's heading D_800B5206 (-rsin and -rcos scaled by 2^5 / 2^4) and state 1. The flags 0x1A000000 (state 0) or
@@ -1897,6 +1917,8 @@ void func_8011D2B4(StgRec *arg0) {
  * is cleared and the record is released (func_800318D8). Otherwise it saves the fixed-point position and position (fix2, pos2), picks the two bytes at +0x96 and +0x97 from a table
  * (D_8012B690/92, or D_8012B6A8/AA with f03 bit 7), runs func_8011DEA8 and func_80030150 on both copies, and ends the object by f08 = 3 when func_8011DC0C reports a hit
  * or the counter f0C (a frame count) reaches 0x96; the last stores copy the position to +0x90..+0x94 with y lowered by 0x10. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011D4AC(StgRec *rec) {
     u32 contact = rec->f9C;
     StgFx *effect;
@@ -1963,6 +1985,9 @@ kill:
     *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011D4AC);
+#endif
 
 void func_8011D720(StgRec *arg0) {
     u16 x;
