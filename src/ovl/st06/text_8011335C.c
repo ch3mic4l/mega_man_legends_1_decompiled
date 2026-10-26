@@ -270,10 +270,9 @@ void func_80113CF4(ObjHdr *obj) {
     ((StgRec *)obj)->state = ((StgRec *)obj)->state + 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113DE4(StgRec *arg0) {
-    s16 h;
+    s32 h;
+    /* unused frame slot shared with the sibling functions func_801141EC, func_8011D2B4, func_8011D720 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
 
     arg0->f64 = 0x80;
@@ -299,6 +298,3 @@ void func_80113DE4(StgRec *arg0) {
     ((StgStateHw *)arg0)->state_f0B = 0;
     func_800322A8((u8 *)arg0, 2, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_80113DE4);
-#endif
