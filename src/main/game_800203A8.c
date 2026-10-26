@@ -511,7 +511,7 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
                 inwin = x < SP_S16(0x104);
             }
             y = lo;
-            pos.vx = (x << 9) - 0x7F00;
+            pos.vx = ((u32)x << 9) - 0x7F00;
             ci = x - SP_U8(0x40);
             ro = (y - SP_U8(0x41)) * SP_U16(0x44);
             if (y < hi) {
@@ -519,7 +519,7 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
                     if (inwin == 0 || y < SP_S16(0x102) || !(y < SP_S16(0x106))) {
                         s32 tile;
 
-                        pos.vz = (y << 9) - 0x7F00;
+                        pos.vz = ((u32)y << 9) - 0x7F00;
                         tile = *(PS1_P(s16, SP_U32(0x48)) + ro + ci);
                         if (tile != 0) {
                             Map_cell_cull(x, y, tile, &pos);
