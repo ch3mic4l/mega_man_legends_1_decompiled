@@ -2538,7 +2538,7 @@ void func_8010E590(StgRec *arg0) {
     case 1: {
         s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->f42 = ((r->f42 - turn) & 0xFFF);
         if (arg0->fA7 < 0) {
             arg0->state++;
             func_8010EE60(arg0, 3);
@@ -2561,7 +2561,7 @@ void func_8010E590(StgRec *arg0) {
     case 2: {
         s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->f42 = ((r->f42 - turn) & 0xFFF);
         if (*(s8 *)(PS1_P(u8, r->f80) + 0xC) != 0 && *(s8 *)(PS1_P(u8, r->f84) + 0xC) != 0) { /* PS1-layout */
             arg0->fAC = 0xE;
             arg0->state += 3;
@@ -2571,7 +2571,7 @@ void func_8010E590(StgRec *arg0) {
     case 3: {
         s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->f42 = ((r->f42 - turn) & 0xFFF);
         if (*(s8 *)(PS1_P(u8, r->f80) + 0xC) != 0) { /* PS1-layout */
             arg0->fAC = 0xE;
             arg0->state += 2;
@@ -2581,7 +2581,7 @@ void func_8010E590(StgRec *arg0) {
     case 4: {
         s32 turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->f42 = ((r->f42 - turn) & 0xFFF);
         if (*(s8 *)(PS1_P(u8, r->f84) + 0xC) != 0) { /* PS1-layout */
             arg0->fAC = 0xE;
             arg0->state += 1;
