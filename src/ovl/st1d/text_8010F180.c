@@ -191,7 +191,8 @@ void func_8010F890(StgRec *arg0) {
     arg0->f20 = (u32)y << 16;
 }
 
-void func_8010F918(StgRec *arg0) {
+void func_8010F918(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -349,7 +350,8 @@ void func_8010FE8C(StgRec *arg0, StgFx *arg1) {
     arg1->f20 = arg0->pos.z;
 }
 
-void func_8010FEBC(StgRec *arg0) {
+void func_8010FEBC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80114F08[arg0->f08])(arg0);
 }
 
@@ -585,10 +587,12 @@ void func_80110638(StgRec *arg0) {
     arg0->f9C = 0;
 }
 
-void func_80110850(u8 *arg0) {
+void func_80110850(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
-void func_80110870(StgRec *arg0) {
+void func_80110870(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80114F24[arg0->f08])(arg0);
 }

@@ -293,9 +293,9 @@ void func_80100910(StgHdlRec *arg0) {
     }
 }
 
-void func_80100A74(void) {}
+void func_80100A74(StgHdlRec *arg0) {}
 
-void func_80100A7C(void) {}
+void func_80100A7C(StgHdlRec *arg0) {}
 
 void func_80100A84(StgHdlRec *h) {
     StgRec *child;
@@ -589,7 +589,8 @@ void func_80101298(u8 *arg0) {
 
 extern u32 D_80108B68[];
 
-void func_801012B8(StgRec *arg0) {
+void func_801012B8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80108B68[arg0->f08])(arg0);
 }
 
@@ -773,8 +774,8 @@ void func_801017AC(StgRec *arg0) {
     ((u8 *)arg0)[8] = 1; /* PS1-layout */ /* through the byte pointer: via fx the store takes a0 instead of s0 */
 }
 
-void func_801018D0(void) {}
+void func_801018D0(StgRec *arg0) {}
 
-void func_801018D8(void) {}
+void func_801018D8(StgRec *arg0) {}
 
 void func_801018E0(StgRec *arg0) {}

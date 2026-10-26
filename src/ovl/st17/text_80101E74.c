@@ -30,10 +30,10 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
     u8 *arg0 = (u8 *)rec;

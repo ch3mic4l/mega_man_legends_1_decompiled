@@ -21,7 +21,8 @@ void func_800D8804(StgFx *arg0) {
 
 extern u32 D_800D973C[];
 
-void func_800D8848(StgRec *arg0) {
+void func_800D8848(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_800D973C[arg0->f08])(arg0);
 }
 
@@ -86,7 +87,8 @@ void func_800D896C(StgRec *arg0) {
 
 extern u32 D_800D9744[];
 
-void func_800D8A5C(StgRec *arg0) {
+void func_800D8A5C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_800D9744[arg0->f08])(arg0);
 }
 
@@ -208,7 +210,8 @@ void func_800D8D68(StgRec *arg0) {
 
 extern u32 D_800D9750[];
 
-void func_800D8E2C(StgRec *arg0) {
+void func_800D8E2C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_800D9750[arg0->f08])(arg0);
 }
 

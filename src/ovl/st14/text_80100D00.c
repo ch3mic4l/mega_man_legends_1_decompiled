@@ -5,6 +5,7 @@
 #include "scene.h"
 #include "memmap.h"
 #include "plwork.h"
+#include "objhdr.h"
 s32 func_8003648C(void *, u8 *);
 void func_80109E1C(StgRec *arg0);
 void func_8010F888(StgRec *arg0);
@@ -153,6 +154,7 @@ void func_801010F4(void) {
 
 extern u32 D_80115414[];
 
-void func_80101198(StgRec *arg0) {
+void func_80101198(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80115414[arg0->f08])(arg0);
 }
