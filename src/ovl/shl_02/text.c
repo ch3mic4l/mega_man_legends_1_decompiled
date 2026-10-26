@@ -26,6 +26,8 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } Shl02P16; /* four words copied as one unit */
 PS1_LAYOUT(Shl02P16, 16);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a store order (the table address last) that only fixes the register allocation (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8854(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -116,6 +118,9 @@ void func_800D8854(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_02/nonmatchings/text", func_800D8854);
+#endif
 
 void func_800318D8(u8 *arg0);
 void func_800D8C4C(StgRec *r) {

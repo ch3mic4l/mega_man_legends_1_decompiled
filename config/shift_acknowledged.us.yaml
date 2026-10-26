@@ -52,6 +52,8 @@ units:
     src/main/game_8006259C.c.o: {abs-sym.bss: 76, abs-sym.data: 4}
     src/main/game_80064060.c.o: {abs-sym.bss: 144, abs-sym.data: 10, abs-sym.sdata: 18}
     src/main/game_envelope.c.o: {abs-sym.bss: 28}
+  shl_02:
+    src/ovl/shl_02/text.c.o: {abs-sym.bss: 4}
   shl_03:
     src/ovl/shl_03/text.c.o: {abs-sym.bss: 2}
   shl_04:
