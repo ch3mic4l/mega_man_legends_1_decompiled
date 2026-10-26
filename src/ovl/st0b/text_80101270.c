@@ -846,7 +846,7 @@ void func_8010295C(StgRec *arg0) {
     u8 *temp_s1;
 
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3);
     temp_s1 = arg0->f4E0;

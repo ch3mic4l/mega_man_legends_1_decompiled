@@ -698,7 +698,7 @@ s32 func_80105190(StgRec *arg0) {
         }
     }
     arg0->f09 = 2;
-    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword at 0x0A (state and f0B) */
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword at 0x0A (state and f0B) */
     switch (i) {
     case 0:
         arg0->f66 = 0;

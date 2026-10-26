@@ -1962,7 +1962,7 @@ void func_80114460(StgRec *arg0) {
 
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(s16 *)&arg0->state = 0; /* PS1-layout: state and f0B as one halfword */
+    *(s16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
     for (i = 0; D_8011CC9C[i] != -1; i++) {
         if (D_8011CC9C[i] != 0) {
             p = PS1_P(StgRow, D_8011CC9C[i]);
