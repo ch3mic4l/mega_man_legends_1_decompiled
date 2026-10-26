@@ -659,7 +659,61 @@ s32 func_801075D0(StgRec *arg0) {
     return temp_v0 != NULL;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801076E8);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+/* The sub-record at 0x4E0 and the two words after it, as func_8010FBB8 keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
+ * at 0x14 (0x4F4) and the word func_800341BC reads and writes after it). */
+typedef struct {
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06 */
+    s16 f08;        /* 0x08 */
+    s16 f0A;        /* 0x0A */
+    u8 posblk[8];   /* 0x0C, the position pair (StgTabRec f0C and f10) */
+    u32 f14;        /* 0x14 */
+    u32 f18;        /* 0x18 */
+} StgTabLink;
+PS1_LAYOUT(StgTabLink, 0x1C);
+extern u32 D_8011C054[];
+void func_80033A28(u8 *arg0);
+void func_8003346C(u8 *arg0);
+/* The same function as st09's func_8010FBB8 (identical asm: tools/families.py). */
+void func_801076E8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgMove *m = (StgMove *)arg0;
+    StgTabLink *t;
+    u8 temp_a1;
+
+    arg0->fAD = arg0->fAC;
+    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
+    m->fix2 = m->fix;
+    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
+    *(u16 *)((u8 *)arg0 + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
+    t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
+    t->f02 = (s16)rand();
+    PS1_FN(StgFn, D_8011C054[arg0->f08])(arg0);
+    if (t->f00 & 0x10) {
+        temp_a1 = arg0->fAC;
+        if (arg0->fAD != temp_a1) {
+            func_800322A8((u8 *)arg0, temp_a1, 0);
+        } else {
+            func_80032488(arg0);
+        }
+    } else {
+        func_80033A28((u8 *)arg0);
+        func_8003346C((u8 *)arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, 0x100, 0x200, 0);
+    }
+    if ((arg0->f00 & 1) && (t->f00 & 8)) {
+        *(Bytes8 *)((u8 *)t + 0xC) = *(Bytes8 *)((u8 *)arg0 + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
+        func_800341BC((u8 *)t + 0xC, 0xD0, 0, 0x8000, arg0->f01, (u8 *)t + 0x14, (u16)t->f08 | 0x04880008, 0x800000, 0);
+    }
+    *(u32 *)((u8 *)t + 0x14) = 0; /* PS1-layout: word at 0x4F4 */
+}
 
 typedef struct {
     u16 flags;      /* 0x00 */
@@ -763,9 +817,6 @@ void func_801078B8(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107B48);
 
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
 /* The sub-record at 0x4E0 as func_801101D4 steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
  * the block at 0x14 whose first word func_800341BC reads and clears. */
 typedef struct {
@@ -837,20 +888,6 @@ void func_80107F00(StgRec *arg0) {
     func_800318D8(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x518))); /* PS1-layout */
 }
 
-/* The sub-record at 0x4E0 and the two words after it, as func_8010FBB8 keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
- * at 0x14 (0x4F4) and the word func_800341BC reads and writes after it). */
-typedef struct {
-    s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
-    s16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
-    s16 f0A;        /* 0x0A */
-    u8 posblk[8];   /* 0x0C, the position pair (StgTabRec f0C and f10) */
-    u32 f14;        /* 0x14 */
-    u32 f18;        /* 0x18 */
-} StgTabLink;
-PS1_LAYOUT(StgTabLink, 0x1C);
 /* The same function as st09's func_80110410 (identical asm: tools/families.py). */
 void func_80107F40(StgRec *arg0) {
     StgTabLink *t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it */
@@ -1923,8 +1960,6 @@ extern u32 D_8011E128[];
 void func_8010EDD4(StgRec *arg0);
 extern u32 D_8011E134[];
 void func_8010F020(StgRec *arg0);
-void func_8003346C(u8 *arg0);
-void func_80033A28(u8 *arg0);
 extern u32 D_8011E154[];
 void func_8010FBB8(ObjHdr *h);
 s32 func_80112918(StgRec *);
