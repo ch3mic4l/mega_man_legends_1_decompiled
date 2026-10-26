@@ -521,6 +521,8 @@ void func_80102368(StgRec *arg0);
  * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
  * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified, so it keeps its address name. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101F2C(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
@@ -662,6 +664,9 @@ void func_80101F2C(StgRec *obj) {
     obj->f0D = 0x78;
     func_80102368(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80101F2C);
+#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011550C[];
@@ -1696,6 +1701,8 @@ void func_801047EC(StgRec *arg0) {
     arg0->f08++;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104808(StgRec *arg0) {
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
@@ -1706,6 +1713,9 @@ void func_80104808(StgRec *arg0) {
         func_8001A050(0x105, &arg0->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80104808);
+#endif
 
 void func_8010487C(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
