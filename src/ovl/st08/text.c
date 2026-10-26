@@ -734,7 +734,7 @@ void func_80101798(void) {
 
 void func_8005C224(s32 value);
 extern s32 D_800C1C30;
-extern u8 D_800C4C52;
+extern u8 D_800C4C52[];
 extern s32 D_80113208[];
 extern s32 D_80113220;
 extern u8 D_80113224;
@@ -745,7 +745,7 @@ void func_80101858(void) {
 
     if (D_800C1C30 == 3) {
         s32 sq;
-        d = D_800C4C52 - D_80113224;
+        d = D_800C4C52[0] - D_80113224;
         sq = d * d;
         func_8005C224(D_80113220 + sq * 2);
     } else {
