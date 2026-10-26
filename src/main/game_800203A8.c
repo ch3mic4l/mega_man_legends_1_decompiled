@@ -268,12 +268,13 @@ void func_80020A40(void) {
     D_80097C3C = 0;
 }
 
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
  * handwritten function: the original loads the three translation words into t4..t6 before its ctc2s (gte_ctc2_tv, m7-lane6big2) and keeps the
  * loop bounds in saved registers in an order cc1 does not choose; the C builds to 356 bytes against 360 (15 differing lines, score 345). */
 extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
-void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void func_8001782C(s32 *src, s32 *dst);
 void func_800221E0(void);
 
@@ -329,7 +330,6 @@ extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the secon
 extern s16 D_800A3A10[], D_800A3A12[];
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
 void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1);
-void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void func_8001782C(s32 *src, s32 *dst);
 void func_800221E0(void);
 
@@ -463,7 +463,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020BB4);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
-void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -545,7 +544,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021258);
 #endif
 
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
-void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
