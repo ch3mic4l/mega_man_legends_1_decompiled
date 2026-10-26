@@ -102,6 +102,8 @@
 #define gte_swc2_mac(ptr) \
     __asm__ volatile("swc2 $25, 0(%0)\n\tswc2 $26, 4(%0)\n\tswc2 $27, 8(%0)" : : "r"(ptr) : "memory")
 #define gte_ldv0(ptr) __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(ptr))
+#define gte_swc2_sxy3(p0, p1, p2) \
+    __asm__ volatile("swc2 $12, 0(%0)\n\tswc2 $13, 0(%1)\n\tswc2 $14, 0(%2)" : : "r"(p0), "r"(p1), "r"(p2) : "memory")
 #define gte_mtc2_sxy3(x0, x1, x2) \
     __asm__ volatile("mtc2 %0, $12\n\tmtc2 %2, $14\n\tmtc2 %1, $13" : : "r"(x0), "r"(x1), "r"(x2))
 #define gte_mtc2_sz3(z1, z2, z3) \
@@ -174,6 +176,7 @@ static inline void pc_gte_mtc2_4(u32 a, u32 b, u32 c, u32 d) {
 #define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)pc_gte_mfc2(19) >> 2)
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
+#define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
 
 #else /* M2CTX or PERMUTER */
 
@@ -229,6 +232,7 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 #define gte_mfc2_sz3q(ptr) (*(s32 *)(ptr) = (s32)gte_mfc2_(19) >> 2)
 #define gte_swc2_mac(ptr) (gte_swc2(25, ptr, 0), gte_swc2(26, ptr, 4), gte_swc2(27, ptr, 8))
 #define gte_ldv0(ptr) (gte_lwc2(0, ptr, 0), gte_lwc2(1, ptr, 4))
+#define gte_swc2_sxy3(p0, p1, p2) (gte_swc2(12, p0, 0), gte_swc2(13, p1, 0), gte_swc2(14, p2, 0))
 
 #endif
 

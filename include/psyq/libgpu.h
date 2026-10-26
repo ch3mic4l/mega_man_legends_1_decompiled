@@ -87,6 +87,8 @@ STATIC_ASSERT(sizeof(P_TAG) == 4, p_tag_size);
 #define addPrimLen(ot, p, _len) (PSX_TAG_WORD(p) = ((u32)(_len) << PSX_TAG_LEN_SHIFT) | PSX_TAG_WORD(ot), PSX_TAG_WORD(ot) = PSX_LINK(p))
 #define addPrimsLen(ot, p0, p1, _len) \
     (PSX_TAG_WORD(p1) = ((u32)(_len) << PSX_TAG_LEN_SHIFT) | PSX_TAG_WORD(ot), PSX_TAG_WORD(ot) = PSX_LINK(p0))
+/* the whole-word form of setlen + catPrim: p0's tag word becomes p1's link with the length in the top byte (one store) */
+#define catPrimLen(p0, p1, _len) (PSX_TAG_WORD(p0) = PSX_LINK(p1) | ((u32)(_len) << PSX_TAG_LEN_SHIFT))
 
 /* Primitives (convention C6, docs/pc-port.md, "Primitives"). Each is a P_TAG followed by the words the GPU command takes
  * (psx-spx, "GPU Render Polygon / Line / Rectangle Commands"): the colour word (r0 g0 b0, then the command byte `code`:

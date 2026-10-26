@@ -33,7 +33,8 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 - **Time box:** 45 min plus one permuter run, then FUNCTIONAL or a row in your hard doc. The farm permuter is `tools/permute_farm.py --where nfs`.
   The farm is shared and slow is fine: give it a generous deadline and do other work meanwhile.
 - **Before each commit:** `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`. A function the
-  table calls also gets `tools/tablecheck.py --unit UNIT` (its handler type).
+  table calls, and a function that calls through a table (a dispatcher), also gets `tools/tablecheck.py --unit UNIT`: no `[call in F]` or
+  handler line may name a function of your range (a handler typed unlike its table's call is UB on the PC side).
 - **Before the report:** `tools/formlint.py --range BASE`. Apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its figures.
   Then run `extentlint`, `xdeclcheck`, `git diff --check BASE HEAD`, `make check`, `make pc-check` and `make hygiene`. Each result goes in the report.
 
