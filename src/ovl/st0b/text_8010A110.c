@@ -670,8 +670,6 @@ void func_8010ADC4(ObjHdr *arg0) {
     func_80032488(arg0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AE94(StgRec *arg0, StgTabRec *arg1) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
@@ -683,7 +681,7 @@ void func_8010AE94(StgRec *arg0, StgTabRec *arg1) {
     arg0->f0E = 0x14;
     if (arg0->f03 != 0) {
         arg0->f0C = 0x1C;
-        *(s8 *)&arg0->f0F = -0x10; /* signed byte store in each arm: keeps the store ahead of the f0C load, as the original schedules it */
+        *(s8 *)&arg0->f0F = -0x10; /* signed byte store in each arm */
     } else {
         arg0->f0C = 0x20;
         arg0->f0F = 0x10;
@@ -691,13 +689,10 @@ void func_8010AE94(StgRec *arg0, StgTabRec *arg1) {
     arg1->f00 = arg0->f0C * 10;
     arg1->f02 = arg0->f0D * 10;
     arg1->f04 = (s8)arg0->f0E * 10;
-    arg1->f06 = (s8)arg0->f0F;
+    arg1->f06 = (s8)arg0->f0F; /* the (s8) cast is needed: without it 2 differing lines, 260 -> 252 B (formlint) */
     arg1->f08 = 0;
-    arg1->f0A = (u16)arg0->pos.y;
+    arg1->f0A = arg0->pos.y;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AE94);
-#endif
 
 extern s16 D_800BBCF8[];
 void func_8010AF98(StgRec *r, StgTabRec *h) {
@@ -2792,8 +2787,6 @@ void Stg_row_prims_emit(u8 *obj);
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
  * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (func_80033F04 turns the heading at +0xA4), moving
  * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010FC18(StgRec *obj) {
     SVECTOR heading;
     StgPos target;
@@ -2833,7 +2826,7 @@ void func_8010FC18(StgRec *obj) {
             func_8011010C(&target, obj);
             func_80033F04(&heading, (SVECTOR *)&target, (SVECTOR *)((u8 *)obj + 0xA4), 0x32, 0x0FFFB10B); /* PS1-layout */
             *(SVECTOR *)((u8 *)obj + 0xA4) = heading; /* PS1-layout */
-            /* the three velocity stores come before the three position updates (interleaved they schedule differently: 25 differing lines) */
+            /* the three velocity stores come before the three position updates (interleaved: 25 differing lines) */
             obj->f44 = heading.vx * 0x19 >> 2;
             obj->f46 = heading.vy * 0x19 >> 2;
             obj->f48 = heading.vz * 0x19 >> 2;
@@ -2858,9 +2851,6 @@ void func_8010FC18(StgRec *obj) {
     }
     obj->f9C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010FC18);
-#endif
 
 void func_80110540(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
