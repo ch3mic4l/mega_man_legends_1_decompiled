@@ -691,7 +691,45 @@ void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C3570 = 2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101604);
+extern u16 D_800C0C26; /* scalar, as st04 and st0d declare it (main has []): the array form puts its address in a register (27 differing lines) */
+extern u16 D_800C0C2A[]; /* [] as main declares it: the scalar form loads its address at each access (33 differing lines) */
+extern u8 D_800C4C48[];
+u8 *func_80031418(void);
+
+/* A timed stage handler: counts frames in the scene record's word at +0x0C and, after 900, sets the record's phase to 6; every 300 frames
+ * it spawns an object from func_80031418 (bytes 1, 8 and 2). Each frame it masks the pad halfwords D_800C0C2A and D_800C0C26 down to
+ * the player's direction bits (f12C, f12E, f13A, f13C, plus f134 for D_800C0C26) and 9, and clears f12C's bit while the player stands at
+ * x < -200 and f12E's bit at x > 200. */
+void func_80101604(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *rec;
+
+    (*(s32 *)(D_800C4C48 + 0xC))++; /* PS1-layout: the scene record's word at +0x0C */
+    if (*(s32 *)(D_800C4C48 + 0xC) >= 900) { /* PS1-layout */
+        arg0->f04 = 6;
+        return;
+    }
+    if (*(s32 *)(D_800C4C48 + 0xC) == *(s32 *)(D_800C4C48 + 0xC) / 300 * 300) { /* PS1-layout */
+        rec = func_80031418();
+        if (rec != NULL) {
+            rec[0] = 1; /* PS1-layout */
+            rec[2] = 8; /* PS1-layout */
+            rec[8] = 2; /* PS1-layout */
+        }
+    }
+    D_800C0C2A[0] &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
+    D_800C0C26 &= pl->f134 | (pl->f12C | pl->f12E | (pl->f13A | pl->f13C)) | 9;
+    /* x read from the record's address, not through pl: the original loads it absolutely (lui), not off pl's register (pl->pos.x: 18 differing lines) */
+    if (((PL_WORK *)D_800B51B0)->pos.x < -200) {
+        D_800C0C26 &= ~pl->f12C;
+        D_800C0C2A[0] &= ~pl->f12C;
+    }
+    if (((PL_WORK *)D_800B51B0)->pos.x > 200) {
+        /* f12E read as a plain halfword, not the member: the member form lets the scheduler move the second read above the store to D_800C0C26 (pl->f12E: 3 differing lines) */
+        D_800C0C26 &= ~*(u16 *)((u8 *)pl + 0x12E); /* PS1-layout */
+        D_800C0C2A[0] &= ~*(u16 *)((u8 *)pl + 0x12E); /* PS1-layout */
+    }
+}
 
 typedef struct {
     u8 f0;   /* 0x00 */
@@ -700,7 +738,6 @@ typedef struct {
     u8 f3;   /* 0x03 */
 } St08Obj;
 
-u8 *func_80031418(void);
 u8 *func_80031518(void);
 void func_80101478();
 
