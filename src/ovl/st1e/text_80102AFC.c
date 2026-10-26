@@ -445,7 +445,49 @@ void func_801039C4(StgRec *rec) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103AA4);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103B84);
+extern u8 D_80105C1D[];
+extern u8 D_80105C1C[];
+/* The same function as st02's func_8010652C (identical asm: tools/families.py). */
+void func_80103B84(StgRec *arg0) {
+    s32 sp10[4];
+    u8 sp20[8];
+    u8 temp_v0;
+    s32 temp_s0;
+    s32 temp_s1;
+
+    temp_v0 = (u8)arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80105C1D[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 0xC) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_s0 = (D_80105C1C[arg0->f0D * 2] % 6) * 0x28;
+    temp_s1 = (D_80105C1C[arg0->f0D * 2] / 6) * 0x28;
+    func_8002DC84(sp10, arg0->f1C, 0, 7);
+    func_8002DD1C(sp20, sp10[2], 0);
+    sp20[0] = temp_s0 + 0x23;
+    sp20[2] = temp_s0 + 0x26;
+    sp20[4] = temp_s0 + 4;
+    sp20[6] = temp_s0 + 1;
+    sp20[1] = temp_s1 + 0x54;
+    sp20[3] = temp_s1 + 0x67;
+    sp20[5] = temp_s1 + 0x54;
+    sp20[7] = temp_s1 + 0x67;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)sp20);
+    func_8002DD1C(sp20, sp10[2], 1);
+    sp20[0] = temp_s0 + 0x20;
+    sp20[2] = temp_s0 + 0x23;
+    sp20[4] = temp_s0 + 7;
+    sp20[6] = temp_s0 + 4;
+    sp20[1] = temp_s1 + 0x41;
+    sp20[3] = temp_s1 + 0x54;
+    sp20[5] = temp_s1 + 0x41;
+    sp20[7] = temp_s1 + 0x54;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 1, (s32 *)sp20);
+}
 
 void func_80103D34(void) {}
 
