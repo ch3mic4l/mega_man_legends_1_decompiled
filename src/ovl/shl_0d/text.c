@@ -119,16 +119,15 @@ s32 func_800D8A6C(StgRec *arg0) {
 extern s16 D_800B5206[];
 extern u8 D_800B5578[];
 
-/* scl.vx/vy/vz are read twice each (the first speeds +0x44/+0x46/+0x48, then the ones scaled by the byte +0xBF): caching them in locals changes the code. */
 void func_800D8AB8(StgRec *arg0) {
     MATRIX *temp_s2;
     VECTOR scl;
     SVECTOR ang;
     StgPos tmp;
     s32 temp_v1_3;
-    u16 temp_v0;
-    u16 temp_v1_2;
-    u16 temp_a0;
+    u32 temp_v0;
+    u32 temp_v1_2;
+    u32 temp_a0;
 
     temp_s2 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     ang.vx = func_80039B80();
@@ -143,9 +142,9 @@ void func_800D8AB8(StgRec *arg0) {
     ang.vy = 0;
     ang.vz = -0x1000;
     ApplyMatrix(temp_s2, &ang, &scl);
-    arg0->f44 = (s16)((u32)(scl.vx * 0xF) >> 3);
-    arg0->f46 = (s16)((u32)(scl.vy * 0xF) >> 3);
-    arg0->f48 = (s16)((u32)(scl.vz * 0xF) >> 3);
+    arg0->f44 = (u32)(scl.vx * 0xF) >> 3;
+    arg0->f46 = (u32)(scl.vy * 0xF) >> 3; /* scl.vx/vy/vz are read twice each (here and with the byte +0xBF below): a local for them changes the code */
+    arg0->f48 = (u32)(scl.vz * 0xF) >> 3;
     tmp = *(StgPos *)D_800B5578;
     ((StgMove *)arg0)->fix.x = (s32)((u32)tmp.x << 16) + (s32)((u32)arg0->f44 << 8);
     ((StgMove *)arg0)->fix.y = (s32)((u32)tmp.y << 16) + (s32)((u32)arg0->f46 << 8);
@@ -161,10 +160,10 @@ void func_800D8AB8(StgRec *arg0) {
     arg0->fB0 = temp_a0;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    arg0->f44 = (s16)((s32)(scl.vx * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4); /* PS1-layout */
-    arg0->f46 = (s16)((s32)(scl.vy * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4); /* PS1-layout */
+    arg0->f44 = (s32)(scl.vx * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4; /* PS1-layout */
+    arg0->f46 = (s32)(scl.vy * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4; /* PS1-layout */
     temp_v1_3 = *(s32 *)((u8 *)arg0 + 0xC8); /* PS1-layout */
-    arg0->f48 = (s16)((s32)(scl.vz * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4); /* PS1-layout */
+    arg0->f48 = (s32)(scl.vz * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4; /* PS1-layout */
     scl.vy = temp_v1_3;
     scl.vx = temp_v1_3;
     scl.vz = *(s8 *)((u8 *)arg0 + 0xBE) * *((u8 *)arg0 + 0xBD); /* PS1-layout */
