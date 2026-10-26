@@ -1353,7 +1353,86 @@ void func_80109180(StgRec *actor) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109638);
+extern s16 D_8011C168[3];
+/* The same function as st09's func_80111B08 (identical asm: tools/families.py). */
+void func_80109638(StgRec *arg0) {
+    StgSeq4E0 *t;
+    StgFx *fx;
+    s32 i;
+
+    t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xB;
+        t->f04 = 0xD;
+        t->f08 = 0;
+        func_8001A050(0xBF, &arg0->pos);
+        /* fallthrough */
+    case 1:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 >= 0) {
+            break;
+        }
+        arg0->state = 2;
+        t->f04 = 0xA;
+        PS1_P(StgRec, t->f34)->f09 = 3;
+        PS1_P(StgRec, t->f38)->f09 = 3;
+        ((StgStateHw *)PS1_P(StgRec, t->f34))->state_f0B = 0;
+        ((StgStateHw *)PS1_P(StgRec, t->f38))->state_f0B = 0;
+        /* fallthrough */
+    case 2:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 >= 0) {
+            break;
+        }
+        arg0->state = 3;
+        arg0->fAC = arg0->fAC + 1;
+        t->f04 = 0x14;
+        func_8001A050(0xC0, &arg0->pos);
+        /* fallthrough */
+    case 3:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 < 0) {
+            arg0->state = 4;
+            t->f04 = 0xA;
+            goto count_pause;
+        }
+        if ((s16)t->f04 == 3) {
+            for (i = 0; i < 3; i++) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x42;
+                    func_8002FEA4((u8 *)arg0, D_8011C168[i], 0, 0);
+                    fx->f38 = ((StgMove *)arg0)->pos;
+                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                }
+            }
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&arg0->pos);
+            func_8001A050(0xC1, &arg0->pos);
+        }
+        break;
+    case 4:
+    count_pause: /* case 4, also entered from case 3 once its countdown runs out */
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 >= 0) {
+            break;
+        }
+        arg0->state = 5;
+        arg0->fAC = arg0->fAC + 1;
+        t->f04 = 0xF;
+        /* fallthrough */
+    case 5:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 < 0) {
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    }
+}
 
 extern s16 D_8011C170[3];
 /* The same function as st09's func_80111DC0 (identical asm: tools/families.py). */
