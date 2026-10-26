@@ -294,6 +294,13 @@ def test_d10_the_sibling_frame_slot_comment_that_d5_allows_is_clean():
     assert "D10" in rules(fn("    s32 pad[6]; /* unused frame slot: it fixes the frame size */\n    a->f00 = 1;"))   # without the siblings it is still a device
 
 
+def test_d10_the_threads_scheduler_and_an_animation_frame_size_are_the_game():
+    assert rules(fn("    a->f08 = 1; /* hands the value to the thread scheduler and switches threads */")) == []
+    assert rules(fn("    a->f08 = 1; /* the counter and the 6-frame size cycle advance */")) == []
+    assert rules(fn("    a->f08 = 1; /* the scheduler places the load */")) == ["D10"]
+    assert rules(fn("    a->f08 = 1; /* kept: it fixes the frame size */")) == ["D10"]
+
+
 def test_d10_a_comment_about_the_game_is_clean():
     assert rules(fn("    a->f08 = 1; /* the next wave of the spawn schedule starts here */")) == []
 

@@ -91,8 +91,8 @@ TEMP_NAME = re.compile(r"^(?:var_|temp_|tmp|local_|sp[0-9A-Fa-f]+$|[a-z]\d?$|[a-
 ALLOW_D5 = re.compile(r"sibling", re.I)
 ALLOW_D6 = re.compile(r"unused|dead|discard|original|reason", re.I)
 ALLOW_D9 = re.compile(r"sign[- ]?ext|\bsll\b|\bsra\b|shift pair|\bandi\b|\bseb\b|\bseh\b|halfword (?:load|counter|variable)", re.I)
-SCHED = re.compile(r"saved[- ]register|register (?:allocation|allocator|order|number|assignment)|\bregalloc\b|scheduler|scheduling|(?:cc1|original|order|they|it|loads?|stores?) schedules?\b|\bschedules? (?:differently|like|ahead|earlier)\b|(?:load|prologue|store) schedule\b|\bstack frame\b|"
-                   r"(?:keeps?|shapes?|preserves?|fixes?|pads?) (?:its|the) (?:frame|register)|frame (?:slot|size)|to get an? [st]\d\b|"
+SCHED = re.compile(r"saved[- ]register|register (?:allocation|allocator|order|number|assignment)|\bregalloc\b|(?<!thread )scheduler|scheduling|(?:cc1|original|order|they|it|loads?|stores?) schedules?\b|\bschedules? (?:differently|like|ahead|earlier)\b|(?:load|prologue|store) schedule\b|\bstack frame\b|"
+                   r"(?:keeps?|shapes?|preserves?|fixes?|pads?) (?:its|the) (?:frame|register)|(?<![-\w])frame (?:slot|size)|to get an? [st]\d\b|"
                    r"(?:in|into) an? [st]\d\b register|fills? the delay slot|instruction order|reorders? the", re.I)
 FORMLINT_SITE = re.compile(r"\b(?:s8|u8|s16|u16|char|short|sint8|uint8|sint16|uint16)\s+\w|\(\s*(?:s8|u8|s16|u16|char|short)\s*\)|&\s*0x(?:FF|FFFF)\b")
 
