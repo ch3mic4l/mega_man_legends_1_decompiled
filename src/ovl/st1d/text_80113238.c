@@ -174,8 +174,7 @@ void func_80113670(StgRec *h) {
 }
 
 /* The same function as st09's func_8010A68C (identical asm: tools/families.py). */
-void func_80113788(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
+void func_80113788(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;
 
@@ -242,8 +241,7 @@ void func_801138E8(StgRec *arg0) {
 
 s32 func_80113CF8(StgRec *);
 /* The same function as st09's func_8010A85C (identical asm: tools/families.py). */
-void func_80113958(u8 *h) {
-    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
+void func_80113958(StgRec *arg0) {
     u16 *pad;
 
     pad = &arg0->f308; /* the original forms this address before the switch (addiu a0,s0,0x308); reading arg0->f308 in the case compiles lhu 0x308(s0) instead */

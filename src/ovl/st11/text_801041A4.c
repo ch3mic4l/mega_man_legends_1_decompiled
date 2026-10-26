@@ -1045,7 +1045,8 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106558);
 
 extern u32 D_8010A450[];
 /* The same function as st0a's func_8010ADD8 (identical asm: tools/families.py). */
-void func_80106694(StgRec *arg0) {
+void func_80106694(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
     u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout */
     u32 dmg;
 
