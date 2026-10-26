@@ -578,6 +578,8 @@ void func_801027E0(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801027E0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010294C(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -622,6 +624,9 @@ step:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_8010294C);
+#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
