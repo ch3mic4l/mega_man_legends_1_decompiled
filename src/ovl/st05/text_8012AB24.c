@@ -1040,6 +1040,8 @@ extern u32 D_801378B0[];
  * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
  * and scaled by 0x200 on each axis (func_8012B44C), sets the colour word f40 to grey 0x808080 and the handler table f10 to D_801378B0, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012B0B4(StgRec *arg0) {
     MATRIX *m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
@@ -1065,6 +1067,9 @@ void func_8012B0B4(StgRec *arg0) {
     arg0->state = 0;
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012B0B4);
+#endif
 
 s32 func_8004920C(s16 *p);
 
