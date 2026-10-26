@@ -487,24 +487,28 @@ state4:
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_8010478C);
 
+/* Per-frame step of an object that turns to face another record (the one at grp->f58) in four states. State 0 starts a 10-frame
+ * ramp (f46 = 10 - countdown, used as the angle argument of func_8002FEA4); state 2 calls func_8002FEA4 and waits for bit 0x1000 of
+ * func_8004B414; state 3 counts 3 frames, then picks the turn step (func_80031BEC angle to the target / 3); state 4 counts 3 more
+ * frames (flag 1 is set when the count runs out) while turning the heading f56 by that step each frame, masked to 0xFFF. */
 void func_80104974(StgRec *arg0) {
-    Stg1dGrp328C *g = (Stg1dGrp328C *)((u8 *)arg0 + 0x328); /* PS1-layout */
-    s32 turn;
+    Stg1dGrp328C *grp = (Stg1dGrp328C *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s32 turn_step;
 
     *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
     switch (arg0->state) {
     case 0:
         arg0->state = 1;
         arg0->fAC = 0x11;
-        g->f04 = 0xA;
-        g->f08 = 0;
+        grp->f04 = 0xA;
+        grp->f08 = 0;
         /* fallthrough */
     case 1:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
+        grp->f04 = grp->f04 - 1;
+        if (grp->f04 < 0) {
             arg0->state = 2;
         } else {
-            arg0->f46 = 0xA - g->f04;
+            arg0->f46 = 0xA - grp->f04;
         }
         /* fallthrough */
     case 2:
@@ -514,24 +518,24 @@ void func_80104974(StgRec *arg0) {
         }
         arg0->state = 3;
         arg0->fAC = 0x12;
-        g->f04 = 3;
+        grp->f04 = 3;
         /* fallthrough */
     case 3:
-        g->f04 = g->f04 - 1;
-        if (g->f04 >= 0) {
+        grp->f04 = grp->f04 - 1;
+        if (grp->f04 >= 0) {
             break;
         }
         arg0->state = 4;
-        arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14), arg0->f56, 0x800) / 3; /* PS1-layout */
-        g->f04 = 3;
+        arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(PS1_P(u8, grp->f58) + 0x14), arg0->f56, 0x800) / 3; /* PS1-layout */
+        grp->f04 = 3;
         /* fallthrough */
     case 4:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
-            g->flags |= 1;
+        grp->f04 = grp->f04 - 1;
+        if (grp->f04 < 0) {
+            grp->flags |= 1;
         }
-        turn = arg0->f66;
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14), arg0->f56, turn < 0 ? -turn : turn)) & 0xFFF; /* PS1-layout */
+        turn_step = arg0->f66;
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(PS1_P(u8, grp->f58) + 0x14), arg0->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
