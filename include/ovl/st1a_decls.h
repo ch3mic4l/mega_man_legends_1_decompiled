@@ -231,7 +231,6 @@ extern s32 D_800B55D8;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
 extern u16 D_800B55E8;
-extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F0;
 extern u16 D_800B55F2;

@@ -743,3 +743,13 @@ def test_rung_names_are_the_asm_and_c_names_of_that_rung_only(tmp_path):
     p.write_text("{")
     with pytest.raises(nxt.NextError, match="not a function-coverage JSON"):
         nxt.load_rung(p, "boot")
+
+
+# --- the copy count counts a table access with an index (m7-families15) ------------------------------------------------
+
+@pytest.mark.skipif(not (ROOT / "extract").is_dir(), reason="needs the extracted disc (make extract)")
+def test_real_indexed_table_access_copies_are_counted():
+    """The 224 B quad emitter (`lui $at,%hi(T); addu $at,$at,$i; lbu %lo(T)($at)` twice) is in five overlays that differ in relocations only: each shows four copies."""
+    copies = nxt.compute_dupes()
+    for unit, start in (("st19", 0x80109A38), ("st10", 0x8010A584), ("st0b", 0x8010F3B8), ("st17", 0x801105F8), ("st06", 0x8011C0CC)):
+        assert copies.get(f"{unit}:{start}") == 4, (unit, hex(start))

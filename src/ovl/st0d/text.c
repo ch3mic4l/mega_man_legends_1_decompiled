@@ -1,4 +1,5 @@
 #include "common.h"
+#include "cdqueue.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -687,7 +688,130 @@ void func_80101608(StgRec *arg0) {
     PS1_FN(StgFn, D_8010CF54[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80101644);
+extern u8 D_8010CF60[];
+extern u8 D_8010CF88[0x28]; /* two 0x14-byte scene records */
+extern s32 D_8010D000[];
+extern s32 D_8010D04C[];
+extern s32 D_8010D05C[];
+extern s32 D_8010D258[];
+extern s32 D_8010D278[];
+extern s32 D_8010D2C4[];
+extern s32 D_8010D430[];
+void func_80101E04(s8 arg0);
+
+/* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
+ * then sets the player kind to 3. State 2 plays sound 0x56, sets f0B by whether flag 0x12 was already set (and sets it if not), and queues the scene records.
+ * State 3 places the player at (0x700, -0x25C, -0x4AA) with its fixed-point copy, picks the two record lists by f0B, and queues CD command 0x8A on the first
+ * visit. State 4 waits for the CD (Cd_is_busy) and queues CD id 0x20000014 / 0x20000015. State 5 waits for func_8001D878, picks the next record lists by f0B
+ * and hands over to the next f04 step (f05..f07 cleared). The caller is not known, so no name. */
+void func_80101644(StgRec *arg0) {
+    PL_WORK *pl;
+    u32 id;
+
+    pl = (PL_WORK *)D_800B51B0;
+    switch (arg0->f05) {
+    case 0:
+        func_8001D854(0x10);
+        arg0->f05 = arg0->f05 + 1;
+        /* fallthrough */
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 2:
+        func_8002EE90(0x56, 0x80);
+        arg0->state = 0x80;
+        if (func_8001DA58(0x12) == 0) {
+            arg0->f0B = 0;
+            func_8001DA8C(0x12);
+        } else {
+            arg0->f0B = 1;
+        }
+        func_8001DCD0(0x604);
+        func_8001EAE8(D_8010CF60);
+        func_80101E04(5);
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 3:
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedPos.x = 0x700;
+        pl->savedPos.y = -0x25C;
+        pl->savedPos.z = -0x4AA;
+        pl->f76 = 1;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0;
+        pl->f74 = 0;
+        pl->fBD |= 0x10;
+        pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+        pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        pl->fC0 = arg0->f24;
+        func_8001E6C0(0, 0, 0);
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        if (arg0->f0B == 0) {
+            D_800BC7F0 = PS1_A(D_8010D000);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D04C);
+            func_8001EAE8(D_8010CF88);
+            func_8001EAE8(D_8010CF88 + 0x14);
+            Cd_enqueue_6(0x8A);
+        } else {
+            D_800BC7F0 = PS1_A(D_8010D278);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D04C);
+        }
+        func_80017C30(2);
+        func_8001EC0C();
+        func_8001F070();
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 4:
+        if (func_8001DE84() != 0) {
+            arg0->state |= 1;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        if (arg0->f0B == 0) {
+            if (D_80098A72 == 0 && Cd_is_busy() == 0) {
+                id = 0x20000014;
+                Cd_enqueue_4_id(id);
+                arg0->f05 = arg0->f05 + 1;
+            }
+        } else if (D_80098A72 == 0) {
+            id = 0x20000015;
+            Cd_enqueue_4_id(id);
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 5:
+        if (func_8001DE84() != 0) {
+            arg0->state |= 1;
+        }
+        pl->fBD |= 0x20;
+        func_8001EC0C();
+        func_8001F070();
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            if (arg0->f0B == 0) {
+                D_800BC7F0 = PS1_A(D_8010D05C);
+                ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D258);
+            } else {
+                D_800BC7F0 = PS1_A(D_8010D2C4);
+                ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D430);
+            }
+            arg0->f05 = 0;
+            arg0->f06 = 0;
+            arg0->f07 = 0;
+            arg0->state &= 0x7F;
+            arg0->f04++;
+        }
+        break;
+    }
+}
 
 /* The next phase of the same st0d controller: sets state bit 1 when func_8001DE84 reports an input; while f08 is not 0xFF it
  * calls the callback (second word of the fA4 record) and, once state bit 1 is set and bit 0x80 is clear, plays func_80017C30
@@ -756,7 +880,6 @@ void func_80101A60(StgRec *arg0) {
 void func_80101BE0(StgRec *arg0) {}
 
 extern s32 D_8010CF74;
-void func_80101E04(s8 arg0);
 
 void func_80101BE8(StgRec *arg0) {
     if (arg0->f10 == 0) {
