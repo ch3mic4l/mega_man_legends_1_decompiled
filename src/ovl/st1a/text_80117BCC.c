@@ -627,6 +627,8 @@ extern s16 D_800B521E;
  * flag 0x200 of the +0x440 sub-record's flags: set if D_800B521E <= 0 (and, when no
  * 0x10200 flag is set yet, also sets +0x4BA = 2, +0x4B8 = 0x3C and plays sound
  * 0x1E9 at pos), cleared otherwise. Always clears the sub-record word at +0x18. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 8 B shorter and 12 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_8011925C(ObjHdr *h) {
     u8 *sub; /* PS1-layout: the sub-record at 0x440, and halfwords at 0x4B8 / 0x4BA */
 
@@ -646,6 +648,9 @@ void func_8011925C(ObjHdr *h) {
     }
     *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011925C);
+#endif
 
 extern s32 D_80139738[5];
 
