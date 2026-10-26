@@ -678,7 +678,7 @@ void func_8010BE94(StgRec *arg0) {
 }
 
 void func_8010C024(StgRec *arg0) {
-    s16 temp_v1;
+    s16 temp_v1; /* NEEDED: `temp_v1` stays s16: as s32 it changes 6 differing lines, size 76 -> 68 B */
 
     temp_v1 = arg0->f56;
     if (temp_v1 == *(s16 *)((u8 *)arg0 + 0x3AC) /* PS1-layout */) {
