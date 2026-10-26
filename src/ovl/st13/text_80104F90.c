@@ -5113,7 +5113,6 @@ void func_8010FBF8(StgRec *r) {
 void func_8010FD0C(StgRec *r) {
     StgSub *sub;
     StgFx *fx;
-    s32 v;
 
     r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
     r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
