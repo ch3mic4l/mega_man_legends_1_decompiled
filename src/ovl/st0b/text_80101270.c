@@ -840,6 +840,8 @@ void func_801028E8(ObjHdr *h) {
     func_80102DD8((StgRec *)h, p);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a word view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010295C(StgRec *arg0) {
     u8 *temp_s1;
 
@@ -874,6 +876,9 @@ void func_8010295C(StgRec *arg0) {
     arg0->state = 0;
     arg0->f0D = (arg0->f0D + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010295C);
+#endif
 
 extern s32 D_800C4C58;
 
