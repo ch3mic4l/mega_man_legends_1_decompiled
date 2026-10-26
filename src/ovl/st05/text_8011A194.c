@@ -709,7 +709,7 @@ void func_8011A9EC(ObjHdr *h) {
     u8 *sub;
     u8 prev;
     u8 cur;
-    s16 i;
+    s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
     s32 px;
     s32 pz;
     s32 ox;
@@ -784,7 +784,7 @@ void func_8002F9EC(u8 *, u8 *);
  * 1 or 2) with f09 and the state cleared, the animation 0, the 14 halfwords at +0x186 = 0x4210 and the sub-record's counters. Reached after a poke (f09 := 4, f0A := 0 on a D_80132190 object, T9zk): func_80017094's object loop then runs it for another record. */
 void func_8011ADB4(StgRec *obj) {
     u8 *sub;
-    s16 i;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 hp;
 
     obj->f00 |= 2;
@@ -2211,7 +2211,7 @@ PS1_LAYOUT(StgDmgSub, 0xF0);
 s32 func_8011DA0C(StgRec *obj) {
     StgDmgSub *sub = (StgDmgSub *)((u8 *)obj + 0x440); /* PS1-layout */
     s32 sum = 0;
-    s16 i; /* s16: as an s32, 139 differing lines, 932 B (tools/formlint.py) */
+    s16 i; /* s16: as an s32, 139 differing lines, 932 B (tools/formlint.py); asm: `sll v0,s1,16; sra a1,v0,16` narrows the counter (s1/a1) that an addiu steps */
     u32 w;
     s32 dmg;
     s32 snd;
@@ -2331,7 +2331,7 @@ extern u32 D_80138088;
 
 void func_8011DE74(StgRec *arg0) {
     s16 t;
-    s16 i; /* a signed halfword, as in the original: an s32 pool index changes the loop code */
+    s16 i; /* a signed halfword, as in the original: an s32 pool index changes the loop code; asm: `sll v0,a0,16; sra v0,v0,16` narrows the counter (a0/v0) that an addiu steps */
 
     arg0->f54 = 0;
     arg0->f58 = 0;
@@ -6946,7 +6946,7 @@ void func_80129CE4(StgRec *arg0) {
 
 
 void func_80129D1C(StgRec *arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_801376EC[((u8 *)arg0)[3] /* PS1-layout: record header byte 3 */].count; i++) {
         func_800318D8(PS1_P(u8, D_80137FC8[i]));
@@ -6959,7 +6959,7 @@ void func_80129DCC(void) {}
 extern u8 D_80138008[];
 
 void func_80129DD4(u8 *arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
     u32 word;
 
     word = 0;
@@ -7083,7 +7083,7 @@ s16 func_8012A5E0(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3) {
 void func_8012A83C(StgRec *);
 
 void func_8012A778(StgRec *arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_801376EC[arg0->f03].count; i++) {
         func_8012A83C((StgRec *)(D_8009CF88 + D_80138008[i] * 0x10C /* PS1-layout */));
