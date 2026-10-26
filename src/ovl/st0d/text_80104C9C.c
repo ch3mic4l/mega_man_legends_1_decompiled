@@ -1764,8 +1764,8 @@ void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2);
 void func_801087A0(StgRec *arg0, s32 *arg1) {
     s32 m;
     s32 q;
-    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
     u8 count; /* narrow like the original's byte counter: a u32 count swaps s3/s4 and the temp register of q * 3 */
 
@@ -1796,8 +1796,8 @@ void func_801087A0(StgRec *arg0, s32 *arg1) {
 
 void func_801088C8(StgRec *arg0, s32 *arg1) {
     s32 bit;
-    u8 i;
-    u8 j;
+    u8 i; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u32 n;
     u32 lim;
     u8 *cnt;
@@ -1872,8 +1872,8 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
 
 void func_80108A8C(StgRec *arg0, s32 *arg1) {
     s32 bit;
-    u8 i;
-    u8 j;
+    u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u32 n;
     u32 lim;
     u8 *cnt;
@@ -1944,8 +1944,8 @@ void func_80108A8C(StgRec *arg0, s32 *arg1) {
 }
 
 void func_80108C48(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
 
     for (i = 0; i < 6; i++) {
