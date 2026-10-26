@@ -274,6 +274,8 @@ void func_80105BF4(u8 *arg0, u8 arg1) {
 }
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_80105C1C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -296,6 +298,9 @@ s32 func_80105C1C(StgRec *arg0) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801054DC", func_80105C1C);
+#endif
 
 void func_80105D4C(StgRec *arg0, s32 arg1) {
     s32 r;
