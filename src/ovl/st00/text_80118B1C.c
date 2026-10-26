@@ -874,7 +874,8 @@ void func_80119580(StgAnim *a) {
             r += (((q & 0x1F) - r) * t) / n;
             g += (((((q & 0x3E0) >> 5)) - g) * t) / n;
             bl += (((((q & 0x7C00) >> 10)) - bl) * t) / n;
-            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((g << 5) | ~0x7FFF) | (bl << 10);
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
         }
         return;
     }
@@ -942,7 +943,10 @@ void func_801198D8(StgAnim *a) {
  * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
  * colours once (count / 16 words). */
 void Stg_anim_palette_step(StgAnim *a) {
-    s32 pad[4]; /* unused locals: the original frame is 0x10 bytes larger */
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
+     * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
+     * is 0x10 bytes larger than the live locals need (kept for the match) */
+    s32 pad[4];
     s32 base = D_8011D178[a->script_id * 3];
     s32 fade = D_8011D17C[a->script_id * 3];
     s32 n = D_8011D17A[a->script_id * 3];
@@ -959,7 +963,8 @@ void Stg_anim_palette_step(StgAnim *a) {
             r += (((q & 0x1F) - r) * t) / d;
             g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
             bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
-            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((g << 5) | ~0x7FFF) | (bl << 10);
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
         }
         return;
     }
