@@ -1432,9 +1432,9 @@ s32 func_80121710(StgRec *arg0) {
     StgFx *fx; /* the effect spawned where the sweep is blocked */
     u8 i;
 
-    step[0] = arg0->f44 << 8;
-    step[1] = arg0->f46 << 8;
-    step[2] = arg0->f48 << 8;
+    step[0] = (s32)((u32)(s32)arg0->f44 << 8);
+    step[1] = (s32)((u32)(s32)arg0->f46 << 8);
+    step[2] = (s32)((u32)(s32)arg0->f48 << 8);
     for (i = 0; i < (s8)arg0->f0F; i++) {
         end[0] = (arg0->f1C + step[0] * (u8)(i + 1)) >> 16;
         end[1] = (s32)(arg0->f20 + step[1] * (u8)(i + 1)) >> 16;
