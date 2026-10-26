@@ -881,13 +881,13 @@ void func_8010B698(StgRec *r) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B6D8(ObjHdr *arg0) {
     u8 *mat;
     VECTOR sv;
+    /* unused frame slot shared with the sibling functions st0b:func_801185D4 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 gap[2]; /* unused frame space (the frame has room the locals do not use) */
     s32 rm[8]; /* the rotation matrix as 8 words */
+    /* unused frame slot shared with the sibling functions st0b:func_801185D4 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad[16]; /* unused frame space */
 
     if (((StgRec *)arg0)->f08 == 0) {
@@ -924,9 +924,6 @@ void func_8010B6D8(ObjHdr *arg0) {
     RotMatrixZ(*(s16 *)((u8 *)arg0 + 0xC) /* PS1-layout */, (MATRIX *)rm);
     MulMatrix((MATRIX *)mat, (MATRIX *)rm);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80109B1C", func_8010B6D8);
-#endif
 
 void func_8010B7EC(ObjHdr *arg0) {
     PS1_FN(StgFn, D_8010D848[((StgRec *)arg0)->f08])((StgRec *)arg0);
