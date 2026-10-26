@@ -296,6 +296,8 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
  * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then func_80037818 clears the record. No count left: the entry is popped and the
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80037CD8(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
@@ -337,6 +339,9 @@ void func_80037CD8(u16 cell) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
+#endif
 
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void func_80037CD8(u16 arg0);
@@ -431,6 +436,8 @@ s32 ratan2(s32 y, s32 x);
 /* Aims the scene camera: copies the 16-byte vector arg0 to D_800A39A0, then hands func_80037FB4 the horizontal distance to the target arg1
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80038370(s32 *arg0, s32 *arg1) {
     s32 dx, dz, sq, dist, yaw;
     u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
@@ -446,6 +453,9 @@ void func_80038370(s32 *arg0, s32 *arg1) {
     yaw = ratan2(arg1[0] - arg0[0], arg1[2] - arg0[2]) + 0x800;
     func_80037FB4(arg0, dist, yaw, -ratan2(arg1[1] - arg0[1], dist));
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038370);
+#endif
 
 /* The camera's aim for an object (the second route of func_8001E550): copies the 16-byte camera position eye to D_800A39A0, then
  * aims it at target (func_80038370 copies it again). unused_c and unused_obj are not read (func_8001E550 passes the third sum and the object). */
