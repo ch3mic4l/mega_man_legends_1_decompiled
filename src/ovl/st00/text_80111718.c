@@ -3829,9 +3829,9 @@ void func_80118AA0(ObjHdr *h) {
 }
 
 extern u32 D_8011CE60[];
-/* Object step: runs the handler D_8011CE60[f08] on obj. */
-void func_80118AE0(StgRec *obj) {
-    PS1_FN(StgFn, D_8011CE60[obj->f08])(obj);
+/* Object step (D_8011A604 entry, ObjCall): runs the handler D_8011CE60[f08] on the slot viewed as a StgRec. */
+void func_80118AE0(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011CE60[((StgRec *)h)->f08])((StgRec *)h);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", D_80100308);
