@@ -490,6 +490,8 @@ void func_80044AEC(u8 *rec) {
 
 /* The per-frame step of the stage effect func_80044AEC starts (184 bytes): byte +9 counts up, byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
  * defaults is loaded (D_8008A240[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, D_8008A248[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80044BA0(u8 *rec) {
     u32 next_entry;
     SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
@@ -515,6 +517,9 @@ void func_80044BA0(u8 *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80044BA0);
+#endif
 
 extern u32 D_8008A258[]; /* per f08 of the record: PS1 code address of its handler */
 
@@ -703,6 +708,8 @@ void func_800450B0(StgFx *fx) {
 /* State 1 of the effect record that D_8008A288 dispatches (func_80045074), after func_800450B0: each frame +9 counts up and the counter +0xB down; at 0 the step +0xA moves on and,
  * for the steps 0..5, +0xB = D_8008A278[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = D_8008A280[+9] * (signed +0xC) >> 4; past step 5 the
  * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80045170(StgFx *fx) {
     u8 step;
     s32 pad[2]; /* never used; it makes the 8 bytes of frame the original has */
@@ -721,6 +728,9 @@ void func_80045170(StgFx *fx) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045170);
+#endif
 
 extern u32 D_8008A290[]; /* per f08 of the record: PS1 code address of its handler */
 
