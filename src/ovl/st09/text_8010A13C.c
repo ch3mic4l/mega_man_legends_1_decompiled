@@ -1000,6 +1000,8 @@ void func_8010BE3C(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BED8(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
 
@@ -1019,6 +1021,9 @@ void func_8010BED8(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, *(s16 *)(sub + 0x3A) /* PS1-layout */)) & 0xFFF);
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BED8);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010BFE4);
 
@@ -1511,6 +1516,8 @@ void func_8010DAFC(StgRec *r);
  * to 0x4210, copies fAC to fAD and f74 to the byte after it, runs func_8010D838; unless f08 is 2 it stores func_8003648C(sub,
  * obj)'s result at +0x358, runs the state handler D_8011E0B4[f09], restarts the animation when fAC changed or steps it, calls
  * func_8010DB84 and func_8010DAFC, and calls func_8002C8CC with 0x78 when f00 bit 1 is set. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010D6EC(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     StgSub *sub = &obj->sub;
@@ -1537,6 +1544,9 @@ void func_8010D6EC(StgRec *obj) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D6EC);
+#endif
 
 void func_8010DA68(void *arg);
 
@@ -1644,6 +1654,8 @@ void func_8010DAFC(StgRec *r) {
     func_800341BC((u8 *)r + 0x360 /* PS1-layout */, 0x50, 0, 0x8000, r->f01, (u8 *)r + 0x368 /* PS1-layout */, *(u32 *)&r->f378 | 0x04080000, 0x800000, 0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010DB84(StgRec *r) {
     u8 *s1;
     s32 v;
@@ -1668,6 +1680,9 @@ void func_8010DB84(StgRec *r) {
         *(u32 *)(s1 + 0x14) |= 2; /* PS1-layout */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DB84);
+#endif
 
 void func_8010DC7C(StgRec *arg0) {
     if (*(u32 *)((u8 *)arg0 + 0x358) /* PS1-layout */ != 0) {
@@ -2080,6 +2095,8 @@ void func_8010E7BC(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8010F8E8(StgRec *);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E94C(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
@@ -2113,6 +2130,9 @@ set_state:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E94C);
+#endif
 
 extern u32 D_8011E110[];
 
