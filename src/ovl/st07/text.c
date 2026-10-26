@@ -576,7 +576,7 @@ void func_80100D9C(StgHdlRec *h) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100ED0);
 
 void func_80100D38(s32 arg0);
-void func_80104E7C(s16 *);
+StgFx *func_80104E7C(s16 *);
 
 void func_80100F8C(StgHdlRec *h) {
     s16 sp[3];
@@ -2421,7 +2421,25 @@ void func_80104E10(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104E7C);
+/* Spawns a kind-1 effect (f2 = f0C = 0xD, bit 0x20 of f06 set) at the three halfwords of arg0; returns it, or 0 when the pool is full. */
+StgFx *func_80104E7C(s16 *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0xD;
+        fx->f0C = 0xD;
+        fx->f1C = arg0[0];
+        fx->f1E = arg0[1];
+        /* store order kept for the match: f20 before f3/f06 (the f3, f06, f20 order: 19 differing lines, 124 B against 120 B) */
+        fx->f20 = arg0[2];
+        fx->f3 = 0;
+        fx->f06 |= 0x20;
+        return fx;
+    }
+    return NULL;
+}
 
 extern u32 D_80106F04[];
 
