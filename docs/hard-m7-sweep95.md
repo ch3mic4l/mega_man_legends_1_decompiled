@@ -21,3 +21,9 @@ MATCHING. The function stays assembly (a FUNCTIONAL candidate is not needed by t
 Plain C builds to 500 B against 480 B, score 1925 (41 lines). The original has a 0x40 frame (ra at 0x3C, s0 at 0x38) with about 0x28 B of unused locals, which the live variables
 (frame 0x18) do not explain; only a pad array would give it, a scheduling device, so it is not MATCHING. The load order of the position halfwords (three `lhu`, then the `lh`) and the register
 of the second unaligned struct copy also differ. The function stays assembly.
+
+### func_8010160C (`src/ovl/st1a/text.c`, 488 B)
+Size matches (488 B) and the typed plain C is 5 differing lines (score 860). The only differences: the original keeps `-3` in `a0` (`li a0,-3` in the delay slot of the switch `beq`)
+and clears bit 1 of the three records' `f00` with `and v0,v0,a0`, where GCC narrows the `f00 &= ~2` on a `u8` to `andi v0,v0,0xfd` (and the `lui a1,0x3` for the 0x31500 argument then sits
+one slot later). Eight spellings of the mask (`&= ~2`, `& 0xFFFFFFFD`, `(u8)(... & ~2)`, `(s32)f00 & -3`, `& ~(u32)2`, `-= f00 & 2` and others) all give 860. Only a local holding the
+constant would keep it in a register, a scheduling device, so it is not MATCHING. The function stays assembly (a FUNCTIONAL candidate is not needed by the PC build now).
