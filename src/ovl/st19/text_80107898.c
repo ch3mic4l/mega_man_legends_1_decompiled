@@ -690,6 +690,8 @@ extern u32 D_8011802C[];
 void func_8002F9C4(u8 *, u8 *);
 void func_80109874(StgRec *arg0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108F5C(StgRec *arg0) {
     SVECTOR sv;
     VECTOR dir;
@@ -745,6 +747,9 @@ void func_80108F5C(StgRec *arg0) {
     func_80109874(arg0);
     PS1_FN(StgFn, D_8011802C[D_80117F14[arg0->f03 * 0x2C]])(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108F5C);
+#endif
 
 void func_80109A38(u8 *);
 void func_8010991C(StgRec *);
