@@ -1782,3 +1782,4 @@ The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state 
 |---|---|---|---|
 | `st0b 0x80112004`, `st0d 0x80104444` | same | func | kept: the per-frame step of a record with an aim sub-record (table rows of 12 bytes, countdown, deltas from `func_801123C0` / `func_80104800`); the owner object is unknown |
 | `st1a 0x80121710` | same | func | kept: sweeps a record along its velocity in f0F one-step segments, spawns an effect record (kind 1) where `func_80049C54` reports the first blocked segment, returns the free step count plus one (caller: `func_801210B8`); the owner object is unknown |
+| `st1d 0x801036B0` | same | func | kept: the per-frame step of an object with a state-handler table (`D_80114BB4`): handler call, state change when the done flag is set, countdown that spawns an effect record (kind 5) and frees the linked objects; the owner object is unknown |

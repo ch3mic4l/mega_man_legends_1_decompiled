@@ -108,15 +108,19 @@ void func_801033E4(StgRec *arg0) {
     }
 }
 
+/* Per-frame step of an object driven by the state-handler table D_80114BB4. Runs func_80105318 when flag 2 is set, advances the heading word
+ * (f364), then calls the handler of the current state. When flag 1 is set the state moves on (6 -> 8, 7 -> 9, else 2) and the flag clears.
+ * Counts down f0A; when the countdown at f36 (flag 0x800) goes negative it spawns an effect record (kind 5), releases the records at f44 and
+ * f48 and the object itself, marks the record at f40 and starts sound 0xA1. */
 void func_801036B0(StgRec *arg0) {
-    Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    Stg1dGrp328D *grp = (Stg1dGrp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
 
-    if (s->flags & 2) {
+    if (grp->flags & 2) {
         func_80105318(arg0);
     }
     arg0->f364 = ((u16)arg0->f364 - 0x80 - (u8)arg0->f32A) & 0xFFF;
     PS1_FN(StgFn, D_80114BB4[arg0->f09])(arg0);
-    if (s->flags & 1) {
+    if (grp->flags & 1) {
         switch (arg0->f09) { /* the state byte is read again here, not kept from the dispatch call: the call may change it */
         case 6:
             arg0->f09 = 8;
@@ -129,27 +133,27 @@ void func_801036B0(StgRec *arg0) {
             break;
         }
         ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
-        s->flags &= 0xFFFE;
+        grp->flags &= 0xFFFE;
     }
-    if (s->f0A != 0) {
-        s->f0A = s->f0A - 1;
+    if (grp->f0A != 0) {
+        grp->f0A = grp->f0A - 1;
     }
-    if (s->flags & 0x800) {
-        s32 t = *(u16 *)&s->f36 - 1; /* the asm loads the countdown unsigned (lhu), the field is s16 */
-        *(u16 *)&s->f36 = t;
-        if ((s16)t < 0) {
-            StgFx *fx = (StgFx *)func_80031618();
-            s->f50 = PS1_A(fx); /* f50 is reloaded for each store below, as in the asm */
-            if (fx != NULL) {
-                PS1_P(StgFx, s->f50)->kind = 5;
-                PS1_P(StgFx, s->f50)->f2 = 0x80;
-                PS1_P(StgFx, s->f50)->f3 = 0x41;
-                PS1_P(StgFx, s->f50)->f38 = ((StgMove *)arg0)->pos;
+    if (grp->flags & 0x800) {
+        s32 left = *(u16 *)&grp->f36 - 1; /* the asm loads the countdown unsigned (lhu), the field is s16 */
+        *(u16 *)&grp->f36 = left;
+        if ((s16)left < 0) {
+            StgFx *burst = (StgFx *)func_80031618();
+            grp->f50 = PS1_A(burst); /* f50 is reloaded for each store below, as in the asm */
+            if (burst != NULL) {
+                PS1_P(StgFx, grp->f50)->kind = 5;
+                PS1_P(StgFx, grp->f50)->f2 = 0x80;
+                PS1_P(StgFx, grp->f50)->f3 = 0x41;
+                PS1_P(StgFx, grp->f50)->f38 = ((StgMove *)arg0)->pos;
             }
             func_80031824((u8 *)arg0);
-            func_80031988(PS1_P(u8, s->f44));
-            func_80031988(PS1_P(u8, s->f48));
-            PS1_P(StgRec, s->f40)->f0F |= 2;
+            func_80031988(PS1_P(u8, grp->f44));
+            func_80031988(PS1_P(u8, grp->f48));
+            PS1_P(StgRec, grp->f40)->f0F |= 2;
             func_80047228(arg0, arg0->f180, 1);
             func_8001A050(0xA1, (StgPos *)arg0->f180);
         }
