@@ -6,3 +6,13 @@ not hard-logged, not in a claimed unit, no copy in another overlay (`tools/famil
 ### func_8011C890 (`src/ovl/st06/text_80117290.c`, 456 B)
 Size matches (456 B), but the best plain-C form still differs in 26 lines (score 930). The farm permuter (`tools/permute_farm.py`, 10 min, 8 cores, 38,648 iterations) ended at
 best score 380 with no match, so the function stays assembly.
+
+### func_8011C080 (`src/ovl/st1a/text_80117BCC.c`, 480 B)
+Plain C builds to 476 B against 480 B, score 525 at best over several branch shapes (ternary, early return, shared tail). The farm permuter (10 min, 8 cores, 80,105 iterations)
+ended at best score 150 with no match, so the function stays assembly.
+
+### func_80104CE8 (`src/ovl/st1a/text_80103CB8.c`, 480 B)
+The plain form builds to 464 B against 480 B, score 540: the original re-reads `D_80139710` in the `|= 2` arm of case 1, while the plain C caches it from the earlier test (volatile
+variants and a goto-shared tail were worse, 155 to 600, and a volatile cast is a forbidden device). The farm permuter (8 cores, 20,585 iterations, ended at 201 s) found score 0, but only
+with `u32 *new_var = &D_80139710;` assigned before the callback call and dereferenced in the `& 0x81` test: an early address held in a saved register, a scheduling device, so it is not
+MATCHING. The function stays assembly (a FUNCTIONAL candidate is not needed by the PC build now).
