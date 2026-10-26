@@ -90,6 +90,8 @@ void func_80109FA0(StgRec *);
 s32 func_8010A9D0(StgRec *);
 s32 func_8010AA1C(StgRec *);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A13C(StgRec *arg0, s32 arg1) {
     PL_WORK *pl;
     u8 *s2;
@@ -210,6 +212,9 @@ void func_8010A13C(StgRec *arg0, s32 arg1) {
     func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, s2 + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
     *(u32 *)(s2 + 0x18) /* PS1-layout */ = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A13C);
+#endif
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];
@@ -2043,6 +2048,8 @@ drop_target:
 }
 
 extern u8 D_8011E0E4[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E7BC(StgRec *arg0) {
     s32 m;
     s32 h;
@@ -2092,6 +2099,9 @@ void func_8010E7BC(StgRec *arg0) {
     arg0->f35C = t;
     *(StgPos *)((u8 *)arg0 + 0x398) = arg0->pos; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E7BC);
+#endif
 
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8010F8E8(StgRec *);
@@ -2317,6 +2327,8 @@ void func_8010EEF4(StgRec *r) {
 }
 
 /* Stepped forward drift: the scale follows the sub step count; the mode is chosen from the facing flag when the animation ends. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010EF20(StgRec *r) {
     s32 sp;
     s16 n;
@@ -2354,6 +2366,9 @@ void func_8010EF20(StgRec *r) {
         r->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010EF20);
+#endif
 
 extern u32 D_8011E134[];
 
@@ -2376,6 +2391,8 @@ void func_8010F05C(StgRec *arg0) {
 }
 
 /* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F0A4(StgRec *r) {
     s32 sc;
     s32 dy;
@@ -2415,6 +2432,9 @@ void func_8010F0A4(StgRec *r) {
         r->f09++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F0A4);
+#endif
 
 /* Forward drift that spawns an effect or sets the mode when the animation ends. */
 void func_8010F1B8(StgRec *r) {
@@ -2643,6 +2663,8 @@ void func_8010F8B4(StgRec *h) {
 }
 
 /* The same function as st13's func_8011043C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8010F8E8(StgRec *arg0) {
     u8 *ext;
     u32 flags;
@@ -2692,6 +2714,9 @@ s32 func_8010F8E8(StgRec *arg0) {
     }
     return ret;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F8E8);
+#endif
 
 /* The same function as st13's func_801105BC (identical asm: tools/families.py). */
 s8 func_8010FA68(StgRec *arg0) {
