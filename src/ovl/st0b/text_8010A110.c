@@ -3132,17 +3132,15 @@ extern s16 D_800B5206[];
  * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_8011164C, byte +0 = 0 and func_800318D8. Otherwise
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
  * positions, func_80111558 steps, func_801112BC may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
- * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code.
+ * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
  * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
 void func_80110EDC(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
-    u32 f = arg0->f9C;
     StgFx *fx;
-    s32 c;
-    s16 m; /* kept as written: local `m`: s16 -> s32 changes 15 lines (660 -> 652 B) */
+    s16 m;
 
-    if (f & 0x20000000) {
+    if (arg0->f9C & 0x20000000) {
         arg0->f44 = (s32)((u32)-rsin(D_800B5206[0]) << 5) >> 4;
         arg0->f46 = -0x1000;
         arg0->f48 = (s32)((u32)-rcos(D_800B5206[0]) << 5) >> 4;
@@ -3152,23 +3150,26 @@ void func_80110EDC(StgRec *arg0) {
         arg0->f4E = 0x200;
         arg0->f50 = 0;
         arg0->f9C = 0;
-    } else {
-        m = arg0->state;
-        if (m != 0) {
-            if (f & 0x1C000000) {
-                arg0->f9C = 0;
-                goto hit;
+    } else if (arg0->state != 0) {
+        if (arg0->f9C & 0x1C000000) {
+            arg0->f9C = 0;
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                func_8011164C(arg0, fx);
             }
-        } else if (f & 0x1A000000) {
-            /* both arms alike: the shape that makes the cross-jumped tail of the two mask tests come out in the original's order */
-            if (arg0->f0B) {
-                arg0->f9C = 0;
-                goto hit;
-            } else {
-                arg0->f9C = 0;
-                goto hit;
-            }
+            arg0->f00 = 0;
+            func_800318D8((u8 *)arg0);
+            return;
         }
+    } else if (arg0->f9C & 0x1A000000) {
+        arg0->f9C = 0;
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            func_8011164C(arg0, fx);
+        }
+        arg0->f00 = 0;
+        func_800318D8((u8 *)arg0);
+        return;
     }
     arg0->f9C = 0;
     if (*(s32 *)((u8 *)arg0 + 0x44) != 0 || arg0->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
@@ -3187,29 +3188,31 @@ void func_80110EDC(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x34) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x2C)); /* PS1-layout */
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
     func_801112BC(arg0);
-    c = arg0->f0D;
     *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
-    if (c < 0x1E) {
-        m = c < 0xF ? 1 : -1;
-        if (c & m) {
-            if (*((u8 *)arg0 + 0x8C) == 0xFF) { /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    if (arg0->f0D < 0x1E) {
+        if (arg0->f0D < 0xF) {
+            m = 1;
+        } else {
+            m = -1;
+        }
+        if (arg0->f0D & m) {
+            if ((u8)arg0->f8C == 0xFF) {
                 arg0->f8C = 0x2C808080;
             } else {
                 arg0->f8C = 0x2CFFFFFF;
             }
         }
-        arg0->f0D++;
-        return;
+        arg0->f0D = arg0->f0D + 1;
+    } else {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            func_8011164C(arg0, fx);
+        }
+        arg0->f00 = 0;
+        func_800318D8((u8 *)arg0);
     }
-hit:
-    fx = (StgFx *)func_80031618();
-    if (fx != 0) {
-        func_8011164C(arg0, fx);
-    }
-    arg0->f00 = 0;
-    func_800318D8((u8 *)arg0);
 }
 
 void func_80111170(StgRec *arg0) {
