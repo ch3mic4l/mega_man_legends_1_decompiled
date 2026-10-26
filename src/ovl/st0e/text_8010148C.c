@@ -3177,7 +3177,6 @@ void func_80108D30(StgRec *arg0) {
 
 void func_80108E00(StgRec *arg0) {
     u8 *blk;
-    s32 slot;
 
     blk = (u8 *)arg0 + 0xCC; /* PS1-layout: the block at 0xCC (position copy, then +8 and +0x10) */
     if (arg0->fD4 == 0) {
