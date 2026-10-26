@@ -419,6 +419,8 @@ extern u8 D_8011F4E0;
 
 void func_80030150(s32 *fix, s16 *pos);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112D00(StgHdlRec *arg0) {
     TitleCtl *c = (TitleCtl *)arg0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -522,6 +524,9 @@ void func_80112D00(StgHdlRec *arg0) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80112D00);
+#endif
 
 extern u32 D_80119858[];
 void func_80113A2C(void *arg0, void *arg1);
