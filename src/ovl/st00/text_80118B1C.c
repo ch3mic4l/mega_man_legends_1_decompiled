@@ -763,9 +763,8 @@ void func_80119518(StgAnim *a) {
 
 /* Fades the 16-colour palette at the entry's slot of the image table from the previous frame's colours to the current
  * frame's, by ticks_shown of entry_ticks (per 5-bit channel); an entry without the fade flag copies the previous colours once. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80119580(StgAnim *a) {
+    /* unused frame slot shared with the sibling functions func_80118EF4 (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     s32 pad[2]; /* an unused local: the original frame is 8 bytes larger */
     s32 base = D_8011CF38[a->script_id * 2];
     s32 i;
@@ -789,9 +788,6 @@ void func_80119580(StgAnim *a) {
         func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, 1);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80119580);
-#endif
 
 s32 func_8011974C(StgAnim *a) {
     StgAnimCmd *c;

@@ -1411,15 +1411,11 @@ void func_8011334C(StgRec *arg0) {
 
 extern u32 D_8011CA3C[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113354(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st09:func_8011661C, st0a:func_80103C58, st0e:func_80106898 (in other stage overlays): the same 40 B frame, registers saved at sp+32, unused local area sp+16..31, sp+36..39 */
     u8 pad[16]; /* unused: the original reserves 16 bytes of frame */
     PS1_FN(StgFn, D_8011CA3C[arg0->state])(arg0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113354);
-#endif
 
 void func_80113390(StgRec *arg0) {
     arg0->f0C = 0x12;
@@ -2905,8 +2901,6 @@ static inline int or_word(u32 a, int b) {
  * tables D_8012256C.. are brightened by it into Model_table_entry_set and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
  * the word +0x48 up; with both scene events 0x608 and 0x609 set the record's IDX tile gets the node back and the slot goes on to the next state (f08 + 1, f0B = 8). */
 #define W(n) (((s32 *)obj)[n])
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116750(StgRec *obj) {
     /* PS1-layout: the words at +0x14 (the model's address), +0x2C, +0x44 and +0x48 of the record */
     Eight entry;
@@ -2919,6 +2913,7 @@ void func_80116750(StgRec *obj) {
     u32 index_flag;
     u16 *palette;
     Eight *entry_src;
+    /* unused frame slot shared with the sibling functions st06:func_80106B98 (in other stage overlays): the same 72 B frame, registers saved at sp+40/44/48/52/56/60/64, unused local area sp+28..39, sp+68..71 */
     s32 pad[4]; /* unused: the original frame is 0x10 larger */
 
     if (obj->f03 == 0xA0) {
@@ -2975,9 +2970,6 @@ void func_80116750(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116750);
-#endif
 #undef W
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A08);

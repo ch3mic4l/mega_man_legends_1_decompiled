@@ -664,10 +664,9 @@ void func_8010606C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106218(StgRec *arg0) {
     s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+    /* unused frame slot shared with the sibling functions func_801131D8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
 
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
@@ -683,9 +682,6 @@ void func_80106218(StgRec *arg0) {
     }
     func_80032488(arg0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_80106218);
-#endif
 
 extern u32 D_8011C000[];
 
