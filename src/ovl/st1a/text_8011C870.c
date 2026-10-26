@@ -1422,32 +1422,35 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121164);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
 
+/* Sweeps the record along its velocity (f44, f46, f48, 8 fractional bits per axis) in f0F one-step segments from its position (f1C, f20, f24, 16.16),
+ * asking func_80049C54 whether the segment is blocked; on the first blocked one it spawns an effect record (kind 1) at the segment's start and returns the
+ * number of steps that are free plus one, else 0. The caller (func_801210B8) clamps the speed byte f0F to that count. */
 s32 func_80121710(StgRec *arg0) {
-    s32 d[3];
-    s16 to[3];
-    u16 from[3];
-    StgFx *fx;
+    s32 step[3];
+    s16 end[3];
+    u16 start[3];
+    StgFx *fx; /* the effect spawned where the sweep is blocked */
     u8 i;
 
-    d[0] = arg0->f44 << 8;
-    d[1] = arg0->f46 << 8;
-    d[2] = arg0->f48 << 8;
+    step[0] = arg0->f44 << 8;
+    step[1] = arg0->f46 << 8;
+    step[2] = arg0->f48 << 8;
     for (i = 0; i < (s8)arg0->f0F; i++) {
-        to[0] = (arg0->f1C + d[0] * (u8)(i + 1)) >> 16;
-        to[1] = (s32)(arg0->f20 + d[1] * (u8)(i + 1)) >> 16;
-        to[2] = (s32)(arg0->f24 + d[2] * (u8)(i + 1)) >> 16;
-        from[0] = (arg0->f1C + d[0] * i) >> 16;
-        from[1] = (s32)(arg0->f20 + d[1] * i) >> 16;
-        from[2] = (s32)(arg0->f24 + d[2] * i) >> 16;
-        if (func_80049C54((u8 *)to, (u8 *)from, &D_801330D0, 0xFFFF) != 0) {
+        end[0] = (arg0->f1C + step[0] * (u8)(i + 1)) >> 16;
+        end[1] = (s32)(arg0->f20 + step[1] * (u8)(i + 1)) >> 16;
+        end[2] = (s32)(arg0->f24 + step[2] * (u8)(i + 1)) >> 16;
+        start[0] = (arg0->f1C + step[0] * i) >> 16;
+        start[1] = (s32)(arg0->f20 + step[1] * i) >> 16;
+        start[2] = (s32)(arg0->f24 + step[2] * i) >> 16;
+        if (func_80049C54((u8 *)end, (u8 *)start, &D_801330D0, 0xFFFF) != 0) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0x1E;
                 fx->f3 = 1;
-                fx->f1C = from[0];
-                fx->f1E = from[1];
-                fx->f20 = from[2];
+                fx->f1C = start[0];
+                fx->f1E = start[1];
+                fx->f20 = start[2];
             }
             return i + 1;
         }
