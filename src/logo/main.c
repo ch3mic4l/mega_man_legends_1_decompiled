@@ -788,6 +788,8 @@ void Logo_scene_fade(void) {
 }
 
 /* Scene 1: sets the display up for width index 0 (320 wide) and waits until the command queue is empty, then moves to the next scene. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Logo_scene_wait(void) {
     s32 pad[2];
 
@@ -804,9 +806,14 @@ void Logo_scene_wait(void) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/logo/nonmatchings/main", Logo_scene_wait);
+#endif
 
 /* Scene 2: sets the display up for width index 0 and queues the movie (Logo_cmd_enqueue_movie with source 0xD0, last frame 0x91, skip buttons 0x2008),
  * then waits until the queue is empty and moves to the next scene. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Logo_scene_movie(void) {
     s32 pad[2];
 
@@ -824,6 +831,9 @@ void Logo_scene_movie(void) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/logo/nonmatchings/main", Logo_scene_movie);
+#endif
 
 typedef struct {
     P_TAG tag;
