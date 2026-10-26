@@ -388,7 +388,69 @@ void func_80105F78(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105F88);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801061B4);
+s32 func_80042238(u8 *);
+extern s16 D_80098A72;
+void func_80042314(u8 *);
+/* The same function as st08's func_8010912C (identical asm: tools/families.py). */
+void func_801061B4(StgRec *arg0) {
+    PL_WORK *pl;
+    StgTail348 *sub;
+    s32 mode = arg0->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
+    s32 timer;
+    u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
+
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (mode) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x30;
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 2:
+        if (D_80098A72 == 0) {
+            func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x14) /* PS1-layout */, 2, 0, 5);
+            arg0->f44 = 0x200;
+            arg0->f56 = 0xA8C;
+            arg0->f00 |= 2;
+            sub->f4 = 0xB4;
+            ((StgMove *)arg0)->pos = pl->pos;
+            ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = pl->fix;
+            ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+            next = arg0->f09 + 1;
+            arg0->pos.y = arg0->pos.y - 0x32;
+            arg0->f09 = next;
+        }
+        break;
+    case 3:
+        timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
+        if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        /* fallthrough */
+    case 4:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_8010652C(arg0, func_8004B414((u8 *)arg0));
+        if (D_800987B0[0] == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            func_8001DA8C(0x239U);
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 void func_801063F8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
@@ -569,8 +631,6 @@ extern u8 D_800C3571[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern s8 D_800C3570[];
-extern s16 D_80098A72;
-void func_80042314(u8 *);
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */
 void func_80106C1C(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
