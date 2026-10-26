@@ -362,7 +362,88 @@ void func_801040F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104180);
+void func_80104180(StgRec *arg0) {
+    StgGrp328 *g = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 hit;
+    s32 a;
+    u16 t;
+    s16 n;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x20;
+        g->f08 = 0;
+        g->f00 &= 0xFFDF;
+        arg0->f56 &= 0xFFF;
+        if (arg0->f6E <= 0) {
+            g->f00 &= 0xFFFB;
+        }
+        func_8002FEA4((u8 *)arg0, -0x460, 0, 0);
+        func_8004B414((u8 *)arg0);
+        break;
+    case 1:
+        arg0->state = 2;
+        arg0->f44 = -0x190;
+        arg0->f46 = 0;
+        g->f04 = 3;
+        func_8002FEA4((u8 *)arg0, arg0->f44, -0x960, 0);
+        func_8004B414((u8 *)arg0);
+        break;
+    case 2:
+        t = (u16)g->f04 - 1;
+        g->f04 = t;
+        if ((s16)t < 0) {
+            arg0->state = 3;
+            arg0->f46 = 0x158;
+        }
+        /* fallthrough */
+    case 3:
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+        hit = func_8004B414((u8 *)arg0);
+        *(s32 *)((u8 *)g + 0x5C) = hit; /* PS1-layout */
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                arg0->f44 = 0;
+            }
+            if (*(s32 *)((u8 *)g + 0x5C) & 0x1000) { /* PS1-layout */
+                arg0->fAC = 0x21;
+                arg0->state = 4;
+                arg0->f44 = -0xA0;
+                arg0->f46 = 0;
+                g->f04 = 6;
+            }
+        }
+        break;
+    case 4:
+        n = g->f04;
+        if (n != 0) {
+            g->f04 = n - 1;
+        }
+        a = 3 - (u16)g->f04;
+        arg0->f46 = (u32)a << 4;
+        func_8002FEA4((u8 *)arg0, arg0->f44, (s32)((u32)a << 20) >> 12, 0);
+        hit = func_8004B414((u8 *)arg0);
+        *(s32 *)((u8 *)g + 0x5C) = hit; /* PS1-layout */
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                arg0->f44 = 0;
+            }
+            if (*(s32 *)((u8 *)g + 0x5C) & 0x1000) { /* PS1-layout */
+                arg0->state = 5;
+                g->f04 = 0xA;
+            }
+        }
+        break;
+    case 5:
+        t = (u16)g->f04 - 1;
+        g->f04 = t;
+        if ((s16)t < 0) {
+            g->f00 |= 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801043B8);
 
