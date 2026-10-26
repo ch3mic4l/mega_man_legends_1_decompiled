@@ -135,7 +135,28 @@ void func_8010033C(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801003A0);
+/* Scene-script step (like func_8010043C): at f10 == 0 calls func_8010033C(3), puts the object at ctl->obj in mode f09 = 4 (state 0, flag 2 set)
+ * at the fixed position (0, 0, 0x06500000) and clears the flag 2 of the objects at f28 and f2C. */
+void func_801003A0(StgRec *ctl) {
+    StgRec *obj;
+    s8 *flags;
+
+    if (ctl->f10 == 0) {
+        func_8010033C(3);
+        obj = PS1_P(StgRec, ctl->f24);
+        ((StgMove *)obj)->fix.z = 0x06500000;
+        ((StgMove *)obj)->fix.x = 0;
+        ((StgMove *)obj)->fix.y = 0;
+        obj->f09 = 4;
+        obj->state = 0;
+        obj->f00 |= 2;
+        /* the flag bytes are viewed as s8: through the u8 field the mask folds into an andi 0xFD (9 differing lines, score 630) where the original keeps -3 in a register */
+        flags = PS1_P(s8, ctl->f28);
+        *flags &= ~2;
+        flags = PS1_P(s8, ctl->f2C);
+        *flags &= ~2;
+    }
+}
 
 /* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
  * func_8010033C(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
@@ -799,7 +820,46 @@ StgRec *func_80101930(s32 *src, s16 val_a, s16 val_b, s8 sub_kind) {
     return eff;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801019C0);
+/* A step handler of an effect record (table D_80103F58, which passes the record as an ObjHdr). The first call sets flag bits 6, runs func_8002F9C4 on
+ * it and sets the colour word fB4 to 0x808080. Every call grows the radius fDC by fE0, puts the record at (fCC, fD4) plus fDC times the sine / cosine of
+ * the angle fDE (16.16 words f1C and f24; the height word f20 comes from fD0), copies the integer halves into pos and the copies at +0xAC/+0xAE/+0xB0,
+ * clears the rotation words of its matrix at +0x8C and rescales it with the 0x1000 (unit) vector. What the effect is is not read yet. */
+void func_801019C0(ObjHdr *obj) {
+    VECTOR vec;
+    u32 x, y, z;
+
+    if (((StgRec *)obj)->f08 == 0) {
+        ((StgRec *)obj)->f00 |= 6;
+        func_8002F9C4((u8 *)obj, &((StgRec *)obj)->f03);
+        ((StgRec *)obj)->fB4 = 0x808080;
+        ((StgRec *)obj)->f09 = ((StgRec *)obj)->f09 + 1;
+    }
+    ((StgRec *)obj)->fDC = ((StgRec *)obj)->fDC + ((StgRec *)obj)->fE0;
+    ((StgRec *)obj)->f1C = ((u32)(((StgRec *)obj)->fCC) << 16) + ((StgRec *)obj)->fDC * rsin(((StgRec *)obj)->fDE) * 16;
+    ((StgRec *)obj)->f24 = ((u32)(((StgRec *)obj)->fD4) << 16) + ((StgRec *)obj)->fDC * rcos(((StgRec *)obj)->fDE) * 16;
+    ((StgRec *)obj)->f90 = 0;
+    ((StgRec *)obj)->f98 = 0;
+    ((StgRec *)obj)->fA0 = 0;
+    *(s32 *)((u8 *)obj + 0xA4) = 0; /* PS1-layout: one word over fA4..fA7 */
+    ((StgRec *)obj)->fA8 = 0;
+    ((StgRec *)obj)->f20 = (u32)(((StgRec *)obj)->fD0) << 16;
+    y = ((u16 *)&((StgRec *)obj)->f20)[1];
+    ((StgRec *)obj)->pos.y = y;
+    ((StgRec *)obj)->fAE = y;
+    ((StgRec *)obj)->f8C = 0x1000;
+    ((StgRec *)obj)->f94 = 0x1000;
+    ((StgRec *)obj)->f9C = 0x1000;
+    x = ((u16 *)&((StgRec *)obj)->f1C)[1];
+    z = ((u16 *)&((StgRec *)obj)->f24)[1];
+    ((StgRec *)obj)->pos.x = x;
+    *(s16 *)((u8 *)obj + 0xAC) = x; /* PS1-layout */
+    ((StgRec *)obj)->pos.z = z;
+    ((StgRec *)obj)->fB0 = z;
+    vec.vz = 0x1000;
+    vec.vy = 0x1000;
+    vec.vx = 0x1000;
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */, &vec); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
+}
 
 void func_80101AF0(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, 0);
@@ -974,9 +1034,57 @@ void func_8010200C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102134);
+extern u8 D_800C4C48[];
+extern s32 D_800C4C64;
+extern u32 D_801098F8, D_801098FC, D_80109910, D_80109914;
+extern u32 D_80104C54[], D_80104CA8[], D_80105098[], D_801050EC[];
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010227C);
+/* One entry of the two trigger schedules (D_801098F8 and D_801098FC, D_80109910 and D_80109914 point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
+ * scene keys a trigger waits for, f4 selects the table word to hand on. */
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+} SceneEnt;
+PS1_LAYOUT(SceneEnt, 6);
+
+void func_8010200C(StgRec *arg0);
+void func_80102818(StgRec *arg0);
+
+/* Fires the entry the first cursor (D_801098F8) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_801098FC) when its key equals the
+ * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_8010200C. */
+void func_80102134(StgRec *rec) {
+    u8 *scene_rec;
+    SceneEnt *entry;
+
+    scene_rec = D_800C4C48;
+    entry = PS1_P(SceneEnt, D_801098F8);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+        D_801098E8 = D_80104C54[entry->f4];
+        func_80101F54(rec);
+        D_801098F8 += 6;
+    }
+    entry = PS1_P(SceneEnt, D_801098FC);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_801098F0 = D_80104CA8[entry->f4];
+        func_80101FB0(rec);
+        D_801098FC += 6;
+    }
+    func_8010200C(rec);
+}
+
+extern u32 D_801098F8, D_801098FC;
+extern u8 D_80104CFC[], D_80104D8C[];
+
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_801098F8 and D_801098FC) at their first entries and steps to the next state (f08). */
+void func_8010227C(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    D_801098F8 = PS1_A(D_80104CFC);
+    D_801098FC = PS1_A(D_80104D8C);
+    rec->f08++;
+}
 
 /* State handler of a stage object (indexed by f09; caller not visible in C): state 0 starts
  * animation 0x10 and, like state 2 once the animation byte at f98 reads 9, sets f0D = 1 and
@@ -1110,7 +1218,6 @@ void func_8010264C(StgRec *arg0) {
     }
 }
 
-void func_80102134(StgRec *);
 extern u32 D_80104E1C[];
 
 void func_80102698(StgRec *arg0) {
@@ -1185,6 +1292,37 @@ void func_80102818(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102940);
+/* Fires the entry the first cursor (D_80109910) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_80109914) when its key equals the
+ * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80102818. */
+void func_80102940(StgRec *rec) {
+    u8 *scene_rec;
+    SceneEnt *entry;
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102A88);
+    scene_rec = D_800C4C48;
+    entry = PS1_P(SceneEnt, D_80109910);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+        D_80109900 = D_80105098[entry->f4];
+        func_80102760(rec);
+        D_80109910 += 6;
+    }
+    entry = PS1_P(SceneEnt, D_80109914);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_80109908 = D_801050EC[entry->f4];
+        func_801027BC(rec);
+        D_80109914 += 6;
+    }
+    func_80102818(rec);
+}
+
+extern u32 D_80109910, D_80109914;
+extern u8 D_80105164[], D_801051E8[];
+
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80109910 and D_80109914) at their first entries and steps to the next state (f08). */
+void func_80102A88(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    D_80109910 = PS1_A(D_80105164);
+    D_80109914 = PS1_A(D_801051E8);
+    rec->f08++;
+}

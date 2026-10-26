@@ -224,7 +224,6 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 extern s16 D_800B5206[];
 extern s8 D_800B5224;
 extern s8 D_800B5226;
-extern u8 D_800B526D[];
 extern s8 D_800B5320;
 extern u32 D_800B5334;
 extern u8 D_800B5558[];

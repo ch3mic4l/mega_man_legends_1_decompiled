@@ -298,7 +298,35 @@ void func_80106618(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106760);
+/* The step of a spark (st17): the first call (phase 0) seeds it from the random word (life 0x40 minus 0..7, a start value for f8
+ * and a step of 0) and copies the position of its source object; each later call ages it (life--, step += 2), grows f8 by 4,
+ * lets fC drift down by 2 plus a random 0..7 and fE up by 0x18, and resets the phase to 0 when the life runs out. spark: the
+ * 0x10-byte spark entry (StgSpark view). unused: the owner record, not read. */
+void func_80106760(StgRec *unused, s32 *spark) {
+    u32 r;
+    s16 life; /* the decremented life is held across the step increment, as in func_801064E4 */
+
+    r = rand();
+    if (((StgSpark *)spark)->phase == 0) {
+        ((StgSpark *)spark)->phase++;
+        ((StgSpark *)spark)->life = 0x40 - (r & 7);
+        ((StgSpark *)spark)->step = 0;
+        ((StgSpark *)spark)->f8 = 0x50 - ((r >> 2) & 0x1F);
+        ((StgSpark *)spark)->fA = PS1_P(StgPos, ((StgSpark *)spark)->src)->x;
+        ((StgSpark *)spark)->fC = PS1_P(StgPos, ((StgSpark *)spark)->src)->y;
+        ((StgSpark *)spark)->fE = PS1_P(StgPos, ((StgSpark *)spark)->src)->z;
+        return;
+    }
+    life = (u16)((StgSpark *)spark)->life - 1;
+    ((StgSpark *)spark)->step = ((StgSpark *)spark)->step + 2;
+    ((StgSpark *)spark)->life = life;
+    ((StgSpark *)spark)->f8 = (u16)((StgSpark *)spark)->f8 + 4;
+    ((StgSpark *)spark)->fC = (u16)((StgSpark *)spark)->fC - 2 - ((r >> 4) & 7);
+    ((StgSpark *)spark)->fE = (u16)((StgSpark *)spark)->fE + 0x18;
+    if (((StgSpark *)spark)->life == 0) {
+        ((StgSpark *)spark)->phase = 0;
+    }
+}
 
 u32 *func_8002D464(void);
 #ifdef NON_MATCHING

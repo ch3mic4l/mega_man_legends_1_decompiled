@@ -1639,7 +1639,11 @@ void func_8010DDFC(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE60);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE68);
+extern u32 D_8011C6F4[];
+/* Object step: runs the state handler D_8011C6F4[state] on obj. */
+void func_8010DE68(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C6F4[obj->state])(obj);
+}
 
 /* State step: starts animation 0x13 and advances state. */
 void func_8010DEA4(StgRec *obj) {
@@ -1735,9 +1739,20 @@ void func_8010E1E4(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E20C);
+extern u32 D_8011C70C[];
+/* Object step: runs the state handler D_8011C70C[state] on obj. */
+void func_8010E20C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C70C[obj->state])(obj);
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E248);
+/* State step: at state 0 starts animation 0x1C and advances the state. */
+void func_8010E248(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->fAC = 0x1C;
+        func_800322A8((u8 *)obj, 0x1C, 0);
+        obj->state++;
+    }
+}
 
 /* State step: starts animation 0x1A, sets f0C to 0x2C (meaning unknown) and advances state. */
 void func_8010E29C(StgRec *obj) {
@@ -1812,7 +1827,37 @@ void func_8010E474(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E500);
+/* The per-frame step of a st00 stage handler (queued-object table entry). It publishes the record's position to the two camera
+ * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (func_8010E474 + func_8010DAE0 once
+ * the record has a state, func_8010DBF0 while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
+ * colour word f15E steps by 0x421 and the flag clears when it reaches 0x4210. h: the record. The owner and the camera words'
+ * meaning are not known, so the name stays. */
+void func_8010E500(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+
+    D_800B51DC[0] = rec->pos.x;
+    D_800B51DE[0] = rec->pos.y;
+    D_800B51E0[0] = rec->pos.z;
+    if (rec->f08 != 0) {
+        func_8010E474(rec);
+        func_8010DAE0(rec);
+    } else {
+        func_8010DBF0(rec);
+    }
+    if (rec->f0B != 0 && rec->f0B == 1) { /* both tests are in the asm (beqz, then bne against 1) */
+        rec->f0D++;
+        if (rec->f0D == 4) {
+            rec->f0D = 0;
+            rec->f15E += 0x421;
+            if ((s16)rec->f15E == 0x4210) {
+                rec->f0B = 0;
+            }
+        }
+    }
+    D_800B51C4[0] = rec->pos.x;
+    D_800B51C6[0] = rec->pos.y;
+    D_800B51C8[0] = rec->pos.z;
+}
 
 extern u32 D_8011C784[];
 /* Starts the first message/script list slot (this overlay's second set): stores the idx-th pointer of table D_8011C784 in D_80122490,
@@ -1889,7 +1934,15 @@ void func_8010EA04(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EA34);
+/* State step: adds 0x50000 to the word at f24; once the byte pointed to by f98 equals 0x36 it starts animation 0x11, turns the yaw by 0x800 and advances state. */
+void func_8010EA34(StgRec *obj) {
+    obj->f24 += 0x50000;
+    if (*PS1_P(u8, obj->f98) == 0x36) {
+        func_800322A8((u8 *)obj, 0x11, 0);
+        obj->f56 += 0x800;
+        obj->state++;
+    }
+}
 
 /* State step: adds 0x50000 to the word at f24, and advances state once the byte pointed to by f98 equals 0xE. */
 void func_8010EAA0(StgRec *obj) {
@@ -1917,7 +1970,11 @@ void func_8010EB44(StgRec *obj) {
     obj->f24 += 0x200000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EBA8);
+extern u32 D_8011C7C4[];
+/* Object step: runs the state handler D_8011C7C4[state] on obj. */
+void func_8010EBA8(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C7C4[obj->state])(obj);
+}
 
 extern u32 D_8011C7DC[];
 /* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
@@ -1928,7 +1985,24 @@ void func_8010EBE4(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EC54);
+/* The per-frame step of a st00 stage handler (an ObjCall table entry): like func_8010E500 it publishes the record's position to the camera position words
+ * (D_800B51DC.. before the step, D_800B51C4.. after it); it runs func_8010EBE4 while f08 is set, else func_8010E928, then func_8010E818. */
+void func_8010EC54(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+
+    D_800B51DC[0] = rec->pos.x;
+    D_800B51DE[0] = rec->pos.y;
+    D_800B51E0[0] = rec->pos.z;
+    if (rec->f08 != 0) {
+        func_8010EBE4(rec);
+    } else {
+        func_8010E928(rec);
+    }
+    func_8010E818(rec);
+    D_800B51C4[0] = rec->pos.x;
+    D_800B51C6[0] = rec->pos.y;
+    D_800B51C8[0] = rec->pos.z;
+}
 
 /* Init step of a stage object (run while f08 is 0): sets fixed values in f1C/f20/f24, resets the animation (fAC = 0), sets the
  * scale halfwords to 0x200, clears f78 and a few bytes in the padding area, sets f15E and advances f08. Run by func_8010F074. */
@@ -1981,7 +2055,11 @@ void func_8010EE7C(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x17, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EEA4);
+extern u32 D_8011C7E4[];
+/* Object step: runs the state handler D_8011C7E4[state] on obj. */
+void func_8010EEA4(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C7E4[obj->state])(obj);
+}
 
 /* State step: starts animation 0x12 and advances state. */
 void func_8010EEE0(StgRec *obj) {
@@ -1999,7 +2077,11 @@ void func_8010EF20(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF74);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF7C);
+extern u32 D_8011C7F0[];
+/* Object step: runs the state handler D_8011C7F0[state] on obj. */
+void func_8010EF7C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
+}
 
 void func_8010EFB8(StgRec *arg0) {
     if (arg0->state == 0) {

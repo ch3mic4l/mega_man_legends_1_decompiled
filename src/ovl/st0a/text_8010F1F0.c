@@ -15,6 +15,7 @@
 #include "actorhelpers.h"
 #include "psyq/libgpu.h"
 #include "movecheck.h"
+#include "ovl/st0a_decls.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *arg0);
 void func_80113988(StgRec *);
@@ -295,32 +296,6 @@ u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_8010F0D4(void *arg0);
-typedef struct {
-    u8 pad0[7];
-    u8 f7;          /* 0x07 */
-    u8 f8;          /* 0x08 */
-    u8 f9;          /* 0x09 */
-    u8 padA[6];
-    s32 f10;        /* 0x10 */
-} StgOwnerRec;
-PS1_LAYOUT(StgOwnerRec, 0x14);
-
-typedef struct {
-    s16 f0;         /* 0x00 */
-    u8 pad2[2];
-    u32 f4;         /* 0x04, from the per-kind table */
-    u32 f8;         /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    u8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    u8 f11;         /* 0x11 */
-    u8 pad12[2];
-    u32 f14;        /* 0x14, address of an object (PS1_P) */
-    StgPos positions[6]; /* 0x18..0x47: func_8010FBD0 hands 0x18 on to func_80108478 and copies six eight-byte positions here (the last at 0x40) */
-} StgTimerRec;
-PS1_LAYOUT(StgTimerRec, 0x48);
 
 void func_8010FA0C(StgRec *, StgTimerRec *, s32);
 void func_8010FBD0(StgRec *, StgTimerRec *);
@@ -634,7 +609,25 @@ void func_8010FA88(StgRec *arg0, void *cur) {
     arg1->f10 = arg1->fF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010FBD0);
+extern StgPos D_801163A4[]; /* eight-byte offsets, one per position */
+u8 *func_80108478(StgRec *, s8, s32);
+
+/* Sets up a timer record of the st0a stage object: asks func_80108478 for an object of kind 3 built on the record's six positions
+ * (its address goes to f14, its byte 0x0C is set to 0x3F), then fills the six positions with the owner's position plus the
+ * matching offset of the table D_801163A4. rec: the owner object; timer: its timer record. What the six points mark is not
+ * known, so the name stays. */
+void func_8010FBD0(StgRec *rec, StgTimerRec *timer) {
+    s8 i = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
+
+    timer->f14 = PS1_A(func_80108478(rec, 3, PS1_A(timer->positions)));
+    PS1_P(u8, timer->f14)[0xC] = 0x3F;
+    for (; i < 6; i++) {
+        timer->positions[i] = rec->pos;
+        timer->positions[i].x = timer->positions[i].x + D_801163A4[i].x;
+        timer->positions[i].y = timer->positions[i].y + D_801163A4[i].y;
+        timer->positions[i].z = timer->positions[i].z + D_801163A4[i].z;
+    }
+}
 
 extern u32 D_801163EC[];
 void func_8010FCB8(StgRec *arg0) {
