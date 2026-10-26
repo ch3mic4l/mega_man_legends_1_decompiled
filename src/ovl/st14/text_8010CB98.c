@@ -433,6 +433,8 @@ void func_8010E03C(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E03C);
 #endif
 
+/* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
+#ifdef NON_MATCHING
 /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state.
  * The same function as st0e's func_80100BAC (identical asm: tools/families.py). */
@@ -467,6 +469,9 @@ void func_8010E0B0(StgRec *rec) {
     rec->state = 0;
     rec->f0D++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E0B0);
+#endif
 
 void func_8010E1AC(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
