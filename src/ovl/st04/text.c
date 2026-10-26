@@ -1291,6 +1291,8 @@ void func_80102E00(StgRec *arg0) {
 
 extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102E34(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_8010C884[0];
@@ -1327,6 +1329,9 @@ void func_80102E34(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102E34);
+#endif
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 void func_80102FA0(StgRec *arg0) {
