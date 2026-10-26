@@ -580,7 +580,7 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801067D4);
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
-void func_80106A34(u8 *);
+void func_80106A34(StgRec *);
 void func_8010691C(StgRec *arg0) {
     s32 sp10[3];
 
@@ -613,10 +613,51 @@ void func_8010691C(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_80106A34((u8 *)arg0);
+    func_80106A34(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106A34);
+void func_80107668(StgRec *arg0);
+extern u32 D_8010940C[];
+extern u8 D_801094A0[];
+/* The same function as st05's func_80123384 (identical asm: tools/families.py). */
+void func_80106A34(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f0C != 0) {
+        return;
+    }
+    func_80107668(arg0);
+    PS1_FN(StgFn, D_8010940C[arg0->f09])(arg0);
+    if (*(u8 *)&arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
+        func_80053A08(0, 0x15);
+        *(u8 *)&arg0->fF0 = 1;
+    }
+    if (sub->f25 != 0) {
+        if (pl->f71 >= 0) {
+            sub->f25 = 0;
+        }
+    }
+    if (pl->f71 < 0) {
+        if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, D_801094A0[sub->f26]);
+            sub->f25 = 1;
+            if (sub->f26 != 2) {
+                sub->f26 = sub->f26 + 1;
+            }
+        }
+    }
+    if (pl->f184 == PS1_A(arg0)) {
+        pl->f184 = 0;
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->fBD = pl->fBD | 0x40;
+            func_80042238((u8 *)pl);
+            func_80053A08(0, 0x13);
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+    }
+}
 
 void func_80106BFC(u8 *arg0) {
     func_800318D8(arg0);
