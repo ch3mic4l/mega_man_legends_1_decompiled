@@ -2081,92 +2081,7 @@ void func_80105DC8(StgRec *arg0) {
     ent[0] = ent[0] + 1; /* PS1-layout */
 }
 
-s32 func_80030374(s16 *a, s16 *b);
-extern u8 D_8011ABC4[8];
-extern s16 D_8011ABCC;
-extern s16 D_8011ABCE;
-extern s16 D_8011ABD0;
-
-/* The step of one turret entry of the part at +0x380 of rec (its entry table at +0xA4 + 8 * index, the index in the byte +0x38E). Step 0 sets the
- * entry up: the turn per tick at +6 from D_8011ABC4 (by f382), the cool-down at +2 cleared, a random delay of 0x10..0x2F at +3, and falls into
- * step 1. Step 1 counts the cool-down and the delay down; when the delay is out it turns the angle at +4 by the turn per tick while the result
- * stays inside its window (else back to step 0), aims from the part's vertex (0x180 + 8 * (8 - part[0xE])) at the player, and when the cool-down
- * is out and the aim is close it spawns a shot (func_80031518): at the vertex, heading f56 + angle, speed from D_8011ABCC/CE/D0, f9C the
- * distance to the player / 24, fA0 the height difference / 20, and plays sound 0x145. */
-void func_80105DF4(StgRec *rec) {
-    u8 *part = (u8 *)rec + 0x380; /* PS1-layout */
-    u8 *ent = part + (*((u8 *)rec + 0x38E) * 8 + 0xA4); /* PS1-layout */
-    PL_WORK *pl;
-    StgRec *shot;
-    s16 angle; /* stays s16: an s32 angle changes 32 lines and shrinks the function from 748 to 740 bytes */
-    s32 heading; /* matching: passing the expression straight to func_80031BEC loads f56 with lhu, not lh (1 line) */
-    s16 cur; /* stays s16: an s32 cur changes 29 lines (748 -> 744 bytes); with turn s32 too the frame is 0x38, not 0x48 */
-    s16 turn; /* stays s16: an s32 turn changes 28 lines (748 -> 744 bytes) */
-    s32 aim;
-    s32 pl_y;
-    s32 rec_y;
-    s32 dy;
-    s32 dist; /* matching: the height difference / 20 is kept in dist and stored once; a store in each arm lets cc1 share the division tail (19 lines, 736 against 748 bytes) */
-    u8 step = ent[1]; /* PS1-layout; stays u8: an s32 or u32 step changes 10 lines and shrinks the function from 748 to 740 bytes */
-
-    pl = (PL_WORK *)D_800B51B0;
-    switch (step) {
-    case 0:
-        ent[1] = step + 1; /* PS1-layout */
-        /* (s8): the table holds signed turns read as bytes (lbu, then sign-extended); without the cast 8 lines differ, 740 against 748 bytes */
-        *(s16 *)(ent + 6) = (s8)D_8011ABC4[rec->f382 & 7]; /* PS1-layout */
-        ent[2] = 0; /* PS1-layout */
-        ent[3] = (rand() & 0x1F) + 0x10; /* PS1-layout */
-        /* fall through */
-    case 1:
-        if (ent[2] != 0) { /* PS1-layout */
-            ent[2]--; /* PS1-layout */
-        }
-        if (ent[3] == 0) { /* PS1-layout */
-            cur = *(s16 *)(ent + 4); /* PS1-layout */
-            turn = *(s16 *)(ent + 6); /* PS1-layout */
-            if (((cur + turn + 0x190) & 0xFFF) < 0x320) {
-                angle = (cur + turn) & 0xFFF;
-                *(s16 *)(ent + 4) = angle; /* PS1-layout */
-                heading = (rec->f56 + angle + 0x800) & 0xFFF;
-                aim = func_80031BEC((SVECTOR *)((u8 *)rec + ((8 - part[0xE]) * 8 + 0x180)), (SVECTOR *)&pl->pos, heading, 0x800) + 0x9F; /* PS1-layout */
-                if (ent[2] == 0 && (u16)aim < 0x7F) { /* PS1-layout */
-                    shot = (StgRec *)func_80031518();
-                    if (shot != NULL) {
-                        ent[2] = 0x14; /* PS1-layout */
-                        shot->f00 = 3;
-                        shot->f02 = 6;
-                        shot->f03 = 0x80;
-                        ((StgMove *)shot)->pos = *(StgPos *)((u8 *)rec + ((8 - part[0xE]) * 8 + 0x180)); /* PS1-layout */
-                        ((StgMove *)shot)->fix.x = (u32)(s32)((StgMove *)shot)->pos.x << 16;
-                        ((StgMove *)shot)->fix.y = (u32)(s32)((StgMove *)shot)->pos.y << 16;
-                        ((StgMove *)shot)->fix.z = (u32)(s32)((StgMove *)shot)->pos.z << 16;
-                        /* matching: the heading is stored as a plain halfword at +0x64 (PS1-layout; StgRec f64); the field store shot->f64 lets cc1 move the
-                         * D_8011ABCC..D0 loads above it (30 differing lines, 744 against 748 bytes) */
-                        *(s16 *)((u8 *)shot + 0x64) = (rec->f56 + *(s16 *)(ent + 4) + 0x800) & 0xFFF; /* PS1-layout */
-                        func_8002FFC4((s16 *)&((StgMove *)shot)->pos, (s32 *)&((StgMove *)shot)->fix, shot->f64, D_8011ABCC * 0x10, D_8011ABCE * 0x10, D_8011ABD0 * 0x10);
-                        shot->f9C = func_80030374((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
-                        pl_y = pl->pos.y;
-                        rec_y = rec->pos.y;
-                        dy = pl_y - rec_y;
-                        if (dy >= 0) {
-                            dist = dy / 20;
-                        } else {
-                            dist = (rec_y - pl_y) / 20;
-                        }
-                        shot->fA0 = dist;
-                        func_8001A050(0x145, &((StgMove *)shot)->pos);
-                    }
-                }
-            } else {
-                ent[1] = 0; /* PS1-layout */
-            }
-        } else {
-            ent[3]--; /* PS1-layout */
-        }
-        break;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
 
 void func_801060E0(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: 0x434..0x43A have no named StgRec fields */
@@ -2539,7 +2454,7 @@ void func_80106C90(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *pos = (StgPos *)((u8 *)arg0 + 0x3C8); /* PS1-layout */
     StgFx *fx;
-    s32 dist; /* matching: the height difference / 20 is kept in dist and stored once; a store in each arm lets cc1 share the division tail (19 lines, 736 against 748 bytes) */
+    s32 dist;
     s32 bearing;
 
     *pos = pl->pos;
