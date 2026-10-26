@@ -683,6 +683,8 @@ extern SinCos D_80099AD8[]; /* cos at +0 */
  * scalar name for both cc1 moves the read above the ordering-table store (63 differing lines, 864 B against 872 B, the original keeps it behind), with
  * the record for both it keeps the address in a register (60 lines). The init loop's pointer `init` and the second buffer pointer `db2` are separate
  * locals because one shared local each gives the other register assignment (25 lines, then 2). Name source: behaviour. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80018850(void) {
     s32 i;
     s32 j;
@@ -745,6 +747,9 @@ void func_80018850(void) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
@@ -1301,6 +1306,8 @@ void func_80019C20(void) {
  * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit.
  * The original computes the test as a value (`found`, 0 without a table) and hands the table's halfword over unextended, so the
  * callee takes a u16; `id` is set after the hook call (held in a0 then, not in a saved register). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80019D18(void) {
     u32 hook = D_800823A0[Game_stage];
     u32 table;
@@ -1320,6 +1327,9 @@ void func_80019D18(void) {
     }
     D_80098958 &= ~0x800;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
+#endif
 
 extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
@@ -3057,6 +3067,8 @@ extern u32 D_800989BC;
 extern u32 D_800989C0;
 
 /* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id in D_800989B8 and the range of the current request in D_800989BC / D_800989C0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Cd_enqueue_4_id(u32 id) {
     /* word accesses, not CdRequest fields: with fields cc1 schedules the D_800989B8/BC/C0 stores differently */
     u32 *node = (u32 *)CD_TAIL();
@@ -3081,6 +3093,9 @@ void Cd_enqueue_4_id(u32 id) {
     Cd_request_tail = PS1_A(node + 4);
     D_800989C0 = current_range_end;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_4_id);
+#endif
 
 
 void Cd_enqueue_7(s32 arg0);
