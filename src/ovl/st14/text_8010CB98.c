@@ -1600,8 +1600,6 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110C3C);
 extern u8 D_80115E88[];
 extern u8 D_80115E89[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110E98(StgRec *arg0) {
     StgFx *fx;
     u32 v;
@@ -1609,7 +1607,7 @@ void func_80110E98(StgRec *arg0) {
 
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    arg0->f0B = arg0->f0B - 1;
+    arg0->f0B = arg0->f0B - 1; /* reread, not cached in a local: a local is 11 differing lines, 536 -> 528 B (formlint) */
     if (arg0->f0B == 0) {
         func_800318D8((u8 *)arg0);
     } else {
@@ -1622,7 +1620,7 @@ void func_80110E98(StgRec *arg0) {
         }
         arg0->state = n;
         *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = D_80115E88[arg0->state];
-        /* Matching form: the 0x97 store comes before the 0x9A update (the other order schedules the 0x9A load earlier). */
+        /* Matching form: the 0x97 store comes before the 0x9A update. */
         *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = D_80115E89[arg0->state];
         *(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ + 8) & 0x3F;
         func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
@@ -1639,9 +1637,9 @@ void func_80110E98(StgRec *arg0) {
                 arg0->f0E = 2;
             }
         }
-        *(u16 *)&arg0->f90 = (u16)arg0->pos.x;
-        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = (u16)arg0->pos.y;
-        *(u16 *)&arg0->f94 = (u16)arg0->pos.z;
+        *(u16 *)&arg0->f90 = arg0->pos.x;
+        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = arg0->pos.y;
+        *(u16 *)&arg0->f94 = arg0->pos.z;
     }
     if (func_80049C24((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
         arg0->f08 = 4;
@@ -1652,12 +1650,7 @@ void func_80110E98(StgRec *arg0) {
     }
     arg0->f9C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110E98);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801110B0(StgRec *arg0) {
     StgFx *fx;
     u32 v;
@@ -1665,7 +1658,7 @@ void func_801110B0(StgRec *arg0) {
 
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    arg0->f0B = arg0->f0B - 1;
+    arg0->f0B = arg0->f0B - 1; /* reread, not cached in a local: a local is 11 differing lines, 536 -> 528 B (formlint) */
     if (arg0->f0B == 0) {
         func_800318D8((u8 *)arg0);
     } else {
@@ -1678,7 +1671,7 @@ void func_801110B0(StgRec *arg0) {
         }
         arg0->state = n;
         *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = D_80115E88[arg0->state];
-        /* Matching form: the 0x97 store comes before the 0x9A update (the other order schedules the 0x9A load earlier). */
+        /* Matching form: the 0x97 store comes before the 0x9A update. */
         *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = D_80115E89[arg0->state];
         *(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ + 8) & 0x3F;
         func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
@@ -1695,9 +1688,9 @@ void func_801110B0(StgRec *arg0) {
                 arg0->f0E = 2;
             }
         }
-        *(u16 *)&arg0->f90 = (u16)arg0->pos.x;
-        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = (u16)arg0->pos.y;
-        *(u16 *)&arg0->f94 = (u16)arg0->pos.z;
+        *(u16 *)&arg0->f90 = arg0->pos.x;
+        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = arg0->pos.y;
+        *(u16 *)&arg0->f94 = arg0->pos.z;
     }
     if (func_80049C24((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
         arg0->f08 = 4;
@@ -1708,9 +1701,6 @@ void func_801110B0(StgRec *arg0) {
     }
     arg0->f9C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801110B0);
-#endif
 
 void func_801112C8(u8 *arg0) {
     func_800318D8(arg0);
