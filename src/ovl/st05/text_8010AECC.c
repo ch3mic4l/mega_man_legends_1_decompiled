@@ -732,9 +732,7 @@ void func_8010BE44(u8 *arg0) {
 
 /* A three-state timer handler (st05): state 0 arms it (anim 9, timer f36C 10 frames), state 1 counts f36C down and then goes to state 2 (anim 10, 5 frames),
  * state 2 counts down and goes back to state 1 (anim 9, 16 + (f36A & 0x3F) frames: f36A holds a random value). The timer is decremented in the
- * test itself: a local for the new value lets the scheduler load f36A before it stores f110 (2 lines off). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * test itself. */
 void func_8010BE64(StgRec *obj) {
     switch (obj->state) {
     case 0:
@@ -759,9 +757,6 @@ void func_8010BE64(StgRec *obj) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010BE64);
-#endif
 
 void func_8010BF3C(StgRec *arg0) {
     s32 st = arg0->state; /* signed copy: comparing the u8 field directly gives sltiu, the original has slti */
