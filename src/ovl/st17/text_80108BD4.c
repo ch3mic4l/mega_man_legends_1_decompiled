@@ -68,7 +68,9 @@ typedef struct {
     u8 pad4[0x10];
 } StgMsgCur;
 PS1_LAYOUT(StgMsgCur, 0x14);
-void func_80108BD4(StgRec *arg0, StgRec *arg1, StgMsgCur *arg2) {
+void func_80108BD4(StgRec *arg0, void *scene, void *cur) {
+    StgRec *arg1 = (StgRec *)scene; /* main's scene record, read through the record view */
+    StgMsgCur *arg2 = (StgMsgCur *)cur;
     s32 pad[4]; /* unused, matching only: the original frame is 0x10 bytes larger */
     s32 temp; /* the counter as compared; cnt below is its narrow copy that is stored back +1 (the plain single local compiles differently) */
     s16 cnt;
