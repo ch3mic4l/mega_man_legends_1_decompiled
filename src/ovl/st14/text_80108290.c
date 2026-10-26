@@ -534,6 +534,8 @@ void func_80108E68(ObjHdr *hdr) {
 extern u8 D_80115B28[];
 void func_801091D8(u8 *);
 void func_8003354C(u8 *);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_80109040(u8 *obj) {
     StgRec *arg0 = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     u8 *rec;
@@ -588,6 +590,9 @@ void func_80109040(u8 *obj) {
     *(s32 *)(rec + 8) = 0; /* PS1-layout */
     func_801091D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_80109040);
+#endif
 
 extern u32 D_80115B44[];
 void func_8010B650(StgRec *arg0);
@@ -1515,6 +1520,8 @@ void func_8010B98C(StgRec *r);
 void func_8010BC50(StgRec *r);
 void func_8010BCD8(StgRec *r);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80115BEC, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and copies the animation number fAC to fAD (the previous one), then runs func_8010B98C. Unless f08 is 2 it
  * reads the tail group at +0x348 (func_8003648C, result stored at +0x358), calls the mode handler, restarts the animation when fAC changed (func_800322A8; the plain tick
@@ -1546,6 +1553,9 @@ void func_8010B840(StgRec *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B840);
+#endif
 
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
@@ -1967,6 +1977,8 @@ void func_8010C5B4(StgRec *h) {
 s32 func_8010DDD0(StgRec *r);
 extern u32 D_80115C1C[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010C5D4(ObjHdr *hdr) {
     u8 *h = (u8 *)hdr; /* PS1-layout */
     StgRec *arg0 = (StgRec *)h; /* PS1-layout */
@@ -1991,6 +2003,9 @@ void func_8010C5D4(ObjHdr *hdr) {
         func_8010DDD0(arg0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C5D4);
+#endif
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);
