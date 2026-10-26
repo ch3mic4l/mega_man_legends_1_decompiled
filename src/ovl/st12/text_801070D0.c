@@ -145,7 +145,7 @@ void func_80105974(StgRec *arg0);
 void func_80105F78(StgRec *arg0);
 extern u32 D_801093F4[];
 void func_80106798(ObjHdr *arg0);
-void func_80106BFC(u8 *arg0);
+void func_80106BFC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_801070D0);
 
 void func_801075FC(StgMove *arg0);
@@ -311,8 +311,8 @@ void func_80107A68(StgRec *arg0) {
     }
 }
 
-void func_80107B24(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80107B24(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 void func_8002F9EC(u8 *, u8 *);
