@@ -678,7 +678,46 @@ void func_8010C55C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010C5C8);
+extern u8 D_80118248[13];
+extern u8 D_80118249[13];
+extern u8 D_8011824A[13];
+extern u8 D_8011824B[13];
+/* The same function as st04's func_80108D18 (identical asm: tools/families.py). */
+void func_8010C5C8(StgRec *arg0) {
+    s32 i;
+    s32 tab;
+    s32 ent;
+    /* unused frame slot shared with the sibling functions func_80108EAC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
+
+    if (arg0->f0B != 0) {
+        arg0->f0B--;
+        /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) /* PS1-layout */ = (s32)((u32)arg0->f0B << 0xC) / 24;
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 0xA), (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+        i = 0;
+        tab = 0;
+        ent = 0;
+        do {
+            u8 *p = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */ + ent);
+
+            p[1] = p[1] + D_80118248[tab]; /* PS1-layout */
+            i++;
+            p[3] = p[3] + D_80118249[tab]; /* PS1-layout */
+            ent += 0xC;
+            p[5] = p[5] + D_8011824A[tab]; /* PS1-layout */
+            p[7] = p[7] + D_8011824B[tab]; /* PS1-layout */
+            tab += 4;
+        } while (i < 4);
+    } else {
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 s32 func_80048C60(s16 *arg0);
 void func_8010C6F0(StgRec *arg0) {
