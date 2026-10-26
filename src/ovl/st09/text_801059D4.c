@@ -1961,6 +1961,8 @@ s32 func_80109BB8(StgRec *arg0) {
  * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of st00's func_801041B0 for the group at +0x348.
  * The same function as st00's func_80105DEC (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 s32 func_80109C94(StgRec *arg0) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
@@ -2016,6 +2018,11 @@ s32 func_80109C94(StgRec *arg0) {
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80109C94);
+/* The 8 zero bytes of the original's rodata that its `SVECTOR origin = {0, 0, 0, 0}` copy reads; the asm names them (the C above compiled to the same bytes). */
+const SVECTOR D_80100180 = {0, 0, 0, 0};
+#endif
 
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);
