@@ -299,8 +299,8 @@ void func_80101494(StgRec *arg0) {}
 void func_8010149C(StgRec *arg0) {}
 
 void func_801014A4(StgRec *arg0) {
-    s8 i;
-    s8 j;
+    s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
+    s8 j; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     StgRec *rec;
 
     i = 0;
@@ -326,7 +326,7 @@ void func_801014A4(StgRec *arg0) {
 }
 
 void func_8010158C(StgRec *arg0) {
-    s8 i;
+    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     s32 mask;
 
     if (arg0->f10 == 0) {
@@ -419,7 +419,7 @@ void func_8010189C(StgRec *arg0) {
 void func_8010194C(StgRec *arg0) {}
 
 void func_80101954(StgRec *arg0) {
-    u8 i;
+    u8 i; /* asm: `andi v0,s0,0xff` narrows the counter (s0) that an addiu steps */
     StgFx *fx;
     u8 *child;
 
@@ -568,7 +568,7 @@ void func_80101C14(StgRec *arg0) {
 extern u8 D_8012EAC0[];
 
 void func_80101D40(StgRec *arg0) {
-    s8 var_s0; /* matching: a signed-byte loop counter (widening the counter temporaries changes 16 lines and the size) */
+    s8 var_s0; /* matching: a signed-byte loop counter (widening the counter temporaries changes 16 lines and the size); asm: `sll v0,s0,24; sra v0,v0,24` narrows the counter (s0/v0) that an addiu steps */
 
     if (arg0->f10 == 1) {
         var_s0 = 0;
@@ -707,7 +707,7 @@ void func_80102030(StgRec *arg0) {
 }
 
 void func_801020C4(StgRec *arg0) {
-    s8 i;
+    s8 i; /* asm: `sll v0,a2,24; sra v0,v0,24` narrows the counter (a2/v0) that an addiu steps */
     StgRec *c;
     s32 mask;
 
