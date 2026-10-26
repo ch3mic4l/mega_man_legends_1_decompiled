@@ -58,8 +58,12 @@ void func_801008FC(StgRec *rec) {
     func_8001F070();
 }
 
-void func_80100A40(StgRec *arg0) {
-    StgRec *rec = PS1_P(StgRec, D_801129A0);
+/* A one-shot setup step of a scene handler (st0c). It writes the camera words (D_800B51C4.. and the D_800B55D8.. block) to a fixed
+ * vantage, wakes the object whose address D_801129A0 holds (flags |= 6, state 3, placed at a fixed position with its fixed-point copy
+ * and an angle), calls func_80042314 on the player work and func_8002EE90(8, 2), then clears its own flag word f00 so the handler
+ * ends. self: the handler's own record. The meaning of the camera words and of the woken object is not known yet, so the name stays. */
+void func_80100A40(StgRec *self) {
+    StgRec *target = PS1_P(StgRec, D_801129A0);
 
     D_800B51C4[0] = -0x188C;
     D_800B51C6[0] = -1;
@@ -76,7 +80,7 @@ void func_80100A40(StgRec *arg0) {
     D_800B55F0 = 0x400;
     D_800B55F2 = 0;
     D_800B55F4 = 0;
-    rec->f00 |= 6;
+    target->f00 |= 6;
     PS1_P(StgRec, D_801129A0)->f09 = 3;
     PS1_P(StgRec, D_801129A0)->f0C = 0;
     PS1_P(StgRec, D_801129A0)->pos.x = -0x1ADA;
@@ -88,11 +92,11 @@ void func_80100A40(StgRec *arg0) {
     PS1_P(StgRec, D_801129A0)->f24 = PS1_P(StgRec, D_801129A0)->pos.z << 16;
     PS1_P(StgRec, D_801129A0)->f56 = 0x5B;
     PS1_P(StgRec, D_801129A0)->f58 = 0;
-    *((u8 *)rec + 0xEC) = 2; /* PS1-layout: the byte at the start of fEC */
+    *((u8 *)target + 0xEC) = 2; /* PS1-layout: the byte at the start of fEC */
     PS1_P(StgRec, D_801129A0)->f44 = 0x140;
     func_80042314(D_800B51B0);
     func_8002EE90(8, 2);
-    arg0->f00 = 0;
+    self->f00 = 0;
 }
 
 void func_80100BB0(void) {
