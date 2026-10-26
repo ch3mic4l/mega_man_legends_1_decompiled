@@ -1439,7 +1439,7 @@ s32 func_80121710(StgRec *arg0) {
         /* the position words are reloaded for the end and the start of the segment, as in the asm */
         end[0] = (arg0->f1C + step[0] * (u8)(i + 1)) >> 16;
         end[1] = (s32)(arg0->f20 + step[1] * (u8)(i + 1)) >> 16;
-        end[2] = (s32)(arg0->f24 + step[2] * (u8)(i + 1)) >> 16;
+        end[2] = (s32)(arg0->f24 + step[2] * (u8)(i + 1)) >> 16; /* f24 is read again for the start below, as in the asm */
         start[0] = (arg0->f1C + step[0] * i) >> 16;
         start[1] = (s32)(arg0->f20 + step[1] * i) >> 16;
         start[2] = (s32)(arg0->f24 + step[2] * i) >> 16;
