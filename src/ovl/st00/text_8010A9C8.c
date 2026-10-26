@@ -1639,7 +1639,11 @@ void func_8010DDFC(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE60);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE68);
+extern u32 D_8011C6F4[];
+/* Object step: runs the state handler D_8011C6F4[state] on obj. */
+void func_8010DE68(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C6F4[obj->state])(obj);
+}
 
 /* State step: starts animation 0x13 and advances state. */
 void func_8010DEA4(StgRec *obj) {
@@ -1735,7 +1739,11 @@ void func_8010E1E4(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E20C);
+extern u32 D_8011C70C[];
+/* Object step: runs the state handler D_8011C70C[state] on obj. */
+void func_8010E20C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C70C[obj->state])(obj);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E248);
 
@@ -1947,7 +1955,11 @@ void func_8010EB44(StgRec *obj) {
     obj->f24 += 0x200000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EBA8);
+extern u32 D_8011C7C4[];
+/* Object step: runs the state handler D_8011C7C4[state] on obj. */
+void func_8010EBA8(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C7C4[obj->state])(obj);
+}
 
 extern u32 D_8011C7DC[];
 /* Object step: runs the handler D_8011C7DC[f09] on obj, then func_80030150, func_80032488 and func_8002C8CC (0x32, 0x2AB). */
@@ -2011,7 +2023,11 @@ void func_8010EE7C(StgRec *obj) {
     func_8002FEA4((u8 *)obj, 0x17, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EEA4);
+extern u32 D_8011C7E4[];
+/* Object step: runs the state handler D_8011C7E4[state] on obj. */
+void func_8010EEA4(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C7E4[obj->state])(obj);
+}
 
 /* State step: starts animation 0x12 and advances state. */
 void func_8010EEE0(StgRec *obj) {
@@ -2029,7 +2045,11 @@ void func_8010EF20(StgRec *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF74);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF7C);
+extern u32 D_8011C7F0[];
+/* Object step: runs the state handler D_8011C7F0[state] on obj. */
+void func_8010EF7C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
+}
 
 void func_8010EFB8(StgRec *arg0) {
     if (arg0->state == 0) {
