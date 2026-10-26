@@ -500,6 +500,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80063C30);
 extern s32 Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Clears the four 12-byte records at Screen_fx_slot. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80063EF0(void) {
     s32 *rec = Screen_fx_slot;
     s32 i = 0; /* the first update through an index, as the original schedules it */
@@ -512,6 +514,9 @@ void func_80063EF0(void) {
         rec += 3;
     } while (i < 4);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80063EF0);
+#endif
 
 /* The 12-byte records at Screen_fx_slot: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
  * calls func_8002EE90 and func_80063EF0; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
