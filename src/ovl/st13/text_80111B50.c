@@ -954,7 +954,7 @@ void func_801137D0(void) {
         }
     }
     cur->fD = cur->fC = PS1_P(u8, cur->f4)[cur->fE];
-    c = PS1_P(s8, cur->f8)[cur->f11 + 1];
+    c = PS1_P(s8, cur->f8)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
     if (c != 0x7E) {
         if (c == 0x7F) {
             cur->f11 = 0;
