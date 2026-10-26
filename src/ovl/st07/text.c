@@ -2231,16 +2231,12 @@ void func_8010453C(ObjHdr *h) {
     *(s32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
-    /* the scale written in each arm, z first (the original's store order): one `k` local set in an if/else and stored once changes
-     * 38 lines (cc1 turns it into `k = 0x200; if (...) k = 0x100;` and keeps 0x1000 in s3, frame 0x60 -> 0x68); x, y, z order: 2 lines */
+    /* the uniform scale set in each arm as a chained assignment (z, y, x in evaluation order); one `k` local set in an if/else and stored once changes
+     * 38 lines (cc1 turns it into `k = 0x200; if (...) k = 0x100;` and keeps 0x1000 in s3, frame 0x60 -> 0x68) */
     if (arg0->f09 == 2) {
-        scale.vz = 0x100;
-        scale.vy = 0x100;
-        scale.vx = 0x100;
+        scale.vx = scale.vy = scale.vz = 0x100;
     } else {
-        scale.vz = 0x200;
-        scale.vy = 0x200;
-        scale.vx = 0x200;
+        scale.vx = scale.vy = scale.vz = 0x200;
     }
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &scale); /* PS1-layout */
     ang.vx = *(s16 *)((u8 *)arg0 + 0xC); /* PS1-layout */

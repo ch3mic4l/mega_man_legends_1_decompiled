@@ -50,7 +50,7 @@ s32 func_80105A0C(StgRec *arg0, s32 kind, void *base) {
     StgRec *obj;
     StgRec *sub;
     u8 i; /* stays u8 (the asm masks it with andi 0xFF at each use): u32 or s32 changes 106-108 lines, 748 -> 712 B */
-    u8 j; /* stays u8: u32 or s32 changes 105 lines, 748 -> 724 B */
+    u8 j; /* stays u8 (the asm masks it with andi 0xFF before each use, e.g. at 0x80105BB4 and 0x80105C90): u32 or s32 changes 105 lines, 748 -> 724 B */
     u8 *e;
     s8 type = kind; /* a narrow copy of kind: the original keeps it in its own register (s2); an s32 changes 61 lines, 748 -> 716 B */
 

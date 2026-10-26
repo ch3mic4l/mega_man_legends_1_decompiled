@@ -382,7 +382,7 @@ extern u32 D_8011BE14[11];
 
 void func_8010CC54(StgRec *arg0, s32 *h) {
     StgPoints *arg1 = (StgPoints *)h;
-    u8 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
+    u32 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
 
     if (arg1->f14 & 2) {
         func_8010DD10((ObjHdr *)arg0, h);
@@ -390,6 +390,7 @@ void func_8010CC54(StgRec *arg0, s32 *h) {
     func_8010E164(arg0, arg1);
     PS1_FN(StgFnTail, D_8011BE14[arg0->f09])(arg0, (StgSubTail *)h);
     if (arg1->f14 & 1) {
+        /* arg0->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
         switch (arg0->f09) {
         case 0:
             arg0->f09 = 9;
@@ -782,7 +783,7 @@ void func_8010DD10(ObjHdr *h, s32 *buf) {
     StgRec *arg0 = (StgRec *)h;
     StgPoints *arg1 = (StgPoints *)buf;
     StgPos *pt;
-    s16 i; /* stays s16: an s32 index changes 116 lines and shrinks the function from 1108 to 1080 bytes */
+    s16 i; /* stays s16: the asm sign-extends the index after the increment (sll/sra 16 before the loop comparison at 0x8010DF18/0x8010DF1C); an s32 index also changes 116 lines and shrinks the function from 1108 to 1080 bytes */
     s32 sum0; /* the amount of slots 0 and 10, 1 and 11, 9: three pending decrements, applied after the loop */
     s32 sum1;
     s32 sum9;
@@ -923,8 +924,8 @@ PS1_LAYOUT(StgRecF8, 0x124);
 
 void func_8010E164(StgRec *arg0, StgPoints *arg1) {
     StgFx *fx;
-    s16 i; /* stays s16: an s32 index changes 114 lines and shrinks the function from 944 to 860 bytes */
-    s16 n; /* stays s16: an s32 count changes 22 lines (944 -> 928 bytes) */
+    s16 i; /* stays s16: the asm sign-extends it after each increment (sll/sra 16 at 0x8010E30C/0x8010E310 and 0x8010E4D0/0x8010E4D4); an s32 index also changes 114 lines and shrinks the function from 944 to 860 bytes */
+    s16 n; /* stays s16: the asm sign-extends the count after its increment (sll/sra 16 at 0x8010E320/0x8010E324); an s32 count also changes 22 lines (944 -> 928 bytes) */
 
     n = 0;
     for (i = 0; i < 10; i++) {
@@ -984,7 +985,7 @@ void func_8010E164(StgRec *arg0, StgPoints *arg1) {
         arg1->f140 |= 8;
     }
     if (arg1->f142 & 1) {
-        /* a while loop with the step at the end: a for loop fills the delay slot of the table's range test from the step (1 line) */
+        /* a while loop with the increment at the end of the body (the form the original has) */
         i = 3;
         while (i < 9) {
             if (arg1->f130[i] != 0xFF) {
@@ -2341,7 +2342,7 @@ void func_80111FCC(StgRec *arg0, StgFx *arg1) {
     arg1->pad1 = (u8)(arg1->pad1 + 1);
 }
 
-/* The drift record func_801121CC gets as its second argument (PS1-layout: the 0x10-byte head of a pool record). */
+/* The drift record func_801121CC gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
 typedef struct {
     u8 f0;          /* 0x00, bit 0: finished */
     u8 f1;          /* 0x01, a frame counter */
@@ -2354,6 +2355,7 @@ typedef struct {
     u16 dy;         /* 0x12 */
     u16 dz;         /* 0x14 */
 } StgDrift;
+PS1_LAYOUT(StgDrift, 0x16);
 
 extern u8 D_8011C21C[];
 extern u8 D_8011C21D[];
