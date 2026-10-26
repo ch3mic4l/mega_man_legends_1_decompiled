@@ -277,8 +277,8 @@ void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
 
 void func_8010A110(StgRec *arg0, s32 *arg1) {
     s32 flag;
-    u8 i;
-    u8 j;
+    u8 i; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 *p;
     u8 *e;
@@ -336,8 +336,8 @@ void func_8010A110(StgRec *arg0, s32 *arg1) {
 void func_8010A2D4(StgRec *arg0, s32 *arg1) {
     s32 flag;
     /* i, j and n stay u8 like the original's byte counters: widening them changes 43, 33 and 7 listing lines */
-    u8 i;
-    u8 j;
+    u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 *p;
     u8 *e;
@@ -394,8 +394,8 @@ void func_8010A2D4(StgRec *arg0, s32 *arg1) {
 }
 
 void func_8010A490(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
 
     for (i = 0; i < 6; i++) {
