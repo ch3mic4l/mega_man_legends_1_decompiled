@@ -511,15 +511,17 @@ void func_80104F20(StgRec *hdr) {
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
-    u16 left;
+    s32 left;
+    /* NEEDED: u16 (a plain u32/s32 `at` changes 3 lines of the object). */
     u16 at;
-    u8 flags;
-    u8 b;
+    s32 flags;
+    s32 b;
     s32 hit;
     s32 id;
     u32 r;
 
     if (func_8003648C((u8 *)arg0 + 0x300, (u8 *)arg0) == 0) { /* PS1-layout */
+        /* NEEDED: arg0->f332 is read twice; caching it in a local instead changes 29 lines and the size, 756 -> 764 B. */
         b = *(u8 *)&arg0->f332 & 0xEF;
     } else {
         b = *(u8 *)&arg0->f332 | 0x10;

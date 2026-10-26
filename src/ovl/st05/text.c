@@ -195,9 +195,10 @@ void func_80100D90(TitleCtl *hdr) {
 
     temp_a1 = (StgRec *)hdr;
     if (temp_a1->f10 == 0) {
+        /* NEEDED: temp_a1->f24 is read twice; caching it in a local instead changes 13 lines and the size, 120 -> 104 B. */
         temp_v1 = PS1_P(StgRec, temp_a1->f24);
         temp_a0 = PS1_P(u8, D_80137DA0);
-        *(u16 *)((u8 *)temp_v1 + 0x18) = (u16) (*(u16 *)((u8 *)temp_v1 + 0x18) - 0x40);
+        *(u16 *)((u8 *)temp_v1 + 0x18) = *(u16 *)((u8 *)temp_v1 + 0x18) - 0x40; /* PS1-layout: halfword f18 of the record */
         *temp_a0 |= 2;
     }
     temp_a1 = PS1_P(StgRec, temp_a1->f24);
@@ -293,7 +294,7 @@ void func_801011A0(TitleCtl *hdr) {
         temp_a0 = PS1_P(u8, temp_a1->f24);
         if (*temp_a0 & 1) {
             func_8003187C(temp_a0);
-            temp_a1->state = (u8) (temp_a1->state | 0x10);
+            temp_a1->state = temp_a1->state | 0x10;
         }
     }
 }
@@ -305,6 +306,7 @@ void func_80101228(TitleCtl *hdr) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
         func_80053A08(0, 0xE);
+        /* NEEDED: arg0->f28 is read twice; caching it in a local instead changes 6 lines and the size, 84 -> 76 B. */
         PS1_P(StgRec, arg0->f28)->f08 = 8;
         PS1_P(StgRec, arg0->f28)->f0F = 0;
     }
@@ -929,8 +931,10 @@ void func_801021F4(TitleCtl *h) {
     s32 temp_v0;
     PL_WORK *temp_a2;
     StgRec *temp_v1_3;
-    s8 temp_a0;
+    s32 temp_a0;
+    /* NEEDED: s8 (a plain s32 here changes 12 lines of the object). */
     s8 temp_v0_2;
+    /* NEEDED: s8 (a plain s32 here changes 6 lines of the object). */
     s8 temp_v1;
 
     temp_a2 = (PL_WORK *)D_800B51B0;
@@ -998,7 +1002,7 @@ extern s16 D_80137DA8;
 
 void func_801023AC(TitleCtl *hdr) {
     s32 temp_v0_2;
-    u8 temp_v0;
+    s32 temp_v0;
     StgRec *temp_v1;
     PL_WORK *pl;
 
@@ -1028,7 +1032,7 @@ void func_801023AC(TitleCtl *hdr) {
         }
         temp_v0_2 = pl->savedFix.y + (s32)((u32)D_80137DA8 << 0xC);
         pl->savedFix.y = temp_v0_2;
-        pl->savedPos.y = (s16)(temp_v0_2 >> 0x10);
+        pl->savedPos.y = temp_v0_2 >> 0x10;
         D_80137DA8 += 0x30;
         pl->savedPos.z -= 0x14;
     }
@@ -1182,9 +1186,10 @@ void func_80102854(TitleCtl *hdr) {
 
     temp_a1 = PS1_P(StgRec, arg0->f2C);
     temp_s0 = PS1_P(StgRec, arg0->f30);
+    /* NEEDED: arg0->f10 is read twice; caching it in a local instead changes 6 lines of the object. */
     if (arg0->f10 == 0) {
         temp_a1->f0D = 1;
-        temp_a1->f0E = (u8) (temp_a1->f0E + 1);
+        temp_a1->f0E = temp_a1->f0E + 1;
     }
     if (arg0->f10 == 0x122) {
         func_8003187C((u8 *)temp_a1);

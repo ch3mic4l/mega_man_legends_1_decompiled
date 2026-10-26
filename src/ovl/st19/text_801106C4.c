@@ -612,6 +612,7 @@ void func_8011119C(StgHdlRec *h) {
 void func_8011122C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
+        /* NEEDED: arg0->f24 is read twice; caching it in a local instead changes 6 lines and the size, 48 -> 40 B. */
         PS1_P(StgRec, arg0->f24)->f09 = 0xD;
         PS1_P(StgRec, arg0->f24)->state = 0;
     }

@@ -1690,7 +1690,7 @@ void func_80127A68(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     func_8012800C(arg0);
     arg0->f0C = 2;
-    arg0->f0D = (s8) (arg0->f03 != 4);
+    arg0->f0D = arg0->f03 != 4;
 }
 
 void func_80127AA8(StgRec *h) {
