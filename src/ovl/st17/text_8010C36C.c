@@ -371,7 +371,7 @@ void func_8010C994(StgRec *arg0, s32 *h) {
 }
 
 
-void func_8010DD10(void);
+void func_8010DD10(ObjHdr *, s32 *);
 void func_8010E164(StgRec *, StgPoints *);
 void func_8010E514(StgRec *, StgPoints *);
 void func_8010E660(StgRec *, StgPoints *);
@@ -383,7 +383,7 @@ void func_8010CC54(StgRec *arg0, s32 *h) {
     u8 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
 
     if (arg1->f14 & 2) {
-        func_8010DD10();
+        func_8010DD10((ObjHdr *)arg0, h);
     }
     func_8010E164(arg0, arg1);
     PS1_FN(StgFnTail, D_8011BE14[arg0->f09])(arg0, (StgSubTail *)h);
@@ -771,7 +771,146 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D908);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010DA94);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010DD10);
+/* The per-frame countdown of the twelve slots of the point buffer: the slot's link word (low 24 bits: the amount, bits 0x18000000: armed) takes its
+ * timer down, and a timer that runs out clears the slot, sets a flag bit in the record at +0xC/+0x10 and starts the effect for the point. */
+/* The per-frame countdown of the twelve slots of the point buffer: the slot's link word (low 24 bits: the amount, bits 0x18000000: armed) takes its
+ * timer down, and a timer that runs out clears the slot, sets a flag bit in the record at +0xC/+0x10 and starts the effect for the point. */
+void func_8010DD10(ObjHdr *h, s32 *buf) {
+    /* the record and the buffer as locals cast from the parameters (the handler form): with typed parameters the allocator swaps arg0 and pt (16 lines) */
+    StgRec *arg0 = (StgRec *)h;
+    StgPoints *arg1 = (StgPoints *)buf;
+    StgPos *pt;
+    s16 i; /* stays s16: an s32 index changes 116 lines and shrinks the function from 1108 to 1080 bytes */
+    s32 sum0; /* the amount of slots 0 and 10, 1 and 11, 9: three pending decrements, applied after the loop */
+    s32 sum1;
+    s32 sum9;
+    u32 link;
+    u32 amt;
+    u8 *rec;
+    u8 flags; /* stays u8: an s32 or u32 copy changes 10 lines and shrinks the function from 1108 to 1100 bytes */
+
+    pt = arg1->pts;
+    i = 0;
+    sum9 = 0;
+    sum0 = 0;
+    sum1 = 0;
+    do {
+        link = arg1->links[i].f0;
+        amt = link & 0x00FFFFFF; /* the 24-bit amount, not an OT address: written 0x00FFFFFF for the pc-check otmask lint */
+        if (amt != 0) {
+            pt = &arg1->pts[i];
+            if (arg1->f130[i] == 0xFF && (link & 0x18000000)) {
+                switch (i) {
+                case 9:
+                    sum9 = amt;
+                    break;
+                case 0:
+                case 10:
+                    sum0 = amt;
+                    break;
+                case 1:
+                case 11:
+                    sum1 = amt;
+                    break;
+                default:
+                    *(u16 *)((u8 *)arg1 + 0xA0 + i * 2) -= amt; /* PS1-layout */
+                    if ((s16)*(u16 *)((u8 *)arg1 + 0xA0 + i * 2) <= 0) { /* PS1-layout */
+                        *(u16 *)((u8 *)arg1 + 0xA0 + i * 2) = 0; /* PS1-layout */
+                        arg1->f130[i] = 0;
+                        switch (i) {
+                        case 2:
+                            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0xC)); /* PS1-layout */
+                            rec[0xC] |= 1; /* PS1-layout */
+                            break;
+                        case 3:
+                            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0x10)); /* PS1-layout */
+                            rec[0xC] |= 1; /* PS1-layout */
+                            break;
+                        case 4:
+                            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0x10)); /* PS1-layout */
+                            rec[0xC] |= 2; /* PS1-layout */
+                            break;
+                        case 5:
+                            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0x10)); /* PS1-layout */
+                            rec[0xC] |= 4; /* PS1-layout */
+                            break;
+                        case 6:
+                            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0x10)); /* PS1-layout */
+                            rec[0xD] |= 1; /* PS1-layout */
+                            break;
+                        case 7:
+                            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0x10)); /* PS1-layout */
+                            rec[0xD] |= 2; /* PS1-layout */
+                            break;
+                        case 8:
+                            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0x10)); /* PS1-layout */
+                            rec[0xD] |= 4; /* PS1-layout */
+                            break;
+                        }
+                    }
+                    func_8001A050(0xA0, pt);
+                    func_8010EBC0(arg0, (u8 *)arg1, i, 0x7FFF);
+                    break;
+                }
+            } else {
+                func_8001A050(0x9B, pt);
+            }
+        }
+        i++;
+    } while (i < 0xC);
+    if (sum0 != 0) {
+        *(u16 *)((u8 *)arg1 + 0xA0) -= sum0; /* PS1-layout */
+        if ((s16)*(u16 *)((u8 *)arg1 + 0xA0) <= 0) { /* PS1-layout */
+            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0xC)); /* PS1-layout */
+            *(u16 *)((u8 *)arg1 + 0xA0) = 0; /* PS1-layout */
+            *((u8 *)arg1 + 0x13A) = 0; /* PS1-layout */
+            arg1->f130[0] = 0;
+            rec[0xC] |= 2; /* PS1-layout */
+        }
+        *(u16 *)((u8 *)arg1 + 0xB4) = *(u16 *)((u8 *)arg1 + 0xA0); /* PS1-layout */
+        func_8001A050(0xA0, (StgPos *)((u8 *)arg1 + 0x70)); /* PS1-layout */
+        func_8010EBC0(arg0, (u8 *)arg1, 0, 0x7FFF);
+    }
+    if (sum1 != 0) {
+        *(u16 *)((u8 *)arg1 + 0xA2) -= sum1; /* PS1-layout */
+        if ((s16)*(u16 *)((u8 *)arg1 + 0xA2) <= 0) { /* PS1-layout */
+            rec = PS1_P(u8, *(u32 *)((u8 *)arg1 + 0xC)); /* PS1-layout */
+            *(u16 *)((u8 *)arg1 + 0xA2) = 0; /* PS1-layout */
+            *((u8 *)arg1 + 0x13B) = 0; /* PS1-layout */
+            arg1->f130[1] = 0;
+            rec[0xC] |= 4; /* PS1-layout */
+        }
+        *(u16 *)((u8 *)arg1 + 0xB6) = *(u16 *)((u8 *)arg1 + 0xA2); /* PS1-layout */
+        func_8001A050(0xA0, (StgPos *)((u8 *)arg1 + 0x78)); /* PS1-layout */
+        func_8010EBC0(arg0, (u8 *)arg1, 1, 0x7FFF);
+    }
+    if (sum9 != 0) {
+        if (arg1->f14 & 0x80) {
+            *(u16 *)((u8 *)arg1 + 0xB2) -= sum9; /* PS1-layout */
+            if ((s16)*(u16 *)((u8 *)arg1 + 0xB2) <= 0) { /* PS1-layout */
+                *(u16 *)((u8 *)arg1 + 0xB2) = 0; /* PS1-layout */
+                *((u8 *)arg1 + 0x139) = 0; /* PS1-layout */
+                arg1->f141 |= 0x70;
+                arg1->f14 |= 0x100;
+            }
+            func_8010EBC0(arg0, (u8 *)arg1, 9, 0x7FFF);
+            func_8001A050(0xA0, (StgPos *)((u8 *)arg1 + 0x68)); /* PS1-layout */
+        } else {
+            func_8001A050(0x9B, pt);
+        }
+    }
+    arg0->fB2 = arg0->f6E;
+    arg0->f6E = *(u16 *)((u8 *)arg1 + 0xA4) + (*(u16 *)((u8 *)arg1 + 0xA2) + (*(u16 *)((u8 *)arg1 + 0xB2) + *(u16 *)((u8 *)arg1 + 0xA0))); /* PS1-layout */
+    flags = arg1->f141;
+    if ((flags & 1) && !(flags & 2) && arg0->fB2 != arg0->f6E) {
+        arg1->f140 |= 2;
+        arg1->f141 |= 4;
+    }
+    if (!(arg1->f14 & 0x40) && (*(u32 *)((u8 *)arg1 + 0x130) & 0x00FFFFFF) == 0x10101) { /* PS1-layout: the flags 0x130..0x132 as one word; 0x00FFFFFF for the otmask lint */
+        arg1->f141 |= 0xF;
+        arg1->f14 |= 0x40;
+    }
+}
 
 /* StgRec seen as 4-byte slots from +0xF8 (PS1-layout): byte 3 of slot i + 1 is the flag of point i. */
 typedef struct {
