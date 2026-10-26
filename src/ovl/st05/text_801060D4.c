@@ -944,7 +944,7 @@ s32 func_80107CC8(TitleCtl *c) {
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 void func_80107CEC(void) {
-    s8 i = 0;
+    s8 i = 0; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     u8 *o;
 
     do {
@@ -1231,7 +1231,7 @@ void func_80047148(void *, void *);
 void func_801085CC(StgRec *arg0) {
     StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
-    s16 i;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
     u32 t2;
     u32 t3;
