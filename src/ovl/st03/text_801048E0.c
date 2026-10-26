@@ -177,6 +177,8 @@ void func_80053AA4(s32 slot);
 extern u8 D_800A395C;
 extern s8 D_800C1B91;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104B80(StgHdlRec *arg0) {
     /* the state byte f04, the flag byte f00 and the link f24 are StgRec fields of the same record: cast at each use (a second pointer local takes a second saved register) */
     switch (((StgRec *)arg0)->f04) {
@@ -220,6 +222,9 @@ void func_80104B80(StgHdlRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80104B80);
+#endif
 
 void func_80104CFC(StgHdlRec *arg0) {}
 
@@ -2099,6 +2104,8 @@ void func_8010885C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010885C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801089C8(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -2143,6 +2150,9 @@ step:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_801089C8);
+#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
@@ -2234,6 +2244,8 @@ extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
  * outside, the action becomes 0xFF), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
  * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read. */
 /* matching form: dx is built in two steps and the compare of the z term goes through a u16 copy (found by the permuter); both change only the order cc1 schedules the loads in */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108EC0(StgRec *obj) {
     StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 *pick;
@@ -2294,6 +2306,9 @@ void func_80108EC0(StgRec *obj) {
         obj->state += action + 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80108EC0);
+#endif
 
 void func_801090E8(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
