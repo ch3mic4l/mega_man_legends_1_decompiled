@@ -552,12 +552,12 @@ void func_80128E1C(StgRec *arg0) {
     arg0->f0E = 0;
     arg0->f0F = 0;
     for (i = 0; i < 4; i++) {
-        tab[i].b0 = (u8)(rand() & 0x1F);
-        tab[i].b1 = (u8)(rand() & 0xF);
-        tab[i].b2 = (u8)((rand() & 0x3F) + 1);
-        tab[i].b3 = (u8)(D_80138D08[arg0->f03 << 3] + (rand() & 0x1F));
-        tab[i].b4 = (u8)*(u16 *)(D_80138D0A + (arg0->f03 << 3));
-        tab[i].h6 = (u16)(*(u16 *)(D_80138D0C + (arg0->f03 << 3)) + (rand() & 0x3F));
+        tab[i].b0 = (rand() & 0x1F);
+        tab[i].b1 = (rand() & 0xF);
+        tab[i].b2 = ((rand() & 0x3F) + 1);
+        tab[i].b3 = (D_80138D08[arg0->f03 << 3] + (rand() & 0x1F));
+        tab[i].b4 = *(u16 *)(D_80138D0A + (arg0->f03 << 3));
+        tab[i].h6 = (*(u16 *)(D_80138D0C + (arg0->f03 << 3)) + (rand() & 0x3F));
     }
 }
 
