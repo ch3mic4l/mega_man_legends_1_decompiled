@@ -2458,8 +2458,6 @@ s32 func_80106E78(u8 *arg0) {
     return func_8003648C(arg0 + 0xCC, arg0) == 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106E9C(StgRec *r, s32 arg1) {
     s32 h;
     s32 y;
@@ -2467,6 +2465,7 @@ void func_80106E9C(StgRec *r, s32 arg1) {
     s32 d;
     s32 lim;
     u8 *sub;
+    /* unused frame slot shared with the sibling functions func_8010397C, func_801042EC (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2];
 
     r->f00 |= 6;
@@ -2505,9 +2504,6 @@ void func_80106E9C(StgRec *r, s32 arg1) {
     ((s16 *)(sub + 0x16))[0] = -0x82;
     r->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106E9C);
-#endif
 
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
