@@ -362,84 +362,88 @@ void func_801040F8(StgRec *arg0) {
     }
 }
 
-void func_80104180(StgRec *arg0) {
-    StgGrp328 *g = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s32 hit;
-    s32 a;
-    u16 t;
-    s16 n;
+/* A six-state handler of a pushed record: state 0 sets up (fAC 0x20, clears two flag bits of group f00, keeps the heading f56 in 0..0xFFF)
+ * and nudges it back; 1 starts the push (f44 = -0x190) with a 3-tick countdown; 2 counts group f04 down and 3 keeps moving by (f44, f46); in 3 and 4
+ * the hit mask of func_8004B414 (stored at group +0x5C) clears f44 on bits 0xF00 and leaves for state 4 / 5 on bit 0x1000 (state 4 ramps f46 up by
+ * 16 per tick as f04 counts down); 5 counts f04 down and sets bit 0 of group f00 when it runs out. */
+void func_80104180(StgRec *actor) {
+    StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
+    s32 elapsed;
+    u16 count;
+    s16 left;
 
-    switch (arg0->state) {
+    switch (actor->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 0x20;
-        g->f08 = 0;
-        g->f00 &= 0xFFDF;
-        arg0->f56 &= 0xFFF;
-        if (arg0->f6E <= 0) {
-            g->f00 &= 0xFFFB;
+        actor->state = 1;
+        actor->fAC = 0x20;
+        group->f08 = 0;
+        group->f00 &= 0xFFDF;
+        actor->f56 &= 0xFFF;
+        if (actor->f6E <= 0) {
+            group->f00 &= 0xFFFB;
         }
-        func_8002FEA4((u8 *)arg0, -0x460, 0, 0);
-        func_8004B414((u8 *)arg0);
+        func_8002FEA4((u8 *)actor, -0x460, 0, 0);
+        func_8004B414((u8 *)actor);
         break;
     case 1:
-        arg0->state = 2;
-        arg0->f44 = -0x190;
-        arg0->f46 = 0;
-        g->f04 = 3;
-        func_8002FEA4((u8 *)arg0, arg0->f44, -0x960, 0);
-        func_8004B414((u8 *)arg0);
+        actor->state = 2;
+        actor->f44 = -0x190;
+        actor->f46 = 0;
+        group->f04 = 3;
+        func_8002FEA4((u8 *)actor, actor->f44, -0x960, 0);
+        func_8004B414((u8 *)actor);
         break;
     case 2:
-        t = (u16)g->f04 - 1;
-        g->f04 = t;
-        if ((s16)t < 0) {
-            arg0->state = 3;
-            arg0->f46 = 0x158;
+        count = (u16)group->f04 - 1;
+        group->f04 = count;
+        if ((s16)count < 0) {
+            actor->state = 3;
+            actor->f46 = 0x158;
         }
         /* fallthrough */
     case 3:
-        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
-        hit = func_8004B414((u8 *)arg0);
-        *(s32 *)((u8 *)g + 0x5C) = hit; /* PS1-layout */
+        func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+        hit = func_8004B414((u8 *)actor);
+        *(s32 *)((u8 *)group + 0x5C) = hit; /* PS1-layout */
         if (hit != 0) {
             if (hit & 0xF00) {
-                arg0->f44 = 0;
+                actor->f44 = 0;
             }
-            if (*(s32 *)((u8 *)g + 0x5C) & 0x1000) { /* PS1-layout */
-                arg0->fAC = 0x21;
-                arg0->state = 4;
-                arg0->f44 = -0xA0;
-                arg0->f46 = 0;
-                g->f04 = 6;
+            if (*(s32 *)((u8 *)group + 0x5C) & 0x1000) { /* PS1-layout */
+                actor->fAC = 0x21;
+                actor->state = 4;
+                actor->f44 = -0xA0;
+                actor->f46 = 0;
+                group->f04 = 6;
             }
         }
         break;
     case 4:
-        n = g->f04;
-        if (n != 0) {
-            g->f04 = n - 1;
+        left = group->f04;
+        if (left != 0) {
+            group->f04 = left - 1;
         }
-        a = 3 - (u16)g->f04;
-        arg0->f46 = (u32)a << 4;
-        func_8002FEA4((u8 *)arg0, arg0->f44, (s32)((u32)a << 20) >> 12, 0);
-        hit = func_8004B414((u8 *)arg0);
-        *(s32 *)((u8 *)g + 0x5C) = hit; /* PS1-layout */
+        elapsed = 3 - (u16)group->f04;
+        actor->f46 = (u32)elapsed << 4;
+        func_8002FEA4((u8 *)actor, actor->f44, (s32)((u32)elapsed << 20) >> 12, 0);
+        hit = func_8004B414((u8 *)actor);
+        *(s32 *)((u8 *)group + 0x5C) = hit; /* PS1-layout */
         if (hit != 0) {
             if (hit & 0xF00) {
-                arg0->f44 = 0;
+                actor->f44 = 0;
             }
-            if (*(s32 *)((u8 *)g + 0x5C) & 0x1000) { /* PS1-layout */
-                arg0->state = 5;
-                g->f04 = 0xA;
+            if (*(s32 *)((u8 *)group + 0x5C) & 0x1000) { /* PS1-layout */
+                actor->state = 5;
+                group->f04 = 0xA;
             }
         }
         break;
     case 5:
-        t = (u16)g->f04 - 1;
-        g->f04 = t;
-        if ((s16)t < 0) {
-            g->f00 |= 1;
+        count = (u16)group->f04 - 1;
+        group->f04 = count;
+        if ((s16)count < 0) {
+            group->f00 |= 1;
         }
         break;
     }
