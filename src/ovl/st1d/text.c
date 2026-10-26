@@ -641,7 +641,39 @@ void func_80101904(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101F08);
+void func_80101F08(StgRec *arg0) {
+    StgRec *obj;
+    u8 id;
+
+    id = ((u8 *)arg0)[0x43A]; /* PS1-layout: past the end of StgRec */
+    if (id == 0xFF) {
+        if (arg0->fA6 & 4) {
+            func_8001A050(0x1C4, &arg0->pos);
+        }
+        if (arg0->fA6 & 1) {
+            arg0->f0C = (u8)(arg0->f0C & 0xFD);
+        }
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 6;
+            arg0->state = (u8)(arg0->state + 1);
+            func_800322A8((u8 *)arg0, 6, 0);
+        }
+    } else if (((s8)arg0->f0E == id) || (arg0->f0D == id)) {
+        obj = (StgRec *)func_80036294(id);
+        if (obj->fA6 & 4) {
+            func_8001A050(0x1C4, &obj->pos);
+        }
+        if (obj->fA6 & 1) {
+            obj->f0E = (u8)(obj->f0E & 0xFD);
+        }
+        if (obj->fA7 == -1) {
+            arg0->state = (u8)(arg0->state + 1);
+            obj->f0E = (u8)((obj->f0E & 0xF7) | 0x10);
+        }
+    } else {
+        arg0->state = (u8)(arg0->state + 1);
+    }
+}
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
