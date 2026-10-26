@@ -426,6 +426,7 @@ void func_80108C88(StgRec *arg0, StgSpark *p) {
 /* The same function as st17's func_80102470 (identical asm: tools/families.py). */
 void func_80108D90(StgRec *arg0, StgSpark *arg1) {
     s32 r;
+    s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
     r = rand();
     if (arg1->phase == 0) {
@@ -439,8 +440,9 @@ void func_80108D90(StgRec *arg0, StgSpark *arg1) {
         return;
     }
     arg1->step += 1;
-    arg1->life -= 1;
-    arg1->life = arg1->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    life = arg1->life;
+    life -= 1;
+    arg1->life = life;
     arg1->f8 += 3;
     arg1->fA -= 0xC + (r & 7);
     arg1->fC -= 0xC + (((s16)r >> 2) & 7);

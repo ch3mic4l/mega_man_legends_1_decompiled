@@ -2593,7 +2593,7 @@ void func_80104FFC(StgHdlRec *h) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
-            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2;
+            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2; /* PS1-layout */
             func_8001DCD0(0x60D);
             func_8001DCD0(0x619);
             arg0->f02 += 1;
@@ -2618,7 +2618,7 @@ void func_80104FFC(StgHdlRec *h) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x800;
-            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2;
+            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2; /* PS1-layout */
             func_8001DCD0(0x60D);
             func_80053A08(0, 0xA);
             arg0->f02 += 1;
@@ -2639,7 +2639,7 @@ void func_80104FFC(StgHdlRec *h) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
-            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) & 0xFD;
+            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) & 0xFD; /* PS1-layout */
             func_8001DCD0(0x60C);
             arg0->f02 += 1;
             return;
@@ -2650,7 +2650,7 @@ void func_80104FFC(StgHdlRec *h) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
-            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2;
+            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2; /* PS1-layout */
             func_8001DCD0(0x61D);
             func_80053A08(0, 0xF);
             arg0->f02 += 1;
@@ -2861,7 +2861,7 @@ void func_8010573C(StgHdlRec *h) {
             func_8001DCD0(0x606);
             s0->f09 = 3;
         done:
-            *(s16 *)&s0->state = 0; /* PS1-layout: state and f0B */
+            *(s16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: state and f0B */
             arg0->f02++;
         }
         break;
