@@ -276,6 +276,8 @@ void func_801016A4(StgHdlRec *h) {
 
 extern s16 D_8011A2C8[4];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010179C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *e;
@@ -301,6 +303,9 @@ void func_8010179C(StgHdlRec *h) {
         D_800BC7D4 = (u32)(s32)D_8011A2C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_8010179C);
+#endif
 
 void func_80101864(StgHdlRec *h) {
     StgRec *temp_v0;
@@ -2980,6 +2985,8 @@ void func_80107F78(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80107F78);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801080E4(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -3024,6 +3031,9 @@ step:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801080E4);
+#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
@@ -3789,6 +3799,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80109DF4(StgRec *arg0, s8 arg1, s32 arg2) {
     u8 *rec;
     u8 *table;
@@ -3854,6 +3866,9 @@ u8 *func_80109DF4(StgRec *arg0, s8 arg1, s32 arg2) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80109DF4);
+#endif
 
 void func_80109FA0(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
