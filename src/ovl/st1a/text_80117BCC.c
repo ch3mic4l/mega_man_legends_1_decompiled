@@ -236,7 +236,32 @@ void func_80118440(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118560);
+void func_80118560(StgRec *rec, void *scene, void *init) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    rec->f78 = 0;
+    rec->fAD = 0xFF;
+    *(s16 *)((u8 *)init + 0x0) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)init + 0x2) = 0; /* PS1-layout */
+    func_801190C4(rec, init, 0);
+    func_801190EC(rec, init, 0);
+    if (rec->f03 == 0) {
+        rec->f15E = 0x421;
+        rec->fAC = 1;
+        *((u8 *)init + 0x12) = 0; /* PS1-layout */
+        rec->f08 = 1;
+    } else {
+        rec->f15E = 0x4210;
+        rec->fAC = 0;
+        *((u8 *)init + 0x12) = 1; /* PS1-layout */
+        rec->f08 = 2;
+    }
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+}
 
 typedef struct {
     u16 f00;        /* 0x00 */
