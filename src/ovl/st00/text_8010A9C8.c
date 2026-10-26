@@ -1637,7 +1637,7 @@ void func_8010DDFC(StgRec *obj) {
     func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE60);
+void func_8010DE60(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DE68);
 
@@ -1660,7 +1660,7 @@ void func_8010DEEC(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010DF54);
+void func_8010DF54(StgRec *arg0) {}
 
 extern u32 D_8011C700[];
 /* Object step: runs the state handler D_8011C700[state] on obj, then the motion update func_80030150. */
@@ -1874,7 +1874,7 @@ void func_8010E928(StgRec *obj) {
     obj->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E9BC);
+void func_8010E9BC(StgRec *arg0) {}
 
 /* The same function as func_8010EDD4 (identical asm: tools/families.py). */
 void func_8010E9C4(StgRec *arg0) {
@@ -1997,7 +1997,7 @@ void func_8010EF20(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF74);
+void func_8010EF74(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EF7C);
 
@@ -2522,7 +2522,7 @@ void func_80110834(StgRec *arg0) { /* a D_8011C860 handler, called through StgFn
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110854);
+void func_80110854(void) {}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
 
