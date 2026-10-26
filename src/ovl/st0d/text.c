@@ -371,7 +371,7 @@ void func_80100DF0(StgRec *arg0) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010C8B0);
         ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010C8FC);
-        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        *(u32 *)&arg0->f0C = 0; /* PS1-layout */
         func_8001EAE8(D_8010C84C);
         func_8001EAE8(D_8010C84C + 0x14);
         func_8001D854(0x10);
