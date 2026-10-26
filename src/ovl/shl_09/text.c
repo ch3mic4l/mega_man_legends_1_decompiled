@@ -447,7 +447,7 @@ void func_800D9608(s16 *arg0, s32 arg1) {
 
     sv.vx = func_80039B80();
     sv.vz = 0;
-    sv.vy = (u16)D_800B5206[0];
+    sv.vy = D_800B5206[0];
     RotMatrixYXZ(&sv, &m);
     v.vz = 0x1000;
     v.vy = 0x1000;
