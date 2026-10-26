@@ -345,8 +345,8 @@ void func_801207D4(StgRec *arg0) {
     }
 }
 
-void func_80120890(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80120890(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 void func_801208B0(ObjHdr *h) {
