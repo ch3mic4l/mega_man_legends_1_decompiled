@@ -89,7 +89,7 @@ void func_80123C00(StgRec *arg0) {
     }
 }
 
-extern VECTOR D_80133198;
+extern VECTOR D_80133198[];
 void func_8002F9C4(u8 *, u8 *);
 /* Object step: on the first call (f08 == 0) sets flag bits 1-2, copies the position block to +0xAC, starts the animation 0x31 then 0x35, sets the tint to
  * 0x808080 and advances f08. Every call turns the position into the fixed-point words f1C / f20 / f24 (<< 16), rebuilds the rotation matrix at +0x8C from the
@@ -108,8 +108,8 @@ void func_80123F24(ObjHdr *h) {
     ((StgRec *)h)->f1C = (u32)(s32)((StgRec *)h)->pos.x << 16;
     ((StgRec *)h)->f20 = (u32)(s32)((StgRec *)h)->pos.y << 16;
     ((StgRec *)h)->f24 = (u32)(s32)((StgRec *)h)->pos.z << 16;
-    RotMatrixYXZ((SVECTOR *)&((StgRec *)h)->f54, (MATRIX *)&((StgRec *)h)->f8C);
-    ScaleMatrix((MATRIX *)&((StgRec *)h)->f8C, &D_80133198);
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), (MATRIX *)((u8 *)h + 0x8C)); /* PS1-layout */
+    ScaleMatrix((MATRIX *)((u8 *)h + 0x8C), D_80133198); /* PS1-layout */
     *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */
 }
 
