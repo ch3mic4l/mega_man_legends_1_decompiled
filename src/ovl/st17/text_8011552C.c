@@ -587,7 +587,7 @@ extern u32 D_80122B4C;
 s32 func_801166C8(StgRec *arg0) {
     s8 i; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     s8 cnt;
-    s8 n;
+    s32 n;
     s32 mask;
 
     i = 0;
