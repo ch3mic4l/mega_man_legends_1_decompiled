@@ -398,8 +398,9 @@ typedef struct {
     u32 word34;     /* 0x34 */
     SVECTOR vec38;  /* 0x38 */
     u32 word40;     /* 0x40 */
+    u32 word44;     /* 0x44, the second word func_800341BC touches through &word40 */
 } StgTail107DD4;
-PS1_LAYOUT(StgTail107DD4, 0x44);
+PS1_LAYOUT(StgTail107DD4, 0x48);
 
 extern u32 D_80117ECC[];
 extern u8 D_8011F494;
@@ -1295,8 +1296,6 @@ void func_8010AEBC(StgFx *arg0) {
     PS1_FN(StgFxFn, D_80118164[arg0->f3])(arg0);
 }
 
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_8011816C[];
 /* The state handlers of this table are declared on a bare record pointer (func_8010B320 takes u8 *). */
 typedef void StgRawFn(u8 *);

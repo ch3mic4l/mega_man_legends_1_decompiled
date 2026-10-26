@@ -370,8 +370,8 @@ void func_80104180(StgRec *actor) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
     s32 elapsed;
-    u16 count;
-    s16 left;
+    u32 count;
+    s16 left; /* sign-extended halfword load of f04 (sll/sra 16) in the asm */
 
     switch (actor->state) {
     case 0:
@@ -405,12 +405,12 @@ void func_80104180(StgRec *actor) {
     case 3:
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
         hit = func_8004B414((u8 *)actor);
-        *(s32 *)((u8 *)group + 0x5C) = hit; /* PS1-layout */
+        group->f5C = hit;
         if (hit != 0) {
             if (hit & 0xF00) {
                 actor->f44 = 0;
             }
-            if (*(s32 *)((u8 *)group + 0x5C) & 0x1000) { /* PS1-layout */
+            if (group->f5C & 0x1000) { /* the reread of the stored mask is in the asm */
                 actor->fAC = 0x21;
                 actor->state = 4;
                 actor->f44 = -0xA0;
@@ -428,12 +428,12 @@ void func_80104180(StgRec *actor) {
         actor->f46 = (u32)elapsed << 4;
         func_8002FEA4((u8 *)actor, actor->f44, (s32)((u32)elapsed << 20) >> 12, 0);
         hit = func_8004B414((u8 *)actor);
-        *(s32 *)((u8 *)group + 0x5C) = hit; /* PS1-layout */
+        group->f5C = hit;
         if (hit != 0) {
             if (hit & 0xF00) {
                 actor->f44 = 0;
             }
-            if (*(s32 *)((u8 *)group + 0x5C) & 0x1000) { /* PS1-layout */
+            if (group->f5C & 0x1000) { /* the reread of the stored mask is in the asm */
                 actor->state = 5;
                 group->f04 = 0xA;
             }
@@ -455,8 +455,8 @@ void func_801043B8(StgRec *actor) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
     s32 elapsed;
-    u16 count;
-    s16 left;
+    u32 count;
+    s16 left; /* sign-extended halfword load of f04 (sll/sra 16) in the asm */
 
     switch (actor->state) {
     case 0:
@@ -490,12 +490,12 @@ void func_801043B8(StgRec *actor) {
     case 3:
         func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
         hit = func_8004B414((u8 *)actor);
-        *(s32 *)((u8 *)group + 0x5C) = hit; /* PS1-layout */
+        group->f5C = hit;
         if (hit != 0) {
             if (hit & 0xF00) {
                 actor->f44 = 0;
             }
-            if (*(s32 *)((u8 *)group + 0x5C) & 0x1000) { /* PS1-layout */
+            if (group->f5C & 0x1000) { /* the reread of the stored mask is in the asm */
                 actor->fAC = 0x1F;
                 actor->state = 4;
                 actor->f44 = 0xA0;
@@ -513,12 +513,12 @@ void func_801043B8(StgRec *actor) {
         actor->f46 = (u32)elapsed << 4;
         func_8002FEA4((u8 *)actor, actor->f44, (s32)((u32)elapsed << 20) >> 12, 0);
         hit = func_8004B414((u8 *)actor);
-        *(s32 *)((u8 *)group + 0x5C) = hit; /* PS1-layout */
+        group->f5C = hit;
         if (hit != 0) {
             if (hit & 0xF00) {
                 actor->f44 = 0;
             }
-            if (*(s32 *)((u8 *)group + 0x5C) & 0x1000) { /* PS1-layout */
+            if (group->f5C & 0x1000) { /* the reread of the stored mask is in the asm */
                 actor->state = 5;
                 group->f04 = 0xA;
             }

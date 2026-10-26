@@ -268,10 +268,11 @@ void func_8010320C(s32, u32, s32);
  * advances the tick; every 18th tick it moves to the next row (after `count` extra steps) and finishes the
  * record with state 2 at row 0xA5. */
 void func_80102FD8(StgRec *rec) {
-    StgScroll *scroll = (StgScroll *)&rec->f28; /* PS1-layout: tick, row, step from record offset 0x28 */
-    s16 row = *(s16 *)((u8 *)rec + 0x2C); /* PS1-layout */
-    u16 step = *(u16 *)((u8 *)rec + 0x2E); /* PS1-layout */
-    s16 y = 0x102 - (s32)rec->f28 % 18; /* y of the current row; the tick's remainder scrolls it */
+    StgScroll *scroll = (StgScroll *)((u8 *)rec + 0x28); /* PS1-layout: tick, row, step from record offset 0x28 */
+    s16 row = *(s16 *)((u8 *)rec + 0x2C); /* PS1-layout; the asm sign-extends it (sll/sra 16) */
+    u32 step = *(u16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+    s32 tick;
+    s16 y = 0x102 - (s32)rec->f28 % 18; /* y of the current row; the tick's remainder scrolls it; the asm sign-extends it (sll/sra 16) */
 
     while (row >= 0 && y >= -0x11) {
         y = y - (s16)step * 18;
@@ -282,8 +283,8 @@ void func_80102FD8(StgRec *rec) {
         row--;
         y -= 0x12;
     }
-    scroll->tick++;
-    if (scroll->tick == scroll->tick / 18 * 18) {
+    tick = ++scroll->tick;
+    if (tick == tick / 18 * 18) {
         if (D_8010563C[scroll->row][3] == 0) {
             scroll->row++;
             scroll->step = 0;
