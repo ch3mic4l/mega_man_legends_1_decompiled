@@ -236,7 +236,37 @@ void func_80118440(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118560);
+/* An init step of a stage object (st1a): sets the record's flags, pose and the two colour words (f158, f15C/f15E), clears f78, sets
+ * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls func_801190C4 / func_801190EC on the
+ * block, then splits on f03: 0 gives colour 0x421, fAC 1, init byte 0x12 = 0 and state f08 = 1; otherwise colour 0x4210, fAC 0,
+ * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); init: its
+ * 0x14-byte init block. What the init block holds is not known, so the name stays. */
+void func_80118560(StgRec *rec, void *scene, void *block) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    rec->f78 = 0;
+    rec->fAD = 0xFF;
+    *(s16 *)((u8 *)block + 0x0) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)block + 0x2) = 0; /* PS1-layout */
+    func_801190C4(rec, block, 0);
+    func_801190EC(rec, block, 0);
+    if (rec->f03 == 0) {
+        rec->f15E = 0x421;
+        rec->fAC = 1;
+        *((u8 *)block + 0x12) = 0; /* PS1-layout */
+        rec->f08 = 1;
+    } else {
+        rec->f15E = 0x4210;
+        rec->fAC = 0;
+        *((u8 *)block + 0x12) = 1; /* PS1-layout */
+        rec->f08 = 2;
+    }
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+}
 
 typedef struct {
     u16 f00;        /* 0x00 */

@@ -302,7 +302,12 @@ void func_8010141C(TitleCtl *c) {
 }
 
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010148C);
+void func_8010148C(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in func_801014BC below */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
 void func_801014BC(TitleCtl *c) {

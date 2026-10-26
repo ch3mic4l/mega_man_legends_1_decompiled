@@ -22,6 +22,8 @@
 #include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
 #include "gamehelpers.h"
+
+extern u8 D_800B526D[];
 extern u8 D_8013975C[];
 extern u8 D_8013975D;
 extern u32 D_801331B4[];

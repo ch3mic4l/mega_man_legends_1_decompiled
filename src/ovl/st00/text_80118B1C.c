@@ -692,13 +692,13 @@ void func_80118E10(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_80118EF4(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+void func_80118EF4(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
+    if (((StgFx *)rec)->f24 <= 0) {
+        func_80031988((u8 *)rec);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)rec)->f24 -= 8;
+    ((StgFx *)rec)->f18 -= ((StgFx *)rec)->f26;
 }
 
 /* The same function as st09's func_80117040 (identical asm: tools/families.py). */
@@ -712,7 +712,11 @@ void func_80118F48(StgRec *arg0) {
     arg0->f09--;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FB8);
+extern u32 D_8011CE74[];
+/* Object step (D_8011A644 entry, ObjCall): runs the handler D_8011CE74[f08] on the slot viewed as a StgRec. */
+void func_80118FB8(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011CE74[((StgRec *)h)->f08])((StgRec *)h);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FF4);
 

@@ -1398,9 +1398,8 @@ void func_8011417C(StgRec *arg0) {
     arg0->f9C = 0;
 }
 
-void func_80114394(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800318D8(arg0);
+void func_80114394(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 extern u32 D_8011E2D8[];
@@ -1540,7 +1539,7 @@ void func_801144E8(StgRec *obj) {
 
 void func_801149F0(StgRec *h) {
     u8 *arg0 = (u8 *)h;
-    func_800318D8(arg0);
+    func_800318D8((u8 *)arg0);
 }
 
 void func_80114A10(StgRec *arg0) {} /* called through D_8011E2E4 as StgFn; the parameter is unused */
