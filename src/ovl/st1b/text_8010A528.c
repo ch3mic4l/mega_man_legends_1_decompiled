@@ -852,7 +852,6 @@ extern u8 D_800C3571;
 
 void func_8010C3EC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    s32 ff;
     s32 sel;
 
     switch (arg0->f08) {
@@ -871,7 +870,6 @@ void func_8010C3EC(ObjHdr *h) {
         break;
     case 2:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
-            ff = 0xFF;
             D_800C356C = 2;
             D_800C356E = 0x16;
             sel = (arg0->f03 == 0) * 2;
@@ -880,8 +878,8 @@ void func_8010C3EC(ObjHdr *h) {
             D_800C3564 = 0;
             D_800C356A = 0;
             D_800C356D = 0;
-            D_800C3571 = ff;
-            D_800C3570 = ff;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 0xFF;
             D_800C356F = sel;
             func_800319F4((u8 *)arg0);
         }

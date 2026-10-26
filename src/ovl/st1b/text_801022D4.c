@@ -35,7 +35,6 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 void func_801022D4(StgRec *arg0) {
-    s32 ff;
     s32 cnt;
 
     switch (arg0->f04) {
@@ -83,7 +82,6 @@ void func_801022D4(StgRec *arg0) {
         func_8001EC0C();
         func_8001F070();
         if ((arg0->f04 == 6) && (D_80098A72 == 0)) {
-            ff = 0xFF;
             D_800C356C = 2;
             D_800C356E = 0x1E;
             D_800C356F = 0;
@@ -92,8 +90,8 @@ void func_801022D4(StgRec *arg0) {
             D_800C3564 = 0;
             D_800C356A = 0;
             D_800C356D = 0;
-            D_800C3571 = ff;
-            D_800C3570 = ff;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 0xFF;
             arg0->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
