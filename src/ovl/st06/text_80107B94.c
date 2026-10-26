@@ -592,7 +592,7 @@ s32 func_801090F0(StgRec *arg0) {
     StgTail348 *sub;
     u32 w;
     u32 cnt;
-    s16 i; /* narrow loop index: s32 changes 65 lines and shrinks the function from 600 to 588 bytes */
+    s16 i; /* narrow loop index: s32 changes 65 lines and shrinks the function from 600 to 588 bytes; asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     StgFx *fx;
     s32 r;
 
