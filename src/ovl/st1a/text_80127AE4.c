@@ -540,7 +540,7 @@ void func_80128DE0(StgRec *arg0) {
 }
 
 void func_80128E1C(StgRec *arg0) {
-    u8 i;
+    u8 i; /* asm: `andi s0,s2,0xff` narrows the counter (s2) that an addiu steps */
     Ent8 *tab;
 
     tab = (Ent8 *)((u8 *)arg0 + 0x28); /* PS1-layout */
