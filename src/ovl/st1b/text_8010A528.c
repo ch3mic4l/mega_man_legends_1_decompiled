@@ -477,6 +477,8 @@ void func_8010B56C(StgRec *arg0) {
 }
 
 /* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B5D8(StgRec *arg0) {
     s32 i;
     s32 k;
@@ -514,6 +516,9 @@ void func_8010B5D8(StgRec *arg0) {
     }
     ((St1bFade *)arg0)->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_8010A528", func_8010B5D8);
+#endif
 
 void func_8010B700(StgRec *arg0) {
     s32 temp_s0;
@@ -526,6 +531,8 @@ void func_8010B700(StgRec *arg0) {
 }
 
 /* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B76C(StgRec *arg0) {
     s32 i;
     s32 k;
@@ -563,6 +570,9 @@ void func_8010B76C(StgRec *arg0) {
     }
     ((St1bFade *)arg0)->f08 = 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_8010A528", func_8010B76C);
+#endif
 
 void func_8010B890(void) {}
 
