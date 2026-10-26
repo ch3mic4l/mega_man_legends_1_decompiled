@@ -707,8 +707,8 @@ void func_8011A9EC(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *sub;
-    u8 prev;
-    u8 cur;
+    u32 prev;
+    u32 cur;
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
     s32 px;
     s32 pz;
@@ -2335,7 +2335,7 @@ extern s16 D_8013807C;
 extern u32 D_80138088;
 
 void func_8011DE74(StgRec *arg0) {
-    s16 t;
+    s32 t;
     s16 i; /* a signed halfword, as in the original: an s32 pool index changes the loop code; asm: `sll v0,a0,16; sra v0,v0,16` narrows the counter (a0/v0) that an addiu steps */
 
     arg0->f54 = 0;
