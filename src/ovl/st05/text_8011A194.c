@@ -484,6 +484,7 @@ extern u8 D_80131920[];
  * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 #include "stgqueue.h"
+#include "gamehelpers.h"
 typedef struct {
     u8 f00;        /* 0x00 */
     u8 pad01;
@@ -6371,7 +6372,129 @@ void func_80127F58(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801280A8);
+extern u32 D_8008CE08;
+extern u32 D_8008CE00;
+extern u32 D_8008CE04;
+void func_80043340(s32, s32);
+void func_80128A90(u8 arg0, u8 arg1);
+extern u32 D_8008CE3C;
+/* The same function as st08's func_8010D600 (identical asm: tools/families.py). */
+void func_801280A8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->state) {
+    case 0:
+        pl->f09 = 0x10;
+        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        arg0->state++;
+        break;
+    case 1:
+        func_8005382C(0, D_8008CACC[arg0->f0B], -1);
+        arg0->state++;
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (!(D_80098A58 & 0xFF)) {
+                arg0->state++;
+            } else {
+                arg0->state = 0x14;
+            }
+        }
+        break;
+    case 3:
+        if (func_8004327C(-0xA) < 0) {
+            func_8005382C(0, D_8008CE08, -1);
+            arg0->state = 0x14;
+        } else {
+            Game_zenny_add(-0xA, 0, 0);
+            arg0->f0E = 0x10;
+            arg0->state++;
+        }
+        break;
+    case 4:
+        pl->f09 = 0x11;
+        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        arg0->state++;
+        break;
+    case 5:
+        if (pl->fA7 < 0) {
+            arg0->f0E = 0x10;
+            arg0->state++;
+        }
+        break;
+    case 6:
+        if (*(s8 *)&arg0->f0E == 0) {
+            func_8001A050(0x13E, &arg0->f38);
+            arg0->f0E = 0x10;
+            arg0->state++;
+        } else {
+            arg0->f0E = *(s8 *)&arg0->f0E - 1;
+        }
+        break;
+    case 7:
+        if (*(s8 *)&arg0->f0E != 0) {
+            arg0->f0E = *(s8 *)&arg0->f0E - 1;
+        } else {
+            func_8005382C(0, D_8008CE00, -1);
+            arg0->state++;
+        }
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->f09 = 0x14;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            func_8005382C(0, D_8008CE04, -1);
+            func_8001A050(0x13F, &arg0->f38);
+            func_80043340(pl->fB0, 0);
+            arg0->f0C |= 1;
+            func_80128A90((u8)arg0->f0D, 2);
+            arg0->state++;
+        }
+        break;
+    case 9:
+        if (pl->fA7 < 0) {
+            arg0->state++;
+        }
+        break;
+    case 10:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8005382C(0, D_8008CE3C, -1);
+            pl->f09 = 0x13;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            arg0->state++;
+        }
+        break;
+    case 11:
+        if (!(D_80098A58 & 0x08000000) && pl->fA7 < 0) {
+            arg0->state = 0x14;
+        }
+        break;
+    case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
+        break;
+    case 20:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->state++;
+        }
+        break;
+    case 21:
+        if (func_8003A13C() == 0) {
+            pl->f09 = 0;
+            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f184 = 0;
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->state = 0;
+        }
+        break;
+    }
+    if ((u32)(pl->f09 - 0xB) < 2U) {
+        func_80053A30();
+        pl->f184 = 0;
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801283B0);
 
