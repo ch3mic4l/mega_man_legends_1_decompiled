@@ -788,7 +788,7 @@ extern u8 D_8010CA9C[];
 s32 func_801076F0(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s16 sum = 0;
-    s16 i;
+    s16 i; /* asm: `sll v0,a1,16; sra v0,v0,16` narrows the counter (a1/v0) that an addiu steps */
     u8 *row;
     u8 *tab = D_8010CA9C; /* a local for the table base: it fixes the register and the order of the loads */
     u16 idx = *(u16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
@@ -1114,7 +1114,7 @@ void func_80107FF4(StgRec *r) {
     St04Box *box;
     s32 turn;
     u16 var; /* narrow: widening it to s32/u32 changes 11 lines */
-    s16 i; /* narrow loop index (the table offset is (s16)i * 8): widening it to s32 changes 34 lines and shrinks the function from 1008 to 996 bytes */
+    s16 i; /* narrow loop index (the table offset is (s16)i * 8): widening it to s32 changes 34 lines and shrinks the function from 1008 to 996 bytes; asm: `sll v0,v0,16; sra a2,v0,16` narrows the counter (v0/a2) that an addiu steps */
     u32 dx;
     u32 dz;
     s32 w;
