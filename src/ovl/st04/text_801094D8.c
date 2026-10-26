@@ -271,9 +271,9 @@ void func_801094D8(StgRec *obj) {
             *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
             *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
             *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-            idx = obj->f0B & 7; /* position found by a farm permuter run (score 0); written before the 0x30 store it keeps the scheduler's order */
             *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
             *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            idx = obj->f0B & 7;
             rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
             RotMatrixZ(D_80111CB4[idx] >> 2, rot);
             RotMatrixY((u32)obj->f0B << 6, rot);
