@@ -2669,13 +2669,106 @@ void func_80110244(StgRec *arg0) {
     func_8011032C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011032C);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+/* The part of the record from 0xBC on that func_801144E8 works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
+ * random halfword, the byte at 0xC4, the countdown at 0xC6, the 8-byte position copy at 0xC8, the near-object at 0xD0 and the parent record's address at 0xF0. */
+typedef struct {
+    u16 f00;        /* 0x00 (0xBC) */
+    s16 f02;        /* 0x02 (0xBE) */
+    u8 pad4[0x4];
+    u8 f08;         /* 0x08 (0xC4) */
+    u8 pad9;
+    s16 f0A;        /* 0x0A (0xC6) */
+    Bytes8 f0C;     /* 0x0C (0xC8) */
+    u8 f14[8];      /* 0x14 (0xD0) */
+    u8 pad1C[0x18];
+    u32 f34;        /* 0x34 (0xF0) */
+} StgTail144E8;
+PS1_LAYOUT(StgTail144E8, 0x38);
+s32 func_80111634(StgRec *arg0);
+extern u32 D_8011C86C[];
+extern StgPos D_801224AC[1];
+extern s16 D_801224AE[1];
+extern s16 D_801224B0[1];
+extern StgPos32 D_801224B4[1];
+extern s32 D_801224B8;
+extern s32 D_801224BC;
+/* Per-frame step of the record: copies the position to pos2/fix2/rot2, picks the colour (white once when flag 0x20 of f0E is set) and a random value,
+ * follows the parent's vector and matrix when flag 0x10 of the tail halfword is set, runs the state handler D_8011C86C[f09], then rebuilds the matrix
+ * at 0x8C from rot (when the flag is clear), lets func_8002FEA4 move the record (0x40) and registers the near-object (record bit 0 and flag 8).
+ * The same function as st09's func_801144E8 (identical asm: tools/families.py). */
+void func_8011032C(StgRec *obj) {
+    StgTail144E8 *tail = (StgTail144E8 *)((u8 *)obj + 0xBC); /* PS1-layout */
+
+    *(Bytes8 *)&((StgMove *)obj)->pos2 = *(Bytes8 *)&((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    *(Bytes8 *)&((StgMove *)obj)->rot2 = *(Bytes8 *)&((StgMove *)obj)->rot;
+    if (obj->f0E & 0x20) {
+        obj->f0E &= 0xDF;
+        obj->fB4 = 0x00FFFFFF; /* white */
+    } else {
+        obj->fB4 = 0x808080;
+    }
+    tail->f02 = rand();
+    if ((obj->f00 & 2) && (tail->f00 & 0x10)) {
+        ((StgMove *)obj)->pos = *(StgPos *)&PS1_P(StgRec, tail->f34)->f180[obj->f0D];
+        ((StgMove *)obj)->fix.x = (s32)((u32)(s32)((StgMove *)obj)->pos.x << 16);
+        ((StgMove *)obj)->fix.y = (s32)((u32)(s32)((StgMove *)obj)->pos.y << 16); /* x, y, z in this order: the other orders change the load order */
+        ((StgMove *)obj)->fix.z = (s32)((u32)(s32)((StgMove *)obj)->pos.z << 16);
+        *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&((StgMove *)obj)->pos; /* PS1-layout: the 8 bytes at 0xAC */
+        *(MATRIX *)((u8 *)obj + 0x8C) = ((MATRIX *)((u8 *)PS1_P(StgRec, tail->f34) + 0x240))[obj->f0D]; /* PS1-layout */
+        obj->fB2 = obj->f0D;
+    }
+    if (tail->f00 & 2) {
+        func_80111634(obj);
+    }
+    PS1_FN(StgFn, D_8011C86C[obj->f09])(obj);
+    if (tail->f00 & 1) {
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        tail->f00 &= 0xFFFE;
+    }
+    if (tail->f0A != 0) {
+        tail->f0A--;
+    }
+    if (!(tail->f00 & 0x10)) {
+        *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&((StgMove *)obj)->pos; /* PS1-layout: the 8 bytes at 0xAC */
+        obj->fB2 = obj->f0D;
+        D_801224AC[0].x = ((StgMove *)obj)->rot.z;
+        D_801224AE[0] = ((StgMove *)obj)->rot.x;
+        D_801224B0[0] = ((StgMove *)obj)->rot.y;
+        RotMatrix((SVECTOR *)D_801224AC, (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout: the matrix, translation included, from 0x8C */);
+        D_801224B4[0].x = 0x200;
+        D_801224B8 = 0x200;
+        D_801224BC = 0x200;
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)D_801224B4); /* PS1-layout */
+    }
+    if (tail->f00 & 0x40) {
+        D_801224AC[0] = ((StgMove *)obj)->pos;
+        D_801224B4[0] = ((StgMove *)obj)->fix;
+        func_8002FEA4((u8 *)obj, 0x1800, 0, 0);
+        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        ((StgMove *)obj)->pos = D_801224AC[0];
+        ((StgMove *)obj)->fix = D_801224B4[0];
+    }
+    if ((obj->f00 & 1) && (tail->f00 & 8)) {
+        D_801224AC[0] = ((StgMove *)obj)->pos;
+        D_801224B4[0] = ((StgMove *)obj)->fix;
+        func_8002FEA4((u8 *)obj, 0x1800, 0, 0);
+        tail->f0C = *(Bytes8 *)&((StgMove *)obj)->pos;
+        ((StgMove *)obj)->pos = D_801224AC[0];
+        ((StgMove *)obj)->fix = D_801224B4[0];
+        func_8003430C((u8 *)tail + 0xC /* PS1-layout */, 0x50, (u8 *)&((StgMove *)obj)->pos, 0x40, 0x200, 0xA000, obj->f01, tail->f14, tail->f08 | 0x09880000, 0x800000, 0);
+    }
+}
 
 void func_80110834(StgRec *arg0) { /* a D_8011C860 handler, called through StgFn */
     func_800318D8((u8 *)arg0);
 }
 
-void func_80110854(void) {}
+void func_80110854(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
 
