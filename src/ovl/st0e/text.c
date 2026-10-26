@@ -363,36 +363,38 @@ void func_80100B38(ObjHdr *h) {
     func_801010D8((StgRec *)h, p);
 }
 
-void func_80100BAC(StgRec *arg0) {
-    StgTabRec *sub = (StgTabRec *)((u8 *)arg0 + 0x500); /* PS1-layout */
+/* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
+ * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state. */
+void func_80100BAC(StgRec *rec) {
+    StgTabRec *sub = (StgTabRec *)((u8 *)rec + 0x500); /* PS1-layout */
     u32 i;
 
-    arg0->f00 |= 2;
-    arg0->f54 = 0;
-    if (arg0->f03 == 0) {
-        arg0->f56 = 0xC00;
+    rec->f00 |= 2;
+    rec->f54 = 0;
+    if (rec->f03 == 0) {
+        rec->f56 = 0xC00;
     } else {
-        arg0->f56 = 0x800;
+        rec->f56 = 0x800;
     }
-    arg0->f158 = 0x02000200;
-    arg0->f58 = 0;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
-    arg0->f15E = 0;
+    rec->f158 = 0x02000200;
+    rec->f58 = 0;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    rec->f15E = 0;
     for (i = 0; i < 0x18; i++) {
-        *(s16 *)((u8 *)arg0 + 0x186 + i * 8) = 0x4210; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x186 + i * 8) = 0x4210; /* PS1-layout */
     }
-    *(u16 *)((u8 *)arg0 + 0x22E) |= 0x8000; /* PS1-layout */
-    func_8002F9C4((u8 *)arg0, NULL);
-    func_800322A8((u8 *)arg0, 0, 0);
-    func_80101090((s32)PS1_A(arg0), sub, 0);
-    arg0->pad109[2] = 0; /* +0x10B */
-    arg0->pad115[2] = 0; /* +0x117 */
-    *(s8 *)&arg0->pad115[0x2E] = -1; /* +0x143 */
-    *(s8 *)&arg0->pad115[0x32] = -1; /* +0x147 */
-    *(s8 *)&arg0->pad115[0x36] = -1; /* +0x14B */
-    *(s8 *)&arg0->pad115[0x3A] = -1; /* +0x14F */
-    arg0->state = 0;
-    arg0->f0D++;
+    *(u16 *)((u8 *)rec + 0x22E) |= 0x8000; /* PS1-layout */
+    func_8002F9C4((u8 *)rec, NULL);
+    func_800322A8((u8 *)rec, 0, 0);
+    func_80101090((s32)PS1_A(rec), sub, 0);
+    rec->pad109[2] = 0; /* +0x10B */
+    rec->pad115[2] = 0; /* +0x117 */
+    *(s8 *)&rec->pad115[0x2E] = -1; /* +0x143 */
+    *(s8 *)&rec->pad115[0x32] = -1; /* +0x147 */
+    *(s8 *)&rec->pad115[0x36] = -1; /* +0x14B */
+    *(s8 *)&rec->pad115[0x3A] = -1; /* +0x14F */
+    rec->state = 0;
+    rec->f0D++;
 }
 
 void func_80100CA8(StgRec *arg0) {

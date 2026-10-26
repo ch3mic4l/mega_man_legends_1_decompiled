@@ -991,6 +991,8 @@ PS1_LAYOUT(SceneEnt, 6);
 void func_8010200C(StgRec *arg0);
 void func_80102818(StgRec *arg0);
 
+/* Fires the entry the first cursor (D_801098F8) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_801098FC) when its key equals the
+ * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_8010200C. */
 void func_80102134(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
@@ -1014,13 +1016,14 @@ void func_80102134(StgRec *rec) {
 extern u32 D_801098F8, D_801098FC;
 extern u8 D_80104CFC[], D_80104D8C[];
 
-void func_8010227C(StgRec *arg0) {
-    func_8002F9C4((u8 *)arg0, NULL);
-    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_801098F8 and D_801098FC) at their first entries and steps to the next state (f08). */
+void func_8010227C(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
     D_801098F8 = PS1_A(D_80104CFC);
     D_801098FC = PS1_A(D_80104D8C);
-    arg0->f08++;
+    rec->f08++;
 }
 
 /* State handler of a stage object (indexed by f09; caller not visible in C): state 0 starts
@@ -1229,6 +1232,8 @@ void func_80102818(StgRec *arg0) {
     }
 }
 
+/* Fires the entry the first cursor (D_80109910) points at when its key equals the scene key (the halfword at the scene record's +8, then D_800C4C64) and the entry of the second (D_80109914) when its key equals the
+ * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs func_80102818. */
 void func_80102940(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
@@ -1252,11 +1257,12 @@ void func_80102940(StgRec *rec) {
 extern u32 D_80109910, D_80109914;
 extern u8 D_80105164[], D_801051E8[];
 
-void func_80102A88(StgRec *arg0) {
-    func_8002F9C4((u8 *)arg0, NULL);
-    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80109910 and D_80109914) at their first entries and steps to the next state (f08). */
+void func_80102A88(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
     D_80109910 = PS1_A(D_80105164);
     D_80109914 = PS1_A(D_801051E8);
-    arg0->f08++;
+    rec->f08++;
 }

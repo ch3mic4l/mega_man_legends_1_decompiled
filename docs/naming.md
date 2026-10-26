@@ -1725,3 +1725,10 @@ The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80021834` | `Map_cell_cull` (was `func_80021834`) | func | behaviour: MATCHING; for one map cell (x, y, tile) the map walk func_80020BB4 and its quadrant loops func_80021258 / func_80021548 hand it: sets the point's height from the tile, rotates it with the GTE, drops it outside the depth limit (scratchpad 0x76) or the depth-scaled reach, then sends a negative tile to func_8002196C or sets the tile's bit in one of the two bitmaps at STAGE_CLEAR_LOW_FIRST by depth; locals `mac` (the rotated point), `reach` (the depth over 4, then the reach). The bitmaps' meaning for the drawer is not established, so they keep their memmap name |
+
+### The sweep88 conversions (m7-sweep88 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep88 (the st15/st18/st1e init handlers `func_80100FF0`, `func_80101644`, `func_8010227C`, `func_80102A88`, the st1e trigger handlers `func_80102134`, `func_80102940`, st0e `func_80100BAC`, st0c `func_801008FC`, the queued-object runners st04 `func_80101F58` and st09 `func_80100BF0`) got a block comment and readable parameters and locals (`rec`, `entry`, `scene_rec`). **None is renamed**: each is a state handler or runner reached through a handler table whose owner is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 56734938b..HEAD` | same | func | kept: handlers whose owner object is not read yet |
