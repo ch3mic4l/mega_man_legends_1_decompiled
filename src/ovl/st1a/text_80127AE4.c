@@ -543,7 +543,91 @@ void func_801289B8(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801289F4);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128B28);
+/* The motion half of the sparkle effect record, from 0x28 (PS1-layout: offsets in the comments). */
+typedef struct {
+    s32 ang;       /* 0x00 */
+    u16 phase;     /* 0x04 */
+    s16 life;      /* 0x06 */
+    u32 hit;       /* 0x08 */
+    u8 pad0C[0x6];
+    u16 base_y;    /* 0x12 */
+    u8 pad14[0x4];
+    u8 f18;        /* 0x18 */
+    u8 f19;        /* 0x19 */
+    u16 f1A;       /* 0x1A */
+    u8 pad1C[0x4];
+} StgGlintSub;
+PS1_LAYOUT(StgGlintSub, 0x20);
+
+/* The sparkle effect record func_80128B28 ages (PS1-layout: offsets in the comments; the 0x48-byte slot of the effect pool). */
+typedef struct {
+    u8 kind;       /* 0x00 */
+    u8 f01;        /* 0x01 */
+    u8 pad2[0x6];
+    u8 f08;        /* 0x08 */
+    u8 pad9[0xF];
+    u32 f18;       /* 0x18 */
+    s16 f1C;       /* 0x1C */
+    s16 f1E;       /* 0x1E */
+    s16 f20;       /* 0x20 */
+    u8 f22;        /* 0x22 */
+    u8 f23;        /* 0x23 */
+    u16 f24;       /* 0x24 */
+    u8 pad26[0x2];
+    union {
+        StgGlintSub sub;       /* 0x28 */
+        struct {
+            u8 pad[0x18];
+            u8 fade;           /* 0x40: the byte StgGlintSub calls f18, seen from the record */
+        } v;
+    } u;
+} StgGlint;
+PS1_LAYOUT(StgGlint, 0x48);
+
+extern u8 D_80138CDC[]; /* the (u, v) byte pairs of the seven animation frames */
+extern u8 D_80138CDD[];
+extern s32 D_80138CEC;
+
+void func_80128B28(StgRec *h) {
+    StgGlint *arg0 = (StgGlint *)h;
+    StgGlintSub *m = &arg0->u.sub;
+    s16 hit[3];
+    s32 ang;
+    u8 c;
+
+    if (func_80049C54((u8 *)&arg0->f1C, (u8 *)&arg0->f1C, &D_80138CEC, arg0->f01) == 0 && !(m->hit & 0x02000000)) {
+        arg0->u.v.fade = m->life < 6 ? m->life * 16 : 0x80;
+        c = m->f18;
+        arg0->f18 = 0x2E000000 | (c << 16) | (c << 8) | c;
+        m->f19++;
+        if (m->f19 >= 7) {
+            m->f19 = 0;
+        }
+        arg0->f22 = D_80138CDC[m->f19 * 2];
+        arg0->f23 = D_80138CDD[m->f19 * 2];
+        arg0->f24 += 2;
+        m->f1A++;
+        ang = (m->ang + (rsin((m->f1A & 0x3F) << 6) << 8 >> 12)) & 0xFFF;
+        arg0->f1C += rsin(ang) * 0x28 >> 12;
+        arg0->f20 += rcos(ang) * 0x28 >> 12;
+        m->phase = (m->phase + 0x20) & 0xFFF;
+        arg0->f1E = m->base_y + (rsin(m->phase) * 0x50 >> 12);
+        hit[0] = arg0->f1C;
+        hit[1] = arg0->f1E;
+        hit[2] = arg0->f20;
+        hit[1] = func_80048EA4((u8 *)hit, &D_80138CEC, 0, arg0->f01);
+        if (hit[1] < arg0->f1E) {
+            arg0->f1E = hit[1];
+        }
+        func_800341BC((u8 *)&arg0->f1C, arg0->f24, 0, 0xA000, arg0->f01, (u8 *)&m->hit, 0x68000010, 0, 0x80);
+        m->hit = 0;
+        m->life--;
+        if (m->life != 0) {
+            return;
+        }
+    }
+    arg0->f08++;
+}
 
 void func_80128D9C(StgRec *arg0) {
     StgRec *obj = (StgRec *)func_80036294(*(s8 *)&arg0->f0C);
