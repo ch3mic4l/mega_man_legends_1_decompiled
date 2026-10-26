@@ -91,6 +91,7 @@ void func_80123C00(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80123C00", func_80123F24);
 
-void func_80124024(StgRec *arg0) {
+void func_80124024(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801331A8[arg0->f08])(arg0);
 }

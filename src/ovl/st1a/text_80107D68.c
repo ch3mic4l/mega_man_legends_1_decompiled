@@ -556,7 +556,8 @@ call_a0:
     return 1;
 }
 
-void func_80109540(StgRec *arg0) {
+void func_80109540(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80131B90[arg0->f08])(arg0);
 }
 
@@ -613,7 +614,8 @@ void func_8010957C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010973C);
 
-void func_801098F8(u8 *arg0) {
+void func_801098F8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -723,7 +725,8 @@ void func_80109CB4(StgRec *arg0) {
     }
 }
 
-void func_80109D98(u8 *arg0) {
+void func_80109D98(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
@@ -956,7 +959,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_8010A688(u8 *arg0) {
+void func_8010A688(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
@@ -1143,7 +1147,8 @@ void func_8010AAA4(StgRec *arg0) {
     }
 }
 
-void func_8010AC44(u8 *arg0) {
+void func_8010AC44(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
