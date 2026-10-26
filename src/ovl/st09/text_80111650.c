@@ -818,6 +818,8 @@ void func_80113878(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
 extern u16 D_8011E278[], D_8011E27A[], D_8011E290[], D_8011E292[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E7C(StgRec *arg0) {
     s32 sp10[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = arg0->f9C;
@@ -884,7 +886,12 @@ hit:
     *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
     *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112E7C);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801130F0(StgRec *arg0) {
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
     u32 x, y, z;
@@ -917,7 +924,12 @@ void func_801130F0(StgRec *arg0) {
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801130F0);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801131FC(StgRec *arg0) {
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
     u32 f = arg0->f9C;
@@ -995,7 +1007,12 @@ hit:
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801131FC);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113490(StgRec *arg0) {
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -1020,6 +1037,9 @@ void func_80113490(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f00 |= 2;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113490);
+#endif
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
