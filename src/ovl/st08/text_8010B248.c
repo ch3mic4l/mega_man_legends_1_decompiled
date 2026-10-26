@@ -124,8 +124,8 @@ void func_801023A4(StgRec *arg0);
 extern u32 D_8011330C[];
 void func_80102B58(StgRec *arg0);
 extern u32 D_80113874[];
-void func_80102B94(StgRec *arg0);
-void func_80102F4C(u8 *arg0);
+void func_80102B94(ObjHdr *arg0);
+void func_80102F4C(StgRec *arg0);
 extern u32 D_801138A4[];
 void func_80102F6C(StgRec *arg0);
 extern u8 D_801138B4[][16];
@@ -145,7 +145,7 @@ extern u8 D_80113980[];
 void func_801031A4(StgRec *arg0);
 u8 func_801054FC(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
-void func_801033EC(u8 *arg0);
+void func_801033EC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80103414(StgRec *arg0);
 void func_80103490(StgRec *arg0);
@@ -160,13 +160,13 @@ void func_80103838(StgRec *arg0);
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
 void func_8010386C(StgRec *arg0);
-void func_80103CDC(u8 *arg0);
+void func_80103CDC(StgRec *arg0);
 void func_80103D04(StgRec *arg0);
 void func_80103DAC(StgRec *arg0);
 extern u32 D_801139EC[];
 void func_80103E38(StgRec *arg0);
 void func_80103E74(StgRec *arg0);
-void func_80104298(u8 *arg0);
+void func_80104298(StgRec *arg0);
 void func_801042C0(StgRec *arg0);
 void func_80104368(StgRec *arg0);
 void func_801043CC(StgRec *arg0);
@@ -269,19 +269,19 @@ void func_8010859C(ObjHdr *h);
 void func_801088EC(StgRec *arg0);
 void func_80108EF0(StgRec *arg0);
 extern u32 D_80113FC4[];
-void func_80109710(StgRec *arg0);
+void func_80109710(ObjHdr *arg0);
 void func_8010A418(StgRec *, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80113FD4[];
 void func_801099DC(StgRec *arg0);
-void func_80109B1C(u8 *arg0);
-void func_80109B3C(void);
+void func_80109B1C(StgRec *arg0);
+void func_80109B3C(StgRec *arg0);
 extern u8 D_80113FEC[];
 void func_8010A7E4(StgRec *arg0, u32 arg1);
 void func_8010A8E8(StgRec *h, u32 arg1);
 void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
-void func_8010A910(StgFx *arg0);
+void func_8010A910(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 void func_8001D648(u32);
 void func_8010AEC8(StgRec *);
@@ -537,7 +537,7 @@ void func_8010B888(StgFx *arg0) {
 extern u8 D_801140A8[];
 extern u8 D_801140B4[];
 /* The same function as st05's func_801241A8 (identical asm: tools/families.py). */
-void func_8010B9D0(StgRec *arg0) {
+void func_8010B9D0(StgRec *arg0, u32 arg1) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
     *(StgPos *)((u8 *)arg0 + 0xAC) = arg0->pos; /* PS1-layout */
     arg0->f54 = 0;
@@ -907,7 +907,8 @@ void func_8010CB24(ObjHdr *h) {
 
 extern u32 D_801140FC[];
 
-void func_8010CB78(StgRec *arg0) {
+void func_8010CB78(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801140FC[arg0->f08])(arg0);
 }
 
@@ -1110,9 +1111,9 @@ void func_8010D06C(StgRec *arg0) {
     FADE->f08 = 1;
 }
 
-void func_8010D190(void) {}
+void func_8010D190(StgRec *arg0) {}
 
-void func_8010D198(void) {}
+void func_8010D198(StgRec *arg0) {}
 
 extern u32 D_80114128[];
 
@@ -1454,7 +1455,8 @@ void func_8010DFE8(u8 arg0, u8 arg1) {
 
 extern u32 D_80114160[];
 
-void func_8010E028(StgRec *arg0) {
+void func_8010E028(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80114160[arg0->f08])(arg0);
 }
 
@@ -1957,7 +1959,8 @@ s32 func_8010EF7C(StgRec *arg0) {
 
 extern u32 D_80114214[];
 
-void func_8010EFE8(StgRec *arg0) {
+void func_8010EFE8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80114214[arg0->f08])(arg0);
 }
 
@@ -1990,7 +1993,7 @@ void func_8010F274(StgRec *arg0) {
     func_80031A4C((u8 *)arg0);
 }
 
-void func_8010F324(void) {}
+void func_8010F324(StgRec *arg0) {}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a narrow counter without asm evidence (D9) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -2248,7 +2251,8 @@ void func_8010FFB0(StgFx *h) {
 
 extern u32 D_80114224[];
 
-void func_80110084(StgFx *arg0) {
+void func_80110084(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80114224[arg0->f3])(arg0);
 }
 
