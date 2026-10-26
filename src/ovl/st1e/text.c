@@ -331,15 +331,15 @@ void func_80100780(StgRec *arg0) {
 /* Scene-script step (like func_801003A0): at f10 == 0 calls func_8010033C(2), puts the object at f24 into mode f09 = 1 (state 0, flag 2 set, fixed
  * position words 0xEC780000 / 0xF98E0000, f24 and f56 cleared), clears the flag 2 of the objects at f30, f28 and f2C and spawns 11 effect records (kind 1,
  * f02 = 0x2A, index i in f03, flag 0x20 in f06); at f10 == 0xBD puts that object back to mode 0 and calls func_8002EE90(0x100, 0x80). */
-void func_801007B8(StgRec *arg0) {
+void func_801007B8(StgRec *ctl) {
     StgRec *obj;
     s8 *flags;
     StgRec *spawn;
     s32 i;
 
-    if (arg0->f10 == 0) {
+    if (ctl->f10 == 0) {
         func_8010033C(2);
-        obj = PS1_P(StgRec, arg0->f24);
+        obj = PS1_P(StgRec, ctl->f24);
         obj->f09 = 1;
         obj->f1C = 0xEC780000;
         obj->state = 0;
@@ -348,11 +348,11 @@ void func_801007B8(StgRec *arg0) {
         obj->f56 = 0;
         obj->f00 |= 2;
         /* the first flag byte is reached through obj (a second pointer local puts it in a0 instead of a1: 3 differing lines, score 15) */
-        obj = PS1_P(StgRec, arg0->f30);
+        obj = PS1_P(StgRec, ctl->f30);
         *(s8 *)obj &= ~2;
-        flags = PS1_P(s8, arg0->f28);
+        flags = PS1_P(s8, ctl->f28);
         *flags &= ~2;
-        flags = PS1_P(s8, arg0->f2C);
+        flags = PS1_P(s8, ctl->f2C);
         *flags &= ~2;
         i = 0;
         do {
@@ -366,8 +366,8 @@ void func_801007B8(StgRec *arg0) {
             i += 1;
         } while (i < 0xB);
     }
-    if (arg0->f10 == 0xBD) {
-        obj = PS1_P(StgRec, arg0->f24);
+    if (ctl->f10 == 0xBD) {
+        obj = PS1_P(StgRec, ctl->f24);
         obj->f09 = 0;
         obj->state = 0;
         func_8002EE90(0x100, 0x80);

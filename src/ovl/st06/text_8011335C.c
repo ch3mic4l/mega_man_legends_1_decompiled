@@ -19,46 +19,46 @@ s32 func_80113548(StgRec *);
 /* State handler (f08) of a scripted actor, the twin of func_8010EE38 and sibling of func_8010CAD8: 0 sets the record up (func_801134B8), 1 waits for func_80113548, 2 turns the actor
  * toward the player and, when the turn is done and the window is idle, asks for window 0x13 and sets fAC to 8, 3 waits for the window to close and restores the
  * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with func_80051B68(actor, 1, -1, 0). */
-void func_8011335C(StgRec *arg0) {
+void func_8011335C(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    switch (arg0->f08) {
+    switch (actor->f08) {
     case 0:
-        func_801134B8(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_801134B8(actor);
+        actor->f08 = actor->f08 + 1;
         break;
     case 1:
-        if (func_80113548(arg0) != 0) {
-            arg0->f08 = arg0->f08 + 1;
+        if (func_80113548(actor) != 0) {
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x13);
-                arg0->fAC = 8;
-                arg0->f08 = arg0->f08 + 1;
+                actor->fAC = 8;
+                actor->f08 = actor->f08 + 1;
             }
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             Camera_move_end_scene_restore();
-            arg0->f08 = arg0->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD = pl->fBD & 0x7F;
             pl->f00 |= 2;
-            arg0->f08 = 1;
+            actor->f08 = 1;
         }
         break;
     }
-    func_80051B68((u8 *)arg0, 1, -1, 0U);
+    func_80051B68((u8 *)actor, 1, -1, 0U);
 }
 
 extern s32 D_8012BA40[4];

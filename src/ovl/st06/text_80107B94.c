@@ -126,50 +126,51 @@ void func_80107E8C(StgRec *arg0) {
 
 void func_80107F1C(StgHdlRec *arg0) {}
 
-/* Intro-scene step of the player record (called through D_80124954 by f0C, like the other StgRec handlers; the player work is viewed as PL_WORK for its saved
- * position and rotation): state 0 stores the camera-side position (0x206, -0x301, 0x90F), the fixed-point copies and clears the bound object; the
- * following states wait for the scene byte, start a window request and count a delay of 10 down. */
+/* Step of the player record (state in f0D; called through D_80124954 by f0C like the other StgRec handlers; the record is viewed as PL_WORK for the saved
+ * position and rotation). State 0 stores the saved position (0x206, -0x301, 0x90F), mode 0x30, a zero rotation and no bound object (f184), and its 16.16 copy;
+ * 1 waits for the scene byte at +9 to be 1; 2 asks for window 0x13 and sets mode 0x32; 3 waits until the window flags are clear, then calls func_8001D648(0x70003)
+ * and sets a delay of 10 in f0E; 4 counts that delay down and calls func_8001F158. Each state moves on to the next by counting f0D up. */
 #define PL(r) ((PL_WORK *)(r))
-void func_80107F24(StgRec *arg0) {
+void func_80107F24(StgRec *player) {
     u8 *scene = D_800C4C48;
 
-    switch (arg0->f0D) {
+    switch (player->f0D) {
     case 0:
-        PL(arg0)->savedPos.x = 0x206;
-        PL(arg0)->savedPos.y = -0x301;
-        PL(arg0)->savedPos.z = 0x90F;
-        PL(arg0)->f448 = 0x30;
-        PL(arg0)->savedRot.x = 0;
-        PL(arg0)->savedRot.y = 0;
-        PL(arg0)->savedRot.z = 0;
-        PL(arg0)->f184 = 0;
-        PL(arg0)->savedFix.x = (u32)PL(arg0)->savedPos.x << 16;
-        PL(arg0)->savedFix.y = (u32)PL(arg0)->savedPos.y << 16;
-        PL(arg0)->savedFix.z = (u32)PL(arg0)->savedPos.z << 16;
-        PL(arg0)->f0D++;
+        PL(player)->savedPos.x = 0x206;
+        PL(player)->savedPos.y = -0x301;
+        PL(player)->savedPos.z = 0x90F;
+        PL(player)->f448 = 0x30;
+        PL(player)->savedRot.x = 0;
+        PL(player)->savedRot.y = 0;
+        PL(player)->savedRot.z = 0;
+        PL(player)->f184 = 0;
+        PL(player)->savedFix.x = (u32)PL(player)->savedPos.x << 16;
+        PL(player)->savedFix.y = (u32)PL(player)->savedPos.y << 16;
+        PL(player)->savedFix.z = (u32)PL(player)->savedPos.z << 16;
+        PL(player)->f0D++;
         break;
     case 1:
         if (scene[9] == 1) {
-            PL(arg0)->f0D++;
+            PL(player)->f0D++;
         }
         break;
     case 2:
         func_80053A08(0, 0x13);
-        PL(arg0)->f448 = 0x32;
-        PL(arg0)->f0D++;
+        PL(player)->f448 = 0x32;
+        PL(player)->f0D++;
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001D648(0x70003);
-            arg0->f0E = 10;
-            PL(arg0)->f0D++;
+            player->f0E = 10;
+            PL(player)->f0D++;
         }
         break;
     case 4:
         /* the timer is tested as a signed byte (sll 24 / bnez in the original) */
-        if (--*(s8 *)&arg0->f0E == 0) {
+        if (--*(s8 *)&player->f0E == 0) {
             func_8001F158();
-            PL(arg0)->f0D++;
+            PL(player)->f0D++;
         }
         break;
     }

@@ -41,47 +41,47 @@ void func_80017C30(u32 arg0);
  * 0 sinks it to -0x31F, 1 raises it back to -0x30C, 2 sets it to -0x44C, 3 sinks it to -0x12BF and calls func_80017C30(0xB), 4 sinks it to -0x176F and
  * ends in state 7, 5 resets it to -0x4E2 and the position to x 0x3E8, z 0xAF0, 6 moves z down to -0x12B. State 7 is an explicit empty case in the original
  * (its jump table entry is the end of the function, not the default). The negative constants stored in it are s16 stores (a u16 store folds to the positive constant). */
-void func_80100F68(StgRec *arg0) {
-    switch (arg0->state) {
+void func_80100F68(StgRec *obj) {
+    switch (obj->state) {
     case 0:
-        *(u16 *)((u8 *)arg0 + 0xE) -= 1;
-        if ((s16)*(u16 *)((u8 *)arg0 + 0xE) < -0x31F) {
-            arg0->state += 1;
+        *(u16 *)((u8 *)obj + 0xE) -= 1;
+        if ((s16)*(u16 *)((u8 *)obj + 0xE) < -0x31F) {
+            obj->state += 1;
         }
         break;
     case 1:
-        *(u16 *)((u8 *)arg0 + 0xE) += 1;
-        if ((s16)*(u16 *)((u8 *)arg0 + 0xE) >= -0x30C) {
-            arg0->state -= 1;
+        *(u16 *)((u8 *)obj + 0xE) += 1;
+        if ((s16)*(u16 *)((u8 *)obj + 0xE) >= -0x30C) {
+            obj->state -= 1;
         }
         break;
     case 2:
-        *(s16 *)((u8 *)arg0 + 0xE) = -0x44C;
-        arg0->state += 1;
+        *(s16 *)((u8 *)obj + 0xE) = -0x44C;
+        obj->state += 1;
         break;
     case 3:
-        *(u16 *)((u8 *)arg0 + 0xE) -= 6;
-        if ((s16)*(u16 *)((u8 *)arg0 + 0xE) < -0x12BF) {
+        *(u16 *)((u8 *)obj + 0xE) -= 6;
+        if ((s16)*(u16 *)((u8 *)obj + 0xE) < -0x12BF) {
             func_80017C30(0xB);
-            arg0->state += 1;
+            obj->state += 1;
         }
         break;
     case 4:
-        *(u16 *)((u8 *)arg0 + 0xE) -= 6;
-        if ((s16)*(u16 *)((u8 *)arg0 + 0xE) < -0x176F) {
-            arg0->state = 7;
+        *(u16 *)((u8 *)obj + 0xE) -= 6;
+        if ((s16)*(u16 *)((u8 *)obj + 0xE) < -0x176F) {
+            obj->state = 7;
         }
         break;
     case 5:
-        *(s16 *)((u8 *)arg0 + 0xE) = -0x4E2;
-        arg0->pos.x = 0x3E8;
-        arg0->pos.z = 0xAF0;
-        arg0->state += 1;
+        *(s16 *)((u8 *)obj + 0xE) = -0x4E2;
+        obj->pos.x = 0x3E8;
+        obj->pos.z = 0xAF0;
+        obj->state += 1;
         break;
     case 6:
-        arg0->pos.z -= 8;
-        if (arg0->pos.z < -0x12B) {
-            arg0->state += 1;
+        obj->pos.z -= 8;
+        if (obj->pos.z < -0x12B) {
+            obj->state += 1;
         }
         break;
     case 7:
