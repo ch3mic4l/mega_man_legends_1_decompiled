@@ -876,6 +876,8 @@ void func_801196E8(StgRec *arg0) {
 
 void func_80119B78(StgRec *, s32, s32);
 
+s32 func_80119C8C(StgRec *r);
+
 /* The group step of the seven-slot table in st06 (D_8012BAA0 is the mask of the used slots, D_8012BAAC[i] the record of slot i; the caller is not known, so
  * no name): first asks func_80119C8C for a result, then walks the used slots. For a record of kind 0x23 it sets or clears bit 7/8 of the halfword at +0x32C by
  * bit i of rec->f0F and that result, handles the flag bits 2, 8 and 4 of f0C (func_80119B78 starts the free slot of 3..6, the link word at +0x328 is

@@ -656,6 +656,8 @@ extern StgPos D_8011A6B0;
 extern StgPos32 D_8011A6B8;
 void func_80102F24(ObjHdr *h);
 
+void func_80017684(s32 *src, s32 *dst, s32 count);
+
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (the st09 twin func_80106FCC, with this stage's handler row D_80114C7C): remembers the
  * animation byte, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, runs the handler
  * of the state byte f08, copies six words from +0x35C to the scratchpad (0x120) and runs func_8003346C and, with record flag bit 2, func_8002C8CC. With record

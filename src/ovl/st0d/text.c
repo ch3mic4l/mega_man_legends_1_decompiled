@@ -1,4 +1,5 @@
 #include "common.h"
+#include "cdqueue.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -370,7 +371,7 @@ void func_80100DF0(StgRec *arg0) {
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8010C8B0);
         ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010C8FC);
-        *(u32 *)&arg0->f0C = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
         func_8001EAE8(D_8010C84C);
         func_8001EAE8(D_8010C84C + 0x14);
         func_8001D854(0x10);
@@ -696,8 +697,6 @@ extern s32 D_8010D258[];
 extern s32 D_8010D278[];
 extern s32 D_8010D2C4[];
 extern s32 D_8010D430[];
-void Cd_enqueue_6(u32);
-s32 Cd_is_busy(void);
 void func_80101E04(s8 arg0);
 
 /* The start-up state machine of an st0d record (state byte f05). State 0 asks for sound 0x10 and goes on; state 1 waits for func_80042238 on the player block,
@@ -754,7 +753,7 @@ void func_80101644(StgRec *arg0) {
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
         pl->fC0 = arg0->f24;
         func_8001E6C0(0, 0, 0);
-        *(u32 *)&arg0->f0C = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
         if (arg0->f0B == 0) {
             D_800BC7F0 = PS1_A(D_8010D000);
             ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010D04C);
