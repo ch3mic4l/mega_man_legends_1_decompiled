@@ -299,8 +299,8 @@ void func_80100B24(StgHdlRec *h) {
             temp_v1 = PS1_P(StgRec, arg0->f24);
             temp_v1->f09 = 3;
             temp_v1->state = 0;
-            temp_v1->f00 = (u8)(temp_v1->f00 | 3);
-            arg0->f05 = (u8)(arg0->f05 + 1);
+            temp_v1->f00 = temp_v1->f00 | 3;
+            arg0->f05 = arg0->f05 + 1;
         }
     }
 }

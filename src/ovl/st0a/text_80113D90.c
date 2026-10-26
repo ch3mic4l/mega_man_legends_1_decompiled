@@ -276,7 +276,7 @@ void func_8010BB70(StgRec *);
 void func_8010BC6C(StgRec *arg0);
 void func_8010CBB4(StgRec *arg0);
 void func_8010E584(StgRec *arg0);
-extern s16 D_800B5206;
+extern s16 D_800B5206[];
 extern s8 D_800B5226;
 extern s32 D_800B5270;
 typedef struct {

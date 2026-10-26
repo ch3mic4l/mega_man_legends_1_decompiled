@@ -116,7 +116,7 @@ s32 func_800D8A6C(StgRec *arg0) {
     return 1;
 }
 
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern u8 D_800B5578[];
 
 void func_800D8AB8(StgRec *arg0) {
@@ -131,7 +131,7 @@ void func_800D8AB8(StgRec *arg0) {
 
     temp_s2 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     ang.vx = func_80039B80();
-    ang.vy = D_800B5206 & 0xFFF;
+    ang.vy = (u16)D_800B5206[0] & 0xFFF;
     ang.vz = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0xF) << 8;
     RotMatrixYXZ(&ang, temp_s2);
     scl.vz = 0x1000;

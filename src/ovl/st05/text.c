@@ -363,7 +363,7 @@ extern u8 D_800A395C;
 void func_8001A008(u16, s32, s32);
 void Cd_enqueue_2(s32, s32, s32);
 void func_80030150(s32 *, s16 *);
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern s16 D_800AD146;
 extern u8 D_80098788;
 void func_80101330(StgRec *);
@@ -448,7 +448,7 @@ void func_80101420(StgRec *arg0) {
         v.vz = D_800B51C8[0];
         PS1_RESIDUE(v.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
         Camera_move_end_scene_restore();
-        func_80039C54((s32 *)&v, 0x258, ((s16)D_800B5206 - 0x824) & 0xFFF, 0);
+        func_80039C54((s32 *)&v, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
         arg0->f00 = 0;
         if (!(arg0->state & 0x10)) {
             func_8003187C(PS1_P(u8, arg0->f24));

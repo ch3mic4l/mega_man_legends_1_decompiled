@@ -609,7 +609,7 @@ extern s8 D_800B51B8;
 extern s8 D_800B55F8;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern u8 D_800B526D;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
@@ -915,7 +915,7 @@ void func_801023A4(StgRec *arg0) {
         D_800B55D8 = (s32)((u32)*(u16 *)D_800B51C4 << 16);
         D_800B55DC = (s32)((u32)(u16)D_800B51C6[0] << 16);
         D_800B55E0 = (s32)((u32)(u16)D_800B51C8[0] << 16);
-        D_800B55F2 = D_800B5206;
+        D_800B55F2 = (u16)D_800B5206[0];
         arg0->f05 = 0;
         arg0->f06 = 0;
         arg0->f07 = 0;
