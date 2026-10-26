@@ -848,6 +848,8 @@ extern s16 D_80137820[]; /* 8-byte entries */
  * indexed at +2 and +4 makes the compiler grow the frame by 16 bytes. */
 extern u8 D_80137840[], D_80137842[], D_80137844[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012AB24(StgRec *arg0) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -992,6 +994,9 @@ void func_8012AB24(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012AB24);
+#endif
 
 void func_8001E390(u32 which);
 void func_8001E3F0(s32 which);
@@ -1079,6 +1084,8 @@ s32 func_8004920C(s16 *p);
  * state * 16 about X and Y (state += 13 each frame); once at or below the ground it sets the position on the ground, lays the matrix flat (a quarter turn about X),
  * clears the state byte and moves the record to the next mode. The matrix is then scaled by func_8012B44C. The y values are 1/4 turn and 16.16 units; the word
  * views over the halfword pairs are PS1 layout. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012B15C(StgRec *arg0) {
     MATRIX *m;
     s16 ground; /* narrow: the original keeps the ground height as a halfword (sll/sra before the compare); an s32 changes 19 lines and shrinks the function from 316 to 304 bytes */
@@ -1120,6 +1127,9 @@ void func_8012B15C(StgRec *arg0) {
     }
     func_8012B44C(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012B15C);
+#endif
 
 
 void func_8012B298(StgRec *arg0) {
