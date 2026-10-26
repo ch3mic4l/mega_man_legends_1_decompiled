@@ -1202,6 +1202,8 @@ void func_800176DC(void *, void *, s32);
 /* Same as the other stages' Stg_anim_palette_step: the script number (byte +3) selects a row of three halfwords in D_8011C758: the index of the first halfword of the slot's
  * area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at +0x14 is blended toward the one at
  * +0x18 by ticks_shown of entry_ticks per 5-bit channel, bit 15 set; with the flag clear the halfwords at +0x14 are copied in blocks of 32 bytes, only at tick 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the colour built by two stores to one halfword (red and green with bit 15, then blue ORed in) where the original makes one sh: an intermediate store, a device the shared-frame-slot ruling does not excuse (devsweep2 r2 review P2; the one-store forms tried leave 19-23 lines differing); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 234147bea is the equivalence proof (no functest). */
 void func_801134F4(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:func_80105E60, st05:func_8012D61C (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* an unused local: the original keeps 16 more bytes of frame (without it the frame is 0x20, not 0x30: 4 differing lines) */
@@ -1231,6 +1233,9 @@ void func_801134F4(StgRec *rec) {
         func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801134F4);
+#endif
 
 s32 func_801136E8(StgAnim *a) {
     StgAnimCmd *c;

@@ -113,7 +113,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80112348 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
 | func_80112FF4 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
 | func_80113188 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
-| func_801134F4 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
+| func_801134F4 | st03 | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
 | func_801061D8 | st04 | c FUNCTIONAL | kept at r2: the incremented step is read ahead of the stores in case 27 (an early read) besides the pad | 51cfdab87 |
 | func_801083E4 | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51cfdab87 |
 | func_801085EC | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51cfdab87 |
@@ -150,7 +150,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010D260 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
 | func_8010E064 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
 | func_8010EC30 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
-| Stg_anim_palette_step | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1d661d24f |
+| Stg_anim_palette_step | st08 | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
 | func_80110C28 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1d661d24f |
 | func_80112E7C | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
 | func_801130F0 | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
@@ -160,7 +160,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80119D6C | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1dfe20e28 |
 | func_80111EB0 | st0a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | ef60dffd6 |
 | func_80112250 | st0a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | ef60dffd6 |
-| Stg_anim_palette_step | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
+| Stg_anim_palette_step | st0b | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
 | func_8010E8DC | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
 | func_80110B5C | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
 | func_80110DD0 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
@@ -200,7 +200,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Stg_anim_palette_step | st15 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 862a34d55 |
 | Stg_anim_palette_step | st16 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 0f05d4d7a |
 | func_80108BD4 | st17 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | aa1a2f471 |
-| Stg_anim_palette_step | st17 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cabf64810 |
+| Stg_anim_palette_step | st17 | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
 | func_80108F5C | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d076497be |
 | func_8010C950 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
 | func_8010D754 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
@@ -211,7 +211,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Stg_anim_palette_step | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5dded64c |
 | func_8010B5D8 | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
 | func_8010B76C | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
-| Stg_anim_palette_step | st1d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 328ce74fe |
+| Stg_anim_palette_step | st1d | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
 | func_8001F3C8 | main | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c47be737a |
 | func_80114170 | st00 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 9b3a1db60 |
 | func_8010641C | st03 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a54f7b092 |
@@ -676,3 +676,10 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 D10: 92 (device named in each table row above). D5: 22, of which 17 have no sibling (`func_800331A0`, `func_80038370`, `func_800433FC`, `Contact_move_target`, `func_80067D10`, `func_800D8A7C`,
 `func_800D8894`, `func_800D8AE4`, `func_800D8854`, `func_80112E80`, `func_80112F70`, `func_801164A8`, `func_80105AB8`, `func_8010AFC0`, `func_80105D20`, `func_80114988`, `func_801019EC`) and 5 have another device or a lint conflict
 (`func_80037CD8`, `func_801061D8`, `func_80102280`, `func_80102600`; `func_80119580`: its signed palette shifts cannot take the `(u32)` form extentlint asks for without changing the code).
+
+### Addendum 1 (devsweep3 r1: the r2 review's P2, `.team/m7-devsweep2r2-review.md`)
+
+`st03:func_801134F4` and the `Stg_anim_palette_step` copies of st08, st0b, st17 and st1d were restored for their shared frame slot, but each stores the red/green result to the halfword
+and then reads it back and ORs the blue in (the original has one `sh`): an intermediate store. The one-store forms (`red | green | blue` as one expression, in the four operand orders tried)
+leave 19-23 lines differing (st03 measured), so all five went back to FUNCTIONAL (`NON_MATCHING` + `INCLUDE_ASM`; `make check` byte-identical, no new census sites).
+The grep for the same pattern (two consecutive stores to one lvalue, the second reading it) over `src/` finds only these five; the r2 restores with a one-store form (st00, st0d, st14, st15, st16, st1a copies) keep their frame-slot rows. Their sibling comments still name the five, whose asm has the same frame.
