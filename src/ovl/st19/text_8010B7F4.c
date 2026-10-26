@@ -1457,7 +1457,72 @@ void func_8010DE8C(StgRec *rec) {
     RotMatrixY(rec->f0B << 6, m);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DF18);
+void func_8010E198(StgRec *arg0);
+/* Step of a pickup rising out of its holder (st0d's func_8010A7D4): the holder record is at 0x44. Step 0 starts the 16.16
+ * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (func_8010E198) when its
+ * f0C word says 0x1001xx; step 2 moves the pickup up under gravity (0x40000 per frame) while spinning it (matrix at 0x18: Z
+ * tilt from D_801182C0 by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
+ * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (func_80031A4C).
+ * The same function as st04's func_801097E0 (identical asm: tools/families.py). */
+void func_8010DF18(StgRec *arg0) {
+    StgRec *holder = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x44)); /* PS1-layout: the holder record's address at 0x44 */
+    s32 top;
+    u16 y; /* the new height's halfword, kept narrow: a u32 or s32 local changes 15 lines (8 bytes shorter) */
+
+    switch (arg0->f09) {
+    case 0:
+        *(s32 *)((u8 *)arg0 + 0x4C) = 0x200000; /* PS1-layout: the 16.16 speed at 0x4C */
+        arg0->f09 = 1;
+        *(s32 *)((u8 *)arg0 + 0x48) = (s32)((u32)arg0->f38.y << 0x10); /* PS1-layout: the 16.16 height at 0x48 */
+        /* fallthrough */
+    case 1:
+        if ((*(u32 *)((u8 *)holder + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout: the word over f0C..f0F */
+            func_8010E198(holder);
+        }
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 2:
+        top = (s16)(holder->f38.y - 0x50); /* the halfword wrap of the subtraction is kept: without the cast 17 lines change */
+        *(s32 *)((u8 *)arg0 + 0x48) = *(s32 *)((u8 *)arg0 + 0x48) - *(s32 *)((u8 *)arg0 + 0x4C); /* PS1-layout: height and speed words */
+        y = arg0->f4A;
+        arg0->f38.y = y;
+        *(s32 *)((u8 *)arg0 + 0x4C) = *(s32 *)((u8 *)arg0 + 0x4C) + 0xFFFC0000; /* PS1-layout: the speed word */
+        if (top < (s16)y) {
+            holder->f03 = 0;
+            holder->f08 = 1;
+            holder->f09 = 0;
+            *(s32 *)((u8 *)holder + 0x48) = 0; /* PS1-layout: the holder's words at 0x48 and 0x4C */
+            *(s32 *)((u8 *)holder + 0x4C) = 0; /* PS1-layout */
+            func_8002F9C4((u8 *)holder, (u8 *)holder + 3); /* PS1-layout: the record and its byte at 3 */
+            /* identity matrix written word by word, as the original does */
+            *(u32 *)((u8 *)holder + 0x18) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words) */
+            *(u32 *)((u8 *)holder + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)holder + 0x34) = 0; /* PS1-layout */
+            RotMatrixX(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
+            RotMatrixY((u32)holder->f0B << 6, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
+            RotMatrixZ(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
+            func_80031A4C((u8 *)arg0);
+            return;
+        }
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words) */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+        RotMatrixZ(D_801182C0[holder->f0B & 7], (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s8)arg0->f0F << 6), (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+        holder->f0B = holder->f0B + 1;
+        return;
+    }
+}
 
 s32 func_8010E110(StgRec *arg0) {
     u32 temp_v0;
