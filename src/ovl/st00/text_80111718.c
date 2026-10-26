@@ -3250,7 +3250,7 @@ void func_80117094(StgFx *a) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801171C4);
+void func_801171C4(StgFx *arg0) {}
 
 /* The effect record's per-frame motion: kind 0 moves f18 by 16x the table step down while f0B is below 9 and by 8x up from 9 on,
  * kind 1 accelerates f28 into f2C and moves f18 and f24 along; f0B counts the ticks down and advances f08 at zero. The table index
@@ -3343,9 +3343,9 @@ void func_80117368(StgFx *a) {
     a->f09++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174BC);
+void func_801174BC(StgFx *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801174C4);
+void func_801174C4(StgFx *arg0) {}
 
 /* Lowers the effect by 6 (f1E), takes the byte f22 from the table D_8011CDA8 (u16 entries) at the index f0A, steps f0A and, when the
  * next entry is -1, advances f08. */
@@ -3765,7 +3765,7 @@ void func_801184B4(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxF
     func_80118264((StgRec *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118518);
+void func_80118518(StgRec *arg0) {}
 
 void func_80118520(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */

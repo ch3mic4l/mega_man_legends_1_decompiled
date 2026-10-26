@@ -2371,7 +2371,89 @@ void func_8011DE74(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011DFD4);
+extern s8 D_80131B00[];
+extern s8 D_80131B01[];
+extern s32 D_80131A88[];
+void func_8011E750(StgRec *);
+
+/* The per-frame step of a stage object that plays a table of animations (D_80131A70: rows of 8 bytes, the animation number and the count of frames it
+ * lasts; row index f0D, frame counter f0E; the owner object is unknown, so no name). It copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot),
+ * counts a frame and, when the row's count is reached, changes f0D by the row (rows 0, 1, 4 and 7 step to the next row and start its animation with
+ * func_800322A8, 3 and 5 only step on, 2, 6, 8 and 9 jump to the rows 9, 0, 3 and 0, the last three starting that animation) and clears f0E. Otherwise it jumps to row 3 when the pool slot at +0x520 is of kind 2 and D_8013807C is
+ * not 1, or replays the animation (func_80032488) unless the row's number is -1. Then it starts the two sounds 0x10000F / 0x120011 of f88 with the
+ * values D_80131B00 / D_80131B01 picked by D_8013807C, and when the player block is bound to this record (pl->f184) it hands over: f09 = 1, clears f0A
+ * and f0F, sets a player flag and toggles another; f09 == 1 runs func_8011E750. */
+void func_8011DFD4(StgRec *rec) {
+    u32 ticks;
+    s32 row;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    ticks = rec->f0E;
+    row = rec->f0D;
+    rec->f0E = ticks + 1;
+    if ((s8)ticks == D_80131A70[row * 2 + 1]) {
+        switch (row) {
+        case 0:
+            rec->f0D = rec->f0D + 1;
+            func_800322A8((u8 *)rec, D_80131A70[rec->f0D * 2], 0);
+            break;
+        case 1:
+            rec->f0D = rec->f0D + 1;
+            func_800322A8((u8 *)rec, D_80131A70[rec->f0D * 2], 0);
+            break;
+        case 2:
+            rec->f0D = 9;
+            break;
+        case 4:
+            D_8013807C = 0;
+            rec->f0D = rec->f0D + 1;
+            func_800322A8((u8 *)rec, D_80131A70[rec->f0D * 2], 0);
+            break;
+        case 3:
+        case 5:
+            rec->f0D = rec->f0D + 1;
+            break;
+        case 7:
+            rec->f0D = rec->f0D + 1;
+            func_800322A8((u8 *)rec, D_80131A70[rec->f0D * 2], 0);
+            break;
+        case 8:
+            D_8013807C = 1;
+            rec->f0D = 3;
+            func_800322A8((u8 *)rec, D_80131A88[0], 0);
+            break;
+        case 6:
+        case 9:
+            rec->f0D = 0;
+            func_800322A8((u8 *)rec, D_80131A70[0], 0);
+            break;
+        }
+        rec->f0E = 0;
+    } else if (((u8 *)PS1_P(StgPoolSlot, *(u32 *)((u8 *)rec + 0x520)))[8] == 2 && D_8013807C != 1) { /* PS1-layout */
+        D_8013807C = 1;
+        rec->f0D = 3;
+        rec->f0E = 0;
+        func_800322A8((u8 *)rec, D_80131A70[rec->f0D * 2], 0);
+    } else if (D_80131A70[rec->f0D * 2] != -1) {
+        func_80032488(rec);
+    }
+    func_8002D320(rec->f88, 0x10000F, func_8002D404(D_80131B00[D_8013807C * 2], 0x33, 0x37, 5));
+    func_8002D320(rec->f88, 0x120011, func_8002D404(D_80131B01[D_8013807C * 2], 0x33, 0x37, 5));
+    if (pl->f184 == PS1_A(rec)) {
+        rec->f09 = 1;
+        rec->state = 0;
+        rec->f0F = 0;
+        pl->f184 = 0;
+        pl->fBD |= 0x20;
+        pl->f00 ^= 2;
+    }
+    if (rec->f09 == 1) {
+        func_8011E750(rec);
+    }
+}
 
 extern s32 D_80131AC0;
 

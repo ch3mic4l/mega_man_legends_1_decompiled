@@ -34,6 +34,8 @@ void func_8002F9C4(u8 *, u8 *);
 void func_8002C8CC(u8 *, s32, s32, s32);
 
 void func_80031824(u8 *arg0);
+u8 *func_80031734(void);
+void func_8002EE90(s32 a, s32 b);
 
 extern s8 D_800B5320;
 extern u32 D_80103DC8[], D_80103F3C[], D_80103F58[], D_8010403C[], D_801040C8[], D_801040E4[];
@@ -326,7 +328,51 @@ void func_80100780(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801007B8);
+/* Scene-script step (like func_801003A0): at f10 == 0 calls func_8010033C(2), puts the object at f24 into mode f09 = 1 (state 0, flag 2 set, fixed
+ * position words 0xEC780000 / 0xF98E0000, f24 and f56 cleared), clears the flag 2 of the objects at f30, f28 and f2C and spawns 11 effect records (kind 1,
+ * f02 = 0x2A, index i in f03, flag 0x20 in f06); at f10 == 0xBD puts that object back to mode 0 and calls func_8002EE90(0x100, 0x80). */
+void func_801007B8(StgRec *ctl) {
+    StgRec *obj;
+    s8 *flags;
+    StgRec *spawn;
+    s32 i;
+
+    if (ctl->f10 == 0) {
+        func_8010033C(2);
+        obj = PS1_P(StgRec, ctl->f24);
+        obj->f09 = 1;
+        obj->f1C = 0xEC780000;
+        obj->state = 0;
+        obj->f20 = 0xF98E0000;
+        obj->f24 = 0;
+        obj->f56 = 0;
+        obj->f00 |= 2;
+        /* the first flag byte is reached through obj (a second pointer local puts it in a0 instead of a1: 3 differing lines, score 15) */
+        obj = PS1_P(StgRec, ctl->f30);
+        *(s8 *)obj &= ~2;
+        flags = PS1_P(s8, ctl->f28);
+        *flags &= ~2;
+        flags = PS1_P(s8, ctl->f2C);
+        *flags &= ~2;
+        i = 0;
+        do {
+            spawn = (StgRec *)func_80031734();
+            if (spawn != NULL) {
+                spawn->f00 = 1;
+                spawn->f03 = i;
+                spawn->f02 = 0x2A;
+                spawn->f06 |= 0x20;
+            }
+            i += 1;
+        } while (i < 0xB);
+    }
+    if (ctl->f10 == 0xBD) {
+        obj = PS1_P(StgRec, ctl->f24);
+        obj->f09 = 0;
+        obj->state = 0;
+        func_8002EE90(0x100, 0x80);
+    }
+}
 
 void func_801008F0(StgRec *arg0) {
     if (arg0->f10 == 0) {
@@ -383,7 +429,46 @@ void func_80100A14(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100A90);
+/* Scene-script step (like func_8010043C): at f10 == 0 calls func_8010033C(1), clears the flag 2 of the nine objects at f34, f38, f3C, f40, f48, f4C, f44, f50 and f24
+ * and puts the objects at f28, f2C and obj2 into modes f09 = 3, 1 and 2 (state 0, flag 2 set; the one at f28 also gets the fixed
+ * words 0xFFA10000 and 0xFFA40000 at f1C and f20). At f10 == 0x78 the object at f28 goes to state 3. */
+void func_80100A90(TitleCtl *ctl) {
+    StgRec *obj;
+    StgRec *last;
+
+    if (ctl->f10 == 0) {
+        func_8010033C(1);
+        /* the flag bytes are viewed as s8, as in func_801003A0 */
+        *PS1_P(s8, ctl->f34) &= ~2;
+        *PS1_P(s8, ctl->f38) &= ~2;
+        *PS1_P(s8, ctl->f3C) &= ~2;
+        *PS1_P(s8, ctl->f40) &= ~2;
+        *PS1_P(s8, ctl->f48) &= ~2;
+        *PS1_P(s8, ctl->f4C) &= ~2;
+        *PS1_P(s8, ctl->f44) &= ~2;
+        *PS1_P(s8, ctl->f50) &= ~2;
+        *PS1_P(s8, ctl->obj) &= ~2;
+        /* matching form: ctl->f28 is read again here and below, not cached in a local (a cached pointer changes the registers) */
+        obj = PS1_P(StgRec, ctl->f28);
+        obj->f09 = 3;
+        obj->state = 0;
+        obj->f1C = 0xFFA10000;
+        obj->f00 |= 2;
+        obj->f20 = 0xFFA40000;
+        obj = PS1_P(StgRec, ctl->f2C);
+        obj->f09 = 1;
+        obj->state = 0;
+        obj->f00 |= 2;
+        last = PS1_P(StgRec, ctl->obj2);
+        last->f09 = 2;
+        last->state = 0;
+        last->f00 |= 2;
+    }
+    if (ctl->f10 == 0x78) {
+        obj = PS1_P(StgRec, ctl->f28);
+        obj->state = 3;
+    }
+}
 
 void func_80100C2C(StgRec *arg0) {
     StgRec *temp_v1;
