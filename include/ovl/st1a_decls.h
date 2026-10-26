@@ -691,7 +691,7 @@ void func_80106FF4(s32 arg0);
 void func_8010702C(void);
 s32 func_80107110(s32 arg0);
 void func_80107930(StgRec *arg0);
-void func_80109078(StgRec *);
+s32 func_80109078(StgRec *);
 s32 func_8010927C(StgRec *);
 void func_80109540(StgRec *arg0);
 void func_8010973C(StgRec *);
@@ -996,5 +996,6 @@ extern u8 D_80131604[];
 extern u8 D_80131605[]; /* the asm reaches the second byte of the table through its own symbol */
 extern u32 D_80131634[][3];
 extern u32 D_80131B9C[];
+extern u8 D_80131628[];
 
 #endif

@@ -620,7 +620,38 @@ void func_80107110(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_801072C0);
+/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_80114C70 (6, 4, 4, 2);
+ * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1.
+ * The same function as st00's func_80103FAC (identical asm: tools/families.py). */
+s32 func_801072C0(StgRec *rec) {
+    s16 sum = 0; /* a halfword: the asm sign-extends the sum after each add (shift-left / shift-right-arithmetic by 16); formlint: s32 gives 9 differing lines, 204 -> 192 B */
+    s16 i = 0; /* a halfword, the same sign-extensions after each step and before each index (formlint: s32 gives 18 differing lines, 204 -> 176 B) */
+    s32 nib = rec->f32A & 0xF;
+
+    for (; i < 4; i++) {
+        sum += D_80114C70[i];
+        if (nib < sum) {
+            break;
+        }
+    }
+    rec->f09 = 2;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    switch (i) {
+    case 0:
+        rec->f66 = 0;
+        break;
+    case 1:
+        rec->f66 = 0x10;
+        break;
+    case 2:
+        rec->f66 = -0x10;
+        break;
+    default:
+        rec->f09 = 0;
+        break;
+    }
+    return 1;
+}
 
 void func_8010738C(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
