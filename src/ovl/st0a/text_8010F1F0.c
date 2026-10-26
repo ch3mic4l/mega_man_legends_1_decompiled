@@ -1053,6 +1053,8 @@ void func_8011105C(ObjHdr *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111118);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801112C0(StgRec *arg0) {
     s32 tx;
     s32 ty;
@@ -1086,6 +1088,9 @@ void func_801112C0(StgRec *arg0) {
         arg0->state = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801112C0);
+#endif
 
 void func_801113CC(StgRec *arg0) {
     SVECTOR *pos;
