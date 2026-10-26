@@ -399,7 +399,6 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108BDC);
 void func_80108C88(s32 arg0, StgSpark *p) {
     s32 r;
     s32 t;
-    s32 k;
 
     r = rand();
     if (p->phase == 0) {
@@ -408,7 +407,7 @@ void func_80108C88(s32 arg0, StgSpark *p) {
         p->life = 0x40 - (r & 7);
         p->f8 = 0x40 - ((t >> 0x12) & 7);
         p->step = 0;
-        p->fA = PS1_P(StgPos, p->src)->x - ((t >> 0x14) & 0x1F);
+        p->fA = PS1_P(StgPos, p->src)->x - ((t >> 0x14) & 0x1F); /* NEEDED: p->src is read three times; cached in a local it is 13 differing lines, 264 -> 252 B */
         p->fC = PS1_P(StgPos, p->src)->y;
         p->fE = PS1_P(StgPos, p->src)->z - ((t >> 0x16) & 0x1F);
         return;
@@ -416,8 +415,7 @@ void func_80108C88(s32 arg0, StgSpark *p) {
     p->step += 2;
     p->life--;
     p->f8 += 2;
-    k = 8; /* constant held in a local only to reproduce the instruction scheduling */
-    p->fC = p->fC - k - (r & 7);
+    p->fC = p->fC - (8 + (r & 7));
     p->fE = p->fE + 0x10 + (((u32)r >> 2) & 7);
     if (p->life == 0) {
         p->phase = 0;
@@ -487,7 +485,6 @@ void func_80108FE0(StgRec *arg0, s32 arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
-    u16 one;
 
     r = rand();
     if (PS1_P(StgSpark, (u32)arg1)->phase == 0) {
@@ -502,8 +499,7 @@ void func_80108FE0(StgRec *arg0, s32 arg1) {
         return;
     }
     PS1_P(StgSpark, (u32)arg1)->step = PS1_P(StgSpark, (u32)arg1)->step + 2;
-    one = 1;
-    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - one;
+    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - 1;
     PS1_P(StgSpark, (u32)arg1)->f8 = PS1_P(StgSpark, (u32)arg1)->f8 + 2;
     PS1_P(StgSpark, (u32)arg1)->fC = (PS1_P(StgSpark, (u32)arg1)->fC - 8) - (r & 7);
     if (PS1_P(StgSpark, (u32)arg1)->life == 0) {
@@ -1476,6 +1472,8 @@ void func_8010BE60(ObjHdr *h) {
 void func_8010C0A0(StgRec *);
 extern u32 D_8009884C;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 5c57d11b0 is the equivalence proof (no functest). */
 void func_8010BECC(StgRec *arg0) {
     u8 *b = (u8 *)arg0 + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *p;
@@ -1544,6 +1542,9 @@ void func_8010BECC(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0, 0);
     func_8010C0A0(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BECC);
+#endif
 
 /* The record's flag word at 0x440, its counter word at 0x482 and the word at 0x484 (PS1-layout; StgRec ends at 0x398). */
 typedef struct {
@@ -1829,6 +1830,8 @@ void func_8010C0A0(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit cbbb5246b is the equivalence proof (no functest). */
 void func_8010CB1C(StgRec *arg0) {
     s32 i;
     s32 k; /* matching form: a local for the stored 2 makes cc1 load it before the base pointer */
@@ -1861,6 +1864,9 @@ void func_8010CB1C(StgRec *arg0) {
     }
     func_8003187C(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010CB1C);
+#endif
 
 void func_8010CBB4(StgRec *arg0) {}
 

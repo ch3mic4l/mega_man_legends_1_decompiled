@@ -960,6 +960,8 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a80697a6f is the equivalence proof (no functest). */
 void func_80101DF8(StgRec *arg0) {
     s32 i;
     s32 c;
@@ -976,6 +978,9 @@ void func_80101DF8(StgRec *arg0) {
     arg0->f180[3].pad |= 0x8000;
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
+#endif
 
 void func_80101E80(StgRec *arg0) {
     u8 t;

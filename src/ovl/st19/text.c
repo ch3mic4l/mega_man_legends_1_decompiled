@@ -1742,6 +1742,8 @@ void func_801044B4(u8 *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d905c2bfd is the equivalence proof (no functest). */
 void func_80104548(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
     StgRec *obj;
@@ -1762,6 +1764,9 @@ void func_80104548(u8 *h) {
     }
     arg0->f56 = (arg0->f56 + turn) & 0xFFF;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104548);
+#endif
 
 
 
@@ -1801,6 +1806,8 @@ typedef struct {
 } StgSt19Sub;
 PS1_LAYOUT(StgSt19Sub, 0x88);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit a400745dc is the equivalence proof (no functest). */
 void func_801046A0(St19Rec344 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
     VECTOR sp18; /* func_80030058 writes all four words */
@@ -1869,6 +1876,9 @@ void func_801046A0(St19Rec344 *h) {
         sub->f83 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801046A0);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104954);
 
@@ -1900,6 +1910,8 @@ void func_80104D38(u8 *h) {
     func_8003346C((u8 *)arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit f026a3f7e is the equivalence proof (no functest). */
 void func_80104E94(StgRec *arg0) {
     arg0->fAC = 1;
     func_800322A8((u8 *)arg0, 1, 0);
@@ -1909,6 +1921,9 @@ void func_80104E94(StgRec *arg0) {
         func_800318D8(PS1_P(u8, *(u32 *)&arg0->f310)); /* PS1-layout */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104E94);
+#endif
 
 void func_80104F04(StgRec *arg0) {
     if (arg0->fA6 & 1) {

@@ -434,7 +434,6 @@ void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2) {
 void func_8010A604(StgRec *arg0, s32 arg1) {
     s32 r;
     s32 t;
-    s32 k;
 
     r = rand();
     if (PS1_P(StgSpark, arg1)->phase == 0) {
@@ -451,8 +450,7 @@ void func_8010A604(StgRec *arg0, s32 arg1) {
     PS1_P(StgSpark, arg1)->step += 2;
     PS1_P(StgSpark, arg1)->life--;
     PS1_P(StgSpark, arg1)->f8 += 2;
-    k = 8; /* constant held in a local only to reproduce the instruction scheduling */
-    PS1_P(StgSpark, arg1)->fC = PS1_P(StgSpark, arg1)->fC - k - (r & 7);
+    PS1_P(StgSpark, arg1)->fC = PS1_P(StgSpark, arg1)->fC - (8 + (r & 7));
     PS1_P(StgSpark, arg1)->fE = PS1_P(StgSpark, arg1)->fE + 0x10 + (((u32)r >> 2) & 7);
     if (PS1_P(StgSpark, arg1)->life == 0) {
         PS1_P(StgSpark, arg1)->phase = 0;
@@ -522,7 +520,6 @@ void func_8010A95C(StgRec *arg0, s32 arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
-    u16 one;
 
     r = rand();
     if (PS1_P(StgSpark, (u32)arg1)->phase == 0) {
@@ -537,8 +534,7 @@ void func_8010A95C(StgRec *arg0, s32 arg1) {
         return;
     }
     PS1_P(StgSpark, (u32)arg1)->step = PS1_P(StgSpark, (u32)arg1)->step + 2;
-    one = 1;
-    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - one;
+    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - 1;
     PS1_P(StgSpark, (u32)arg1)->f8 = PS1_P(StgSpark, (u32)arg1)->f8 + 2;
     PS1_P(StgSpark, (u32)arg1)->fC = (PS1_P(StgSpark, (u32)arg1)->fC - 8) - (r & 7);
     if (PS1_P(StgSpark, (u32)arg1)->life == 0) {
@@ -3143,6 +3139,8 @@ s32 func_801112BC(StgRec *arg0) {
     return ret;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_80111558(StgRec *arg0) {
     arg0->f44 += arg0->f4C;
     arg0->f46 += arg0->f4E;
@@ -3169,6 +3167,9 @@ void func_80111558(StgRec *arg0) {
     arg0->pos.y = arg0->pos.y;
     arg0->pos.z = arg0->pos.z;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111558);
+#endif
 
 void func_8011164C(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 5;
@@ -3730,6 +3731,8 @@ extern u8 D_8011BC40[0xC];
 extern u8 D_8011BC4C;
 extern u8 D_8011BC4D;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 6a9511a68 is the equivalence proof (no functest). */
 void func_80112D10(StgRec *arg0) {
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
@@ -3769,6 +3772,9 @@ void func_80112D10(StgRec *arg0) {
     arg0->f08 += 1;
     func_801131F0(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112D10);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112F18);
 
