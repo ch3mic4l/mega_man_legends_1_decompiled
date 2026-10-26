@@ -3008,7 +3008,7 @@ extern u32 D_8012F454;
 extern u32 D_800C4C6C[];
 void func_80105C18(s32 arg0) {
     StgEnt8 *e = &D_80130668[(s8)arg0];
-    s16 i;
+    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;
     u32 rec;
     D_8012F454 = 0;
