@@ -414,6 +414,7 @@ void func_80107DD4(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
 
+    /* the asm tests only the low byte of the result (andi 0xFF) */
     if (func_80108CAC(pl->pos, actor->pos, 0x1F40, 0x1F40) & 0xFF) {
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
         ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
@@ -437,7 +438,7 @@ void func_80107DD4(StgRec *actor) {
         tail->word40[0] = 0;
         tail->status = func_8004B414((u8 *)actor);
         if (D_8011F494 != 0) {
-            tail->status |= func_80108DB4(actor) & 0xFF;
+            tail->status |= func_80108DB4(actor);
         }
         if (actor->f00 & 2) {
             func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
