@@ -1873,7 +1873,9 @@ typedef struct {
     u16 f40;        /* 0x480 */
     u16 f42;        /* 0x482 */
     u16 f44;        /* 0x484 */
-    u8 pad46[0x3A];
+    u8 pad46[0x22];
+    StgPos s68;     /* 0x4A8, a scratch position (its w halfword also holds a turn rate) */
+    StgPos32 s70;   /* 0x4B0, its fixed-point form */
     u32 f80;        /* 0x4C0, the address of a bound object */
     u32 f84;        /* 0x4C4, the address of a second bound object */
 } StgRecB440;
@@ -2202,7 +2204,108 @@ void func_8010D2F4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010D6C0);
+void func_8010D6C0(StgRec *arg0) {
+    StgRecB440 *r = (StgRecB440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj;
+    s32 turn;
+    s32 i;
+    u16 cnt;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 0;
+        arg0->state++;
+        r->f4 = 0xF;
+        r->s68.w = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, 0x200)) >> 4;
+        r->f0 |= 0x2000;
+        break;
+    case 1:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xB;
+            r->f0 |= 2;
+        }
+        if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(arg0))) {
+            turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, r->s68.w);
+            arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
+            r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+            return;
+        }
+        arg0->state++;
+        r->f4 = 0xB;
+        r->f0 |= 2;
+        func_8001A050(0xF7, &arg0->pos);
+        return;
+    case 2:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xA;
+        }
+        func_8010E9C8(arg0, 0);
+        return;
+    case 3:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        i = 0;
+        if ((s16)cnt < 0) {
+            do {
+                obj = (StgRec *)func_80031518();
+                if (obj != NULL) {
+                    r->s68 = arg0->pos;
+                    r->s70.x = (u32)(s32)arg0->pos.x << 16;
+                    r->s70.y = (u32)(s32)arg0->pos.y << 16;
+                    r->s70.z = (u32)(s32)arg0->pos.z << 16;
+                    func_8002FFC4((s16 *)&r->s68, (s32 *)&r->s70, arg0->f56, 0xD00, -0x3200, 0);
+                    obj->f00 = 1;
+                    obj->f02 = 3;
+                    obj->pos = r->s68;
+                    obj->f56 = (u16)(arg0->f56 + ((rand() & 0x3FF) + 0x800)) - 0x200;
+                }
+                i++;
+            } while (i < 4);
+            arg0->state++;
+            if (pl->f76 == 0) {
+                r->f4 = 0x69;
+                return;
+            }
+            r->f4 = 0x2D;
+            return;
+        }
+        break;
+    case 4:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xB;
+            func_8001A050(0xF8, &arg0->pos);
+            return;
+        }
+        break;
+    case 5:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            arg0->state++;
+            r->f4 = 0xF;
+            r->f0 &= 0xFFFD;
+        }
+        func_8010E9C8(arg0, 1);
+        return;
+    case 6:
+        cnt = r->f4 - 1;
+        r->f4 = cnt;
+        if ((s16)cnt < 0) {
+            r->f0 = (r->f0 | 1) & 0xDFFF;
+        }
+        break;
+    }
+}
 
 #include "distbyte.h"
 
