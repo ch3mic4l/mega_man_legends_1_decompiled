@@ -235,6 +235,8 @@ typedef struct {
 } St1dFx308;
 PS1_LAYOUT(St1dFx308, 0x4C);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AF10(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     St1dFx308 *s4 = (St1dFx308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
@@ -376,6 +378,9 @@ void func_8010AF10(u8 *h) {
     func_80032538(arg0);
     Actor_joint_pose_build((u8 *)arg0, &arg0->f160);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010AF10);
+#endif
 
 void func_8010B5B4(u8 *arg0) {
     func_80031824(arg0);
