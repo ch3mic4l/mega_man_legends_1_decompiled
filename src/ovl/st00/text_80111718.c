@@ -1954,6 +1954,8 @@ PS1_LAYOUT(StgRow, 0x10);
 
 extern u32 D_8011CC9C[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a halfword view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114460(StgRec *arg0) {
     s16 i; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
     StgRow *p;
@@ -1971,6 +1973,9 @@ void func_80114460(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114460);
+#endif
 
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
  * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
