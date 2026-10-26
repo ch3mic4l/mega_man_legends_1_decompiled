@@ -2866,7 +2866,7 @@ void func_8010FA88(StgRec *, void *);
  * name stays. */
 void func_8010F0F4(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u8 new_anim;
+    u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;

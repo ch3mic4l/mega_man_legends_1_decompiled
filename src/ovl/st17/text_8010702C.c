@@ -843,7 +843,7 @@ void func_801091EC(StgRec *, void *);
  * object. The name stays: the object's role is not known. */
 void func_80108A28(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u8 new_anim;
+    u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
     u8 *cursor;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
