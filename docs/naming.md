@@ -1746,3 +1746,10 @@ The overlay functions converted by m7-sweep89 (support `func_801DBD78`, st1e `fu
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log 0dcb8d178..HEAD` | same | func | kept: handlers whose owner object is not read yet |
+
+### The sweep90 conversions (m7-sweep90 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep90 (st0c `func_80100A40`, st1a `func_80118560`, st0a `func_8010FBD0` and `func_8010F0F4`, st17 `func_80106760` and `func_80108A28`, st00 `func_8010E500`, st19 `func_801109C0`) got a block comment and readable parameters and locals (`self`, `target`, `rec`, `block`, `timer`, `spark`, `new_anim`, `cam_x`, `cursor`). **None is renamed**: each is a state handler, step or helper reached through a handler table or queue whose owner object is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 5dc09dfc3..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
