@@ -512,7 +512,7 @@ void func_80104974(StgRec *arg0) {
         }
         /* fallthrough */
     case 2:
-        func_8002FEA4((u8 *)arg0, 0, arg0->f46 << 7, 0);
+        func_8002FEA4((u8 *)arg0, 0, (s32)((u32)(s32)arg0->f46 << 7), 0);
         if (!(func_8004B414((u8 *)arg0) & 0x1000)) {
             break;
         }
