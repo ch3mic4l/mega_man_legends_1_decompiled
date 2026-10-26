@@ -197,9 +197,9 @@ extern u8 D_80097C64[]; /* the digit characters */
 s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width) {
     u8 tmp[32];
     u8 *dst = PS1_P(u8, buf);
-    s16 n;
+    s16 n; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s16 pad;
-    s16 save;
+    s16 save; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     u32 base;
 
     if (flags & 0x8000000) {
