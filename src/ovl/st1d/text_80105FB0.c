@@ -809,12 +809,12 @@ void func_8010802C(StgRec *arg0) {
     arg0->f330 = 0;
     switch (arg0->state) {
     case 0:
-        *(u16 *)((u8 *)arg0 + 0x36E) = (u16) ((*(u16 *)((u8 *)arg0 + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x36E) =  ((*(u16 *)((u8 *)arg0 + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
         if (((arg0->f56 + *(u16 *)((u8 *)arg0 + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
             arg0->state = 1;
             arg0->f32C = 0xF;
         case 1:
-            grp->f04 = grp->f04 - 1;
+            grp->f04 = grp->f04 - 1; /* NEEDED: `grp->f04` is read again at each of its 2 uses, as the original does: a local for it changes 5 differing lines, size 420 -> 416 B */
             if (grp->f04 < 0) {
                 i = 0;
                 do {
