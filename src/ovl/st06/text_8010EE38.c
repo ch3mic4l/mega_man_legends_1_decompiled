@@ -380,7 +380,6 @@ void func_8010F8B0(StgRec *arg0) {
 }
 
 void func_8010FCB4(StgRec *arg0) {
-    s32 pad; /* unused frame local: the original reserves 8 bytes of stack */
 
     arg0->fAC = 0;
     if (arg0->f330 != 0) {

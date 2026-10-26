@@ -16,6 +16,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "bearing.h"
+#include "stgreq_ids.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void func_80103AB0(s32);
@@ -411,7 +412,90 @@ void func_8010EFB0(StgRec *arg0) {
     }
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st12_func_80105DA0.c, which runs this function and st12 func_80105DA0, the same asm). The best plain form is 32 bytes short and
+ * 50 differing lines (440 B against 472 B): the asm keeps a register that is always 0 in s2, adds it to f56 and tests it (a constant parked in a local, which the lane rules do not accept as MATCHING);
+ * farm permuter 15 min x 8 cores: 121,985 iterations, best score 520, nothing at 0 (docs/hard-m7-walkstops1.md).
+ *
+ * A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once func_8003A13C is 0, call func_80053A08(0, f0C) and step; 2 waits for the
+ * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for func_8003A13C and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
+ * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing. */
+#ifdef NON_MATCHING
+void func_8010F060(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f09) {
+    case 0:
+        if ((u8)arg0->fAC != 3) { /* unsigned byte load (lbu) */
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f0B = 0;
+            arg0->f09++;
+        }
+        /* fallthrough */
+    case 1:
+        arg0->f56 &= 0xFFF;
+        if (func_8003A13C() == 0) {
+            func_80053A08(0, arg0->f0C); /* f0C is read again here and in state 2, each time from the record: a local copy changes the code (56 lines) */
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            /* Game_stage is read as a signed byte (lb), the low byte of the u16 */
+            if (*(s8 *)&Game_stage == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) {
+                arg0->f09 = 0x14;
+            } else {
+                arg0->f09++;
+            }
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            if ((u8)arg0->fAC != 3) {
+                arg0->f08 = 1;
+                arg0->f09 = 0;
+            }
+        }
+        break;
+    case 20:
+        arg0->f00 &= 0xFD;
+        arg0->f09++;
+        break;
+    case 3:
+    case 21:
+        Camera_move_end_scene_restore();
+        arg0->f09++;
+        break;
+    case 22:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            func_8001DA8C(0x238);
+            pl->f00 |= 2;
+            func_80031824((u8 *)arg0);
+        }
+        break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F060);
+#endif
 
 void func_8010F238(StgRec *arg0) {
     arg0->f08 = 1;
@@ -1251,7 +1335,45 @@ void func_80111050(u8 *arg0) {
     func_800318D8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_80111070);
+void func_80017C30(u32);
+extern s16 D_800C3560;
+extern s16 D_800C3562;
+extern s16 D_800C3564;
+extern s16 D_800C356A;
+extern u8 D_800C3571;
+extern s8 D_800C356C;
+extern s8 D_800C356D[];
+extern u8 D_800C3570;
+/* The same function as st05's func_8012356C (identical asm: tools/families.py). */
+void func_80111070(u8 *arg0) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
+    if (!(D_80098A58 & 0x08000000)) {
+        if (((StgRec *)arg0)->f09 == 0) {
+            func_80017C30(0xA);
+            ((StgRec *)arg0)->f09 = ((StgRec *)arg0)->f09 + 1;
+            return;
+        }
+        if (((StgRec *)arg0)->f09 == 1) {
+            D_800C356C = 1;
+            D_800C356E = 3;
+            D_800C356F = 1;
+            D_800C356D[0] = 0;
+            D_800C3560 = -0xCA0;
+            D_800C3562 = -1;
+            D_800C3564 = 0x600;
+            D_800C356A = 0xC00;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            D_800C1B89[0] = 3;
+            D_800C1B8A[0] = 1;
+            ((StgRec *)arg0)->f09 = ((StgRec *)arg0)->f09 + 1;
+            return;
+        }
+        if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+            D_800C356C += 1;
+            func_80042314(D_800B51B0);
+        }
+    }
+}
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80117388[];

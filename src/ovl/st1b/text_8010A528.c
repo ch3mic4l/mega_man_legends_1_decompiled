@@ -483,6 +483,7 @@ void func_8010B5D8(StgRec *arg0) {
     s32 off;
     u8 *q;
     MATRIX *mat;
+    /* unused frame slot shared with the sibling functions func_8010B76C (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
 
     if (((St1bFade *)arg0)->f0B != 0) {
@@ -532,6 +533,7 @@ void func_8010B76C(StgRec *arg0) {
     s32 off;
     u8 *q;
     MATRIX *mat;
+    /* unused frame slot shared with the sibling functions func_8010B5D8 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
 
     if (((St1bFade *)arg0)->f0B < 0x18U) {
@@ -852,7 +854,6 @@ extern u8 D_800C3571;
 
 void func_8010C3EC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    s32 ff;
     s32 sel;
 
     switch (arg0->f08) {
@@ -871,7 +872,6 @@ void func_8010C3EC(ObjHdr *h) {
         break;
     case 2:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
-            ff = 0xFF;
             D_800C356C = 2;
             D_800C356E = 0x16;
             sel = (arg0->f03 == 0) * 2;
@@ -880,8 +880,8 @@ void func_8010C3EC(ObjHdr *h) {
             D_800C3564 = 0;
             D_800C356A = 0;
             D_800C356D = 0;
-            D_800C3571 = ff;
-            D_800C3570 = ff;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 0xFF;
             D_800C356F = sel;
             func_800319F4((u8 *)arg0);
         }

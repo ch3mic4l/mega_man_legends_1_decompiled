@@ -218,6 +218,8 @@ void func_80017C30(u32);
 
 /* Title controller, the intro cut: state 0 starts stage program 10, state 1 waits for the fade (D_80098A72) to end,
  * state 2 sets the camera (-0x40, -1, 0xD0) with yaw 0x400 and mode 2, then clears byte 0 of the controller. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106564(TitleCtl *h) {
     switch (h->state) {
     case 0:
@@ -244,6 +246,9 @@ void func_80106564(TitleCtl *h) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106564);
+#endif
 
 void func_8001F158(void);
 extern u32 D_80098A58;
@@ -944,7 +949,7 @@ s32 func_80107CC8(TitleCtl *c) {
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
  * A full pool skips the object. */
 void func_80107CEC(void) {
-    s8 i = 0;
+    s8 i = 0; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     u8 *o;
 
     do {
@@ -1048,7 +1053,7 @@ void func_80107FF0(StgRec *obj) {
     if ((obj->f03 & 0xF0) != 0x50) {
         obj->f54 = 0;
         obj->f58 = 0;
-        obj->f56 = (obj->f0C << 9) & 0xE00;
+        obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     }
     *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     obj->f0C = obj->f0C & 0xF0;
@@ -1072,7 +1077,7 @@ void func_80107FF0(StgRec *obj) {
     if ((obj->f03 & 0xF0) != 0x50) {
         s32 ground = func_80048E6C((u8 *)obj);
         obj->pos.y = ground;
-        obj->f20 = ground << 16;
+        obj->f20 = (u32)ground << 16;
     }
     obj->f08 = 1;
     switch (obj->f03 & 0xF0) {
@@ -1109,20 +1114,21 @@ void func_80107FF0(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
     obj->f03 = obj->f03 & 0xF;
     if (obj->f0C != 0) {
+        /* NEEDED: the link is reread from sub->u38.link at each store; a local copy of it gives 752 B against 820 B, 47 differing lines. */
         sub->u38.link = PS1_A(func_80031518());
         if (sub->u38.link != 0) {
             PS1_P(StgRec, sub->u38.link)->f00 = 1;
             PS1_P(StgRec, sub->u38.link)->f02 = 6;
             PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
-            PS1_P(StgRec, sub->u38.link)->pos.x = (u16)obj->pos.x;
+            PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
             PS1_P(StgRec, sub->u38.link)->pos.y = (u16)obj->pos.y - 0x64;
-            PS1_P(StgRec, sub->u38.link)->pos.z = (u16)obj->pos.z;
+            PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
             child = PS1_P(StgRec, sub->u38.link);
-            child->f1C = child->pos.x << 16;
+            child->f1C = (u32)(s32)child->pos.x << 16;
             child = PS1_P(StgRec, sub->u38.link);
-            child->f20 = child->pos.y << 16;
+            child->f20 = (u32)(s32)child->pos.y << 16;
             child = PS1_P(StgRec, sub->u38.link);
-            child->f24 = child->pos.z << 16;
+            child->f24 = (u32)(s32)child->pos.z << 16;
             PS1_P(StgRec, sub->u38.link)->f08 = 4;
             PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
             PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
@@ -1230,11 +1236,11 @@ void func_80047148(void *, void *);
 void func_801085CC(StgRec *arg0) {
     StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
-    s16 i;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
     u32 t2;
     u32 t3;
-    u16 y;
+    u16 y; /* NEEDED: `y` stays u16: as u32 it changes 2 differing lines */
 
     switch (arg0->state) {
     case 0:
@@ -1254,9 +1260,9 @@ void func_801085CC(StgRec *arg0) {
             }
             fx->kind = 3;
             fx->f2 = 0x83;
-            fx->f1C = (u16)arg0->f180[i].vx;
-            fx->f1E = (u16)arg0->f180[i].vy;
-            fx->f20 = (u16)arg0->f180[i].vz;
+            fx->f1C = arg0->f180[i].vx;
+            fx->f1E = arg0->f180[i].vy;
+            fx->f20 = arg0->f180[i].vz;
             i++;
         } while (i < 6);
         *(s8 *)((u8 *)arg0 + 0xFB) = -1; /* PS1-layout */
@@ -1297,7 +1303,7 @@ void func_801085CC(StgRec *arg0) {
                 arg0->state = 1;
                 arg0->f00 |= 2;
                 arg0->f4C = (s32)((u32)(u16)arg0->f4C << 16) >> 17;
-                arg0->f4E = (s32)((u32)(u16)arg0->f4E << 16) >> 17;
+                arg0->f4E = (s32)((u32)(u16)arg0->f4E << 16) >> 17; /* NEEDED: `arg0->f4E` is read again at each of its 2 uses, as the original does: a local for it changes 7 differing lines */
                 sub->f4 = arg0->f4E;
             }
         }
@@ -1509,6 +1515,8 @@ void func_80109028(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801090AC(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s32 turn;
@@ -1535,6 +1543,9 @@ void func_801090AC(StgRec *arg0) {
     }
     arg0->f56 = (arg0->f56 + turn) & 0xFFF;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
+#endif
 
 void func_80109198(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -1680,7 +1691,80 @@ void func_80109510(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801095E0);
+/* The same function as st03's func_80106950 (identical asm: tools/families.py). */
+void func_801095E0(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    s32 hit;
+    s32 n;
+    s32 t;
+
+    switch (obj->state) {
+    case 0:
+        sub->f4 = 4;
+        obj->state = 1;
+        obj->fAC = 0x21;
+        obj->f44 = 0xD;
+        obj->f46 = -0x18;
+        sub->flags &= 0xFFF7;
+        obj->f350 = 0;
+        obj->f110 = 7;
+        obj->f56 &= 0xFFF;
+        if (obj->f0C != 0) {
+            /* NEEDED: the linked object is reached through sub->u38.link at each store; a local holding the pointer is 13 lines off and 16 B shorter (620 -> 604 B). */
+            PS1_P(StgRec, sub->u38.link)->f08 = 0;
+            PS1_P(StgRec, sub->u38.link)->f64 = obj->f56;
+            PS1_P(StgRec, sub->u38.link)->f9C = 0x20;
+            PS1_P(StgRec, sub->u38.link)->fA0 = 0x10;
+            obj->f0C = 0;
+        }
+        /* fallthrough */
+    case 1:
+        sub->f4--;
+        if (sub->f4 >= 0) {
+            if (sub->f4 < 2) {
+                func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+                func_8004B414((u8 *)obj);
+            }
+        } else {
+            sub->f4 = 7;
+            obj->state = 2;
+            obj->fAC = 0x22;
+    case 2:
+            t = (u16)sub->f4 - 1;
+            n = 4 - t;
+            sub->f4 = t;
+            obj->f46 = n * 8;
+            func_8002FEA4((u8 *)obj, obj->f44 * 0x10, (s32)((u32)n << 0x13) >> 0xC, 0);
+            hit = func_8004B414((u8 *)obj);
+            if (hit != 0) {
+                if (hit & 0xF00) {
+                    obj->f44 = 0;
+                }
+                if ((hit & 0x1000) && sub->f4 <= 0) {
+                    sub->f4 = 0x12;
+                    obj->state = 3;
+                    obj->fAC = 0x23;
+                }
+            }
+        }
+        break;
+    case 3:
+        /* NEEDED: the counter is reread through obj->sub.f4 for the test below; a local holding it is 4 lines off. */
+        obj->sub.f4 = (u16)obj->sub.f4 - 1;
+        if (obj->sub.f4 < 0) {
+            sub->flags |= 1;
+            obj->f110 = 6;
+            sub->flags |= 8;
+        }
+        break;
+    }
+    obj->f00 |= 2;
+    /* NEEDED: the step counter is reread through sub->f6 for the test below; a local holding it is 4 lines off. */
+    sub->f6 = (sub->f6 + 1) & 3;
+    if (obj->f6E <= 0 && sub->f6 == 0) {
+        obj->f00 &= 0xFD;
+    }
+}
 
 void func_8010984C(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -1946,7 +2030,82 @@ void func_80109E84(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80109F84);
+/* The same function as st03's func_801072F4 (identical asm: tools/families.py). */
+void func_80109F84(StgRec *obj) {
+    StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    s32 t;
+
+    switch (obj->state) {
+    case 0:
+        obj->f0D = 0;
+        sub->u38.link = PS1_A(func_80031518());
+        if (sub->u38.link == 0) {
+            obj->f09 = 0xF;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->f0D = 1;
+            return;
+        }
+        PS1_P(StgRec, sub->u38.link)->f00 = 1;
+        PS1_P(StgRec, sub->u38.link)->f08 = 4;
+        PS1_P(StgRec, sub->u38.link)->f02 = 6;
+        PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
+        obj->fAC = 0x30;
+        sub->f4 = 0xF;
+        obj->state = 1;
+        obj->f350 = 0;
+        *(s8 *)((u8 *)obj + 0x10B) = -1; /* PS1-layout */
+        *(s8 *)((u8 *)obj + 0x10F) = -1; /* PS1-layout */
+        obj->f00 |= 2;
+        /* fall through */
+    case 1:
+        t = (u16)sub->f4 - 1;
+        sub->f4 = t;
+        if ((s16)t >= 0) {
+            obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
+            obj->pos.y -= 4;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+            PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;
+            PS1_P(StgRec, sub->u38.link)->pos.y = obj->pos.y - 0x64;
+            PS1_P(StgRec, sub->u38.link)->pos.z = obj->pos.z;
+            PS1_P(StgRec, sub->u38.link)->f1C = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.x << 16;
+            PS1_P(StgRec, sub->u38.link)->f20 = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.y << 16;
+            PS1_P(StgRec, sub->u38.link)->f24 = (u32)(s32)PS1_P(StgRec, sub->u38.link)->pos.z << 16;
+            return;
+        }
+        PS1_P(StgRec, sub->u38.link)->f08 = 0;
+        PS1_P(StgRec, sub->u38.link)->f64 = obj->f56;
+        PS1_P(StgRec, sub->u38.link)->f9C = 0x18;
+        PS1_P(StgRec, sub->u38.link)->fA0 = 8;
+        obj->f0C = 0;
+        sub->f4 = 8;
+        obj->state = 2;
+        /* fall through */
+    case 2:
+        t = (u16)sub->f4 - 1;
+        sub->f4 = t;
+        if ((s16)t < 0) {
+            obj->state = 3;
+            obj->fAC = 0x11;
+            sub->f4 = 8;
+            /* fall through */
+    case 3:
+            t = (u16)sub->f4 - 1;
+            sub->f4 = t;
+            if ((s16)t < 0) {
+                obj->f09 = 0xF;
+                *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+                obj->f0D = 1;
+                obj->f00 &= 0xFD;
+                return;
+            }
+            obj->pos.y += 8;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+        } else {
+            return;
+        }
+        break;
+    }
+}
 
 void func_80030934(u8 *, u8 *, s32, s32);
 extern u32 D_80138094;

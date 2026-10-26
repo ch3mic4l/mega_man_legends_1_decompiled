@@ -12,7 +12,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
-void func_8010291C(StgRec *);
+void func_8010291C(StgFx *);
 void func_801022C0(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
@@ -319,7 +319,30 @@ void func_80101B20(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101B88);
+extern u32 D_80103BC4[];
+
+/* Object-loop handler of an st16 stage object (installed through the object table, called by main via ObjCall): on the first call (f08 == 0) sets the scale words
+ * at +0x158/+0x15C, clears f54/f56/f58/f78/f10, sets f15E, flag bit 2 of f00 and the angle f56 to 0x800, starts animation 0 and moves on (f08++). Every call then runs the phase
+ * handler D_80103BC4[f09] and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
+void func_80101B88(ObjHdr *obj) {
+    if (((StgRec *)obj)->f08 == 0) {
+        ((StgRec *)obj)->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is set */
+        ((StgRec *)obj)->f58 = 0;
+        ((StgRec *)obj)->f54 = 0;
+        ((StgRec *)obj)->f56 = 0;
+        ((StgRec *)obj)->f78 = 0;
+        ((StgRec *)obj)->f10 = 0;
+        ((StgRec *)obj)->f15E = 0x4210;
+        ((StgRec *)obj)->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        func_800322A8((u8 *)obj, 0, 0);
+        ((StgRec *)obj)->f56 = 0x800;
+        ((StgRec *)obj)->f08++;
+    }
+    PS1_FN(StgFn, D_80103BC4[((StgRec *)obj)->f09])((StgRec *)obj);
+    func_80032488(obj);
+}
 
 void func_80101C4C(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -569,14 +592,28 @@ void func_801028C8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010291C);
+extern s32 D_80103C90[];
+/* Step of an effect record that fades out (the same code as st00's func_801181E4; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
+ * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
+void func_8010291C(StgFx *fx) {
+    fx->f0F++;
+    if (fx->f0F == 8) {
+        func_80031988((u8 *)fx);
+        return;
+    }
+    fx->f18 = D_80103C90[fx->f0F];
+    fx->f24 += 0x10;
+    if ((u16)fx->f24 > 0x120) {
+        fx->f24 = 0x120;
+    }
+}
 
 void func_8010299C(StgRec *arg0) {
     if (arg0->f08 == 0) {
         arg0->f00 |= 2;
         arg0->f08++;
     }
-    func_8010291C(arg0);
+    func_8010291C((StgFx *)arg0); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
 void func_801029E4(u8 *arg0) {
@@ -750,6 +787,7 @@ void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_80103EE4[k];
     s32 count = D_80103EE6[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;

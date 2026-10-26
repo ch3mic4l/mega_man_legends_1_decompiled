@@ -63,6 +63,8 @@ void func_8010A8CC(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A9CC(StgRec *arg0) {
     u8 *temp_s1;
     u8 *temp_s2;
@@ -86,6 +88,9 @@ void func_8010A9CC(StgRec *arg0) {
     temp_s1[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
     temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A9CC);
+#endif
 
 void func_8010AA80(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
@@ -333,7 +338,7 @@ void func_8010AF10(u8 *h) {
             arg0->f160 = *(MATRIX *)(o2 + ((u32)arg0->f03 << 5) + 0x208); /* PS1-layout */
             Actor_joint_pose_build((u8 *)arg0, (MATRIX *)(o2 + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
         }
-        /* the three halfword stores come before the three fixed-point words, in each of the four blocks (the other order schedules differently) */
+        /* the three halfword stores come before the three fixed-point words, in each of the four blocks */
         s4->pos[0] = arg0->f180[0].vx;
         s4->pos[1] = arg0->f180[0].vy + 0x28;
         s4->pos[2] = arg0->f180[0].vz;
@@ -668,8 +673,7 @@ void func_8010BE94(StgRec *arg0) {
 }
 
 void func_8010C024(StgRec *arg0) {
-    s16 temp_v1;
-    s32 pad; /* unused frame local: the original reserves 8 bytes */
+    s16 temp_v1; /* NEEDED: `temp_v1` stays s16: as s32 it changes 6 differing lines, size 76 -> 68 B */
 
     temp_v1 = arg0->f56;
     if (temp_v1 == *(s16 *)((u8 *)arg0 + 0x3AC) /* PS1-layout */) {
@@ -1667,6 +1671,8 @@ void func_8010E1DC(StgRec *h) {
     *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E278(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
 
@@ -1686,6 +1692,9 @@ void func_8010E278(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
+#endif
 
 extern u32 D_80114E94[];
 

@@ -332,6 +332,8 @@ void func_8010967C(StgRec *arg0) {
 }
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109754(StgRec *arg0) {
     MATRIX *m;
     s32 idx;
@@ -350,6 +352,9 @@ void func_80109754(StgRec *arg0) {
     RotMatrixZ(D_80111CB4[idx] >> 2, m);
     RotMatrixY((u32)arg0->f0B << 6, m);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109754);
+#endif
 
 void func_80109A60(StgRec *arg0);
 
@@ -478,6 +483,7 @@ extern u8 D_80111CD4[];
 /* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_80111CD4 and advances f08. */
 void func_80109BE8(StgRec *arg0) {
     s32 saved;
+    /* unused frame slot shared with the sibling functions func_8010901C (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     arg0->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */

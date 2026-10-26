@@ -657,8 +657,6 @@ void Load_screen_end_step(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
-
 extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
 extern DR_MODE D_80098160[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
 
@@ -668,16 +666,95 @@ typedef struct {
 } ShadeDB;
 PS1_LAYOUT(ShadeDB, 0x7C); /* the view's extent (up to the entry used) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
- * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
- * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 typedef struct {
     s16 cos, sin;
 } SinCos; /* the table D_80099AD8: 32 entries, angle k * 0x80 (a full turn is 0x1000), 4.12 fixed point */
 PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-byte stride) */
-extern SinCos D_80099AD8[];
-#define RING_WHITE (0xFFu * 0x010101u) /* the outer corners' colour word: r = g = b = 0xFF, the code byte 0 */
+extern SinCos D_80099AD8[]; /* cos at +0 */
+
+#define RING_WHITE (0xFFu * 0x010101u) /* the colour word of a white corner: r = g = b = 0xFF, the code byte 0 */
+/* MATCHING (m7-lane4i). Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8): a ring of 32 quads around the screen centre (0xA0,
+ * 0x78), white at the outer edge, drawn growing. Sub-state 0 (D_80098A6B) fills the cos/sin table, sets up both buffers' quads (POLY_G4,
+ * semi-transparent code 0x3A, white colour words) and draw-mode packets and goes on. Sub-state 1 puts the outer edge at four times the counter
+ * (D_80098A6C) pixels, links the 32 quads and the draw-mode packet into the third ordering-table entry of the current buffer and counts the counter
+ * up; at 0x40 it sets the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step
+ * D_80098A6A.
+ * Codegen: the counter is read as the record field D_80098A68.b4 and written as D_80098A6C. Both names are the same byte (FadeCtl above); with the
+ * scalar name for both cc1 moves the read above the ordering-table store (63 differing lines, 864 B against 872 B, the original keeps it behind), with
+ * the record for both it keeps the address in a register (60 lines). The init loop's pointer `init` and the second buffer pointer `db2` are separate
+ * locals because one shared local each gives the other register assignment (25 lines, then 2). Name source: behaviour. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_80018850(void) {
+    s32 i;
+    s32 j;
+    s32 buf;
+    s32 k;
+    s8 n; /* s8 on purpose: as an s32 the counter test is 8 differing lines, 872 -> 864 B (formlint) */
+    POLY_G4 *q;
+    POLY_G4 *init;
+    ShadeDB *db;
+    ShadeDB *db2;
+
+    switch (D_80098A6B) {
+    case 0:
+        for (i = 0; i < 32; i++) {
+            D_80099AD8[i].cos = rcos((u32)i << 7);
+            D_80099AD8[i].sin = rsin((u32)i << 7);
+        }
+        for (k = 0; k < 2; k++) {
+            for (i = 0; i < 32; i++) {
+                init = &D_800991D8[k][i];
+                ((u32 *)init)[0] = 0x08000000;
+                ((u32 *)init)[1] = 0x3AFFFFFF;
+                ((u32 *)init)[3] = RING_WHITE;
+                ((u32 *)init)[5] = 0;
+                ((u32 *)init)[7] = 0;
+            }
+            SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
+        }
+        D_80098A6B = D_80098A6B + 1;
+        break;
+    case 1:
+        db = PS1_P(ShadeDB, D_80098934[0]);
+        k = D_80098A6C * 4;
+        D_80098810 = 0;
+        for (i = 0; i < 32; i++) {
+            j = i + 1;
+            buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+            q = &D_800991D8[buf][i];
+            q->x0 = 0xA0;
+            q->y0 = 0x78;
+            q->x1 = 0xA0;
+            q->y1 = 0x78;
+            q->x2 = ((D_80099AD8[i].cos * k) >> 12) + 0xA0;
+            q->y2 = ((D_80099AD8[i].sin * k) >> 12) + 0x78;
+            q->x3 = ((D_80099AD8[j & 0x1F].cos * k) >> 12) + 0xA0;
+            q->y3 = ((D_80099AD8[j & 0x1F].sin * k) >> 12) + 0x78;
+            addPrim(&db->ot2, q);
+        }
+        db2 = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&db2->ot2, &D_80098160[buf]);
+        n = D_80098A68.b4 + 1;
+        D_80098A6C = n;
+        if (n >= 0x40) {
+            D_80098A70[0] = 1;
+            D_80098A68.kind = 0;
+            D_80098A6B = 0;
+            D_80098A76 = 0xFF;
+            D_80098A6A = D_80098A6A + 1;
+        }
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
+ * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
+ * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 
 /* Stage-load step (a ModeFn; entry 4 of D_800821BC, step 1 of phase 2 in D_800821E0): a ring of 32 quads around the screen centre (0xA0,
  * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
@@ -1227,8 +1304,8 @@ void func_80019C20(void) {
 
 /* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
  * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit.
- * The original computes the test as a value (`found`, 0 without a table) and hands the table's halfword over unextended, so the
- * callee takes a u16; `id` is set after the hook call (held in a0 then, not in a saved register). */
+ * The stage table holds halfwords: the entry for the current sub-stage is the sequence id, 0xFFFF means none. A stage without a table
+ * (D_80082320 entry 0) has none either; `found` is that test as a value, and the callee takes the id as a u16. */
 void func_80019D18(void) {
     u32 hook = D_800823A0[Game_stage];
     u32 table;
@@ -1897,7 +1974,7 @@ void func_8001AEF0(void) {
         SsSetReservedVoice(s->reserved);
     }
     s->reservedPrev = s->reserved;
-    rev = PS1_P(u8, s->reverb);
+    rev = PS1_KUSEG_P(u8, s->reverb); /* the word can hold a masked link (a primitive written through an OT slot past the table): the PS1 reads it through KUSEG */
     switch (s->reverbStep) {
     case 0:
         if (s->reverb != s->reverbCur) {
@@ -2257,8 +2334,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
- * Matching attempts: docs/hard.md (88 differing lines at best). The loader's chunk dispatcher: Cd_state 0..2 start the read (as
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8001BB4C.c: an asm model, literal rows, random scenes from every state).
+ * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
+ * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
+ * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
+ * the absolute address, through D_800C5604 itself; the sector address as `(D_800987A8 << 11) + ring`; the texture-page row written out twice; the
+ * sequence table through its own symbols (D_80098AD4, D_80098AD1). Left: the record pointer and x in each other's registers, the shared 0x20
+ * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
  * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
  * take the data sectors: copies to RAM, image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the
@@ -2269,25 +2351,22 @@ extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
 void func_8001CF98(s32 file);
 
-/* row of the 16-row texture-page rotation the image records use: y shifted by the page it is in */
-static u32 Ldr_page_row(u32 y) {
-    u32 k = y + ((y & 0x100) >> 4);
-
-    k -= 0xF0;
-    k -= y & 0x100;
-    return k;
-}
-
 void func_8001BB4C(void) {
+    RECT *rect;
+    s32 *cnt;
     s32 *w;
+    s32 *q; /* the record's parameters, w[2..] */
+    s32 *r; /* the sound bank's words around its flag byte, w[7] */
+    u8 *ring;
     u8 *data;
     u32 *rec;
     u8 *dst;
     u8 *src;
-    SeqSlot *seq = (SeqSlot *)D_80098AD0; /* PS1-layout */
     u32 type;
     u32 x;
+    u32 y;
     u32 k;
+    s32 v;
 
     switch (Cd_state) {
     case 0:
@@ -2318,61 +2397,73 @@ void func_8001BB4C(void) {
             return;
         }
         while (Cd_ring_flags[D_800987A8] == 1) {
+            ring = Cd_sector_ring[0].data;
             w = D_800C5604;
-            data = Cd_sector_ring[D_800987A8].data;
-            rec = (u32 *)data;
+            q = w + 2;
+            r = w + 7;
             switch (D_800989C8) {
             case 0:
-                type = rec[0];
+                data = (D_800987A8 << 11) + ring;
+                type = *(u32 *)data;
                 D_80098A54 = type;
                 if (type == (u32)-1) {
                     Cd_state = 4;
                     return;
                 }
-                w[0] = rec[1];
-                w[1] = rec[2];
+                w[0] = ((u32 *)data)[1];
+                w[1] = ((u32 *)data)[2];
+                rec = (u32 *)data;
                 switch (type) {
                 case 0:
-                    w[2] = rec[3];
-                    w[1] -= 1;
+                    q[0] = rec[3];
+                    q[-1] -= 1;
                     break;
                 case 1:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[6] = rec[7];
-                    w[7] = rec[8];
-                    w[8] = rec[9];
-                    w[9] = rec[10];
-                    w[13] = 0;
-                    w[12] = 0;
-                    if (rec[3] != (u32)-1) {
+                    v = rec[3];
+                    q[0] = v;
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[4] = rec[7];
+                    q[5] = rec[8];
+                    q[6] = rec[9];
+                    q[7] = rec[10];
+                    q[11] = 0;
+                    q[10] = 0;
+                    rect = &D_8009BE48;
+                    if (v != -1) {
                         x = rec[3];
                         if (x < 0x140) {
-                            k = Ldr_page_row(rec[4]);
+                            y = rec[4];
+                            k = y + ((y & 0x100) >> 4);
+                            k -= 0xF0;
+                            k -= y & 0x100;
                             func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
-                            k = Ldr_page_row(rec[4]);
+                            y = rec[4];
+                            k = y + ((y & 0x100) >> 4);
+                            k -= 0xF0;
+                            k -= y & 0x100;
                             D_80098868 |= 1 << k;
                         } else {
-                            D_8009BE48.x = x;
+                            rect->x = x;
                             D_8009BE48.y = rec[4];
                             D_8009BE48.w = rec[5];
                             D_8009BE48.h = rec[6];
-                            LoadImage(&D_8009BE48, data + 0x100);
+                            LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                         }
                     }
-                    D_8009BE48.w = 0x20;
-                    D_8009BE48.h = 0x20;
-                    w[1] -= 1;
+                    rect->w = 0x20;
+                    rect->h = 0x20;
+                    cnt = &D_800C5604[1];
+                    *cnt -= 1;
                     break;
                 case 3:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[13] = 0;
-                    w[12] = 0;
+                    q[0] = rec[3];
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[11] = 0;
+                    q[10] = 0;
                     D_8009BE48.w = 0x20;
                     D_8009BE48.h = 0x20;
                     break;
@@ -2381,64 +2472,75 @@ void func_8001BB4C(void) {
                 case 10:
                     x = rec[3];
                     if (x < 0x100) {
-                        k = Ldr_page_row(rec[4]);
+                        y = rec[4];
+                        k = y + ((y & 0x100) >> 4);
+                        k -= 0xF0;
+                        k -= y & 0x100;
                         func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
-                        k = Ldr_page_row(rec[4]);
+                        y = rec[4];
+                        k = y + ((y & 0x100) >> 4);
+                        k -= 0xF0;
+                        k -= y & 0x100;
                         D_80098868 |= 1 << k;
                     } else {
-                        D_8009BE48.x = x;
+                        rect = &D_8009BE48;
+                        rect->x = x;
                         D_8009BE48.y = rec[4];
                         if (D_80098A54 != 10) {
                             D_8009BE48.w = rec[5];
-                            D_8009BE48.h = rec[6];
+                            v = rec[6];
                         } else {
-                            D_8009BE48.h = (rec[5] * rec[6]) >> 6;
+                            v = (rec[5] * rec[6]) >> 6;
                             D_8009BE48.w = 0x40;
                         }
-                        LoadImage(&D_8009BE48, data + 0x100);
+                        D_8009BE48.h = v;
+                        LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                     }
                     D_800989C8 = 0;
                     goto next;
                 case 5:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[6] = rec[3] * 0x1820 + VAB_AREA;
-                    *(u8 *)&w[7] = 1;
+                    q[0] = rec[3];
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[4] = rec[3] * 0x1820 + VAB_AREA;
+                    *(u8 *)&q[5] = 1;
                     if (rec[3] == 4) {
                         if (D_800C1CC8[4].id == rec[4]) {
-                            *(u8 *)&w[7] = 0;
+                            *(u8 *)&q[5] = 0;
                         }
                         if (D_80098958 & 0x800) {
                             func_8001B33C();
-                            *(u8 *)&w[7] = 1;
+                            *(u8 *)&q[5] = 1;
                         }
                     }
-                    if (*(u8 *)&w[7] == 1) {
+                    if (*(u8 *)&D_800C5604[7] == 1) {
                         D_800C1CC8[rec[3]].id = rec[4];
                         D_800C1CC8[rec[3]].w4 = rec[5];
                         if (D_800C1CC8[rec[3]].v != -1) {
                             SsVabClose(D_800C1CC8[rec[3]].v);
                         }
                     }
-                    w[1] -= 1;
+                    cnt = &D_800C5604[1];
+                    *cnt -= 1;
                     break;
                 case 7:
-                    w[4] = seq[rec[3]].addr = rec[5] + SEQ_AREA;
-                    *(u8 *)&w[5] = 0;
-                    if (seq[rec[3]].id != rec[4]) {
-                        seq[rec[3]].id = rec[4];
-                        *(u8 *)&w[5] = 1;
+                    D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
+                    *(u8 *)&D_800C5604[5] = 0;
+                    k = rec[3];
+                    if (D_80098AD0[k * 8] != rec[4]) {
+                        D_80098AD0[k * 8] = rec[4];
+                        *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
                 case 8:
-                    w[5] = seq[rec[3]].addr = rec[6] + SEQ_AREA;
-                    *(u8 *)&w[6] = 0;
-                    if (seq[rec[3]].id != rec[4]) {
-                        seq[rec[3]].id = rec[4];
-                        seq[rec[3]].b1 = rec[5];
-                        *(u8 *)&w[6] = 1;
+                    D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
+                    *(u8 *)&D_800C5604[6] = 0;
+                    k = rec[3];
+                    if (D_80098AD0[k * 8] != rec[4]) {
+                        D_80098AD0[k * 8] = rec[4];
+                        D_80098AD1[rec[3] * 8] = rec[5];
+                        *(u8 *)&D_800C5604[6] = 1;
                     }
                     break;
                 }
@@ -2446,64 +2548,69 @@ void func_8001BB4C(void) {
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC(data, PS1_P(u8, w[2]), 0x40);
+                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[2]), 0x40);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
                     dst = PS1_P(u8, w[2]);
-                    src = data;
-                    while (w[0] != 0) {
-                        *dst++ = *src++;
-                        w[0] -= 1;
+                    src = (D_800987A8 << 11) + ring;
+                    if (w[0] != 0) {
+                        do {
+                            *dst++ = *src++;
+                            w[0] -= 1;
+                        } while (w[0] != 0);
                     }
                 }
-                w[1] -= 1;
-                if (w[1] == 0) {
+                cnt = &D_800C5604[1];
+                *cnt -= 1;
+                if (*cnt == 0) {
                     D_800989C8 = 0;
                 }
                 break;
             case 2: /* an image of 32x32 blocks, one block per sector: origin w[6], w[7], w[8] x w[9] pixels */
-                D_8009BE48.x = w[6] + (w[12] << 5);
-                D_8009BE48.y = w[7] + (w[13] << 5);
-                LoadImage(&D_8009BE48, data);
-                w[12] += 1;
-                if (w[12] == (s32)((u32)w[8] >> 5)) {
-                    w[12] = 0;
-                    w[13] += 1;
-                    if (w[13] == (s32)((u32)w[9] >> 5)) {
+                rect = &D_8009BE48;
+                rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
+                D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
+                LoadImage(rect, (D_800987A8 << 11) + ring);
+                D_800C5604[12] += 1;
+                if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
+                    D_800C5604[12] = 0;
+                    D_800C5604[13] += 1;
+                    if (D_800C5604[13] == (s32)((u32)D_800C5604[9] >> 5)) {
                         D_800989C8 = 0;
                     }
                 }
                 break;
             case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                D_8009BE48.x = w[2] + (w[12] << 5);
-                D_8009BE48.y = w[3] + (w[13] << 5);
-                LoadImage(&D_8009BE48, data);
-                w[12] += 1;
-                if (w[12] == w[4]) {
-                    w[12] = 0;
-                    w[13] += 1;
-                    if (w[13] == w[5]) {
+                rect = &D_8009BE48;
+                rect->x = q[0] + ((u32)q[10] << 5);
+                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
+                LoadImage(rect, (D_800987A8 << 11) + ring);
+                q[10] += 1;
+                if (q[10] == q[2]) {
+                    q[10] = 0;
+                    q[11] += 1;
+                    if (q[11] == q[3]) {
                         D_800989C8 = 0;
                     }
                 }
                 break;
             case 6: /* a sound bank: header copy, then the body through the SPU */
-                if (*(u8 *)&w[7] == 0) {
-                    w[1] -= 1;
-                    if (w[1] == 0) {
+                if (*(u8 *)r == 0) {
+                    r[-6] -= 1;
+                    if (r[-6] == 0) {
                         D_800989C8 = 0;
                     }
-                } else if (w[5] >= 0x800) {
-                    func_800176DC(data, PS1_P(u8, w[6]), 0x40);
-                    w[6] += 0x800;
-                    w[5] -= 0x800;
-                } else if (w[5] != 0) {
-                    func_80017684((s32 *)data, PS1_P(s32, w[6]), w[5] / 4);
-                    w[5] = 0;
-                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
+                } else if (r[-2] >= 0x800) {
+                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, r[-1]), 0x40);
+                    r[-1] += 0x800;
+                    r[-2] -= 0x800;
+                } else if (r[-2] != 0) {
+                    func_80017684((s32 *)((D_800987A8 << 11) + ring), PS1_P(s32, r[-1]), r[-2] / 4);
+                    r[-2] = 0;
+                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly(data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                    if (SsVabTransBodyPartly((D_800987A8 << 11) + ring, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
@@ -2512,17 +2619,19 @@ void func_8001BB4C(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC(data, PS1_P(u8, w[4]), 0x40);
+                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[4]), 0x40);
                     }
                     w[0] -= 0x800;
                     w[4] += 0x800;
                 } else {
                     if (*(u8 *)&w[5] != 0) {
                         dst = PS1_P(u8, w[4]);
-                        src = data;
-                        while (w[0] != 0) {
-                            *dst++ = *src++;
-                            w[0] -= 1;
+                        src = (D_800987A8 << 11) + ring;
+                        if (w[0] != 0) {
+                            do {
+                                *dst++ = *src++;
+                                w[0] -= 1;
+                            } while (w[0] != 0);
                         }
                     }
                     D_800989C8 = 0;
@@ -2531,17 +2640,19 @@ void func_8001BB4C(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC(data, PS1_P(u8, w[5]), 0x40);
+                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[5]), 0x40);
                     }
                     w[0] -= 0x800;
                     w[5] += 0x800;
                 } else {
                     if (*(u8 *)&w[6] != 0) {
                         dst = PS1_P(u8, w[5]);
-                        src = data;
-                        while (w[0] != 0) {
-                            *dst++ = *src++;
-                            w[0] -= 1;
+                        src = (D_800987A8 << 11) + ring;
+                        if (w[0] != 0) {
+                            do {
+                                *dst++ = *src++;
+                                w[0] -= 1;
+                            } while (w[0] != 0);
                         }
                     }
                     D_800989C8 = 0;
@@ -2985,6 +3096,8 @@ extern u32 D_800989BC;
 extern u32 D_800989C0;
 
 /* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id in D_800989B8 and the range of the current request in D_800989BC / D_800989C0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Cd_enqueue_4_id(u32 id) {
     /* word accesses, not CdRequest fields: with fields cc1 schedules the D_800989B8/BC/C0 stores differently */
     u32 *node = (u32 *)CD_TAIL();
@@ -3009,6 +3122,9 @@ void Cd_enqueue_4_id(u32 id) {
     Cd_request_tail = PS1_A(node + 4);
     D_800989C0 = current_range_end;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_4_id);
+#endif
 
 
 void Cd_enqueue_7(s32 arg0);
@@ -3028,6 +3144,8 @@ void func_8001D648(u32 id) {
 }
 
 /* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests queued behind the head, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a kind-7 request directly after another one stays queued. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit bcafdae7a (reached master as 74c820f6c) is the equivalence proof (no functest). */
 void Cd_enqueue_7(s32 sector) {
     CdRequest *rec;
     CdRequest *dst;
@@ -3051,6 +3169,9 @@ void Cd_enqueue_7(s32 sector) {
     tail->arg8 = sector;
     Cd_request_tail = PS1_A(tail + 1);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_7);
+#endif
 
 /* Appends a kind-7 request for the first sector of file `file`. */
 void Cd_enqueue_7_file(s32 file) {
@@ -3171,6 +3292,7 @@ void func_8001D990(void) {
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
 s32 func_8001DA58(u32 flag) {
+    /* unused frame slot shared with the sibling functions func_800323FC, func_80012988, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = flag & 7;
     s32 idx = flag >> 3;

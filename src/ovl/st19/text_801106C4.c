@@ -591,14 +591,12 @@ extern u8 D_800B55F8;
 void func_8011119C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 temp_v1;
-    s32 var_a0;
 
     temp_v1 = arg0->f10;
     switch (temp_v1) {                              /* irregular */
     case 0x0:
         D_800B55F8 = 0x87;
-        var_a0 = 0x14;
-        func_80111C08(var_a0);
+        func_80111C08(0x14);
         break;
     case 0x18:
         func_80111C08(0x19);
@@ -925,9 +923,8 @@ extern StgByteCur D_8011F4C8[];
 void func_80111EFC(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_8011F4C8;
-    s32 pad; /* frame size: the original keeps 0x10 bytes of unused locals */
-    s8 c;
-    u8 b;
+    s8 c; /* NEEDED: `c` stays s8: as s32 it changes 20 differing lines, size 232 -> 224 B */
+    u32 b;
 
     c = PS1_P(s8, D_8011F4CC)[*(s8 *)&D_8011F4D6 + 1];
     if (c != 0x7E) {
@@ -938,7 +935,7 @@ void func_80111EFC(void) {
         }
     }
     cur->fD = cur->fC = PS1_P(u8, cur->f4)[cur->fE];
-    c = PS1_P(s8, cur->f8)[cur->f11 + 1];
+    c = PS1_P(s8, cur->f8)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
     if (c != 0x7E) {
         if (c == 0x7F) {
             cur->f11 = 0;

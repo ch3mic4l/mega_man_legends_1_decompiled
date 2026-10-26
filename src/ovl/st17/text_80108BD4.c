@@ -69,6 +69,7 @@ typedef struct {
 } StgMsgCur;
 PS1_LAYOUT(StgMsgCur, 0x14);
 void func_80108BD4(StgRec *arg0, StgRec *arg1, StgMsgCur *arg2) {
+    /* unused frame slot shared with the sibling functions func_80106EE4, func_80107330, func_801074B8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 pad[4]; /* unused, matching only: the original frame is 0x10 bytes larger */
     s32 temp; /* the counter as compared; cnt below is its narrow copy that is stored back +1 (the plain single local compiles differently) */
     s16 cnt;

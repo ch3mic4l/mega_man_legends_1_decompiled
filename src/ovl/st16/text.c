@@ -2,13 +2,14 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "memmap.h"
+#include "plwork.h"
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
 
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
 
-void func_8010291C(StgRec *);
+void func_8010291C(StgFx *);
 
 void func_801022C0(StgRec *);
 
@@ -123,6 +124,8 @@ void func_80100374(s8 arg0) {
     D_800C3570 = 0xFF;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801003D8(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *temp_v1;
@@ -140,6 +143,9 @@ void func_801003D8(StgHdlRec *h) {
         arg0->state = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801003D8);
+#endif
 
 void func_80100424(StgHdlRec *h) {
     StgRec *temp_v1;

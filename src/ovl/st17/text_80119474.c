@@ -216,7 +216,25 @@ void func_80119474(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011961C);
+extern u8 D_80122038[];
+/* A scripted-scene handler of an st17 object (caller unknown, installed through a table), stepped by f06: step 0 starts the object table D_80122038 (func_8001EAE8)
+ * and advances; step 1 waits until the flag word D_80098A72 is 0, then sets f05 to 3 and clears the top bit of state; step 2 does nothing. Argument: the object record. No return value. */
+void func_8011961C(StgRec *obj) {
+    switch (obj->f06) {
+    case 0:
+        func_8001EAE8(D_80122038);
+        obj->f06++;
+        break;
+    case 1:
+        if (D_80098A72 == 0) {
+            obj->f05 = 3;
+            obj->state &= 0x7F;
+        }
+        break;
+    case 2:
+        break;
+    }
+}
 
 void func_80119838(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
@@ -435,10 +453,31 @@ void func_80119BD4(StgRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119BDC);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119D28);
-
 u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void func_80119A78(void);
+extern u8 D_80122704[];
+extern u16 D_80122A1C[];
+
+/* A scripted-scene handler of an st17 object (caller unknown, installed through a table), stepped by the counter f10: at 0 it frees the object at f28 (func_8003187C), starts the object
+ * table D_80122704 (func_8001EAE8) and calls func_8002EE90(0x60, 0x80) (meaning unknown); at 1 it makes two func_80105530 records from D_80122A1C; other values do nothing. Always ends with func_80119A78.
+ * Argument: the object record. No return value. */
+void func_80119D28(StgRec *obj) {
+    switch (obj->f10) {
+    case 0:
+        func_8003187C(PS1_P(u8, obj->f28));
+        func_8001EAE8(D_80122704);
+        func_8002EE90(0x60, 0x80);
+        break;
+    case 1:
+        func_80105530(D_80122A1C, 0xA, 3, 0x14, -5, 0);
+        func_80105530(D_80122A1C + 4, 5, 1, 0x14, -6, 0);
+        break;
+    case 2:
+        break;
+    }
+    func_80119A78();
+}
+
 extern u8 D_80122718[];
 extern s32 D_80122A2C[];
 

@@ -377,7 +377,7 @@ extern u8 D_80118C2C[];
 void func_80114748(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
-    s16 n;
+    s16 n; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
     s32 i;
     u8 *b;
 

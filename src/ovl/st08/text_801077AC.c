@@ -566,6 +566,8 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108040(StgRec *arg0) {
     /* tx/ty/tz: the shifted position is kept in a local and stored to fix2 then fix, as the original does; z is written before y, the order that
      * gives the original scheduling of the three halfword loads */
@@ -607,6 +609,9 @@ void func_80108040(StgRec *arg0) {
     *(u32 *)&arg0->sub = 0;
     arg0->f08 = arg0->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108040);
+#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
@@ -960,6 +965,8 @@ void func_80108C68(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108D18(StgRec *arg0) {
     PL_WORK *pl;
     s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
@@ -1022,6 +1029,9 @@ void func_80108D18(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108D18);
+#endif
 
 void func_80108EF0(StgRec *arg0) {
     arg0->f08 = 1;
@@ -1502,16 +1512,15 @@ void func_8010AD94(StgRec *arg0) {
             return;
         }
         if (arg0->f09 == 1) {
-            /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
             D_800C356C = 1;
             D_800C356E = 3;
             D_800C356F = 1;
+            D_800C356D = 0;
             D_800C3560 = -0xCA0;
             D_800C3562 = -1;
             D_800C3564 = 0x600;
             D_800C356A = 0xC00;
             *(u8 *)&D_800C3571 = 0xFF; /* the unit declares an s8: a plain 0xFF would be loaded as -1 */
-            D_800C356D = 0;
             D_800C3570 = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;

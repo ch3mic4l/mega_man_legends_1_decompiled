@@ -38,8 +38,8 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
     u8 *arg0 = (u8 *)rec;
     u8 *arg1 = (u8 *)tab;
-    u8 i; /* matching: byte-sized i, j and n, like func_801021F4 */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 5 lines of the listing and shrinks the function from 452 to 448 bytes */
     u8 *e;
@@ -88,8 +88,8 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
 }
 
 void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n, like func_801021F4 */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 31 lines of the listing and shrinks the function from 444 to 440 bytes */
     u8 *e;
@@ -137,8 +137,8 @@ void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
 }
 
 void func_801021F4(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
 
     for (i = 0; i < 6; i++) {
@@ -173,7 +173,6 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2) {
 void func_80102368(u8 *arg0, u8 *arg1) {
     s32 r;
     s32 t;
-    s32 k;
 
     r = rand();
     if (((StgSpark *)arg1)->phase == 0) {
@@ -190,8 +189,7 @@ void func_80102368(u8 *arg0, u8 *arg1) {
     ((StgSpark *)arg1)->step += 2;
     ((StgSpark *)arg1)->life--;
     ((StgSpark *)arg1)->f8 += 2;
-    k = 8; /* constant held in a local only to reproduce the instruction scheduling */
-    ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - k - (r & 7);
+    ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - (8 + (r & 7));
     ((StgSpark *)arg1)->fE = ((StgSpark *)arg1)->fE + 0x10 + (((u32)r >> 2) & 7);
     if (((StgSpark *)arg1)->life == 0) {
         ((StgSpark *)arg1)->phase = 0;
@@ -259,7 +257,6 @@ void func_801026C0(u8 *arg0, u8 *arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
-    u16 one;
 
     r = rand();
     if (((StgSpark *)arg1)->phase == 0) {
@@ -274,8 +271,7 @@ void func_801026C0(u8 *arg0, u8 *arg1) {
         return;
     }
     ((StgSpark *)arg1)->step = ((StgSpark *)arg1)->step + 2;
-    one = 1;
-    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - one;
+    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - 1;
     ((StgSpark *)arg1)->f8 = ((StgSpark *)arg1)->f8 + 2;
     ((StgSpark *)arg1)->fC = (((StgSpark *)arg1)->fC - 8) - (r & 7);
     if (((StgSpark *)arg1)->life == 0) {
@@ -314,6 +310,8 @@ void func_801027B0(u8 *a, u8 *h) {
 }
 
 u32 *func_8002D464(void);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801028D0(u8 *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
@@ -331,6 +329,9 @@ void func_801028D0(u8 *h, s32 arg1) {
     packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801028D0);
+#endif
 
 extern u8 D_8011AF44[];
 

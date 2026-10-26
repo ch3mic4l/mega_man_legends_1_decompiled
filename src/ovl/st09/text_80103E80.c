@@ -684,9 +684,11 @@ void func_80104FE0(StgRec *arg0) {
 
 extern u8 D_8011DEA4[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a halfword view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_80105190(StgRec *arg0) {
     s16 sum;
-    s16 i;
+    s16 i; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 
     sum = 0;
     for (i = 0; i < 4; i++) {
@@ -696,7 +698,7 @@ s32 func_80105190(StgRec *arg0) {
         }
     }
     arg0->f09 = 2;
-    *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword at 0x0A (state and f0B) */
+    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword at 0x0A (state and f0B) */
     switch (i) {
     case 0:
         arg0->f66 = 0;
@@ -713,6 +715,9 @@ s32 func_80105190(StgRec *arg0) {
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105190);
+#endif
 
 u8 *func_80031518(void);
 void func_8010525C(StgRec *arg0) {
@@ -869,4 +874,56 @@ void func_80105658(ObjHdr *obj) {
     *(u32 *)((u8 *)tail + 0x14) = 0; /* PS1-layout */
 }
 
+/* Sets up an actor of this stage (`actor` is its record; caller not traced): clears its motion words, marks it live (f00 bit 1), writes the pair of bytes
+ * D_8011E948 / D_8011E949 at the index (byte +0xD) * 2 (the first from the scratchpad's first byte, the second 0), looks its entry up (func_8002F9C4), fills the
+ * sub-record at +0x348 (the flags 0xEE, the words at +0x37C and +0x384 = 0x1000, the clears at +0x34C..+0x360, the +0x36C pair through func_80036478 from the per-kind
+ * record D_80098844[byte +2], and the halfword +0x38C = -0x32). It takes the hit points f6E / fB0 / fB2 from byte +8 of that per-kind record, puts the height 0x32
+ * above the ground (func_80048E6C), sets f08 = 1, f09 = 1, selects animation 0xC (func_800322A8) and the colour f15E = 0x4210. What the sub-record's fields stand
+ * for is not decoded. Proposed name: Stg09_actor_init_a (docs/naming.md). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80105870.c); not matched, 9-11 differing lines (docs/hard-m7-stops9.md). */
+void func_8002F9C4(u8 *arg0, u8 *arg1);
+void func_80036478(u8 *, u8, u32);
+extern u8 D_8011E948[];
+extern u8 D_8011E949[];
+extern u8 D_8011DEE4[];
+
+void func_80105870(StgRec *actor) {
+    s32 hit_points;
+
+    actor->f54 = 0;
+    actor->f58 = 0;
+    *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
+    actor->f00 |= 2;
+    D_8011E948[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
+    D_8011E949[(s8)actor->f0D * 2] = 0;
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->f158 = 0x02000200;
+    *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x380) = 1; /* PS1-layout */
+    actor->sub.flags = 0xEE;
+    *(u32 *)((u8 *)actor + 0x37C) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x384) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x35C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x360) = 0; /* PS1-layout */
+    func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
+    actor->f78 = PS1_A(D_8011DEE4);
+    actor->f10 = 0;
+    actor->f6E = hit_points;
+    actor->fB0 = hit_points;
+    actor->fB2 = hit_points;
+    actor->pos.y = func_80048E6C((u8 *)actor) + 0x32; /* PS1-layout: the callee takes the record as bytes; the 0x32 is added to its result */
+    *(s16 *)((u8 *)actor + 0x38C) = -0x32; /* PS1-layout */
+    actor->f08 = 1;
+    actor->f09 = 1;
+    *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: the state byte and the one after it */
+    actor->f20 = (u32)(s32)actor->pos.y << 16;
+    func_800322A8((u8 *)actor, 0xC, 0);
+    actor->f15E = 0x4210;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
+#endif

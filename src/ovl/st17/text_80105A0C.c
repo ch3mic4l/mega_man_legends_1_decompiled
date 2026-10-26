@@ -301,6 +301,8 @@ void func_80106618(StgRec *arg0, s32 *arg1) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106760);
 
 u32 *func_8002D464(void);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106848(void *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
@@ -318,6 +320,9 @@ void func_80106848(void *h, s32 arg1) {
     packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106848);
+#endif
 
 extern u8 D_8011B534[];
 

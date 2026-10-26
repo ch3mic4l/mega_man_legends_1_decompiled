@@ -893,7 +893,38 @@ void func_80115318(void) {}
 
 void func_80115320(void) {}
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80115328);
+/* Stage-object handler (table caller not visible in C): state 0 and 2..6 each
+ * select an animation (func_800322A8 index 5, 6, 7, 8, 9, 0xA respectively) and
+ * set state to 1; then steps the animation with func_80032488. State 1 only steps. */
+void func_80115328(StgRec *rec) {
+    switch (rec->state) {
+    case 0:
+        func_800322A8((u8 *)rec, 5, 0);
+        rec->state = 1;
+        break;
+    case 2:
+        func_800322A8((u8 *)rec, 6, 0);
+        rec->state = 1;
+        break;
+    case 3:
+        func_800322A8((u8 *)rec, 7, 0);
+        rec->state = 1;
+        break;
+    case 4:
+        func_800322A8((u8 *)rec, 8, 0);
+        rec->state = 1;
+        break;
+    case 5:
+        func_800322A8((u8 *)rec, 9, 0);
+        rec->state = 1;
+        break;
+    case 6:
+        func_800322A8((u8 *)rec, 0xA, 0);
+        rec->state = 1;
+        break;
+    }
+    func_80032488(rec);
+}
 
 void func_801153D4(void) {}
 
@@ -1008,7 +1039,30 @@ void func_80115764(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_801157D0);
+/* Stage-object handler (table caller not visible in C): state 0 sets pos.x and
+ * f56 and starts animation 0x11; states 1 and 2 start animation 0x12 / 0x13; each
+ * moves to state 3, where only func_80032488 (animation step) runs. */
+void func_801157D0(StgRec *rec) {
+    switch (rec->state) {
+    case 0:
+        rec->pos.x = -0xAF0;
+        rec->f56 = -0x400;
+        func_800322A8((u8 *)rec, 0x11, 0);
+        rec->state = 3;
+        break;
+    case 1:
+        func_800322A8((u8 *)rec, 0x12, 0);
+        rec->state = 3;
+        break;
+    case 2:
+        func_800322A8((u8 *)rec, 0x13, 0);
+        rec->state = 3;
+        break;
+    case 3:
+        func_80032488(rec);
+        break;
+    }
+}
 
 extern u32 D_8011A3A8[];
 

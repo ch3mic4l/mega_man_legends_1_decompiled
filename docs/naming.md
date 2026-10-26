@@ -1630,6 +1630,23 @@ Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `fun
 ### m7-farmhits10 r1 (2026-10-25): name kept
 `main 0x8006888C` (`func_8006888C`, converted to MATCHING by hand from the autodecomp draft) got its comment and the typed record parameter; **not renamed**: it is a four-instruction guard (state word 0xA calls the stage-18 pool-slot maker), and the code does not say what state 0xA is, so any name would be a guess. The PC hook it needed is `st18_pool_slot_make` (`include/pc_hooks.h`), named after what `func_80101D94` does.
 
+### m7-stops9 r1 (2026-10-24): names proposed for two FUNCTIONAL stage 9 set-ups
+`st09:func_80105870` (text_80103E80.c) and `st09:func_801088B0` (text_801059D4.c) are FUNCTIONAL with their functests; each got its comment and readable names (`actor`, `hit_points`). Neither is renamed (FUNCTIONAL: its `INCLUDE_ASM` side and the functest key on the name): the names below are proposed for when they match. Both are set-ups of a stage 9 actor (record `StgRec`) of the same shape as `func_80107334`: the sub-record at +0x348 and the hit points from byte +8 of the per-kind record `D_80098844[byte +2]`; which actors they set up, and what the sub-record's fields stand for, is not decoded, so the proposal names the role only.
+
+| Address | Proposed name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposed, behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. FUNCTIONAL |
+| `st09 0x801088B0` | `Stg09_actor_init_b` | func | proposed, behaviour: as `func_80105870` with flags 0xE, branches on byte +3 (kind 1 with the scene flag at +0x37C clear starts in state 1/4 with state byte 0xFF). FUNCTIONAL |
+
+### m7-stops9 r1 (2026-10-24): names proposed for three more FUNCTIONAL stops of the stage 9 re-walk
+`st09:func_80116C14`, `main:func_80031E60` and `main:func_80031F84` are FUNCTIONAL with their functests; each has its comment (above the `#ifdef NON_MATCHING`) and readable names. None is renamed (FUNCTIONAL); the proposals below are for when they match.
+
+| Address | Proposed name | Kind | Source |
+|---|---|---|---|
+| `st09 0x80116C14` | `Stg09_fx_init` | func | proposed, behaviour: sets up an effect record (`StgFx`) by the kind in byte +3 (0..4; picture words +0x14 / +0x18, halfwords +0x24 / +0x26, state bytes); kind 3 reads the two three-byte tables `D_8010029C` / `D_801002A0` by the index in +0xC. FUNCTIONAL |
+| `0x80031E60` | `Bearing_in_windows_vec` | func | proposed, behaviour: `func_80031DCC`'s twin without the 0x800 in the second window (is the bearing from a to b inside two windows modulo 0x1000); the name rests on that sibling's meaning (`bearing.h`). FUNCTIONAL |
+| `0x80031F84` | `Bearing_turn_quadrant` | func | proposed, behaviour: the quadrant of the bearing between two positions against an angle, as a result word (the bearing, or the bearing turned by 0x400 / 0x800, with 0x10000 / 0x20000 / 0x30000 flags); `b->pad` bit 0 clear takes the static position `D_80097CF4`. FUNCTIONAL |
+
 ### st14 `func_801011D4` (m7-sweep82, 2026-10-24): name kept
 MATCHING (sweep82). Comment written; the name stays.
 
@@ -1657,6 +1674,19 @@ MATCHING (sweep82). Comment written; the name stays.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x8010E6A8` | same | func | kept: a ground-walking object step, the object is not decoded |
+
+### m7-families11 (lane 3, 2026-10-25): five families, names kept
+Five families of identical asm became MATCHING C (st03/st05 620 B, st00/st09 628 B, st03/st05 664 B, st00/st09 656 B, st00/st09 764 B). Each source function got a comment for
+humans, the parameter `arg0` became `obj`, and the copies a line naming their source. None is renamed: each is a per-frame step or set-up of a stage object whose kind
+the code does not decode, so no honest name exists (the rule of "The naming pass").
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st03 0x80106950`, `st05 0x801095E0` | same | func | kept: an object step, the object is not decoded |
+| `st00 0x80107FAC`, `st09 0x8011047C` | same | func | kept: a patrol step, the object is not decoded |
+| `st03 0x801072F4`, `st05 0x80109F84` | same | func | kept: a step of an object with a child, not decoded |
+| `st00 0x801078B8`, `st09 0x8010FD88` | same | func | kept: the set-up of an object with two children, not decoded |
+| `st00 0x801084D4`, `st09 0x801109A4` | same | func | kept: a patrol step that throws three effects, not decoded |
 | `st1a 0x8011FFAC` | `func_8011FFAC`, proposed `Stg_trail_effect_step` | func | proposed, behaviour: the per-tick step of an effect object that leaves a trail: saves the motion block (`fix2 = fix`, `pos2 = pos`), counts `f0B` down and ends the object (`func_800318D8`) at 0; else the state `+0xA` steps 0, 2, 4, 6, 0 and indexes the byte tables `D_801330A4` / `D_801330A5` (bytes `+0x96` / `+0x97`), the phase `+0x9A` advances by 8 mod 64, the velocity (`f44 + f4C`, `f46`, `f48 + f50`, 16.16) moves `fix` and `func_80030150` rounds it to `pos`; the signed counter `f0E` spawns a trail effect (`func_80031618`, kind 1, the previous position `+0x90..+0x94`) when it is or reaches 0; then a hit (`func_80049C24` nonzero or `f9C & 0x02000000`) sets the state 4 and the bytes 0 / 0x40, else `f00 & 1` starts `func_800341BC` on `pos`; `f9C` is cleared. FUNCTIONAL (`src/pc/functest/st1a_func_8011FFAC.c`, m7-sweep84): 13 differing lines on the order of the `func_80030150` arguments' address computation (`docs/hard-m7-sweep83.md`) |
 
 ### m7-lane6big10 r1 (2026-10-25): locals named, names kept
@@ -1680,6 +1710,20 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | st1d `0x80112D3C` | same | func | kept (MATCHING): five-state step handler on f09 waiting on scene flags (`D_801155A0[D_800C1B61[0]]`, the three of `D_801155AC`) and bits of `D_80098A58`; sets scene flag 0x2B when all three are set. Locals `fx`, `i`, `found`. No name: what the flags stand for is not read |
 | st1d `0x8010CDE4` | same | func | kept (MATCHING; step table `D_80114E2C`, state 0, signature checked by `tools/tablecheck.py`): sets a stage object up and makes two kind 0x48 children from the position pairs at 0x188 / 0x190, links them in f0D / f0E of the record and of the object f0C names. Locals `rec`, `child`, `target`, `i`. No name: what kind 0x48 is is not read |
 | st1d `0x801045F0` | same | func | kept (MATCHING): step handler with a countdown in the group at 0x328 (f04: 7, 6, 10, 7 frames over states 1-4); state 3 follows the ground height from `func_80048E6C` and snaps back to the position saved at +0x2E when it is more than 0x20 away; state 4 sets bits 0x21 in the group flags. Locals `rec`, `grp`, `dy`. No name: what the object is is not read |
+
+### The sweep86 conversions (m7-sweep86 r1, 2026-10-25): names kept
+About 69 overlay functions converted to C by m7-sweep86 (st00, st0e, st11, st13, st15 to st1e) got a block comment and readable parameters and locals (`obj`, `rec`, `fx`, `pos`, `idx`, `mode`; "The naming pass" above). **None is renamed**: each is a per-frame step, state handler or spawn helper of a stage object reached through a handler table whose owner is not read yet, so the one-line behaviour is only as far as each comment says. Their tables and globals keep `D_`; fields keep their offset names. The three Sonnet subagents that wrote the comments did not build; `make check` proves the bytes.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log cd9f8af40..HEAD` | same | func | kept: handlers and helpers of objects whose kind is unknown; the comments say what each does |
+
+### The sweep87 conversions (m7-sweep87 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state steps, st05 `func_80125124`, st1a `func_8010C484`, `func_80113E04`, `func_801231A0` and the `text_80124060.c` partner/sub-record family) got a block comment and readable parameters and locals (`obj`, `fx`, `partner`, `sub`, `pos`). **None is renamed**: each is a per-frame step or init of a stage object reached through a handler table or a caller not yet read, so the comments say only what the body shows. Tables and globals keep `D_`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log ea0e6124b..HEAD` | same | func | kept: handlers whose owner object is not read yet |
 
 ### The jointed model drawers (m7-lane6big12 r1, 2026-10-25)
 | Address | Name | Kind | Source |
@@ -1725,7 +1769,15 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 |---|---|---|---|
 | st09 `0x80102844` | same | func | kept (MATCHING): five-state approach of a st09 record towards the player: a 10 frame ramp grows f46 (fed to func_8002FEA4), state 2 waits for func_8004B414 bit 0x1000, state 3 waits 3 frames and picks a turn step (a third of func_80031BEC's angle), state 4 turns the heading f56 by it and sets flag bit 0 when its 3 frames are up. Parameter `rec`, locals `grp`, `turn_step`; local struct `Stg09Approach` fields `flags`, `timer`, `player`. No name: what the record is is not read |
 
-### m7-farmhits14 r1 (2026-10-25): st03, names kept
-| Unit addr | Name | Kind | Source |
+
+### The map cell cull (m7-lane6big15 r1, 2026-10-25)
+| Address | Name | Kind | Source |
 |---|---|---|---|
-| st03 `0x80112448` | same | func | kept (MATCHING): per-frame update of a st03 record that bobs (fDC phase, rsin * 0x190 on f20) and, once func_8004B414 allows, steps the +0xCC sub-record's angle at +0x12 towards the goal from func_80048E6C (snap within 10, else step 10). Locals `goal`, `gap` (s16: permuter found the halfword width, the asm only stores it by sh and subtracts it into a halfword); `sub` kept. No Capcom name attested. |
+| `0x80021834` | `Map_cell_cull` (was `func_80021834`) | func | behaviour: MATCHING; for one map cell (x, y, tile) the map walk func_80020BB4 and its quadrant loops func_80021258 / func_80021548 hand it: sets the point's height from the tile, rotates it with the GTE, drops it outside the depth limit (scratchpad 0x76) or the depth-scaled reach, then sends a negative tile to func_8002196C or sets the tile's bit in one of the two bitmaps at STAGE_CLEAR_LOW_FIRST by depth; locals `mac` (the rotated point), `reach` (the depth over 4, then the reach). The bitmaps' meaning for the drawer is not established, so they keep their memmap name |
+
+### The families13 conversions (m7-families13 r1, 2026-10-25): names kept
+`st0b 0x80112004` and its copy `st0d 0x80104444` (956 B, identical asm) got their comment and readable parameters (`rec` the stage record, `aim` the aim sub-record at +0xCC, `entry` / `first` the table entries). **Neither is renamed**: each steps an aim record (the countdown, the next table entry, the move of the record and the player by the entry's position, the hit-word damage taken from the health) but the code does not show what object owns the record or what the table `D_8011BB48` (st0b) / `D_8010DB90` (st0d) holds beyond its 12-byte rows, so any `Subsys_verb_noun` would be a guess. The damage mask is `HIT_DAMAGE_MASK` (the same name and meaning as st05's, acknowledged in `config/pc_lint_acknowledged.yaml`). Fields keep their offset names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x80112004`, `st0d 0x80104444` | same | func | kept: the per-frame step of a record with an aim sub-record (table rows of 12 bytes, countdown, deltas from `func_801123C0` / `func_80104800`); the owner object is unknown |

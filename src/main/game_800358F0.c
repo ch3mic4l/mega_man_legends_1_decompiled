@@ -112,6 +112,12 @@ u32 func_800358F0(u8 *pl) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800358F0);
 #endif
 
+extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0x5A4 (PS1-layout) */
+
+/* Picks the record in front of an actor (proposed name Actor_pick_ahead): of the live records (flag bits 0..1) of the two pools whose distance word for player 0 (+0x80, see Near_pool)
+ * is within `limit`, the one whose direction from the actor (halfwords at +0x14 / +0x18) is in the half plane of the heading turned by `turn` (non-negative dot product with it) and has the
+ * largest dot product with the actor's heading (+0x56 plus +0x116, a 4096 turn), at least `min_dot` (4.12 fixed point times 4.12). The first pool is searched first, the second only
+ * replaces the winner with a strictly larger dot product. Returns the record or 0. Plain C does not match: the original's frame (0xA8) has 0x30 bytes no live local explains (ten words below the first position copy, 8 bytes between the heading and the side vector), see docs/hard-m7-lane4k.md. */
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80035C90);
 
 #ifdef NON_MATCHING
@@ -444,6 +450,8 @@ extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
 /* Adds an entry to the near-object list D_8009A300 (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
  * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
  * (+0xF) toggled and raises the count. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit d907a6a7e is the equivalence proof (no functest). */
 void func_80036C50(u32 id, u32 addr) {
     u8 *b = D_8009A306;
     u8 *p;
@@ -480,6 +488,9 @@ void func_80036C50(u32 id, u32 addr) {
         off += 0x14;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036C50);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by src/pc/functest/func_80036D40.c. No match: 13 differing lines

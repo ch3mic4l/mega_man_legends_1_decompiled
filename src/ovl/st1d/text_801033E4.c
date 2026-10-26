@@ -593,7 +593,92 @@ snap_back:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80105060);
+/* The group at 0x328 as func_80102F30 sees it (PS1-layout, offsets from 0x328): flags at the start, the countdown at +4, a halfword at +8, the player record's address at +0x58 and
+ * the bounce mask returned by func_8004B414 at +0x5C. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0x2];
+    s16 f04;        /* 0x04 */
+    u8 pad06[0x2];
+    s16 f08;        /* 0x08 */
+    u8 pad0A[0x4E];
+    u32 f58;        /* 0x58, address of the player record (PS1_P) */
+    u32 f5C;        /* 0x5C, func_8004B414's result */
+} Stg09Grp328D;
+PS1_LAYOUT(Stg09Grp328D, 0x60);
+/* A four-state handler of an actor slot (func_80102B4C's sibling; the group at +0x328 again, the player's address stored at +0x380): states 0 and 1 count the group's +4 down from 6 and move the
+ * record by +0x180 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (the position is restored, +9 = 0xA and state 0) or a bounce
+ * mask (0xF00 of func_8004B414) sets +9 = 0xB; when the count runs out state 2 counts 4 more, then state 3 turns the record's heading (+0x56) toward the player by a third of the
+ * bearing (+0x66) per step and sets group flag 1 when its count (3) runs out.
+ * The same function as st09's func_80102F30 (identical asm: tools/families.py). */
+void func_80105060(StgRec *arg0) {
+    Stg09Grp328D *g = (Stg09Grp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s32 d;
+    s32 lim;
+
+    *(u32 *)((u8 *)arg0 + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        if (g->flags & 8) {
+            arg0->fAC = 0x1B;
+        } else {
+            arg0->fAC = 0x17;
+        }
+        g->f04 = 6;
+        g->f08 = 0;
+        /* fallthrough */
+    case 1:
+        g->f04 = g->f04 - 1;
+        if (g->f04 < 0) {
+            arg0->state = 2;
+            g->f04 = 4;
+            goto slide;
+        }
+        func_8002FEA4((u8 *)arg0, 0x180, 0, 0);
+        g->f5C = func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        d = arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+        if (d >= 0) {
+            if (d < 0x21) {
+                goto bounce;
+            }
+            goto snap_back; /* both distance tests reach the same snap-back code */
+        }
+        if (*(s16 *)((u8 *)arg0 + 0x2E) - arg0->pos.y >= 0x21) { /* PS1-layout */
+snap_back:
+            arg0->f09 = 0xA;
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+            arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+            arg0->f20 = *(u32 *)&arg0->f38;
+            return;
+        }
+bounce:
+        if (g->f5C & 0xF00) {
+            arg0->f09 = 0xB;
+            ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout */
+        }
+        return;
+    case 2:
+slide:
+        g->f04 = g->f04 - 1;
+        if (g->f04 < 0) {
+            arg0->state = 3;
+            arg0->f66 = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, arg0->f56, 0x800) / 3;
+            g->f04 = 3;
+            /* fallthrough */
+    case 3:
+            g->f04 = g->f04 - 1;
+            if (g->f04 < 0) {
+                g->flags |= 1;
+            }
+            lim = arg0->f66;
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, arg0->f56, lim < 0 ? -lim : lim)) & 0xFFF;
+        }
+        break;
+    }
+}
 
 s32 func_801052A0(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
@@ -764,7 +849,6 @@ void func_80105724(StgRec *arg0) {
 void func_80105914(StgRec *arg0) {
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
     StgFx *fx;
-    s32 pad[1]; /* unused: pads the frame to the original size */
 
     if (!(arg0->f03 & 0x20) && (func_8003648C((u8 *)arg0 + 0x34C /* PS1-layout */, (u8 *)arg0) != 0)) {
         arg0->f328 |= 0x10;
@@ -774,7 +858,7 @@ void func_80105914(StgRec *arg0) {
     if (s->flags & 2) {
         func_801074C4(arg0);
     }
-    PS1_FN(StgFn, D_80114C14[arg0->f09])(arg0);
+    PS1_FN(StgFn, D_80114C14[arg0->f09])(arg0); /* NEEDED: `arg0->f09` is read again at each of its 2 uses, as the original does: a local for it changes 24 differing lines */
     if (s->flags & 1) {
         switch (arg0->f09) {
         case 1:
@@ -811,13 +895,13 @@ void func_80105914(StgRec *arg0) {
         s->f0A = s->f0A - 1;
     }
     if (s->flags & 0x40) {
-        u16 t = s->f38 - 1;
+        u32 t = s->f38 - 1;
         s->f38 = t;
         if ((s16)t < 0) {
             fx = (StgFx *)func_80031618();
             s->f40 = PS1_A(fx);
             if (fx != NULL) {
-                PS1_P(StgFx, s->f40)->kind = 5;
+                PS1_P(StgFx, s->f40)->kind = 5; /* NEEDED: `s->f40` is read again at each of its 4 uses, as the original does: a local for it changes 17 differing lines, size 612 -> 600 B */
                 PS1_P(StgFx, s->f40)->f2 = 0x80;
                 PS1_P(StgFx, s->f40)->f3 = 0x41;
                 PS1_P(StgFx, s->f40)->f38 = ((StgMove *)arg0)->pos;

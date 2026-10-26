@@ -753,6 +753,7 @@ void func_80112348(StgRec *r) {
     s32 d;
     s32 lim;
     u8 *sub;
+    /* unused frame slot shared with the sibling functions func_801065F8, func_80111524 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2];
 
     r->f00 |= 6;
@@ -792,43 +793,45 @@ void func_80112348(StgRec *r) {
     r->f08++;
 }
 
-/* Per-frame update of a st03 record that bobs and chases a height target. The hover phase fDC advances by 0x22 and drives the vertical
- * wobble of f20 (rsin * 0x190 added to the fDE+fE0 base); f56 turns by 0x14, f44 (speed) drops by 5 down to 0, and the position steps
- * along f66 (func_8002FFC4). Once func_8004B414 allows it, the sub-record at +0xCC moves its angle at +0x12 towards the goal returned by
- * func_80048E6C: it snaps to the goal within 10 and otherwise steps by 10 towards it, then f20 is rebuilt from that sub-record
- * and the position is refreshed (func_80030150). When func_80112300 reports a hit the record is switched to f09 = 1 and heads along f56. */
-void func_80112448(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
-    s16 goal; /* an angle, like fDE: it is only stored by sh and subtracted into a halfword */
-    s16 gap; /* signed distance from fDE to goal: the asm truncates the difference to a halfword */
+s32 func_80112300(u8 *arg0);
+/*
+ * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
+ * word, from fDE + fE0); f44 counts down by 5 to 0; func_8002FFC4 moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
+ * The same function as st0e's func_80106F9C (identical asm: tools/families.py).
+ * The same function as st05's func_801245DC (identical asm: tools/families.py). */
+void func_80112448(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
+    s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
-    if (func_80112300((u8 *)rec) != 0) {
-        rec->f09 = 1;
-        rec->f46 = 0;
-        rec->f66 = rec->f56;
+    if (func_80112300((u8 *)r) != 0) {
+        r->f09 = 1;
+        r->f46 = 0;
+        r->f66 = r->f56;
     }
-    rec->fDC = rec->fDC + 0x22;
-    rec->f20 = ((rec->fDE + rec->fE0) << 16) + rsin(rec->fDC) * 0x190;
-    rec->f56 = (rec->f56 + 0x14) & 0xFFF;
-    rec->f44 = rec->f44 - 5;
-    if (rec->f44 < 0) {
-        rec->f44 = 0;
+    r->fDC += 0x22;
+    r->f20 = ((u32)(r->fDE + r->fE0) << 16) + (u32)(rsin(r->fDC) * 0x190);
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f44 -= 5;
+    if (r->f44 < 0) {
+        r->f44 = 0;
     }
-    func_8002FFC4((s16 *)&rec->pos, (s32 *)((u8 *)rec + 0x1C) /* PS1-layout */, rec->f66, rec->f44, 0, 0);
-    if (func_8004B414((u8 *)rec) == 0) {
-        goal = func_80048E6C((u8 *)rec);
-        gap = goal - rec->fDE;
-        if (gap >= 0 ? gap >= 11 : -gap >= 11) {
-            if (gap >= 0) {
-                *(s16 *)(sub + 0x12) += 0xA; /* PS1-layout */
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    if (func_8004B414((u8 *)r) == 0) {
+        h = func_80048E6C((u8 *)r);
+        d = h - r->fDE;
+        if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+            if ((s32)((u32)(s32)d << 16) >= 0) {
+                ((s16 *)sub)[9] += 0xA;
             } else {
-                *(s16 *)(sub + 0x12) -= 0xA; /* PS1-layout */
+                ((s16 *)sub)[9] -= 0xA;
             }
         } else {
-            *(s16 *)(sub + 0x12) = goal; /* PS1-layout */
+            ((s16 *)sub)[9] = h;
         }
-        rec->f20 = ((*(s16 *)(sub + 0x12) + *(s16 *)(sub + 0x14)) << 16) + rsin(*(s16 *)(sub + 0x10)) * 0x190; /* PS1-layout */
-        func_80030150((s32 *)((u8 *)rec + 0x1C) /* PS1-layout */, (s16 *)&rec->pos);
+        r->f20 = ((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + (u32)(rsin(((s16 *)sub)[8]) * 0x190);
+        func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
     }
 }
 
@@ -1039,6 +1042,7 @@ extern u8 D_8011747C[16];
 void func_80112FF4(StgRec *arg0) {
     s32 i;
     u8 *p;
+    /* unused frame slot shared with the sibling functions func_80113188 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame words: the original frame is 0x30 bytes */
 
     if (arg0->f0B != 0) {
@@ -1077,6 +1081,7 @@ void func_8011311C(StgRec *arg0) {
 }
 
 void func_80113188(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80112FF4 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 0x10 larger */
     s32 i;
     s32 j;
@@ -1197,7 +1202,10 @@ void func_800176DC(void *, void *, s32);
 /* Same as the other stages' Stg_anim_palette_step: the script number (byte +3) selects a row of three halfwords in D_8011C758: the index of the first halfword of the slot's
  * area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at +0x14 is blended toward the one at
  * +0x18 by ticks_shown of entry_ticks per 5-bit channel, bit 15 set; with the flag clear the halfwords at +0x14 are copied in blocks of 32 bytes, only at tick 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the colour built by two stores to one halfword (red and green with bit 15, then blue ORed in) where the original makes one sh: an intermediate store, a device the shared-frame-slot ruling does not excuse (devsweep2 r2 review P2; the one-store forms tried leave 19-23 lines differing); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 234147bea is the equivalence proof (no functest). */
 void func_801134F4(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:func_80105E60, st05:func_8012D61C (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* an unused local: the original keeps 16 more bytes of frame (without it the frame is 0x20, not 0x30: 4 differing lines) */
     s32 i;
     s32 first_word;
@@ -1225,6 +1233,9 @@ void func_801134F4(StgRec *rec) {
         func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801134F4);
+#endif
 
 s32 func_801136E8(StgAnim *a) {
     StgAnimCmd *c;
@@ -1434,6 +1445,8 @@ extern u8 D_8011C9FD[];
 
 /* PS1-layout: a small animation record viewed as bytes, offsets 0x08 (step), 0x0C..0x10 (four counters and a row), 0x11..0x15 (the first byte of each of five
  * tables) and the words at 0x1C and 0x20 (HED nodes). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113DB8(StgRec *rec) {
     u8 *arg0 = (u8 *)rec; /* PS1-layout: the record seen as bytes */
     s32 key;
@@ -1456,6 +1469,9 @@ void func_80113DB8(StgRec *rec) {
     arg0[0x15] = D_8011C9FD[arg0[0x10] * 2]; /* PS1-layout */
     arg0[0x8]++; /* after the 0x15 store: written before it, cc1 schedules the byte load of +8 ahead of the +0x14 store (14 lines differ) */ /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113EA4);
 

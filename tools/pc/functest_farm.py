@@ -306,7 +306,7 @@ def read_results(blob):
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r") as tf:
         for m in tf:
             base = os.path.basename(m.name)
-            mm = re.match(r"^([A-Za-z0-9_]{1,80})\.(out|meta|time)$", base)
+            mm = re.match(r"^([A-Za-z0-9_]{1,80})\.(out|meta|time|info)$", base)
             if not m.isreg() or not mm or m.size > 16 << 20:
                 continue
             res.setdefault(mm.group(1), {})[mm.group(2)] = tf.extractfile(m).read().decode("utf-8", "replace")
@@ -385,16 +385,21 @@ def tagged_key(prefix, attempt, tag=""):
 
 
 class Run:
+    run_prefix = "ft-"                  # the run folder's name, the key prefix and the job name: tools/pc/walk_farm.py runs the same machinery under its own names
+    run_re = RUN_RE
+    key_prefix = KEY_PREFIX
+    job_name = "mml-ft"
+
     def __init__(self, a, rem, sig, names, binary, sha, kind, est, fail_on, san_env, out=None, tag=""):
         self.a, self.rem, self.sig = a, rem, sig
         self.names, self.binary, self.sha, self.kind, self.est = names, binary, sha, kind, est
         self.fail_on, self.san_env = fail_on, san_env
         self.out = out or sys.stdout
         self.token = secrets.token_hex(8)
-        self.name = f"ft-{self.token}"
+        self.name = f"{self.run_prefix}{self.token}"
         self.cwd = f"{a.runs_dir}/{self.name}"
         self.tag = tag                  # the Servbot task (asked once, by main); "" = none
-        self.prefix = run_prefix(KEY_PREFIX, self.token, tag)
+        self.prefix = run_prefix(self.key_prefix, self.token, tag)
         self.bin_path = f"{a.data_dir}/functest/pc_functest-{kind}-{sha}"
         self.tmp_upload = None
         self.tmp_upload_node = None
@@ -417,43 +422,50 @@ class Run:
             nbin = f"{self.node.data_dir}/functest/pc_functest-{self.kind}-{self.sha}"
             self.put_binary(self.node.rem, self.node.data_dir, self.node.runs_dir, nbin, self.node.name, "tmp_upload_node")
 
-    def put_binary(self, rem, data_dir, runs_dir, bin_path, label, tmp_attr):
+    def put_binary(self, rem, data_dir, runs_dir, bin_path, label, tmp_attr, src=None, sha=None, what=None, mode="555"):
         """The binary is a file named by its sha256 in `data_dir`/functest: there and matching is used (touched, for --gc's order), absent is uploaded here ->
-        `rem` and checked, present with another sha is refused. Run for the container's share and for the node's: the node's copy refreshes itself with every new binary."""
-        rc, out, err = rem.text(f"mkdir -p {q(data_dir + '/functest')} && test -d {q(runs_dir)} || mkdir -p {q(runs_dir)}")
+        `rem` and checked, present with another sha is refused. Run for the container's share and for the node's: the node's copy refreshes itself with every new binary.
+        `src`, `sha`, `what`, `mode` default to the run's binary; walk_farm.py puts its program and the disc image the same way (any file named by its sha256)."""
+        src, sha = src or self.binary, sha or self.sha
+        what = what or f"{self.kind} binary"
+        rc, out, err = rem.text(f"mkdir -p {q(os.path.dirname(bin_path))} && test -d {q(runs_dir)} || mkdir -p {q(runs_dir)}")
         if rc != 0:
             raise FarmError(f"cannot reach the {label} folders over ssh (exit {rc}): {err.strip()[:200]}")
         rc, out, err = rem.text(f"test -f {q(bin_path)} && sha256sum {q(bin_path)}")
         if rc == 0:
-            if out.split()[:1] != [self.sha]:
+            if out.split()[:1] != [sha]:
                 raise FarmError(f"{bin_path} exists on {label} but its sha256 is {out.split()[:1]}: refusing to use or replace it")
             rem.text(f"touch {q(bin_path)}")
-            self.say(f"binary already on {label} ({self.kind}, {self.sha[:12]})")
+            self.say(f"{what} already on {label} ({sha[:12]})")
             return
         tmp_upload = f"{bin_path}.up-{self.token}"
         setattr(self, tmp_attr, tmp_upload)
-        size = os.path.getsize(self.binary)
-        self.say(f"uploading the {self.kind} binary to {label} ({size >> 20} MB, sha256 {self.sha[:12]})")
-        rc, out, err = rem.text(f"cat > {q(tmp_upload)}", stdin_path=self.binary, timeout=900)
+        size = os.path.getsize(src)
+        self.say(f"uploading the {what} to {label} ({size >> 20} MB, sha256 {sha[:12]})")
+        rc, out, err = rem.text(f"cat > {q(tmp_upload)}", stdin_path=src, timeout=3600)
         if rc != 0:
             raise FarmError(f"upload to {label} failed (exit {rc}): {err.strip()[:200]}")
         rc, out, err = rem.text(f"sha256sum {q(tmp_upload)}")
-        if rc != 0 or out.split()[:1] != [self.sha]:
+        if rc != 0 or out.split()[:1] != [sha]:
             raise FarmError(f"the uploaded copy on {label} does not match (sha256 {out.split()[:1]}, exit {rc}); it is removed")
-        rc, out, err = rem.text(f"chmod 555 {q(tmp_upload)} && mv -n -- {q(tmp_upload)} {q(bin_path)} && test -f {q(bin_path)}")
+        rc, out, err = rem.text(f"chmod {mode} {q(tmp_upload)} && mv -n -- {q(tmp_upload)} {q(bin_path)} && test -f {q(bin_path)}")
         if rc != 0:
             raise FarmError(f"cannot move the upload on {label} into place (exit {rc}): {err.strip()[:200]}")
         # the temporary name stays set: cleanup removes it anyway (a no-op after a successful mv, the fix after a lost reply or a `mv -n` that skipped)
 
     # ---- the run folder -----------------------------------------------------------------------------------------------------------------
+    def job_files(self):
+        """{path in the run folder: (bytes, mode)} the first staging adds to the batch lists: the job script and its environment."""
+        vmem_kb = 0 if self.kind == "san" else int(self.a.mem_gb * (1 << 20))
+        return {"ftjob.sh": (FTJOB.encode(), 0o755),
+                "env.sh": (env_file(self.bin_path, self.a.timeout, vmem_kb, self.san_env).encode(), 0o644)}
+
     def stage(self, batches, first_index):
         files = {}
         for i, batch in enumerate(batches):
             files[f"in/b{first_index + i:03d}.txt"] = ("\n".join(batch).encode() + b"\n", 0o644)
         if first_index == 1:
-            vmem_kb = 0 if self.kind == "san" else int(self.a.mem_gb * (1 << 20))
-            files["ftjob.sh"] = (FTJOB.encode(), 0o755)
-            files["env.sh"] = (env_file(self.bin_path, self.a.timeout, vmem_kb, self.san_env).encode(), 0o644)
+            files.update(self.job_files())
         for i, batch in enumerate(batches):
             for n in batch:
                 self.fn_batch[n] = f"b{first_index + i:03d}"
@@ -491,7 +503,7 @@ class Run:
         (same key: the farm answers with the existing group), then by the farm's records; never with a new key."""
         key = self.job_key(attempt)
         self.submitting = True
-        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{" --avx2" if self.a.avx2 else ""} -n mml-ft bash ftjob.sh ::: " + " ".join(ids)
+        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{" --avx2" if self.a.avx2 else ""} -n {self.job_name} bash ftjob.sh ::: " + " ".join(ids)
         reply = None
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
@@ -762,10 +774,10 @@ class Run:
         if self.node:
             sides.append((self.node.rem, self.node.runs_dir, f" on {self.node.name}"))
         for rem, runs_dir, where in sides:
-            rc, out, err = rem.text(f"cd {q(runs_dir)} && for d in ft-*; do [ -d \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_RUN_SECS // 60})\" ] && echo \"$d\"; done; true")
+            rc, out, err = rem.text(f"cd {q(runs_dir)} && for d in {self.run_prefix}*; do [ -d \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_RUN_SECS // 60})\" ] && echo \"$d\"; done; true")
             if rc != 0:
                 continue
-            old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
+            old = [d for d in out.split() if self.run_re.match(d) and d != self.name]
             if not old:
                 continue
             rc, out, err = self.rem.farm(self.a.runs_dir, "ls --json --active")      # the farm's records name the job's path as the job sees it, the same on both sides

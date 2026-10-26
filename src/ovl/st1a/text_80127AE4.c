@@ -310,7 +310,23 @@ void func_801281F8(ObjHdr *obj) {
     RotMatrixY(0x800, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128310);
+/* Init step of a stage object (table caller not visible in C): sets flags 6 in f00,
+ * initialises the object via func_8002F9C4 (with &rec->f03), sets f02 = 0x3B and
+ * f40 = 0x808080, clears f0C, f0E, f0F, f09 and state, sets f0D = 4 and advances f08. */
+void func_80128310(StgRec *rec) {
+    rec->f02 = 0x29;
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    rec->f02 = 0x3B;
+    rec->f40 = 0x808080;
+    rec->f0C = 0;
+    rec->f0D = 4;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f08++;
+}
 
 void func_8012838C(StgRec *arg0) {
     PS1_FN(StgFn2, D_801336C0[arg0->f09])(arg0, (s32 *)D_800C4C48);
@@ -540,7 +556,7 @@ void func_80128DE0(StgRec *arg0) {
 }
 
 void func_80128E1C(StgRec *arg0) {
-    u8 i;
+    u8 i; /* asm: `andi s0,s2,0xff` narrows the counter (s2) that an addiu steps */
     Ent8 *tab;
 
     tab = (Ent8 *)((u8 *)arg0 + 0x28); /* PS1-layout */
@@ -552,12 +568,12 @@ void func_80128E1C(StgRec *arg0) {
     arg0->f0E = 0;
     arg0->f0F = 0;
     for (i = 0; i < 4; i++) {
-        tab[i].b0 = (u8)(rand() & 0x1F);
-        tab[i].b1 = (u8)(rand() & 0xF);
-        tab[i].b2 = (u8)((rand() & 0x3F) + 1);
-        tab[i].b3 = (u8)(D_80138D08[arg0->f03 << 3] + (rand() & 0x1F));
-        tab[i].b4 = (u8)*(u16 *)(D_80138D0A + (arg0->f03 << 3));
-        tab[i].h6 = (u16)(*(u16 *)(D_80138D0C + (arg0->f03 << 3)) + (rand() & 0x3F));
+        tab[i].b0 = (rand() & 0x1F);
+        tab[i].b1 = (rand() & 0xF);
+        tab[i].b2 = ((rand() & 0x3F) + 1);
+        tab[i].b3 = (D_80138D08[arg0->f03 << 3] + (rand() & 0x1F));
+        tab[i].b4 = *(u16 *)(D_80138D0A + (arg0->f03 << 3));
+        tab[i].h6 = (*(u16 *)(D_80138D0C + (arg0->f03 << 3)) + (rand() & 0x3F));
     }
 }
 
@@ -893,6 +909,8 @@ void func_8012A964(u8 *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A984);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012ABE0(StgFx *arg0) {
     switch (arg0->f08) {
     case 0:
@@ -918,7 +936,12 @@ void func_8012ABE0(StgFx *arg0) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012ABE0);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012AD08(StgFx *arg0) {
     StgFx *fx;
     s32 i;
@@ -960,6 +983,9 @@ void func_8012AD08(StgFx *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AD08);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AE60);
 
@@ -1073,6 +1099,7 @@ void func_8012B5D4(StgRec *arg0) {
 }
 
 void Stg_anim_palette_step(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
     s32 i;
     s32 idx;
@@ -1090,10 +1117,12 @@ void Stg_anim_palette_step(StgRec *arg0) {
     s32 bl;
     s32 gs;
     s32 bs;
+    s32 kind;
 
-    start = D_80139618[arg0->f03 * 3];
-    count = D_8013961A[arg0->f03 * 3];
-    if (D_8013961C[arg0->f03 * 3] != 0) {
+    kind = arg0->f03;
+    start = D_80139618[kind * 3];
+    count = D_8013961A[kind * 3];
+    if (D_8013961C[kind * 3] != 0) {
         if (count != 0) {
             i = 0; /* set inside the test: before it the move lands in the first branch's delay slot (kept for the match) */
             do {

@@ -419,6 +419,8 @@ typedef struct { u32 w[2]; } Row8;
 /* Copies row `i` of the 8-byte-row table at the PS1 address `table` to `dst` (which need not be word-aligned) and returns `dst`: func_8002DD68's twin for two words (that one takes the first word of 16-byte rows).
  * The overlay callers pass the table address as they read it from a record (a stored PS1 address, an s32 there), so it is translated here (PS1_P, rule C1).
  * The two words are read first, then stored to a stack struct and copied from there as bytes, as the asm does; with the struct assignment `Row8 t = tbl[i]` the stack frame is allocated before the loads (2 differing lines, score 60). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_8002DD1C(u8 *dst, u32 table, s32 i) {
     Row8 *tbl = PS1_P(Row8, table);
     u32 t0 = tbl[i].w[0];
@@ -430,6 +432,9 @@ u8 *func_8002DD1C(u8 *dst, u32 table, s32 i) {
     *(Bytes8 *)dst = *(Bytes8 *)&t;
     return dst;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DD1C);
+#endif
 
 typedef struct { u8 b[4]; } Bytes4; /* byte-aligned: copied with lwl/lwr/swl/swr */
 typedef struct { u32 w; u8 pad[12]; } Row16;

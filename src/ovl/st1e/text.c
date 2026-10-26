@@ -137,7 +137,35 @@ void func_8010033C(s32 arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801003A0);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010043C);
+/* Scene-script step (handler-table caller not visible in C): at f10 == 0 calls
+ * func_8010033C(1), puts the objects at ctl->f28 and f2C into mode f09 = 0 and the object at
+ * f30 into mode f09 = 2 (state 0, flag 2 set on all three); at f10 == 0xBA advances the
+ * state of the object at f2C. */
+void func_8010043C(StgRec *ctl) {
+    StgRec *obj;
+    StgRec *last;
+
+    if (ctl->f10 == 0) {
+        func_8010033C(1);
+        obj = PS1_P(StgRec, ctl->f28);
+        obj->f09 = 0;
+        obj->state = 0;
+        obj->f00 |= 2;
+        /* codegen: ctl->f2C is re-read where it is used; a local copy of it is 4 bytes shorter */
+        obj = PS1_P(StgRec, ctl->f2C);
+        obj->f09 = 0;
+        obj->state = 0;
+        obj->f00 |= 2;
+        last = PS1_P(StgRec, ctl->f30);
+        last->f09 = 2;
+        last->state = 0;
+        last->f00 |= 2;
+    }
+    if (ctl->f10 == 0xBA) {
+        obj = PS1_P(StgRec, ctl->f2C);
+        obj->state++;
+    }
+}
 
 void func_801004F8(StgRec *arg0) {
     StgRec *temp_v1;
@@ -749,7 +777,27 @@ void func_80101844(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80101930);
+u8 *func_80031518(void);
+/* Spawns an effect record (kind f02 = 0x38) through func_80031518 and fills it: f03 =
+ * sub_kind, f00 flag 1, fCC / fD4 from the two words at src, fDC = 0, fDE = val_a, fE0 = val_b.
+ * Returns the new record or NULL when none is free. Callers not visible in C. */
+StgRec *func_80101930(s32 *src, s16 val_a, s16 val_b, s8 sub_kind) {
+    s32 word4;
+    StgRec *eff = (StgRec *)func_80031518();
+
+    if (eff != NULL) {
+        eff->f02 = 0x38;
+        eff->f03 = sub_kind;
+        eff->f00 |= 1;
+        eff->fCC = src[0];
+        word4 = src[1]; /* read before the halfword stores: the target loads it in the delay slot of the first store */
+        eff->fDC = 0;
+        eff->fDE = val_a;
+        eff->fE0 = val_b;
+        eff->fD4 = word4;
+    }
+    return eff;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801019C0);
 
@@ -930,9 +978,67 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102134);
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010227C);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_801022F0);
+/* State handler of a stage object (indexed by f09; caller not visible in C): state 0 starts
+ * animation 0x10 and, like state 2 once the animation byte at f98 reads 9, sets f0D = 1 and
+ * advances; state 2 clears f0D first; state 4 clears f0D; states 1 and 3 idle. f0D gates
+ * the caller's per-frame movement update (runs when 0). */
+void func_801022F0(StgRec *rec) {
+    switch (rec->state) {
+    case 0:
+        func_800322A8((u8 *)rec, 0x10, 0);
+        goto set; /* the target shares the tail of case 2 */
+    case 2:
+        rec->f0D = 0;
+        if (*PS1_P(u8, rec->f98) == 9) {
+set:
+            rec->f0D = 1;
+            rec->state++;
+        }
+        break;
+    case 1:
+    case 3:
+        break;
+    case 4:
+        rec->f0D = 0;
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010238C);
+/* State handler of a stage object (indexed by f09; caller not visible in C): plays
+ * animation 0x11 in state 0, sets f0D = 1 when the animation byte at f98 reads 9 (state 1),
+ * clears it and waits for 0x14 (state 3), then moves the object by adding 0x28000 to f1C
+ * until the byte reads 0x3D (state 4); states 2 and 5 idle. */
+void func_8010238C(StgRec *rec) {
+    switch (rec->state) {
+    case 0:
+        func_800322A8((u8 *)rec, 0x11, 0);
+        rec->f0D = 0;
+        rec->state++;
+        break;
+    case 1:
+        /* codegen: rec->f98 is re-read in each case; caching it in a local is 8 bytes shorter */
+        if (*PS1_P(u8, rec->f98) == 9) {
+            rec->f0D = 1;
+            rec->state++;
+        }
+        break;
+    case 2:
+    case 5:
+        break;
+    case 3:
+        rec->f0D = 0;
+        if (*PS1_P(u8, rec->f98) == 0x14) {
+            rec->state++;
+        }
+        break;
+    case 4:
+        rec->f1C += 0x28000;
+        if (*PS1_P(u8, rec->f98) == 0x3D) {
+            rec->state++;
+        }
+        break;
+    }
+}
 
 void func_80102468(StgRec *arg0) {
     switch (arg0->state) {
@@ -969,7 +1075,33 @@ void func_80102468(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010258C);
+/* State handler of a stage object (indexed by f09; caller not visible in C): chains
+ * animations 0x13 (state 0), 0x14 when the animation byte at f98 reads 0x18 (state 1), and
+ * 0x15 when it reads 0xB (state 3); states 2 and 4 idle. */
+void func_8010258C(StgRec *rec) {
+    switch (rec->state) {
+    case 0:
+        func_800322A8((u8 *)rec, 0x13, 0);
+        rec->f0D = 0;
+        rec->state++;
+        break;
+    case 1:
+        if (*PS1_P(u8, rec->f98) == 0x18) {
+            func_800322A8((u8 *)rec, 0x14, 0);
+            rec->state++;
+        }
+        break;
+    case 2:
+    case 4:
+        break;
+    case 3:
+        if (*PS1_P(u8, rec->f98) == 0xB) {
+            func_800322A8((u8 *)rec, 0x15, 0);
+            rec->state++;
+        }
+        break;
+    }
+}
 
 void func_8010264C(StgRec *arg0) {
     if (arg0->state == 0) {

@@ -66,6 +66,8 @@ void func_800D8840(StgRec *arg0) {
     func_8001A050(0x136, &arg0->pos);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 16 B shorter and 19 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8988(StgRec *arg0) {
     u8 *sub;
     s16 *timer;
@@ -99,6 +101,9 @@ void func_800D8988(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8988);
+#endif
 
 /* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
  * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
@@ -222,7 +227,7 @@ s32 func_800D9010(StgRec *arg0) {
 
 s32 func_800D91FC(StgRec *arg0) {
     u8 n;
-    u8 i;
+    u8 i; /* asm: `andi v0,v1,0xff` narrows the counter (v1) that an addiu steps */
 
     n = *((u8 *)arg0 + 0xBD) >> 3; /* PS1-layout */
     for (i = 0; i < n; i++) { /* narrow u8 count and index, as the original */

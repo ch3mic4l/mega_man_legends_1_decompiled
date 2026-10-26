@@ -753,7 +753,7 @@ void func_80101918(s32 arg0) {
 }
 
 void func_80101B2C(void) {
-    s16 i = 0;
+    s16 i = 0; /* asm: `sll v1,v1,16; sra v1,v1,16` narrows the counter (v1/v1) that an addiu steps */
 
     do {
         PS1_P(StgRec, D_8011CA70[i])->f08 = 2;
@@ -954,7 +954,6 @@ extern u32 D_8011CB3C[]; /* the asm names the fourth word of D_8011CB30 on its o
 void func_80102224(StgRec *ctl) {
     TitleScn *c = (TitleScn *)ctl;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *r;
     s32 y;
     s32 turn;
 
@@ -1493,7 +1492,7 @@ extern u32 D_8011536C;
 
 void func_80103AB0(s32 arg0) {
     StgEnt8 *e = &D_80116578[(s8)arg0];
-    s16 i;
+    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;
     u32 rec;
     D_8011536C = 0;

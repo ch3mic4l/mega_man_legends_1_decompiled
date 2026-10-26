@@ -432,7 +432,7 @@ s32 func_80105CCC(u8 *h) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;
@@ -801,6 +801,8 @@ void func_80106BB0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106FF4(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
     s32 ang;
@@ -826,6 +828,9 @@ void func_80106FF4(StgRec *arg0) {
     *(u8 *)&arg0->f336 = 0;
     *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106FF4);
+#endif
 
 
 void func_801070C8(StgRec *arg0) {
@@ -951,7 +956,76 @@ void func_80107364(StgRec *actor) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_8010755C);
+/* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): `s[0x54]` is set when the actor's f80 is below
+ * 0x200000, `s[0x4E]` bits 2 and 8 (0xA) enable the step, `s[0x50]` and `s[0x51]` count down two delays, and `s[0x4F]` counts the throws left.
+ * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by func_8002FFC4 along the
+ * actor's heading, to one side or the other (the loop's two passes).
+ * The same function as st0a's func_8010A8B8 (identical asm: tools/families.py). */
+void func_8010755C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x2E8; /* PS1-layout */
+    StgRec *o;
+    s16 y; /* NEEDED: a halfword (5 listing lines differ as an s32) */
+    s8 i; /* NEEDED: a byte counter, the loop tests `sll 24` (as an s32 528 B against 544, 23 lines differ) */
+
+    if ((u32)arg0->f80 <= 0x1FFFFF) {
+        s[0x54] = 1; /* PS1-layout */
+    } else {
+        s[0x54] = 0; /* PS1-layout */
+    }
+    if (s[0x4E] & 0xA) { /* PS1-layout */
+        if (s[0x50] == 0) { /* PS1-layout */
+            s[0x4E] |= 8; /* PS1-layout */
+            if (s[0x51] == 0) { /* PS1-layout */
+                s[0x51] = 5; /* PS1-layout */
+                if (s[0x4F] != 0) { /* PS1-layout */
+                    i = 1;
+                    do {
+                        o = (StgRec *)func_80031518();
+                        if (o != NULL) {
+                            func_8001A050(0xEB, &arg0->pos);
+                            o->f00 = 1;
+                            o->f02 = 0x2E;
+                            o->f03 = 0x42;
+                            o->f64 = arg0->f56;
+                            o->pos.x = arg0->f180[1].vx;
+                            o->pos.z = arg0->f180[1].vz;
+                            o->f1C = (u32)(s32)o->pos.x << 16;
+                            o->f24 = (u32)(s32)o->pos.z << 16;
+                            if (s[0x54] == 0) { /* PS1-layout */
+                                y = arg0->f180[1].vy + 0x22;
+                                o->f66 = 0x80;
+                                o->pos.y = y;
+                                o->f20 = (u32)(s32)y << 16;
+                                if (i != 0) {
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, arg0->f56 & 0xFFF, 0x800, 0, 0x8F0);
+                                } else {
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, arg0->f56 & 0xFFF, 0x800, 0, 0xFF710);
+                                }
+                            } else {
+                                y = arg0->f180[1].vy + 0x78;
+                                o->f66 = 0;
+                                o->pos.y = y;
+                                o->f20 = (u32)(s32)y << 16;
+                                if (i != 0) {
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, arg0->f56 & 0xFFF, 0x800, 0, 0x280);
+                                } else {
+                                    func_8002FFC4((s16 *)&o->pos, (s32 *)&((StgMove *)o)->fix, arg0->f56 & 0xFFF, 0x800, 0, 0xFFD80);
+                                }
+                            }
+                        }
+                    } while (--i >= 0);
+                    s[0x4F]--; /* PS1-layout */
+                } else {
+                    s[0x4E] &= 0xF5; /* PS1-layout */
+                }
+            } else {
+                s[0x51]--; /* PS1-layout */
+            }
+        } else {
+            s[0x50]--; /* PS1-layout */
+        }
+    }
+}
 
 void func_80017684(s32 *src, s32 *dst, s32 count);
 extern u32 D_801146CC[];
@@ -1306,6 +1380,8 @@ extern u16 D_80114740[];
  * D_80114740[f0E], puts the record on the floor at its position (+0x16 from func_80048E6C, with the fixed-point copy at +0x20), keeps the position in +0x36C, sets the
  * word at +0x350 to 0x7FFFFFFF and the handler rows D_80114728 / D_80114734, then starts an animation and the state with it: kind 1 animation 3 state 3, kind 2 animation 2
  * state 7 (and bit 1 of f00 cleared), otherwise animation 1 state 1. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108AC8(StgRec *obj) {
     s16 *tail; /* the pointer to +0x348 is taken early: the scheduling of the +0x350 store and the load of f03 depends on it (permuter) */
     s16 floor_y;
@@ -1363,6 +1439,9 @@ void func_80108AC8(StgRec *obj) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108AC8);
+#endif
 
 void func_80108C48(StgRec *arg0) {
     func_80031824((u8 *)arg0);
