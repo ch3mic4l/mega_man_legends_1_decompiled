@@ -3257,9 +3257,8 @@ void func_8001D990(void) {
 }
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8001DA58(u32 flag) {
+    /* unused frame slot shared with the sibling functions func_800323FC, func_80012988, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = flag & 7;
     s32 idx = flag >> 3;
@@ -3267,9 +3266,6 @@ s32 func_8001DA58(u32 flag) {
 
     return (Sce_flag[idx] & mask) != 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA58);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001DA8C.c (pc_functest); the boot-rung RAM compare (M7) is pending. */
