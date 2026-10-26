@@ -777,8 +777,6 @@ s32 func_8001DE84(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101430(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -825,7 +823,7 @@ void func_80101430(TitleCtl *c) {
         if (c->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2;
             D_800C356E = 6;
-            /* the store is repeated in each arm: the ?: form keeps the constant 2 of D_800C356C in a saved register for D_800C3570 (588 B against 584) */
+            /* the store is repeated in each arm (the ?: form is 588 B against 584) */
             if (func_8003B2D4(6, 0x205) == 3) {
                 D_800C356F = 1;
             } else {
@@ -847,9 +845,6 @@ void func_80101430(TitleCtl *c) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101430);
-#endif
 
 void func_80101678(s32 arg0) {
     D_800C356C = -1;
