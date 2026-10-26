@@ -27,7 +27,34 @@ void func_8010012C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100168);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801008FC);
+void func_801008FC(StgRec *arg0) {
+    if (!(D_80098A58 & 0x08000000)) {
+        if (arg0->f05 == 0) {
+            func_80017C30(0xA);
+            arg0->f05++;
+        } else if (arg0->f05 == 1) {
+            D_800C356C = 1;
+            D_800C356E = 3;
+            D_800C356F = 1;
+            D_800C356D[0] = 0;
+            D_800C3560 = -0xCA0;
+            D_800C3562 = -1;
+            D_800C3564 = 0x600;
+            D_800C356A = 0xC00;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            D_800C1B89[0] = 3;
+            D_800C1B8A[0] = 1;
+            arg0->f05++;
+        } else if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+            D_800C356C++;
+            arg0->f00 = 0;
+            func_80042314(D_800B51B0);
+        }
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100A40);
 

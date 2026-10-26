@@ -974,7 +974,42 @@ void func_8010200C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102134);
+extern u8 D_800C4C48[];
+extern s32 D_800C4C64;
+extern u32 D_801098F8, D_801098FC, D_80109910, D_80109914;
+extern u32 D_80104C54[], D_80104CA8[], D_80105098[], D_801050EC[];
+
+/* One entry of the two trigger schedules (D_801098F8 and D_801098FC, D_80109910 and D_80109914 point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
+ * scene keys a trigger waits for, f4 selects the table word to hand on. */
+typedef struct {
+    u16 f0;
+    u16 f2;
+    u16 f4;
+} SceneEnt;
+PS1_LAYOUT(SceneEnt, 6);
+
+void func_8010200C(StgRec *arg0);
+void func_80102818(StgRec *arg0);
+
+void func_80102134(StgRec *rec) {
+    u8 *scene_rec;
+    SceneEnt *entry;
+
+    scene_rec = D_800C4C48;
+    entry = PS1_P(SceneEnt, D_801098F8);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+        D_801098E8 = D_80104C54[entry->f4];
+        func_80101F54(rec);
+        D_801098F8 += 6;
+    }
+    entry = PS1_P(SceneEnt, D_801098FC);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_801098F0 = D_80104CA8[entry->f4];
+        func_80101FB0(rec);
+        D_801098FC += 6;
+    }
+    func_8010200C(rec);
+}
 
 extern u32 D_801098F8, D_801098FC;
 extern u8 D_80104CFC[], D_80104D8C[];
@@ -1120,7 +1155,6 @@ void func_8010264C(StgRec *arg0) {
     }
 }
 
-void func_80102134(StgRec *);
 extern u32 D_80104E1C[];
 
 void func_80102698(StgRec *arg0) {
@@ -1195,7 +1229,25 @@ void func_80102818(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102940);
+void func_80102940(StgRec *rec) {
+    u8 *scene_rec;
+    SceneEnt *entry;
+
+    scene_rec = D_800C4C48;
+    entry = PS1_P(SceneEnt, D_80109910);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == D_800C4C64)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+        D_80109900 = D_80105098[entry->f4];
+        func_80102760(rec);
+        D_80109910 += 6;
+    }
+    entry = PS1_P(SceneEnt, D_80109914);
+    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        D_80109908 = D_801050EC[entry->f4];
+        func_801027BC(rec);
+        D_80109914 += 6;
+    }
+    func_80102818(rec);
+}
 
 extern u32 D_80109910, D_80109914;
 extern u8 D_80105164[], D_801051E8[];

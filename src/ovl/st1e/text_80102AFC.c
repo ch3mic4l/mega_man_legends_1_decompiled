@@ -166,7 +166,7 @@ void func_80102D24(StgRec *arg0) {
     }
 }
 
-void func_80102940(void *);
+void func_80102940(StgRec *);
 extern u32 D_801052D4[];
 
 void func_80102D70(StgRec *arg0) {
