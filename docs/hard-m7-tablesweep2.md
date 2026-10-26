@@ -99,24 +99,24 @@ Task m7-tablesweep2 (lane 4, 2026-10-26), after m7-tablesweep1 (`docs/hard-m7-ta
 
 ## Consensus findings before and after
 
-`tablecheck --consensus` over all 44 units: **28 findings before** (one per minority handler) and **7 after**; no table gained or lost its "unresolved" status (79 before, 79 after: this sweep makes the handlers agree, it does not find the callers). Fixed, one commit per unit, `make check` byte-identical each: st02 D_801078D0, st07 D_80106C08, st09 D_8011E04C, st0a D_80116154 and D_80116168, st0b D_8011BBB0, st0e D_80110348 and D_8011068C, st12 D_801093FC and D_80109428, st14 D_80115B84, st1d D_80114A94 and D_80114D00, st05 D_80130638. Where a handler also sits in a resolved table the resolved table's type wins (st0b func_80111A9C stayed). Where the typed form did not match, a `(T *)h` cast at entry or at use (tagged `PS1-layout`, with the formlint figures) kept it MATCHING; no function went FUNCTIONAL.
+`tablecheck --consensus` over all 44 units: **28 findings before** (one per minority handler) and **7 after the first round**; r2 retyped those 7 (section below), leaving **1** (the st00 finding that arrived with master, 8 at the r2 start); no table gained or lost its "unresolved" status (79 before, 79 after: this sweep makes the handlers agree, it does not find the callers). Fixed, one commit per unit, `make check` byte-identical each: st02 D_801078D0, st07 D_80106C08, st09 D_8011E04C, st0a D_80116154 and D_80116168, st0b D_8011BBB0, st0e D_80110348 and D_8011068C, st12 D_801093FC and D_80109428, st14 D_80115B84, st1d D_80114A94 and D_80114D00, st05 D_80130638. Where a handler also sits in a resolved table the resolved table's type wins (st0b func_80111A9C stayed). Where the typed form did not match, a `(T *)h` cast at entry or at use (tagged `PS1-layout`, with the formlint figures) kept it MATCHING; no function went FUNCTIONAL.
 
-## Mixed by design (the 7 remaining findings)
+## The 7 descriptor tables: resolved in r2
 
-Seven units hold the same record: a **descriptor** whose symbol starts with eight-byte coordinate pairs (read by `func_800302E4(D + i*8, D + 0x10 + i*8)`) and whose words at +0x4 and a later slot are two function pointers of two roles: a state-machine step that takes the object record (`StgRec *`) and a release wrapper that passes its argument on to `func_800318D8` (`u8 *`). They tie 1 to 1, and a majority rule would force one role to take the other's type. The two functions read different things from their argument (the step reads `state`, `pos`, `f0C`; the wrapper only forwards the pointer), so the findings stay and these are listed, not forced. The same-ABI argument (both are pointer arguments) makes them harmless on x86-64 in practice, but a call site, once converted, decides.
+The review of this sweep (P2) asked for evidence before treating these seven findings as intentional: different callback roles do not establish different argument records, and the sweep had none. r2 traced the consumer of each table. The symbol is not a separate descriptor: it is the effect table (`D_xxxx`, the dispatcher's table) plus 0x34, so its first word is **entry 13 (the release wrapper)** and its second word **entry 14 (the step)**. One call site in the unit dispatches every entry with the same object, `PS1_FN(StgFxFn | StgFn, table[arg0->f3])(arg0)`, so the wrapper's `u8 *` was only a byte view of the object `StgRec *`, as in st12 (95e1fff9b). Each wrapper is now `void F(StgRec *arg0) { func_800318D8((u8 *)arg0); }`, with its prototypes retyped; no function went FUNCTIONAL, and `make check` was byte-identical for each commit.
 
-| unit | table | step (`StgRec *`) | wrapper (`u8 *`) |
-|---|---|---|---|
-| st03 | D_80117380 | func_80111EBC | func_80111F78 |
-| st05 | D_801321E8 | func_801243B8 | func_80124474 |
-| st06 | D_8012B87C | func_801207D4 | func_80120890 |
-| st08 | D_8011402C | func_8010BBE0 | func_8010BC9C |
-| st0c | D_8010D730 | func_8010A4B4 | func_8010A570 |
-| st19 | D_80118198 | func_8010C18C | func_8010C248 |
-| st1b | D_8010EA90 | func_8010AEC0 | func_8010AF7C |
+| unit | table (effect table / descriptor symbol) | consumer (the dispatcher) | step (entry 14) | wrapper (entry 13) | outcome |
+|---|---|---|---|---|---|
+| st03 | D_8011734C / D_80117380 | text_8010EC54.c `func_80110BEC` | func_80111EBC | func_80111F78 | retyped `StgRec *` |
+| st05 | D_801321B4 / D_801321E8 | text_8011A194.c `D_801321B4[arg0->f3]` | func_801243B8 | func_80124474 | retyped `StgRec *` |
+| st06 | D_8012B848 / D_8012B87C | text_80117290.c `func_8011F504` | func_801207D4 | func_80120890 | retyped `StgRec *` |
+| st08 | D_80113FF8 / D_8011402C | text_801077AC.c | func_8010BBE0 | func_8010BC9C | retyped `StgRec *` |
+| st0c | D_8010D6FC / D_8010D730 | text_80105868.c | func_8010A4B4 | func_8010A570 | retyped `StgRec *` |
+| st19 | D_80118164 / D_80118198 | text_80107898.c | func_8010C18C | func_8010C248 | retyped `StgRec *` |
+| st1b | D_8010EA5C / D_8010EA90 | text_80109988.c | func_8010AEC0 | func_8010AF7C | retyped `StgRec *` |
 
-Next step if wanted: find the object manager that reads these descriptors (asm today) and, when it is C, type the call; the consensus check then becomes a call check for all seven.
+A caveat the check cannot remove: `tablecheck --consensus` checks **agreement only**. A table whose handlers all share one wrong type passes it, so a clean consensus is not evidence that the type is right; the call site (the consumer traced above, or `tablecheck`'s call check once the table is resolved) is.
 
 ## `tablecheck --consensus` in the default run
 
-Not enabled by default: it adds about 10 s to a full run and exits 1 while the 7 findings above stand. Once the descriptor call is typed, or an allowlist for mixed-by-design tables exists, it can join `make pc-check`.
+Not enabled by default: it adds about 10 s to a full run and exits 1 while a finding stands (one stands today: st00 `func_80110854` in D_8011C86C, a `void (void)` definition among `StgRec *` handlers, not part of this sweep). It can join `make pc-check` once that is fixed. It checks agreement only (see above).
