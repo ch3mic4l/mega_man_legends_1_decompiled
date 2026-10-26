@@ -612,16 +612,20 @@ void func_8010FA88(StgRec *arg0, void *cur) {
 extern StgPos D_801163A4[]; /* eight-byte offsets, one per position */
 u8 *func_80108478(StgRec *, s8, s32);
 
-void func_8010FBD0(StgRec *arg0, StgTimerRec *arg1) {
+/* Sets up a timer record of the st0a stage object: asks func_80108478 for an object of kind 3 built on the record's six positions
+ * (its address goes to f14, its byte 0x0C is set to 0x3F), then fills the six positions with the owner's position plus the
+ * matching offset of the table D_801163A4. rec: the owner object; timer: its timer record. What the six points mark is not
+ * known, so the name stays. */
+void func_8010FBD0(StgRec *rec, StgTimerRec *timer) {
     s8 i = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
 
-    arg1->f14 = PS1_A(func_80108478(arg0, 3, PS1_A(arg1->positions)));
-    PS1_P(u8, arg1->f14)[0xC] = 0x3F;
+    timer->f14 = PS1_A(func_80108478(rec, 3, PS1_A(timer->positions)));
+    PS1_P(u8, timer->f14)[0xC] = 0x3F;
     for (; i < 6; i++) {
-        arg1->positions[i] = arg0->pos;
-        arg1->positions[i].x = arg1->positions[i].x + D_801163A4[i].x;
-        arg1->positions[i].y = arg1->positions[i].y + D_801163A4[i].y;
-        arg1->positions[i].z = arg1->positions[i].z + D_801163A4[i].z;
+        timer->positions[i] = rec->pos;
+        timer->positions[i].x = timer->positions[i].x + D_801163A4[i].x;
+        timer->positions[i].y = timer->positions[i].y + D_801163A4[i].y;
+        timer->positions[i].z = timer->positions[i].z + D_801163A4[i].z;
     }
 }
 
