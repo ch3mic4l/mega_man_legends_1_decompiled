@@ -284,16 +284,12 @@ typedef struct {
 } StgOfs;
 PS1_LAYOUT(StgOfs, 8);
 extern StgOfs D_8011BE40[];
-/* PS1-layout: D_8011BE42/44/46 are the fields at +2, +4 and +6 of the entries of the table D_8011BE40 (the asm names them separately); the 16 entries
- * are read only through their own halfword, so every address formed stays inside the 0x80 bytes of D_8011BE40. */
-extern StgOfs D_8011BE42[];
-extern StgOfs D_8011BE44[];
 
 void func_8010C994(StgRec *arg0, s32 *h) {
     StgPointsExt *arg1 = (StgPointsExt *)h;
-    s16 i; /* a signed halfword, as in the original: an s32 index changes the code and the size */
+    s16 i; /* a signed halfword: the asm sign-extends it with an sll/sra pair by 0x10 on each use (an s32 index changes the code and the size) */
     u8 *ent;
-    s16 sum;
+    s32 sum;
 
     arg0->f00 |= 0x42;
     func_8002F9EC((u8 *)arg0, (u8 *)0);
@@ -337,8 +333,8 @@ void func_8010C994(StgRec *arg0, s32 *h) {
         StgPos *pt = (StgPos *)((u8 *)arg1 + (i * 8 + 0x20)); /* PS1-layout */
 
         pt->x = D_8011BE40[i].x + arg0->pos.x;
-        pt->y = D_8011BE42[i].x + arg0->pos.y;
-        pt->z = D_8011BE44[i].x + arg0->pos.z;
+        pt->y = D_8011BE40[i].y + arg0->pos.y;
+        pt->z = D_8011BE40[i].z + arg0->pos.z;
     }
     *(u8 *)((u8 *)arg1 + 0x1E) /* PS1-layout */ = ent[9]; /* PS1-layout */
     *(s32 *)((u8 *)arg1 + 0xC) /* PS1-layout */ = func_80105A0C(arg0, 0, (u8 *)arg1 + 0x20); /* PS1-layout */
@@ -781,23 +777,22 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010E164);
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-extern StgPos D_8011BE46[];
 
 void func_8010E514(StgRec *arg0, StgPoints *arg1) {
-    s16 i;
+    s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
 
     for (i = 0; i < 0x10; i++) {
         StgPos *pt = (StgPos *)((u8 *)arg1 + (i * 8 + 0x20)); /* PS1-layout */
 
         pt->x = D_8011BE40[i].x + arg0->pos.x;
-        pt->y = D_8011BE42[i].x + arg0->pos.y;
-        pt->z = D_8011BE44[i].x + arg0->pos.z;
+        pt->y = D_8011BE40[i].y + arg0->pos.y;
+        pt->z = D_8011BE40[i].z + arg0->pos.z;
         if (i < 0xC) {
             arg1->links[i].f0 = 0;
         }
     }
     for (i = 0; i < 0xC; i++) {
-        func_800341BC((u8 *)&arg1->pts[i], D_8011BE46[i].x, 0, 0x8000, arg0->f01, (u8 *)&arg1->links[i], 0x04880000, 0, 0x80);
+        func_800341BC((u8 *)&arg1->pts[i], D_8011BE40[i].w, 0, 0x8000, arg0->f01, (u8 *)&arg1->links[i], 0x04880000, 0, 0x80);
     }
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }

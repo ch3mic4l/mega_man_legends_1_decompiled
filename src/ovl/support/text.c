@@ -1717,14 +1717,12 @@ next:
     }
 }
 
-/* One table of 8-byte records: the first word holds up to three scene flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added); the
- * data has a label on each of the two words, so the code reads them as two arrays with the same stride. */
+/* One table of 8-byte records: the first word holds up to three scene flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added). */
 typedef struct {
     u32 word, other;
 } SupFlagRec;
 PS1_LAYOUT(SupFlagRec, 8);
-extern SupFlagRec D_801DBE90[]; /* the flag words */
-extern SupFlagRec D_801DBE94[]; /* the reward words */
+extern SupFlagRec D_801DBE90[];
 
 /* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (func_8001DA58) has them
  * cleared (func_8001DCD0, last flag first) and hands its second word + 0x2F4 to func_8001DA8C (which sets the scene flag of that number). Then requests the sound 0x8A when any record fired, else 0x8B,
@@ -1759,7 +1757,7 @@ s32 func_801DB43C(void) {
     clear0:
         func_8001DCD0(flag[0] | 0x500);
         got = 1;
-        func_8001DA8C(D_801DBE94[i].word + 0x2F4);
+        func_8001DA8C(D_801DBE90[i].other + 0x2F4);
     }
     func_8001A008(got ? 0x8A : 0x8B, 0, 0);
     return got;

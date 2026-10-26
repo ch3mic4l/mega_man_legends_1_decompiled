@@ -696,6 +696,8 @@ PS1_LAYOUT(StgFoeEff, 0xE);
 
 void func_80119714(StgRec *arg0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit ae389b996 is the equivalence proof (no functest). */
 void func_80119320(StgRec *arg0) {
     StgFoeInit *s = (StgFoeInit *)((u8 *)arg0 + 0x440); /* PS1-layout */
     u8 *e;
@@ -800,7 +802,12 @@ void func_80119320(StgRec *arg0) {
     Hud_row_take((u8 *)arg0, 0, 0, 0x81, 0x805058);
     func_80119714(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a62e26494 is the equivalence proof (no functest). */
 void func_80119714(StgRec *arg0) {
     StgFoeSub *s = (StgFoeSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
     u16 br;
@@ -900,6 +907,9 @@ void func_80119714(StgRec *arg0) {
                       (u8 *)s + 0x18 /* PS1-layout: the object's record */, D_80132DF0[s->f52] | s->f08, 0, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119714);
+#endif
 
 void func_80119AF8(u8 *arg0) {
     func_8003187C(arg0);

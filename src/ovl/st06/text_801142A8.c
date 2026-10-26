@@ -342,10 +342,15 @@ s32 func_80114F10(StgRec *arg0) {
     return 1;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer into a field (devicelint D8; the callee touches the 8 bytes f08/f0C, which no field names: &f2C8.f08 is a 4-byte object, extentlint); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
 void func_80114F48(StgRec *arg0) {
     func_800341BC((u8 *)&arg0->f180[4], 0x20, 0, 0xA000, arg0->f01, (u8 *)&arg0->f2C8 + 8 /* PS1-layout */, 0x64000010, 0, 0);
     arg0->f2C8.f08 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114F48);
+#endif
 
 void func_80114FA8(StgRec *arg0, s32 arg1) {
     StgRec *c = (StgRec *)func_80031518();

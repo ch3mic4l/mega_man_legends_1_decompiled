@@ -657,8 +657,6 @@ void Load_screen_end_step(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
-
 extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
 extern DR_MODE D_80098160[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
 
@@ -668,16 +666,90 @@ typedef struct {
 } ShadeDB;
 PS1_LAYOUT(ShadeDB, 0x7C); /* the view's extent (up to the entry used) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
- * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
- * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 typedef struct {
     s16 cos, sin;
 } SinCos; /* the table D_80099AD8: 32 entries, angle k * 0x80 (a full turn is 0x1000), 4.12 fixed point */
 PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-byte stride) */
-extern SinCos D_80099AD8[];
-#define RING_WHITE (0xFFu * 0x010101u) /* the outer corners' colour word: r = g = b = 0xFF, the code byte 0 */
+extern SinCos D_80099AD8[]; /* cos at +0 */
+
+#define RING_WHITE (0xFFu * 0x010101u) /* the colour word of a white corner: r = g = b = 0xFF, the code byte 0 */
+/* MATCHING (m7-lane4i). Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8): a ring of 32 quads around the screen centre (0xA0,
+ * 0x78), white at the outer edge, drawn growing. Sub-state 0 (D_80098A6B) fills the cos/sin table, sets up both buffers' quads (POLY_G4,
+ * semi-transparent code 0x3A, white colour words) and draw-mode packets and goes on. Sub-state 1 puts the outer edge at four times the counter
+ * (D_80098A6C) pixels, links the 32 quads and the draw-mode packet into the third ordering-table entry of the current buffer and counts the counter
+ * up; at 0x40 it sets the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step
+ * D_80098A6A.
+ * Codegen: the counter is read as the record field D_80098A68.b4 and written as D_80098A6C. Both names are the same byte (FadeCtl above); with the
+ * scalar name for both cc1 moves the read above the ordering-table store (63 differing lines, 864 B against 872 B, the original keeps it behind), with
+ * the record for both it keeps the address in a register (60 lines). The init loop's pointer `init` and the second buffer pointer `db2` are separate
+ * locals because one shared local each gives the other register assignment (25 lines, then 2). Name source: behaviour. */
+void func_80018850(void) {
+    s32 i;
+    s32 j;
+    s32 buf;
+    s32 k;
+    s8 n; /* s8 on purpose: as an s32 the counter test is 8 differing lines, 872 -> 864 B (formlint) */
+    POLY_G4 *q;
+    POLY_G4 *init;
+    ShadeDB *db;
+    ShadeDB *db2;
+
+    switch (D_80098A6B) {
+    case 0:
+        for (i = 0; i < 32; i++) {
+            D_80099AD8[i].cos = rcos((u32)i << 7);
+            D_80099AD8[i].sin = rsin((u32)i << 7);
+        }
+        for (k = 0; k < 2; k++) {
+            for (i = 0; i < 32; i++) {
+                init = &D_800991D8[k][i];
+                ((u32 *)init)[0] = 0x08000000;
+                ((u32 *)init)[1] = 0x3AFFFFFF;
+                ((u32 *)init)[3] = RING_WHITE;
+                ((u32 *)init)[5] = 0;
+                ((u32 *)init)[7] = 0;
+            }
+            SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
+        }
+        D_80098A6B = D_80098A6B + 1;
+        break;
+    case 1:
+        db = PS1_P(ShadeDB, D_80098934[0]);
+        k = D_80098A6C * 4;
+        D_80098810 = 0;
+        for (i = 0; i < 32; i++) {
+            j = i + 1;
+            buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+            q = &D_800991D8[buf][i];
+            q->x0 = 0xA0;
+            q->y0 = 0x78;
+            q->x1 = 0xA0;
+            q->y1 = 0x78;
+            q->x2 = ((D_80099AD8[i].cos * k) >> 12) + 0xA0;
+            q->y2 = ((D_80099AD8[i].sin * k) >> 12) + 0x78;
+            q->x3 = ((D_80099AD8[j & 0x1F].cos * k) >> 12) + 0xA0;
+            q->y3 = ((D_80099AD8[j & 0x1F].sin * k) >> 12) + 0x78;
+            addPrim(&db->ot2, q);
+        }
+        db2 = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&db2->ot2, &D_80098160[buf]);
+        n = D_80098A68.b4 + 1;
+        D_80098A6C = n;
+        if (n >= 0x40) {
+            D_80098A70[0] = 1;
+            D_80098A68.kind = 0;
+            D_80098A6B = 0;
+            D_80098A76 = 0xFF;
+            D_80098A6A = D_80098A6A + 1;
+        }
+        break;
+    }
+}
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
+ * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
+ * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 
 /* Stage-load step (a ModeFn; entry 4 of D_800821BC, step 1 of phase 2 in D_800821E0): a ring of 32 quads around the screen centre (0xA0,
  * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
@@ -3062,6 +3134,8 @@ void func_8001D648(u32 id) {
 }
 
 /* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests queued behind the head, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a kind-7 request directly after another one stays queued. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit bcafdae7a (reached master as 74c820f6c) is the equivalence proof (no functest). */
 void Cd_enqueue_7(s32 sector) {
     CdRequest *rec;
     CdRequest *dst;
@@ -3085,6 +3159,9 @@ void Cd_enqueue_7(s32 sector) {
     tail->arg8 = sector;
     Cd_request_tail = PS1_A(tail + 1);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_7);
+#endif
 
 /* Appends a kind-7 request for the first sector of file `file`. */
 void Cd_enqueue_7_file(s32 file) {

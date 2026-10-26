@@ -1870,7 +1870,7 @@ void func_8011CE1C(StgRec *arg0) {
  * record are the halfwords at +0x180 and +0x184 of the (i + 1)-th 0x18-byte step of obj (the first and third halfword of the vector f180[3 * (i + 1)]). func_8011B0B4 runs it at the landing (state 6) and on
  * the odd counts of state 2. */
 void func_8011CF8C(StgRec *obj) {
-    s16 i;
+    s16 i; /* narrow: the asm re-extends the counter with an sll/sra pair by 0x10 on each use */
     StgFx *fx;
 
     for (i = 0; i < 4; i++) {
@@ -1881,14 +1881,12 @@ void func_8011CF8C(StgRec *obj) {
         }
         if (fx != NULL) {
             u8 *step = (u8 *)obj + (i + 1) * 0x18; /* PS1-layout: the (i + 1)-th 0x18-byte step from the record's start */
-            u16 vx;
-            s32 three;
+            u32 vx;
 
             fx->f2 = 0x83;
             fx->kind = 3;
             *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
-            three = 3; /* a variable keeps the 3 in a register across the loop, as the original */
-            fx->f3 = three;
+            fx->f3 = 3;
             vx = *(u16 *)(step + 0x180); /* PS1-layout */
             fx->f1E = -0x14;
             fx->f1C = vx;
@@ -3394,10 +3392,10 @@ void func_80120268(StgRec *arg0) {
             temp_v0->f03 = 1;
             temp_v0->f0C = 0;
             temp_v0->f0D = 0;
-            *(s16 *)&temp_v0->f1C = (s16)(*(u16 *)&arg0->pos.x + (s8)D_80131C9C[var_s1]); /* PS1-layout */
-            *(s16 *)((u8 *)&temp_v0->f1C + 2) = (s16)((*(u16 *)&arg0->pos.y + (rand() & 0x3F)) - 0x20); /* PS1-layout */
-            *(s16 *)&temp_v0->f20 = (s16)(*(u16 *)&arg0->pos.z + (s8)D_80131CA4[var_s1]); /* PS1-layout */
-            temp_v0->f09 = (u8)(rand() & 0xF);
+            *(s16 *)&temp_v0->f1C = *(u16 *)&arg0->pos.x + (s8)D_80131C9C[var_s1]; /* PS1-layout */
+            ((s16 *)&temp_v0->f1C)[1] = (*(u16 *)&arg0->pos.y + (rand() & 0x3F)) - 0x20; /* PS1-layout */
+            *(s16 *)&temp_v0->f20 = *(u16 *)&arg0->pos.z + (s8)D_80131CA4[var_s1]; /* PS1-layout */
+            temp_v0->f09 = rand() & 0xF;
         }
         var_s1 += 1;
     } while (var_s1 < 8);
@@ -3420,10 +3418,10 @@ void func_80120348(StgRec *arg0) {
             temp_v0->f03 = 1;
             temp_v0->f0C = 0;
             temp_v0->f0D = 0;
-            *(s16 *)&temp_v0->f1C = (s16)(*(u16 *)&arg0->pos.x + (s8)D_80131CAC[var_s1]); /* PS1-layout */
-            *(s16 *)((u8 *)&temp_v0->f1C + 2) = (s16)((*(u16 *)&arg0->pos.y + (s8)D_80131CB4[var_s1]) - 0x78); /* PS1-layout */
-            *(s16 *)&temp_v0->f20 = (s16)(*(u16 *)&arg0->pos.z + (s8)D_80131CBC[var_s1]); /* PS1-layout */
-            temp_v0->f09 = (u8)(rand() & 0xF);
+            *(s16 *)&temp_v0->f1C = *(u16 *)&arg0->pos.x + (s8)D_80131CAC[var_s1]; /* PS1-layout */
+            ((s16 *)&temp_v0->f1C)[1] = (*(u16 *)&arg0->pos.y + (s8)D_80131CB4[var_s1]) - 0x78; /* PS1-layout */
+            *(s16 *)&temp_v0->f20 = *(u16 *)&arg0->pos.z + (s8)D_80131CBC[var_s1]; /* PS1-layout */
+            temp_v0->f09 = rand() & 0xF;
         }
         var_s1 += 1;
     } while (var_s1 < 8);
@@ -3442,10 +3440,10 @@ void func_80120434(StgRec *arg0) {
         temp_v0->f0C = 0;
         temp_v0->f0D = 0;
         dx = (rand() & 1) - 8;
-        *(s16 *)&temp_v0->f1C = (s16)(*(u16 *)&arg0->pos.x + dx); /* PS1-layout */
-        *(s16 *)((u8 *)&temp_v0->f1C + 2) = -0x84; /* PS1-layout */
+        *(s16 *)&temp_v0->f1C = *(u16 *)&arg0->pos.x + dx; /* PS1-layout */
+        ((s16 *)&temp_v0->f1C)[1] = -0x84; /* PS1-layout */
         dz = (rand() & 1) - 0xF;
-        *(s16 *)&temp_v0->f20 = (s16)(*(u16 *)&arg0->pos.z + dz); /* PS1-layout */
+        *(s16 *)&temp_v0->f20 = *(u16 *)&arg0->pos.z + dz; /* PS1-layout */
         temp_v0->f09 = 0; /* store order (this byte after the +0x20 halfword) kept for the match */
     }
 }
@@ -3941,6 +3939,8 @@ s32 func_801224C8(StgRec *arg0) {
     return ret;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_80122764(StgRec *arg0) {
     arg0->f44 += arg0->f4C;
     arg0->f46 += arg0->f4E;
@@ -3967,6 +3967,9 @@ void func_80122764(StgRec *arg0) {
     arg0->pos.y = arg0->pos.y;
     arg0->pos.z = arg0->pos.z;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80122764);
+#endif
 
 void func_80122858(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 5;

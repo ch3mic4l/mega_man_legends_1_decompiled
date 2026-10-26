@@ -591,14 +591,12 @@ extern u8 D_800B55F8;
 void func_8011119C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 temp_v1;
-    s32 var_a0;
 
     temp_v1 = arg0->f10;
     switch (temp_v1) {                              /* irregular */
     case 0x0:
         D_800B55F8 = 0x87;
-        var_a0 = 0x14;
-        func_80111C08(var_a0);
+        func_80111C08(0x14);
         break;
     case 0x18:
         func_80111C08(0x19);

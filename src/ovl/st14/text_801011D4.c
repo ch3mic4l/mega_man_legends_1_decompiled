@@ -2014,21 +2014,16 @@ void func_8010585C(StgRec *arg0) {
     PS1_FN(StgFn, D_80115A74[arg0->f08])(arg0);
 }
 
-/* The table at D_80115A64 has 8-byte rows indexed by the record's byte at 3: a base byte at 0, then (read through their own symbols) halfwords at 2 and 4. */
+/* The table at D_80115A64 has 8-byte rows indexed by the record's byte at 3: a base byte at 0, then halfwords at 2 and 4. */
 typedef struct {
     u8 val;
-    u8 pad1[7];
-} Stg5A64ByteCol;
-PS1_LAYOUT(Stg5A64ByteCol, 8);
-extern Stg5A64ByteCol D_80115A64[];
-/* A halfword column of that table: the halfword at the start of an 8-byte row. */
-typedef struct {
-    u16 val;
-    u16 pad2[3];
-} Stg5A64Col;
-PS1_LAYOUT(Stg5A64Col, 8);
-extern Stg5A64Col D_80115A66[];
-extern Stg5A64Col D_80115A68[];
+    u8 pad1;
+    u16 h2;
+    u16 h4;
+    u16 pad6;
+} Stg5A64Row;
+PS1_LAYOUT(Stg5A64Row, 8);
+extern Stg5A64Row D_80115A64[];
 
 /* One of the four 8-byte entries at 0x28 of the record (PS1-layout). */
 typedef struct {
@@ -2064,9 +2059,9 @@ void func_80105898(StgRec *arg0) {
         e->f1 = rand() & 0xF;
         e->f2 = (rand() & 0x3F) + 1;
         e->f3 = D_80115A64[arg0->f03].val + (rand() & 0x1F);
-        e->f4 = D_80115A66[arg0->f03].val;
+        e->f4 = D_80115A64[arg0->f03].h2;
         i += 1;
-        e->f6 = D_80115A68[arg0->f03].val + (rand() & 0x3F);
+        e->f6 = D_80115A64[arg0->f03].h4 + (rand() & 0x3F);
     } while ((u32)(i & 0xFF) < 4U);
 }
 

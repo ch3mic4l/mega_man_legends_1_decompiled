@@ -2961,13 +2961,10 @@ void func_801125F8(ObjHdr *h) {
 }
 
 void func_8011277C(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
-    u32 temp_v1;
-
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
-    temp_v1 = 0x2000200;
+    arg0->f158 = 0x2000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
-    arg0->f158 = temp_v1;
     arg0->f78 = 0;
     arg0->fAC = 1;
     arg0->fAD = 0xFF;

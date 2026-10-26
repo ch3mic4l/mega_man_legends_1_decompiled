@@ -188,7 +188,6 @@ void func_80106AAC(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_80106B98);
 
 void func_80107418(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
     s8 *temp_s0;
 
     switch (h->f05) {
