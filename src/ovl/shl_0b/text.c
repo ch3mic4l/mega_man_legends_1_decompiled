@@ -241,6 +241,8 @@ void func_800D8C1C(u8 *arg0) {
  * copy to +0xAC) but the colour +0xB4 follows the pad halfword at scratchpad +2: bit 1 set gives 0xE0E0E0 (and
  * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
  * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800D8D14(u8 *arg0) {
     ShlFxRec *r;
     /* The counter's address is taken before the floor probe: the original keeps it in a saved register across
@@ -286,6 +288,9 @@ void func_800D8D14(u8 *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8D14);
+#endif
 
 void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     StgPos pos;
