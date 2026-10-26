@@ -1184,6 +1184,8 @@ void func_80118594(StgRec *r) {
 
 extern u32 D_8011C42C[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801185D4(ObjHdr *arg0) {
     VECTOR scale;
     s32 pad1[2]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses (8 bytes between scale and m, 0x40 above m) */
@@ -1225,6 +1227,9 @@ void func_801185D4(ObjHdr *arg0) {
     RotMatrixZ(*(s16 *)((u8 *)arg0 + 0xC), &m); /* PS1-layout */
     MulMatrix(mat, &m);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_801185D4);
+#endif
 
 extern s8 Game_stage[];
 void func_801186E8(s32 arg0) {
