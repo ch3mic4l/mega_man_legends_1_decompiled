@@ -519,6 +519,8 @@ extern s32 D_80137F38[4];
  * (func_80031BEC from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns
  * by +0x66, else the object goes to state 2 and takes the heading of the near-object entry at sub-record +0x34. State 2: only the last test. Last (states 0 to 2): bit 0 of the sub-record's
  * flags is set when bit 8 of the flags or bit 0 of +0xF or bit 0 of +0xE is set. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112284(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
 
@@ -549,6 +551,9 @@ void func_80112284(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_80112284);
+#endif
 
 extern u32 D_80138094;
 void func_8002FEA4(u8 *, s32, s32, s32);
@@ -1180,6 +1185,8 @@ extern u32 D_80138020;
  * companion and the object itself are recorded by kind in D_801380A0 / D_801380B8 (the scratchpad byte 0 in D_80138020, D_80138080 cleared); kind 2 also makes a second object
  * (func_80031518: type 0xD) at D_80138094 and sets bit 6 of the byte +0xF of the object at D_801380A4. The animation is started (func_800322A8, 0). The matching form: the pointers
  * `scratch`, `obj_bytes` and `kind`, the `if (1)` and the tail-reloaded byte +3 are the compiler's register-allocation and scheduling needs, not meaning. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801139EC(StgRec *obj) {
     St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
     u8 *comp;
@@ -1295,3 +1302,6 @@ void func_801139EC(StgRec *obj) {
     sub->f4B = 0;
     func_800322A8(obj_bytes, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801139EC);
+#endif
