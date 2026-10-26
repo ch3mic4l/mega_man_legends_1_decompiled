@@ -1739,3 +1739,10 @@ The overlay functions converted by m7-sweep88 (the st15/st18/st1e init handlers 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0b 0x80112004`, `st0d 0x80104444` | same | func | kept: the per-frame step of a record with an aim sub-record (table rows of 12 bytes, countdown, deltas from `func_801123C0` / `func_80104800`); the owner object is unknown |
+
+### The sweep89 conversions (m7-sweep89 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep89 (support `func_801DBD78`, st1e `func_801019C0`, st1a `func_801031C8` and `func_801022DC`, st1d `func_80101F08`, st0d `func_80102B14`, st19 `func_801039B8`) got a block comment and readable parameters and locals (`rec`, `target`, `cam_obj`, `init`, `row`). **None is renamed**: each is a state handler or helper reached through a handler table (or called from handlers) whose owner is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log 0dcb8d178..HEAD` | same | func | kept: handlers whose owner object is not read yet |

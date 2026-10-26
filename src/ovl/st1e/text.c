@@ -799,41 +799,45 @@ StgRec *func_80101930(s32 *src, s16 val_a, s16 val_b, s8 sub_kind) {
     return eff;
 }
 
-void func_801019C0(ObjHdr *h) {
+/* A step handler of an effect record (table D_80103F58, which passes the record as an ObjHdr). The first call sets flag bits 6, runs func_8002F9C4 on
+ * it and sets the colour word fB4 to 0x808080. Every call grows the radius fDC by fE0, puts the record at (fCC, fD4) plus fDC times the sine / cosine of
+ * the angle fDE (16.16 words f1C and f24; the height word f20 comes from fD0), copies the integer halves into pos and the copies at +0xAC/+0xAE/+0xB0,
+ * clears the rotation words of its matrix at +0x8C and rescales it with the 0x1000 (unit) vector. What the effect is is not read yet. */
+void func_801019C0(ObjHdr *obj) {
     VECTOR vec;
     u16 x, y, z;
 
-    if (((StgRec *)h)->f08 == 0) {
-        ((StgRec *)h)->f00 |= 6;
-        func_8002F9C4((u8 *)h, &((StgRec *)h)->f03);
-        ((StgRec *)h)->fB4 = 0x808080;
-        ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+    if (((StgRec *)obj)->f08 == 0) {
+        ((StgRec *)obj)->f00 |= 6;
+        func_8002F9C4((u8 *)obj, &((StgRec *)obj)->f03);
+        ((StgRec *)obj)->fB4 = 0x808080;
+        ((StgRec *)obj)->f09 = (u8)(((StgRec *)obj)->f09 + 1);
     }
-    ((StgRec *)h)->fDC = ((StgRec *)h)->fDC + ((StgRec *)h)->fE0;
-    ((StgRec *)h)->f1C = ((u32)(((StgRec *)h)->fCC) << 16) + ((StgRec *)h)->fDC * rsin(((StgRec *)h)->fDE) * 16;
-    ((StgRec *)h)->f24 = ((u32)(((StgRec *)h)->fD4) << 16) + ((StgRec *)h)->fDC * rcos(((StgRec *)h)->fDE) * 16;
-    ((StgRec *)h)->f90 = 0;
-    ((StgRec *)h)->f98 = 0;
-    ((StgRec *)h)->fA0 = 0;
-    *(s32 *)((u8 *)h + 0xA4) = 0; /* PS1-layout */ /* PS1-layout: one word over fA4..fA7 */
-    ((StgRec *)h)->fA8 = 0;
-    ((StgRec *)h)->f20 = (u32)(((StgRec *)h)->fD0) << 16;
-    y = ((u16 *)&((StgRec *)h)->f20)[1];
-    ((StgRec *)h)->pos.y = y;
-    ((StgRec *)h)->fAE = y;
-    ((StgRec *)h)->f8C = 0x1000;
-    ((StgRec *)h)->f94 = 0x1000;
-    ((StgRec *)h)->f9C = 0x1000;
-    x = ((u16 *)&((StgRec *)h)->f1C)[1];
-    z = ((u16 *)&((StgRec *)h)->f24)[1];
-    ((StgRec *)h)->pos.x = x;
-    *(s16 *)((u8 *)h + 0xAC) = x; /* PS1-layout */
-    ((StgRec *)h)->pos.z = z;
-    ((StgRec *)h)->fB0 = z;
+    ((StgRec *)obj)->fDC = ((StgRec *)obj)->fDC + ((StgRec *)obj)->fE0;
+    ((StgRec *)obj)->f1C = ((u32)(((StgRec *)obj)->fCC) << 16) + ((StgRec *)obj)->fDC * rsin(((StgRec *)obj)->fDE) * 16;
+    ((StgRec *)obj)->f24 = ((u32)(((StgRec *)obj)->fD4) << 16) + ((StgRec *)obj)->fDC * rcos(((StgRec *)obj)->fDE) * 16;
+    ((StgRec *)obj)->f90 = 0;
+    ((StgRec *)obj)->f98 = 0;
+    ((StgRec *)obj)->fA0 = 0;
+    *(s32 *)((u8 *)obj + 0xA4) = 0; /* PS1-layout: one word over fA4..fA7 */
+    ((StgRec *)obj)->fA8 = 0;
+    ((StgRec *)obj)->f20 = (u32)(((StgRec *)obj)->fD0) << 16;
+    y = ((u16 *)&((StgRec *)obj)->f20)[1];
+    ((StgRec *)obj)->pos.y = y;
+    ((StgRec *)obj)->fAE = y;
+    ((StgRec *)obj)->f8C = 0x1000;
+    ((StgRec *)obj)->f94 = 0x1000;
+    ((StgRec *)obj)->f9C = 0x1000;
+    x = ((u16 *)&((StgRec *)obj)->f1C)[1];
+    z = ((u16 *)&((StgRec *)obj)->f24)[1];
+    ((StgRec *)obj)->pos.x = x;
+    *(s16 *)((u8 *)obj + 0xAC) = x; /* PS1-layout */
+    ((StgRec *)obj)->pos.z = z;
+    ((StgRec *)obj)->fB0 = z;
     vec.vz = 0x1000;
     vec.vy = 0x1000;
     vec.vx = 0x1000;
-    ScaleMatrix((MATRIX *)((u8 *)h + 0x8C) /* PS1-layout */, &vec); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
+    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */, &vec); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
 }
 
 void func_80101AF0(StgRec *arg0) {

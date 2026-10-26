@@ -866,14 +866,18 @@ void func_80102290(StgRec *arg0) {
 
 extern u8 D_8012F710[][7];
 
-void func_801022DC(s32 arg0, s32 arg1) {
+/* A screen flash: picks one of eight bytes of row `row` of the table D_8012F710 (seven bytes a row) at random (rand() & 7). If it is not zero, bits 0..6
+ * are a grey level and bits 7.. a blend mode: it queues, in the draw buffer's ordering table, a full-screen (320 x 240) semi-transparent TILE of that
+ * grey and a DR_MODE that sets the blend mode ((pick >> 7) + 1) << 5 | 0xF, both taken from the primitive buffer whose cursor is the scratchpad word
+ * at 0x70. `src` is passed by the callers (an address) and not used. */
+void func_801022DC(s32 src, s32 row) {
     u32 pick;
     s8 gray;
     TILE *tile;
     DR_MODE *dm;
     StgDB *db;
 
-    pick = D_8012F710[arg1][rand() & 7];
+    pick = D_8012F710[row][rand() & 7];
     if (pick != 0) {
         u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
 
@@ -1288,23 +1292,27 @@ void func_8010317C(StgRec *arg0) {
 
 extern u8 D_800B526D;
 
-void func_801031C8(StgRec *arg0) {
-    StgRec *obj;
+/* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
+ * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs func_80102590(0xF), then marks the object at +0x24 (flag bit 1 set, its
+ * byte +9 cleared, its y position -0x15) and calls func_80017C30(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
+ * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
+void func_801031C8(StgRec *rec) {
+    StgRec *cam_obj;
 
-    switch (arg0->f10) {
+    switch (rec->f10) {
     case 0:
         D_800BBB38 = 0;
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x28))); /* PS1-layout */
-        func_80031824(PS1_P(u8, arg0->f2C));
-        func_80031824(PS1_P(u8, arg0->f30));
-        func_80031824(PS1_P(u8, arg0->f34));
-        func_80031824(PS1_P(u8, *(u32 *)&arg0->f38));
-        func_80031824(PS1_P(u8, *((u32 *)&arg0->f38 + 1)));
+        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x28))); /* PS1-layout */
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
+        func_80031824(PS1_P(u8, rec->f34));
+        func_80031824(PS1_P(u8, *(u32 *)&rec->f38));
+        func_80031824(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
         func_80102590(0xF);
-        obj = PS1_P(StgRec, arg0->f24);
-        obj->f00 = (u8)(obj->f00 | 2);
-        PS1_P(StgRec, arg0->f24)->f09 = 0;
-        PS1_P(StgRec, arg0->f24)->pos.y = -0x15;
+        cam_obj = PS1_P(StgRec, rec->f24);
+        cam_obj->f00 = (u8)(cam_obj->f00 | 2);
+        PS1_P(StgRec, rec->f24)->f09 = 0;
+        PS1_P(StgRec, rec->f24)->pos.y = -0x15;
         func_80017C30(2);
         break;
     case 1:

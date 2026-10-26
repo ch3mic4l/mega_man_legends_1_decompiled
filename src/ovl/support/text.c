@@ -2017,6 +2017,11 @@ void func_801DBC5C(s32 arg0) {
 extern s8 D_800B5321, D_800B5323;
 void func_801D8490(void);
 
+/* A handler of the Support overlay's table D_801DC174 (no arguments; the step byte D_801DC208[1] selects the step). Step 0 puts up the message
+ * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
+ * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
+ * and func_80037594 and makes the handler index and step bytes (one word at D_801DC208) 2 and 0. Every call ends with func_801D8490. What the
+ * bytes at D_800B5320.. stand for is not read yet. */
 void func_801DBD78(void) {
     u8 *step = &D_801DC208[1];
     s32 cur = *step;
