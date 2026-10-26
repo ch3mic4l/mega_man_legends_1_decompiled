@@ -35,7 +35,63 @@ void func_80100970(s8 arg0);
 void func_80100A74(StgHdlRec *arg0);
 void func_80100C44(StgHdlRec *arg0);
 void func_80100F60(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80100F68);
+void func_80017C30(u32 arg0);
+
+#define HALF_0E(o) (*(u16 *)((u8 *)(o) + 0xE)) /* PS1-layout: the halfword over f0E and f0F */
+#define HALF_0E_S(o) (*(s16 *)((u8 *)(o) + 0xE)) /* PS1-layout: the same, signed (the negative constants are s16 stores) */
+/* Step machine of a stage object (state in f0A): it drives the halfword over f0E / f0F (PS1-layout, read and written as a halfword) through a sequence of ramps.
+ * 0 sinks it to -0x31F, 1 raises it back to -0x30C, 2 sets it to -0x44C, 3 sinks it to -0x12BF and calls func_80017C30(0xB), 4 sinks it to -0x176F and
+ * ends in state 7, 5 resets it to -0x4E2 and the position to x 0x3E8, z 0xAF0, 6 moves z down to -0x12B. State 7 is an explicit empty case in the original
+ * (its jump table entry is the end of the function, not the default). The negative constants stored in it are s16 stores (a u16 store folds to the positive constant). */
+void func_80100F68(StgRec *obj) {
+    switch (obj->state) {
+    case 0:
+        HALF_0E(obj) -= 1;
+        if ((s16)HALF_0E(obj) < -0x31F) {
+            obj->state += 1;
+        }
+        break;
+    case 1:
+        HALF_0E(obj) += 1;
+        if ((s16)HALF_0E(obj) >= -0x30C) {
+            obj->state -= 1;
+        }
+        break;
+    case 2:
+        HALF_0E_S(obj) = -0x44C;
+        obj->state += 1;
+        break;
+    case 3:
+        HALF_0E(obj) -= 6;
+        if ((s16)HALF_0E(obj) < -0x12BF) {
+            func_80017C30(0xB);
+            obj->state += 1;
+        }
+        break;
+    case 4:
+        HALF_0E(obj) -= 6;
+        if ((s16)HALF_0E(obj) < -0x176F) {
+            obj->state = 7;
+        }
+        break;
+    case 5:
+        HALF_0E_S(obj) = -0x4E2;
+        obj->pos.x = 0x3E8;
+        obj->pos.z = 0xAF0;
+        obj->state += 1;
+        break;
+    case 6:
+        obj->pos.z -= 8;
+        if (obj->pos.z < -0x12B) {
+            obj->state += 1;
+        }
+        break;
+    case 7:
+        break;
+    }
+}
+#undef HALF_0E
+#undef HALF_0E_S
 
 void func_801010CC(StgRec *arg0) {}
 
@@ -225,7 +281,6 @@ void func_801017F4(StgRec *arg0) {}
 
 void func_801017FC(StgRec *arg0) {}
 
-void func_80017C30(u32 arg0);
 StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */

@@ -126,7 +126,56 @@ void func_80107E8C(StgRec *arg0) {
 
 void func_80107F1C(StgHdlRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80107F24);
+/* Step of the player record (state in f0D; called through D_80124954 by f0C like the other StgRec handlers; the record is viewed as PL_WORK for the saved
+ * position and rotation). State 0 stores the saved position (0x206, -0x301, 0x90F), mode 0x30, a zero rotation and no bound object (f184), and its 16.16 copy;
+ * 1 waits for the scene byte at +9 to be 1; 2 asks for window 0x13 and sets mode 0x32; 3 waits until the window flags are clear, then calls func_8001D648(0x70003)
+ * and sets a delay of 10 in f0E; 4 counts that delay down and calls func_8001F158. Each state moves on to the next by counting f0D up. */
+#define PL(r) ((PL_WORK *)(r))
+void func_80107F24(StgRec *player) {
+    u8 *scene = D_800C4C48;
+
+    switch (player->f0D) {
+    case 0:
+        PL(player)->savedPos.x = 0x206;
+        PL(player)->savedPos.y = -0x301;
+        PL(player)->savedPos.z = 0x90F;
+        PL(player)->f448 = 0x30;
+        PL(player)->savedRot.x = 0;
+        PL(player)->savedRot.y = 0;
+        PL(player)->savedRot.z = 0;
+        PL(player)->f184 = 0;
+        PL(player)->savedFix.x = (u32)PL(player)->savedPos.x << 16;
+        PL(player)->savedFix.y = (u32)PL(player)->savedPos.y << 16;
+        PL(player)->savedFix.z = (u32)PL(player)->savedPos.z << 16;
+        PL(player)->f0D++;
+        break;
+    case 1:
+        if (scene[9] == 1) {
+            PL(player)->f0D++;
+        }
+        break;
+    case 2:
+        func_80053A08(0, 0x13);
+        PL(player)->f448 = 0x32;
+        PL(player)->f0D++;
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_8001D648(0x70003);
+            player->f0E = 10;
+            PL(player)->f0D++;
+        }
+        break;
+    case 4:
+        /* the timer is tested as a signed byte (sll 24 / bnez in the original) */
+        if (--*(s8 *)&player->f0E == 0) {
+            func_8001F158();
+            PL(player)->f0D++;
+        }
+        break;
+    }
+}
+#undef PL
 
 extern u32 D_80124954[];
 

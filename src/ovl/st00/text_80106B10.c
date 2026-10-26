@@ -1146,9 +1146,185 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109638);
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801098F0);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109BD8);
+/* A phase handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, g = the group at +0x4E0 with the countdown halfword +4 and the pointers to two
+ * child records at +0x34 / +0x38; the twin of func_80109F6C and of st09 func_801120A8). Phase 0 clears group flag 4, sets the animation 6, the countdown 0x32 and
+ * plays sound 0xC3, then falls into phase 1: the countdown runs out, then phase 2 (countdown 0x14); while it runs, the player outside the window (0x100 around the
+ * record's yaw, 0x800 around the player's) sends the record to phase 4 (animation 9, countdown 0xB), and at countdown 8 the children that do not have flag 1 get
+ * their state 4 and both children their phase cleared (sound 0xC4). Phase 2 waits for the countdown 0 and flag 4/1 of both children (clears flag 4, countdown
+ * 0xA), phase 3 the same with flag 2/1 (clears flag 2, countdown 0xB; while waiting at 0 it raises flag 8 of both children). Phase 4 counts down and then picks
+ * the record state 2 (the player inside the 0x80 window) or 3 with f0D = 2, clears the phase, sets the halfword +6 to 0x3C and group flag 4. */
+void func_80109BD8(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 t;
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109F6C);
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 6;
+        *(u16 *)(g + 4) = 0x32; /* PS1-layout */
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        *(u16 *)g &= 0xFFFB;
+        func_8001A050(0xC3, &obj->pos);
+    case 1:
+        t = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            obj->state = 2;
+            obj->fAC = obj->fAC + 1;
+            *(u16 *)(g + 4) = 0x14; /* PS1-layout */
+        } else {
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x100, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
+                obj->state = 4;
+                obj->fAC = 9;
+                *(u16 *)(g + 4) = 0xB; /* PS1-layout */
+                return;
+            }
+            if (*(s16 *)(g + 4) == 8) { /* PS1-layout */
+                if (!(PS1_P(StgRec, *(u32 *)(g + 0x34))->f0E & 1)) { /* PS1-layout */
+                    PS1_P(StgRec, *(u32 *)(g + 0x34))->f09 = 4; /* PS1-layout */
+                }
+                if (!(PS1_P(StgRec, *(u32 *)(g + 0x38))->f0E & 1)) { /* PS1-layout */
+                    PS1_P(StgRec, *(u32 *)(g + 0x38))->f09 = 4; /* PS1-layout */
+                }
+                *(u16 *)((u8 *)PS1_P(StgRec, *(u32 *)(g + 0x34)) + 0xA) = 0; /* PS1-layout */
+                *(u16 *)((u8 *)PS1_P(StgRec, *(u32 *)(g + 0x38)) + 0xA) = 0; /* PS1-layout */
+                func_8001A050(0xC4, &obj->pos);
+            }
+            return;
+        }
+    case 2:
+        if (*(s16 *)(g + 4) /* PS1-layout */ == 0 && (PS1_P(StgRec, *(u32 *)(g + 0x34) /* PS1-layout */)->f0E & 5) && (PS1_P(StgRec, *(u32 *)(g + 0x38) /* PS1-layout */)->f0E & 5)) {
+            obj->state = 3;
+            obj->fAC = obj->fAC + 1;
+            *(u16 *)(g + 4) = 0xA; /* PS1-layout */
+            *(s8 *)&PS1_P(StgRec, *(u32 *)(g + 0x34))->f0E &= ~4; /* PS1-layout; an s8 view of the byte: with u8 the mask folds into andi, the original loads the constant into a register */
+            *(s8 *)&PS1_P(StgRec, *(u32 *)(g + 0x38))->f0E &= ~4; /* PS1-layout; an s8 view of the byte: with u8 the mask folds into andi, the original loads the constant into a register */
+        } else {
+            if (*(s16 *)(g + 4) != 0) { /* PS1-layout */
+                *(u16 *)(g + 4) /* PS1-layout */ = *(u16 *)(g + 4) /* PS1-layout */ - 1;
+            }
+            return;
+        }
+    case 3:
+        if (*(s16 *)(g + 4) /* PS1-layout */ == 0 && (PS1_P(StgRec, *(u32 *)(g + 0x34) /* PS1-layout */)->f0E & 3) && (PS1_P(StgRec, *(u32 *)(g + 0x38) /* PS1-layout */)->f0E & 3)) {
+            obj->state = 4;
+            obj->fAC = obj->fAC + 1;
+            *(u16 *)(g + 4) = 0xB; /* PS1-layout */
+            *(s8 *)&PS1_P(StgRec, *(u32 *)(g + 0x34))->f0E &= ~2; /* PS1-layout; an s8 view of the byte: with u8 the mask folds into andi, the original loads the constant into a register */
+            *(s8 *)&PS1_P(StgRec, *(u32 *)(g + 0x38))->f0E &= ~2; /* PS1-layout; an s8 view of the byte: with u8 the mask folds into andi, the original loads the constant into a register */
+        } else {
+            if (*(s16 *)(g + 4) != 0) { /* PS1-layout */
+                *(u16 *)(g + 4) /* PS1-layout */ = *(u16 *)(g + 4) /* PS1-layout */ - 1;
+            } else {
+                PS1_P(StgRec, *(u32 *)(g + 0x34))->f0E |= 8; /* PS1-layout */
+                PS1_P(StgRec, *(u32 *)(g + 0x38))->f0E |= 8; /* PS1-layout */
+            }
+            return;
+        }
+    case 4:
+        t = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                obj->f09 = 2;
+            } else {
+                obj->f09 = 3;
+                obj->f0D = 2;
+            }
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            *(u16 *)(g + 6) = 0x3C; /* PS1-layout */
+            *(u16 *)g |= 4;
+        }
+        break;
+    }
+}
+
+/* The twin of func_80109BD8 with the same four countdown phases (the walk-up, the wait for the two child records, the countdown): the differences are the
+ * last phase, which sets the record state 0xA with f0D = 8, the halfwords +6 = 0x3C and +0x3C = 0x78 and group flag 4, without asking the distance. */
+void func_80109F6C(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 t;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 6;
+        *(u16 *)(g + 4) = 0x32; /* PS1-layout */
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        *(u16 *)g &= 0xFFFB;
+        func_8001A050(0xC3, &obj->pos);
+    case 1:
+        t = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            obj->state = 2;
+            obj->fAC = obj->fAC + 1;
+            *(u16 *)(g + 4) = 0x14; /* PS1-layout */
+        } else {
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x100, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) == 0) {
+                obj->state = 4;
+                obj->fAC = 9;
+                *(u16 *)(g + 4) = 0xB; /* PS1-layout */
+                return;
+            }
+            if (*(s16 *)(g + 4) == 8) { /* PS1-layout */
+                if (!(PS1_P(StgRec, *(u32 *)(g + 0x34))->f0E & 1)) { /* PS1-layout */
+                    PS1_P(StgRec, *(u32 *)(g + 0x34))->f09 = 4; /* PS1-layout */
+                }
+                if (!(PS1_P(StgRec, *(u32 *)(g + 0x38))->f0E & 1)) { /* PS1-layout */
+                    PS1_P(StgRec, *(u32 *)(g + 0x38))->f09 = 4; /* PS1-layout */
+                }
+                *(u16 *)((u8 *)PS1_P(StgRec, *(u32 *)(g + 0x34)) + 0xA) = 0; /* PS1-layout */
+                *(u16 *)((u8 *)PS1_P(StgRec, *(u32 *)(g + 0x38)) + 0xA) = 0; /* PS1-layout */
+                func_8001A050(0xC4, &obj->pos);
+            }
+            return;
+        }
+    case 2:
+        if (*(s16 *)(g + 4) /* PS1-layout */ == 0 && (PS1_P(StgRec, *(u32 *)(g + 0x34) /* PS1-layout */)->f0E & 5) && (PS1_P(StgRec, *(u32 *)(g + 0x38) /* PS1-layout */)->f0E & 5)) {
+            obj->state = 3;
+            obj->fAC = obj->fAC + 1;
+            *(u16 *)(g + 4) = 0xA; /* PS1-layout */
+            *(s8 *)&PS1_P(StgRec, *(u32 *)(g + 0x34))->f0E &= ~4; /* PS1-layout; an s8 view of the byte: with u8 the mask folds into andi, the original loads the constant into a register */
+            *(s8 *)&PS1_P(StgRec, *(u32 *)(g + 0x38))->f0E &= ~4; /* PS1-layout; an s8 view of the byte: with u8 the mask folds into andi, the original loads the constant into a register */
+        } else {
+            if (*(s16 *)(g + 4) != 0) { /* PS1-layout */
+                *(u16 *)(g + 4) /* PS1-layout */ = *(u16 *)(g + 4) /* PS1-layout */ - 1;
+            }
+            return;
+        }
+    case 3:
+        if (*(s16 *)(g + 4) /* PS1-layout */ == 0 && (PS1_P(StgRec, *(u32 *)(g + 0x34) /* PS1-layout */)->f0E & 3) && (PS1_P(StgRec, *(u32 *)(g + 0x38) /* PS1-layout */)->f0E & 3)) {
+            obj->state = 4;
+            obj->fAC = obj->fAC + 1;
+            *(u16 *)(g + 4) = 0xB; /* PS1-layout */
+            *(s8 *)&PS1_P(StgRec, *(u32 *)(g + 0x34))->f0E &= ~2; /* PS1-layout; an s8 view of the byte: with u8 the mask folds into andi, the original loads the constant into a register */
+            *(s8 *)&PS1_P(StgRec, *(u32 *)(g + 0x38))->f0E &= ~2; /* PS1-layout; an s8 view of the byte: with u8 the mask folds into andi, the original loads the constant into a register */
+        } else {
+            if (*(s16 *)(g + 4) != 0) { /* PS1-layout */
+                *(u16 *)(g + 4) /* PS1-layout */ = *(u16 *)(g + 4) /* PS1-layout */ - 1;
+            } else {
+                PS1_P(StgRec, *(u32 *)(g + 0x34))->f0E |= 8; /* PS1-layout */
+                PS1_P(StgRec, *(u32 *)(g + 0x38))->f0E |= 8; /* PS1-layout */
+            }
+            return;
+        }
+    case 4:
+        t = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = t; /* PS1-layout */
+        if ((s32)((u32)t << 16) < 0) {
+            obj->f09 = 0xA;
+            obj->f0D = 8;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+            *(u16 *)(g + 6) = 0x3C; /* PS1-layout */
+            *(u16 *)(g + 0x3C) = 0x78; /* PS1-layout */
+            *(u16 *)g |= 4;
+        }
+        break;
+    }
+}
 
 /* The sub-record at 0x4E0 of the record as func_801127A4 sees it (PS1-layout: offsets from 0x4E0 in the comments, 0x44 bytes). */
 typedef struct {

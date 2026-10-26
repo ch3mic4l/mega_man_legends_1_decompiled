@@ -372,7 +372,7 @@ void func_801015C8(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101618);
+void func_80101618(TitleCtl *arg0) {}
 
 void func_80101620(TitleCtl *c) {
     StgRec *obj;

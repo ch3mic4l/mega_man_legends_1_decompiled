@@ -650,7 +650,77 @@ call_a0:
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80107788);
+extern u32 D_80114C7C[];
+extern s16 D_80114CA0[];
+extern StgPos D_8011A6B0;
+extern StgPos32 D_8011A6B8;
+void func_80102F24(ObjHdr *h);
+
+void func_80017684(s32 *src, s32 *dst, s32 count);
+
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (the st09 twin func_80106FCC, with this stage's handler row D_80114C7C): remembers the
+ * animation byte, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, runs the handler
+ * of the state byte f08, copies six words from +0x35C to the scratchpad (0x120) and runs func_8003346C and, with record flag bit 2, func_8002C8CC. With record
+ * flag bit 1: group flag 4 copies the 8 bytes at +0x188 to +0x334 and starts the effect func_800341BC on them; unless bit 0x40 of +0xF is set, bit 2 of +0xF runs
+ * func_80102F24 on the record at +0x374 and bit 1 clears the byte +9 of the two records at +0x378 and +0x37C (unless bit 4); then twice moves the record by the
+ * table D_80114CA0 (turning +0x56 by the group's +0x46 halfword for the step) and stores the moved position into the two child records at +0x378 and +0x37C
+ * (halfwords at their +0x1C..0x20), restoring the position and angle. Clears the word +0x33C (group +0x14). */
+void func_80107788(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+    u8 *grp;
+    s16 i; /* the asm sign-extends the index (sll/sra 16) before it indexes D_80114CA0 and after the increment, before the `< 2` test */
+    u16 ang;
+
+    rec->fAD = rec->fAC;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->f15E = 0x4210;
+    rec->f32A = rand();
+    PS1_FN(StgFn, D_80114C7C[rec->f08])(rec);
+    func_80017684((s32 *)((u8 *)rec + 0x35C), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 6); /* PS1-layout */
+    func_8003346C((u8 *)rec);
+    grp = (u8 *)rec + 0x328; /* PS1-layout */
+    if (rec->f00 & 2) {
+        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    }
+    if (rec->f00 & 1) {
+        if (rec->f328 & 4) {
+            *(SVECTOR *)((u8 *)rec + 0x334) = rec->f180[1]; /* PS1-layout */
+            func_800341BC((u8 *)rec + 0x334 /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)rec + 0x33C /* PS1-layout */, (u16)rec->f330 | 0x4880000, 0x800000, 0);
+        }
+        if (rec->f00 & 1) {
+            if (!(rec->f0F & 0x40)) {
+                if (!(rec->f0F & 2)) {
+                    func_80102F24(PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374) /* PS1-layout */));
+                }
+                if (rec->f0F & 1) {
+                    if (!(rec->f0F & 4)) {
+                        PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x378) /* PS1-layout */)->f09 = 0;
+                        PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x37C) /* PS1-layout */)->f09 = 0;
+                    }
+                    rec->f0F &= 0xFE;
+                }
+                i = 0;
+                do {
+                    D_8011A6B0 = ((StgMove *)rec)->pos;
+                    D_8011A6B8 = ((StgMove *)rec)->fix;
+                    ang = rec->f56;
+                    rec->f56 = (*(u16 *)(grp + 0x46) + ang) & 0xFFF; /* PS1-layout */
+                    func_8002FEA4((u8 *)rec, D_80114CA0[i], -0x8A0, 0);
+                    *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1C) = rec->pos.x; /* PS1-layout */
+                    *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1E) = rec->pos.y; /* PS1-layout */
+                    *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x20) = rec->pos.z; /* PS1-layout */
+                    i++;
+                    ((StgMove *)rec)->pos = D_8011A6B0;
+                    ((StgMove *)rec)->fix = D_8011A6B8;
+                    rec->f56 = ang;
+                } while (i < 2);
+            }
+        }
+    }
+    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+}
 
 /* Sets up an actor of this stage (`arg0` is its record; the set-up half of the per-frame steps above, caller not traced; g = the group at +0x328). Unless flag
  * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3

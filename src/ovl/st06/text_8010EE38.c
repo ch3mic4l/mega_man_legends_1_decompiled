@@ -15,7 +15,52 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010EE38", func_8010EE38);
+s32 func_8010F024(StgRec *);
+
+/* State handler (f08) of a scripted actor, the sibling of func_8010CAD8: 0 sets the record up (func_8010EF94), 1 waits for func_8010F024, 2 turns the actor
+ * toward the player and, when the turn is done and the window is idle, asks for window 0x14 and sets fAC to 8, 3 waits for the window to close and restores the
+ * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with func_80051B68(actor, 1, -1, 0). */
+void func_8010EE38(StgRec *actor) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    switch (actor->f08) {
+    case 0:
+        func_8010EF94(actor);
+        actor->f08 = actor->f08 + 1;
+        break;
+    case 1:
+        if (func_8010F024(actor) != 0) {
+            actor->f08 = actor->f08 + 1;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        if (((u32)turn << 0x10) == 0) {
+            if (func_8003A13C() == 0) {
+                func_80053A08(0, 0x14);
+                actor->fAC = 8;
+                actor->f08 = actor->f08 + 1;
+            }
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            Camera_move_end_scene_restore();
+            actor->f08 = actor->f08 + 1;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD = pl->fBD & 0x7F;
+            pl->f00 |= 2;
+            actor->f08 = 1;
+        }
+        break;
+    }
+    func_80051B68((u8 *)actor, 1, -1, 0U);
+}
 
 void func_8010EF94(StgRec *arg0) {
     s16 temp_v0;
