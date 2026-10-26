@@ -737,10 +737,9 @@ extern u32 D_80131868[]; /* per-kind init handlers (PS1_FN StgFn), indexed by f0
 
 /* An init of a moving record: colour f15E = 0x4210, the motion block copied (rot2 = rot, fix2 = fix, pos2 = pos), the kind's handler from D_80131868
  * run on it, func_8002C8CC(0x30, 0x100) when flag bit 1 of f00 is set, then func_80051B68(3, -1, 0). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801178EC(ObjHdr *h) {
     StgRec *r = (StgRec *)h; /* called through D_8012D988 as an ObjHdr handler */
+    /* unused frame slot shared with the sibling functions func_80100E08, func_80101330, func_801168C0 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs (0x20, not 0x18) */
 
     r->f15E = 0x4210;
@@ -753,9 +752,6 @@ void func_801178EC(ObjHdr *h) {
     }
     func_80051B68((u8 *)h, 3, -1, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801178EC);
-#endif
 
 extern u8 D_801318C0[12];
 extern u8 D_801318CC[];

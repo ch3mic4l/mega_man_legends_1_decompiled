@@ -329,9 +329,8 @@ void func_8001E6C0(s32, s32, s32);
 
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
  * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101330(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80100E08, func_801168C0, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
     func_8001E6C0(0, 0, 0);
@@ -349,9 +348,6 @@ void func_80101330(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: f0C..f0F cleared as one word */
     arg0->state = 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101330);
-#endif
 
 void func_801013E0(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
