@@ -1392,7 +1392,7 @@ void func_80121028(StgRec *arg0) {
     for (i = 15; i >= 0; i--) {
         *(u32 *)((u8 *)arg0 + 0xCC + 4 * i) = 0; /* PS1-layout */
     }
-    *(u32 *)&arg0->f78 = PS1_A(&D_801330D0);
+    *(u32 *)&arg0->f78 = PS1_A(D_801330D0);
     func_80121418(arg0);
 }
 
@@ -1444,7 +1444,7 @@ s32 func_80121710(StgRec *arg0) {
         start[0] = (s32)((u32)arg0->f1C + (u32)step[0] * i) >> 16;
         start[1] = (s32)(arg0->f20 + step[1] * i) >> 16;
         start[2] = (s32)(arg0->f24 + step[2] * i) >> 16;
-        if (func_80049C54((u8 *)end, (u8 *)start, &D_801330D0, 0xFFFF) != 0) {
+        if (func_80049C54((u8 *)end, (u8 *)start, D_801330D0, 0xFFFF) != 0) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;

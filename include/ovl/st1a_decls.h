@@ -400,7 +400,7 @@ extern u32 D_80133090[];
 extern u8 D_801330AC[];
 extern u32 D_801330B8[];
 extern u32 D_801330C4[];
-extern s32 D_801330D0;
+extern s32 D_801330D0[3];
 extern u32 D_801330DC[];
 extern u32 D_8013310C[];
 extern u32 D_80133134[];
