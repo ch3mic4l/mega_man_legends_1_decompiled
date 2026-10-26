@@ -2293,6 +2293,8 @@ extern u8 D_8011B4DC[];
 extern u32 D_8011B5F0[];
 void func_8010F1F4(StgRec *arg0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E8DC(StgRec *arg0) {
     SVECTOR sp10;
     VECTOR sp18;
@@ -2349,6 +2351,9 @@ void func_8010E8DC(StgRec *arg0) {
     func_8010F1F4(arg0);
     PS1_FN(StgFn, D_8011B5F0[D_8011B4D8[arg0->f03 * 0x2C]])(arg0); /* PS1-layout: row of the 0x2C-byte spawn table */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010E8DC);
+#endif
 
 void func_8010F3B8(u8 *);
 void func_8010F29C(StgRec *);
@@ -2941,6 +2946,8 @@ void func_80111558(StgRec *);
 void func_8011164C(StgRec *, StgFx *);
 s32 func_801112BC(StgRec *);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110B5C(StgRec *arg0) {
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the locals need */
     u32 flags = arg0->f9C;
@@ -3010,7 +3017,12 @@ spawn_fx_and_free:
     *(u16 *)((u8 *)arg0 + 0x94) = ((StgMove *)arg0)->pos.z; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110B5C);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110DD0(StgRec *arg0) {
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
     s32 tx;
@@ -3045,9 +3057,14 @@ void func_80110DD0(StgRec *arg0) {
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110DD0);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80111170(StgRec *arg0) {
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
@@ -3071,6 +3088,9 @@ void func_80111170(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f00 |= 2;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111170);
+#endif
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
@@ -4921,6 +4941,8 @@ extern u16 D_8011C0C4[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by fD of fC ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick fD is 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 pad[4]; /* the original keeps 16 unused bytes of frame */
     s32 i;
@@ -4949,6 +4971,9 @@ void Stg_anim_palette_step(StgRec *rec) {
         func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_anim_palette_step);
+#endif
 
 s32 func_80116638(StgAnim *a) {
     StgAnimCmd *c;
