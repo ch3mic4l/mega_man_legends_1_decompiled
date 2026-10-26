@@ -595,18 +595,81 @@ void func_80109A6C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011489C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109AA8);
+extern u8 D_80114758[];
+extern u8 D_8011474A[];
+extern u8 D_8011474C[];
+extern u8 D_80114748[];
+void func_8002F9C4(u8 *, u8 *);
+extern u8 D_80114768[];
+void func_8010A3C0(StgRec *arg0);
+extern u8 D_80114764[];
+extern u32 D_8011487C[];
+/* The same function as st06's func_8011B5F0 (identical asm: tools/families.py). */
+void func_80109AA8(StgRec *arg0) {
+    SVECTOR sv;
+    VECTOR dir;
+    VECTOR out;
+    s32 tv;
+    s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
+    /* unused frame slot shared with the sibling functions st0b:func_8010E8DC, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
+
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f78 = PS1_A(D_80114758) + arg0->f03 * 0x2C;
+    sv.vx = 0;
+    sv.vy = 0;
+    sv.vz = -0x1000;
+    ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, &sv, &out);
+    VectorNormal(&out, &dir);
+    sv.vx = dir.vx;
+    sv.vy = dir.vy;
+    sv.vz = dir.vz;
+    PS1_RESIDUE(sv.pad); /* the copy below takes all eight bytes: the original leaves the fourth halfword as stack residue */
+    *(SVECTOR *)((u8 *)arg0 + 0xCC) = sv; /* PS1-layout */
+    tv = *(u16 *)(D_8011474A + arg0->f03 * 0x2C);
+    arg0->f6E = tv;
+    m = (s16)tv; /* kept as written: cast `(s16)` removed changes 13 lines (936 -> 932 B) */
+    arg0->f44 = (sv.vx * m) >> 4; /* kept as written: reread `sv.vx` x2 cached in a local changes 21 lines (936 -> 932 B) */
+    arg0->f46 = (sv.vy * m) >> 4; /* kept as written: reread `sv.vy` x2 cached in a local: 26 differing lines */
+    arg0->f48 = (sv.vz * m) >> 4; /* kept as written: reread `sv.vz` x2 cached in a local: 29 differing lines */
+    m = *(s16 *)(D_8011474C + arg0->f03 * 0x2C);
+    arg0->f4C = (sv.vx * m) >> 4;
+    arg0->f4E = (sv.vy * m) >> 4;
+    arg0->f50 = (sv.vz * m) >> 4;
+    arg0->f02 = D_80114748[arg0->f03 * 0x2C];
+    func_8002F9C4((u8 *)arg0, PS1_P(u8, PS1_A(D_80114758) - 0xF + arg0->f03 * 0x2C)); /* PS1-layout: D_80114758 - 0xF is D_80114748 + 1, byte +1 of the 0x2C-byte descriptor rows that start at D_80114748 */
+    *(u16 *)((u8 *)arg0 + 0xAC) = arg0->pos.x; /* PS1-layout */
+    arg0->fAE = arg0->pos.y;
+    arg0->fB0 = arg0->pos.z;
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10; /* store order kept for the match (the halfword copies first) */
+    arg0->f02 = 0;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    /* each slot is copied from the one before it, not all from arg0->pos: that changes 12 lines */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    arg0->fB4 = 0x808080;
+    arg0->f08 = arg0->f08 + 1;
+    arg0->f0B = D_80114768[arg0->f03 * 0x2C];
+    func_8010A3C0(arg0);
+    PS1_FN(StgFn, D_8011487C[D_80114764[arg0->f03 * 0x2C]])(arg0);
+}
 
 void func_800318D8(u8 *arg0);
 void func_8010A584(u8 *);
 void func_8010A468(StgRec *);
-void func_8010A3C0(StgRec *arg0);
-extern u8 D_8011474C[];
 extern u8 D_8011474E[];
 extern u8 D_80114750[];
 extern u8 D_80114754[];
 extern u8 D_8011476A[];
-extern u8 D_80114764[];
 extern u8 D_8011476C[];
 extern u32 D_80114884[];
 extern u32 D_8011488C[];
@@ -957,7 +1020,6 @@ void func_8010AC08(ObjHdr *arg0) {
     PS1_FN(StgFnArgs3, D_801148CC[r->f08])(r, temp_a1, temp_a2);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 
 void func_8010ACA4(StgRec *arg0, u32 arg1, u32 arg2) {
     VECTOR sc;
