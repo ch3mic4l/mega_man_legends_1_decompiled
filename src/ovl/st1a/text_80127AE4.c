@@ -588,45 +588,47 @@ extern u8 D_80138CDC[]; /* the (u, v) byte pairs of the seven animation frames *
 extern u8 D_80138CDD[];
 extern s32 D_80138CEC;
 
+/* Per-frame step of a sparkle effect: fades it in and out by its remaining life, cycles its animation frame, drifts it along a wobbling heading
+ * with a sine bob over the ground, and ends it (advances f08) when it is hit or its life runs out. */
 void func_80128B28(StgRec *h) {
-    StgGlint *arg0 = (StgGlint *)h;
-    StgGlintSub *m = &arg0->u.sub;
-    s16 hit[3];
-    s32 ang;
-    u8 c;
+    StgGlint *glint = (StgGlint *)h;
+    StgGlintSub *motion = &glint->u.sub;
+    s16 pos[3];
+    s32 heading;
+    u8 shade;
 
-    if (func_80049C54((u8 *)&arg0->f1C, (u8 *)&arg0->f1C, &D_80138CEC, arg0->f01) == 0 && !(m->hit & 0x02000000)) {
-        arg0->u.v.fade = m->life < 6 ? m->life * 16 : 0x80;
-        c = m->f18;
-        arg0->f18 = 0x2E000000 | (c << 16) | (c << 8) | c;
-        m->f19++;
-        if (m->f19 >= 7) {
-            m->f19 = 0;
+    if (func_80049C54((u8 *)&glint->f1C, (u8 *)&glint->f1C, &D_80138CEC, glint->f01) == 0 && !(motion->hit & 0x02000000)) {
+        glint->u.v.fade = motion->life < 6 ? motion->life * 16 : 0x80;
+        shade = motion->f18;
+        glint->f18 = 0x2E000000 | (shade << 16) | (shade << 8) | shade;
+        motion->f19++;
+        if (motion->f19 >= 7) {
+            motion->f19 = 0;
         }
-        arg0->f22 = D_80138CDC[m->f19 * 2];
-        arg0->f23 = D_80138CDD[m->f19 * 2];
-        arg0->f24 += 2;
-        m->f1A++;
-        ang = (m->ang + (rsin((m->f1A & 0x3F) << 6) << 8 >> 12)) & 0xFFF;
-        arg0->f1C += rsin(ang) * 0x28 >> 12;
-        arg0->f20 += rcos(ang) * 0x28 >> 12;
-        m->phase = (m->phase + 0x20) & 0xFFF;
-        arg0->f1E = m->base_y + (rsin(m->phase) * 0x50 >> 12);
-        hit[0] = arg0->f1C;
-        hit[1] = arg0->f1E;
-        hit[2] = arg0->f20;
-        hit[1] = func_80048EA4((u8 *)hit, &D_80138CEC, 0, arg0->f01);
-        if (hit[1] < arg0->f1E) {
-            arg0->f1E = hit[1];
+        glint->f22 = D_80138CDC[motion->f19 * 2];
+        glint->f23 = D_80138CDD[motion->f19 * 2];
+        glint->f24 += 2;
+        motion->f1A++;
+        heading = (motion->ang + (rsin((motion->f1A & 0x3F) << 6) << 8 >> 12)) & 0xFFF;
+        glint->f1C += rsin(heading) * 0x28 >> 12;
+        glint->f20 += rcos(heading) * 0x28 >> 12;
+        motion->phase = (motion->phase + 0x20) & 0xFFF;
+        glint->f1E = motion->base_y + (rsin(motion->phase) * 0x50 >> 12);
+        pos[0] = glint->f1C;
+        pos[1] = glint->f1E;
+        pos[2] = glint->f20;
+        pos[1] = func_80048EA4((u8 *)pos, &D_80138CEC, 0, glint->f01);
+        if (pos[1] < glint->f1E) {
+            glint->f1E = pos[1];
         }
-        func_800341BC((u8 *)&arg0->f1C, arg0->f24, 0, 0xA000, arg0->f01, (u8 *)&m->hit, 0x68000010, 0, 0x80);
-        m->hit = 0;
-        m->life--;
-        if (m->life != 0) {
+        func_800341BC((u8 *)&glint->f1C, glint->f24, 0, 0xA000, glint->f01, (u8 *)&motion->hit, 0x68000010, 0, 0x80);
+        motion->hit = 0;
+        motion->life--;
+        if (motion->life != 0) {
             return;
         }
     }
-    arg0->f08++;
+    glint->f08++;
 }
 
 void func_80128D9C(StgRec *arg0) {
