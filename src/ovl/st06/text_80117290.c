@@ -155,6 +155,8 @@ void func_801177A4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801177D0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80117BF0(StgRec *arg0) {
     u8 *p = (u8 *)arg0 + 0x440; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -210,6 +212,9 @@ void func_80117BF0(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80117BF0);
+#endif
 
 void func_80117DF4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
