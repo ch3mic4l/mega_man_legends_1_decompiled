@@ -1090,7 +1090,7 @@ s16 func_80115E98(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
     u8 *s2 = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
     s16 n; /* n, i and m stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
-    s16 i;
+    s16 i; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
     s16 m;
     s8 e;
 
@@ -1143,7 +1143,7 @@ clear_flags:
 s16 func_801160F8(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
     s16 n; /* n, i, sum and mod stay s16: widening any of them changes the code (9, 19, 6 and 17 listing lines) */
-    s16 i;
+    s16 i; /* asm: `sll v0,a1,16; sra v1,v0,16` narrows the counter (a1/v1) that an addiu steps */
     s16 sum;
     s16 mod;
     u32 k;
