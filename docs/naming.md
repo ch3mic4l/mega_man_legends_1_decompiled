@@ -1725,3 +1725,4 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st06 0x801197D0`, `st1a 0x80104EC8`, `st05 0x8011DFD4` | same | func | kept: each is a state handler or step whose owner was not seen on screen |
+| `st0a 0x8010D6C0`, `st1d 0x80107788` | same | func | kept: the first is the seven-state step beside `func_8010D2F4` (owner not seen on screen); the second is the per-frame wrapper of a slot with the group at 0x328, a twin of st09 `func_80106FCC` (also unnamed) |
