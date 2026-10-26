@@ -558,8 +558,6 @@ void func_801091F0(StgSpark *p, s32 arg1) {
 
 extern u8 D_80116174[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109294(StgSpark *p, s32 arg1) {
     u32 base;
     u32 *packet;
@@ -570,19 +568,16 @@ void func_80109294(StgSpark *p, s32 arg1) {
     packet = func_8002D464();
     packet[1] = arg1 - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
+    drift = p->fE;
     end = base + 0x1F;
     packet[3] = base | 0x3D480000;
     packet[5] = end | 0x4E0000;
     packet[7] = base | 0x1F00;
     packet[9] = end | 0x1F00;
     packet[4] = drift;
-    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
+    packet[6] = (u16)p->f8; /* zero-extended: the plain s16 read would sign-extend (lh) */
     packet[8] = 8;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109294);
-#endif
 
 void func_80109364(StgSpark *arg0, s32 arg1) {
     s32 temp_a0;
