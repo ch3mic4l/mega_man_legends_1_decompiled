@@ -670,8 +670,7 @@ void func_80101470(TitleCtl *h) {
     }
 }
 
-void func_80101A38(StgHdlRec *h) {
-    TitleCtl *arg0 = (TitleCtl *)h;
+void func_80101A38(StgHdlRec *arg0) {
     func_8001EC0C();
     func_8001F070();
 }

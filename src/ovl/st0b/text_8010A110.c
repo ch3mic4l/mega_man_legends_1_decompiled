@@ -462,25 +462,25 @@ void func_8010A70C(StgRec *h0, s32 h1) {
     s32 r;
 
     r = rand();
-    if (((StgSpark *)h1)->phase == 0) {
-        ((StgSpark *)h1)->phase++;
-        ((StgSpark *)h1)->life = 0x40 - (r & 7);
-        ((StgSpark *)h1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
-        ((StgSpark *)h1)->step = 0;
-        ((StgSpark *)h1)->fA = PS1_P(StgPos, ((StgSpark *)h1)->src)->x - (((s16)r >> 2) & 0x3F);
-        ((StgSpark *)h1)->fC = PS1_P(StgPos, ((StgSpark *)h1)->src)->y;
-        ((StgSpark *)h1)->fE = PS1_P(StgPos, ((StgSpark *)h1)->src)->z - (((s16)r >> 4) & 0x3F);
+    if (PS1_P(StgSpark, h1)->phase == 0) {
+        PS1_P(StgSpark, h1)->phase++;
+        PS1_P(StgSpark, h1)->life = 0x40 - (r & 7);
+        PS1_P(StgSpark, h1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        PS1_P(StgSpark, h1)->step = 0;
+        PS1_P(StgSpark, h1)->fA = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->x - (((s16)r >> 2) & 0x3F);
+        PS1_P(StgSpark, h1)->fC = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->y;
+        PS1_P(StgSpark, h1)->fE = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->z - (((s16)r >> 4) & 0x3F);
         return;
     }
-    ((StgSpark *)h1)->step += 1;
-    ((StgSpark *)h1)->life -= 1;
-    ((StgSpark *)h1)->life = ((StgSpark *)h1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
-    ((StgSpark *)h1)->f8 += 3;
-    ((StgSpark *)h1)->fA -= 0xC + (r & 7);
-    ((StgSpark *)h1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)h1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)h1)->life == 0) {
-        ((StgSpark *)h1)->phase = 0;
+    PS1_P(StgSpark, h1)->step += 1;
+    PS1_P(StgSpark, h1)->life -= 1;
+    PS1_P(StgSpark, h1)->life = PS1_P(StgSpark, h1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    PS1_P(StgSpark, h1)->f8 += 3;
+    PS1_P(StgSpark, h1)->fA -= 0xC + (r & 7);
+    PS1_P(StgSpark, h1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    PS1_P(StgSpark, h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (PS1_P(StgSpark, h1)->life == 0) {
+        PS1_P(StgSpark, h1)->phase = 0;
     }
 }
 
@@ -493,26 +493,26 @@ void func_8010A834(StgRec *h0, s32 h1) {
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
     r = rand();
-    if (((StgSpark *)h1)->phase == 0) {
-        ((StgSpark *)h1)->phase++;
-        ((StgSpark *)h1)->life = 0x40 - (r & 7);
-        ((StgSpark *)h1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
-        ((StgSpark *)h1)->step = 0;
-        ((StgSpark *)h1)->fA = PS1_P(StgPos, ((StgSpark *)h1)->src)->x + (((s16)r >> 4) & 0x3F);
-        ((StgSpark *)h1)->fC = PS1_P(StgPos, ((StgSpark *)h1)->src)->y;
-        ((StgSpark *)h1)->fE = PS1_P(StgPos, ((StgSpark *)h1)->src)->z - (((s16)r >> 6) & 0x3F);
+    if (PS1_P(StgSpark, h1)->phase == 0) {
+        PS1_P(StgSpark, h1)->phase++;
+        PS1_P(StgSpark, h1)->life = 0x40 - (r & 7);
+        PS1_P(StgSpark, h1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        PS1_P(StgSpark, h1)->step = 0;
+        PS1_P(StgSpark, h1)->fA = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->x + (((s16)r >> 4) & 0x3F);
+        PS1_P(StgSpark, h1)->fC = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->y;
+        PS1_P(StgSpark, h1)->fE = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->z - (((s16)r >> 6) & 0x3F);
         return;
     }
-    ((StgSpark *)h1)->step += 1;
-    life = ((StgSpark *)h1)->life;
+    PS1_P(StgSpark, h1)->step += 1;
+    life = PS1_P(StgSpark, h1)->life;
     life -= 1;
-    ((StgSpark *)h1)->life = life;
-    ((StgSpark *)h1)->f8 += 3;
-    ((StgSpark *)h1)->fA += 0xC + (r & 7);
-    ((StgSpark *)h1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)h1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)h1)->life == 0) {
-        ((StgSpark *)h1)->phase = 0;
+    PS1_P(StgSpark, h1)->life = life;
+    PS1_P(StgSpark, h1)->f8 += 3;
+    PS1_P(StgSpark, h1)->fA += 0xC + (r & 7);
+    PS1_P(StgSpark, h1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    PS1_P(StgSpark, h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (PS1_P(StgSpark, h1)->life == 0) {
+        PS1_P(StgSpark, h1)->phase = 0;
     }
 }
 

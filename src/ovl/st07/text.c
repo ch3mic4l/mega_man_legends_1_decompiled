@@ -289,8 +289,7 @@ extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[];
 
 /* The frame counter D_80108C0C (cleared by func_8010036C's state 0): on frame 0xDE it clears the first byte of four of the title
  * records. */
-void func_801007E0(StgHdlRec *h) {
-    TitleCtl *c = (TitleCtl *)h;
+void func_801007E0(StgHdlRec *c) {
     if (D_80108C0C == 0xDE) {
         D_800BBB00[0] = 0;
         D_800BBB70[0] = 0;
@@ -504,8 +503,7 @@ void func_80100C4C(StgHdlRec *h) {
 }
 
 /* A title controller handler (the last entry, 0x80106118, of the D_801060D4 record, after func_80100C4C's): does nothing. */
-void func_80100CCC(StgHdlRec *h) {
-    TitleCtl *c = (TitleCtl *)h;
+void func_80100CCC(StgHdlRec *c) {
 }
 
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
