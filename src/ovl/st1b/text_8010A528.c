@@ -403,7 +403,8 @@ void func_8010AF9C(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-void func_8010B278(StgRec *arg0) {
+void func_8010B278(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010EB24[arg0->f08])(arg0);
 }
 
@@ -566,9 +567,9 @@ void func_8010B76C(StgRec *arg0) {
     ((St1bFade *)arg0)->f08 = 1;
 }
 
-void func_8010B890(void) {}
+void func_8010B890(StgRec *arg0) {}
 
-void func_8010B898(void) {}
+void func_8010B898(StgRec *arg0) {}
 
 void func_8010B8A0(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -734,7 +735,8 @@ ret_test:
     return func_8003B2D4(6, 0x120) == 3;
 }
 
-void func_8010BE80(StgRec *arg0) {
+void func_8010BE80(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80113E48[arg0->f08])(arg0);
 }
 
@@ -761,7 +763,8 @@ void func_8010BEBC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_8010A528", func_8010BFA8);
 
-void func_8010C1C0(StgRec *arg0) {
+void func_8010C1C0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80113E50[arg0->f08])(arg0);
 }
 
