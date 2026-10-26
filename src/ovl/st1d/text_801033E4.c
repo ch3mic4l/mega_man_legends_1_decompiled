@@ -781,7 +781,6 @@ void func_80105724(StgRec *arg0) {
 void func_80105914(StgRec *arg0) {
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
     StgFx *fx;
-    s32 pad[1]; /* unused: pads the frame to the original size */
 
     if (!(arg0->f03 & 0x20) && (func_8003648C((u8 *)arg0 + 0x34C /* PS1-layout */, (u8 *)arg0) != 0)) {
         arg0->f328 |= 0x10;
