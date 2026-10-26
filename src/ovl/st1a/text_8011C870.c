@@ -1430,12 +1430,13 @@ s32 func_80121710(StgRec *arg0) {
     s16 end[3];
     u16 start[3];
     StgFx *fx; /* the effect spawned where the sweep is blocked */
-    u8 i;
+    u8 i; /* narrow counter: the asm masks it (andi 0xFF) at the compare and at each use, a wider i changes 34+ lines */
 
     step[0] = (s32)((u32)(s32)arg0->f44 << 8);
     step[1] = (s32)((u32)(s32)arg0->f46 << 8);
     step[2] = (s32)((u32)(s32)arg0->f48 << 8);
     for (i = 0; i < (s8)arg0->f0F; i++) {
+        /* the position words are reloaded for the end and the start of the segment, as in the asm */
         end[0] = (arg0->f1C + step[0] * (u8)(i + 1)) >> 16;
         end[1] = (s32)(arg0->f20 + step[1] * (u8)(i + 1)) >> 16;
         end[2] = (s32)(arg0->f24 + step[2] * (u8)(i + 1)) >> 16;

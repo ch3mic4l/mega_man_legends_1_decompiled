@@ -117,7 +117,7 @@ void func_801036B0(StgRec *arg0) {
     arg0->f364 = ((u16)arg0->f364 - 0x80 - (u8)arg0->f32A) & 0xFFF;
     PS1_FN(StgFn, D_80114BB4[arg0->f09])(arg0);
     if (s->flags & 1) {
-        switch (arg0->f09) {
+        switch (arg0->f09) { /* the state byte is read again here, not kept from the dispatch call: the call may change it */
         case 6:
             arg0->f09 = 8;
             break;
@@ -135,11 +135,11 @@ void func_801036B0(StgRec *arg0) {
         s->f0A = s->f0A - 1;
     }
     if (s->flags & 0x800) {
-        u16 t = *(u16 *)&s->f36 - 1;
+        s32 t = *(u16 *)&s->f36 - 1; /* the asm loads the countdown unsigned (lhu), the field is s16 */
         *(u16 *)&s->f36 = t;
         if ((s16)t < 0) {
             StgFx *fx = (StgFx *)func_80031618();
-            s->f50 = PS1_A(fx);
+            s->f50 = PS1_A(fx); /* f50 is reloaded for each store below, as in the asm */
             if (fx != NULL) {
                 PS1_P(StgFx, s->f50)->kind = 5;
                 PS1_P(StgFx, s->f50)->f2 = 0x80;
