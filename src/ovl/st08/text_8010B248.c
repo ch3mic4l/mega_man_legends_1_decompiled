@@ -2005,6 +2005,8 @@ void func_8010F274(StgRec *arg0) {
 
 void func_8010F324(void) {}
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a narrow counter without asm evidence (D9) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F32C(StgRec *arg0) {
     s16 i; /* signed halfword index keeps the original narrowing; s32 fails matching */
     u32 w;
@@ -2019,6 +2021,9 @@ void func_8010F32C(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F32C);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F3DC);
 
