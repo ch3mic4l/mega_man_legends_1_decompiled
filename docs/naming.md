@@ -1798,3 +1798,4 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st13 0x80106248`, `st14 0x80111FF4` | same | func | kept: both are steps of records whose owner was not seen on screen |
+| `st00 0x80101B9C` | same | func | kept: a step of the title scene controller that spawns effects at frames 0xE6..0x104; params `ctl`, locals `target`, `base_x/y/z`, `at` (the effect spawn point); the effect function and the D_8012243C..4C slots are not understood well enough to name |
