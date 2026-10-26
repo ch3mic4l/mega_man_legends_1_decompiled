@@ -810,14 +810,14 @@ void func_801019C0(ObjHdr *h) {
         ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
     }
     ((StgRec *)h)->fDC = ((StgRec *)h)->fDC + ((StgRec *)h)->fE0;
-    ((StgRec *)h)->f1C = (((StgRec *)h)->fCC << 16) + ((StgRec *)h)->fDC * rsin(((StgRec *)h)->fDE) * 16;
-    ((StgRec *)h)->f24 = (((StgRec *)h)->fD4 << 16) + ((StgRec *)h)->fDC * rcos(((StgRec *)h)->fDE) * 16;
+    ((StgRec *)h)->f1C = ((u32)(((StgRec *)h)->fCC) << 16) + ((StgRec *)h)->fDC * rsin(((StgRec *)h)->fDE) * 16;
+    ((StgRec *)h)->f24 = ((u32)(((StgRec *)h)->fD4) << 16) + ((StgRec *)h)->fDC * rcos(((StgRec *)h)->fDE) * 16;
     ((StgRec *)h)->f90 = 0;
     ((StgRec *)h)->f98 = 0;
     ((StgRec *)h)->fA0 = 0;
-    *(s32 *)&((StgRec *)h)->fA4 = 0; /* PS1-layout: one word over fA4..fA7 */
+    *(s32 *)((u8 *)h + 0xA4) = 0; /* PS1-layout */ /* PS1-layout: one word over fA4..fA7 */
     ((StgRec *)h)->fA8 = 0;
-    ((StgRec *)h)->f20 = ((StgRec *)h)->fD0 << 16;
+    ((StgRec *)h)->f20 = (u32)(((StgRec *)h)->fD0) << 16;
     y = ((u16 *)&((StgRec *)h)->f20)[1];
     ((StgRec *)h)->pos.y = y;
     ((StgRec *)h)->fAE = y;
@@ -833,7 +833,7 @@ void func_801019C0(ObjHdr *h) {
     vec.vz = 0x1000;
     vec.vy = 0x1000;
     vec.vx = 0x1000;
-    ScaleMatrix((MATRIX *)&((StgRec *)h)->f8C, &vec); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
+    ScaleMatrix((MATRIX *)((u8 *)h + 0x8C) /* PS1-layout */, &vec); /* PS1-layout: the matrix inside the record (0x8C..0xA8) */
 }
 
 void func_80101AF0(StgRec *arg0) {
