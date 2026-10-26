@@ -528,5 +528,13 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern s16 D_80098A72;
 void func_80042314(u8 *);
+typedef struct {
+    u8 frame;
+    u8 time;
+} AnimStep;
+extern AnimStep D_80113D00[][29];
+extern u8 D_80113E40[];
+extern u8 D_80113E38[];
+extern u8 D_80113E24[][4];
 
 #endif
