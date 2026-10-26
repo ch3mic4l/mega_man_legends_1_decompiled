@@ -3734,12 +3734,12 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112B00);
 
-void func_80112C18(StgRec *arg0, u16 *arg1) {
+void func_80112C18(StgRec *arg0, s32 *arg1) {
     if (((StgRec *)arg0)->f0C == 0) {
-        ((StgMove *)arg0)->pos.y = (s16) (arg1[1] + ((D_800BBCF8[arg1[0] & 0x3F] * 5) >> 12));
-        arg1[0] = arg1[0] + 1;
+        ((StgMove *)arg0)->pos.y = (s16) (((u16 *)arg1)[1] + ((D_800BBCF8[((u16 *)arg1)[0] & 0x3F] * 5) >> 12));
+        ((u16 *)arg1)[0] = ((u16 *)arg1)[0] + 1;
     } else {
-        ((StgMove *)arg0)->pos.y = (s16) arg1[1];
+        ((StgMove *)arg0)->pos.y = (s16) ((u16 *)arg1)[1];
     }
     ((StgMove *)arg0)->fix.x = (u32) ((StgMove *)arg0)->pos.x << 0x10;
     ((StgMove *)arg0)->fix.y = (u32) ((StgMove *)arg0)->pos.y << 0x10;
