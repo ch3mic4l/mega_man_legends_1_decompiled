@@ -225,6 +225,8 @@ extern s8 D_800BBCC0;
 extern s16 D_800BBCE2;
 extern s8 D_800BBCF0;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80100694(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 mode = 3; /* matching form: one shared constant register, loaded before the branch */
@@ -242,6 +244,9 @@ void func_80100694(StgHdlRec *h) {
         func_80105884(*(s32 *)((u8 *)arg0 + 0x30) /* PS1-layout */, 0x3E8, 0, -0x1F4);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100694);
+#endif
 
 extern s32 D_800BBA98;
 extern s16 D_800BBAB0;
@@ -891,6 +896,8 @@ void func_8010189C(StgHdlRec *h) {
  * original keeps one register, t0, for both; a literal ~2 folds the three masks to andi 0xFD and loads -3 again for
  * the call: 14 lines, 4 bytes longer), and the and is done on the word through the local `bits` (`*obj &= w` narrows
  * the and to a byte and loads a byte copy of the mask: 16 lines, 4 bytes longer). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801018DC(StgHdlRec *h) {
     s16 sp18[3];
     u8 *obj;
@@ -921,6 +928,9 @@ void func_801018DC(StgHdlRec *h) {
         func_8002EE90(0x40, 0x80);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801018DC);
+#endif
 
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
@@ -1036,6 +1046,8 @@ extern s16 D_801074BC[2];
  * word D_800BC7D4 or D_800BC7D0 by the mode D_8010A5E0 (0: clear D_800BC7D4, 1 and 2: a halfword of a 4- or 2-entry table, indexed by the scratchpad halfword at +2, shifted up 16) and call func_8001F070; in step
  * 6 with D_80098A72 clear they set the camera mode 2 with request 3 / 1 and no position, clear the record's f00 (so it stops), queue Cd_enqueue_2 (0, 1), set bit 0 of the
  * player's first byte and call func_80042314. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101CC0(StgHdlRec *scn) {
     switch (((StgRec *)scn)->f04) {
     case 0:
@@ -1117,6 +1129,9 @@ void func_80101CC0(StgHdlRec *scn) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
+#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
