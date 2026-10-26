@@ -240,7 +240,7 @@ void func_801031D0(StgRec *arg0);
 void func_80103500(StgRec *);
 void func_80103644(StgRec *arg0);
 void func_80103674(StgRec *);
-void func_80103BB4(u8 *);
+void func_80103BB4(StgRec *);
 void func_80103CA8(StgRec *arg0);
 void func_80103CDC(u8 *);
 void func_80103E30(StgRec *arg0);
@@ -339,5 +339,6 @@ typedef struct {
 } Stg5A64Row;
 PS1_LAYOUT(Stg5A64Row, 8);
 extern Stg5A64Row D_80110C00[];
+extern u32 D_80110348[];
 
 #endif

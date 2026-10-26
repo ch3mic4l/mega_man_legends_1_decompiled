@@ -1049,7 +1049,54 @@ void func_80103710(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103710);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010381C);
+/* An object-loop step: runs the record's per-state handler D_80110348[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+ * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
+ * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
+ * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
+ * The same function as st13's Stg_state_tint_step (identical asm: tools/families.py). */
+void func_8010381C(StgRec *obj) {
+    u8 *ramp;
+    s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
+    s32 tint;
+    u8 n; /* u32 or s32: 17 differing lines */
+
+    PS1_FN(StgFn, D_80110348[obj->state])(obj);
+    /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
+    ramp = (u8 *)obj + 0x64;
+    if (obj->f03 == 2) {
+        hold = *(s8 *)&obj->f387;
+        if (hold == 0) {
+            /* PS1-layout: the three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
+             * as u32/s32: b0 12, b1 13, b2 4 differing lines; with the masks inline instead of locals: 13 to 16 lines. */
+            u8 b0 = ramp[0] & 0x1F;
+            u8 b1 = ramp[1] & 0x1F;
+            u8 b2 = ramp[2] & 0x1F; /* u8: see above */
+            obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+            /* PS1-layout: the +0x66 channel steps up */
+            n = ramp[2] + 1;
+            ramp[2] = n;
+            tint = obj->f15E | (-0x8000);
+            obj->f15E = tint;
+            /* PS1-layout: the ramp bytes again */
+            if ((s8)ramp[2] >= 0x10) {
+                obj->f15E = tint & 0x7FFF;
+                ramp[2] = 0x10; /* PS1-layout */
+                /* PS1-layout: channels +0x64, +0x65 */
+                if ((s8)ramp[0] != 0x10) {
+                    ramp[0] = ramp[0] + 4; /* PS1-layout */
+                    ramp[1] = ramp[1] + 4; /* PS1-layout */
+                }
+            }
+        } else {
+            obj->f387 = hold - 1;
+            *(s16 *)&obj->f15E = -0x8000;
+            /* PS1-layout: the three channels cleared */
+            ramp[2] = 0;
+            ramp[1] = 0;
+            ramp[0] = 0;
+        }
+    }
+}
 
 void func_8010392C(StgRec *arg0) {
     arg0->fAC = 0;
@@ -1097,7 +1144,7 @@ void func_80103A44(StgRec *arg0) {
         arg0->f385 = 0x14;
         arg0->padCB[0] = 0;
         arg0->fCA |= 0x80;
-        func_80103BB4((u8 *)arg0);
+        func_80103BB4(arg0);
         return;
     }
     arg0->f1DE--;
@@ -1114,32 +1161,32 @@ void func_80103A44(StgRec *arg0) {
     func_80103710(arg0);
 }
 
-void func_80103BB4(u8 *arg0) {
-    if (((StgRec *)arg0)->fC4 & 0xF00) {
-        ((StgRec *)arg0)->f44 = 0x50;
-        ((StgRec *)arg0)->state = 5;
-        ((StgRec *)arg0)->f09 = 0;
-        ((StgRec *)arg0)->f380 = (((StgRec *)arg0)->f56 + 0x800) & 0xFFF;
-        if (((StgRec *)arg0)->f380 < ((StgRec *)arg0)->f56) {
-            ((StgRec *)arg0)->fAC = 0xE;
+void func_80103BB4(StgRec *arg0) {
+    if (arg0->fC4 & 0xF00) {
+        arg0->f44 = 0x50;
+        arg0->state = 5;
+        arg0->f09 = 0;
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        if (arg0->f380 < arg0->f56) {
+            arg0->fAC = 0xE;
         } else {
-            ((StgRec *)arg0)->fAC = 0xD;
+            arg0->fAC = 0xD;
         }
-        func_800322A8(arg0, (u8)((StgRec *)arg0)->fAC, 0);
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_80103674((void *)arg0); /* void *: the copies in other overlays declare this callee with a StgRec * or a u8 * parameter */
         return;
     }
-    if (((StgRec *)arg0)->f385 != 0) {
-        func_8002FEA4(arg0, ((StgRec *)arg0)->f44, 0, 0);
-        ((StgRec *)arg0)->f385 = ((StgRec *)arg0)->f385 - 1;
+    if (arg0->f385 != 0) {
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        arg0->f385 = arg0->f385 - 1;
         return;
     }
-    if (((StgRec *)arg0)->fA6 != 1) {
-        func_8002FEA4(arg0, ((StgRec *)arg0)->f44, 0, 0);
+    if (arg0->fA6 != 1) {
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         return;
     }
-    ((StgRec *)arg0)->f09 = 0;
-    ((StgRec *)arg0)->f44 = 0x50;
+    arg0->f09 = 0;
+    arg0->f44 = 0x50;
 }
 
 void func_80103CA8(StgRec *arg0) {
