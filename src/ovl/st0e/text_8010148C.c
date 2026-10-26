@@ -1002,7 +1002,7 @@ void func_80103644(StgRec *arg0) {
 
 /* The same function as st09's func_8010BE3C (identical asm: tools/families.py). */
 void func_80103674(StgRec *r) {
-    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
+    /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
 
