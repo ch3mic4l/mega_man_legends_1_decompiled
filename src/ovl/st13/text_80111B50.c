@@ -942,7 +942,6 @@ extern StgByteCur D_80118D34[];
 void func_801137D0(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_80118D34;
-    s32 pad; /* frame size: the original keeps 0x10 bytes of unused locals */
     s8 c; /* matching: c stays a signed byte (an s32 c changes 20 listing lines and shrinks the function from 232 to 224 bytes) */
     s32 b;
 

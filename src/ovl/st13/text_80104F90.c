@@ -4421,7 +4421,6 @@ void func_8010E504(StgRec *arg0) {
     u8 *c4;
     s32 y;
     s8 b;
-    s32 pad[1]; /* unused: the original frame is larger than the locals need */
 
     c4 = p + 0xC4; /* PS1-layout */
     PS1_FN(StgFn, D_80118500[arg0->state])(arg0);
