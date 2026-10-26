@@ -22,6 +22,7 @@
 #include "hud.h"
 #include "ps1ptr.h"
 #include "psyq/libcd.h"
+#include "psyq/libgpu.h"
 #include "psyq/libsnd.h"
 
 #include <stdint.h>
@@ -492,7 +493,6 @@ FTG_R(FTG_49448, func_80049448, (u8 * a), (a), a, 0, 0)
 
 /* the callees of func_80016798 (src/pc/functest/func_80016798.c) that no other test replaces: the generic hook again */
 FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
-FTG_V(FTG_B33C, func_8001B33C, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 /* st05 func_8010301C (src/pc/functest/st05_func_8010301C.c): the chunk request */
 FTG_V(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
@@ -1005,8 +1005,6 @@ _Static_assert(FT_SAME_TYPE(__real_func_80061840, func_80061840), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80060248, func_80060248), "__real_func_80060248 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_idle vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8001B33C, func_8001B33C), "__wrap_func_8001B33C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80023728, func_80023728), "__real_func_80023728 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80023728, func_80023728), "__wrap_func_80023728 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
@@ -1383,3 +1381,85 @@ FTS_TYPES(SsUtReverbOn)
 FTS_TYPES(SsUtSetReverbDepth)
 FTS_TYPES(SsSetRVol)
 #undef FTS_TYPES
+
+/* func_8001BB4C, the loader's chunk dispatcher (src/pc/functest/func_8001BB4C.c): its four CD routines and func_8001B33C are C in its own unit (FUNCTEST_DOUBLES
+ * entries), so these strong definitions are what every call reaches: the test's recording hook when it is set, else the production function (func_8001B33C: the
+ * generic hook of func_80016798's test first). Its library calls are `ld --wrap`s (FUNCTEST_FIXED_WRAPS) with the same hook. */
+FtGenHook *ft_hook_ldr;
+void __real_Cd_pause_drive(void);
+void __real_Cd_set_mode(u8 mode);
+void __real_func_8001CF98(s32 file);
+void __real_Cd_request_finish(void);
+void __real_func_8001B33C(void);
+void __real_LoadImage(RECT *rect, u8 *p);
+void __real_SsVabClose(s16 vab_id);
+s16 __real_SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr);
+s16 __real_SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id);
+s16 __real_SsVabTransCompleted(s32 mode);
+
+void Cd_pause_drive(void) {
+    if (ft_hook_ldr != NULL) {
+        ft_hook_ldr(FTL_PAUSE, 0, 0, 0);
+    } else {
+        __real_Cd_pause_drive();
+    }
+}
+void Cd_set_mode(u8 mode) {
+    if (ft_hook_ldr != NULL) {
+        ft_hook_ldr(FTL_MODE, mode, 0, 0);
+    } else {
+        __real_Cd_set_mode(mode);
+    }
+}
+void func_8001CF98(s32 file) {
+    if (ft_hook_ldr != NULL) {
+        ft_hook_ldr(FTL_OPEN, file, 0, 0);
+    } else {
+        __real_func_8001CF98(file);
+    }
+}
+void Cd_request_finish(void) {
+    if (ft_hook_ldr != NULL) {
+        ft_hook_ldr(FTL_FINISH, 0, 0, 0);
+    } else {
+        __real_Cd_request_finish();
+    }
+}
+void func_8001B33C(void) {
+    if (ft_hook_ldr != NULL) {
+        ft_hook_ldr(FTL_B33C, 0, 0, 0);
+    } else if (ft_gen_hook != NULL) {
+        ft_gen_hook(FTG_B33C, 0, 0, 0);
+    } else {
+        __real_func_8001B33C();
+    }
+}
+void __wrap_LoadImage(RECT *rect, u8 *p) {
+    if (ft_hook_ldr != NULL) {
+        ft_hook_ldr(FTL_LOADIMAGE, FTG_ARG(rect), FTG_ARG(p), 0);
+    } else {
+        __real_LoadImage(rect, p);
+    }
+}
+void __wrap_SsVabClose(s16 vab_id) {
+    if (ft_hook_ldr != NULL) {
+        ft_hook_ldr(FTL_VABCLOSE, vab_id, 0, 0);
+    } else {
+        __real_SsVabClose(vab_id);
+    }
+}
+s16 __wrap_SsVabOpenHeadSticky(u8 *addr, s16 vab_id, s32 sb_addr) {
+    return ft_hook_ldr != NULL ? (s16)ft_hook_ldr(FTL_VABOPEN, FTG_ARG(addr), vab_id, sb_addr) : __real_SsVabOpenHeadSticky(addr, vab_id, sb_addr);
+}
+s16 __wrap_SsVabTransBodyPartly(u8 *addr, s32 size, s16 vab_id) {
+    return ft_hook_ldr != NULL ? (s16)ft_hook_ldr(FTL_VABTRANS, FTG_ARG(addr), size, vab_id) : __real_SsVabTransBodyPartly(addr, size, vab_id);
+}
+s16 __wrap_SsVabTransCompleted(s32 mode) {
+    return ft_hook_ldr != NULL ? (s16)ft_hook_ldr(FTL_VABDONE, mode, 0, 0) : __real_SsVabTransCompleted(mode);
+}
+_Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_LoadImage, LoadImage), "__wrap_LoadImage vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_SsVabClose, SsVabClose), "__wrap_SsVabClose vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_SsVabOpenHeadSticky, SsVabOpenHeadSticky), "__wrap_SsVabOpenHeadSticky vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_SsVabTransBodyPartly, SsVabTransBodyPartly), "__wrap_SsVabTransBodyPartly vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_SsVabTransCompleted, SsVabTransCompleted), "__wrap_SsVabTransCompleted vs its declaration");
