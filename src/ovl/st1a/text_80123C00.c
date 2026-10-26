@@ -108,7 +108,7 @@ void func_80123F24(ObjHdr *h) {
     ((StgRec *)h)->f1C = (u32)(s32)((StgRec *)h)->pos.x << 16;
     ((StgRec *)h)->f20 = (u32)(s32)((StgRec *)h)->pos.y << 16;
     ((StgRec *)h)->f24 = (u32)(s32)((StgRec *)h)->pos.z << 16;
-    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), (MATRIX *)((u8 *)h + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)h + 0x8C) /* PS1-layout */);
     ScaleMatrix((MATRIX *)((u8 *)h + 0x8C), D_80133198); /* PS1-layout */
     *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */
 }
