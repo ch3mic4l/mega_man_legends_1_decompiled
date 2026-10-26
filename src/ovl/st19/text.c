@@ -1592,7 +1592,7 @@ void func_801039B8(u8 *obj) {
 }
 
 s32 func_8003648C(void *, u8 *);
-void func_80104B80(void);
+void func_80104B80(StgRec *arg0);
 extern u32 D_801179E8[];
 extern u32 D_801179F4[];
 extern u32 D_801179FC[];
@@ -1634,7 +1634,7 @@ void func_80103B3C(u8 *h) {
     u8 *obj;
     St19Sub2C8 *sub;
 
-    func_80104B80();
+    func_80104B80((StgRec *)h);
     func_8003648C(h + 0x300, h); /* PS1-layout: the record at 0x300 */
     sub = (St19Sub2C8 *)(h + 0x2C8); /* PS1-layout: st19's sub-record */
     if (((StgRec *)h)->f03 == 0) {
@@ -1887,7 +1887,64 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_801046A0);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104954);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104B80);
+extern u8 D_80117A5C;
+extern u8 D_80117A5D;
+extern s16 D_80117A5E;
+extern u32 D_80117A60;
+u8 *func_80031618(void);
+u8 *func_8010E99C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+
+/* st19's sub-record at 0x2C8 as the two parts use it (PS1-layout: offsets from 0x2C8 in the comments) */
+typedef struct {
+    u32 slot[2];      /* 0x00 (0x2C8): the marker object of each part */
+    u8 pad08[8];
+    StgPos pos[2];    /* 0x10 (0x2D8): the position of each part */
+    struct {
+        u32 timer;    /* low 24 bits: the damage taken this frame */
+        u32 pad;
+    } row[3];         /* 0x20 (0x2E8): row 0 is the body, rows 1 and 2 the parts */
+    u8 pad38[0x2C];
+    s16 hp[2];        /* 0x64 (0x32C): the hit points of each part */
+} St19PartSub;
+PS1_LAYOUT(St19PartSub, 0x68);
+
+/* The damage step of the two parts of a stage-19 body (rows 1 and 2 of the sub-record at 0x2C8). The damage taken this frame (the low 24 bits of the row's timer word)
+ * plays effect 0xA0 at the part's vector pair, lowers the part's hit points and sets the vector's brightness to 0x7FFF. Once the hit points are negative the part makes a
+ * marker object (func_8010E99C) and a kind-5 pool object (func_80031618) at its position, or moves the marker there. */
+void func_80104B80(StgRec *arg0) {
+    St19PartSub *sub = (St19PartSub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
+    u8 *fx;
+    s32 dmg;
+    u8 i; /* stays u8: the asm narrows the counter (andi 0xff) on every use; s32 or u32 changes 72 differing lines */
+
+    for (i = 1; i < 3; i++) {
+        dmg = sub->row[i].timer & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */
+        if (dmg != 0) {
+            func_8001A050(0xA0, (StgPos *)&arg0->f180[i * 2 - 1]);
+            sub->hp[i - 1] = sub->hp[i - 1] - dmg;
+            arg0->f180[i * 2 - 1].pad = 0x7FFF;
+        }
+        if (sub->hp[i - 1] < 0) {
+            if (sub->slot[i - 1] == 0) {
+                sub->slot[i - 1] = PS1_A(func_8010E99C((u16 *)&sub->pos[i - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
+                fx = func_80031618();
+                if (fx != NULL) {
+                    fx[0] = 5; /* PS1-layout */
+                    fx[2] = 0x80; /* PS1-layout */
+                    fx[3] = 0x40; /* PS1-layout */
+                    fx[0xD] = 1; /* PS1-layout */
+                    *(u16 *)(fx + 0x38) = sub->pos[i - 1].x; /* PS1-layout */
+                    *(u16 *)(fx + 0x3A) = sub->pos[i - 1].y; /* PS1-layout */
+                    *(u16 *)(fx + 0x3C) = sub->pos[i - 1].z; /* PS1-layout */
+                }
+            } else {
+                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x1C) = sub->pos[i - 1].x; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x1E) = sub->pos[i - 1].y; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, sub->slot[i - 1]) + 0x20) = sub->pos[i - 1].z; /* PS1-layout */
+            }
+        }
+    }
+}
 
 extern u32 D_80117A00[];
 
@@ -1897,7 +1954,7 @@ void func_80104D38(u8 *h) {
     StgPos *b = (StgPos *)((u8 *)arg0 + 0x2E0); /* PS1-layout */
     s32 *fix = (s32 *)((u8 *)arg0 + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
 
-    func_80104B80();
+    func_80104B80(arg0);
     PS1_FN(StgFn, D_80117A00[arg0->f09])(arg0);
     *a = *(StgPos *)&arg0->f180[1];
     fix[0] = (u32)(s32)a->x << 16;
@@ -2208,7 +2265,6 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010601C);
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80106238);
 
-u8 *func_80031618(void);
 extern u8 D_800B5558[];
 
 /* A state handler of this overlay's object table (the sibling of func_80106ADC): when the signed byte fA7 is -1 it sets the animation number fAC to 1 (func_80032304 starts it, entry 0), fAD
@@ -2458,7 +2514,6 @@ extern u32 D_80117B34;
  * with no constant value. The PS1 build calls it through a five-parameter type to get that code; the PC build makes the typed six-argument call with flag 0 (PC_HOOK(marker_make),
  * the native residue policy: not a proven PS1 value). */
 typedef u8 *MakeMarkerFn5(u16 *, u8, u8, s16, u32);
-u8 *func_8010E99C(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* The sub-record at +0x2E8 of the stage record: the two row objects, a third object and the per-row timers and counters. */
 typedef struct {
