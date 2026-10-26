@@ -1215,6 +1215,8 @@ extern u16 D_80115E32[];
 extern u16 D_80115E48[];
 extern u16 D_80115E4A[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010FDB0(StgRec *arg0) {
     s16 *yaw;
     s32 sp10[6]; /* unused: the original frame is 0x18 bytes larger (matching form) */
@@ -1297,7 +1299,12 @@ void func_8010FDB0(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010FDB0);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110024(StgRec *arg0) {
     u16 x;
     u16 y;
@@ -1331,9 +1338,14 @@ void func_80110024(StgRec *arg0) {
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110024);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110130);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801103C4(StgRec *arg0) {
     s32 sp10[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
@@ -1357,6 +1369,9 @@ void func_801103C4(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f00 |= 2;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801103C4);
+#endif
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
@@ -1693,6 +1708,8 @@ s32 func_8011130C(u8 *arg0) {
 
 extern u8 D_80115E90[];
 void func_80036478(u8 *, u8, u32);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80111330(StgRec *r) {
     s32 h;
     s32 y;
@@ -1738,6 +1755,9 @@ void func_80111330(StgRec *r) {
     ((s16 *)(sub + 0x16))[0] = -0x82;
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80111330);
+#endif
 
 s32 func_801112E8(u8 *arg0);
 /*
@@ -2094,6 +2114,8 @@ extern u16 D_80116106[];
 extern u16 D_80116108[];
 void func_800176DC(void *src, void *dst, s32 blocks);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *arg0) {
     s32 sp10[6]; /* unused: the original frame is 0x18 larger (kept for the match) */
     s32 i;
@@ -2138,6 +2160,9 @@ void Stg_anim_palette_step(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", Stg_anim_palette_step);
+#endif
 
 s32 func_8011275C(StgAnim *a) {
     StgAnimCmd *c;
