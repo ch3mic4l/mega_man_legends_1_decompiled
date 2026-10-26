@@ -86,7 +86,7 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgRec *);
+void func_801181E4(StgFx *);
 void func_80117B88(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
@@ -381,7 +381,7 @@ s32 func_8010FDD4(StgRec *arg0);
 void func_80110070(StgRec *arg0);
 void func_80110164(StgRec *arg0, StgFx *arg1);
 void func_801101BC(StgRec *arg0, StgFx *arg1);
-void func_80110834(u8 *arg0);
+void func_80110834(StgRec *arg0);
 extern u32 D_8011C88C[];
 void func_801116DC(StgRec *arg0);
 extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
@@ -3364,7 +3364,18 @@ void func_80117740(StgFx *a) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117904);
+extern u32 D_8011CDE0[], D_8011CDE8[];
+typedef void StgBytesFn(u8 *);
+/* Per-frame dispatcher of a short-lived effect record (StgFx, pool of func_80031618): while byte f0D is 0 it calls the handler D_8011CDE8[f3] with the record,
+ * otherwise the handler D_8011CDE0[f08] (byte-argument type). Caller unknown (object table). Argument: the effect record. No return value. */
+void func_80117904(ObjHdr *h) {
+    /* the object table calls it with the slot header: viewed as the effect record at each use */
+    if (*(s8 *)&((StgFx *)h)->f0D == 0) { /* lb: f0D is u8 here */
+        PS1_FN(StgFxFn, D_8011CDE8[((StgFx *)h)->f3])((StgFx *)h);
+    } else {
+        PS1_FN(StgBytesFn, D_8011CDE0[((StgFx *)h)->f08])((u8 *)h);
+    }
+}
 
 void func_80117970(StgFx *a) {
     StgFx *n;
@@ -3401,7 +3412,31 @@ void func_80117970(StgFx *a) {
     a->f0B++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117A94);
+extern u32 D_8011CDF0[];
+/* Per-frame step of a short-lived effect record (StgFx; caller unknown, object table): kind f3 0 or 1 moves the word f18 by an amount from D_8011CDF0[f0E] (kind 0: down by
+ * four times it while f0B is below 0x21, up by eight times it from 0x3F on; kind 1: up by eight times it from 0xE1 on); then counts f0B down and advances f08 when it reaches 0. */
+void func_80117A94(u8 *arg0) {
+    StgFx *fx = (StgFx *)arg0;
+
+    switch (fx->f3) {
+    case 0:
+        if (fx->f0B >= 0x3F) {
+            fx->f18 += D_8011CDF0[(s8)fx->f0E] << 3; /* NEEDED: f0E is re-read at each use (a local copy changes the codegen) */
+        } else if (fx->f0B < 0x21) {
+            fx->f18 -= D_8011CDF0[(s8)fx->f0E] << 2;
+        }
+        break;
+    case 1:
+        if (fx->f0B >= 0xE1) {
+            fx->f18 += D_8011CDF0[(s8)fx->f0E] << 3;
+        }
+        break;
+    }
+    fx->f0B--;
+    if (fx->f0B == 0) {
+        fx->f08++;
+    }
+}
 
 void func_80117B68(u8 *arg0) {
     func_80031988(arg0);
@@ -3480,15 +3515,15 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117D80);
 void func_80117D14(StgFx *);
 void func_80117D80(StgFx *);
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
-void func_80117F94(StgRec *arg0) {
-    if (arg0->f0D == 0) {
+void func_80117F94(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
+    if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (arg0->f08 == 0) {
-            func_80117D14((StgFx *)arg0);
+            func_80117D14(arg0);
         }
-        func_80117D80((StgFx *)arg0);
+        func_80117D80(arg0);
         return;
     }
-    func_80117CCC(arg0);
+    func_80117CCC((StgRec *)arg0);
 }
 
 /* The same function as st02's func_80104D30 (identical asm: tools/families.py). */
@@ -3508,23 +3543,37 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118050);
 
 void func_80118050(StgRec *);
 /* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */
-void func_80118190(StgRec *arg0) {
-    if (arg0->f0D == 0) {
+void func_80118190(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
+    if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (arg0->f08 == 0) {
-            func_80117FF8((StgFx *)arg0);
+            func_80117FF8(arg0);
         }
-        func_80118050(arg0);
+        func_80118050((StgRec *)arg0);
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801181E4);
+extern s32 D_8011CE30[];
+/* Step of an effect record that fades out: counts f0F up; at 8 frees the record (func_80031988) and returns, otherwise loads f18 from the table D_8011CE30
+ * indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_80118264 and installed as a handler elsewhere. Argument: the effect record. No return value. */
+void func_801181E4(StgFx *fx) {
+    fx->f0F++;
+    if (fx->f0F == 8) {
+        func_80031988((u8 *)fx);
+        return;
+    }
+    fx->f18 = D_8011CE30[fx->f0F];
+    fx->f24 += 0x10;
+    if ((u16)fx->f24 > 0x120) {
+        fx->f24 = 0x120;
+    }
+}
 
 void func_80118264(StgRec *arg0) {
     if (arg0->f08 == 0) {
         arg0->f00 |= 2;
         arg0->f08++;
     }
-    func_801181E4(arg0);
+    func_801181E4((StgFx *)arg0); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
 void func_801182AC(u8 *arg0) {
@@ -3603,28 +3652,36 @@ void func_801182C0(StgRec *arg0) {
 }
 
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
-void func_801184B4(StgRec *arg0) {
-    if (arg0->f0D == 0) {
+void func_801184B4(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
+    if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
         if (arg0->f08 == 0) {
             func_801182AC((u8 *)arg0);
         }
-        func_801182C0(arg0);
+        func_801182C0((StgRec *)arg0);
         return;
     }
-    func_80118264(arg0);
+    func_80118264((StgRec *)arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118518);
 
-void func_80118520(StgRec *arg0) {
-    if (arg0->f0D == 0) {
-        func_80118518(arg0);
+void func_80118520(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
+    if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
+        func_80118518((StgRec *)arg0);
         return;
     }
-    func_80118264(arg0);
+    func_80118264((StgRec *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118560);
+extern u32 D_8011CE50[];
+/* Object step: with f08 == 2 frees the record (func_80031988), else runs the handler D_8011CE50[f3]. */
+void func_80118560(ObjHdr *h) {
+    if (((StgFx *)h)->f08 == 2) {
+        func_80031988((u8 *)h);
+    } else {
+        PS1_FN(StgFxFn, D_8011CE50[((StgFx *)h)->f3])((StgFx *)h);
+    }
+}
 
 /* The same function as st02's func_801052F4 (identical asm: tools/families.py). */
 StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
@@ -3647,7 +3704,26 @@ StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118648);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011877C);
+/* Spawns an effect record of kind 1 / type 9 (func_80031618; does nothing when the pool is full): its position f28/f2C/f30 is the position src
+ * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper func_80118814) are ang_x and ang_y.
+ * Arguments: src position, two angles. No return value. */
+void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 9;
+        fx->f0C = 9;
+        fx->f0D = 0;
+        fx->f0E = 0;
+        fx->f28 = (u32)(s32)src->x << 16;
+        fx->f2C = (u32)(s32)src->y << 16;
+        fx->f30 = (u32)(s32)src->z << 16;
+        fx->f38.x = ang_x;
+        fx->f38.y = ang_y;
+    }
+}
 
 /* Step of a drifting stage object (kind not shown): sets f00 bit 2 in state 0, counts the byte f0E down and frees the object
  * (func_80031988) when it reaches 0; adds 0xFFFEFEFF to the word at +0x18 and 1 to the halfword at +0x24; when f03 is not 0 it

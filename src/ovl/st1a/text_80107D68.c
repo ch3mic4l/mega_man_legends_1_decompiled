@@ -1637,7 +1637,25 @@ void func_8010BF50(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C1C8);
+/* Init step of a stage object, called from func_8010BF50 in its f08 == 0 case: sets
+ * flag 2 of f00, clears the animation state (fAC = 1, fAD = 0xFF), sets the scale
+ * words (f158/f15C) to 0x200, zeroes sub[0], sets sub[1] to 1, then sets f08 = 1 and
+ * clears f09, state and f0B. sub is the sub-record halfword pair at the record's sub field. */
+void func_8010C1C8(StgRec *rec, s16 *sub) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    rec->f78 = 0;
+    rec->fAC = 1;
+    rec->fAD = 0xFF;
+    sub[0] = 0;
+    sub[1] = 1;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+}
 
 void func_8010C254(StgRec *arg0, s16 *arg1) {
     u8 var_a1;
@@ -1660,4 +1678,26 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C2B0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C3CC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C484);
+/* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f08 0 runs func_8010C3CC; f08 1 waits until the partner's f09 is 0x11 and its f10 is 1,
+ * then turns the object (f56 = 0x400 and 0x28 off its x position, or f56 = 0x800 when f03 is not 0) and advances f09. */
+void func_8010C484(StgRec *obj, StgRec *partner, s16 *sub) {
+    switch (obj->f08) {
+    case 0:
+        func_8010C3CC(obj, sub);
+        break;
+    case 1:
+        if (partner->f09 == 0x11 && partner->f10 == 1) {
+            if (obj->f03 == 0) {
+                obj->f56 = 0x400;
+                obj->pos.x = (u16)obj->pos.x - 0x28; /* NEEDED: pos.x is re-read at each use (a local copy changes the codegen) */
+                obj->f1C = (u32)(s32)obj->pos.x << 16;
+            } else {
+                obj->f56 = 0x800;
+            }
+            obj->f09++;
+        }
+        break;
+    case 2: /* empty: with only cases 0 and 1 cc1 compiles a compare chain in case order, not the original's tree (the same stacked arm as st00's func_8011C870) */
+        break;
+    }
+}

@@ -1615,7 +1615,36 @@ void func_80123154(ObjHdr *h) {
     arg0->fD0 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801231A0);
+extern u8 D_8013318C[];
+
+void func_80123260(StgRec *part);
+/* Init of a stage object (caller not visible in C): looks up the owner record with func_80036294(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then func_80123260. */
+void func_801231A0(StgRec *obj) {
+    StgRec *p = obj;
+    u8 *own;
+
+    own = func_80036294(obj->f0C);
+    p->fF0 = PS1_A(own);
+    p->f00 |= 0x26;
+    *(u32 *)((u8 *)p + 0x54) = 0; /* PS1-layout: word stores over the s16 fields at 0x54, 0x58, 0x64 */
+    *(u32 *)((u8 *)p + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)p + 0x64) = 0; /* PS1-layout */
+    p->f88 = PS1_P(StgRec, p->fF0)->f88;
+    p->fB2 = (s8)p->f0D;
+    p->fBC = 0x50;
+    p->fF4 = 0x1000;
+    p->fF8 = 0x1000;
+    *(u32 *)((u8 *)p + 0xFC) = 0x1000; /* PS1-layout: a word store over the byte at 0xFC */
+    p->f6E = 0x400;
+    p->f78 = PS1_A(D_8013318C);
+    p->fC0 = 0;
+    p->fC4 = 0;
+    p->fD0 = 0;
+    p->f08 = 1;
+    p->f09 = 0;
+    p->fB4 = 0x808080;
+    func_80123260(p);
+}
 
 extern u32 D_8013317C[];
 

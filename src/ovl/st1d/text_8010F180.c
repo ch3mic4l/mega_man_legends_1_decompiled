@@ -139,7 +139,35 @@ void func_8010F738(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F7F0);
+/* Turns the object toward a target heading (table caller not visible in C): compares
+ * f56 (current angle) with f380 (goal); when equal resets f44, f09, state, f0F and the
+ * byte at +0x384, sets animation 1 (fAC) and clears bit 0 of fCA, otherwise steps f56 by
+ * 0x80 toward the goal. f56 is masked to 0xFFF (12-bit angle) on exit. */
+void func_8010F7F0(StgRec *rec) {
+    s16 heading;
+    s32 target;
+
+    heading = rec->f56;
+    target = rec->f380;
+
+    if (heading == target) {
+        rec->f44 = 0x80;
+        rec->f09 = 0;
+        rec->state = 0;
+        rec->f0F = 0;
+        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->fAC = 1;
+        rec->fCA &= 0xFE;
+        func_800322A8((u8 *)rec, 1, 0);
+    } else {
+        if (target < heading) {
+            rec->f56 = heading - 0x80;
+        } else {
+            rec->f56 = heading + 0x80;
+        }
+    }
+    rec->f56 &= 0xFFF;
+}
 
 void func_8010F890(StgRec *arg0) {
     s32 y;

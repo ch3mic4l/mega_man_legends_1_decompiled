@@ -1076,7 +1076,26 @@ void func_8010B554(u8 *arg0) {
     r->f2C = 0x1000;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B5D8);
+extern u32 D_80110680[];
+
+/* Per-frame handler of an st0e stage object (installed through the object table; caller not visible in C): when the hit word over f48/f4A is nonzero, sets f09 to 1;
+ * then calls func_800341BC (an area test whose purpose is unclear) at the position f38 moved by y -0x28 and z -0x80, runs the sub-handler D_80110680[f09], and clears the hit word.
+ * Argument: the object record (as u8 * for the table). No return value. */
+void func_8010B5D8(u8 *obj) {
+    u32 *hit = (u32 *)((u8 *)obj + 0x48); /* PS1-layout: a word over f48/f4A */
+    StgRec *rec = (StgRec *)obj; /* table handler type */
+    StgPos pos;
+
+    if (*hit != 0) {
+        rec->f09 = 1;
+    }
+    pos = rec->f38;
+    pos.y -= 0x28;
+    pos.z -= 0x80;
+    func_800341BC((u8 *)&pos, 0x3C, 0, 0xC000, rec->f01, (u8 *)hit, 0x04000000, 0, 0x80);
+    PS1_FN(StgFn, D_80110680[rec->f09])(rec);
+    *hit = 0;
+}
 
 void func_8010B6A8(u8 *arg0) {
     func_80031A4C(arg0);
@@ -1999,7 +2018,86 @@ void func_8010D9D8(StgRec *h) {
     func_80031988(arg0);
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_func_8010D9F8.c). Plain C stays 61 differing lines short (520 B equal size; farm permuter 20 min, best score 160): cc1 hoists the
+ * whole table row address out of the loop in every form tried, the target only `idx * 0x14` (docs/hard-m7-families10.md).
+ *
+ * A ring of `count` sparks around the position `pos` (three halfwords): the first angle is rand() & 0xFFF, each spark advances it by 0x1000 / count plus rand() & 0x3F (drawn after a missing record too).
+ * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
+ * D_80110B3C (word +8 to f14, bytes +C / +D to f22 / f23), any other kind the row of the 0x14-byte table D_80110BDC (words +8, +C, +0x10 to +0x34, +0x38, +0x3C); both rows begin with a signed speed, three
+ * halfwords: the speeds f28 / f2C are the row speed times rsin / rcos of the angle >> 12, f2A / f2E / f24 the row halfwords +2 / +4 / +6. count 0 divides by zero (the asm traps). */
+typedef struct {
+    s16 speed;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+    u32 f8;
+    u8 fC;
+    u8 fD;
+    u8 padE[2];
+} StgSparkRowA;
+STATIC_ASSERT(sizeof(StgSparkRowA) == 0x10, stgsparkrowa_size);
+
+typedef struct {
+    s16 speed;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+    u32 f8;
+    u32 fC;
+    u32 f10;
+} StgSparkRowB;
+STATIC_ASSERT(sizeof(StgSparkRowB) == 0x14, stgsparkrowb_size);
+
+extern StgSparkRowA D_80110B3C[];
+extern StgSparkRowB D_80110BDC[];
+
+#ifdef NON_MATCHING
+void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
+    s16 *p = pos;
+    s32 angle = rand() & 0xFFF;
+    s32 step = 0x1000 / count;
+    s32 i;
+    StgFx *fx;
+    s16 *row;
+
+    for (i = 0; i < count; i++) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x11;
+            fx->f3 = kind;
+            fx->f0C = idx;
+            fx->f18 = 0x2E808080;
+            fx->f1C = p[0];
+            fx->f1E = p[1];
+            fx->f20 = p[2];
+            if (kind != 0) {
+                StgSparkRowB *b = &D_80110BDC[idx];
+
+                fx->f34 = b->f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
+                row = (s16 *)b;
+            } else {
+                StgSparkRowA *a = &D_80110B3C[idx];
+
+                fx->f14 = a->f8;
+                fx->f22 = a->fC;
+                fx->f23 = a->fD;
+                row = (s16 *)a;
+            }
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * row[0]) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * row[0]) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = row[1];
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = row[2];
+            fx->f24 = row[3];
+        }
+        angle += step + (rand() & 0x3F);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D9F8);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DC00);
 

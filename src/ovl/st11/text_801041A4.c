@@ -373,7 +373,21 @@ void func_80104C8C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80104D04);
+extern u32 D_8010A41C[];
+
+/* Per-frame wrapper of an st11 stage object (installed through the object table; caller not visible in C): saves the previous-frame position, fixed-point position and
+ * rotation (pos2, fix2, rot2), sets f15E to 0x4210, runs the phase handler D_8010A41C[f08] and clears the word at +0x2F0 (a per-frame input word, meaning unknown).
+ * Argument: the object record. No return value. */
+void func_80104D04(ObjHdr *obj) {
+    StgRec *rec = (StgRec *)obj;
+
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->f15E = 0x4210;
+    PS1_FN(StgFn, D_8010A41C[rec->f08])(rec);
+    *(u32 *)((u8 *)rec + 0x2F0) = 0; /* PS1-layout */
+}
 
 typedef struct {
     u8 pad00[8];

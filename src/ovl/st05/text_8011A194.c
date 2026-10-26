@@ -5056,7 +5056,21 @@ void func_80124F9C(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0xBC) /* PS1-layout */ = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125124);
+/* State step: sets the object's offset (f44, f46, f48) from the player's heading (rot.y): 0x600 times its sine and cosine as 4.12 values, negated, and f46 = -0x640; f4E = 0x80.
+ * The two horizontal offsets are doubled when flag 0x20000000 of the word at +0xBC is set or the halfword at the player's +0x44 is 0x259 or more. Advances f09. */
+void func_80125124(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    obj->f48 = -(rcos(pl->rot.y) * 0x600) >> 12;
+    obj->f44 = -(rsin(pl->rot.y) * 0x600) >> 12;
+    obj->f46 = -0x640;
+    obj->f4E = 0x80;
+    if ((*(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ & 0x20000000) || *(s16 *)&pl->ang.x /* PS1-layout: the low halfword */ >= 0x259) {
+        obj->f44 = (u16)obj->f44 << 1;
+        obj->f48 = (u16)obj->f48 << 1;
+    }
+    obj->f09++;
+}
 
 void func_801251FC(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;

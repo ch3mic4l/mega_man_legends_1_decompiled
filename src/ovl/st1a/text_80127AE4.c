@@ -310,7 +310,23 @@ void func_801281F8(ObjHdr *obj) {
     RotMatrixY(0x800, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128310);
+/* Init step of a stage object (table caller not visible in C): sets flags 6 in f00,
+ * initialises the object via func_8002F9C4 (with &rec->f03), sets f02 = 0x3B and
+ * f40 = 0x808080, clears f0C, f0E, f0F, f09 and state, sets f0D = 4 and advances f08. */
+void func_80128310(StgRec *rec) {
+    rec->f02 = 0x29;
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    rec->f02 = 0x3B;
+    rec->f40 = 0x808080;
+    rec->f0C = 0;
+    rec->f0D = 4;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f08++;
+}
 
 void func_8012838C(StgRec *arg0) {
     PS1_FN(StgFn2, D_801336C0[arg0->f09])(arg0, (s32 *)D_800C4C48);

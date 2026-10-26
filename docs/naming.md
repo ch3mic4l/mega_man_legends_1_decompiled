@@ -1699,6 +1699,20 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 |---|---|---|---|
 | `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |
 
+### The sweep86 conversions (m7-sweep86 r1, 2026-10-25): names kept
+About 69 overlay functions converted to C by m7-sweep86 (st00, st0e, st11, st13, st15 to st1e) got a block comment and readable parameters and locals (`obj`, `rec`, `fx`, `pos`, `idx`, `mode`; "The naming pass" above). **None is renamed**: each is a per-frame step, state handler or spawn helper of a stage object reached through a handler table whose owner is not read yet, so the one-line behaviour is only as far as each comment says. Their tables and globals keep `D_`; fields keep their offset names. The three Sonnet subagents that wrote the comments did not build; `make check` proves the bytes.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log cd9f8af40..HEAD` | same | func | kept: handlers and helpers of objects whose kind is unknown; the comments say what each does |
+
+### The sweep87 conversions (m7-sweep87 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state steps, st05 `func_80125124`, st1a `func_8010C484`, `func_80113E04`, `func_801231A0` and the `text_80124060.c` partner/sub-record family) got a block comment and readable parameters and locals (`obj`, `fx`, `partner`, `sub`, `pos`). **None is renamed**: each is a per-frame step or init of a stage object reached through a handler table or a caller not yet read, so the comments say only what the body shows. Tables and globals keep `D_`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log ea0e6124b..HEAD` | same | func | kept: handlers whose owner object is not read yet |
+
 ### The jointed model drawers (m7-lane6big12 r1, 2026-10-25)
 | Address | Name | Kind | Source |
 |---|---|---|---|

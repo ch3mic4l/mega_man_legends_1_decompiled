@@ -195,6 +195,7 @@ void func_801138E8(StgRec *arg0) {
     func_80113BB0(arg0);
 }
 
+s32 func_80113CF8(StgRec *);
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113958);
 
 void func_80113A34(StgRec *arg0) {
