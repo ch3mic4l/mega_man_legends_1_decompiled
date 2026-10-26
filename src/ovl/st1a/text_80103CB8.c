@@ -168,11 +168,16 @@ extern s8 D_800B5319;
 s32 func_80048D08(s32, s16 *);
 StgRec *func_8011F27C(void);
 
-void func_80104EC8(StgRec *arg0) {
-    s16 v[3];
+/* The start-up state machine of an st1a record (state byte f05; the caller is not known, so no name). State 0, once D_80098A72 is zero: sets the player
+ * block (pl) and its position words D_800B55D8..F8 to their start values, sets two player flag bits, queues the CD commands (Cd_enqueue_2 / Cd_enqueue_6)
+ * and goes on to state 1, which picks 2 or 3 by bit 1 of D_80139710 (what that word holds was not read). State 2 waits for the CD (Cd_is_busy). State 3 sets
+ * up two effect pairs at (-0x100 / 0x100, 0, 0xB00) with the words 0x40A00 / 0x40B00, resets the block D_800C3560..71, stores the address of the record
+ * func_8011F27C returns in fA0, plays sound 0x2F and clears f00. */
+void func_80104EC8(StgRec *rec) {
+    s16 at[3];
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f05) {
+    switch (rec->f05) {
     case 0:
         if (D_80098A72 == 0) {
             D_800B51B8 = 3;
@@ -195,19 +200,19 @@ void func_80104EC8(StgRec *arg0) {
             if (D_80139710 & 2) {
                 Cd_enqueue_6(0xBF);
             }
-            arg0->f05++;
+            rec->f05++;
         }
         return;
     case 1:
         if (D_80139710 & 2) {
-            arg0->f05 = 2;
+            rec->f05 = 2;
             return;
         }
-        arg0->f05 = 3;
+        rec->f05 = 3;
         return;
     case 2:
         if (Cd_is_busy() == 0) {
-            arg0->f05++;
+            rec->f05++;
         }
         break;
     case 3:
@@ -220,16 +225,16 @@ void func_80104EC8(StgRec *arg0) {
         if (D_80139710 != 0) {
             func_80017C30(0);
         }
-        v[0] = -0x100;
-        v[1] = 0;
-        v[2] = 0xB00;
-        func_8003AC9C(func_80048D08(2, v), 0x40A00);
-        func_8003AC9C(func_80048D08(0xF, v), 0x40A00);
-        v[0] = 0x100;
-        v[1] = 0;
-        v[2] = 0xB00;
-        func_8003AC9C(func_80048D08(2, v), 0x40B00);
-        func_8003AC9C(func_80048D08(0xF, v), 0x40B00);
+        at[0] = -0x100;
+        at[1] = 0;
+        at[2] = 0xB00;
+        func_8003AC9C(func_80048D08(2, at), 0x40A00);
+        func_8003AC9C(func_80048D08(0xF, at), 0x40A00);
+        at[0] = 0x100;
+        at[1] = 0;
+        at[2] = 0xB00;
+        func_8003AC9C(func_80048D08(2, at), 0x40B00);
+        func_8003AC9C(func_80048D08(0xF, at), 0x40B00);
         D_800C356C = -1;
         D_800C356E = 0x1A;
         D_800C356F = 0xF;
@@ -240,10 +245,10 @@ void func_80104EC8(StgRec *arg0) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 0xFF;
-        arg0->fA0 = PS1_A(func_8011F27C());
+        rec->fA0 = PS1_A(func_8011F27C());
         func_8001A008(0x2F, 1, 0);
         func_80042314((u8 *)pl);
-        arg0->f00 = 0;
+        rec->f00 = 0;
         break;
     }
 }

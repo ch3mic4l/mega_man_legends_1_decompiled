@@ -1718,3 +1718,10 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80021834` | `Map_cell_cull` (was `func_80021834`) | func | behaviour: MATCHING; for one map cell (x, y, tile) the map walk func_80020BB4 and its quadrant loops func_80021258 / func_80021548 hand it: sets the point's height from the tile, rotates it with the GTE, drops it outside the depth limit (scratchpad 0x76) or the depth-scaled reach, then sends a negative tile to func_8002196C or sets the tile's bit in one of the two bitmaps at STAGE_CLEAR_LOW_FIRST by depth; locals `mac` (the rotated point), `reach` (the depth over 4, then the reach). The bitmaps' meaning for the drawer is not established, so they keep their memmap name |
+
+### The m7-ovlbig1 r1 conversions (lane 3, 2026-10-25): names kept
+`st06 0x801197D0` (the seven-slot group step), `st1a 0x80104EC8` (the start-up state machine of an st1a record) and `st05 0x8011DFD4` (the per-frame step of an object that plays the animation table `D_80131A70`) got their comment and readable locals (`rec` the record, `slot` / `link` / `linked` / `back` / `peer` the slot records and link words, `row` / `ticks` the table row and frame counter, `pl` the player block, `at` the effect position). **None is renamed**: the owner object of each is unknown.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st06 0x801197D0`, `st1a 0x80104EC8`, `st05 0x8011DFD4` | same | func | kept: each is a state handler or step whose owner was not seen on screen |

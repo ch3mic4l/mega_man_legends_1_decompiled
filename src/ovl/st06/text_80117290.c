@@ -876,72 +876,77 @@ void func_801196E8(StgRec *arg0) {
 
 void func_80119B78(StgRec *, s32, s32);
 
-void func_801197D0(StgRec *arg0) {
-    s32 r;
+/* The group step of the seven-slot table in st06 (D_8012BAA0 is the mask of the used slots, D_8012BAAC[i] the record of slot i; the caller is not known, so
+ * no name): first asks func_80119C8C for a result, then walks the used slots. For a record of kind 0x23 it sets or clears bit 7/8 of the halfword at +0x32C by
+ * bit i of rec->f0F and that result, handles the flag bits 2, 8 and 4 of f0C (func_80119B78 starts the free slot of 3..6, the link word at +0x328 is
+ * handed on or cleared) and for flag 1 with f00 set releases the slot: the mask bit is cleared and slots from 3 on are freed with func_80031824. When the
+ * mask is empty the record goes to its next state (f09 = 0, f08 + 1). */
+void func_801197D0(StgRec *rec) {
+    s32 busy;
     s16 i;
     s16 j;
     u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in func_80119C8C */
-    u8 *p; /* PS1-layout: the group at 0x328 of the record, or of the record it links to */
-    u8 *q;
-    StgRec *o;
-    StgRec *l;
-    StgRec *m;
-    StgRec *n;
+    u8 *link; /* PS1-layout: the group at 0x328 of the record, or of the record it links to */
+    u8 *grp;
+    StgRec *slot;
+    StgRec *linked;
+    StgRec *back;
+    StgRec *peer;
 
-    r = func_80119C8C(arg0);
+    busy = func_80119C8C(rec);
     for (i = 0; i < 7; i++) {
         if ((D_8012BAA0 >> i) & 1) {
-            o = PS1_P(StgRec, D_8012BAAC[i]);
-            p = (u8 *)o + 0x328; /* PS1-layout */
-            if (o->f02 == 0x23) {
-                q = p;
-                if (((s8)arg0->f0F >> i) & 1 && (s16)r == 0) {
-                    *(u16 *)(p + 4) = (*(u16 *)(p + 4) & 0xFF7F) | 0x100; /* PS1-layout */
+            slot = PS1_P(StgRec, D_8012BAAC[i]);
+            link = (u8 *)slot + 0x328; /* PS1-layout */
+            if (slot->f02 == 0x23) {
+                grp = link;
+                if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
+                    *(u16 *)(link + 4) = (*(u16 *)(link + 4) & 0xFF7F) | 0x100; /* PS1-layout */
                 } else {
-                    *(u16 *)(p + 4) = (*(u16 *)(p + 4) | 0x80) & 0xFEFF; /* PS1-layout */
+                    *(u16 *)(link + 4) = (*(u16 *)(link + 4) | 0x80) & 0xFEFF; /* PS1-layout */
                 }
-                if (o->f0C & 2) {
-                    o->f0C = o->f0C & 0xFD;
+                if (slot->f0C & 2) {
+                    slot->f0C = slot->f0C & 0xFD;
                     hold = 0;
-                    if ((u32)(q[0x43] - 2) < 4) { /* PS1-layout */
-                        if (*(u16 *)(q + 6) & 3) { /* PS1-layout */
+                    if ((u32)(grp[0x43] - 2) < 4) { /* PS1-layout */
+                        if (*(u16 *)(grp + 6) & 3) { /* PS1-layout */
                             hold = func_8001DA58(0x625) == 0;
                         }
                     }
                     for (j = 3; j < 7; j++) {
                         if (!((D_8012BAA0 >> j) & 1)) {
-                            func_80119B78(o, j, hold);
+                            func_80119B78(slot, j, hold);
                             break;
                         }
                     }
                 }
-                if (o->f0C & 8) {
-                    o->f0C = o->f0C & 0xF7;
-                    l = PS1_P(StgRec, *(u32 *)p);
-                    if (l != NULL) {
-                        l->f09 = 1;
-                        m = PS1_P(StgRec, *(u32 *)((u8 *)o + 0x328)); /* PS1-layout */
-                        *(u32 *)((u8 *)o + 0x328) = 0; /* PS1-layout */
-                        p = (u8 *)m + 0x328; /* PS1-layout */
-                        *(u32 *)p = 0;
+                if (slot->f0C & 8) {
+                    slot->f0C = slot->f0C & 0xF7;
+                    linked = PS1_P(StgRec, *(u32 *)link);
+                    if (linked != NULL) {
+                        linked->f09 = 1;
+                        back = PS1_P(StgRec, *(u32 *)((u8 *)slot + 0x328)); /* PS1-layout */
+                        *(u32 *)((u8 *)slot + 0x328) = 0; /* PS1-layout */
+                        link = (u8 *)back + 0x328; /* PS1-layout */
+                        *(u32 *)link = 0;
                     }
                 }
-                if (o->f0C & 4) {
-                    o->f0C = o->f0C & 0xFB;
-                    if (*(u32 *)p != 0) {
-                        PS1_P(StgRec, *(u32 *)p)->f09 = 2;
+                if (slot->f0C & 4) {
+                    slot->f0C = slot->f0C & 0xFB;
+                    if (*(u32 *)link != 0) {
+                        PS1_P(StgRec, *(u32 *)link)->f09 = 2;
                     }
                     D_8012BAA8 = D_8012BAA8 + 1;
                 }
             }
-            if (o->f0C & 1) {
-                if ((s8)o->f00 != 0) {
-                    o->f00 = 0;
-                    n = PS1_P(StgRec, *(u32 *)p);
-                    *(u32 *)p = 0;
-                    *(u32 *)((u8 *)n + 0x328) = 0; /* PS1-layout */
+            if (slot->f0C & 1) {
+                if ((s8)slot->f00 != 0) {
+                    slot->f00 = 0;
+                    peer = PS1_P(StgRec, *(u32 *)link);
+                    *(u32 *)link = 0;
+                    *(u32 *)((u8 *)peer + 0x328) = 0; /* PS1-layout */
                     j = i;
-                    if (o->f02 == 0x20) {
+                    if (slot->f02 == 0x20) {
                         D_8012BAA4 += 1;
                     }
                     if (j >= 3) {
@@ -956,8 +961,8 @@ void func_801197D0(StgRec *arg0) {
         func_8001DA8C(0x627);
     }
     if (D_8012BAA0 == 0) {
-        arg0->f09 = 0;
-        arg0->f08 += 1;
+        rec->f09 = 0;
+        rec->f08 += 1;
     }
 }
 
