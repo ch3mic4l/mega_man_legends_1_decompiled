@@ -861,7 +861,8 @@ void func_80101F80(StgRec *obj);
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80115914. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_80101F80 runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
-void func_80101DF4(StgRec *obj) {
+void func_80101DF4(u8 *h) {
+    StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
 
     obj->f00 |= 2;

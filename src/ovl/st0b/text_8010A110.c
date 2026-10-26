@@ -182,8 +182,8 @@ void func_80107130(StgRec *arg0, s32 *arg1);
 void func_801071A0(StgRec *arg0, s32 *arg1);
 void func_80107298(StgRec *arg0, s32 *arg1);
 extern u32 D_8011B170[];
-void func_801072A0(StgRec *arg0);
-void func_80107658(u8 *arg0);
+void func_801072A0(ObjHdr *arg0);
+void func_80107658(StgRec *arg0);
 extern u32 D_8011B1A0[];
 void func_80107678(StgRec *arg0);
 extern u8 D_8011B1B0[][16];
@@ -203,7 +203,7 @@ extern u8 D_8011B27C[];
 void func_801078B0(StgRec *arg0);
 u8 func_80109C08(StgRec *, s32, s32);
 void func_80107A14(StgRec *arg0);
-void func_80107AF8(u8 *arg0);
+void func_80107AF8(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80107B20(StgRec *arg0);
 void func_80107B9C(StgRec *arg0);
@@ -218,13 +218,13 @@ void func_80107F44(StgRec *arg0);
 extern u8 D_8011B2B8[][16];
 extern u8 D_8011B2A8[];
 void func_80107F78(StgRec *arg0);
-void func_801083E8(u8 *arg0);
+void func_801083E8(StgRec *arg0);
 void func_80108410(StgRec *arg0);
 void func_801084B8(StgRec *arg0);
 extern u32 D_8011B2E8[];
 void func_80108544(StgRec *arg0);
 void func_80108580(StgRec *arg0);
-void func_801089A4(u8 *arg0);
+void func_801089A4(StgRec *arg0);
 void func_801089CC(StgRec *arg0);
 void func_80108A74(StgRec *arg0);
 void func_80108AD8(StgRec *arg0);
@@ -272,7 +272,7 @@ extern u8 D_8011B0F4[];
 s16 func_80109BB8(StgRec *arg0, s32 arg1);
 void func_80109FA0(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011B3A8[];
-void func_80109FAC(StgRec *arg0);
+void func_80109FAC(ObjHdr *arg0);
 void func_8010A558(StgRec *arg0, s32 arg1, s32 arg2);
 
 void func_8010A110(StgRec *arg0, s32 *arg1) {
@@ -458,29 +458,29 @@ void func_8010A604(StgRec *arg0, s32 arg1) {
 }
 
 /* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_8010A70C(u8 *arg0, u8 *arg1) {
+void func_8010A70C(StgRec *h0, s32 h1) {
     s32 r;
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - (((s16)r >> 2) & 0x3F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 4) & 0x3F);
+    if (PS1_P(StgSpark, h1)->phase == 0) {
+        PS1_P(StgSpark, h1)->phase++;
+        PS1_P(StgSpark, h1)->life = 0x40 - (r & 7);
+        PS1_P(StgSpark, h1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        PS1_P(StgSpark, h1)->step = 0;
+        PS1_P(StgSpark, h1)->fA = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->x - (((s16)r >> 2) & 0x3F);
+        PS1_P(StgSpark, h1)->fC = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->y;
+        PS1_P(StgSpark, h1)->fE = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->z - (((s16)r >> 4) & 0x3F);
         return;
     }
-    ((StgSpark *)arg1)->step += 1;
-    ((StgSpark *)arg1)->life -= 1;
-    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
-    ((StgSpark *)arg1)->f8 += 3;
-    ((StgSpark *)arg1)->fA -= 0xC + (r & 7);
-    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    PS1_P(StgSpark, h1)->step += 1;
+    PS1_P(StgSpark, h1)->life -= 1;
+    PS1_P(StgSpark, h1)->life = PS1_P(StgSpark, h1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    PS1_P(StgSpark, h1)->f8 += 3;
+    PS1_P(StgSpark, h1)->fA -= 0xC + (r & 7);
+    PS1_P(StgSpark, h1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    PS1_P(StgSpark, h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (PS1_P(StgSpark, h1)->life == 0) {
+        PS1_P(StgSpark, h1)->phase = 0;
     }
 }
 
@@ -488,31 +488,31 @@ void func_8010A70C(u8 *arg0, u8 *arg1) {
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
  * The same function as st17's func_80102598 (identical asm: tools/families.py). */
-void func_8010A834(u8 *arg0, u8 *arg1) {
+void func_8010A834(StgRec *h0, s32 h1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0x3F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 6) & 0x3F);
+    if (PS1_P(StgSpark, h1)->phase == 0) {
+        PS1_P(StgSpark, h1)->phase++;
+        PS1_P(StgSpark, h1)->life = 0x40 - (r & 7);
+        PS1_P(StgSpark, h1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        PS1_P(StgSpark, h1)->step = 0;
+        PS1_P(StgSpark, h1)->fA = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->x + (((s16)r >> 4) & 0x3F);
+        PS1_P(StgSpark, h1)->fC = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->y;
+        PS1_P(StgSpark, h1)->fE = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->z - (((s16)r >> 6) & 0x3F);
         return;
     }
-    ((StgSpark *)arg1)->step += 1;
-    life = ((StgSpark *)arg1)->life;
+    PS1_P(StgSpark, h1)->step += 1;
+    life = PS1_P(StgSpark, h1)->life;
     life -= 1;
-    ((StgSpark *)arg1)->life = life;
-    ((StgSpark *)arg1)->f8 += 3;
-    ((StgSpark *)arg1)->fA += 0xC + (r & 7);
-    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    PS1_P(StgSpark, h1)->life = life;
+    PS1_P(StgSpark, h1)->f8 += 3;
+    PS1_P(StgSpark, h1)->fA += 0xC + (r & 7);
+    PS1_P(StgSpark, h1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    PS1_P(StgSpark, h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (PS1_P(StgSpark, h1)->life == 0) {
+        PS1_P(StgSpark, h1)->phase = 0;
     }
 }
 
@@ -1522,8 +1522,8 @@ void func_8010CC38(StgRec *h, s32 *arg1) {
 
 extern u32 D_8011B42C[];
 
-void func_8010CC58(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011B42C[arg0->f08])(arg0);
+void func_8010CC58(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011B42C[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_8010CD90(StgRec *);
@@ -1579,7 +1579,8 @@ void func_8010CD90(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-void func_8010CEA0(u8 *arg0) {
+void func_8010CEA0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -2302,8 +2303,8 @@ void func_8010E854(StgRec *arg0) {
 
 extern u32 D_8011B610[];
 
-void func_8010E8A0(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011B610[arg0->f08])(arg0);
+void func_8010E8A0(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011B610[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 /* The 0x2C-byte rows of the spawn table that starts at D_8011B4BC, indexed by the object's f03 (PS1-layout): +0 the byte for f02, +1 the
@@ -2543,11 +2544,11 @@ void func_8010F34C(void *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010F3B8);
 
 extern u32 D_8011B634[];
-void func_8010F498(StgRec *arg0) {
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    PS1_FN(StgFn, D_8011B634[arg0->f08])(arg0);
+void func_8010F498(ObjHdr *h) {
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_8011B634[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 s32 func_80049C24(u8 *rec);
@@ -2714,8 +2715,8 @@ void func_8010FA0C(StgRec *arg0, StgFx *arg1) {
 
 extern u32 D_8011B658[];
 
-void func_8010FA3C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011B658[arg0->f08])(arg0);
+void func_8010FA3C(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011B658[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_8010FA78(StgRec *arg0) {
@@ -3222,8 +3223,8 @@ void func_801116A4(StgRec *arg0, StgFx *arg1) {
 
 extern u32 D_8011B76C[];
 
-void func_801116E0(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011B76C[arg0->f08])(arg0);
+void func_801116E0(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011B76C[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 extern VECTOR D_8011B778[1];
@@ -3733,12 +3734,12 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112B00);
 
-void func_80112C18(StgRec *arg0, u16 *arg1) {
+void func_80112C18(StgRec *arg0, s32 *arg1) {
     if (((StgRec *)arg0)->f0C == 0) {
-        ((StgMove *)arg0)->pos.y = (s16) (arg1[1] + ((D_800BBCF8[arg1[0] & 0x3F] * 5) >> 12));
-        arg1[0] = arg1[0] + 1;
+        ((StgMove *)arg0)->pos.y = ((u16 *)arg1)[1] + ((D_800BBCF8[((u16 *)arg1)[0] & 0x3F] * 5) >> 12);
+        ((u16 *)arg1)[0] = ((u16 *)arg1)[0] + 1;
     } else {
-        ((StgMove *)arg0)->pos.y = (s16) arg1[1];
+        ((StgMove *)arg0)->pos.y = ((u16 *)arg1)[1];
     }
     ((StgMove *)arg0)->fix.x = (u32) ((StgMove *)arg0)->pos.x << 0x10;
     ((StgMove *)arg0)->fix.y = (u32) ((StgMove *)arg0)->pos.y << 0x10;
@@ -3880,7 +3881,8 @@ void func_8011349C(StgRec *arg0) {
     func_80113410(arg0);
 }
 
-void func_801134D0(u8 *arg0) {
+void func_801134D0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
@@ -4298,8 +4300,8 @@ void func_80114268(StgRec *arg0) {
 
 extern u32 D_8011BCBC[];
 
-void func_80114324(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BCBC[arg0->f08])(arg0);
+void func_80114324(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011BCBC[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_801002AC);
@@ -4446,13 +4448,13 @@ void func_80114654(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_80114738(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+void func_80114738(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
 void func_8011478C(StgRec *arg0) {
@@ -4467,8 +4469,8 @@ void func_8011478C(StgRec *arg0) {
 
 extern u32 D_8011BD50[];
 
-void func_801147FC(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BD50[arg0->f08])(arg0);
+void func_801147FC(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011BD50[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 extern u16 D_8011BCD0[3][4];
@@ -4539,7 +4541,8 @@ void func_80114838(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114A14);
 
-void func_80114B24(u8 *arg0) {
+void func_80114B24(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
@@ -4643,7 +4646,8 @@ void func_80114C94(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114DAC);
 
-void func_80114E3C(u8 *arg0) {
+void func_80114E3C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
@@ -4830,7 +4834,8 @@ void func_80115570(StgRec *arg0) {
     }
 }
 
-void func_80115760(u8 *arg0) {
+void func_80115760(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
@@ -4963,8 +4968,8 @@ void func_8011602C(StgRec *arg0, s32 arg1, s8 arg2) {
 
 extern u32 D_8011BE94[];
 
-void func_80116134(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BE94[arg0->f08])(arg0);
+void func_80116134(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011BE94[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 extern u8 D_8011BE78[];
@@ -5022,8 +5027,8 @@ void func_80116228(StgRec *r) {
 
 extern u32 D_8011C164[];
 
-void func_80116304(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011C164[arg0->f08])(arg0);
+void func_80116304(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011C164[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -5133,8 +5138,8 @@ s32 func_80116638(StgAnim *a) {
 
 extern u32 D_8011C16C[];
 
-void func_801166EC(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011C16C[arg0->f08])(arg0);
+void func_801166EC(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011C16C[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116728);
@@ -5145,6 +5150,7 @@ void func_80116A2C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C178[arg0->f09])(arg0);
 }
 
-void func_80116A68(u8 *arg0) {
+void func_80116A68(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800319F4(arg0);
 }

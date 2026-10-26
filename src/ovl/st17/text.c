@@ -174,7 +174,8 @@ void func_80100828(ObjHdr *arg0) {
 
 extern u32 D_8011AEE4[];
 
-void func_8010093C(StgRec *arg0) {
+void func_8010093C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011AEE4[arg0->f09])(arg0);
 }
 

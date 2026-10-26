@@ -169,7 +169,7 @@ void func_80127F00(StgFx *h) {
     *(u32 *)((u8 *)arg0 + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
 
-void func_80127F14(void) {}
+void func_80127F14(StgFx *arg0) {}
 
 void func_80127F1C(StgRec *h) {
     u8 *arg0 = (u8 *)h;
@@ -372,7 +372,8 @@ void func_80128420(StgRec *arg0, s32 *h) {
     }
 }
 
-void func_801284A4(StgRec *arg0) {
+void func_801284A4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80138CC8[arg0->f08])(arg0);
 }
 
@@ -514,13 +515,13 @@ void func_801287D4(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_801288B8(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+void func_801288B8(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
 void func_8012890C(StgRec *arg0) {
@@ -533,12 +534,12 @@ void func_8012890C(StgRec *arg0) {
     arg0->f09--;
 }
 
-void func_8012897C(StgFx *arg0) {
-    PS1_FN(StgFxFn, D_80138CF8[arg0->f3])(arg0);
+void func_8012897C(ObjHdr *h) {
+    PS1_FN(StgFxFn, D_80138CF8[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-void func_801289B8(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138CFC[arg0->f08])(arg0);
+void func_801289B8(StgFx *h) {
+    PS1_FN(StgFn, D_80138CFC[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801289F4);
@@ -551,8 +552,8 @@ void func_80128D9C(StgRec *arg0) {
     func_80031988((u8 *)arg0);
 }
 
-void func_80128DE0(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138D18[arg0->f08])(arg0);
+void func_80128DE0(ObjHdr *h) {
+    PS1_FN(StgFn, D_80138D18[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_80128E1C(StgRec *arg0) {
@@ -579,18 +580,19 @@ void func_80128E1C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128F2C);
 
-void func_8012928C(u8 *arg0) {
+void func_8012928C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801292AC);
 
-void func_801293A4(StgFx *arg0) {
-    PS1_FN(StgFxFn, D_80138D74[arg0->f3])(arg0);
+void func_801293A4(ObjHdr *h) {
+    PS1_FN(StgFxFn, D_80138D74[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-void func_801293E0(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138D88[arg0->f08])(arg0);
+void func_801293E0(StgFx *h) {
+    PS1_FN(StgFn, D_80138D88[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_8012941C(StgRec *h) {
@@ -626,12 +628,13 @@ void func_80129544(StgRec *h) {
     }
 }
 
-void func_801295A0(u8 *arg0) {
+void func_801295A0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
-void func_801295C0(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138D94[arg0->f08])(arg0);
+void func_801295C0(StgFx *h) {
+    PS1_FN(StgFn, D_80138D94[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_801295FC(StgRec *arg0) {
@@ -670,14 +673,15 @@ void func_80129670(StgRec *h) {
     }
 }
 
-void func_801296F4(u8 *arg0) {
+void func_801296F4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129714);
 
-void func_80129810(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138DA4[arg0->f08])(arg0);
+void func_80129810(StgFx *h) {
+    PS1_FN(StgFn, D_80138DA4[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_8012984C(StgRec *h) {
@@ -714,12 +718,13 @@ void func_80129990(StgRec *h) {
     }
 }
 
-void func_80129A04(u8 *arg0) {
+void func_80129A04(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
-void func_80129A24(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138DB0[arg0->f08])(arg0);
+void func_80129A24(StgFx *h) {
+    PS1_FN(StgFn, D_80138DB0[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_80129A60(StgRec *h) {
@@ -766,8 +771,8 @@ void func_80129B7C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);
 
-void func_80129D28(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138DBC[arg0->f08])(arg0);
+void func_80129D28(StgFx *h) {
+    PS1_FN(StgFn, D_80138DBC[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_80129D64(StgRec *h) {
@@ -811,8 +816,8 @@ void func_80129E68(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129EC4);
 
-void func_8012A0DC(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138EE8[arg0->f08])(arg0);
+void func_8012A0DC(ObjHdr *h) {
+    PS1_FN(StgFn, D_80138EE8[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A118);
@@ -957,12 +962,13 @@ void func_8012A6C4(StgRec *arg0) {}
 
 void func_8012A6CC(StgRec *arg0) {}
 
-void func_8012A6D4(u8 *arg0) {
+void func_8012A6D4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
-void func_8012A6F4(StgRec *arg0) {
-    PS1_FN(StgFn, D_80138F3C[arg0->f08])(arg0);
+void func_8012A6F4(ObjHdr *h) {
+    PS1_FN(StgFn, D_80138F3C[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_8012A730(StgRec *h) {
@@ -1015,7 +1021,8 @@ void func_8012A824(StgRec *h) {
     }
 }
 
-void func_8012A964(u8 *arg0) {
+void func_8012A964(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
@@ -1228,8 +1235,8 @@ StgFx *func_8012B440(s16 arg0, s16 arg1, s8 arg2, s16 arg3, s32 arg4, s32 arg5) 
     return fx;
 }
 
-void func_8012B4FC(StgRec *arg0) {
-    PS1_FN(StgFn, D_801396BC[arg0->f08])(arg0);
+void func_8012B4FC(ObjHdr *h) {
+    PS1_FN(StgFn, D_801396BC[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void Stg_anim_start(StgRec *arg0) {
@@ -1342,14 +1349,15 @@ s32 func_8012B830(StgAnim *a) {
     return 0;
 }
 
-void func_8012B8E4(StgRec *arg0) {
-    PS1_FN(StgFn, D_801396C4[arg0->f08])(arg0);
+void func_8012B8E4(ObjHdr *h) {
+    PS1_FN(StgFn, D_801396C4[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-void func_8012B920(StgFx *arg0) {
-    PS1_FN(StgFxFn, D_801396CC[arg0->f3])(arg0);
+void func_8012B920(StgRec *h) {
+    PS1_FN(StgFxFn, D_801396CC[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-void func_8012B95C(u8 *arg0) {
+void func_8012B95C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800319F4(arg0);
 }

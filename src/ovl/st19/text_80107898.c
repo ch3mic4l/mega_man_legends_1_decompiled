@@ -87,8 +87,8 @@ void func_80100DDC(StgRec *arg0);
 extern u8 D_801171A0[];
 void func_80100E28(StgRec *arg0);
 extern u32 D_80117794[];
-void func_80100E74(StgRec *arg0);
-void func_8010122C(u8 *arg0);
+void func_80100E74(ObjHdr *arg0);
+void func_8010122C(StgRec *arg0);
 extern u32 D_801177C4[];
 void func_8010124C(StgRec *arg0);
 extern u8 D_801177D4[][16];
@@ -108,7 +108,7 @@ extern u8 D_801178A0[];
 void func_80101484(StgRec *arg0);
 u8 func_801037DC(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0);
-void func_801016CC(u8 *arg0);
+void func_801016CC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801016F4(StgRec *arg0);
 void func_80101770(StgRec *arg0);
@@ -123,13 +123,13 @@ void func_80101B18(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
 void func_80101B4C(StgRec *arg0);
-void func_80101FBC(u8 *arg0);
+void func_80101FBC(StgRec *arg0);
 void func_80101FE4(StgRec *arg0);
 void func_8010208C(StgRec *arg0);
 extern u32 D_8011790C[];
 void func_80102118(StgRec *arg0);
 void func_80102154(StgRec *arg0);
-void func_80102578(u8 *arg0);
+void func_80102578(StgRec *arg0);
 void func_801025A0(StgRec *arg0);
 void func_80102648(StgRec *arg0);
 void func_801026AC(StgRec *arg0);
@@ -225,7 +225,7 @@ void func_80107560(StgRec *arg0);
 void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
-void func_801076E8(StgRec *arg0);
+void func_801076E8(ObjHdr *arg0);
 void func_80107DD4(void *);
 s32 func_80108CAC(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
@@ -388,7 +388,8 @@ void func_80107898(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80107DD4);
 
-void func_80108018(u8 *arg0) {
+void func_80108018(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -682,7 +683,8 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108DB4);
 
 extern u32 D_8011804C[];
 
-void func_80108F20(StgRec *arg0) {
+void func_80108F20(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011804C[arg0->f08])(arg0);
 }
 
@@ -849,7 +851,7 @@ done:
     PS1_FN(StgFn, D_80118034[D_80117F14[proj->f03 * 0x2C]])(proj);
 }
 
-void func_8010977C(void) {}
+void func_8010977C(StgRec *arg0) {}
 
 void func_80109784(StgRec *arg0) {
     func_8001A050(0x144, &arg0->pos);
@@ -925,7 +927,8 @@ void func_801099CC(void *arg0) {
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80109A38);
 
 extern u32 D_80118070[];
-void func_80109B18(StgRec *arg0) {
+void func_80109B18(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -1098,7 +1101,8 @@ void func_8010A08C(StgRec *arg0, StgFx *arg1) {
 
 extern u32 D_80118094[];
 
-void func_8010A0BC(StgRec *arg0) {
+void func_8010A0BC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80118094[arg0->f08])(arg0);
 }
 
@@ -1240,7 +1244,8 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010ABC0);
 
 extern u32 D_80118164[];
 
-void func_8010AEBC(StgFx *arg0) {
+void func_8010AEBC(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80118164[arg0->f3])(arg0);
 }
 
@@ -1372,14 +1377,14 @@ extern s8 D_800C356D[];
 extern u8 D_800C3570;
 void func_80042314(u8 *);
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */
-void func_8010B340(StgRec *arg0) {
+void func_8010B340(u8 *h) {
     if (!(D_80098A58 & 0x08000000)) {
-        if (arg0->f09 == 0) {
+        if (((StgRec *)h)->f09 == 0) {
             func_80017C30(0xA);
-            arg0->f09 = arg0->f09 + 1;
+            ((StgRec *)h)->f09 = ((StgRec *)h)->f09 + 1;
             return;
         }
-        if (arg0->f09 == 1) {
+        if (((StgRec *)h)->f09 == 1) {
             D_800C356C = 1;
             D_800C356E = 3;
             D_800C356F = 1;
@@ -1392,7 +1397,7 @@ void func_8010B340(StgRec *arg0) {
             D_800C3570 = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
-            arg0->f09 = arg0->f09 + 1;
+            ((StgRec *)h)->f09 = ((StgRec *)h)->f09 + 1;
             return;
         }
         if ((D_800C356C == 2) && (D_80098A72 == 0)) {

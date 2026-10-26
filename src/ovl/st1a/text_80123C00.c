@@ -113,6 +113,7 @@ void func_80123F24(ObjHdr *h) {
     *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */
 }
 
-void func_80124024(StgRec *arg0) {
+void func_80124024(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801331A8[arg0->f08])(arg0);
 }

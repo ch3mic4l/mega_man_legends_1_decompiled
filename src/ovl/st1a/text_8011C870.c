@@ -1303,7 +1303,8 @@ void func_8011F3E0(ObjHdr *h) {
     }
 }
 
-void func_8011F4DC(StgRec *arg0) {
+void func_8011F4DC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -1461,7 +1462,8 @@ void func_8011FA50(StgRec *arg0, StgFx *arg1) {
     arg1->f20 = arg0->pos.z;
 }
 
-void func_8011FA80(StgRec *arg0) {
+void func_8011FA80(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80133084[arg0->f08])(arg0);
 }
 
@@ -1526,7 +1528,8 @@ void func_8011FC74(StgRec *arg0) {
     }
 }
 
-void func_8011FCA4(StgRec *arg0) {
+void func_8011FCA4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80133090[arg0->f08])(arg0);
 }
 
@@ -1684,7 +1687,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80120208);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80120420);
 
-void func_80120638(u8 *arg0) {
+void func_80120638(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
@@ -1896,7 +1900,8 @@ void func_80120E70(ObjHdr *h) {
     }
 }
 
-void func_80120FEC(StgRec *arg0) {
+void func_80120FEC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801330DC[arg0->f08])(arg0);
 }
 
@@ -1960,7 +1965,8 @@ s32 func_801218D0(StgRec *arg0) {
     return 0;
 }
 
-void func_8012192C(StgRec *arg0) {
+void func_8012192C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8013310C[arg0->f08])(arg0);
 }
 
@@ -2033,7 +2039,8 @@ void func_801220D0(StgRec *arg0) {
     }
 }
 
-void func_8012222C(StgRec *arg0) {
+void func_8012222C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80133134[arg0->f08])(arg0);
 }
 
@@ -2095,17 +2102,20 @@ void func_80122448(StgRec *arg0) {
     func_80122CC8(arg0);
 }
 
-void func_801226A8(u8 *arg0) {
+void func_801226A8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     arg0[8]++;
 }
 
-void func_801226BC(u8 *arg0) {
+void func_801226BC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     arg0[8]++;
 }
 
-void func_801226D0(u8 *arg0) {
+void func_801226D0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     arg0[8]++;
 }

@@ -2584,7 +2584,8 @@ void func_80107298(StgRec *arg0, s32 *arg1) {}
 
 extern u32 D_8011B170[];
 
-void func_801072A0(StgRec *arg0) {
+void func_801072A0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011B170[arg0->f08])(arg0);
 }
 
@@ -2696,7 +2697,8 @@ void func_8010749C(StgRec *arg0) {
     }
 }
 
-void func_80107658(u8 *arg0) {
+void func_80107658(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -2819,7 +2821,8 @@ void func_80107A14(StgRec *arg0) {
     }
 }
 
-void func_80107AF8(u8 *arg0) {
+void func_80107AF8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -3069,7 +3072,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_801083E8(u8 *arg0) {
+void func_801083E8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -3263,7 +3267,8 @@ void func_80108804(StgRec *arg0) {
     }
 }
 
-void func_801089A4(u8 *arg0) {
+void func_801089A4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -3877,7 +3882,8 @@ void func_80109FA0(StgRec89 *arg0, s32 arg1) {
 }
 
 extern u32 D_8011B3A8[];
-void func_80109FAC(StgRec *arg0) {
+void func_80109FAC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn2, D_8011B3A8[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
 }
 

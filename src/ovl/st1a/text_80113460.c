@@ -1252,7 +1252,8 @@ void func_801165FC(StgRec *arg0, void *cur) {
     arg1->f10 = arg1->fF;
 }
 
-void func_80116744(StgRec *arg0) {
+void func_80116744(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80132AD4[arg0->f08])(arg0);
 }
 
@@ -1784,7 +1785,8 @@ void func_80117868(StgRec *r) {
     r->state = 0;
 }
 
-void func_801178F0(u8 *arg0) {
+void func_801178F0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8003187C(arg0);
 }
 

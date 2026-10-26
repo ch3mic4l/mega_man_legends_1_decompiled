@@ -289,7 +289,7 @@ extern s8 D_800BBB00[], D_800BBB70[], D_800BBBA8[], D_800BBBE0[];
 
 /* The frame counter D_80108C0C (cleared by func_8010036C's state 0): on frame 0xDE it clears the first byte of four of the title
  * records. */
-void func_801007E0(TitleCtl *c) {
+void func_801007E0(StgHdlRec *c) {
     if (D_80108C0C == 0xDE) {
         D_800BBB00[0] = 0;
         D_800BBB70[0] = 0;
@@ -302,7 +302,8 @@ void func_801007E0(TitleCtl *c) {
 extern s8 D_800BBAC8[], D_800BBB38[], D_800BBC18[]; /* byte 0 of title records 1, 3 and 7 */
 
 /* A title controller handler: while the word at +0x10 is 0, put title record 0's byte at 0 and records 1, 3 and 7's at 3. */
-void func_80100834(TitleCtl *c) {
+void func_80100834(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
     if (c->f10 == 0) {
         D_800BBA90[0] = 0;
         D_800BBAC8[0] = 3;
@@ -314,7 +315,8 @@ void func_80100834(TitleCtl *c) {
 
 /* A title controller handler: at +0x10 == 0 clear title records 3 and 7's first bytes; at 0x82 spawn four effect records
  * (kind 1, f2 8, bit 5 of f06 set, f1C -0x100, f1E -0x2A0 - 32 i, f20 0x118 + 63 i, f09 6 - 2 i), i = 0..3. */
-void func_8010086C(TitleCtl *c) {
+void func_8010086C(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
     s16 i; /* asm: `sll a1,s0,16; sra a1,a1,16` sign-extends the s16 counter s0 */
     s32 k;
     StgFx *fx;
@@ -350,7 +352,8 @@ void func_80100CD4(s32);
 /* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (func_80031824), clear
  * title record 1's first byte, call func_8001EAE8 on the three 0x14-byte entries from D_80105BA0 (PS1-layout stride) and then
  * func_80100CD4(1). */
-void func_80100944(TitleCtl *c) {
+void func_80100944(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
 
@@ -375,7 +378,8 @@ extern u8 D_80105BDC[];
  * (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, call func_8001EAE8 on three 0x14-byte
  * entries from D_80105BDC and then func_80100CD4(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
  * of f06 set, f1E -0x4F, f20 0xC8; f1C -0x12 and f09 8, then f1C 0x1C and f09 4). */
-void func_801009B8(TitleCtl *c) {
+void func_801009B8(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
     StgFx *fx;
@@ -426,7 +430,8 @@ extern u8 D_80105C18[];
 
 /* A title controller handler (the sibling of func_801009B8): while the word at +0x10 is 0 return the three objects' slots at +0x24,
  * +0x28, +0x2C to their pool (func_80031824), call func_8001EAE8 on five 0x14-byte entries from D_80105C18 and then func_80100CD4(3). */
-void func_80100B14(TitleCtl *c) {
+void func_80100B14(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
 
@@ -450,7 +455,8 @@ extern u8 D_80105C7C[];
 /* A title controller handler (the sibling of func_801009B8): while the word at +0x10 is 0 return the five objects' slots at +0x24..+0x34
  * to their pool (func_80031824), return the 64 records of D_800A3B40 (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
  * call func_8001EAE8 on three 0x14-byte entries from D_80105C7C and then func_80100CD4(4). */
-void func_80100B98(TitleCtl *c) {
+void func_80100B98(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
 
@@ -477,7 +483,8 @@ extern u8 D_80105CB8[];
 
 /* A title controller handler (the sibling of func_80100B14): while the word at +0x10 is 0 return the three objects' slots at +0x24,
  * +0x28, +0x2C to their pool (func_80031824), then call func_8001EAE8 on fourteen 0x14-byte entries from D_80105CB8. */
-void func_80100C4C(TitleCtl *c) {
+void func_80100C4C(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
     s32 i;
     u8 *p;
 
@@ -496,7 +503,7 @@ void func_80100C4C(TitleCtl *c) {
 }
 
 /* A title controller handler (the last entry, 0x80106118, of the D_801060D4 record, after func_80100C4C's): does nothing. */
-void func_80100CCC(TitleCtl *c) {
+void func_80100CCC(StgHdlRec *c) {
 }
 
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -1456,13 +1463,15 @@ void func_80102A24(StgRec *arg0) {
     }
 }
 
-void func_80102A90(u8 *arg0) {
+void func_80102A90(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
 extern u32 D_801066C4[];
 
-void func_80102AB0(StgRec *arg0) {
+void func_80102AB0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801066C4[arg0->f08])(arg0);
 }
 
@@ -1521,13 +1530,15 @@ void func_80102CCC(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-void func_80102D28(u8 *arg0) {
+void func_80102D28(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8003187C(arg0);
 }
 
 extern u32 D_801066D8[];
 
-void func_80102D48(StgRec *arg0) {
+void func_80102D48(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801066D8[arg0->f08])(arg0);
 }
 
@@ -1616,13 +1627,15 @@ void func_80103080(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-void func_801030DC(u8 *arg0) {
+void func_801030DC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8003187C(arg0);
 }
 
 extern u32 D_801066E8[];
 
-void func_801030FC(StgRec *arg0) {
+void func_801030FC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801066E8[arg0->f08])(arg0);
 }
 
@@ -1805,13 +1818,15 @@ void func_8010377C(StgRec *arg0) {
     func_80103318(arg0);
 }
 
-void func_801037F0(u8 *arg0) {
+void func_801037F0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8003187C(arg0);
 }
 
 extern u32 D_80106908[];
 
-void func_80103810(StgRec *arg0) {
+void func_80103810(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80106908[arg0->f08])(arg0);
 }
 
@@ -2137,13 +2152,15 @@ void func_80104320(StgRec *arg0) {
     func_80103D94(arg0);
 }
 
-void func_80104394(u8 *arg0) {
+void func_80104394(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8003187C(arg0);
 }
 
 extern u32 D_80106BFC[];
 
-void func_801043B4(StgRec *arg0) {
+void func_801043B4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80106BFC[arg0->f08])(arg0);
 }
 
@@ -2500,7 +2517,8 @@ StgFx *func_80104E7C(s16 *arg0) {
 
 extern u32 D_80106F04[];
 
-void func_80104EF4(StgRec *arg0) {
+void func_80104EF4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80106F04[arg0->f08])(arg0);
 }
 

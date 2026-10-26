@@ -350,7 +350,8 @@ s32 func_80111DF0(StgRec *arg0) {
     return 1;
 }
 
-void func_80111EA8(StgRec *arg0) {
+void func_80111EA8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80125368[arg0->f08])(arg0);
 }
 
@@ -429,7 +430,8 @@ void func_8011201C(StgRec *obj) {
     }
 }
 
-void func_801121A8(u8 *arg0) {
+void func_801121A8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
