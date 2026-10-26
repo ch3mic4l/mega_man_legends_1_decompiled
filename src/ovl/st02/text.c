@@ -214,7 +214,65 @@ void func_80100450(StgHdlRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100524);
+extern s32 D_8010A5D8;
+extern u32 D_8010A5DC;
+extern s32 D_800BBA98;
+
+/* One of the 0x38-byte title records at D_800BBA90 (PS1-layout). */
+typedef struct {
+    u8 b0;         /* 0x00 */
+    u8 pad01[7];
+    s32 w8;        /* 0x08 */
+    u8 pad0C[0x2C];
+} StgTitleRec;
+PS1_LAYOUT(StgTitleRec, 0x38);
+
+/* The word D_800BBA98 (title record 0's +0x08) seen as a one-member structure (see func_80100524). */
+typedef struct {
+    s32 w;
+} StgTitleWord;
+PS1_LAYOUT(StgTitleWord, 4);
+
+void func_80100524(StgHdlRec *h) {
+    StgTitleRec *title = PS1_P(StgTitleRec, PS1_A(&D_800BBA90)) /* PS1-layout */;
+    StgTitleWord *y0;
+    StgRec *rec;
+    u32 ang;
+
+    if (((StgRec *)h)->f10 == 0) {
+        title[0].b0 = 3;
+        title[1].b0 = 3;
+        title[2].b0 = 0;
+        title[0].w8 = 0xF00000;
+        title[1].w8 = 0xF00000;
+        rec = PS1_P(StgRec, ((StgRec *)h)->f30);
+        D_8010A5D8 = 0x500000;
+        D_8010A5DC = 0xFF060000;
+        rec->f09 = 6;
+        rec->f1C = 0;
+        rec->f20 = 0;
+        rec->f24 = 0;
+        rec->state = 0;
+        rec->f15E = 0x4210;
+        PS1_P(StgRec, D_8010A5D4)->f0D = 1;
+        D_8010A5E4 = 1;
+    }
+    if (((StgRec *)h)->f10 < 0xB4) {
+        /* matching form: the asm holds the address of D_800BBA98 (record 0's +0x08) in v1 for the load and the store
+         * (lui/addiu, lw/sw 0(v1)) and schedules the D_8010A5DC load above that store, which cc1 does only for a structure
+         * member reached through a pointer to that symbol; the direct `title[0].w8 -= 0x15555` changes 26 lines, a plain
+         * `s32 *` to it keeps the D_8010A5DC load below the store */
+        y0 = (StgTitleWord *)&D_800BBA98;
+        y0->w -= 0x15555;
+        title[1].w8 -= 0x15555;
+        ang = D_8010A5DC + 0x15555;
+        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) /* PS1-layout */ = ang >> 16;
+        D_8010A5DC = ang;
+        D_8010A5E4 = 1;
+        D_8010A5F4 = 1;
+        D_8010A5E8 = D_8010A5EC = D_8010A5F0 = (((StgRec *)h)->f10 * 0x60) / 180;
+    }
+}
 
 void func_8010068C(void) {}
 
@@ -248,7 +306,6 @@ void func_80100694(StgHdlRec *h) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100694);
 #endif
 
-extern s32 D_800BBA98;
 extern s16 D_800BBAB0;
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_800BBAD0;
