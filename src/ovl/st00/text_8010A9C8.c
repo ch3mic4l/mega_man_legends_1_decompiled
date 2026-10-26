@@ -2337,7 +2337,42 @@ hit:
     *((u8 *)arg0 + 0x76) = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F8E8);
+/* The same function as st05's func_80121FDC (identical asm: tools/families.py). */
+void func_8010F8E8(StgRec *arg0) {
+    s32 x;
+    s32 y;
+    s32 z;
+    StgFx *fx;
+    /* unused frame slot shared with the sibling functions func_80113100, func_8011E334, func_80121B70 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
+
+    x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    arg0->f88 = 0x3D48000E;
+    arg0->f8C = 0x2C808080;
+    arg0->pos.x = x;
+    *(u16 *)((u8 *)arg0 + 0x90) = x; /* PS1-layout */
+    arg0->pos.y = y;
+    *(u16 *)((u8 *)arg0 + 0x92) = y; /* PS1-layout */
+    arg0->pos.z = z;
+    *(u16 *)((u8 *)arg0 + 0x94) = z; /* PS1-layout */
+    if (arg0->f03 & 0x80) {
+        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 20 lines (268 -> 248 B) */
+        *((u8 *)arg0 + 0x96) = D_8011C834[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011C836[(s8)arg0->f0F * 2]; /* PS1-layout */
+    } else {
+        *((u8 *)arg0 + 0x96) = D_8011C81C[(s8)arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8011C81E[(s8)arg0->f0F * 2]; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        func_80110164(arg0, fx);
+    }
+    arg0->f00 = 0;
+    func_800318D8((u8 *)arg0);
+}
 
 /* State 1 of the record's other handler row (see func_8010F674, of which this is the variant without the +0x7C and flag-1 test): the flags +0x9C decide.
  * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
