@@ -56,38 +56,35 @@ void Nearobj_mask_clear(s8 id) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * handwritten asm function (GTE), no C form was tried to match. */
+/* FUNCTIONAL: byte-identical to the asm (plain tools/diff.py: MATCH, m7-lane6big12), but only with the pad word sxy[1]: the frame has an
+ * empty word between SXY2 (sp+0) and the depth (sp+8) that no sibling's frame shares (searched: no other function stores SXY2 and SZ3 / 4
+ * this way), so by the 2026-10-25 rule (docs/compiler.md section 7) the form stays FUNCTIONAL. An 8-byte SVECTOR for SXY2 matches too (the
+ * same pad); two scalars give the 8-byte frame (5 lines). */
 /* Loads the GTE rotation matrix and control registers 0-7 from the eight scratchpad words at 0x08..0x24, then for each of the
  * 24 objects whose bit (31 - n of D_80098798, low byte ignored) is set transforms the vertex at object+0xBC with RTPS and clears the
- * two words at +0xBC and +0xC0. The original also leaves SZ3 / 4 and SXY2 in two dead stack slots; not kept. */
+ * two words at +0xBC and +0xC0. The original also leaves SZ3 / 4 and SXY2 in two stack slots no one reads (z, sxy); the object's
+ * address is read from D_800BE478 again after each store, as the asm does. */
 void func_80035508(void) {
-    u32 *sp = MEMMAP_PTR(SCRATCHPAD(8));
+    s32 sxy[2]; /* sxy[1] is never used: the pad above */
+    s32 z;
     u32 bits;
     s32 i;
 
-    gte_ctc2(0, sp[0]);
-    gte_ctc2(1, sp[1]);
-    gte_ctc2(2, sp[2]);
-    gte_ctc2(3, sp[3]);
-    gte_ctc2(4, sp[4]);
-    gte_ctc2(5, sp[5]);
-    gte_ctc2(6, sp[6]);
-    gte_ctc2(7, sp[7]);
-    bits = D_80098798 & ~0xFFu;
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+    bits = D_80098798 & ~0xFF;
     if (bits == 0) {
         return;
     }
-    for (i = 0; i < 0x18; i++, bits <<= 1) {
+    for (i = 0; i < 0x18; bits <<= 1, i++) {
         if (bits > 0x7FFFFFFF) {
-            u8 *obj = PS1_P(u8, D_800BE478[i]);
-
-            gte_lwc2(0, obj, 0xBC);
-            gte_lwc2(1, obj, 0xC0);
+            gte_ldv0(PS1_P(u8, D_800BE478[i]) + 0xBC);
             gte_ld_wait();
             gte_rtps();
-            *(s32 *)(obj + 0xBC) = 0; /* PS1-layout */
-            *(s32 *)(obj + 0xC0) = 0;
+            *(s32 *)(PS1_P(u8, D_800BE478[i]) + 0xBC) = 0; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, D_800BE478[i]) + 0xC0) = 0; /* PS1-layout */
+            gte_mfc2_sz3q(&z);
+            gte_swc2(14, &sxy, 0);
         }
     }
 }

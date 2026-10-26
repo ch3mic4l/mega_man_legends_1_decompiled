@@ -34,6 +34,7 @@ void func_8001F070(void);
 void func_80031988(u8 *arg0);
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
+void func_8003187C(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 D_8011CCBC[];
 extern u8 D_8011CDCC[];
@@ -2764,7 +2765,100 @@ void func_8010FBB8(ObjHdr *h) {
     *(u32 *)((u8 *)t + 0x14) = 0; /* PS1-layout: word at 0x4F4 */
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010FD88);
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[2];
+    s32 f4;         /* 0x04 */
+    s32 f8;         /* 0x08 */
+    u8 padC[8];
+    s32 f14;        /* 0x14 */
+    s32 f18;        /* 0x18 */
+    u8 pad1C[0x18];
+    u32 link34;     /* 0x34, address of a child object (a StgRec) */
+    u32 link38;     /* 0x38, address of a child object (a StgRec) */
+} Stg4E0Grp;
+PS1_LAYOUT(Stg4E0Grp, 0x3C);
+
+extern u32 D_8009884C;
+extern u8 D_8011E1A4[];
+void Hud_row_take(u8 *, s32, s32, s32, s32);
+
+/* The same function as st00's func_801078B8 (identical asm: tools/families.py). */
+void func_8010FD88(StgRec *obj) {
+    Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    u8 *c;
+    s32 life;
+    s32 height;
+
+    c = func_80031518();
+    grp->link34 = PS1_A(c);
+    if (c != 0) {
+        PS1_P(StgRec, grp->link34)->f00 = 0x25;
+        PS1_P(StgRec, grp->link34)->f02 = 0xA;
+        PS1_P(StgRec, grp->link34)->f03 = 0;
+        PS1_P(StgRec, grp->link34)->f0C = obj->f01;
+        PS1_P(StgRec, grp->link34)->f0D = 2;
+        PS1_P(StgRec, grp->link34)->f0E = 0x40;
+        PS1_P(StgRec, grp->link34)->f0F = 1;
+    } else {
+        func_8003187C((u8 *)obj);
+    }
+    c = func_80031518();
+    grp->link38 = PS1_A(c);
+    if (c != 0) {
+        /* NEEDED: the child is reached through the group's link word (PS1_P(..., grp->link38)) at each store; a local holding the pointer is 34 lines off and 28 B shorter (656 -> 628 B). */
+        PS1_P(StgRec, grp->link38)->f00 = 0x25;
+        PS1_P(StgRec, grp->link38)->f02 = 0xA;
+        PS1_P(StgRec, grp->link38)->f03 = 1;
+        PS1_P(StgRec, grp->link38)->f0C = obj->f01;
+        PS1_P(StgRec, grp->link38)->f0D = 4;
+        if (obj->f03 != 0) {
+            PS1_P(StgRec, grp->link38)->f0E = 1;
+        } else {
+            PS1_P(StgRec, grp->link38)->f0E = 0;
+        }
+    } else {
+        func_8003187C((u8 *)obj);
+        func_800318D8(PS1_P(u8, grp->link34));
+    }
+    obj->f54 = 0;
+    obj->f58 = 0;
+    *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    obj->f00 |= 2;
+    func_8002F9C4((u8 *)obj, 0);
+    obj->f158 = 0x02000200;
+    *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    grp->flags = 0x1E;
+    grp->f4 = 0;
+    grp->f8 = 0;
+    grp->f14 = 0;
+    grp->f18 = 0;
+    /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
+    func_80036478((u8 *)grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
+    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
+    obj->f78 = PS1_A(D_8011E1A4);
+    obj->f10 = 0;
+    *(u16 *)((u8 *)obj + 0x6E) = life; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xB0) = life; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0xB2) = life; /* PS1-layout */
+    height = func_80048E6C((u8 *)obj);
+    ((StgMove *)obj)->pos.y = height;
+    ((StgMove *)obj)->fix.y = (u32)(s32)height << 16;
+    if (obj->f03 != 0) {
+        *(s8 *)((u8 *)obj + 0x107) = -1; /* PS1-layout */
+        obj->f08 = 1;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        func_800322A8((u8 *)obj, 0, 0);
+        Hud_row_take((u8 *)obj, 0, 0, 0x51, 0x203050);
+    } else {
+        obj->f08 = 4;
+        obj->f09 = 0xE;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        func_800322A8((u8 *)obj, 1, 0);
+    }
+    obj->f15E = 0x4210;
+}
 
 void func_8005D6E8(u8 *);
 s32 func_80112918(StgRec *);
@@ -2890,7 +2984,6 @@ void func_801101D4(StgRec *arg0) {
     *(u32 *)t->blk14 = 0;
 }
 
-void func_8003187C(u8 *arg0);
 
 void func_801103D0(StgRec *arg0) {
     func_8003187C((u8 *)arg0);
@@ -2915,11 +3008,161 @@ void func_80110410(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8011047C);
+typedef struct {
+    u8 pad0[4];
+    s16 cnt;
+    s16 f6;
+    s16 f8;
+    u8 padA[0xA];
+    u32 f14;
+} Stg4E0;
+/* The same function as st00's func_80107FAC (identical asm: tools/families.py). */
+void func_8011047C(StgRec *obj) {
+    Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 hit;
+    s32 y;
+    s32 h;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 1;
+        t->cnt = 0x50;
+        t->f8 = 0;
+        /* fall through */
+    case 1:
+        if ((u32)obj->f80 <= 0xC7FFF) {
+            obj->fAC = obj->fAD;
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                obj->f09 = 6;
+            } else {
+                obj->f09 = 3;
+                obj->f0D = 6;
+            }
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            return;
+        }
+        t->cnt--;
+        if (t->cnt < 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                obj->f09 = 2;
+            } else {
+                obj->f09 = 3;
+                obj->f0D = 2;
+            }
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            t->f6 = 0x3C;
+        }
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20)) & 0xFFF;
+        func_8002FEA4((u8 *)obj, 0x100, 0, 0);
+        hit = func_8004B414((u8 *)obj);
+        if ((obj->fA4 & 3) == 0) {
+            func_8001A050(0xC8, &obj->pos);
+        }
+        h = func_80048E6C((u8 *)obj);
+        obj->pos.y = h;
+        ((StgMove *)obj)->fix.y = (u32)(s32)h << 16;
+        y = obj->pos.y;
+        if (y - ((StgMove *)obj)->pos2.y >= 0 ? y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - y >= 0x21) {
+            obj->f09 = 3;
+            obj->f0D = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
+            ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+            ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
+            return;
+        }
+        if (hit & 0xF00) {
+            obj->f09 = 3;
+            obj->f0D = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
+        }
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801106F0);
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801109A4);
+s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
+extern s16 D_8011E24C[3];
+
+/* The same function as st00's func_801084D4 (identical asm: tools/families.py). */
+void func_801109A4(StgRec *obj) {
+    Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgFx *fx;
+    s32 hit;
+    s32 y;
+    s32 h;
+    s32 i;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 2;
+        t->f8 = 0;
+        t->cnt = t->f6;
+        /* fall through */
+    case 1:
+        t->cnt--;
+        if (t->cnt < 0 || (t->f14 & 0x02000000) || (u32)obj->f80 <= 0x47FFF) {
+            *(u16 *)t |= 1;
+            return;
+        }
+        func_8002FEA4((u8 *)obj, 0x200, 0, 0);
+        hit = func_8004B414((u8 *)obj);
+        h = func_80048E6C((u8 *)obj);
+        obj->pos.y = h;
+        ((StgMove *)obj)->fix.y = (u32)(s32)h << 16;
+        y = obj->pos.y;
+        if (y - ((StgMove *)obj)->pos2.y >= 0 ? y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - y >= 0x21) {
+            obj->f09 = 3;
+            obj->f0D = 2;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
+            ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+            ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
+            t->f6 = t->cnt;
+            return;
+        }
+        if (hit & 0xF00) {
+            obj->f09 = 3;
+            obj->f0D = 2;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
+            t->f6 = t->cnt;
+            return;
+        }
+        if (func_80031E60((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+            obj->f09 = 3;
+            obj->f0D = 1;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            obj->fAC = obj->fAD;
+            t->f6 = t->cnt;
+            return;
+        }
+        if (obj->fA6 == 1) {
+            for (i = 0; i < 3; i++) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x42;
+                    func_8002FEA4((u8 *)obj, D_8011E24C[i], 0, 0);
+                    fx->f38 = ((StgMove *)obj)->pos;
+                    fx->f38.y = func_80048E6C((u8 *)obj);
+                    ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+                    ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
+                }
+            }
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)obj)->pos);
+            func_8001A050(0xC2, &((StgMove *)obj)->pos);
+        }
+        return;
+    }
+}
 
 extern u8 D_8011E1C8[];
 extern u8 D_8011E1F8[];

@@ -121,6 +121,8 @@ def c_source(commands):
         "void f_mtc2_ircol(u16 *p) { gte_mtc2_ircol(p); }",
         "void f_mfc2_ircol(u16 *p) { gte_mfc2_ircol(p); }",
         "void f_mfc2_sz3q(s32 *p) { gte_mfc2_sz3q(p); }",
+        "void f_swc2_mac(s32 *p) { gte_swc2_mac(p); }",
+        "void f_ldv0(s32 *p) { gte_ldv0(p); }",
         # the multi-register moves: the values in the argument registers $4..$7, the moves in the macro's order
         "void f_mtc2_sxy3(u32 a, u32 b, u32 c) { gte_mtc2_sxy3(a, b, c); }",
         "void f_mtc2_sz3(u32 a, u32 b, u32 c) { gte_mtc2_sz3(a, b, c); }",
@@ -217,6 +219,8 @@ def expected_functions(commands):
         "f_mtc2_ircol": IRCOL_LD_WORDS + [JR_RA, NOP],
         "f_mfc2_ircol": IRCOL_ST_WORDS + [JR_RA, NOP],
         "f_mfc2_sz3q": SZ3Q_WORDS + [JR_RA, NOP],
+        "f_swc2_mac": [mem(SWC2, 4, 25, 0), mem(SWC2, 4, 26, 4), mem(SWC2, 4, 27, 8), JR_RA, NOP],
+        "f_ldv0": [mem(LWC2, 4, 0, 0), mem(LWC2, 4, 1, 4), JR_RA, NOP],
         "f_mtc2_sxy3": [cop_move(MTC2, 4, 12), cop_move(MTC2, 6, 14), cop_move(MTC2, 5, 13), JR_RA, NOP],
         "f_mtc2_sz3": [cop_move(MTC2, 4, 17), cop_move(MTC2, 5, 18), cop_move(MTC2, 6, 19), JR_RA, NOP],
         "f_mtc2_sz4": [cop_move(MTC2, 4, 16), cop_move(MTC2, 5, 17), cop_move(MTC2, 6, 18), cop_move(MTC2, 7, 19), JR_RA, NOP],
@@ -278,7 +282,7 @@ def preprocess(flags, text):
 
 SNIPPET = ('#include "common.h"\n#include "gte.h"\n'
            "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_lwc2_m(1, p, 8); gte_swc2(14, p, 8); gte_ctc2_rt(p); gte_ctc2_tr(p); gte_ctc2_tv(p);\n"
-           "    gte_mtc2_ircol((u16 *)p); gte_mfc2_ircol((u16 *)p); gte_mfc2_sz3q((s32 *)p);\n"
+           "    gte_mtc2_ircol((u16 *)p); gte_mfc2_ircol((u16 *)p); gte_mfc2_sz3q((s32 *)p); gte_swc2_mac((s32 *)p); gte_ldv0((s32 *)p);\n"
            "    gte_mtc2_sxy3(x, p[1], p[2]); gte_mtc2_sz3(x, p[3], p[4]); gte_mtc2_sz4(x, p[1], p[2], p[3]);\n"
            "    gte_ld_wait(); gte_rtps(); gte_mvmva(1, 0, 0, 3, 0); gte_sqr(1); gte_cmd(GTE_IMM(1, 1, 1, 0, 0, 0, 0));\n"
            "    return gte_mfc2(25) + gte_cfc2(31) + gte_mfc2_nd(1) + gte_cfc2_nd(2); }\n")

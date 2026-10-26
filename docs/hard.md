@@ -645,6 +645,7 @@ Both stay FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#els
 The vertex projection and ordering-table hook of a player record (932 bytes, `src/main/game_8001F23C.c`, called by `func_80027678`). FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/func_80027F78.c` (GTE through `include/gte.h`, the OT links through `getaddr`/`setaddr`/`catPrim`). Short match attempt only (the function is over 400 bytes, the rule is a short try): the C compiles to 896 bytes against 932 with 174 differing lines; the original is hand-scheduled (the matrix words go through `$t4`-`$t7`, the ordering-table arithmetic through `$t0`-`$t2` and `$t6`, a loop counter in `$a3`) and the C's allocation differs from the first RTPS on. Not pursued with the permuter (time box).
 
 ### func_80019C20 (stage rung, m7-stage20 r1)
+**MATCHING since m7-swfix27** (`docs/hard-m7-swfix27.md`: the request bytes as `u8` scalars and the table test as an if / else-if). Kept as the record of the FUNCTIONAL stage:
 The per-frame music hook of the area `D_800C356E` (248 bytes, `src/main/game_80017618.c`, a sibling of `func_80019D18`). FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; the stage table is read through `| PS1_KSEG0_BASE`, which the original does not have: a stage with no table (0) reads low RAM on the console, and `PS1_P` of 0 aborts on the PC), test `src/pc/functest/func_80019C20.c` (the hook entries are the game's own `func_8001D854` through an installed R4 table; a hook that changes `D_800C356E` and the game's other, asm, hooks are not reached). Match attempt: the plain C is 264 bytes against 248 (35 differing lines; the first version without `need` and a restructured one 33): cc1 keeps the flag in `$s0` and saves `$s1` where the original keeps it in `$a1`, nothing live across the second call. Permuter 30 minutes (`-j3`): best score 590, reached only by testing the uninitialised `need` and `table` before the hook call (not a semantics-preserving form), so no match.
 
 ### func_80027BE0 (stage rung, m7-stage21 r1)
@@ -1022,6 +1023,18 @@ Written up in `docs/hard-m7-swfix25.md`: `func_8002D0D0` MATCHING (the dead head
 split of main's `.sdata`, measured: byte-identical, census 4,855 -> 4,853), `Card_choose_card` (was `func_80066764`) MATCHING (the choice as a `switch` on an `s16` local),
 `func_8001E968` from 48 to 20 lines (class 0xE0 in its own case), the `.sbss` lead for `func_80037440`, and the recheck of
 `func_8002CB18`'s permuter hits under that ruling (no reuse among them).
+
+## m7-swfix28 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix28.md`: `func_80019C20` without the dead store (`table` assigned, then read), the `-G0` block for
+`func_800598C8` measured and not cut (the function reads four globals through `$gp`), its byte read as byte 1 of the answer word (46 ->
+24 lines) and a sched1 lead for the s3/s0 slot that is left.
+
+## m7-swfix27 (swfix lane, r1)
+
+Written up in `docs/hard-m7-swfix27.md`: `D_800C356E` / `D_800C356F` as `u8` scalars (the `-G32` units keep `u8 []`), the formlint
+findings that exposed in eight overlay functions, `func_80019C20` MATCHING, an inlined-helper lead for `func_8002D320` (its 0x10
+frame), the figures of `func_8001E968` and `func_800598C8` (a per-access byte that needs the `-G` question), and the pool measured.
 
 ## m7-swfix26 (swfix lane, r1)
 

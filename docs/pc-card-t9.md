@@ -401,13 +401,13 @@ Evidence tags as in T9p. The recipe is T9q's (`--support-at pass:7000` after the
 | # | Function | Size | Tier | Test | Table type | Name |
 |---|---|---|---|---|---|---|
 | 1 | `main:func_80023728` | 396 B | FUNCTIONAL | `func_80023728.c` (GTE model, 700 cases, 14 model controls, 25 of 26 hand mutants killed; the survivor is equivalent, see `docs/hard-ptrorder.md`) | none (called directly) | `Scene_view_draw` (proposed) |
-| 2 | `support:Support_draw_models` | 48 B | MATCHING | covered by `func_801D8490`'s test, which runs it for real with an `ld --wrap` hook for `func_80028F90` | called directly | `func_801D8564` |
+| 2 | `support:Support_draw_models` | 48 B | MATCHING | covered by `func_801D8490`'s test, which runs it for real with an `ld --wrap` hook for `Model_draw_jointed` | called directly | `func_801D8564` |
 | 3 | `support:Support_roll_talk_step` | 836 B | FUNCTIONAL (no match after 45 min + 30 min permuter; 4 bytes short: the store scheduling of step 0) | `support_Support_roll_talk_step.c` (9,730 cases, 26 model controls, 43 C mutants killed) | `void(void)` handler (`Support_step_fn`) | `Support_roll_talk_step` (proposed) |
 | 4 | `main:Moji_cmd_9B_sce_flag_clear` | 72 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_9B_sce_flag_clear` (counterpart of `func_800553A8`) |
 | 5 | `main:Moji_cmd_BF_jump` | 308 B | MATCHING | none needed | `MojiCmdFn` | `Moji_cmd_BF_jump` |
 | 6 | `main:Moji_cmd_8E_sound_request` | 80 B | MATCHING (PC side: `PC_HOOK(sound_request, id)`, the `func_80016798` idiom: a prototyped call to `func_8001A008` sign-extends the id with `sll/sra` where the original masks it with `andi`) | none needed | `MojiCmdFn` | `Moji_cmd_8E_sound_request` |
 
-The infrastructure the third function needed: `FUNCTEST_OVL_DOUBLES` (same-overlay C callees as strong `<id>__<name>` definitions with a `__real_` body), generic wraps for `func_80028F90` and `func_8005382C`, and overlay asm callees as strong stand-ins in `wraps.c`. `func_801D8490` and `func_801D8B68` became overlay doubles in the same commit.
+The infrastructure the third function needed: `FUNCTEST_OVL_DOUBLES` (same-overlay C callees as strong `<id>__<name>` definitions with a `__real_` body), generic wraps for `Model_draw_jointed` and `func_8005382C`, and overlay asm callees as strong stand-ins in `wraps.c`. `func_801D8490` and `func_801D8B68` became overlay doubles in the same commit.
 
 **The cases after every code commit [M].** Two saves slot 1 and 2, the corrupted card slot 1 and 2, Continue with (300,000 frames) and without a save, and the scripted New Game: after each code commit all ran to the frame limit (status 0), every press went down, none stopped at a missing function. The plain `--support-at` run (14,000 frames) and the Roll run (`pass:9000 CROSS`) end at the frame limit with no stop after the sixth commit; only the Data branch stops (`support:Support_data_talk_step`).
 
