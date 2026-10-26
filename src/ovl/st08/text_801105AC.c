@@ -983,7 +983,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_80111B08(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
-    s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B) */
+    s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B); asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
     u8 *slot;
     u8 next; /* u8: as u32 or s32, 21 differing lines (540 -> 536 B) */
 
@@ -1062,7 +1062,7 @@ extern u8 D_80118503[];
 void Stg_tile_anim_step(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
-    s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B) */
+    s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B); asm: `sll v0,s3,16; sra s2,v0,16` narrows the counter (s3/s2) that an addiu steps */
     u8 *slot;
     u8 next;  /* u8: as u32 or s32, 22 differing lines (512 -> 508 B) */
     u32 frame16;
