@@ -17,6 +17,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "stgqueue.h"
+#include "movecheck.h"
 #include "ovl/st1a_decls.h"
 
 void func_8011C870(StgRec *arg0) {
