@@ -115,6 +115,15 @@ def test_lui_feeding_an_ori_keeps_its_immediate():
     assert one != other
 
 
+def test_ori_low_half_of_a_lui_ori_pair_is_kept():
+    """`lui; ori` constants with equal hi halves and different lo halves are different numbers: the `ori` immediate is not masked."""
+    lui = encode_i(LUI_OP, ZERO, T0, 0x1234)
+    one = masked_of([lui, encode_i(ORI_OP, T0, T0, 0x5678)])
+    other = masked_of([lui, encode_i(ORI_OP, T0, T0, 0x9ABC)])
+    assert one[1] == encode_i(ORI_OP, T0, T0, 0x5678)
+    assert one != other
+
+
 def test_lui_with_a_different_numeric_value_does_not_hash_alike():
     """Two functions differing only in a lone `lui` constant (a bit mask, say) are not duplicates."""
     assert masked_of([encode_i(LUI_OP, ZERO, T0, 0x0001)]) != masked_of([encode_i(LUI_OP, ZERO, T0, 0x0002)])

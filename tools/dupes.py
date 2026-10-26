@@ -117,7 +117,7 @@ can change, word by word, and keeps everything else:
   register: then it is the relocated hi half of a symbol. A `lui` that no such access consumes, or
   that feeds an `ori` (`li`, a plain 32-bit constant), keeps its immediate: it is a numeric constant
   (a bit mask, a fixed RAM address such as a table base) and two copies that differ in it differ.
-- an `addiu`/`ori`/load/store immediate is masked only when it *consumes* a still-live `lui` result
+- an `addiu`/load/store immediate (never an `ori`: a `lui; ori` pair is a plain constant, both halves kept) is masked only when it *consumes* a still-live `lui` result
   in its base register (a genuine hi/lo pair, tracked per register across the function -- see
   below), **or** when its base register is `$gp` (gp-relative: main is `-G8`, overlays are `-G0`, so
   the same source compiled either way never shares one gp value). An immediate that is neither is
@@ -473,10 +473,10 @@ def mask_function(entries: list) -> list:
             masked[idx] = word & 0xFC000000
         elif rs == GP_REG and (op == "addiu" or op in MEMORY_OPS):
             masked[idx] = word & 0xFFFF0000
-        elif is_lo_use and rs is not None and rs in pending_hi:
+        elif is_lo_use and rs is not None and rs in pending_hi and op != "ori":
+            # `lui; ori` builds a plain 32-bit constant (`li`), never a symbol: both halves stay ordinary immediates
             masked[idx] = word & 0xFFFF0000
-            if op != "ori":  # `lui; ori` builds a plain 32-bit constant (`li`), never a symbol: its hi half stays an ordinary immediate
-                relocated.add(pending_hi[rs])
+            relocated.add(pending_hi[rs])
 
         if op == "lui":
             rt = psyq_detect._reg(instr, "rt")
