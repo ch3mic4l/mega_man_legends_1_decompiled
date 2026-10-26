@@ -739,7 +739,6 @@ void func_80112B58(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
     u16 pitch;
-    s8 kind;
     u16 *ang;
     u8 *shot;
 
