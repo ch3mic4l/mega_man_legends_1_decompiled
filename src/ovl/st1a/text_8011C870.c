@@ -56,9 +56,9 @@ void func_8011C870(StgRec *arg0) {
                 fx->f2 = 0x80;
                 fx->f3 = 2;
                 fx->f38 = *(StgPos *)((u8 *)arg0 + 0x180 + i * 8); /* PS1-layout: the walk runs past f180[10] (up to 15 positions) */
-                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
-                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
-                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF));
+                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF));
+                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF));
             }
         }
         *(s16 *)(s + 0xCE) = *(u16 *)(s + 0xCE) + 1; /* PS1-layout */
@@ -732,7 +732,146 @@ void func_8011EAFC(StgRec *arg0, s32 arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011ED6C);
+/* Takes damage for the boss record: copies the life f6E to fB2, takes the first non-zero hit value (low 24 bits) of the 18 hit slots at 0x448 + i * 8 (the
+ * slots func_8011EAFC hands to func_800341BC) and clears them all. A hit above the remaining life ends it: with the player still alive (life >= 0) it sets the
+ * player's f449, the life to 0, the halfword at 0x4D8 to -1 and the state f09 to 7 (f0A and f0B to 0); otherwise only the life drops to 0. A smaller hit plays
+ * sound 0xA0, lights the record (f15E = 0x7FFF) and subtracts it; no hit sets f15E back to 0x4210. When the life changed, it finds the first of the steps
+ * 6, 12, 16, 19, 25, 32, 38, 44, 48, 51 and 57 sixty-fourths of the maximum fB0 the life is at or below and, the first time for that step (one bit each in the
+ * word at 0x51C), plays a pain sound: 0x204, 0x203, 0x202 or 0x201 at the steps 6, 16, 32 and 48, else 0x1FA or 0x1FB at random. */
+void func_8011ED6C(StgRec *arg0) {
+    u8 *s = (u8 *)arg0 + 0x440; /* PS1-layout */
+    s32 i;
+    s32 dmg;
+    s32 m;
+
+    arg0->fB2 = arg0->f6E;
+    for (i = 0; i < 18; i++) {
+        dmg = *(u32 *)(s + 8 + i * 8) & 0x00FFFFFF; /* PS1-layout: the hit slots at record 0x448; the low 24 bits are the damage, not an OT link */
+        if (dmg != 0) {
+            break;
+        }
+    }
+    for (i = 17; i >= 0; i--) {
+        *(u32 *)(s + 8 + i * 8) = 0; /* PS1-layout */
+    }
+    if (arg0->f6E < dmg) {
+        if (((PL_WORK *)D_800B51B0)->life >= 0) {
+            ((PL_WORK *)D_800B51B0)->f449 = 1;
+            arg0->f6E = 0;
+            *(s16 *)(s + 0x98) = -1; /* PS1-layout: the halfword at record 0x4D8 */
+            arg0->f09 = 7;
+            arg0->state = 0;
+            arg0->f0B = 0;
+        } else {
+            arg0->f6E = 0;
+        }
+    } else if (dmg != 0) {
+        func_8001A050(0xA0, &arg0->pos);
+        arg0->f15E = 0x7FFF;
+        arg0->f6E -= dmg;
+    } else {
+        arg0->f15E = 0x4210;
+    }
+    if (arg0->f6E == arg0->fB2) {
+        return;
+    }
+    m = arg0->fB0 >> 6;
+    if (arg0->f6E <= m * 6) {
+        if (*(u32 *)(s + 0xDC) & 1) { /* PS1-layout: the flag word at record 0x51C */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 1; /* PS1-layout */
+        func_8001A050(0x204, &arg0->pos);
+    } else if (arg0->f6E <= m * 12) {
+        if ((*(u32 *)(s + 0xDC) >> 1) & 1) { /* PS1-layout; matching form: the bit is tested shifted down (srl/andi); `& 2` changes 31 lines */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 2; /* PS1-layout */
+        if (rand() & 1) {
+            func_8001A050(0x1FA, &arg0->pos);
+        } else {
+            func_8001A050(0x1FB, &arg0->pos);
+        }
+    } else if (arg0->f6E <= m * 16) {
+        if ((*(u32 *)(s + 0xDC) >> 2) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 4; /* PS1-layout */
+        func_8001A050(0x203, &arg0->pos);
+    } else if (arg0->f6E <= m * 19) {
+        if ((*(u32 *)(s + 0xDC) >> 3) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 8; /* PS1-layout */
+        if (rand() & 1) {
+            func_8001A050(0x1FA, &arg0->pos);
+        } else {
+            func_8001A050(0x1FB, &arg0->pos);
+        }
+    } else if (arg0->f6E <= m * 25) {
+        if ((*(u32 *)(s + 0xDC) >> 4) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 0x10; /* PS1-layout */
+        if (rand() & 1) {
+            func_8001A050(0x1FA, &arg0->pos);
+        } else {
+            func_8001A050(0x1FB, &arg0->pos);
+        }
+    } else if (arg0->f6E <= m * 32) {
+        if ((*(u32 *)(s + 0xDC) >> 5) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 0x20; /* PS1-layout */
+        func_8001A050(0x202, &arg0->pos);
+    } else if (arg0->f6E <= m * 38) {
+        if ((*(u32 *)(s + 0xDC) >> 6) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 0x40; /* PS1-layout */
+        if (rand() & 1) {
+            func_8001A050(0x1FA, &arg0->pos);
+        } else {
+            func_8001A050(0x1FB, &arg0->pos);
+        }
+    } else if (arg0->f6E <= m * 44) {
+        if ((*(u32 *)(s + 0xDC) >> 7) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 0x80; /* PS1-layout */
+        if (rand() & 1) {
+            func_8001A050(0x1FA, &arg0->pos);
+        } else {
+            func_8001A050(0x1FB, &arg0->pos);
+        }
+    } else if (arg0->f6E <= m * 48) {
+        if ((*(u32 *)(s + 0xDC) >> 8) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 0x100; /* PS1-layout */
+        func_8001A050(0x201, &arg0->pos);
+    } else if (arg0->f6E <= m * 51) {
+        if ((*(u32 *)(s + 0xDC) >> 9) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 0x200; /* PS1-layout */
+        if (rand() & 1) {
+            func_8001A050(0x1FA, &arg0->pos);
+        } else {
+            func_8001A050(0x1FB, &arg0->pos);
+        }
+    } else if (arg0->f6E <= m * 57) {
+        if ((*(u32 *)(s + 0xDC) >> 10) & 1) { /* PS1-layout */
+            return;
+        }
+        *(u32 *)(s + 0xDC) |= 0x400; /* PS1-layout */
+        if (rand() & 1) {
+            func_8001A050(0x1FA, &arg0->pos);
+        } else {
+            func_8001A050(0x1FB, &arg0->pos);
+        }
+    }
+}
 
 s32 func_8011F150(StgRec *arg0, s32 arg1) {
     s16 temp_v0;
