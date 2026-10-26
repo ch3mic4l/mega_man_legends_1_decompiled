@@ -618,8 +618,8 @@ void func_80111EBC(StgRec *arg0) {
     }
 }
 
-void func_80111F78(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80111F78(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 typedef struct {
