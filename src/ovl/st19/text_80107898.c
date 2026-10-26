@@ -644,7 +644,13 @@ void func_8010896C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108CAC);
+/* Box test on the ground plane: 1 when a lies within half-widths wx and wz of b on x and z (-w <= a - b < w, folded into one unsigned compare per axis), else 0. */
+s32 func_80108CAC(StgPos a, StgPos b, s32 wx, s32 wz) {
+    if ((u16)(wx + (a.x - b.x)) < (s16)wx * 2 && (u16)(wz + (a.z - b.z)) < (s16)wz * 2) {
+        return 1;
+    }
+    return 0;
+}
 
 /* Steps a script of u16 pairs (sound id, frames): when the frame counter f378 runs out, starts the sound of the pair at the cursor (word f374/f376; id 0 is silent) at the record's position, loads the pair's frame count and steps the cursor on; a following 0xFFFF pair sends the cursor back by its next halfword times two words. */
 void func_80108D18(StgRec *arg0) {
