@@ -18,6 +18,7 @@ Range base: the master merge `359cd9866`. Per function: (a) the plain form (`too
 ## Outcome counts
 
 (a) MATCHING plain forms: 24 function rows below; (c) FUNCTIONAL: 414 function rows below (some functions carry several findings).
+(The outcomes below are as of r1; the r2 section at the end restores 64 of the D10 and 120 of the D5 demotions, and the rows say so.)
 Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extension -> 12 at the end (D7 3, D10 9; the functions listed under *Not done*).
 
 ## Comment-only commits
@@ -70,147 +71,147 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010F3E0 | st1a | a MATCHING (plain form) | D5: the device dropped | dc5764b3e |
 | func_8010FD0C | st13 | a MATCHING (plain form) | D5: the device dropped | fe0a12dbf |
 | func_8011072C | st1a | a MATCHING (plain form) | D5: the device dropped | 6a5cc6c73 |
-| Logo_scene_movie | logo | c FUNCTIONAL | unused locals that shape the frame (D5) | 662b2325a |
-| Logo_scene_wait | logo | c FUNCTIONAL | unused locals that shape the frame (D5) | 662b2325a |
-| func_8003234C | main | c FUNCTIONAL | unused locals that shape the frame (D5) | e5ee529a2 |
-| func_800323FC | main | c FUNCTIONAL | unused locals that shape the frame (D5) | e5ee529a2 |
-| func_80032538 | main | c FUNCTIONAL | unused locals that shape the frame (D5) | e5ee529a2 |
-| func_800331A0 | main | c FUNCTIONAL | unused locals that shape the frame (D5) | e5ee529a2 |
-| func_8001DA58 | main | c FUNCTIONAL | unused locals that shape the frame (D5) | a3dac45ba |
-| func_80037CD8 | main | c FUNCTIONAL | unused locals that shape the frame (D5) | b621e071e |
-| func_80038370 | main | c FUNCTIONAL | unused locals that shape the frame (D5) | b621e071e |
-| func_800433FC | main | c FUNCTIONAL | unused locals that shape the frame (D5) | a2ea3cce9 |
-| func_80044BA0 | main | c FUNCTIONAL | unused locals that shape the frame (D5) | 58b2c8a5c |
-| func_80045170 | main | c FUNCTIONAL | unused locals that shape the frame (D5) | 58b2c8a5c |
-| Contact_move_target | main | c FUNCTIONAL | unused locals that shape the frame (D5) | 1dd85b290 |
-| func_80067D10 | main | c FUNCTIONAL | unused locals that shape the frame (D5) | 6bd6c4306 |
-| func_800D8A7C | shl | c FUNCTIONAL | unused locals that shape the frame (D5) | 5184af7fe |
-| func_800D8840 | shl | c FUNCTIONAL | unused locals that shape the frame (D5) | 56bc074e6 |
-| func_800D8894 | shl | c FUNCTIONAL | unused locals that shape the frame (D5) | 56bc074e6 |
-| func_800D8AE4 | shl | c FUNCTIONAL | unused locals that shape the frame (D5) | 56bc074e6 |
-| func_800D8854 | shl | c FUNCTIONAL | unused locals that shape the frame (D5) | 5fb0efb97 |
-| func_800D8840 | shl | c FUNCTIONAL | unused locals that shape the frame (D5) | 30c2346a5 |
-| func_800D8A88 | shl | c FUNCTIONAL | unused locals that shape the frame (D5) | 979244880 |
-| func_80101364 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | 1f64d4e9d |
-| func_80101F7C | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | 1f64d4e9d |
-| func_80106218 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | a2a8aaec7 |
-| func_8010F47C | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | a526186b7 |
-| func_8010F674 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | a526186b7 |
-| func_8010F9F4 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | a526186b7 |
-| func_80112E80 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | d137f1555 |
-| func_80112F70 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | d137f1555 |
-| func_80113354 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | d137f1555 |
-| func_801164A8 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | d137f1555 |
-| func_80116750 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | d137f1555 |
-| func_80119580 | st00 | c FUNCTIONAL | unused locals that shape the frame (D5) | 2f8752f56 |
-| func_80101B2C | st02 | c FUNCTIONAL | unused locals that shape the frame (D5) | a5276b290 |
-| func_80105AB8 | st02 | c FUNCTIONAL | unused locals that shape the frame (D5) | e5b2f996c |
-| func_80105E60 | st02 | c FUNCTIONAL | unused locals that shape the frame (D5) | e5b2f996c |
-| func_8010AFC0 | st03 | c FUNCTIONAL | unused locals that shape the frame (D5) | fb8abd6bb |
-| func_8010B444 | st03 | c FUNCTIONAL | unused locals that shape the frame (D5) | 6a0a6f2cc |
-| func_8010CD68 | st03 | c FUNCTIONAL | unused locals that shape the frame (D5) | 0f709e696 |
-| func_80112348 | st03 | c FUNCTIONAL | unused locals that shape the frame (D5) | d2ae1c142 |
-| func_80112FF4 | st03 | c FUNCTIONAL | unused locals that shape the frame (D5) | d2ae1c142 |
-| func_80113188 | st03 | c FUNCTIONAL | unused locals that shape the frame (D5) | d2ae1c142 |
-| func_801134F4 | st03 | c FUNCTIONAL | unused locals that shape the frame (D5) | d2ae1c142 |
-| func_801061D8 | st04 | c FUNCTIONAL | unused locals that shape the frame (D5) | 51cfdab87 |
-| func_801083E4 | st04 | c FUNCTIONAL | unused locals that shape the frame (D5) | 51cfdab87 |
-| func_801085EC | st04 | c FUNCTIONAL | unused locals that shape the frame (D5) | 51cfdab87 |
-| func_80108D18 | st04 | c FUNCTIONAL | unused locals that shape the frame (D5) | 51cfdab87 |
-| func_80108EAC | st04 | c FUNCTIONAL | unused locals that shape the frame (D5) | 51cfdab87 |
-| func_8010901C | st04 | c FUNCTIONAL | unused locals that shape the frame (D5) | 4182d8eb4 |
-| func_80109BE8 | st04 | c FUNCTIONAL | unused locals that shape the frame (D5) | 45d87bdc0 |
-| func_80101330 | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | 5d3143cab |
-| func_801178EC | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | e57d020c0 |
-| func_80121D68 | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | 8a00a016c |
-| func_80121FDC | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | 8a00a016c |
-| func_8012237C | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | 8a00a016c |
-| func_801244DC | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | 8a00a016c |
-| func_80127610 | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | 8a00a016c |
-| func_801277A4 | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | d9775b1a0 |
-| func_80127D08 | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | d9775b1a0 |
-| func_80128B0C | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | d9775b1a0 |
-| func_801296D8 | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | d9775b1a0 |
-| func_8012B0B4 | st05 | c FUNCTIONAL | unused locals that shape the frame (D5) | 98151a4f5 |
-| func_80105D20 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 41982b6cc |
-| func_80113DE4 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 78243b999 |
-| func_801141EC | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 51c1273cd |
-| func_80114988 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 4fbebd22d |
-| func_80119210 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 82cabacf6 |
-| func_801193A4 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 82cabacf6 |
-| func_8011B5F0 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 82cabacf6 |
-| func_8011D2B4 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 82cabacf6 |
-| func_8011D4AC | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 82cabacf6 |
-| func_8011D720 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 91ee19d75 |
-| func_8011DAC0 | st06 | c FUNCTIONAL | unused locals that shape the frame (D5) | 91ee19d75 |
-| func_80105034 | st07 | c FUNCTIONAL | unused locals that shape the frame (D5) | 8867218e1 |
-| func_8010CED8 | st08 | c FUNCTIONAL | unused locals that shape the frame (D5) | f761928f9 |
-| func_8010D06C | st08 | c FUNCTIONAL | unused locals that shape the frame (D5) | f761928f9 |
-| func_8010D260 | st08 | c FUNCTIONAL | unused locals that shape the frame (D5) | f761928f9 |
-| func_8010E064 | st08 | c FUNCTIONAL | unused locals that shape the frame (D5) | f761928f9 |
-| func_8010EC30 | st08 | c FUNCTIONAL | unused locals that shape the frame (D5) | f761928f9 |
-| Stg_anim_palette_step | st08 | c FUNCTIONAL | unused locals that shape the frame (D5) | 1d661d24f |
-| func_80110C28 | st08 | c FUNCTIONAL | unused locals that shape the frame (D5) | 1d661d24f |
-| func_80112E7C | st09 | c FUNCTIONAL | unused locals that shape the frame (D5) | 161096e11 |
-| func_801130F0 | st09 | c FUNCTIONAL | unused locals that shape the frame (D5) | 161096e11 |
-| func_801131FC | st09 | c FUNCTIONAL | unused locals that shape the frame (D5) | 161096e11 |
-| func_80113490 | st09 | c FUNCTIONAL | unused locals that shape the frame (D5) | 161096e11 |
-| func_80119390 | st09 | c FUNCTIONAL | unused locals that shape the frame (D5) | 1dfe20e28 |
-| func_80119D6C | st09 | c FUNCTIONAL | unused locals that shape the frame (D5) | 1dfe20e28 |
-| func_80111EB0 | st0a | c FUNCTIONAL | unused locals that shape the frame (D5) | ef60dffd6 |
-| func_80112250 | st0a | c FUNCTIONAL | unused locals that shape the frame (D5) | ef60dffd6 |
-| Stg_anim_palette_step | st0b | c FUNCTIONAL | unused locals that shape the frame (D5) | 4a52618d3 |
-| func_8010E8DC | st0b | c FUNCTIONAL | unused locals that shape the frame (D5) | 4a52618d3 |
-| func_80110B5C | st0b | c FUNCTIONAL | unused locals that shape the frame (D5) | 4a52618d3 |
-| func_80110DD0 | st0b | c FUNCTIONAL | unused locals that shape the frame (D5) | 4a52618d3 |
-| func_80111170 | st0b | c FUNCTIONAL | unused locals that shape the frame (D5) | 4a52618d3 |
-| func_80113120 | st0b | c FUNCTIONAL | unused locals that shape the frame (D5) | 41c749dba |
-| func_80116228 | st0b | c FUNCTIONAL | unused locals that shape the frame (D5) | 41c749dba |
-| func_801185D4 | st0b | c FUNCTIONAL | unused locals that shape the frame (D5) | 71689a730 |
-| func_8010B6D8 | st0c | c FUNCTIONAL | unused locals that shape the frame (D5) | dc44f5d37 |
-| Stg_anim_palette_step | st0d | c FUNCTIONAL | unused locals that shape the frame (D5) | c3d0cff38 |
-| func_8010A010 | st0d | c FUNCTIONAL | unused locals that shape the frame (D5) | c3d0cff38 |
-| func_8010ABDC | st0d | c FUNCTIONAL | unused locals that shape the frame (D5) | c3d0cff38 |
-| func_80106E9C | st0e | c FUNCTIONAL | unused locals that shape the frame (D5) | fd20955a3 |
-| func_80109DEC | st0e | c FUNCTIONAL | unused locals that shape the frame (D5) | a0bf00d53 |
-| func_8010D118 | st0e | c FUNCTIONAL | unused locals that shape the frame (D5) | a0bf00d53 |
-| func_8010BAC0 | st10 | c FUNCTIONAL | unused locals that shape the frame (D5) | f709e00a5 |
-| func_8010BC54 | st10 | c FUNCTIONAL | unused locals that shape the frame (D5) | f709e00a5 |
-| func_8010BE48 | st10 | c FUNCTIONAL | unused locals that shape the frame (D5) | f709e00a5 |
-| func_8010CC4C | st10 | c FUNCTIONAL | unused locals that shape the frame (D5) | a55d979cc |
-| func_8010D818 | st10 | c FUNCTIONAL | unused locals that shape the frame (D5) | a55d979cc |
-| func_80101618 | st12 | c FUNCTIONAL | unused locals that shape the frame (D5) | 6600d9308 |
-| func_801017AC | st12 | c FUNCTIONAL | unused locals that shape the frame (D5) | 6600d9308 |
-| func_801019EC | st12 | c FUNCTIONAL | unused locals that shape the frame (D5) | 8153c6e67 |
-| func_80102280 | st13 | c FUNCTIONAL | unused locals that shape the frame (D5) | 3302d100a |
-| func_801024F4 | st13 | c FUNCTIONAL | unused locals that shape the frame (D5) | 3302d100a |
-| func_80102600 | st13 | c FUNCTIONAL | unused locals that shape the frame (D5) | 3302d100a |
-| func_80102894 | st13 | c FUNCTIONAL | unused locals that shape the frame (D5) | 3302d100a |
-| func_80105A5C | st13 | c FUNCTIONAL | unused locals that shape the frame (D5) | b9791d329 |
-| func_80108840 | st13 | c FUNCTIONAL | unused locals that shape the frame (D5) | b9791d329 |
-| func_8010BB8C | st13 | c FUNCTIONAL | unused locals that shape the frame (D5) | b9791d329 |
-| func_80101F2C | st14 | c FUNCTIONAL | unused locals that shape the frame (D5) | 2c64995c6 |
-| func_80104808 | st14 | c FUNCTIONAL | unused locals that shape the frame (D5) | 2c64995c6 |
-| Stg_anim_palette_step | st14 | c FUNCTIONAL | unused locals that shape the frame (D5) | cc1ddbe90 |
-| func_8010FDB0 | st14 | c FUNCTIONAL | unused locals that shape the frame (D5) | cc1ddbe90 |
-| func_80110024 | st14 | c FUNCTIONAL | unused locals that shape the frame (D5) | cc1ddbe90 |
-| func_801103C4 | st14 | c FUNCTIONAL | unused locals that shape the frame (D5) | cc1ddbe90 |
-| func_80111330 | st14 | c FUNCTIONAL | unused locals that shape the frame (D5) | cc1ddbe90 |
-| Stg_anim_palette_step | st15 | c FUNCTIONAL | unused locals that shape the frame (D5) | 862a34d55 |
-| Stg_anim_palette_step | st16 | c FUNCTIONAL | unused locals that shape the frame (D5) | 0f05d4d7a |
-| func_80108BD4 | st17 | c FUNCTIONAL | unused locals that shape the frame (D5) | aa1a2f471 |
-| Stg_anim_palette_step | st17 | c FUNCTIONAL | unused locals that shape the frame (D5) | cabf64810 |
-| func_80108F5C | st19 | c FUNCTIONAL | unused locals that shape the frame (D5) | d076497be |
-| func_8010C950 | st19 | c FUNCTIONAL | unused locals that shape the frame (D5) | 39d996878 |
-| func_8010D754 | st19 | c FUNCTIONAL | unused locals that shape the frame (D5) | 39d996878 |
-| func_8010E320 | st19 | c FUNCTIONAL | unused locals that shape the frame (D5) | 39d996878 |
-| func_8011DCD8 | st1a | c FUNCTIONAL | unused locals that shape the frame (D5) | 03df3a211 |
-| func_801206A0 | st1a | c FUNCTIONAL | unused locals that shape the frame (D5) | 03df3a211 |
-| func_80125B50 | st1a | c FUNCTIONAL | unused locals that shape the frame (D5) | 2f7eed1c4 |
-| Stg_anim_palette_step | st1a | c FUNCTIONAL | unused locals that shape the frame (D5) | e5dded64c |
-| func_8010B5D8 | st1b | c FUNCTIONAL | unused locals that shape the frame (D5) | 348ad8328 |
-| func_8010B76C | st1b | c FUNCTIONAL | unused locals that shape the frame (D5) | 348ad8328 |
-| Stg_anim_palette_step | st1d | c FUNCTIONAL | unused locals that shape the frame (D5) | 328ce74fe |
+| Logo_scene_movie | logo | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 662b2325a |
+| Logo_scene_wait | logo | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 662b2325a |
+| func_8003234C | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
+| func_800323FC | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
+| func_80032538 | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
+| func_800331A0 | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | e5ee529a2 |
+| func_8001DA58 | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a3dac45ba |
+| func_80037CD8 | main | c FUNCTIONAL | kept at r2: `12 * rec` formed as a local inside the loop (a value parked in a local) besides the pad | b621e071e |
+| func_80038370 | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | b621e071e |
+| func_800433FC | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | a2ea3cce9 |
+| func_80044BA0 | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 58b2c8a5c |
+| func_80045170 | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 58b2c8a5c |
+| Contact_move_target | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 1dd85b290 |
+| func_80067D10 | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 6bd6c4306 |
+| func_800D8A7C | shl | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 5184af7fe |
+| func_800D8840 | shl | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 56bc074e6 |
+| func_800D8894 | shl | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 56bc074e6 |
+| func_800D8AE4 | shl | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 56bc074e6 |
+| func_800D8854 | shl | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 5fb0efb97 |
+| func_800D8840 | shl | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 30c2346a5 |
+| func_800D8A88 | shl | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 979244880 |
+| func_80101364 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1f64d4e9d |
+| func_80101F7C | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1f64d4e9d |
+| func_80106218 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a2a8aaec7 |
+| func_8010F47C | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a526186b7 |
+| func_8010F674 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a526186b7 |
+| func_8010F9F4 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a526186b7 |
+| func_80112E80 | st00 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | d137f1555 |
+| func_80112F70 | st00 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | d137f1555 |
+| func_80113354 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d137f1555 |
+| func_801164A8 | st00 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | d137f1555 |
+| func_80116750 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d137f1555 |
+| func_80119580 | st00 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 2f8752f56 |
+| func_80101B2C | st02 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a5276b290 |
+| func_80105AB8 | st02 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | e5b2f996c |
+| func_80105E60 | st02 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5b2f996c |
+| func_8010AFC0 | st03 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | fb8abd6bb |
+| func_8010B444 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 6a0a6f2cc |
+| func_8010CD68 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 0f709e696 |
+| func_80112348 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
+| func_80112FF4 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
+| func_80113188 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
+| func_801134F4 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
+| func_801061D8 | st04 | c FUNCTIONAL | kept at r2: the incremented step is read ahead of the stores in case 27 (an early read) besides the pad | 51cfdab87 |
+| func_801083E4 | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51cfdab87 |
+| func_801085EC | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51cfdab87 |
+| func_80108D18 | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51cfdab87 |
+| func_80108EAC | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51cfdab87 |
+| func_8010901C | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4182d8eb4 |
+| func_80109BE8 | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 45d87bdc0 |
+| func_80101330 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 5d3143cab |
+| func_801178EC | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e57d020c0 |
+| func_80121D68 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
+| func_80121FDC | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
+| func_8012237C | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
+| func_801244DC | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
+| func_80127610 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8a00a016c |
+| func_801277A4 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d9775b1a0 |
+| func_80127D08 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d9775b1a0 |
+| func_80128B0C | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d9775b1a0 |
+| func_801296D8 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d9775b1a0 |
+| func_8012B0B4 | st05 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 98151a4f5 |
+| func_80105D20 | st06 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 41982b6cc |
+| func_80113DE4 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 78243b999 |
+| func_801141EC | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51c1273cd |
+| func_80114988 | st06 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 4fbebd22d |
+| func_80119210 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
+| func_801193A4 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
+| func_8011B5F0 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
+| func_8011D2B4 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
+| func_8011D4AC | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 82cabacf6 |
+| func_8011D720 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 91ee19d75 |
+| func_8011DAC0 | st06 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 91ee19d75 |
+| func_80105034 | st07 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 8867218e1 |
+| func_8010CED8 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
+| func_8010D06C | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
+| func_8010D260 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
+| func_8010E064 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
+| func_8010EC30 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
+| Stg_anim_palette_step | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1d661d24f |
+| func_80110C28 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1d661d24f |
+| func_80112E7C | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
+| func_801130F0 | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
+| func_801131FC | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
+| func_80113490 | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
+| func_80119390 | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1dfe20e28 |
+| func_80119D6C | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1dfe20e28 |
+| func_80111EB0 | st0a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | ef60dffd6 |
+| func_80112250 | st0a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | ef60dffd6 |
+| Stg_anim_palette_step | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
+| func_8010E8DC | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
+| func_80110B5C | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
+| func_80110DD0 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
+| func_80111170 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
+| func_80113120 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 41c749dba |
+| func_80116228 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 41c749dba |
+| func_801185D4 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 71689a730 |
+| func_8010B6D8 | st0c | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | dc44f5d37 |
+| Stg_anim_palette_step | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
+| func_8010A010 | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
+| func_8010ABDC | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
+| func_80106E9C | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | fd20955a3 |
+| func_80109DEC | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a0bf00d53 |
+| func_8010D118 | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a0bf00d53 |
+| func_8010BAC0 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
+| func_8010BC54 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
+| func_8010BE48 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
+| func_8010CC4C | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a55d979cc |
+| func_8010D818 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a55d979cc |
+| func_80101618 | st12 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 6600d9308 |
+| func_801017AC | st12 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 6600d9308 |
+| func_801019EC | st12 | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | 8153c6e67 |
+| func_80102280 | st13 | c FUNCTIONAL | kept at r2: a store order (x, y, z halfword copies) nothing in the logic explains besides the pad | 3302d100a |
+| func_801024F4 | st13 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 3302d100a |
+| func_80102600 | st13 | c FUNCTIONAL | kept at r2: a store order and a late read of `f0D` besides the pad | 3302d100a |
+| func_80102894 | st13 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 3302d100a |
+| func_80105A5C | st13 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | b9791d329 |
+| func_80108840 | st13 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | b9791d329 |
+| func_8010BB8C | st13 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | b9791d329 |
+| func_80101F2C | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 2c64995c6 |
+| func_80104808 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 2c64995c6 |
+| Stg_anim_palette_step | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
+| func_8010FDB0 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
+| func_80110024 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
+| func_801103C4 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
+| func_80111330 | st14 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cc1ddbe90 |
+| Stg_anim_palette_step | st15 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 862a34d55 |
+| Stg_anim_palette_step | st16 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 0f05d4d7a |
+| func_80108BD4 | st17 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | aa1a2f471 |
+| Stg_anim_palette_step | st17 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | cabf64810 |
+| func_80108F5C | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d076497be |
+| func_8010C950 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
+| func_8010D754 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
+| func_8010E320 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
+| func_8011DCD8 | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 03df3a211 |
+| func_801206A0 | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 03df3a211 |
+| func_80125B50 | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 2f7eed1c4 |
+| Stg_anim_palette_step | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5dded64c |
+| func_8010B5D8 | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
+| func_8010B76C | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
+| Stg_anim_palette_step | st1d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 328ce74fe |
 | func_8001F3C8 | main | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c47be737a |
 | func_80114170 | st00 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 9b3a1db60 |
 | func_8010641C | st03 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a54f7b092 |
@@ -308,163 +309,163 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010A9CC | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 04f2aad92 |
 | func_8010E278 | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 04f2aad92 |
 | func_8010F5DC | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 0014188ca |
-| func_80012C80 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | c6fc53547 |
-| Cd_enqueue_4_id | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9c82f0984 |
-| func_80018850 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9c82f0984 |
-| func_80019D18 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9c82f0984 |
-| func_8001E6C0 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 226662797 |
-| func_8002DD1C | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 962584ce5 |
-| func_80043F70 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 72bbaa67a |
-| Moji_cmd_A5_aim_camera | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 167278d7a |
-| Moji_cmd_A9_clear_bit16 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 167278d7a |
-| Moji_cmd_D9_choice_answer | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 167278d7a |
-| Moji_draw_E3_scenario_text_request | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 167278d7a |
-| func_8005C8A4 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 167278d7a |
-| func_80063EF0 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 24029eb19 |
-| func_80065AA8 | main | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 24308da5c |
-| func_800D8D14 | shl | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 99ce1dc34 |
-| func_8010038C | st00 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | f76f639f7 |
-| func_801010C4 | st00 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | ba3cd1321 |
-| func_8010606C | st00 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 627f1f2d1 |
-| func_80100B6C | st02 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9c46969cb |
-| func_80101500 | st02 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9c46969cb |
-| func_8010592C | st02 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 43d8e7b5e |
-| func_80104B80 | st03 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 263899c23 |
-| func_801089C8 | st03 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 263899c23 |
-| func_80108EC0 | st03 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 263899c23 |
-| func_8010B6D0 | st03 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 2dec130f2 |
-| func_8010E4D8 | st03 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | ca77521dd |
-| func_80113DB8 | st03 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 405f9a0f8 |
-| func_8010528C | st04 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | a5bf55e96 |
-| func_801076F0 | st04 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9589522a1 |
-| func_80109754 | st04 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 17cbf14cb |
-| func_80101420 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | bfc3a191e |
-| func_80106564 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | ff692f61c |
-| func_8010BE64 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9347c7b6f |
-| func_8010BFF8 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9347c7b6f |
-| func_8010E244 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 44f29fdd5 |
-| func_80112284 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 17a88d193 |
-| func_801139EC | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 17a88d193 |
-| func_80116578 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | b89bb0468 |
-| func_80116A2C | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | b89bb0468 |
-| func_801171D0 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 6aa0de405 |
-| func_8011CC64 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9786e067d |
-| func_8011EB14 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 6206dc80b |
-| func_80128FC8 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e1b91c896 |
-| func_8012AB24 | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 2fe478b97 |
-| func_8012B15C | st05 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 2fe478b97 |
-| func_80104344 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 0b58a8f61 |
-| func_80105234 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 0b58a8f61 |
-| func_8010A18C | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 61554db7b |
-| func_8010C0F4 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 61554db7b |
-| func_8010CDD8 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | c121310a5 |
-| func_8010D8A4 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5a82922b9 |
-| func_8010DD70 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5a82922b9 |
-| func_8010E234 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5a82922b9 |
-| func_80112A60 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9dc0000a1 |
-| func_80112C9C | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9dc0000a1 |
-| func_80112F34 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9dc0000a1 |
-| func_80119514 | st06 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 30247e9f4 |
-| func_80101430 | st07 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e954cc41e |
-| func_801039D8 | st08 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 12f3bb65a |
-| func_80105D54 | st08 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 12f3bb65a |
-| func_80106254 | st08 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 12f3bb65a |
-| func_80107050 | st08 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 12f3bb65a |
-| func_80108040 | st08 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | f74911644 |
-| func_8010BECC | st08 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 8001b5248 |
+| func_80012C80 | main | c FUNCTIONAL | kept at r2, the code holds a device: a goto-shaped slot loop with a narrowing `(s16)` cast on a counter that only reproduces the original flow | c6fc53547 |
+| Cd_enqueue_4_id | main | c FUNCTIONAL | kept at r2, the code holds a device: word accesses to the request node instead of its fields, with the index, selector and flag computed into locals ahead of the stores | 9c82f0984 |
+| func_80018850 | main | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `s8` counter and extra pointer locals (`init`, `db2`) that only steer the allocation | 9c82f0984 |
+| func_80019D18 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
+| func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after | 226662797 |
+| func_8002DD1C | main | c FUNCTIONAL | kept at r2, the code holds a device: a copy through a local pair and a local struct (`t0`, `t1`, `t`) before the store | 962584ce5 |
+| func_80043F70 | main | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 72bbaa67a |
+| Moji_cmd_A5_aim_camera | main | c FUNCTIONAL | kept at r2, the code holds a device: a stack-residue word (`PS1_RESIDUE`) and casts and masks kept because dropping one changes the code | 167278d7a |
+| Moji_cmd_A9_clear_bit16 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
+| Moji_cmd_D9_choice_answer | main | c FUNCTIONAL | kept at r2, the code holds a device: the flag word read-modify-written through parked locals (`answer_word`, `status_word`) | 167278d7a |
+| Moji_draw_E3_scenario_text_request | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
+| func_8005C8A4 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
+| func_80063EF0 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 24029eb19 |
+| func_80065AA8 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 24308da5c |
+| func_800D8D14 | shl | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 99ce1dc34 |
+| func_8010038C | st00 | c FUNCTIONAL | kept at r2, the code holds a device: the rectangle fields read into locals (`x`, `y`, `w`, `h`) in an order that interleaves them with the scratchpad stores | f76f639f7 |
+| func_801010C4 | st00 | c FUNCTIONAL | kept at r2, the code holds a device: state 7 stores `D_800C356C` first, an order nothing in the logic explains | ba3cd1321 |
+| func_8010606C | st00 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 627f1f2d1 |
+| func_80100B6C | st02 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 9c46969cb |
+| func_80101500 | st02 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c46969cb |
+| func_8010592C | st02 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 43d8e7b5e |
+| func_80104B80 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 263899c23 |
+| func_801089C8 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 263899c23 |
+| func_80108EC0 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `u16` copy of the z term and a signed `s16` depth kept for the compare | 263899c23 |
+| func_8010B6D0 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a pointer to `f2C` taken before the switch and used only in the tail | 2dec130f2 |
+| func_8010E4D8 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | ca77521dd |
+| func_80113DB8 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 405f9a0f8 |
+| func_8010528C | st04 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | a5bf55e96 |
+| func_801076F0 | st04 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | 9589522a1 |
+| func_80109754 | st04 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 17cbf14cb |
+| func_80101420 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: an interior pointer of the record (`p`, base at `p - 9`) and a stack-residue word | bfc3a191e |
+| func_80106564 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | ff692f61c |
+| func_8010BE64 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
+| func_8010BFF8 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
+| func_8010E244 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a repeated read or expression kept written out (caching it changes the code) | 44f29fdd5 |
+| func_80112284 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 17a88d193 |
+| func_801139EC | st05 | c FUNCTIONAL | kept at r2, the code holds a device: several pointer and byte locals (`comp`, `comp_rec`, `scratch`, `obj_bytes`) that only shape the allocation, plus overlapping halfword and word stores | 17a88d193 |
+| func_80116578 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | b89bb0468 |
+| func_80116A2C | st05 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores (a word over `f15C`/`f15E`, then the halfword) and a `PS1_ORDER` barrier on the position read | b89bb0468 |
+| func_801171D0 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 6aa0de405 |
+| func_8011CC64 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 9786e067d |
+| func_8011EB14 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 6206dc80b |
+| func_80128FC8 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: the matrix set through words (a fake view for its address) | e1b91c896 |
+| func_8012AB24 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | 2fe478b97 |
+| func_8012B15C | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 2fe478b97 |
+| func_80104344 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 0b58a8f61 |
+| func_80105234 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 0b58a8f61 |
+| func_8010A18C | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 61554db7b |
+| func_8010C0F4 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 61554db7b |
+| func_8010CDD8 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c121310a5 |
+| func_8010D8A4 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5a82922b9 |
+| func_8010DD70 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 5a82922b9 |
+| func_8010E234 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 5a82922b9 |
+| func_80112A60 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9dc0000a1 |
+| func_80112C9C | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 9dc0000a1 |
+| func_80112F34 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 9dc0000a1 |
+| func_80119514 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 30247e9f4 |
+| func_80101430 | st07 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e954cc41e |
+| func_801039D8 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 12f3bb65a |
+| func_80105D54 | st08 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 12f3bb65a |
+| func_80106254 | st08 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 12f3bb65a |
+| func_80107050 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 12f3bb65a |
+| func_80108040 | st08 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | f74911644 |
+| func_8010BECC | st08 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 8001b5248 |
 | func_8010F32C | st08 | c FUNCTIONAL | a narrow counter without asm evidence (D9) | 4927b625f |
-| func_80110150 | st08 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | d79fa94c0 |
-| func_80110434 | st08 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5dcfd4385 |
-| func_8010981C | st09 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e7cec95d8 |
-| func_8010A13C | st09 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 6b8f3b100 |
-| func_8010E7BC | st09 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 6b8f3b100 |
-| func_8010EF20 | st09 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 6b8f3b100 |
-| func_8010F0A4 | st09 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 6b8f3b100 |
-| func_8010F8E8 | st09 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 6b8f3b100 |
-| func_80113F64 | st09 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 760a96270 |
-| func_8011417C | st09 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 760a96270 |
-| func_8010037C | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 56a8c1c0c |
-| func_801011B4 | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 56a8c1c0c |
-| func_8010585C | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 036d2c483 |
-| func_80107F14 | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 41458bc99 |
-| func_80108478 | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 41458bc99 |
-| func_801091F0 | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 17ca11242 |
-| func_80109294 | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 17ca11242 |
-| func_80110438 | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 98cb55146 |
-| func_801112C0 | st0a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 67cfc2955 |
-| func_8010179C | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | bebfab981 |
-| func_801080E4 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | bebfab981 |
-| func_80109DF4 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | bebfab981 |
-| func_8010AB6C | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e1412c979 |
-| func_8010AC10 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e1412c979 |
-| func_8010ACE0 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e1412c979 |
-| func_8010AE94 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e1412c979 |
-| func_8010B6D8 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e1412c979 |
-| func_8010D118 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 764f08e10 |
-| func_8010FC18 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 764f08e10 |
-| func_80114E5C | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 764f08e10 |
-| func_80116170 | st0b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 764f08e10 |
-| Stg_entry_setup | st0c | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 91119c980 |
-| func_80103AFC | st0c | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 91119c980 |
-| func_80105FA8 | st0c | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 666ebcc1a |
-| func_8010B064 | st0c | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | a00e45d93 |
-| func_80106210 | st0d | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5e2194b25 |
-| func_801085AC | st0d | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5e2194b25 |
-| func_80109324 | st0d | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5e2194b25 |
-| func_8010B21C | st0e | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9e49eabd6 |
-| func_8010B9D0 | st0e | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9e49eabd6 |
-| func_80101DB8 | st0f | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 37ce5870c |
-| func_80103CD8 | st0f | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 37ce5870c |
-| func_80104490 | st0f | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 9363e59e6 |
-| func_8010317C | st10 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 2eb474f14 |
-| func_80105CCC | st10 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | bd1bd6ec3 |
-| func_80108AC8 | st10 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | bd1bd6ec3 |
-| func_8010EB64 | st10 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 60056427b |
-| func_80102438 | st11 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e181aaad8 |
-| func_801048E4 | st11 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | dd1cf2036 |
-| func_801076F8 | st11 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | dd1cf2036 |
-| func_8010294C | st12 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | a56a4223d |
-| func_80104DF8 | st12 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e65b7c788 |
-| func_80105218 | st12 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e65b7c788 |
-| func_80106E8C | st13 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 50337306f |
-| func_80107640 | st13 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 50337306f |
-| func_80109D58 | st13 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 50337306f |
-| func_8010EFD4 | st13 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 50337306f |
-| func_8010F310 | st13 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 50337306f |
-| func_8010FA74 | st13 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5573f144c |
-| func_8010FBF8 | st13 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5573f144c |
-| func_8011043C | st13 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 5573f144c |
-| func_8010335C | st14 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 03ea7629b |
-| func_80103B10 | st14 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 03ea7629b |
-| func_80110E98 | st14 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | cdf388080 |
-| func_801110B0 | st14 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | cdf388080 |
-| func_80101B58 | st17 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 53e5cb4cd |
-| func_801028D0 | st17 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | f874dfb06 |
-| func_80106848 | st17 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 18864ae07 |
-| func_801128C4 | st17 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | d8701503b |
-| func_8011338C | st17 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 7f8a8d295 |
-| func_80113528 | st17 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 3757e053d |
-| func_80101CB8 | st19 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | c33e928c4 |
-| func_8010CFF8 | st19 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 2c16b1289 |
-| func_80112D00 | st19 | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 18cb11625 |
-| func_8010A384 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 7166adb73 |
-| func_8010CBD4 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e7877d20f |
-| func_8010E9E4 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e7877d20f |
-| func_8010F148 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e7877d20f |
-| func_8010F2CC | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e7877d20f |
-| func_8010FB10 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | e7877d20f |
-| func_801146D8 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 12d878c1c |
-| func_8011C260 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | c610c18d1 |
-| func_8011D240 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | dca4bbf1d |
-| func_80122BC8 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | dca4bbf1d |
-| func_8012ABE0 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 773e6fbdf |
-| func_8012AD08 | st1a | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 773e6fbdf |
-| func_80103328 | st1b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 688b6b84e |
-| func_80105C1C | st1b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 312f5d378 |
-| func_80107114 | st1b | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | c30e8da8d |
-| func_8010122C | st1c | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 8261664a6 |
-| func_8010AF10 | st1d | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 52263d007 |
-| func_801D9388 | sup | c FUNCTIONAL | a comment that justifies the code by the compiler's output (D10) | 2a9be5961 |
+| func_80110150 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | d79fa94c0 |
+| func_80110434 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5dcfd4385 |
+| func_8010981C | st09 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e7cec95d8 |
+| func_8010A13C | st09 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | 6b8f3b100 |
+| func_8010E7BC | st09 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 6b8f3b100 |
+| func_8010EF20 | st09 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 6b8f3b100 |
+| func_8010F0A4 | st09 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 6b8f3b100 |
+| func_8010F8E8 | st09 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 6b8f3b100 |
+| func_80113F64 | st09 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 760a96270 |
+| func_8011417C | st09 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 760a96270 |
+| func_8010037C | st0a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 56a8c1c0c |
+| func_801011B4 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 56a8c1c0c |
+| func_8010585C | st0a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 036d2c483 |
+| func_80107F14 | st0a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 41458bc99 |
+| func_80108478 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 41458bc99 |
+| func_801091F0 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 17ca11242 |
+| func_80109294 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 17ca11242 |
+| func_80110438 | st0a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 98cb55146 |
+| func_801112C0 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 67cfc2955 |
+| func_8010179C | st0b | c FUNCTIONAL | kept at r2, the code holds a device: the record pointer `e` loaded through a byte-offset view only to pin the load before two stores | bebfab981 |
+| func_801080E4 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | bebfab981 |
+| func_80109DF4 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | bebfab981 |
+| func_8010AB6C | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e1412c979 |
+| func_8010AC10 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e1412c979 |
+| func_8010ACE0 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e1412c979 |
+| func_8010AE94 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e1412c979 |
+| func_8010B6D8 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) | e1412c979 |
+| func_8010D118 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a repeated read or expression kept written out (caching it changes the code) | 764f08e10 |
+| func_8010FC18 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 764f08e10 |
+| func_80114E5C | st0b | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 764f08e10 |
+| func_80116170 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 764f08e10 |
+| Stg_entry_setup | st0c | c FUNCTIONAL | kept at r2, the code holds a device: `rect_off` reused for the entry word once the corners are read (one local for two values) | 91119c980 |
+| func_80103AFC | st0c | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 91119c980 |
+| func_80105FA8 | st0c | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 666ebcc1a |
+| func_8010B064 | st0c | c FUNCTIONAL | kept at r2, the code holds a device: an unused local that only sizes the frame and a store order nothing in the logic explains | a00e45d93 |
+| func_80106210 | st0d | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5e2194b25 |
+| func_801085AC | st0d | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 5e2194b25 |
+| func_80109324 | st0d | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 5e2194b25 |
+| func_8010B21C | st0e | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 9e49eabd6 |
+| func_8010B9D0 | st0e | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 9e49eabd6 |
+| func_80101DB8 | st0f | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 37ce5870c |
+| func_80103CD8 | st0f | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 37ce5870c |
+| func_80104490 | st0f | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9363e59e6 |
+| func_8010317C | st10 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 2eb474f14 |
+| func_80105CCC | st10 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | bd1bd6ec3 |
+| func_80108AC8 | st10 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | bd1bd6ec3 |
+| func_8010EB64 | st10 | c FUNCTIONAL | kept at r2, the code holds a device: an unused local that only sizes the frame and a store order nothing in the logic explains | 60056427b |
+| func_80102438 | st11 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e181aaad8 |
+| func_801048E4 | st11 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dd1cf2036 |
+| func_801076F8 | st11 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | dd1cf2036 |
+| func_8010294C | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | a56a4223d |
+| func_80104DF8 | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e65b7c788 |
+| func_80105218 | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e65b7c788 |
+| func_80106E8C | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 50337306f |
+| func_80107640 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 50337306f |
+| func_80109D58 | st13 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 50337306f |
+| func_8010EFD4 | st13 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 50337306f |
+| func_8010F310 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 50337306f |
+| func_8010FA74 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 5573f144c |
+| func_8010FBF8 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 5573f144c |
+| func_8011043C | st13 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 5573f144c |
+| func_8010335C | st14 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 03ea7629b |
+| func_80103B10 | st14 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 03ea7629b |
+| func_80110E98 | st14 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | cdf388080 |
+| func_801110B0 | st14 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | cdf388080 |
+| func_80101B58 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 53e5cb4cd |
+| func_801028D0 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | f874dfb06 |
+| func_80106848 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 18864ae07 |
+| func_801128C4 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | d8701503b |
+| func_8011338C | st17 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 7f8a8d295 |
+| func_80113528 | st17 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 3757e053d |
+| func_80101CB8 | st19 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c33e928c4 |
+| func_8010CFF8 | st19 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 2c16b1289 |
+| func_80112D00 | st19 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 18cb11625 |
+| func_8010A384 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 7166adb73 |
+| func_8010CBD4 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e7877d20f |
+| func_8010E9E4 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e7877d20f |
+| func_8010F148 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | e7877d20f |
+| func_8010F2CC | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | e7877d20f |
+| func_8010FB10 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e7877d20f |
+| func_801146D8 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 12d878c1c |
+| func_8011C260 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | c610c18d1 |
+| func_8011D240 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
+| func_80122BC8 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
+| func_8012ABE0 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: `d * 0x10101` written as shifts and adds | 773e6fbdf |
+| func_8012AD08 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | 773e6fbdf |
+| func_80103328 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 688b6b84e |
+| func_80105C1C | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 312f5d378 |
+| func_80107114 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c30e8da8d |
+| func_8010122C | st1c | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 8261664a6 |
+| func_8010AF10 | st1d | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 52263d007 |
+| func_801D9388 | sup | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) | 2a9be5961 |
 | Save_image_build | main | c FUNCTIONAL | a Player_work view that reaches past the fields it names (extentlint) | 33bd09651 |
 | func_80114460 | st00 | c FUNCTIONAL | a halfword view that reads past its field (extentlint) | ba3a52c40 |
 | func_80105190 | st09 | c FUNCTIONAL | a halfword view that reads past its field (extentlint) | 281a26280 |
@@ -583,3 +584,95 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 - Claims: the only open row is devsweep1 (this lane). Two old `in progress` rows from the `match` lane (2026-10-13/14) name `func_8010D6EC` (st17) and `func_8011D4AC` (st06, m7-headers7); I changed st06's `func_8011D4AC` (D5, `82cabacf6`), and an st09 function of the same name as the other. Nothing was skipped for a claim.
 - Per-commit `make check` was run for every code commit; the comment-only commits (D9, formlint comments) share one `make check` per batch (comments cannot change the objects).
 - `tablecheck` over the 38 touched units: no signature or table was changed; its mismatches are the ones already on master (not rerun at base).
+
+
+## r2 (lane 4, 2026-10-25): review fixes and the re-triage of the D10 and D5 demotions
+
+Range base `053e4573`. The review (`.team/m7-devsweep2-review.md`) sampled 8 D10 demotions and found 2 with plain code (only a comment talked about the compiler) and
+2 D5 demotions the sibling frame-slot ruling keeps. A demotion for nothing loses a MATCHING function, so the whole D10 and D5 sets got a second look.
+
+**Review findings 1-4.** `Logo_scene_wait` / `Logo_scene_movie` back to MATCHING with sibling comments (each names the other: both allocate a 32 B frame and save only `ra` at sp+24);
+`Moji_cmd_A9_clear_bit16` and `func_80019D18` back to MATCHING with reworded comments; `Save_image_build`'s three extentlint sites tagged `/* PS1-layout */`;
+`devicelint` D5 now accepts a Capcom-style sibling name (`[tools]`, with a test).
+
+**Counts (after r2; before: D10 156 FUNCTIONAL, D5 141 FUNCTIONAL).**
+
+| set | before | restored to MATCHING | kept FUNCTIONAL |
+|---|---|---|---|
+| D10 (a comment justified the code by the compiler) | 156 | 64 | 92 |
+| D5 (unused locals that shape the frame) | 141 | 120 | 21 |
+
+`make check` is green after every commit; `tools/devicelint.py --range 053e4573 HEAD` is clean, and the census `--tree src` is 11 (D7 3, D10 8: the not-done
+functions of r1).
+
+**How.** D10: the function was restored when its C, with the comment removed, holds no device by the rulings (natural order, no extra local); the comment was then reworded to
+say what the code does. It stayed FUNCTIONAL when the code itself holds one: an early read or address, a local that only steers the allocation, overlapping stores, an order
+nothing in the logic explains, a fake view. Each kept row of the table names the device. D5: the expected objects' prologues give each function's signature (frame size, saved-register
+offsets, unused words past the argument area); a function was restored when another function of its unit (or, for overlays, of the same overlay family) has the same signature, and
+the comment above the pad names the siblings and the shape. A pad only one function has stays FUNCTIONAL, as do four with a second device (rows say which). The overlay family is
+the `shl_*` shells or the `st*` stages. The formlint findings of the restored functions were applied (PLAIN MATCHES) or commented with the figures (NEEDED); `formlint --range` is clean.
+
+### Restored from D10 (64)
+
+- main: Moji_cmd_A9_clear_bit16, Moji_draw_E3_scenario_text_request, func_80019D18, func_8005C8A4, func_80063EF0, func_80065AA8
+- st02: func_80101500
+- st03: func_80104B80, func_801089C8, func_8010E4D8
+- st04: func_8010528C
+- st05: func_8010BE64, func_8010BFF8, func_80112284, func_80116578, func_801171D0, func_8012B15C
+- st06: func_8010A18C, func_8010CDD8, func_8010D8A4, func_80112A60
+- st07: func_80101430
+- st08: func_801039D8, func_80107050, func_80110150, func_80110434
+- st09: func_8010981C, func_80113F64, func_8011417C
+- st0a: func_8010585C, func_80107F14, func_80110438
+- st0b: func_801080E4, func_8010AE94, func_8010FC18
+- st0c: func_80103AFC, func_80105FA8
+- st0d: func_80106210
+- st0f: func_80101DB8, func_80103CD8, func_80104490
+- st10: func_8010317C, func_80105CCC
+- st11: func_80102438, func_801048E4
+- st12: func_8010294C, func_80104DF8, func_80105218
+- st13: func_80109D58, func_8010EFD4
+- st14: func_80110E98, func_801110B0
+- st17: func_8011338C, func_80113528
+- st19: func_80101CB8, func_80112D00
+- st1a: func_8010A384, func_8011D240, func_80122BC8
+- st1b: func_80103328, func_80105C1C, func_80107114
+- st1c: func_8010122C
+- st1d: func_8010AF10
+
+### Restored from D5 (120)
+
+- logo: Logo_scene_movie, Logo_scene_wait
+- main: func_8001DA58, func_8003234C, func_800323FC, func_80032538, func_80044BA0, func_80045170
+- shl: func_800D8840, func_800D8A88
+- st00: func_80101364, func_80101F7C, func_80106218, func_8010F47C, func_8010F674, func_8010F9F4, func_80113354, func_80116750, func_80119580
+- st02: func_80101B2C, func_80105E60
+- st03: func_8010B444, func_8010CD68, func_80112348, func_80112FF4, func_80113188, func_801134F4
+- st04: func_801083E4, func_801085EC, func_80108D18, func_80108EAC, func_8010901C, func_80109BE8
+- st05: func_80101330, func_801178EC, func_80121D68, func_80121FDC, func_8012237C, func_801244DC, func_80127610, func_801277A4, func_80127D08, func_80128B0C, func_801296D8, func_8012B0B4
+- st06: func_80113DE4, func_801141EC, func_80119210, func_801193A4, func_8011B5F0, func_8011D2B4, func_8011D4AC, func_8011D720, func_8011DAC0
+- st07: func_80105034
+- st08: Stg_anim_palette_step, func_8010CED8, func_8010D06C, func_8010D260, func_8010E064, func_8010EC30, func_80110C28
+- st09: func_80112E7C, func_801130F0, func_801131FC, func_80113490, func_80119390, func_80119D6C
+- st0a: func_80111EB0, func_80112250
+- st0b: Stg_anim_palette_step, func_8010E8DC, func_80110B5C, func_80110DD0, func_80111170, func_80113120, func_80116228, func_801185D4
+- st0c: func_8010B6D8
+- st0d: Stg_anim_palette_step, func_8010A010, func_8010ABDC
+- st0e: func_80106E9C, func_80109DEC, func_8010D118
+- st10: func_8010BAC0, func_8010BC54, func_8010BE48, func_8010CC4C, func_8010D818
+- st12: func_80101618, func_801017AC
+- st13: func_801024F4, func_80102894, func_80105A5C, func_80108840, func_8010BB8C
+- st14: Stg_anim_palette_step, func_80101F2C, func_80104808, func_8010FDB0, func_80110024, func_801103C4, func_80111330
+- st15: Stg_anim_palette_step
+- st16: Stg_anim_palette_step
+- st17: Stg_anim_palette_step, func_80108BD4
+- st19: func_80108F5C, func_8010C950, func_8010D754, func_8010E320
+- st1a: Stg_anim_palette_step, func_8011DCD8, func_801206A0, func_80125B50
+- st1b: func_8010B5D8, func_8010B76C
+- st1d: Stg_anim_palette_step
+
+### Kept FUNCTIONAL
+
+D10: 92 (device named in each table row above). D5: 21, of which 17 have no sibling (`func_800331A0`, `func_80038370`, `func_800433FC`, `Contact_move_target`, `func_80067D10`, `func_800D8A7C`,
+`func_800D8894`, `func_800D8AE4`, `func_800D8854`, `func_80112E80`, `func_80112F70`, `func_801164A8`, `func_80105AB8`, `func_8010AFC0`, `func_80105D20`, `func_80114988`, `func_801019EC`) and 4 have another device
+(`func_80037CD8`, `func_801061D8`, `func_80102280`, `func_80102600`).
