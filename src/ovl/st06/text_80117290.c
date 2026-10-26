@@ -801,6 +801,8 @@ void func_801194D8(StgRec *arg0) {
     PS1_FN(StgFn, D_80125914[arg0->f08])(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80119514(StgRec *arg0) {
     s32 i;
     StgRec *o;
@@ -854,6 +856,9 @@ void func_80119514(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119514);
+#endif
 
 extern StgSpawn7 D_80125994[7];
 extern s8 D_8012BAA8;
