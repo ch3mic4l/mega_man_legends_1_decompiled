@@ -1589,7 +1589,61 @@ void func_8012222C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122268);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122448);
+extern u16 D_80133128;
+/* The dlabel is 4 bytes (two halfwords); element 0 is read. Declared as one s16, cc1 moves its read above the f48 store
+ * (6 differing lines). */
+extern s16 D_8013312C[2];
+void func_80122CC8(StgRec *arg0);
+
+/* The step of an object that rides on the record at fD4: saves the motion block (fix2 = fix, pos2 = pos), counts `state` (fB2 grows by 0x10
+ * while it is below 0x1E) and f0B up, takes its position from the carrier's point at +0x1F8 (also to fAC..fB0 and, as 16.16, to fix).
+ * When f0C is set it lets go: sound 0x1F5, f08 = 5, and a launch along the unit vector towards the player's point at +0x3A8 (kept at
+ * 0x44 and copied to 0xCC): velocity f44..f48 = unit * D_80133128 >> 4, f4C..f50 = unit * D_8013312C >> 4. Then func_80122CC8. */
+void func_80122448(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos *target;
+    VECTOR dir;
+    SVECTOR unit;
+    s32 speed; /* one variable for both speeds: a second variable for D_8013312C changes 36 lines */
+
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    if (++arg0->state < 0x1E) {
+        arg0->fB2 += 0x10;
+    }
+    arg0->f0B++;
+    m->pos = *(StgPos *)(PS1_P(u8, arg0->fD4) + 0x1F8); /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0xAC) = m->pos.x; /* PS1-layout */
+    arg0->fAE = m->pos.y;
+    arg0->fB0 = m->pos.z;
+    m->fix.x = (u32)m->pos.x << 16;
+    m->fix.y = (u32)m->pos.y << 16;
+    m->fix.z = (u32)m->pos.z << 16;
+    if (arg0->f0C != 0) {
+        func_8001A050(0x1F5, &m->pos);
+        arg0->f0C = 0;
+        arg0->state = 0;
+        arg0->f08 = 5;
+        target = (StgPos *)((u8 *)pl + 0x3A8); /* PS1-layout */
+        dir.vx = target->x - m->pos.x;
+        dir.vy = target->y - m->pos.y;
+        dir.vz = target->z - m->pos.z;
+        VectorNormalS(&dir, (SVECTOR *)((u8 *)arg0 + 0x44)); /* PS1-layout */
+        *(StgPos *)((u8 *)arg0 + 0xCC) = *(StgPos *)((u8 *)arg0 + 0x44); /* PS1-layout */
+        unit = *(SVECTOR *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+        arg0->f6E = D_80133128;
+        speed = (s16)D_80133128; /* kept as written: cast `(s16)` removed changes 19 lines (608 -> 604 B) */
+        arg0->f44 = (unit.vx * speed) >> 4; /* kept as written: reread `unit.vx` x2 cached in a local changes 3 lines (608 -> 604 B) */
+        arg0->f46 = (unit.vy * speed) >> 4; /* kept as written: reread `unit.vy` x2 cached in a local: 18 differing lines */
+        arg0->f48 = (unit.vz * speed) >> 4; /* kept as written: reread `unit.vz` x2 cached in a local: 23 differing lines */
+        speed = D_8013312C[0];
+        arg0->f4C = (unit.vx * speed) >> 4;
+        arg0->f4E = (unit.vy * speed) >> 4;
+        arg0->f50 = (unit.vz * speed) >> 4;
+    }
+    func_80122CC8(arg0);
+}
 
 void func_801226A8(u8 *arg0) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
