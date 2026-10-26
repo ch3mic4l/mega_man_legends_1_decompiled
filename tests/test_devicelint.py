@@ -253,8 +253,10 @@ def test_d7_a_write_on_a_path_that_cannot_reach_the_use_is_not_a_change():
     pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
     use = "    saved[0] = 1;"
     assert "D7" in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        return;\n    }\n" + use))
-    assert "D7" in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        goto out;\n    }\n" + use + "\nout:\n    return;"))
-    assert "D7" in rules(fn(pre + "    while (a->n--) {\n        if (a->flag) {\n            base += 4;\n            break;\n        }\n    }\n" + use))
+    # m7-devicelint2-r3 review P2: only `return` ends the path; a `break` or `goto` may reach the use with the changed base (a snapshot, so no D7)
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        goto out;\n    }\n" + use + "\nout:\n    return;"))
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        goto use;\n    }\nuse:\n" + use))
+    assert "D7" not in rules(fn(pre + "    while (a->n--) {\n        if (a->flag) {\n            base += 4;\n            break;\n        }\n    }\n" + use))
     # near misses: the block falls through, or the use sits inside the block, or the write is not in a block that ends
     assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n    }\n" + use))
     assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        func_8002F9C5(a);\n        saved[0] = 1;\n        return;\n    }\n    saved[1] = 2;"))

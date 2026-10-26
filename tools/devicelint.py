@@ -607,17 +607,18 @@ def block_of(fn, j):
 
 
 def ends_the_path(fn, blk):
-    """True if the block's last statement is `return`, `goto` or `break`: control leaves the block there and never falls out of its closing brace."""
+    """True if the block's last statement is `return`: control leaves the function there and never reaches the use. `goto` and `break` are not counted
+    (devicelint2-r3 review P2): their target may be the use or lie before it, so a write before them can still reach it."""
     k = blk[1] - 1
     while k > blk[0] and fn.stmts[k][2].strip() in ("", ";"):
         k -= 1
-    return k > blk[0] and bool(re.match(r"\s*(?:return|goto|break)\b", fn.stmts[k][2]))
+    return k > blk[0] and bool(re.match(r"\s*return\b", fn.stmts[k][2]))
 
 
 def base_changes_before_use(fn, i0, j, use, name):
     """True if statement `j` (between the held address at `i0` and its use at `use`) changes the variable `name` in a way that reaches the use. Not counted
-    (devicelint2-r3 review P2s): a write in an inner block that declares its own `name`, and a write in a block that ends in `return` / `goto` / `break` while
-    the use lies outside it (a documented approximation of the flow: no path from that write reaches the use)."""
+    (devicelint2-r3 review P2s): a write in an inner block that declares its own `name`, and a write in a block that ends in `return` while the use lies
+    outside it (no path from that write reaches the use). A block ending in `goto` or `break` still counts as a change: the target may reach the use."""
     if not base_changed(fn.stmts[j][2], name):
         return False
     for d in fn.decl_stmt:
