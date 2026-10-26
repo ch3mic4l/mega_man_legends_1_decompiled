@@ -16,3 +16,8 @@ The plain form builds to 464 B against 480 B, score 540: the original re-reads `
 variants and a goto-shared tail were worse, 155 to 600, and a volatile cast is a forbidden device). The farm permuter (8 cores, 20,585 iterations, ended at 201 s) found score 0, but only
 with `u32 *new_var = &D_80139710;` assigned before the callback call and dereferenced in the `& 0x81` test: an early address held in a saved register, a scheduling device, so it is not
 MATCHING. The function stays assembly (a FUNCTIONAL candidate is not needed by the PC build now).
+
+### func_80122268 (`src/ovl/st1a/text_8011C870.c`, 480 B)
+Plain C builds to 500 B against 480 B, score 1925 (41 lines). The original has a 0x40 frame (ra at 0x3C, s0 at 0x38) with about 0x28 B of unused locals, which the live variables
+(frame 0x18) do not explain; only a pad array would give it, a scheduling device, so it is not MATCHING. The load order of the position halfwords (three `lhu`, then the `lh`) and the register
+of the second unaligned struct copy also differ. The function stays assembly.
