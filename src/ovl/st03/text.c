@@ -770,7 +770,66 @@ void func_80101B2C(void) {
     } while (i < 4);
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80101B70);
+extern u16 D_800C1B72[];
+extern u8 D_80115364[];
+extern u8 D_80115368[];
+extern u8 D_801151C8[];
+void func_8001EB98(u8 *);
+
+void func_80101B70(void) {
+    s32 hi;
+    s32 sel;
+    u8 *cnt;
+    s32 base;
+    u32 i;
+
+    hi = func_8001DA58(0x23BU);
+    sel = (hi * 2) | func_8001DA58(0x23AU);
+    /* matching form: each arm takes its own pointer to the timer and the reset tail is written in each arm (one shared pointer or a goto tail moves the registers) */
+    switch (sel & 0xFF) {
+    case 0: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0xBU) {
+            func_8001DA8C(0x23AU);
+            func_8001DCD0(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    case 1: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0x15U) {
+            func_8001DCD0(0x23AU);
+            func_8001DA8C(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    case 2: {
+        u16 *t = D_800C1B72;
+        if (*t >= 0x1FU) {
+            func_8001DA8C(0x23AU);
+            func_8001DA8C(0x23BU);
+            *t = 0;
+        }
+        break;
+    }
+    }
+    if (D_800C1B61[0] == 8) {
+        cnt = D_80115368 + (sel & 0xFF);
+        base = 0xA;
+    } else {
+        cnt = D_80115364 + (sel & 0xFF);
+        base = 2;
+    }
+    i = 0;
+    if (*cnt != 0) {
+        do {
+            func_8001EB98(D_801151C8 + (((base & 0xFF) + (i & 0xFF)) * 0x14));
+            i++;
+        } while ((i & 0xFF) < *cnt);
+    }
+}
 
 extern u32 D_80115370[];
 
