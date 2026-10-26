@@ -1510,7 +1510,7 @@ typedef void StgRawFn(u8 *);
 
 void func_80103884(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    s8 i; /* narrow like the original's byte counter: an s32 index changes 29 listing lines */
+    s8 i; /* narrow like the original's byte counter: an s32 index changes 29 listing lines; asm: `sll v0,v1,24; sra v0,v0,24` narrows the counter (v1/v0) that an addiu steps */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -2000,7 +2000,7 @@ typedef void StgRawFn80117B38(u8 *);
 
 void func_80105474(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    s8 i; /* narrow like the original's byte counter: an s32 index changes 15 listing lines */
+    s8 i; /* narrow like the original's byte counter: an s32 index changes 15 listing lines; asm: `sll v0,v1,24; sra v0,v0,24` narrows the counter (v1/v0) that an addiu steps */
     u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -2428,7 +2428,7 @@ void func_80106CF4(StgRec *arg0) {
     u8 *owner;
     u8 *fx;
     s32 dmg;
-    u8 row;
+    u8 row; /* asm: `andi v0,s5,0xff` narrows the counter (s5) that an addiu steps */
     s32 base;
     s32 slot;
 
