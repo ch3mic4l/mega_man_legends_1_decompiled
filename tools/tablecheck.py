@@ -46,7 +46,7 @@ and its inner dispatches; the units are the changed overlay units, or every unit
 checked whole, every handler and caller, when the text outside its functions changed (a table entry, a typedef, a prototype, an
 extern; comments, blank lines and `INCLUDE_ASM` lines do not count) or when a header it includes changed (`include/*.h`,
 `src/**/*.h`, again without comments: the include graph is read from the `#include` lines), and every unit is checked whole when
-the text outside main's functions or `src/pc/runtime/fntwins.c` changed; HEAD omitted: the working tree; the ELFs are the
+the text outside main's functions, `src/pc/runtime/fntwins.c` or a header it includes (`fntwins.h`, ...) changed; HEAD omitted: the working tree; the ELFs are the
 built ones, so build HEAD first), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
 (another tree: its `src/ovl/<ID>/`, `include/`; the cpp flags are then the bare `-Iinclude` set), `--elf PATH` (the ELF
 of the single `--unit`; default `build/us/ovl/<ID>.elf` under the root, or under the repo for a foreign root).
@@ -1422,7 +1422,7 @@ def _unit_of(path):
 
 def units_including(root, head, headers):
     """The units (src/ovl/<unit>/, or "main") whose C files include one of `headers` (repo paths), directly or through another
-    header. Read from the `#include` lines at `head` (None: the working tree), each resolved against the includer's directory,
+    header; "main" also when that reaches the typed-twin registry `_TWINS_FILE`, which every unit's check reads. Read from the `#include` lines at `head` (None: the working tree), each resolved against the includer's directory,
     include/ and src/; an include that resolves to no file matches every header of that name (conservative)."""
     pat = r"^[[:space:]]*#[[:space:]]*include"
     try:
@@ -1449,7 +1449,9 @@ def units_including(root, head, headers):
         for path, targets in edges.items():
             if not targets & hits:
                 continue
-            if path.endswith(".c"):
+            if path == _TWINS_FILE:
+                units.add("main")              # the typed-twin registry is read for every unit, as a change to the file itself
+            elif path.endswith(".c"):
                 units.add(_unit_of(path))
             elif path not in hits:
                 hits.add(path)
@@ -1464,7 +1466,7 @@ def changed_functions(root, base, head=None):
     game); `whole` is the set of units to check whole, because something else a table check reads changed there: the text outside
     the function definitions of one of the unit's C files (tables, typedefs, prototypes, externs; comments, blank lines and
     INCLUDE_ASM lines do not count), or a header it includes (any unit then; comments do not count). "main" in `whole` stands for
-    every unit: a change to the text outside main's functions, or to the PC twin table src/pc/runtime/fntwins.c."""
+    every unit: a change to the text outside main's functions, or to the PC twin table src/pc/runtime/fntwins.c or a header it includes."""
     names = _git(root, "diff", "--name-only", base, *([head] if head else []), "--", "src", "include").split()
     if not head:
         names += _git(root, "ls-files", "--others", "--exclude-standard", "--", "src", "include").split()

@@ -1053,6 +1053,29 @@ def test_range_follows_a_header_through_another_header(tmp_path, capsys):
     assert code == 1 and "func_80100000 (definition void (Rec *)) is called through D_80100100 as void (u8 *)" in capsys.readouterr().out
 
 
+TWIN_H_MACRO = "#define PS1_FN_TWIN(fn, twin) {(void (*)(void))(fn), PS1_FN_KIND_OF(&twin), (void (*)(void))(twin)}\n"
+
+
+def test_range_with_only_the_twin_header_changed_checks_every_unit(tmp_path, capsys):
+    """A header whose only includer is src/pc/runtime/fntwins.c changes what the registry registers: the range is checked whole (every unit,
+    as for a change to fntwins.c itself) and reports the main handler the twin no longer excuses."""
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n")
+    write_twins(tmp_path, TWIN_FILE.replace(TWIN_H_MACRO, '#include "fntwins.h"\n'))
+    (tmp_path / "src" / "pc" / "runtime" / "fntwins.h").write_text(TWIN_H_MACRO)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    # the registrations as the PC preprocessor leaves them: with the new macro the initializer holds no entry
+    (tmp_path / "src" / "pc" / "runtime" / "fntwins.h").write_text("#define PS1_FN_TWIN(fn, twin)\n")
+    head = commit_all(tmp_path, "head")
+    clean = tablecheck.main(["--root", str(tmp_path), "--unit", "stzz", "--elf", str(elf), "--main-elf", str(main_elf), "--range", base, base])
+    capsys.readouterr()
+    assert clean == 0
+    code = tablecheck.main(["--root", str(tmp_path), "--unit", "stzz", "--elf", str(elf), "--main-elf", str(main_elf), "--range", base, head])
+    out = capsys.readouterr().out
+    assert code == 1, out
+    assert "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+
+
 def test_residue_ignores_functions_comments_and_asm_lines():
     text = "/* c */\nextern u32 D;\nINCLUDE_ASM(\"a\", f);\nvoid f(void) { /* x */ }\n\nu32 T[] = { 1 }; // t\n"
     assert tablecheck.residue(text) == ["extern u32 D;", "u32 T[] = { 1 };"]
