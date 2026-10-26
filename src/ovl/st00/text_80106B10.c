@@ -1355,7 +1355,98 @@ void func_80109180(StgRec *actor) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80109638);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801098F0);
+extern s16 D_8011C170[3];
+/* The same function as st09's func_80111DC0 (identical asm: tools/families.py). */
+void func_801098F0(StgRec *arg0) {
+    StgSeq4E0 *t;
+    StgFx *fx;
+    s32 i;
+    u8 prev;
+
+    t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xB;
+        t->f04 = 0xD;
+        t->f08 = 0;
+        func_8001A050(0xBF, &arg0->pos);
+        /* fallthrough */
+    case 1:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 >= 0) {
+            break;
+        }
+        arg0->state = 2;
+        t->f04 = 0xA;
+        PS1_P(StgRec, t->f34)->f09 = 3;
+        PS1_P(StgRec, t->f38)->f09 = 3;
+        ((StgStateHw *)PS1_P(StgRec, t->f34))->state_f0B = 0;
+        ((StgStateHw *)PS1_P(StgRec, t->f38))->state_f0B = 0;
+        /* fallthrough */
+    case 2:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 >= 0) {
+            break;
+        }
+        arg0->state = 3;
+        arg0->fAC = arg0->fAC + 1;
+        t->f04 = 0x14;
+        func_8001A050(0xC0, &arg0->pos);
+        /* fallthrough */
+    case 3:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 < 0) {
+            arg0->state = 4;
+            t->f04 = 0xA;
+            goto count_pause;
+        }
+        if ((s16)t->f04 == 3) {
+            for (i = 0; i < 3; i++) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x42;
+                    fx->f0D = 2;
+                    func_8002FEA4((u8 *)arg0, D_8011C170[i], 0, 0);
+                    fx->f38 = ((StgMove *)arg0)->pos;
+                    ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+                    ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+                }
+            }
+            func_800398F8(0x1E, 0x7D0, 0x1388, (s16 *)&arg0->pos);
+            func_8001A050(0xC1, &arg0->pos);
+        }
+        break;
+    case 4:
+    count_pause: /* case 4, also entered from case 3 once its countdown runs out */
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 >= 0) {
+            break;
+        }
+        arg0->state = 5;
+        arg0->fAC = arg0->fAC + 1;
+        t->f04 = 0xF;
+        /* fallthrough */
+    case 5:
+        t->f04 = t->f04 - 1;
+        if ((s16)t->f04 < 0) {
+            if ((u32)arg0->f80 <= 0xC7FFF) {
+                prev = arg0->fAD; /* read in each arm, as the original loads it before the stores */
+                arg0->f09 = 3;
+                arg0->f0D = 0xD;
+            } else {
+                prev = arg0->fAD;
+                arg0->f09 = 0xA;
+                arg0->f0D = 8;
+            }
+            ((StgStateHw *)arg0)->state_f0B = 0;
+            arg0->fAC = prev;
+        }
+        break;
+    }
+}
 
 /* A phase handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, g = the group at +0x4E0 with the countdown halfword +4 and the pointers to two
  * child records at +0x34 / +0x38; the twin of func_80109F6C and of st09 func_801120A8). Phase 0 clears group flag 4, sets the animation 6, the countdown 0x32 and
