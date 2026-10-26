@@ -924,8 +924,8 @@ PS1_LAYOUT(StgRecF8, 0x124);
 
 void func_8010E164(StgRec *arg0, StgPoints *arg1) {
     StgFx *fx;
-    s16 i; /* stays s16: an s32 index changes 114 lines and shrinks the function from 944 to 860 bytes */
-    s16 n; /* stays s16: an s32 count changes 22 lines (944 -> 928 bytes) */
+    s16 i; /* stays s16: the asm sign-extends it after each increment (sll/sra 16 at 0x8010E30C/0x8010E310 and 0x8010E4D0/0x8010E4D4); an s32 index also changes 114 lines and shrinks the function from 944 to 860 bytes */
+    s16 n; /* stays s16: the asm sign-extends the count after its increment (sll/sra 16 at 0x8010E320/0x8010E324); an s32 count also changes 22 lines (944 -> 928 bytes) */
 
     n = 0;
     for (i = 0; i < 10; i++) {
@@ -985,7 +985,7 @@ void func_8010E164(StgRec *arg0, StgPoints *arg1) {
         arg1->f140 |= 8;
     }
     if (arg1->f142 & 1) {
-        /* a while loop with the step at the end: a for loop fills the delay slot of the table's range test from the step (1 line) */
+        /* a while loop with the increment at the end of the body (the form the original has) */
         i = 3;
         while (i < 9) {
             if (arg1->f130[i] != 0xFF) {
