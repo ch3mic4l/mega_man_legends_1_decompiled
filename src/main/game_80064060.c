@@ -621,6 +621,8 @@ void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte 
 #define GW(T, o) (*(T *)(gw + (o)))
 #define PW(T, o) (*(T *)(pw + (o)))
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a Player_work view that reaches past the fields it names (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Save_image_build(void) {
     u8 *pw = D_800B51B0;
     u8 *gw = D_800C1B10;
@@ -698,6 +700,9 @@ void Save_image_build(void) {
     func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);
     func_800176A4(gw + 0x84, sv + 0x1D40, 0xF);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Save_image_build);
+#endif
 
 #undef SV
 #undef GW
