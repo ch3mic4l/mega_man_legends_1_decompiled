@@ -579,8 +579,8 @@ void func_8010C18C(StgRec *arg0) {
     }
 }
 
-void func_8010C248(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8010C248(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 extern u32 D_8011822C[];

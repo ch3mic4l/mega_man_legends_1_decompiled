@@ -250,7 +250,7 @@ void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
 void func_8010AEBC(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
-void func_8010C248(u8 *arg0);
+void func_8010C248(StgRec *arg0);
 extern u32 D_8011822C[];
 void func_8010C268(ObjHdr *arg0);
 void func_8010C880(StgRec *arg0);
