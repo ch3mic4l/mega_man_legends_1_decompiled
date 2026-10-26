@@ -3231,9 +3231,9 @@ void func_80108E00(StgRec *arg0) {
     blk = (u8 *)arg0 + 0xCC; /* PS1-layout: the block at 0xCC (position copy, then +8 and +0x10) */
     if (arg0->fD4 == 0) {
         if (arg0->f09 == 0) {
-            arg0->pos.x = arg0->pos.x + arg0->f44;
+            arg0->pos.x = arg0->pos.x + arg0->f44; /* NEEDED: `arg0->pos.x` is read again at each of its 3 uses, as the original does: a local for it changes 42 differing lines, size 568 -> 556 B */
             arg0->pos.y = arg0->pos.y + arg0->f46;
-            arg0->pos.z = arg0->pos.z + arg0->f48;
+            arg0->pos.z = arg0->pos.z + arg0->f48; /* NEEDED: `arg0->pos.z` is read again at each of its 3 uses, as the original does: a local for it changes 42 differing lines, size 568 -> 556 B */
             arg0->f46 = arg0->f46 + arg0->f4E;
             arg0->f1C = (u32)arg0->pos.x << 0x10;
             arg0->f20 = (u32)arg0->pos.y << 0x10;
