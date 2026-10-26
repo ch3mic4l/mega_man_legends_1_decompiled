@@ -73,7 +73,7 @@ units:
   shl_0c:
     src/ovl/shl_0c/text.c.o: {abs-sym.bss: 2}
   shl_0d:
-    src/ovl/shl_0d/text.c.o: {abs-sym.bss: 4}
+    src/ovl/shl_0d/text.c.o: {abs-sym.bss: 6}
   st00:
     asm/us/ovl/st00/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 10}
     src/ovl/st00/text.c.o: {abs-sym.bss: 2}
