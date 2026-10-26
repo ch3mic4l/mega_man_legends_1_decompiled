@@ -950,6 +950,8 @@ void func_80101C4C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C4C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101DB8(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -994,6 +996,9 @@ step:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101DB8);
+#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
@@ -1805,6 +1810,8 @@ void func_80103C28(StgRec *arg0) {
 
 extern s32 D_801061A0[4];
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_80103CD8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -1827,6 +1834,9 @@ s32 func_80103CD8(StgRec *arg0) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103CD8);
+#endif
 
 s32 func_80103E08(void) {
     s32 ret;
