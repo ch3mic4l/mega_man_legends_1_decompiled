@@ -1799,6 +1799,8 @@ s32 func_8010FDD4(StgRec *);
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (D_8011C834 with flag 0x80 of byte +3, else D_8011C81C), and starts the motion: func_8010FDD4 may
  * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F47C(StgRec *arg0) {
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
 
@@ -1843,6 +1845,9 @@ void func_8010F47C(StgRec *arg0) {
     arg0->f0E &= 0xFB;
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F47C);
+#endif
 
 void func_80110070(StgRec *);
 void func_80110164(StgRec *, StgFx *);
@@ -1852,6 +1857,8 @@ void func_80110164(StgRec *, StgFx *);
  * clear, a set +0x7C ends the record: effect func_80110164, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
  * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in func_8010F47C, func_80110070 steps, func_8010FDD4 and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F674(StgRec *arg0) {
     s32 sp10[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = arg0->f9C;
@@ -1916,6 +1923,9 @@ hit:
     *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z;
     *((u8 *)arg0 + 0x76) = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F674);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F8E8);
 
@@ -1925,6 +1935,8 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F8E8);
  * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
  * positions, func_80110070 steps, func_8010FDD4 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
  * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F9F4(StgRec *arg0) {
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
     u32 f = arg0->f9C;
@@ -2000,6 +2012,9 @@ hit:
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010F9F4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010FC88);
 
