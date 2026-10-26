@@ -19,7 +19,7 @@ For each function the plain form was tried first (`tools/diff.py`); every one le
 
 | function | unit | rule | the device | plain form tried | commit |
 |---|---|---|---|---|---|
-| func_800D8854 | shl_02 | D10 | the stores of the set-up in an order (table address last) that only fixes the register allocation | store order is the logic's own? no: sibling `func_801131C4` (st0a) stores in another order for the same result | 97dae947d |
+| func_800D8854 | shl_02 | D10 | the stores of the set-up in an order (table address last) that only fixes the register allocation | no plain order exists: sibling `func_801131C4` (st0a) stores the same fields in another order | 97dae947d |
 | func_800D8988 | shl_0d | D7 | `sub = arg0 + 0xBC` taken first, used after a call, only to hold a saved register | `*((u8 *)arg0 + 0xBD)` instead: 19 lines differ, 212 vs 228 B | 8fc82f3e5 |
 | func_80105DEC | st00 | D7, D10 | `to_origin = &origin` pointer kept in a saved register from the start | passing `&origin` directly: the comment's own figures | abfea74b1 |
 | func_80109C94 | st09 | D7, D10 | the same twin | the same | 958e2b5d6 |
