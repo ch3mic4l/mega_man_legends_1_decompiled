@@ -687,14 +687,13 @@ extern u8 D_80108B85[];
 extern u8 D_80108B86[];
 extern u8 D_80108B87[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101618(StgRec *arg0) {
     StgFx *fx = (StgFx *)arg0;
     s32 i;
     s32 a1;
     s32 a2;
     u8 *prim;
+    /* unused frame slot shared with the sibling functions func_801017AC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B != 0) {
@@ -725,9 +724,6 @@ void func_80101618(StgRec *arg0) {
     }
     ((u8 *)arg0)[8]++; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_80101618);
-#endif
 
 void func_80101740(StgRec *arg0) {
     s32 temp_s0;
@@ -739,14 +735,13 @@ void func_80101740(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801017AC(StgRec *arg0) {
     StgFx *fx = (StgFx *)arg0;
     s32 i;
     s32 a1;
     s32 a2;
     u8 *prim;
+    /* unused frame slot shared with the sibling functions func_80101618 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B < 0x18U) {
@@ -777,9 +772,6 @@ void func_801017AC(StgRec *arg0) {
     }
     ((u8 *)arg0)[8] = 1; /* PS1-layout */ /* through the byte pointer: via fx the store takes a0 instead of s0 */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text", func_801017AC);
-#endif
 
 void func_801018D0(void) {}
 
