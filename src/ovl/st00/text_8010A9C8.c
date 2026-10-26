@@ -774,7 +774,79 @@ void func_8010B8CC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010B9DC);
+/* The same function as st13's func_80112B64 (identical asm: tools/families.py). */
+void func_8010B9DC(StgRec *arg0) {
+    StgLiftSub *sub;
+    s32 y; /* a word local: with s16 the compare reloads the halfword zero-extended and sign-extends it again */
+    s32 hit;
+    u16 ground;
+
+    sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0xF;
+        arg0->f46 = 0x100;
+        arg0->f4E = 0x100;
+        sub->timer = 3;
+        sub->f08 = 0;
+        sub->flags = sub->flags & 0xFFFB;
+        sub->ground = func_80048E6C((u8 *)arg0);
+        /* fallthrough */
+    case 1:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            return;
+        }
+        arg0->state = 2;
+        arg0->fAC = 0x11;
+        arg0->pos.y += 0xC8;
+        arg0->f180[0].vy += 0xC8;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        /* fallthrough */
+    case 2:
+        func_8002FEA4((u8 *)arg0, 0, arg0->f46, 0);
+        y = arg0->pos.y;
+        arg0->pos.y = arg0->f180[0].vy + (arg0->f46 >> 4);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+        hit = func_8004B414((u8 *)arg0);
+        arg0->f46 += arg0->f4E;
+        if ((hit & 0x1000) || y >= sub->ground) {
+            ground = sub->ground;
+            arg0->pos.y = ground;
+            arg0->f20 = (u32)ground << 0x10;
+            if (arg0->f6E <= 0) {
+                sub->flags |= 5;
+                func_8001A050(0xD3, (StgPos *)&arg0->pos);
+                return;
+            }
+            arg0->state = 3;
+            arg0->fAC = 0x10;
+            sub->timer = 0x11;
+        } else {
+            arg0->pos.y = y;
+            arg0->f20 = (u32)y << 0x10;
+            return;
+        }
+        /* fallthrough */
+    case 3:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            return;
+        }
+        arg0->state = 4;
+        arg0->fAC = 0x13;
+        sub->timer = 0x13;
+        /* fallthrough */
+    case 4:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            return;
+        }
+        sub->flags |= 5;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BBF4);
 
