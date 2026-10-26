@@ -175,6 +175,8 @@ void func_80032304(u8 *rec, s32 anim_id, s32 entry_idx) {
  * -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the entry 8 bytes on; the
  * entry's first word becomes +0xA4. Then reloads the pose (func_800329D4) and builds its bone matrices (Actor_pose_build). Its caller passes a second argument (`unused`), which is not read; it is declared so the definition and the caller's prototype are one type.
  * The shape of the locals (`scratch = delay; scratch = scratch == 0`, `word_ptr`, `int entry`, the unused pad; named from the permuter's n, op, new_var) is the permuter's result (a second run found the zero-score form). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8003234C(u8 *rec, u8 unused) {
     s32 entry = *(u32 *)(rec + 0x98);
     s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
@@ -209,6 +211,9 @@ void func_8003234C(u8 *rec, u8 unused) {
     func_800329D4(rec);
     Actor_pose_build(rec);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_8003234C);
+#endif
 
 /* One 8-byte entry of an animation's table (PS1-layout): the word that is copied to the record's +0x100 (its byte 1 is the frames to hold,
  * byte 3 the control byte: >= 0 steps to the next entry, -1 repeats the hold, other negative values jump to entry (b3 & 0x7F)). */
@@ -248,6 +253,8 @@ PS1_LAYOUT(ActAnimStep, 0x108);
  * MATCHING (m7-farmperm3: a farm permuter hit, reduced to two locals). Two things matter, both measured: a copy of the entry word (first) is taken before the hold
  * test, and the original u32 (ent) is then reused for the test's result; with a local of its own for the result the registers of the entry pointer, the control byte
  * and its copy come out rotated (7 differing lines). The copy is followed (PS1_P) only inside the test: the entry word of a finished animation need not be an address. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     ActAnimStep *r = rec;
     AnimEntry *e;
@@ -277,6 +284,9 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800323FC);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
@@ -317,6 +327,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80032488);
 /* The twin of func_8003234C and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
  * the entry 8 bytes on; the entry's first word becomes +0xA4. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80032538(void *rec) {
     u8 *r = rec;
     s32 entry = *(u32 *)(r + 0x98);
@@ -351,6 +363,9 @@ void func_80032538(void *rec) {
     }
     func_80033A28(r);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80032538);
+#endif
 
 /* The pose code (Actor_pose_build and its callees): the matrix being built at scratchpad 0xC0 (a MATRIX, translation at +0x14), the two frames' vectors
  * at 0x120 and 0x1A0, the shift byte at 0x74. */
@@ -564,6 +579,8 @@ extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, 
  * added to its translation, the matrix is turned by the rotation `rot` (the two matrices multiplied), and the record gets the bone's matrix
  * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (`bone` * 8, `bone` << 5). */
 /* PS1-layout */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
     VECTOR moved;
     VECTOR scale;
@@ -596,6 +613,9 @@ void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
     scale.vz = scale.vx;
     ScaleMatrix((MATRIX *)(rec + (matrix_off + 0x1C8)), &scale);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800331A0);
+#endif
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_80098A80; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
