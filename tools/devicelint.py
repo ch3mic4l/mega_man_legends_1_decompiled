@@ -48,9 +48,9 @@ RULES = [
      "scheduling device (compiler.md s7, 2026-10-23: `volatile` added only to steer the scheduler)",
      "a comment naming the hardware register or the device the object is (`/* hardware ... */`, `/* MMIO */`)"),
     ("D4", "const-local",
-     "a local that is assigned one numeric constant (its initialiser or one assignment) and read exactly once, and never modified or address-taken",
+     "a local that is assigned one numeric constant (its initialiser or one assignment), never modified or address-taken, and read once or in several statements (a `const` local is a named constant and passes)",
      "scheduling device (compiler.md s7: a constant parked in a local); the constant goes where it is used",
-     "a descriptive name (not `var_v0`, `temp_*`, `k`, `one`, `zero`) or a comment near the declaration that says what the constant is (`NEEDED`, `is the`, `means`)"),
+     "read once only: a descriptive name (not `var_v0`, `temp_*`, `k`, `one`, `zero`) or a comment near the declaration that says what the constant is (`NEEDED`, `is the`, `means`); read in several statements there is none (walkstops1 review P2: `s16 turn = 0` added and tested)"),
     ("D5", "unused-local",
      "a local (also an array: a pad array) that is declared and never mentioned again",
      "unused pad local = scheduling device (compiler.md s7); lane4jk review P2 (`s32 unused0[10]`, `SVECTOR unused1`)",
@@ -91,7 +91,7 @@ TEMP_NAME = re.compile(r"^(?:var_|temp_|tmp|local_|sp[0-9A-Fa-f]+$|[a-z]\d?$|[a-
 ALLOW_D5 = re.compile(r"sibling", re.I)
 ALLOW_D6 = re.compile(r"unused|dead|discard|original|reason", re.I)
 ALLOW_D9 = re.compile(r"sign[- ]?ext|\bsll\b|\bsra\b|shift pair|\bandi\b|\bseb\b|\bseh\b|halfword (?:load|counter|variable)", re.I)
-SCHED = re.compile(r"saved[- ]register|register (?:allocation|allocator|order|number|assignment)|\bregalloc\b|scheduler|scheduling|\bstack frame\b|"
+SCHED = re.compile(r"saved[- ]register|register (?:allocation|allocator|order|number|assignment)|\bregalloc\b|scheduler|scheduling|(?:cc1|original|order|they|it|loads?|stores?) schedules?\b|\bschedules? (?:differently|like|ahead|earlier)\b|(?:load|prologue|store) schedule\b|\bstack frame\b|"
                    r"(?:keeps?|shapes?|preserves?|fixes?|pads?) (?:its|the) (?:frame|register)|frame (?:slot|size)|to get an? [st]\d\b|"
                    r"(?:in|into) an? [st]\d\b register|fills? the delay slot|instruction order|reorders? the", re.I)
 FORMLINT_SITE = re.compile(r"\b(?:s8|u8|s16|u16|char|short|sint8|uint8|sint16|uint16)\s+\w|\(\s*(?:s8|u8|s16|u16|char|short)\s*\)|&\s*0x(?:FF|FFFF)\b")
@@ -531,14 +531,20 @@ def rule_locals(fn, out):
             if not ALLOW_D6.search(around):
                 out.append((line, fn.name, "D6", f"local `{lc.name}` is written and never read: a dead store with no comment saying what it is"))
             continue
-        if len(lc.reads) == 1 and len(lc.writes) == 1 and not lc.modifies and not lc.is_arr:
+        if lc.reads and len(lc.writes) == 1 and not lc.modifies and not lc.is_arr:
             if lc.stmt_idx in lc.writes:
                 val = lc.init
             else:
                 m = re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\s*=\s*([^;]*);", fn.stmts[lc.writes[0]][2])
                 val = m.group(1).strip() if m else None
-            if val and NUM.match(val) and not ALLOW_D4.search(near) and TEMP_NAME.match(lc.name):
-                out.append((line, fn.name, "D4", f"local `{lc.name}` is assigned the constant {val} and read once: put the constant where it is used"))
+            if not (val and NUM.match(val)):
+                continue
+            nread = len(set(lc.reads))
+            if nread == 1:
+                if not ALLOW_D4.search(near) and TEMP_NAME.match(lc.name):
+                    out.append((line, fn.name, "D4", f"local `{lc.name}` is assigned the constant {val} and read once: put the constant where it is used"))
+            elif "const" not in lc.quals.split():       # read twice or more: a name or a comment does not make a parked constant a value (walkstops1 review P2, `s16 turn = 0`)
+                out.append((line, fn.name, "D4", f"local `{lc.name}` is assigned the constant {val} and never changes, but is read in {nread} statements: put the constant where it is used"))
 
 
 CALL = re.compile(r"(?<![\w.>])([A-Za-z_]\w*)\s*\(")

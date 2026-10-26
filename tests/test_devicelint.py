@@ -99,9 +99,24 @@ def test_d4_assigned_later_counts_too():
     assert "D4" in rules(fn("    s32 k;\n    k = 0x10;\n    a->f00 = k;"))
 
 
-def test_d4_read_twice_or_modified_is_clean():
-    assert "D4" not in rules(fn("    s32 k = 8;\n    a->f00 = k;\n    a->f04 = k;"))
+def test_d4_modified_is_clean():
     assert "D4" not in rules(fn("    s32 k = 8;\n    k++;\n    a->f00 = k;"))
+    assert "D4" not in rules(fn("    s32 k = 8;\n    s32 *p = &k;\n    a->f00 = *p;\n    a->f04 = k;"))
+
+
+def test_d4_read_in_several_statements_is_still_a_parked_constant():
+    # walkstops1 review P2 (st10 func_80109074): `s16 turn = 0` added to f56 and tested `== 0`, never changed
+    body = "    s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */\n    a->f56 = (a->f56 + turn) & 0xFFF;\n    if (turn == 0) {\n        a->f09++;\n    }"
+    out = lint(fn(body))
+    assert [h[2] for h in out] == ["D4"] and "2 statements" in out[0][3]
+    assert "D4" in rules(fn("    s32 k = 8;\n    a->f00 = k;\n    a->f04 = k;"))                  # a short name too
+    assert "D4" in rules(fn("    s32 step;\n    step = 8; /* NEEDED: the step */\n    a->f00 = step;\n    a->f04 = step;"))   # a comment does not help
+
+
+def test_d4_several_reads_in_one_statement_or_a_const_local_are_clean():
+    assert "D4" not in rules(fn("    s32 step = 8;\n    a->f00 = (a->f04 - step) | step;"))     # one statement: the read-once rule decides (a named constant passes)
+    assert "D4" not in rules(fn("    const s32 k = 8;\n    a->f00 = k;\n    a->f04 = k;"))
+    assert "D4" not in rules(fn("    s32 k = a->f04;\n    a->f00 = k;\n    a->f08 = k;"))      # not a constant
 
 
 def test_d4_a_descriptive_name_or_a_comment_passes():
@@ -281,6 +296,16 @@ def test_d10_the_sibling_frame_slot_comment_that_d5_allows_is_clean():
 
 def test_d10_a_comment_about_the_game_is_clean():
     assert rules(fn("    a->f08 = 1; /* the next wave of the spawn schedule starts here */")) == []
+
+
+def test_d10_a_comment_that_says_the_original_schedules_it_so():
+    # walkstops1 review P2 (st10 func_80109074): the state read is ordered before the player address only for scheduling
+    assert rules(fn("    u32 st = a->f09; /* read before the Player_work address so cc1 schedules the load first */\n    a->f00 = st;")) == ["D10"]
+    assert rules(fn("    a->f10 = 1; /* stored before f158: the order the original schedules */")) == ["D10"]
+    assert rules(fn("    a->f10 = 1; /* the other order schedules the f0E store earlier */")) == ["D10"]
+    assert rules(fn("    a->f10 = 1; /* x, y, z: another order changes the load schedule */")) == ["D10"]
+    assert rules(fn("    a->f10 = 1; /* the game schedules the next wave here */")) == []
+    assert rules(fn("    a->f10 = 1; /* the same two schedules as the sibling handler */")) == []
 
 
 # --- the matching-build reduction -----------------------------------------------------------------------------------------
