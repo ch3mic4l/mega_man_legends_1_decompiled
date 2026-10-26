@@ -692,9 +692,9 @@ void Save_image_build(void) {
     SV(u8, 0x1DE) = PW(u8, 0x44E);
     SV(u8, 0x1DF) = PW(u8, 0x44F);
     SV(u32, 0x208) = PW(u32, 0x450);
-    func_800176DC(pw + 0x454, sv + 0x20C, 1);
-    func_800176DC(pw + 0x474, sv + 0x1C80, 4);
-    func_800176DC(pw + 0x4F4, sv + 0x22C, 8);
+    func_800176DC(pw + 0x454, sv + 0x20C, 1); /* PS1-layout: Player_work copy source */
+    func_800176DC(pw + 0x474, sv + 0x1C80, 4); /* PS1-layout: Player_work copy source */
+    func_800176DC(pw + 0x4F4, sv + 0x22C, 8); /* PS1-layout: Player_work copy source */
     func_800176DC(Sce_flag, sv + 0x380, 8);
     func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
     func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);

@@ -1304,10 +1304,8 @@ void func_80019C20(void) {
 
 /* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
  * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit.
- * The original computes the test as a value (`found`, 0 without a table) and hands the table's halfword over unextended, so the
- * callee takes a u16; `id` is set after the hook call (held in a0 then, not in a saved register). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * The stage table holds halfwords: the entry for the current sub-stage is the sequence id, 0xFFFF means none. A stage without a table
+ * (D_80082320 entry 0) has none either; `found` is that test as a value, and the callee takes the id as a u16. */
 void func_80019D18(void) {
     u32 hook = D_800823A0[Game_stage];
     u32 table;
@@ -1327,9 +1325,6 @@ void func_80019D18(void) {
     }
     D_80098958 &= ~0x800;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019D18);
-#endif
 
 extern s32 D_800821F8[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_800AD15C[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */

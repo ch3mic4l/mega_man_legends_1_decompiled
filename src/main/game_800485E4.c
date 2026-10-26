@@ -5730,11 +5730,9 @@ s32 func_80055BB0(MojiSlot *slot) {
     return 0;
 }
 
-s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
+s32 Camera_move_end_scene_restore(void); /* returns a value that Moji_cmd_A9_clear_bit16 ignores */
 
 /* A MojiCmdFn: if flag 0x10000 is set, calls Camera_move_end_scene_restore and clears it; the parse position steps by 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
     if (slot->flags & 0x10000) {
         Camera_move_end_scene_restore();
@@ -5743,9 +5741,6 @@ s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
     slot->w6C = slot->w6C + 1;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_A9_clear_bit16);
-#endif
 
 extern u32 D_8008D0D4[]; /* the game variables the script commands name by index: the address of a byte each */
 
