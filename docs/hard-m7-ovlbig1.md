@@ -20,7 +20,7 @@ about 5 lines. All eight runs ended with `rc=124` (time limit) except the one hi
 | `func_8010D6C0` | st0a | 1,000 B | seven-state step with four spark spawns |
 | `func_80107788` | st1d | 872 B | per-frame wrapper of a slot with the group at 0x328 |
 | `func_80109BD8`, `func_80109F6C` | st00 | 916 B, 872 B | twin phase handlers of the +0x4E0 slot |
-| `func_80101644` | st0d | 880 B | the permuter's hit (score 0): `pl->f09 = 1;` stored before `pl->savedPos.z`; the other 5 lines of the m2c-form draft were that one order |
+| `func_80101644` | st0d | 880 B | the permuter's hit (score 0) was `pl->f09 = 1;` between the `savedPos` stores (a scheduling device, review r1 finding 1); r2: `pl->kind = 3; pl->f09 = 1;` together (the pair case 1 uses with `f09 = 0`) matches too, the `savedPos` stores in logical order |
 
 ### Left (stay `INCLUDE_ASM`; drafts are not committed)
 

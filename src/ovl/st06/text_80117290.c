@@ -897,8 +897,8 @@ s32 func_80119C8C(StgRec *r);
  * mask is empty the record goes to its next state (f09 = 0, f08 + 1). */
 void func_801197D0(StgRec *rec) {
     s32 busy;
-    s16 i;
-    s16 j;
+    s16 i; /* the asm sign-extends it (sll/sra 16) before the shift of the slot mask and after each increment, before the `< 7` test */
+    s16 j; /* same: sll/sra 16 before the srav of the mask, and after the increment, before the `< 7` test */
     u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in func_80119C8C */
     u8 *link; /* PS1-layout: the group at 0x328 of the record, or of the record it links to */
     u8 *grp;

@@ -737,9 +737,9 @@ void func_80101644(StgRec *arg0) {
         break;
     case 3:
         pl->kind = 3;
+        pl->f09 = 1;
         pl->savedPos.x = 0x700;
         pl->savedPos.y = -0x25C;
-        pl->f09 = 1;
         pl->savedPos.z = -0x4AA;
         pl->f76 = 1;
         pl->savedRot.x = 0;

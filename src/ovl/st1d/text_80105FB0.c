@@ -668,7 +668,7 @@ void func_80017684(s32 *src, s32 *dst, s32 count);
 void func_80107788(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
-    s16 i; /* a halfword loop index: an s32 index changes the extension and the register allocation (as in the st09 twin) */
+    s16 i; /* the asm sign-extends the index (sll/sra 16) before it indexes D_80114CA0 and after the increment, before the `< 2` test */
     u16 ang;
 
     rec->fAD = rec->fAC;
