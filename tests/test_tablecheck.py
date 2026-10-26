@@ -909,3 +909,99 @@ def test_a_twin_registration_of_a_type_without_a_kind_does_not_compile(tmp_path)
         assert compile_twin(tmp_path, ok)[0] == 0, ok
     code, err = compile_twin(tmp_path, "u8")
     assert code != 0 and "is negative" in err
+
+
+# --- --range ---------------------------------------------------------------------------------------
+
+def git_in(tmp_path, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, capture_output=True, text=True, check=True).stdout
+
+
+def commit_all(tmp_path, msg):
+    git_in(tmp_path, "add", "-A")
+    git_in(tmp_path, "commit", "-q", "-m", msg)
+    return git_in(tmp_path, "rev-parse", "HEAD").strip()
+
+
+RANGE_BASE_SRC = """
+typedef void OtherFn(u8 *);
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void old_dispatch(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+"""
+
+
+def range_case(tmp_path, capsys, new_src, *extra):
+    """Commit RANGE_BASE_SRC, then new_src; run --range over the two. (exit code, stdout)."""
+    tree(tmp_path, RANGE_BASE_SRC)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "src" / "ovl" / "stzz" / "text.c").write_text('#include "common.h"\n' + new_src)
+    head = commit_all(tmp_path, "head")
+    elf = table_elf(tmp_path)
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(elf), "--range", base, head, *extra])
+    return code, capsys.readouterr().out
+
+
+def test_range_over_a_clean_change_is_clean(tmp_path, capsys):
+    code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC.replace("void func_80100008(Rec *arg0) {}", "void func_80100008(Rec *arg0) { arg0->f08 = 1; }"))
+    assert code == 0 and "clean" in out
+
+
+def test_range_reports_a_changed_handler_of_another_type_and_only_that_one(tmp_path, capsys):
+    # func_80100010 is already wrong in the base and not in the range: not reported
+    src = RANGE_BASE_SRC.replace("void func_80100010(Rec *arg0) {}", "void func_80100010(u8 *arg0) {}")
+    src = src.replace("void func_80100008(Rec *arg0) {}", "void func_80100008(u8 *arg0) {}")
+    tree(tmp_path, src)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "src" / "ovl" / "stzz" / "text.c").write_text('#include "common.h"\n' + src.replace(
+        "void func_80100008(u8 *arg0) {}", "void func_80100008(u8 *arg0) { arg0[0] = 1; }"))
+    head = commit_all(tmp_path, "head")
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", base, head])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "func_80100008 (definition void (u8 *)) is called through D_80100100 as void (Rec *)" in out
+    assert "func_80100010" not in out
+    assert len([ln for ln in out.splitlines() if "is called through" in ln]) == 1
+
+
+def test_range_reports_a_new_dispatcher_calling_through_another_type(tmp_path, capsys):
+    code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC + "typedef void OtherFn2(u8 *);\n"
+                           "void new_dispatch(Rec *r) { PS1_FN(OtherFn2, D_80100100[r->f08])((u8 *)r); }\n")
+    assert code == 1
+    assert out.count("[call in new_dispatch at ") == 3 and "old_dispatch" not in out
+
+
+def test_range_with_no_function_changed_is_clean(tmp_path, capsys):
+    code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC + "extern u32 D_80100200[];\n")
+    assert code == 0
+
+
+def test_range_without_head_reads_the_working_tree(tmp_path, capsys):
+    tree(tmp_path, RANGE_BASE_SRC)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "src" / "ovl" / "stzz" / "text.c").write_text('#include "common.h"\n' + RANGE_BASE_SRC.replace(
+        "void func_80100000(Rec *arg0) {}", "void func_80100000(void) {}"))
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", base])
+    assert code == 1 and "func_80100000 (definition void (void))" in capsys.readouterr().out
+
+
+def test_range_errors(tmp_path, capsys):
+    tree(tmp_path, RANGE_BASE_SRC)
+    git_in(tmp_path, "init", "-q")
+    commit_all(tmp_path, "base")
+    assert tablecheck.main(["--root", str(tmp_path), "--range", "nosuchrev"]) == 2
+    assert tablecheck.main(["--root", str(tmp_path), "--range", "HEAD", "--funcs", "f"]) == 2
+
+
+def test_function_blocks_finds_definitions_of_every_shape():
+    text = ('#include "x.h"\nINCLUDE_ASM(a, b);\nextern u32 D_1[];\nvoid empty(void) {}\n'
+            "static const u32 tbl[] = {\n    1,\n};\ntypedef struct {\n    int a;\n} T;\n"
+            "void f(Rec *a,\n       s32 b) {\n    if (a) {\n        b++;\n    }\n}\nvoid proto(void);\n"
+            "#ifdef NON_MATCHING\nvoid g(void) {\n}\n#endif\n")
+    blocks = tablecheck.function_blocks(text)
+    assert sorted(blocks) == ["empty", "f", "g"] and "b++" in blocks["f"] and blocks["f"].startswith("void f(Rec *a,")

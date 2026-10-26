@@ -40,7 +40,10 @@ lists it; not a failure). Only the unit's own C and main's slot calls are call s
 overlay's C is not seen.
 
 Options: `--unit ID` (repeatable; default every unit that has a built ELF), `--funcs F ...` (report the findings whose
-handler is one of these functions, or whose call site is inside one of them: the swarm gate's mode), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
+handler is one of these functions, or whose call site is inside one of them: the swarm gate's mode), `--range BASE [HEAD]` (the
+same check over every function the range defines or changes in the C files of `src/`: as a handler and as a caller, a dispatcher
+and its inner dispatches; the units are the changed overlay units, or every unit when a `src/main` function changed; HEAD
+omitted: the working tree; the ELFs are the built ones, so build HEAD first), `--json`, `--verbose` (also the unresolved tables and the counts), `--root DIR`
 (another tree: its `src/ovl/<ID>/`, `include/`; the cpp flags are then the bare `-Iinclude` set), `--elf PATH` (the ELF
 of the single `--unit`; default `build/us/ovl/<ID>.elf` under the root, or under the repo for a foreign root).
 Exit 0 clean, 1 mismatches, 2 setup error (missing ELF, cpp or parse failure).
@@ -1276,10 +1279,83 @@ def units_with_elf(root, elf_root):
     return sorted(p.stem for p in Path(elf_root).glob("*.elf") if (Path(root) / "src" / "ovl" / p.stem).is_dir())
 
 
+# --- --range -----------------------------------------------------------------------------------------
+
+def function_blocks(text):
+    """{name: source text} of the C functions defined at column 0 of `text` (header up to `{`, body up to a `}` at column 0;
+    a name defined twice, as under #ifdef, keeps both). INCLUDE_ASM lines, prototypes, tables and typedefs are no blocks."""
+    lines = text.split("\n")
+    out = {}
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        if not (ln[:1].isalpha() or ln[:1] == "_"):
+            i += 1
+            continue
+        j, hdr = i, ln
+        while ";" not in hdr and "{" not in hdr and j + 1 < len(lines) and j - i < 8:
+            j += 1
+            hdr += "\n" + lines[j]
+        m = re.match(r"[^(;={]*?(\w+)\s*\(", hdr)
+        if m is None or ";" in hdr.split("{")[0] or "{" not in hdr:
+            i = j + 1 if j > i else i + 1
+            continue
+        if re.search(r"\{[^{]*\}\s*$", hdr.split("\n")[-1]):
+            k = j
+        else:
+            k = j + 1
+            while k < len(lines) and lines[k] != "}":
+                k += 1
+        out[m.group(1)] = out.get(m.group(1), "") + "\n".join(lines[i:k + 1]) + "\n"
+        i = k + 1
+    return out
+
+
+def _git(root, *args):
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+    if r.returncode:
+        raise SetupError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def changed_functions(root, base, head=None):
+    """{unit or "main": {function}} of the functions that `base`..`head` (None: the working tree) defines or changes in the C files of
+    src/ovl/<unit>/ and src/main/ (other directories hold no handlers or dispatchers of the game)."""
+    names = _git(root, "diff", "--name-only", base, *([head] if head else []), "--", "src").split()
+    if not head:
+        names += _git(root, "ls-files", "--others", "--exclude-standard", "--", "src").split()
+    found = {}
+    for path in sorted(set(names)):
+        parts = path.split("/")
+        if not path.endswith(".c"):
+            continue
+        if parts[:2] == ["src", "main"]:
+            unit = "main"
+        elif parts[:2] == ["src", "ovl"] and len(parts) > 3:
+            unit = parts[2]
+        else:
+            continue
+        try:
+            now = _git(root, "show", f"{head}:{path}") if head else (Path(root) / path).read_text(errors="replace")
+        except (SetupError, OSError):
+            continue                           # deleted in the range
+        try:
+            before = _git(root, "show", f"{base}:{path}")
+        except SetupError:
+            before = ""
+        old_blocks = function_blocks(before)
+        for name, block in function_blocks(now).items():
+            if old_blocks.get(name) != block:
+                found.setdefault(unit, set()).add(name)
+    return found
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Check that C dispatch-table handlers have the type the table is called through.")
     ap.add_argument("--unit", action="append", default=[])
     ap.add_argument("--funcs", nargs="+")
+    ap.add_argument("--range", nargs="+", metavar=("BASE", "HEAD"),
+                    help="every function BASE..HEAD (HEAD: the working tree) defines or changes, checked as handler and as caller")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--root", default=str(ROOT))
@@ -1291,9 +1367,23 @@ def main(argv=None):
     root = Path(args.root).resolve()
     elf_root = (root if (root / "build").is_dir() else ROOT) / "build" / "us" / "ovl"
     try:
-        units = args.unit or units_with_elf(root, elf_root)
+        only_of = None
+        if args.range:
+            if args.funcs or not 1 <= len(args.range) <= 2:
+                raise SetupError("--range takes BASE and an optional HEAD, and not --funcs")
+            changed = changed_functions(root, args.range[0], args.range[1] if len(args.range) > 1 else None)
+            in_main = changed.get("main", set())
+            every = units_with_elf(root, elf_root) if in_main else sorted(u for u in changed if u != "main" and (root / "src" / "ovl" / u).is_dir())
+            units = args.unit or every
+            only_of = {u: changed.get(u, set()) | in_main for u in units}
+            units = [u for u in units if only_of[u]]
+            if not units:
+                print("tablecheck: no handler or dispatcher function changed in the range: clean")
+                return 0
+        else:
+            units = args.unit or units_with_elf(root, elf_root)
         if args.elf and len(units) != 1:
-            raise SetupError("--elf needs exactly one --unit")
+            raise SetupError("--elf needs exactly one --unit" if not args.range else "--elf needs the range to touch exactly one unit")
         slot = main_slot_sites(root)
         main_funcs, main_defs = ({}, None) if args.no_main_targets else (main_functions(args.main_elf or elf_root.parent / "main.elf"), MainDefs(root))
         allf, allu, total = [], {}, 0
@@ -1301,7 +1391,7 @@ def main(argv=None):
         for u in units:
             elf = args.elf or elf_root / f"{u}.elf"
             uc = UnitCheck(root, u, elf, slot, main_funcs, main_defs)
-            fs, un, n = uc.run(only)
+            fs, un, n = uc.run(only_of[u] if only_of is not None else only)
             for x in fs:
                 x["unit"] = u
             allf += fs
