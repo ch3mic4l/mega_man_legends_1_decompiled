@@ -545,7 +545,53 @@ void func_80101B6C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101B9C);
+u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+extern u32 D_8012243C; /* address of an object (a StgRec) */
+extern u32 D_80122440; /* address of an object (a StgRec) */
+extern u32 D_80122444; /* address of an object (a StgRec) */
+extern u32 D_80122448; /* address of an object (a StgRec) */
+extern u32 D_8012244C; /* address of an object (a StgRec) */
+
+void func_80101B9C(TitleCtl *c) {
+    StgMove *m = PS1_P(StgMove, c->f28);
+    u16 x = m->pos.x;
+    u16 y = m->pos.y;
+    u16 z = m->pos.z;
+    s16 pos[3];
+
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f09 = 3;
+        PS1_P(StgRec, c->f28)->state = 0;
+    }
+    if (c->f10 == 0xE6) {
+        pos[0] = x - 0x40;
+        pos[1] = y - 0x174;
+        pos[2] = z + 0x58;
+        D_8012243C = PS1_A(func_80116D60((u16 *)pos, 1, 1, 0, -2, 0));
+        pos[0] = -0x15E;
+        pos[1] = -0x226;
+        pos[2] = -0x384;
+        D_8012244C = PS1_A(func_80116D60((u16 *)pos, 1, 1, 0, -2, 0));
+    }
+    if (c->f10 == 0xF0) {
+        pos[0] = x + 0x7E;
+        pos[1] = y - 0x180;
+        pos[2] = z + 0x28;
+        D_80122440 = PS1_A(func_80116D60((u16 *)pos, 1, 1, 0, -2, 0));
+    }
+    if (c->f10 == 0xF5) {
+        pos[0] = x + 0x38;
+        pos[1] = y - 0xE8;
+        pos[2] = z + 0x78;
+        D_80122444 = PS1_A(func_80116D60((u16 *)pos, 1, 1, 0, -2, 0));
+    }
+    if (c->f10 == 0x104) {
+        pos[0] = x - 0x28;
+        pos[1] = y - 0x128;
+        pos[2] = z + 0xC4;
+        D_80122448 = PS1_A(func_80116D60((u16 *)pos, 1, 1, 0, -2, 0));
+    }
+}
 
 void func_80101D80(TitleCtl *c) {
 
@@ -570,12 +616,6 @@ void func_80101DAC(TitleCtl *c) {
 void func_80101DDC(TitleCtl *c) {
 
 }
-
-extern u32 D_8012243C; /* address of an object (a StgRec) */
-extern u32 D_80122440; /* address of an object (a StgRec) */
-extern u32 D_80122444; /* address of an object (a StgRec) */
-extern u32 D_80122448; /* address of an object (a StgRec) */
-extern u32 D_8012244C; /* address of an object (a StgRec) */
 
 void func_80101DE4(TitleCtl *c) {
     StgFx *fx;
