@@ -349,9 +349,35 @@ void func_80100B20(s8 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100BF0);
-
 s32 func_8002FE74(u32 arg0);
+
+/* Runs the queued stage objects: each set bit of the queue mask (D_8011DD60, bit 31 first) names a record in D_8011EA60; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
+void func_80100BF0(void) {
+    s32 i = 0;
+
+    if (D_8011DD60 != 0) {
+        do {
+            if (D_8011DD60 & ((1u << 31) >> i)) {
+                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
+                u8 *p = PS1_P(u8, D_8011EA60[i]);
+
+                switch (func_8002FE74(p[1])) { /* PS1-layout */
+                case 0x20:
+                    p[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+                    break;
+                case 0x60:
+                    p[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+                    break;
+                }
+                D_8011DD60 &= ~((1u << 31) >> i);
+            }
+            i++;
+        } while (D_8011DD60 != 0);
+    }
+}
+
 
 void func_80100D14(s8 arg0) {
     s32 temp_v0;

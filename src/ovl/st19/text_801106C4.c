@@ -368,7 +368,7 @@ void func_801108C8(StgHdlRec *h) {
     pl->savedFix.x = (u32)camX << 16;
     frame = *frameP;
     if (frame >= 0xEC && (frame & 0xF) == 0) {
-        func_8001A050(0x90, &pl->savedPos);
+        func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
     }
     func_80111C6C((u8 *)pl);
 }

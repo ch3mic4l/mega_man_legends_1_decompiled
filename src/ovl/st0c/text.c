@@ -27,9 +27,77 @@ void func_8010012C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100168);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_801008FC);
+/* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
+ * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
+void func_801008FC(StgRec *rec) {
+    if (!(D_80098A58 & 0x08000000)) {
+        if (rec->f05 == 0) {
+            func_80017C30(0xA);
+            rec->f05++;
+        } else if (rec->f05 == 1) {
+            D_800C356C = 1;
+            D_800C356E = 3;
+            D_800C356F = 1;
+            D_800C356D[0] = 0;
+            D_800C3560 = -0xCA0;
+            D_800C3562 = -1;
+            D_800C3564 = 0x600;
+            D_800C356A = 0xC00;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            D_800C1B89[0] = 3;
+            D_800C1B8A[0] = 1;
+            rec->f05++;
+        } else if ((D_800C356C == 2) && (D_80098A72 == 0)) {
+            D_800C356C++;
+            rec->f00 = 0;
+            func_80042314(D_800B51B0);
+        }
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100A40);
+/* A one-shot setup step of a scene handler (st0c). It writes the camera words (D_800B51C4.. and the D_800B55D8.. block) to a fixed
+ * vantage, wakes the object whose address D_801129A0 holds (flags |= 6, state 3, placed at a fixed position with its fixed-point copy
+ * and an angle), calls func_80042314 on the player work and func_8002EE90(8, 2), then clears its own flag word f00 so the handler
+ * ends. self: the handler's own record. The meaning of the camera words and of the woken object is not known yet, so the name stays. */
+void func_80100A40(StgRec *self) {
+    StgRec *target = PS1_P(StgRec, D_801129A0);
+
+    D_800B51C4[0] = -0x188C;
+    D_800B51C6[0] = -1;
+    D_800B55E8 = -0x188C;
+    D_800B51C8[0] = 0x18C0;
+    D_800B55EC = 0x18C0;
+    D_800B51CC = 0xE7740000;
+    D_800B55D8 = 0xE7740000;
+    D_800B51D0 = 0xFFFF0000;
+    D_800B55DC = 0xFFFF0000;
+    D_800B51D4 = 0x18C00000;
+    D_800B55E0 = 0x18C00000;
+    D_800B55EA = -1;
+    D_800B55F0 = 0x400;
+    D_800B55F2 = 0;
+    D_800B55F4 = 0;
+    target->f00 |= 6;
+    PS1_P(StgRec, D_801129A0)->f09 = 3;
+    PS1_P(StgRec, D_801129A0)->f0C = 0;
+    PS1_P(StgRec, D_801129A0)->pos.x = -0x1ADA;
+    PS1_P(StgRec, D_801129A0)->pos.y = -1;
+    PS1_P(StgRec, D_801129A0)->pos.z = 0x149B;
+    PS1_P(StgRec, D_801129A0)->f54 = 0;
+    PS1_P(StgRec, D_801129A0)->f1C = (u32)(s32)PS1_P(StgRec, D_801129A0)->pos.x << 16;
+    PS1_P(StgRec, D_801129A0)->f20 = (u32)(s32)PS1_P(StgRec, D_801129A0)->pos.y << 16;
+    PS1_P(StgRec, D_801129A0)->f24 = (u32)(s32)PS1_P(StgRec, D_801129A0)->pos.z << 16;
+    PS1_P(StgRec, D_801129A0)->f56 = 0x5B;
+    PS1_P(StgRec, D_801129A0)->f58 = 0;
+    *((u8 *)target + 0xEC) = 2; /* PS1-layout: the byte at the start of fEC */
+    PS1_P(StgRec, D_801129A0)->f44 = 0x140;
+    func_80042314(D_800B51B0);
+    func_8002EE90(8, 2);
+    self->f00 = 0;
+}
 
 void func_80100BB0(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C0BC);

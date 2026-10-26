@@ -614,7 +614,17 @@ void func_801014FC(StgRec *arg0) {
     func_801013D4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
+extern u8 D_80102688[], D_801026DC[];
+
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_801078DC and D_801078E0) at their first entries and steps to the next state (f08). */
+void func_80101644(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    D_801078DC = PS1_A(D_80102688);
+    D_801078E0 = PS1_A(D_801026DC);
+    rec->f08++;
+}
 
 void func_801016B8(StgRec *arg0) {
     if (arg0->state == 0) {
