@@ -686,7 +686,7 @@ extern u8 D_8011DEA4[];
 
 s32 func_80105190(StgRec *arg0) {
     s16 sum;
-    s16 i;
+    s16 i; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 
     sum = 0;
     for (i = 0; i < 4; i++) {
