@@ -1422,7 +1422,38 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121164);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121710);
+s32 func_80121710(StgRec *arg0) {
+    s32 d[3];
+    s16 to[3];
+    u16 from[3];
+    StgFx *fx;
+    u8 i;
+
+    d[0] = arg0->f44 << 8;
+    d[1] = arg0->f46 << 8;
+    d[2] = arg0->f48 << 8;
+    for (i = 0; i < (s8)arg0->f0F; i++) {
+        to[0] = (arg0->f1C + d[0] * (u8)(i + 1)) >> 16;
+        to[1] = (s32)(arg0->f20 + d[1] * (u8)(i + 1)) >> 16;
+        to[2] = (s32)(arg0->f24 + d[2] * (u8)(i + 1)) >> 16;
+        from[0] = (arg0->f1C + d[0] * i) >> 16;
+        from[1] = (s32)(arg0->f20 + d[1] * i) >> 16;
+        from[2] = (s32)(arg0->f24 + d[2] * i) >> 16;
+        if (func_80049C54((u8 *)to, (u8 *)from, &D_801330D0, 0xFFFF) != 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x1E;
+                fx->f3 = 1;
+                fx->f1C = from[0];
+                fx->f1E = from[1];
+                fx->f20 = from[2];
+            }
+            return i + 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_801218D0(StgRec *arg0) {
     s8 n = arg0->f0F;
