@@ -3076,8 +3076,89 @@ void func_80110DD0(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
+void func_80110EDC(StgRec *arg0) {
+    s16 *yaw;
+    s16 bit;
+    s32 sp10[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
+    if (arg0->f9C & 0x20000000) {
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls */
+        arg0->f44 = (-rsin(*yaw) * 0x20) >> 4;
+        arg0->f46 = -0x1000;
+        arg0->f48 = (-rcos(*yaw) * 0x20) >> 4;
+        arg0->state = 1;
+        arg0->f08 = 1;
+        arg0->f4C = 0;
+        arg0->f4E = 0x200;
+        arg0->f50 = 0;
+        arg0->f9C = 0;
+    } else if (arg0->state != 0) {
+        if (arg0->f9C & 0x1C000000) {
+            arg0->f9C = 0;
+            {
+                u8 *fx = func_80031618();
+                if (fx != NULL) {
+                    func_8011164C(arg0, (StgFx *)fx);
+                }
+            }
+            arg0->f00 = 0;
+            func_800318D8((u8 *)arg0);
+            return;
+        }
+    } else if (arg0->f9C & 0x1A000000) {
+        arg0->f9C = 0;
+        {
+            u8 *fx = func_80031618();
+            if (fx != NULL) {
+                func_8011164C(arg0, (StgFx *)fx);
+            }
+        }
+        arg0->f00 = 0;
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    arg0->f9C = 0;
+    if (*(s32 *)((u8 *)arg0 + 0x44) != 0 /* PS1-layout: a word over f44 and f46 */ || arg0->f48 != 0) {
+        if (arg0->f03 & 0x80) {
+            *((u8 *)arg0 + 0x96) = D_8011B740[(s8)arg0->f0F * 2]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_8011B742[(s8)arg0->f0F * 2]; /* PS1-layout */
+        } else {
+            *((u8 *)arg0 + 0x96) = D_8011B728[(s8)arg0->f0F * 2]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_8011B72A[(s8)arg0->f0F * 2]; /* PS1-layout */
+        }
+    }
+    *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
+    func_80111558(arg0);
+    func_80030150((s32 *)((u8 *)arg0 + 0x34) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x2C) /* PS1-layout: the callee writes the whole position */);
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout: the callee writes the whole position */);
+    func_801112BC(arg0);
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    if (arg0->f0D < 0x1E) {
+        if (arg0->f0D < 0xF) {
+            bit = 1;
+        } else {
+            bit = -1;
+        }
+        if (arg0->f0D & bit) {
+            if ((u8)arg0->f8C == 0xFF) {
+                arg0->f8C = 0x2C808080;
+            } else {
+                arg0->f8C = 0x2CFFFFFF;
+            }
+        }
+        arg0->f0D = arg0->f0D + 1;
+    } else {
+        u8 *fx = func_80031618();
+        if (fx != NULL) {
+            func_8011164C(arg0, (StgFx *)fx);
+        }
+        arg0->f00 = 0;
+        func_800318D8((u8 *)arg0);
+    }
+}
 void func_80111170(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80110964, func_80110DD0, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
