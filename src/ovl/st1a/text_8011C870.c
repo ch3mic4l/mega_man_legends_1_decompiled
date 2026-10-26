@@ -682,7 +682,55 @@ s32 func_8011EAC0(s16 *arg0) {
     return (dx * dx + dy * dy) <= 0xC5C0F;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011EAFC);
+/* A point of the joint table D_80132F90: an offset vector in the joint's frame, a size byte and the joint index (PS1-layout: offsets in the comments). */
+typedef struct {
+    s16 x;           /* 0x0 */
+    s16 y;           /* 0x2 */
+    s16 z;           /* 0x4 */
+    u8 size;         /* 0x6 */
+    u8 joint;        /* 0x7 */
+} StgJointPt;
+PS1_LAYOUT(StgJointPt, 8);
+
+/* The record as func_8011EAFC walks it (PS1-layout): 16 joint positions at 0x180 (StgRec's f180 declares 11) and 16 joint matrices at 0x240. */
+typedef struct {
+    u8 pad000[0x180];
+    SVECTOR pos[16]; /* 0x180 */
+    u8 pad200[0x40];
+    MATRIX mat[16];  /* 0x240 */
+} StgJointRec;
+PS1_LAYOUT(StgJointRec, 0x440);
+
+extern StgJointPt D_80132F90[18];
+extern u32 D_80133020[][4];
+extern u32 D_80133040[][4];
+
+/* Fires func_800341BC for the 18 points of D_80132F90: each point's offset is rotated by its joint's matrix (record 0x240 + joint * 32), moved
+ * to the joint's position (0x180 + joint * 8) and passed with the point's size and the slot 0x448 + i * 8; the colour word comes from D_80133020
+ * (points 0..7) or D_80133040 (points 8..17, last argument 0x80), row = the word at 0x520, column arg1. */
+void func_8011EAFC(StgRec *arg0, s32 arg1) {
+    SVECTOR v;
+    s32 i;
+    u8 *s = (u8 *)arg0 + 0x440; /* PS1-layout */
+
+    PS1_RESIDUE(v.pad); /* the pad halfword is stack residue on the PS1; func_800341BC copies all 8 bytes */
+    for (i = 0; i < 8; i++) {
+        ApplyMatrixSV(&((StgJointRec *)arg0)->mat[D_80132F90[i].joint], (SVECTOR *)&D_80132F90[i], &v); /* PS1-layout: the point's x, y, z as an SVECTOR (its pad is the size and joint bytes) */
+        v.vx += ((StgJointRec *)arg0)->pos[D_80132F90[i].joint].vx; /* PS1-layout */
+        v.vy += ((StgJointRec *)arg0)->pos[D_80132F90[i].joint].vy; /* PS1-layout */
+        v.vz += ((StgJointRec *)arg0)->pos[D_80132F90[i].joint].vz; /* PS1-layout */
+        /* PS1-layout: s + 8 + i * 8 is the slot at record 0x448 + i * 8, s + 0xE0 the word at record 0x520 */
+        func_800341BC((u8 *)&v, D_80132F90[i].size, 0, 0x8000, arg0->f01, s + 8 + i * 8, D_80133020[*(s32 *)(s + 0xE0)][arg1], 0, 0);
+    }
+    for (i = 8; i < 18; i++) {
+        ApplyMatrixSV(&((StgJointRec *)arg0)->mat[D_80132F90[i].joint], (SVECTOR *)&D_80132F90[i], &v); /* PS1-layout: the point's x, y, z as an SVECTOR (its pad is the size and joint bytes) */
+        v.vx += ((StgJointRec *)arg0)->pos[D_80132F90[i].joint].vx; /* PS1-layout */
+        v.vy += ((StgJointRec *)arg0)->pos[D_80132F90[i].joint].vy; /* PS1-layout */
+        v.vz += ((StgJointRec *)arg0)->pos[D_80132F90[i].joint].vz; /* PS1-layout */
+        /* PS1-layout: s + 8 + i * 8 is the slot at record 0x448 + i * 8, s + 0xE0 the word at record 0x520 */
+        func_800341BC((u8 *)&v, D_80132F90[i].size, 0, 0x8000, arg0->f01, s + 8 + i * 8, D_80133040[*(s32 *)(s + 0xE0)][arg1], 0, 0x80);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011ED6C);
 
