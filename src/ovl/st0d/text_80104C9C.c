@@ -3096,7 +3096,7 @@ void func_8010B544(StgRec *arg0) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;
-    /* kept as a signed byte: widening changes the register allocation and frame (function shrinks by 4 bytes) */
+    /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)arg0 + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
@@ -3143,7 +3143,7 @@ void func_8010B9B8(StgRec *arg0) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;
-    /* kept as a signed byte: widening changes the register allocation and frame (function shrinks by 4 bytes) */
+    /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)arg0 + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
