@@ -245,9 +245,8 @@ void func_8010D020(StgRec *arg0);
 void func_8010D0B4(StgRec *arg0);
 extern u8 D_800C4C51;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CD68(u8 *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010B444 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
     s16 step;
 
@@ -338,9 +337,6 @@ void func_8010CD68(u8 *arg0) {
     }
     func_80051B68(arg0, 1, -1, 0U);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", func_8010CD68);
-#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
