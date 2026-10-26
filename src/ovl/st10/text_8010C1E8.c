@@ -1139,7 +1139,7 @@ extern u8 D_80114A40[][4];
 
 void func_8010DC1C(StgRec *arg0) {
     VECTOR sc;
-    u8 flags;
+    u32 flags;
     u8 idx; /* narrow search index: a word-sized idx changes 46 lines and the size; asm: `andi v0,a3,0xff` narrows the counter (a3) that an addiu steps */
 
     flags = arg0->f00;
