@@ -450,6 +450,8 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* Scene step of the st02 handler: on its first frame (f10 == 0) it enters mode 1, clears D_800BBCC0, sets flag bit 1 of the f2C record and clears
  * it on the f30 record, resets the five D_8010A5xx counters, starts the 0x40/0x80 effect and places two 0x18-byte records at fixed positions. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80100B6C(StgHdlRec *h) {
     s16 sp18[3];
     u8 *temp_v1;
@@ -483,6 +485,9 @@ void func_80100B6C(StgHdlRec *h) {
         func_80104448(sp18, 0x18, 0, 0x1E, mask, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
+#endif
 
 void func_80100C90(StgHdlRec *h) {
     u8 *temp_v1;
@@ -747,6 +752,8 @@ extern u8 D_8010A5E0;
  * the asm reads, lets the position constant share v0 with 0x18 and 0x10 and the two position stores are pulled up:
  * 17 differing lines, 4 bytes shorter), and the record is read through the cast at each use (a local `StgRec *r`
  * copy lets cse keep the first load on a0 and sinks the a1 copy into the branch delay slot: 4 bytes shorter). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101500(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         D_800BBBE0 = 0;
@@ -763,6 +770,9 @@ void func_80101500(StgHdlRec *h) {
         D_8010A5E0 = 2;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101500);
+#endif
 
 void func_80101588(StgHdlRec *h) {
     if (*(u32 *)&((StgRec *)h)->f0C == 0) { /* PS1-layout */
