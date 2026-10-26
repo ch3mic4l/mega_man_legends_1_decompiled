@@ -429,10 +429,9 @@ void func_80109B28(ObjHdr *h) {
 extern u8 D_80111CD4[];
 
 /* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_80111CD4 and advances f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109BE8(StgRec *arg0) {
     s32 saved;
+    /* unused frame slot shared with the sibling functions func_8010901C (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     arg0->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
@@ -456,9 +455,6 @@ void func_80109BE8(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout */
     arg0->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109BE8);
-#endif
 
 /* PS1-layout: the word at +0x48 spans f48 and f4A */
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))

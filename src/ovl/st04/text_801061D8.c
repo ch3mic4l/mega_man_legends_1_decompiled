@@ -1211,10 +1211,9 @@ void func_80107FF4(StgRec *r) {
 
 extern u32 D_8010CBB0[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801083E4(ObjHdr *obj) {
     StgRec *arg0 = (StgRec *)obj;
+    /* unused frame slot shared with the sibling functions st02:func_8010628C, st02:func_8010636C, st02:func_8010644C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+36..47 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     PS1_FN(StgFn, D_8010CBB0[arg0->f08])(arg0);
     *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: the word over fBC/fBE, the near-object slot cleared */
@@ -1222,9 +1221,6 @@ void func_801083E4(ObjHdr *obj) {
     func_800341BC((u8 *)&arg0->pos, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xBC, 0x04000000, 0, 0x80); /* PS1-layout */
     func_8002C8CC((u8 *)arg0, 0x14, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801083E4);
-#endif
 
 extern u8 D_8010CBA4[];
 
@@ -1286,11 +1282,10 @@ s32 func_80108794(StgRec *arg0);
  * the rotation (f54/f56 += f64/f66, mod 0x1000) while the state byte is nonzero, rebuilds the matrix at +0x8C scaled to 0x200 and runs the collision step func_80108794.
  * When bit 29 of the word at +0xBC is set it launches the object away from the player's heading (PL_WORK rot.y, its address held across the two rsin/rcos calls):
  * random speed, f44/f48 = -sin/-cos * speed >> 4, f46 up, state 1, sound 0x138. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801085EC(StgRec *arg0) {
     MATRIX *m;
     VECTOR scale;
+    /* unused frame slot shared with the sibling functions st06:func_8010F8B0 (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
     s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
 
     *(St04Quad *)((u8 *)arg0 + 0x34) = *(St04Quad *)((u8 *)arg0 + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
@@ -1324,9 +1319,6 @@ void func_801085EC(StgRec *arg0) {
     }
     func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801085EC);
-#endif
 
 /* Collision step of a thrown object: bounces the record by func_8004B414's mask. On a floor hit (bit 0x1000) a vertical speed of at most 0xA00
  * lands it (speed cleared, state 0, f54 = 0x400, sound 0x13A, returns 1); a faster one keeps 0xA0/0x100 of its vertical speed and halves the
@@ -1494,12 +1486,11 @@ extern u8 D_8010CBD5[13];
 extern u8 D_8010CBD6[13];
 extern u8 D_8010CBD7[13];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108D18(StgRec *arg0) {
     s32 i;
     s32 tab;
     s32 ent;
+    /* unused frame slot shared with the sibling functions func_80108EAC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (arg0->f0B != 0) {
@@ -1530,9 +1521,6 @@ void func_80108D18(StgRec *arg0) {
         arg0->f08 = arg0->f08 + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108D18);
-#endif
 
 s32 func_80048C60(s16 *arg0);
 void func_80108E40(StgRec *arg0) {
@@ -1547,12 +1535,11 @@ void func_80108E40(StgRec *arg0) {
 
 /* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
  * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108EAC(StgRec *arg0) {
     s32 i;
     s32 tab;
     s32 ent;
+    /* unused frame slot shared with the sibling functions func_80108D18 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
     if (arg0->f0B < 0x18) {
@@ -1583,9 +1570,6 @@ void func_80108EAC(StgRec *arg0) {
         arg0->f08 = 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108EAC);
-#endif
 
 void func_80108FD0(void) {}
 
@@ -1624,9 +1608,8 @@ typedef struct {
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)arg0)
 extern u8 D_80111CA8[];
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010901C(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80109BE8 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -1652,9 +1635,6 @@ void func_8010901C(StgRec *arg0) {
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_8010901C);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80111C90[];
