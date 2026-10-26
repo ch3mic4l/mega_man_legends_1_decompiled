@@ -323,9 +323,8 @@ s32 Map_tile_by_index(s32 cell) {
  * and height in tiles, and a word, the PS1 address of the map's halfwords): 0 when the tile lies outside the entry's width or height, else the halfword of its row-major cell. */
 s32 func_80048D08(s32 n, s16 *pos) {
     s32 o = (u32)n << 3;
-    s32 bias = 0x8000;
     u32 w = STAGE_RECT_W(o);
-    u32 dx = ((pos[0] + bias) >> 9) - STAGE_RECT_X(o);
+    u32 dx = ((pos[0] + 0x8000) >> 9) - STAGE_RECT_X(o);
     u32 h;
     u32 dz;
 
@@ -333,7 +332,7 @@ s32 func_80048D08(s32 n, s16 *pos) {
         return 0;
     }
     h = STAGE_RECT_H(o);
-    dz = ((pos[2] + bias) >> 9) - STAGE_RECT_Y(o);
+    dz = ((pos[2] + 0x8000) >> 9) - STAGE_RECT_Y(o);
     if (dz < h) {
         return PS1_P(s16, STAGE_RECT_WORD(o) + dx * 2)[dz * w];
     } else {
@@ -8064,6 +8063,8 @@ extern s32 D_800986F0;   /* set once a non-zero digit has been written (the lead
  * dst+6. A leading zero (no non-zero digit written yet) is the blank glyph D_8008AF3C[mode] instead of a digit glyph; `mode` is 0 in the one call of the message commands seen so far.
  * D_800986F0 is the "a digit has been written" state: it is set at the first non-zero digit and cleared at the end, so it is 0 on return. Only the message-command number fields call it
  * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 lives in a variable (`one`) that is used for the compare and the store. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Moji_write_number(s32 mode, u32 value, s32 dst) {
     u8 *p;
     u32 *place;
@@ -8088,6 +8089,9 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
     D_800986F0 = 0;
     PS1_P(u8, dst)[6] = D_8008D028[0];
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_write_number);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
 
@@ -8821,6 +8825,8 @@ void func_8005D4F8(void) {
 extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Idle timeout of the menu cursor: unless D_800BBD87 is 1, a D_800BBD85 of 1 or 2 becomes 3 and D_800BBD81 becomes 6. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a zero index parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8005D528(void) {
     s32 i; /* a zero index: without it the load and the stores of D_800BBD85 share one address register */
 
@@ -8832,6 +8838,9 @@ void func_8005D528(void) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 
