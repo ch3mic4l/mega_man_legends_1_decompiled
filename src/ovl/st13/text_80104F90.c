@@ -5090,6 +5090,8 @@ void func_8010FA48(StgRec *r) {
 }
 
 /* Stepped forward drift: the scale follows the sub step count; the mode is chosen from the facing flag when the animation ends. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010FA74(StgRec *r) {
     s32 sp;
     s16 n;
@@ -5127,6 +5129,9 @@ void func_8010FA74(StgRec *r) {
         r->f09 = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FA74);
+#endif
 
 extern u32 D_80118570[];
 
@@ -5149,6 +5154,8 @@ void func_8010FBB0(StgRec *arg0) {
 }
 
 /* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010FBF8(StgRec *r) {
     s32 sc;
     s32 dy;
@@ -5188,6 +5195,9 @@ void func_8010FBF8(StgRec *r) {
         r->f09++;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010FBF8);
+#endif
 
 /* Forward drift that spawns an effect or sets the mode when the animation ends. */
 void func_8010FD0C(StgRec *r) {
@@ -5412,6 +5422,8 @@ void func_80110408(StgRec *arg0) {
 }
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011043C(StgRec *arg0) {
     u8 *ext;
     u32 flags;
@@ -5461,6 +5473,9 @@ s32 func_8011043C(StgRec *arg0) {
     }
     return ret;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8011043C);
+#endif
 
 s8 func_801105BC(StgRec *arg0) {
     u32 flags;
