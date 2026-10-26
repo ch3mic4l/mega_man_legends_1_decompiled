@@ -342,8 +342,8 @@ void func_8010A4B4(StgRec *arg0) {
     }
 }
 
-void func_8010A570(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8010A570(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 /* ObjCallR handler (objhdr.h): no result. */
