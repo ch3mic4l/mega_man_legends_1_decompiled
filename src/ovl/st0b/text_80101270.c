@@ -872,7 +872,7 @@ void func_8010295C(StgRec *arg0) {
         break;
     }
     arg0->state = 0;
-    arg0->f0D = (s8)(arg0->f0D + 1);
+    arg0->f0D = (arg0->f0D + 1);
 }
 
 extern s32 D_800C4C58;
