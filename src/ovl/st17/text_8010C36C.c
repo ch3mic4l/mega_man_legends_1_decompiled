@@ -382,7 +382,7 @@ extern u32 D_8011BE14[11];
 
 void func_8010CC54(StgRec *arg0, s32 *h) {
     StgPoints *arg1 = (StgPoints *)h;
-    u8 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
+    u32 v; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
 
     if (arg1->f14 & 2) {
         func_8010DD10((ObjHdr *)arg0, h);
@@ -390,6 +390,7 @@ void func_8010CC54(StgRec *arg0, s32 *h) {
     func_8010E164(arg0, arg1);
     PS1_FN(StgFnTail, D_8011BE14[arg0->f09])(arg0, (StgSubTail *)h);
     if (arg1->f14 & 1) {
+        /* arg0->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
         switch (arg0->f09) {
         case 0:
             arg0->f09 = 9;
