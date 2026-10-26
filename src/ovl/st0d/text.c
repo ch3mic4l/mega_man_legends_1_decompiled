@@ -1185,7 +1185,7 @@ typedef struct {
  * 0x4210 (the 20th with 0xC210), starts animation 1, clears the two halfwords at the start of the init record, runs func_80103690 and
  * func_801036B8 on it and moves on to the next state (f08 + 1, f09 = 0). */
 void func_80102B14(StgRec *rec, s32 *scene, u8 *init) {
-    s8 i;
+    s8 i; /* signed byte counter (D9): the asm sign-extends it every pass (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,0x12`, and `sll`/`sra 21` for the entry offset); an int counter drops these and is 24 B short */
 
     rec->f00 = rec->f00 | 2;
     func_8002F9C4((u8 *)rec, (u8 *)0);
