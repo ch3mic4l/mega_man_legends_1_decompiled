@@ -1789,7 +1789,48 @@ void func_8010BE28(StgRec *arg0) {
     PS1_FN(StgFn, D_8012513C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010BE64);
+/* A set-up step of a stage object: flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), the heading
+ * kept but the x and z angles cleared, the 16.16 position (fix) from the halfword position, the copies pos2, fix2 (x and y only) and rot2, the words +0x78 and +0x10
+ * and the halfwords +0x44..+0x50 cleared, +0x64 = 0x80, the animation of the byte +0x0E (func_800322A8), +0x0D = 0 and the next mode (+8). */
+void func_8010BE64(StgRec *r) {
+    StgMove *m = (StgMove *)r;
+
+    r->f00 |= 2;
+    func_8002F9C4((u8 *)r, 0);
+    r->f158 = 0x02000200;
+    *(u32 *)((u8 *)r + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    r->f15E = 0x4210;
+    m->rot.x = 0;
+    m->rot.z = 0;
+    /* pos.x, pos.y and pos.z are re-read for the copies below, as the original does (lh here, lhu there): a cached local changes 35-40 lines and shrinks the
+     * function from 276 to 272 or 268 bytes */
+    m->fix.x = (u32)(s32)m->pos.x << 16;
+    m->fix.y = (u32)(s32)m->pos.y << 16;
+    m->fix.z = (u32)(s32)m->pos.z << 16;
+    m->fix2.x = m->fix.x;
+    m->fix2.y = m->fix.y;
+    /* the original writes pos2.z here and again below (two stores in the asm) and never fix2.z: most likely a slip for fix2.z = fix.z */
+    m->pos2.z = m->pos.z;
+    m->pos2.x = m->pos.x;
+    m->pos2.y = m->pos.y;
+    m->pos2.z = m->pos.z;
+    m->rot2.x = m->rot.x;
+    m->rot2.y = m->rot.y;
+    m->rot2.z = m->rot.z;
+    r->f78 = 0;
+    r->f10 = 0;
+    r->f44 = 0;
+    r->f46 = 0;
+    r->f48 = 0;
+    r->f4C = 0;
+    r->f4E = 0;
+    r->f50 = 0;
+    r->f09 = 0;
+    r->f64 = 0x80;
+    func_800322A8((u8 *)r, (s8)r->f0E, 0);
+    r->f0D = 0;
+    r->f08++;
+}
 
 void func_8010BF78(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
