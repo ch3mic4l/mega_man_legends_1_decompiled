@@ -153,7 +153,7 @@ void func_800D8AB8(StgRec *arg0) {
     temp_v1_2 = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
     temp_a0 = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
     ((StgMove *)arg0)->pos.x = temp_v0;
-    *(u16 *)&arg0->fAC = temp_v0;
+    *(u16 *)((u8 *)arg0 + 0xAC) = temp_v0; /* PS1-layout */
     ((StgMove *)arg0)->pos.y = temp_v1_2;
     arg0->fAE = temp_v1_2;
     ((StgMove *)arg0)->pos.z = temp_a0;
