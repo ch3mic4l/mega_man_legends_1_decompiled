@@ -2,8 +2,8 @@
 
 Range base: `238874cd9` (the master merge commit at the start). Candidates: overlay `INCLUDE_ASM` functions of 400-600 B, smallest first, still assembly on master and every lane
 branch, not hard-logged, not in a claimed unit, no copy in another overlay (`tools/families.py`). Two are MATCHING (st1e `func_80100A90`, st03 `func_80101B70`). The nine below stay
-assembly: each got plain-C variants within the time box (scores are `tools/diff.py` figures, lower is closer), and the five with a farm permuter run are marked. The farm was saturated
-during this session, so those five runs were still queued when the lane ended: their figure is the plain-C one.
+assembly: each got plain-C variants within the time box (scores are `tools/diff.py` figures, lower is closer). The farm was saturated during this session: the five permuter runs
+it was given produced no result (the 2400 s deadline cancelled them), so those figures are the plain-C ones.
 
 ### func_8010162C (`src/ovl/st0a/text.c`, 452 B)
 Six-case jump-table switch on f06. Best plain C: score 420, 456 B against 452 B, 25 differing lines. The target uses the `lhu`-loaded `D_8011B5FC` directly (no `andi`/`sra`) for the
@@ -23,21 +23,21 @@ No farm run.
 
 ### func_80118090 (`src/ovl/st05/text_80116F7C.c`, 412 B)
 Best plain C: score 30, 3 differing lines (the placement of one `move s0,v0`). It needs a shaping alias (`tgt = &r->f180[0].vx`), which is a scheduling device, so it is not a conversion;
-the alias-free form scores 60. Farm permuter (16 cores, 10 min) queued.
+the alias-free form scores 60. Farm permuter (16 cores, 10 min): submitted, no result (cancelled at the 2400 s deadline, farm saturated).
 
 ### func_80123A64 (`src/ovl/st1a/text_8011C870.c`, 412 B)
-Plain C: score 590, 416 B against 412 B. Farm permuter queued.
+Plain C: score 590, 416 B against 412 B. Farm permuter: submitted, no result (farm saturated).
 
 ### func_8010DB28 (`src/ovl/st14/text_8010CB98.c`, 420 B)
-Plain C: score 205, 416 B against 420 B; the next state is in `a2` where the target keeps it in `v0`. Farm permuter queued.
+Plain C: score 205, 416 B against 420 B; the next state is in `a2` where the target keeps it in `v0`. Farm permuter: submitted, no result (farm saturated).
 
 ### func_8010A54C (`src/ovl/st08/text_801077AC.c`, 420 B)
 Plain C: score 2295, 428 B against 420 B. The target uses `s0`-`s3` only; the form here needs `s4` and a sign-extended copy. The sibling `func_8011CFE8` (st06, same routine with the table
-`D_8012B23C`) was skipped for the same reason. Farm permuter queued.
+`D_8012B23C`) was skipped for the same reason. Farm permuter: submitted, no result (farm saturated).
 
 ### func_80122A24 (`src/ovl/st1a/text_8011C870.c`, 420 B)
 Plain C: score 334, 23 differing lines. The frame is 0x38 against the target's 0x48 (an extra 0x10 of locals that nothing in the logic explains), and the tail `or` order and registers
-differ. It needs `extern s16 D_80133160[];` in `include/ovl/st1a_decls.h`. Farm permuter queued.
+differ. It needs `extern s16 D_80133160[];` in `include/ovl/st1a_decls.h`. Farm permuter: submitted, no result (farm saturated).
 
 ## Not done, found on the way
 - `func_80100318` (st18, 432 B): soft-float double arithmetic.
