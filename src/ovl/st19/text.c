@@ -2463,7 +2463,7 @@ body:
             arg0->fAC = 6;
             func_80032304((u8 *)arg0, 6, 0);
         }
-        if (sub->obj == 0) {
+        if (sub->obj == 0) { /* NEEDED: `sub->obj` is read again at each of its 4 uses, as the original does: a local for it changes 10 differing lines, size 844 -> 840 B */
 #ifdef VERSION_PC
             sub->obj = PS1_A(PC_HOOK(marker_make, &arg0->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
 #else
