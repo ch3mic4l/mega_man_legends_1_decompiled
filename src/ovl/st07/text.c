@@ -320,7 +320,7 @@ void func_8010086C(TitleCtl *c) {
     StgFx *fx;
 
     i = 0;
-    if (c->f10 == 0) {
+    if (c->f10 == 0) { /* NEEDED: `c->f10` is read again at each of its 2 uses, as the original does: a local for it changes 3 differing lines, size 216 -> 212 B */
         D_800BBB38[0] = 0;
         D_800BBC18[0] = 0;
     }
