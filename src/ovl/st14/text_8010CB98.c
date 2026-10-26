@@ -2262,7 +2262,7 @@ extern u32 D_80116208[];
 typedef s32 Stg14CheckFn(StgRec *);
 
 void func_80112DCC(StgRec *arg0) {
-    s8 i = 0;
+    s8 i = 0; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
 
     if (*(u16 *)D_800C1C84 /* PS1-layout */ == 0x6F) {
         arg0->f08 = 2;
