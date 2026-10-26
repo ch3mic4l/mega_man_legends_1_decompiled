@@ -886,8 +886,6 @@ extern u32 D_801163F8[3];
 extern u32 D_80116404[3];
 void Stg_row_prims_emit(u8 *obj);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110438(StgRec *arg0) {
     SVECTOR sp28;
     StgPos sp30;
@@ -900,7 +898,7 @@ void func_80110438(StgRec *arg0) {
     if (ret != 0 || (arg0->f9C & 0x02000000)) {
         arg0->f0B = 0x18;
         arg0->fCC = 0;
-        arg0->f08 = (u8)(arg0->f08 + 1);
+        arg0->f08 = arg0->f08 + 1;
         func_8001A050(0xF2, &arg0->pos);
         return;
     }
@@ -918,7 +916,7 @@ void func_80110438(StgRec *arg0) {
         *(StgPos *)((u8 *)arg0 + 0xFC) = *(StgPos *)((u8 *)arg0 + 0xF4); /* PS1-layout */
         return;
     }
-    arg0->f0B = arg0->f0B - 1;
+    arg0->f0B = arg0->f0B - 1; /* reread, not cached in a local: a local is 14 differing lines, 1088 -> 1084 B (formlint) */
     if (arg0->f0B == 0) {
         func_800318D8((u8 *)arg0);
     } else {
@@ -927,7 +925,7 @@ void func_80110438(StgRec *arg0) {
         *(StgPos *)((u8 *)arg0 + 0xA4) = *(StgPos *)&sp28; /* PS1-layout */
         arg0->f44 = (sp28.vx * 0x19) >> 2;
         arg0->f46 = (sp28.vy * 0x19) >> 2;
-        arg0->f48 = (sp28.vz * 0x19) >> 2; /* stored before the position update: the order that schedules like the original */
+        arg0->f48 = (sp28.vz * 0x19) >> 2; /* stored before the position update */
         arg0->f1C = arg0->f1C + ((u32)(s32)arg0->f44 << 8);
         arg0->f20 = arg0->f20 + ((u32)(s32)arg0->f46 << 8);
         arg0->f24 = arg0->f24 + ((u32)(s32)arg0->f48 << 8);
@@ -948,9 +946,6 @@ void func_80110438(StgRec *arg0) {
     }
     arg0->f9C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110438);
-#endif
 
 void func_80110D60(u8 *);
 
