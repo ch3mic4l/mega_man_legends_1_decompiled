@@ -857,7 +857,81 @@ extern s16 D_800AD146;
 void func_8012BBF8(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BD2C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BF74);
+/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
+typedef struct {
+    u32 count;
+    u8 f04[0x2C];
+} StgCountRec;
+PS1_LAYOUT(StgCountRec, 0x30);
+extern StgCountRec D_800C1BA0[];
+extern u8 D_80138018;
+void func_80053AA4(s32 slot);
+u8 func_8012B788(StgRec *r);
+s32 func_8012BA14(StgRec *r);
+/* A 0x34-byte entry of the table D_801379EC, indexed by the entry index f0F: the timer limits per count (D_800C1BA0[index].count) in its first words; the
+ * byte at +0x20 is the one the other handlers read as D_80137A0C[index * 0x34]. */
+typedef struct {
+    u32 limit[4];
+    u8 f10[0x24];
+} St05Limits;
+PS1_LAYOUT(St05Limits, 0x34);
+extern St05Limits D_801379EC[];
+
+void func_8012BF74(StgRec *arg0) {
+    s32 idx;
+    s8 count; /* stays s8 like the field f0D: widening it to s32 changes 23 lines */
+
+    count = arg0->f0D;
+    if (count == 0) {
+        *(u32 *)((u8 *)arg0 + 0x48) += 1; /* PS1-layout */
+    } else {
+        if (count % 7 == 0) {
+            func_8001A050(0x169, &((PL_WORK *)D_800B51B0)->pos);
+        }
+        arg0->f0D -= 1;
+    }
+    switch (func_8012B788(arg0)) {
+    case 1:
+        arg0->state = 0;
+        arg0->f09 += 1;
+        break;
+    case 2:
+        func_8001A050(0x16A, &((PL_WORK *)D_800B51B0)->pos);
+        D_80138018 = func_8012BA14(arg0);
+        arg0->f09 += 1;
+        if (D_80138018 != 0) {
+            idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            if (D_800C1BA0[idx].count == 3 && func_8001DA58(idx + 0x201) == 0) {
+                arg0->state = 3;
+            } else {
+                arg0->state = 2;
+            }
+        } else {
+            idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            if (D_800C1BA0[idx].count == 3 && func_8001DA58(idx + 0x201) == 0) {
+                arg0->state = 5;
+            } else {
+                arg0->state = 4;
+            }
+        }
+        break;
+    case 3:
+        func_8001A050(0x167, &((PL_WORK *)D_800B51B0)->pos);
+        /* fall through */
+    case 0:
+        idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+        if (*(u32 *)((u8 *)arg0 + 0x48) >= D_801379EC[idx].limit[D_800C1BA0[idx].count]) { /* PS1-layout */
+            arg0->state = 1;
+            arg0->f09 += 1;
+        }
+        break;
+    }
+    if (arg0->f09 == 2) {
+        func_80053AA4(2);
+        func_80053AA4(3);
+        func_8001D854(0x40);
+    }
+}
 
 /* Sequence step of the st05 record (state byte f0B): state 0 waits for the player check func_80042238, requests message 0x32 and advances; state 1 waits for
  * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
@@ -902,7 +976,6 @@ void func_8001E3F0(s32 which);
 void func_8005C218(s32 value);
 void func_8005C24C(s32 value);
 extern u8 D_80137A0C[];
-extern u8 D_80138018;
 
 void func_8012C4F4(StgRec *arg0) {
     switch (arg0->f0B) {
@@ -942,13 +1015,6 @@ void func_8012C4F4(StgRec *arg0) {
 }
 
 void func_8012B948(StgRec *);
-/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
-typedef struct {
-    u32 count;
-    u8 f04[0x2C];
-} StgCountRec;
-PS1_LAYOUT(StgCountRec, 0x30);
-extern StgCountRec D_800C1BA0[];
 
 /* Sequence step of the st05 record like func_8012C830 (state f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets the record up
  * (func_8012B948), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
