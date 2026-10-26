@@ -886,7 +886,99 @@ void func_801196E8(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801197D0);
+void func_80119B78(StgRec *, s32, s32);
+
+s32 func_80119C8C(StgRec *r);
+
+/* The group step of the seven-slot table in st06 (D_8012BAA0 is the mask of the used slots, D_8012BAAC[i] the record of slot i; the caller is not known, so
+ * no name): first asks func_80119C8C for a result, then walks the used slots. For a record of kind 0x23 it sets or clears bit 7/8 of the halfword at +0x32C by
+ * bit i of rec->f0F and that result, handles the flag bits 2, 8 and 4 of f0C (func_80119B78 starts the free slot of 3..6, the link word at +0x328 is
+ * handed on or cleared) and for flag 1 with f00 set releases the slot: the mask bit is cleared and slots from 3 on are freed with func_80031824. When the
+ * mask is empty the record goes to its next state (f09 = 0, f08 + 1). */
+void func_801197D0(StgRec *rec) {
+    s32 busy;
+    s16 i; /* the asm sign-extends it (sll/sra 16) before the shift of the slot mask and after each increment, before the `< 7` test */
+    s16 j; /* same: sll/sra 16 before the srav of the mask, and after the increment, before the `< 7` test */
+    u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in func_80119C8C */
+    u8 *link; /* PS1-layout: the group at 0x328 of the record, or of the record it links to */
+    u8 *grp;
+    StgRec *slot;
+    StgRec *linked;
+    StgRec *back;
+    StgRec *peer;
+
+    busy = func_80119C8C(rec);
+    for (i = 0; i < 7; i++) {
+        if ((D_8012BAA0 >> i) & 1) {
+            slot = PS1_P(StgRec, D_8012BAAC[i]);
+            link = (u8 *)slot + 0x328; /* PS1-layout */
+            if (slot->f02 == 0x23) {
+                grp = link;
+                if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
+                    *(u16 *)(link + 4) = (*(u16 *)(link + 4) & 0xFF7F) | 0x100; /* PS1-layout */
+                } else {
+                    *(u16 *)(link + 4) = (*(u16 *)(link + 4) | 0x80) & 0xFEFF; /* PS1-layout */
+                }
+                if (slot->f0C & 2) {
+                    slot->f0C = slot->f0C & 0xFD;
+                    hold = 0;
+                    if ((u32)(grp[0x43] - 2) < 4) { /* PS1-layout */
+                        if (*(u16 *)(grp + 6) & 3) { /* PS1-layout */
+                            hold = func_8001DA58(0x625) == 0;
+                        }
+                    }
+                    for (j = 3; j < 7; j++) {
+                        if (!((D_8012BAA0 >> j) & 1)) {
+                            func_80119B78(slot, j, hold);
+                            break;
+                        }
+                    }
+                }
+                if (slot->f0C & 8) {
+                    slot->f0C = slot->f0C & 0xF7;
+                    linked = PS1_P(StgRec, *(u32 *)link);
+                    if (linked != NULL) {
+                        linked->f09 = 1;
+                        back = PS1_P(StgRec, *(u32 *)((u8 *)slot + 0x328)); /* PS1-layout */
+                        *(u32 *)((u8 *)slot + 0x328) = 0; /* PS1-layout */
+                        link = (u8 *)back + 0x328; /* PS1-layout */
+                        *(u32 *)link = 0;
+                    }
+                }
+                if (slot->f0C & 4) {
+                    slot->f0C = slot->f0C & 0xFB;
+                    if (*(u32 *)link != 0) {
+                        PS1_P(StgRec, *(u32 *)link)->f09 = 2;
+                    }
+                    D_8012BAA8 = D_8012BAA8 + 1;
+                }
+            }
+            if (slot->f0C & 1) {
+                if ((s8)slot->f00 != 0) {
+                    slot->f00 = 0;
+                    peer = PS1_P(StgRec, *(u32 *)link);
+                    *(u32 *)link = 0;
+                    *(u32 *)((u8 *)peer + 0x328) = 0; /* PS1-layout */
+                    j = i;
+                    if (slot->f02 == 0x20) {
+                        D_8012BAA4 += 1;
+                    }
+                    if (j >= 3) {
+                        func_80031824(PS1_P(u8, D_8012BAAC[j]));
+                    }
+                    D_8012BAA0 &= ~(1 << j);
+                }
+            }
+        }
+    }
+    if (D_8012BAA4 == 3 && (u8)D_8012BAA8 < 3) {
+        func_8001DA8C(0x627);
+    }
+    if (D_8012BAA0 == 0) {
+        rec->f09 = 0;
+        rec->f08 += 1;
+    }
+}
 
 void func_80119AF8(StgRec *arg0) {
     s32 temp_v0;

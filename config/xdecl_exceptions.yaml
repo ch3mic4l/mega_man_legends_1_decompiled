@@ -40,8 +40,20 @@ exceptions:
   - globals: [D_800B526D]
     files:
       - src/ovl/st1a/text.c
+      - src/ovl/st1a/text_80103CB8.c
       - src/ovl/st1a/text_80124060.c
       - src/ovl/st1a/text_8012B97C.c
     reason: >-
       func_801031C8 (text.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
-      unsized-array form keeps the address in a0 across them (score 635, 16 differing lines). The other two files match with the array form (m7-sweep89)
+      unsized-array form keeps the address in a0 across them (score 635, 16 differing lines) (m7-sweep89). The stage init func_80104EC8
+      (text_80103CB8.c) also ORs a bit into it as a scalar byte (`lui v1; lbu` and a separate `lui at; sb`); the other two files match only with
+      the unsized-array form (one address register shared by the load and the store)
+  - globals: [D_800B55EA]
+    files:
+      - src/ovl/st1a/text.c
+      - src/ovl/st1a/text_80103CB8.c
+      - src/ovl/st1a/text_80105278.c
+    reason: >-
+      text_80103CB8.c stores -1 into it (`li v0,-1`; the u16 form builds 0xffff with ori); func_80106F38 in text_80105278.c copies it to an s16 with
+      lhu, which matches only as u16 (the s16 form loads with lh); text.c keeps the u16 declaration st1a_decls.h gave it (func_801031C8 stores -1
+      through an s16 view)

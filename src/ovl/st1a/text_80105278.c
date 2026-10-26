@@ -681,6 +681,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106BC8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106E1C);
 
+extern u16 D_800B55EA; /* u16 here (lhu); the stage init in text_80103CB8.c stores -1 through an s16 view */
+
 void func_80106F38(s8 arg0) {
     D_800C356F = arg0;
     D_800C356C = -1;

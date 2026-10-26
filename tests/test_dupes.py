@@ -135,6 +135,33 @@ def test_addiu_after_unrelated_register_write_is_not_treated_as_paired():
     assert masked[2] == addiu  # unmasked: $t0 no longer holds the lui's pending value
 
 
+ADDU_FUNCT = 0x21  # addu $rd, $rs, $rt
+
+
+def test_index_addu_onto_the_hi_register_keeps_the_lo_access_masked():
+    """The compiler's table access `lui $at,%hi(T); addu $at,$at,$i; lbu $v,%lo(T)($at)` (m7-families15): the addu leaves the hi half in $at,
+    so the lbu's immediate is a relocation and two copies at different link addresses must hash equal."""
+    lui = encode_i(LUI_OP, ZERO, AT, 0x8010)
+    addu = encode_r(AT, T1, AT, ADDU_FUNCT)  # addu $at, $at, $t1
+    lbu = encode_i(0x24, AT, T0, 0x1234)     # lbu $t0, %lo(T)($at)
+    other = [encode_i(LUI_OP, ZERO, AT, 0x8011), addu, encode_i(0x24, AT, T0, 0x4321)]
+    masked = masked_of([lui, addu, lbu])
+    assert masked[2] == lbu & 0xFFFF0000
+    assert masked == masked_of(other)
+    swapped = encode_r(T1, AT, AT, ADDU_FUNCT)  # addu $at, $t1, $at: the same, operands swapped
+    assert masked_of([lui, swapped, lbu])[2] == lbu & 0xFFFF0000
+
+
+def test_addu_that_does_not_extend_the_hi_register_still_clears_it():
+    """`addu $at, $t0, $t1` redefines $at from two other registers: the lbu below is an ordinary offset, kept."""
+    lui = encode_i(LUI_OP, ZERO, AT, 0x8010)
+    addu = encode_r(T0, T1, AT, ADDU_FUNCT)
+    lbu = encode_i(0x24, AT, T0, 0x1234)
+    assert masked_of([lui, addu, lbu])[2] == lbu
+    both = encode_r(AT, AT, AT, ADDU_FUNCT)  # addu $at, $at, $at: doubles the hi half, no longer an address
+    assert masked_of([lui, both, lbu])[2] == lbu
+
+
 def test_addiu_consuming_its_own_hi_is_not_itself_pending():
     """lui/addiu resolves $at to a final address; a further load off $at with a plain field offset
     is an ordinary access, not a second %lo use."""
