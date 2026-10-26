@@ -5516,7 +5516,75 @@ void func_80126508(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012656C);
+s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
+extern u16 D_800C0F96[];
+extern s16 D_800C0F9A;
+
+/* A scripted player sequence stepped by the player's f0C: clears the pad rows D_800C0F9A / D_800C0F96, then 0 and 1 advance, 2 picks the pad mask (f128 or f12A,
+ * or-ed with f138) by the side func_80030604 reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and arg0's f0C advances. */
+void func_8012656C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR v;
+    VECTOR out;
+
+    D_800C0F9A = 0;
+    D_800C0F96[0] = 0;
+    switch ((s8)pl->f0C) {
+    case 0:
+        pl->f09++;
+        pl->f0C++;
+        break;
+    case 1:
+        pl->fBD |= 0x20;
+        pl->f0C++;
+        break;
+    case 2:
+        v.vx = 2;
+        v.vy = 9;
+        v.vz = 2;
+        if (func_80030604((u8 *)arg0, (u8 *)pl, &v, &out) & 1) {
+            /* f128 and f138 read again in each case: caching f128 in a local changes 54 lines (388 -> 404 B), f138 45 lines */
+            s32 held = pl->f128 | pl->f138;
+
+            pl->f0C = 10;
+            D_800C0F9A = held;
+            D_800C0F96[0] = held;
+        } else {
+            s32 held = pl->f12A | pl->f138;
+
+            pl->f0C = 20;
+            D_800C0F9A = held;
+            D_800C0F96[0] = held;
+        }
+        break;
+    case 10: {
+        u16 held = pl->f128 | pl->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
+
+        D_800C0F9A = held;
+        D_800C0F96[0] = held;
+        pl->f0C++;
+    }
+        /* fall through */
+    case 11:
+        pl->f0D++;
+        break;
+    case 20: {
+        u16 held = pl->f12A | pl->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
+
+        D_800C0F9A = held;
+        D_800C0F96[0] = held;
+        pl->f0C++;
+    }
+        /* fall through */
+    case 21:
+        pl->f0D++;
+        break;
+    }
+    if ((s8)pl->f0D >= 11) {
+        *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: f0C, f0D and pad0E[0..1] cleared as one word */
+        arg0->f0C++;
+    }
+}
 
 extern s32 D_800BC740[];
 extern s32 D_800BC744[];
