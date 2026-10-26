@@ -1042,7 +1042,47 @@ void func_8012C9EC(StgRec *arg0) {
     func_8005C230(*(s32 *)&arg0->f48); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CA40);
+extern s8 D_800C1B88;
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+
+/* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
+ * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
+ * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls func_80042314 on the player and func_80031A4C on the record. */
+void func_8012CA40(StgRec *arg0) {
+    switch (arg0->f09) {
+    case 0:
+        func_80053A08(0, 0x38);
+        arg0->f09 += 1;
+        return;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            D_800C356C = 1; /* the request block in the order func_80106524 (st05) fills it too */
+            D_800C356E = 8;
+            D_800C356F = 2;
+            D_800C3560 = 0x35F;
+            D_800C3562 = -0x41;
+            D_800C3564 = 0x160;
+            D_800C356A = 0xC00;
+            D_800C356D[0] = 0;
+            D_800C3571 = 0xA;
+            D_800C3570 = 2;
+            arg0->f09 += 1;
+        }
+        return;
+    case 2:
+        if (D_800C356C == 2) {
+            D_800C356C++;
+            D_800AD146 = 0x7F;
+            func_8001DCD0(0x7E0);
+            func_8001DCD0(0x200);
+            D_800C1B88 = 1;
+            func_80042314(D_800B51B0);
+            func_80031A4C((u8 *)arg0);
+        }
+        break;
+    }
+}
 
 typedef struct {
     u8 b[8];
