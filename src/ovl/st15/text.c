@@ -150,6 +150,8 @@ void func_8010031C(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a bit constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801003A0(StgRec *arg0) {
     s32 bit = 2; /* the bit lives in a variable: a literal ~2 compiles to andi 0xFD instead of the original's and with a register holding -3 */
     StgRec *obj;
@@ -182,6 +184,9 @@ void func_801003A0(StgRec *arg0) {
         obj->state = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801003A0);
+#endif
 
 void func_801004A0(StgRec *arg0) {
     StgRec *temp_v0;
