@@ -3869,7 +3869,13 @@ void func_80118AA0(ObjHdr *h) {
     func_80118814((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118AE0);
+extern u32 D_8011CE60[];
+/* The same function as st00's func_801116DC (identical asm: tools/families.py). */
+void func_80118AE0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as an ObjHdr * */
+
+    PS1_FN(StgFn, D_8011CE60[arg0->f08])(arg0);
+}
 
 INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", D_80100308);
 

@@ -781,13 +781,13 @@ void func_80118E10(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_80118EF4(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
+void func_80118EF4(StgRec *arg0) {
+    if (((StgFx *)arg0)->f24 <= 0) {
         func_80031988((u8 *)arg0);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)arg0)->f24 -= 8;
+    ((StgFx *)arg0)->f18 -= ((StgFx *)arg0)->f26;
 }
 
 /* The same function as st09's func_80117040 (identical asm: tools/families.py). */
@@ -801,7 +801,13 @@ void func_80118F48(StgRec *arg0) {
     arg0->f09--;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FB8);
+extern u32 D_8011CE74[];
+/* The same function as st00's func_801116DC (identical asm: tools/families.py). */
+void func_80118FB8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as an ObjHdr * */
+
+    PS1_FN(StgFn, D_8011CE74[arg0->f08])(arg0);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FF4);
 
