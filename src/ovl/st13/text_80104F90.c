@@ -474,14 +474,13 @@ extern u8 D_80117714[];
 void func_80105E98(StgRec *arg0);
 
 /* The same body as st14 func_80101F2C (the setup of a stage entry object; see there). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105A5C(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
     s16 w; /* narrow copy of D_800C1CAA: loaded once and stored from the same register */
     s32 v;
     s16 w2; /* matching form: narrow copy of v for the halfword store, which keeps the load sign-extended and the store from a second register */
+    /* unused frame slot shared with the sibling functions st0e:func_80109DEC, st14:func_80101F2C (in other stage overlays): the same 72 B frame, registers saved at sp+48/52/56/60/64/68, unused local area sp+16..47 */
     s32 pad[4]; /* matching form: unused, gives the original's 0x48-byte frame */
     s16 x; /* the compared x, stored back as it is; matching form: a halfword, widening it changes 17 listing lines, the register choices and the frame (0x48 to 0x40) */
     s32 ux; /* the second copy reloads x as an unsigned halfword: the (u16) casts keep that load (also for y and z) */
@@ -531,10 +530,10 @@ void func_80105A5C(StgRec *obj) {
             if (x == pl->pos.x && obj->f38.z == pl->pos.z) {
                 pl->pos.x = x;
                 pl->savedPos.x = x;
-                y = (u16)obj->f38.y;
+                y = (u16)obj->f38.y; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->pos.y = y;
                 pl->savedPos.y = y;
-                z = (u16)obj->f38.z;
+                z = (u16)obj->f38.z; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
                 pl->pos.z = z;
                 pl->savedPos.z = z;
@@ -549,13 +548,13 @@ void func_80105A5C(StgRec *obj) {
                 pos = (u8 *)&obj->f38;
                 pl->f09 = 1;
                 pl->fBD |= 0x10;
-                ux = (u16)obj->f38.x;
+                ux = (u16)obj->f38.x; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->pos.x = ux;
                 pl->savedPos.x = ux;
-                y = (u16)obj->f38.y;
+                y = (u16)obj->f38.y; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->pos.y = y;
                 pl->savedPos.y = y;
-                z = (u16)obj->f38.z;
+                z = (u16)obj->f38.z; /* kept as written: cast `(u16)` removed: 1 differing line */
                 pl->savedFix.x = (s32)((u32)(s32)pl->savedPos.x << 0x10);
                 pl->savedRot.x = 0;
                 pl->savedRot.z = 0;
@@ -617,9 +616,6 @@ void func_80105A5C(StgRec *obj) {
     obj->f0D = 0x78;
     func_80105E98(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105A5C);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011774C[];
@@ -1838,9 +1834,8 @@ void func_80108824(StgRec *arg0) {
     arg0->f08++;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108840(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -1850,9 +1845,6 @@ void func_80108840(StgRec *arg0) {
         func_8001A050(0x105, &arg0->f38);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108840);
-#endif
 
 void func_801088B4(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -3254,9 +3246,8 @@ void func_8010B9F0(StgRec *arg0) {
 s32 func_8010C420(StgRec *);
 s32 func_8010C46C(StgRec *);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BB8C(StgRec *obj) {
+    /* unused frame slot shared with the sibling functions st00:func_80106B10, st09:func_8010A13C, st0e:func_8010148C (in other stage overlays): the same 72 B frame, registers saved at sp+56/60/64/68, unused local area sp+36..55 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     u8 next; /* the new state, read before the case 3 flag stores to match the load order; a byte local too: an s32 changes 11 listing lines (which flag loads/stores surround the increment, which register carries the delayed state store) */
     u16 *flags = (u16 *)((u8 *)obj + 0x308); /* PS1-layout; declared before pl to match the prologue order */
@@ -3278,7 +3269,7 @@ void func_8010BB8C(StgRec *obj) {
         /* fallthrough */
     case 2:
         if (pl->f184 == PS1_A(obj)) {
-            if (func_8010C46C(obj) & 0xFF) {
+            if (func_8010C46C(obj) & 0xFF) { /* kept as written: mask `& 0xFF` removed changes 28 lines (1080 -> 1076 B) */
                 obj->f08 = obj->f08 + 1;
             } else {
                 pl->f184 = 0;
@@ -3328,7 +3319,7 @@ void func_8010BB8C(StgRec *obj) {
             } else if ((s8)obj->f0E == -1) {
                 func_8005C150(2, 2, 0, 0);
             } else {
-                s32 c = (s8)obj->f0C;
+                s32 c = obj->f0C;
 
                 if (c == 0x40 || c == 0x42) {
                     func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
@@ -3375,9 +3366,6 @@ void func_8010BB8C(StgRec *obj) {
     func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)flags + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
     *(u32 *)((u8 *)flags + 0x18) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010BB8C);
-#endif
 
 s32 func_8003648C(void *, u8 *);
 extern u32 D_80118448[];

@@ -1063,11 +1063,10 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102280);
 #endif
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801024F4(StgRec *arg0) {
-    u16 x, y, z;
+    s32 x, y, z;
     StgFx *fx;
+    /* unused frame slot shared with the sibling functions func_80102088, func_80102894, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 sp10[4]; /* unused: the original frame is 16 bytes larger (matching form) */
 
     x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
@@ -1082,6 +1081,7 @@ void func_801024F4(StgRec *arg0) {
     arg0->pos.z = z;
     *(u16 *)((u8 *)arg0 + 0x94) = z; /* PS1-layout */
     if (arg0->f03 & 0x80) {
+        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
         *((u8 *)arg0 + 0x96) = D_80117564[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
         *((u8 *)arg0 + 0x97) = D_80117566[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
     } else {
@@ -1096,9 +1096,6 @@ void func_801024F4(StgRec *arg0) {
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_801024F4);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1190,23 +1187,23 @@ hit:
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102600);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102894(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
+    /* unused frame slot shared with the sibling functions func_80102088, func_801024F4, Stg_state_tint_step (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 sp10[4]; /* unused: the original frame is larger (matching form) */
 
     arg0->f88 = 0x3D48000E;
     arg0->f8C = 0x2C808080;
     arg0->f7C = 0;
     arg0->pad75[1] = 0;
-    func_80030150((s32 *)&m->fix, (s16 *)&m->pos);
+    func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* kept as written: reread `m->fix` x2 cached in a local changes 31 lines (332 -> 364 B) */
     *(u16 *)((u8 *)arg0 + 0x90) = m->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x92) = m->pos.y - 0x10; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x94) = m->pos.z; /* PS1-layout */
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     if (arg0->f03 & 0x80) {
+        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
         *((u8 *)arg0 + 0x96) = D_80117564[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
         *((u8 *)arg0 + 0x97) = D_80117566[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
     } else {
@@ -1216,9 +1213,6 @@ void func_80102894(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f00 |= 2;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102894);
-#endif
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
