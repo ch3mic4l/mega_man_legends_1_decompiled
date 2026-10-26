@@ -625,7 +625,7 @@ void Save_image_build(void) {
     u8 *pw = D_800B51B0;
     u8 *gw = D_800C1B10;
     u8 *sv = Cd_sector_ring;
-    s8 i;
+    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
 
     func_80067D10();
     Save_header_build(sv, D_8008FA64);
@@ -1143,7 +1143,7 @@ s32 Card_load_slots(ScreenWork *w) {
     s16 n_missing; /* as s32: 16 lines, 1,212 B */
     s16 n_bad;     /* as s32: 37 lines, 1,208 B */
     u8 *rec;
-    s16 j;         /* as s32: 129 lines, 1,112 B */
+    s16 j;         /* as s32: 129 lines, 1,112 B; asm: `sll a1,s2,16; sra a1,a1,16` narrows the counter (s2/a1) that an addiu steps */
 
     switch (w->step) {
     case 0:
