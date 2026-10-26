@@ -3828,16 +3828,66 @@ void func_80121A48(ObjHdr *h) {
     func_8002C8CC((u8 *)arg0, 0x3C, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121B70);
-
-/* Two tables of 4-byte entries (two halfwords each); the second halfword has its own symbol, so it is indexed through it (entry index * 2). */
-extern u16 D_80132140[];
-extern u16 D_80132142[];
 extern u16 D_80132158[];
 extern u16 D_8013215A[];
+extern u16 D_80132140[];
+extern u16 D_80132142[];
+s32 func_801224C8(StgRec *arg0);
+/* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
+ * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
+ * shape bytes +0x96/+0x97 from the frame table (D_80132158 with flag 0x80 of byte +3, else D_80132140), and starts the motion: func_801224C8 may
+ * jump to state 3; +0x90..+0x94 get the position, +0x92 less 0x10. Then the state is stepped.
+ * The same function as st00's func_8010F47C (identical asm: tools/families.py). */
+void func_80121B70(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010F8E8, func_8010FC88 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
+
+    arg0->f0B = 0;
+    arg0->state = 0;
+    arg0->f0C = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    arg0->f7C = 0;
+    arg0->f44 = (u32)(-rsin(arg0->f64) * arg0->f9C) >> 4;
+    arg0->f46 = -arg0->fA0 << 8;
+    arg0->f48 = (u32)(-rcos(arg0->f64) * arg0->f9C) >> 4;
+    arg0->f4C = 0;
+    arg0->f50 = 0;
+    arg0->f9C = 0;
+    arg0->f88 = 0x3D48000E;
+    arg0->f4E = 0x200;
+    arg0->f8C = 0x2C808080;
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C - ((u32)arg0->f44 << 10); /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20;
+    *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - ((u32)arg0->f48 << 10);
+    func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
+    arg0->f78 = 0;
+    if (arg0->f03 & 0x80) {
+        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
+        *((u8 *)arg0 + 0x96) = D_80132158[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_8013215A[*(s8 *)&arg0->f0F * 2];
+    } else {
+        *((u8 *)arg0 + 0x96) = D_80132140[*(s8 *)&arg0->f0F * 2];
+        *((u8 *)arg0 + 0x97) = D_80132142[*(s8 *)&arg0->f0F * 2];
+    }
+    *(u16 *)((u8 *)arg0 + 0x98) = 0x20;
+    arg0->f74 = 1;
+    arg0->f00 |= 2;
+    if ((s16)func_801224C8(arg0)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
+        arg0->f08 = 3;
+        arg0->f0D = 0;
+    }
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x;
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10;
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z;
+    arg0->f0E &= 0xFB;
+    arg0->f08++;
+}
+
+/* Two tables of 4-byte entries (two halfwords each); the second halfword has its own symbol, so it is indexed through it (entry index * 2). */
 void func_80122858(StgRec *arg0, StgFx *arg1);
 void func_80122764(StgRec *arg0);
-s32 func_801224C8(StgRec *arg0);
 
 void func_80121D68(StgRec *arg0) {
     u32 flags;
