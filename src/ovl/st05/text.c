@@ -1944,7 +1944,8 @@ typedef struct {
 } StepTimer;
 PS1_LAYOUT(StepTimer, 0xA);
 
-void func_80103E68(StepTimer *arg0) {
+void func_80103E68(StgHdlRec *h) {
+    StepTimer *arg0 = (StepTimer *)h; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (arg0->state) {
@@ -2411,7 +2412,8 @@ void func_80104774(StgHdlRec *h) {
 }
 
 
-void func_80104BD0(StgRec *arg0) {
+void func_80104BD0(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
     StgRec *s0 = PS1_P(StgRec, D_80138038[0]);
 
     switch ((s8)arg0->f02) {
@@ -2497,7 +2499,8 @@ void func_80104BD0(StgRec *arg0) {
     }
 }
 
-void func_80104E08(StgFx *arg0) {
+void func_80104E08(StgHdlRec *h) {
+    StgFx *arg0 = (StgFx *)h; /* PS1-layout */
     TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
 
     switch ((s8)arg0->f2) {
@@ -2577,8 +2580,9 @@ void func_80104E08(StgFx *arg0) {
 }
 
 
-void func_80104FFC(StgRec *arg0) {
-    s8 temp_v1;
+void func_80104FFC(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
+    s8 temp_v1; /* NEEDED: a byte (1 listing line differs as an s32) */
     u8 *temp_s0;
 
     temp_v1 = arg0->f02;
@@ -2589,7 +2593,7 @@ void func_80104FFC(StgRec *arg0) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
-            *(temp_s0 + 0xF) = (u8)(*(temp_s0 + 0xF) | 2);
+            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2;
             func_8001DCD0(0x60D);
             func_8001DCD0(0x619);
             arg0->f02 += 1;
@@ -2614,7 +2618,7 @@ void func_80104FFC(StgRec *arg0) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x800;
-            *(temp_s0 + 0xF) = (u8)(*(temp_s0 + 0xF) | 2);
+            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2;
             func_8001DCD0(0x60D);
             func_80053A08(0, 0xA);
             arg0->f02 += 1;
@@ -2635,7 +2639,7 @@ void func_80104FFC(StgRec *arg0) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
-            *(temp_s0 + 0xF) = (u8)(*(temp_s0 + 0xF) & 0xFD);
+            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) & 0xFD;
             func_8001DCD0(0x60C);
             arg0->f02 += 1;
             return;
@@ -2646,7 +2650,7 @@ void func_80104FFC(StgRec *arg0) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
-            *(temp_s0 + 0xF) = (u8)(*(temp_s0 + 0xF) | 2);
+            *(temp_s0 + 0xF) = *(temp_s0 + 0xF) | 2;
             func_8001DCD0(0x61D);
             func_80053A08(0, 0xF);
             arg0->f02 += 1;
@@ -2826,7 +2830,8 @@ void func_801052D8(TitleCtl *c) {
     }
 }
 
-void func_8010573C(StgRec *arg0) {
+void func_8010573C(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h; /* PS1-layout */
     StgRec *s0 = PS1_P(StgRec, D_80138038[0]);
 
     switch ((s8)arg0->f02) {
@@ -2865,7 +2870,8 @@ void func_8010573C(StgRec *arg0) {
     }
 }
 
-void func_8010582C(StgFx *arg0) {
+void func_8010582C(StgHdlRec *h) {
+    StgFx *arg0 = (StgFx *)h; /* PS1-layout */
     TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
 
     switch ((s8)arg0->f2) {
