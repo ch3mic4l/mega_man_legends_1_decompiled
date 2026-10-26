@@ -474,6 +474,8 @@ extern u8 D_80117714[];
 void func_80105E98(StgRec *arg0);
 
 /* The same body as st14 func_80101F2C (the setup of a stage entry object; see there). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105A5C(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
@@ -615,6 +617,9 @@ void func_80105A5C(StgRec *obj) {
     obj->f0D = 0x78;
     func_80105E98(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105A5C);
+#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011774C[];
@@ -1808,6 +1813,8 @@ void func_80108824(StgRec *arg0) {
     arg0->f08++;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108840(StgRec *arg0) {
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
@@ -1818,6 +1825,9 @@ void func_80108840(StgRec *arg0) {
         func_8001A050(0x105, &arg0->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80108840);
+#endif
 
 void func_801088B4(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
@@ -3214,6 +3224,8 @@ void func_8010B9F0(StgRec *arg0) {
 s32 func_8010C420(StgRec *);
 s32 func_8010C46C(StgRec *);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BB8C(StgRec *obj) {
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
     u8 next; /* the new state, read before the case 3 flag stores to match the load order; a byte local too: an s32 changes 11 listing lines (which flag loads/stores surround the increment, which register carries the delayed state store) */
@@ -3333,6 +3345,9 @@ void func_8010BB8C(StgRec *obj) {
     func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)flags + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
     *(u32 *)((u8 *)flags + 0x18) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010BB8C);
+#endif
 
 s32 func_8003648C(void *, u8 *);
 extern u32 D_80118448[];
