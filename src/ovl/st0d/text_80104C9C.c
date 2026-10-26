@@ -801,6 +801,8 @@ void func_801060A4(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801060A4);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106210(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -845,6 +847,9 @@ step:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80106210);
+#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
@@ -1683,6 +1688,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_801085AC(StgRec *arg0, s8 arg1, s32 arg2) {
     u8 *rec;
     u8 *table;
@@ -1748,6 +1755,9 @@ u8 *func_801085AC(StgRec *arg0, s8 arg1, s32 arg2) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801085AC);
+#endif
 
 void func_80108758(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
@@ -2117,6 +2127,8 @@ void func_80109204(StgRec *arg0, StgPos *arg1) {
 }
 
 u32 *func_8002D464(void);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109324(StgPos *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
@@ -2134,6 +2146,9 @@ void func_80109324(StgPos *h, s32 arg1) {
     packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109324);
+#endif
 
 extern u8 D_8010E4C0[];
 
