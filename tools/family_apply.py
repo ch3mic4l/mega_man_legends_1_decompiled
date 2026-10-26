@@ -110,8 +110,11 @@ def decl_lines(text: str, sym: str) -> list:
     return out
 
 
+# A struct/union typedef is one line (`typedef struct { ... } T;`) or a block whose body lines are indented (or `#` lines) up to a `}` at column 0: a body
+# that may start anywhere would let a one-line typedef run on to the next `\n} Name;`, through the prototypes and functions between (m7-families13).
 TYPE_BLOCK = re.compile(
-    r"(?P<doc>(?:/\*(?:(?!\*/).)*\*/\n)?)(?P<body>typedef\s+(?:struct|union)\s*\w*\s*\{.*?\n\}\s*(?P<name>\w+);\n(?:(?:PS1_LAYOUT|NATIVE_ONLY)\(\w+[^\n]*\n)*"
+    r"(?P<doc>(?:/\*(?:(?!\*/).)*\*/\n)?)(?P<body>typedef\s+(?:struct|union)[ \t]*\w*[ \t]*(?:\{[^\n]*\}[ \t]*(?P<oname>\w+);[^\n]*\n"
+    r"|\{[^\n]*\n(?:(?:[ \t#][^\n]*)?\n)*?\}[ \t]*(?P<name>\w+);[^\n]*\n)(?:(?:PS1_LAYOUT|NATIVE_ONLY)\(\w+[^\n]*\n)*"
     r"|typedef\s+[^;{}]*?\(?\*?\s*(?P<fname>\w+)\)?\s*(?:\([^;{}]*\))?;\n)", re.S)
 
 
@@ -120,7 +123,7 @@ def type_blocks(text: str) -> dict:
     or a one-line typedef)."""
     out = {}
     for m in TYPE_BLOCK.finditer(text):
-        out.setdefault(m.group("name") or m.group("fname"), m.group(0))
+        out.setdefault(m.group("name") or m.group("oname") or m.group("fname"), m.group(0))
     return out
 
 
@@ -234,6 +237,8 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     reach = new + "".join(b for _, b in macros)                     # the text that must see each declaration: the body and the macros copied with it
     for name, block in type_blocks(stext).items():
         if re.search(r"\b%s\b" % re.escape(name), uses) and not re.search(r"\b%s\b" % re.escape(name), tsrc.replace(line.group(0), "")):
+            if re.search(r"^\}\s*%s;" % re.escape(name), ttext[line.end():], re.M):       # the copy's file defines it below the copy: two definitions would clash
+                warns.append(f"TYPE {name}: the unit defines it below the copy (move that definition above the copy or drop it, then check the sibling functions that use it)")
             types.append((name, block))
     for s, t in full.items():
         if s in (src["name"], current_name(src["unit"], src["name"], root)) or not re.search(r"\b%s\b" % re.escape(t), reach):
