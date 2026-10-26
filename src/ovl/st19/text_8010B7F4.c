@@ -1436,7 +1436,7 @@ void func_8010DC10(StgRec *obj) {
             *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
             *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
             rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-            RotMatrixZ((s32)((u16)D_801182C0[idx] << 16) >> 18, rot);
+            RotMatrixZ((s32)((u32)(u16)D_801182C0[idx] << 16) >> 18, rot);
             RotMatrixY((u32)obj->f0B << 6, rot);
             obj->f0B = (obj->f0B + 1) & 0x3F;
         } else if (obj->state == 2) {
