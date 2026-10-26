@@ -442,6 +442,8 @@ void func_80106F48(StgRec *arg0) {
 }
 
 extern u32 D_8008CE74;
+/* The device `s2 = (...)arg0 + 0x308` (taken early for a saved register) is needed for the bytes: the plain form (address at its use, `arg0 + 0x30C`) is 21 differing lines and 344 B against 352 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
+#ifdef NON_MATCHING
 /* The same function as st09's func_8010A68C (identical asm: tools/families.py). */
 void func_80107060(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -488,6 +490,9 @@ void func_80107060(u8 *h) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
+#endif
 
 void func_80107488(StgRec *);
 /* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */

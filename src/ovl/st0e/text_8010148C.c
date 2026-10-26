@@ -177,6 +177,8 @@ void func_801018C4(StgRec *arg0, s32 arg1) {
     *(u32 *)(temp_s1 + 0x18) = 0; /* PS1-layout */
 }
 
+/* The device `sub = (...)arg0 + 0x308` (taken early for a saved register) is needed for the bytes: the plain form (address at its use, `arg0 + 0x30C`) is 21 differing lines and 344 B against 352 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
+#ifdef NON_MATCHING
 void func_801019DC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 *sub = (u32 *)((u8 *)arg0 + 0x308); /* PS1-layout */
@@ -221,6 +223,9 @@ void func_801019DC(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801019DC);
+#endif
 
 void func_80101E04(StgRec *);
 void func_80101B3C(StgRec *arg0) {
