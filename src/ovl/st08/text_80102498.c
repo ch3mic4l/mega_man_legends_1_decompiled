@@ -1709,7 +1709,7 @@ void func_80105C2C(StgRec *arg0) {
     arg0->f09 += 1;
 }
 
-extern s8 D_800C4C53;
+extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 s32 func_8001A050(s32 id, StgPos *pos);
 
@@ -1866,7 +1866,63 @@ void func_80106254(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106428);
+extern u8 D_800C4C52; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
+extern s32 D_800C4C54;
+
+void func_80106428(StgRec *arg0) {
+    StgPos sp;
+    u16 ang; /* the halfword is computed into a narrow local first, then stored */
+    u8 *tail = (u8 *)arg0 + 0x348; /* PS1-layout: the flag/counter sub-record at 0x348, its flag word at +8 */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    if (SCENE_STATE_BYTE == 5) {
+        if (D_800C4C54 & 4) {
+            arg0->f15E = 0x4210;
+        } else {
+            arg0->f15E = 0x7FFF;
+        }
+        ((StgMove *)arg0)->pos.x += arg0->f44;
+        if (arg0->f44 < 0) {
+            if (((StgMove *)arg0)->pos.x < -0x2BB) {
+                func_80031824((u8 *)arg0);
+                return;
+            }
+        } else if (((StgMove *)arg0)->pos.x >= 0x2BC) {
+            func_80031824((u8 *)arg0);
+            return;
+        }
+        ((StgMove *)arg0)->fix.x = (u32)(s32)((StgMove *)arg0)->pos.x << 0x10;
+        ((StgMove *)arg0)->fix.z = (u32)(s32)((StgMove *)arg0)->pos.z << 0x10;
+        ((StgMove *)arg0)->fix.y = (u32)(s32)((StgMove *)arg0)->pos.y << 0x10;
+        ((StgMove *)arg0)->rot = *(StgPos *)tail;
+        if (arg0->f0D != 0) {
+            arg0->f0D--;
+            if (arg0->f0D & 1) {
+                ang = ((StgMove *)arg0)->rot.y + 0x100 + ((arg0->f03 ^ 1) * 0x30);
+            } else {
+                ang = ((StgMove *)arg0)->rot.y - 0x100 - ((arg0->f03 ^ 1) * 0x30);
+            }
+            ((StgMove *)arg0)->rot.y = ang;
+        }
+        if (*(u32 *)(tail + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
+            u8 *p = &D_800C4C52;
+            ang = *p + 2;
+            *p = D_800C4C53 + ang;
+            arg0->f0D = 0x10;
+        }
+    } else {
+        arg0->f0D = 0;
+        ((StgMove *)arg0)->rot = *(StgPos *)tail;
+    }
+    sp = ((StgMove *)arg0)->pos;
+    sp.y -= 0x14;
+    func_800341BC((u8 *)&sp, 0x4B, 0, 0x8000, arg0->f01, tail + 8, 0x04800000, 0, 0x80); /* PS1-layout: tail + 8 is the flag word at 0x350 */
+    *(u32 *)(tail + 8) = 0; /* PS1-layout */
+    func_80032488(arg0);
+    func_8002C8CC((u8 *)arg0, 0x50, 0x200, 0);
+}
 
 extern u32 D_80113AC4[];
 
