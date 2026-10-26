@@ -322,6 +322,8 @@ void func_80105DA0(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105DD8(StgRec *arg0) {
     PL_WORK *temp_v1;
     s32 mask;
@@ -338,6 +340,9 @@ void func_80105DD8(StgRec *arg0) {
     }
     func_80107110(3);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105DD8);
+#endif
 
 void func_80105E70(StgRec *arg0) {
     s8 temp_v0;
@@ -595,6 +600,8 @@ void func_80106628(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010693C(StgRec *arg0) {
     PL_WORK *pl;
     s32 mask; /* the -3 held in a register: the plain `&= ~2` changes 11 lines (andi 0xFD) */
@@ -609,6 +616,9 @@ void func_8010693C(StgRec *arg0) {
         func_80106F38(0x10);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010693C);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801069CC);
 
