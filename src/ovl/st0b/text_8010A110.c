@@ -572,6 +572,8 @@ void func_8010AA4C(StgRec *arg0, s32 arg1) {
 
 u32 *func_8002D464(void);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AB6C(s32 arg0, s32 arg1) {
     StgSpark *p = PS1_P(StgSpark, (u32)arg0);
     u32 *packet;
@@ -589,9 +591,14 @@ void func_8010AB6C(s32 arg0, s32 arg1) {
     packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AB6C);
+#endif
 
 extern u8 D_8011B3D8[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AC10(s32 arg0, s32 arg1) {
     StgSpark *p = PS1_P(StgSpark, (u32)arg0);
     u32 base;
@@ -613,7 +620,12 @@ void func_8010AC10(s32 arg0, s32 arg1) {
     packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AC10);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010ACE0(s32 arg0, s32 arg1) {
     StgSpark *p = PS1_P(StgSpark, (u32)arg0);
     u32 base;
@@ -637,6 +649,9 @@ void func_8010ACE0(s32 arg0, s32 arg1) {
         packet[8] = 8;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010ACE0);
+#endif
 
 void func_8010AE94(StgRec *arg0, StgTabRec *arg1);
 void func_8010AF98(StgRec *r, StgTabRec *h);
@@ -655,6 +670,8 @@ void func_8010ADC4(ObjHdr *arg0) {
     func_80032488(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AE94(StgRec *arg0, StgTabRec *arg1) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
@@ -678,6 +695,9 @@ void func_8010AE94(StgRec *arg0, StgTabRec *arg1) {
     arg1->f08 = 0;
     arg1->f0A = (u16)arg0->pos.y;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AE94);
+#endif
 
 extern s16 D_800BBCF8[];
 void func_8010AF98(StgRec *r, StgTabRec *h) {
@@ -864,6 +884,8 @@ void func_8010B4BC(ObjHdr *obj) {
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B6D8(StgRec *arg0, s32 *h) {
     u8 *arg1 = (u8 *)h;
     s16 v;
@@ -923,6 +945,9 @@ void func_8010B6D8(StgRec *arg0, s32 *h) {
     arg0->fB0 = v;
     arg0->fB2 = v;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B6D8);
+#endif
 
 void func_8010B8D4(StgRec *arg0, s16 arg1) {
     s32 n;
