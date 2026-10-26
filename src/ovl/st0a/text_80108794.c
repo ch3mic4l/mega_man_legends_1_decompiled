@@ -433,7 +433,7 @@ void func_80108D90(StgRec *arg0, StgSpark *arg1) {
         arg1->life = 0x40 - (r & 7);
         arg1->f8 = 0xC4 - (((s16)r >> 1) & 7);
         arg1->step = 0;
-        arg1->fA = PS1_P(StgPos, arg1->src)->x - (((s16)r >> 2) & 0x3F);
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - (((s16)r >> 2) & 0x3F); /* NEEDED: arg1->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
         arg1->fC = PS1_P(StgPos, arg1->src)->y;
         arg1->fE = PS1_P(StgPos, arg1->src)->z - (((s16)r >> 4) & 0x3F);
         return;
@@ -464,7 +464,7 @@ void func_80108EB8(StgRec *arg0, StgSpark *arg1) {
         arg1->life = 0x40 - (r & 7);
         arg1->f8 = 0xC4 - (((s16)r >> 2) & 7);
         arg1->step = 0;
-        arg1->fA = PS1_P(StgPos, arg1->src)->x + (((s16)r >> 4) & 0x3F);
+        arg1->fA = PS1_P(StgPos, arg1->src)->x + (((s16)r >> 4) & 0x3F); /* NEEDED: arg1->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
         arg1->fC = PS1_P(StgPos, arg1->src)->y;
         arg1->fE = PS1_P(StgPos, arg1->src)->z - (((s16)r >> 6) & 0x3F);
         return;
@@ -494,13 +494,13 @@ void func_80108FE0(StgRec *arg0, StgSpark *arg1) {
         r16 = r << 16;
         arg1->f8 = 0x40 - ((r16 >> 18) & 7);
         arg1->step = 0;
-        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((r16 >> 20) & 0x1F);
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((r16 >> 20) & 0x1F); /* NEEDED: arg1->src is read three times; cached in a local it is 13 differing lines, 240 -> 228 B */
         arg1->fC = PS1_P(StgPos, arg1->src)->y;
         arg1->fE = PS1_P(StgPos, arg1->src)->z - ((r16 >> 22) & 0x1F);
         return;
     }
     arg1->step = arg1->step + 2;
-    arg1->life = arg1->life - 1;
+    arg1->life = arg1->life - 1; /* NEEDED: arg1->life is read twice; cached in a local it is 14 differing lines, 240 -> 236 B */
     arg1->f8 = arg1->f8 + 2;
     arg1->fC = (arg1->fC - 8) - (r & 7);
     if (arg1->life == 0) {
@@ -519,7 +519,7 @@ void func_801090D0(StgRec *arg0, StgSpark *arg1) {
         t = (s32)((u32)r << 0x10);
         arg1->f8 = 7 - ((t >> 0x12) & 1);
         arg1->step = 0;
-        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((t >> 0x14) & 3);
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((t >> 0x14) & 3); /* NEEDED: arg1->src is read three times; cached in a local it is 13 differing lines, 288 -> 280 B */
         arg1->fC = PS1_P(StgPos, arg1->src)->y - ((t >> 0x16) & 3);
         arg1->fE = PS1_P(StgPos, arg1->src)->z - ((t >> 0x18) & 3);
     } else if (arg1->phase == 1) {

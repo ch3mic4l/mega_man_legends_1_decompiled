@@ -1069,6 +1069,7 @@ extern s16 D_800B5206[];
 void func_8010C37C(StgRec *arg0);
 void func_8010C4A4(u8 *);
 void func_8010C20C(StgRec *arg0) {
+    /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
@@ -1104,7 +1105,7 @@ void func_8010C37C(StgRec *arg0) {
         arg0->f44 = 0x50;
         arg0->state = 5;
         arg0->f09 = 0;
-        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF; /* NEEDED: arg0->f56 is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
         if (arg0->f380 < arg0->f56) {
             arg0->fAC = 0xE;
         } else {
