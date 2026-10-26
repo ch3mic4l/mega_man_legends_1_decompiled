@@ -963,7 +963,6 @@ extern u32 D_8011CB3C[]; /* the asm names the fourth word of D_8011CB30 on its o
 void func_80102224(StgRec *ctl) {
     TitleScn *c = (TitleScn *)ctl;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *r;
     s32 y;
     s32 turn;
 
