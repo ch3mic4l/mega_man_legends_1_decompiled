@@ -281,7 +281,6 @@ void func_801017F4(void) {}
 
 void func_801017FC(void) {}
 
-void func_80017C30(u32 arg0);
 StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */
