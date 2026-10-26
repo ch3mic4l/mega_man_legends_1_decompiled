@@ -179,7 +179,7 @@ void func_801058F8(StgRec *h) {
 }
 
 void func_80105918(StgRec *arg0) {
-    s8 i;
+    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     u8 *base;
     s32 mask;
 
@@ -376,7 +376,7 @@ void func_80105F18(StgRec *arg0) {
 }
 
 void func_80105F88(StgRec *arg0) {
-    s8 i; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes */
+    s8 i; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes; asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     u8 *base;
     u8 *p;
     s32 mask; /* the -3 held in a register: the plain `&= ~2` compiles to andi 0xFD (5 lines differ) */
@@ -399,7 +399,7 @@ void func_80105F88(StgRec *arg0) {
 void func_80106010(StgRec *arg0) {}
 
 void func_80106018(StgRec *arg0) {
-    s8 i;
+    s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
 
     if (arg0->f10 == 0) {
         func_80031824(PS1_P(u8, arg0->f24));
