@@ -1812,7 +1812,7 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
     u32 lim;
     u8 *cnt;
     u8 *cnt2;
-    u8 t;
+    u32 t;
     u8 *row;
     u8 *e;
 
@@ -1826,7 +1826,7 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
         }
         switch (i) {
         case 0:
-            bit = (u8)arg0->f0C & 1;
+            bit = (u8)arg0->f0C & 1; /* NEEDED: `arg0->f0C` is read again at each of its 3 uses, as the original does: a local for it changes 23 differing lines */
             break;
         case 1:
             bit = ((u8)arg0->f0C >> 1) & 1;
@@ -1835,7 +1835,7 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
             bit = ((u8)arg0->f0C >> 2) & 1;
             break;
         case 3:
-            bit = (u8)arg0->f0D & 1;
+            bit = (u8)arg0->f0D & 1; /* NEEDED: `arg0->f0D` is read again at each of its 3 uses, as the original does: a local for it changes 25 differing lines, size 452 -> 448 B */
             break;
         case 4:
             bit = ((u8)arg0->f0D >> 1) & 1;
@@ -1888,7 +1888,7 @@ void func_80108A8C(StgRec *arg0, s32 *arg1) {
     u32 lim;
     u8 *cnt;
     u8 *cnt2;
-    u8 t;
+    u32 t;
     u8 *row;
     u8 *e;
 
@@ -1898,7 +1898,7 @@ void func_80108A8C(StgRec *arg0, s32 *arg1) {
         do {
             switch (i) {
             case 0:
-                bit = (u8)arg0->f0C & 1;
+                bit = (u8)arg0->f0C & 1; /* NEEDED: `arg0->f0C` is read again at each of its 6 uses, as the original does: a local for it changes 35 differing lines, size 444 -> 428 B */
                 break;
             case 1:
                 bit = ((u8)arg0->f0C >> 1) & 1;
