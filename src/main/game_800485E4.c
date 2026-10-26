@@ -4271,6 +4271,8 @@ typedef struct {
  * target's byte +1. When the floor probe finds ground, the target's current position (+0x1C..0x28) and its previous one (+0x34..0x40) are copied to the stack, carried along with the object's
  * move (func_800534E0) and moved by the collision (func_80052B04, whose result bits 0x300, 0xC00 and 0x3000 say that x, z and y were corrected): the corrected axes are stored back into the target
  * (+0x1C x, +0x24 z, +0x20 y), then func_80030150 rounds the position to the halfwords at +0x14. Returns the collision's answer (0 when there was no ground). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
     u8 *tgt = PS1_P(u8, target);
     s32 pad0[8]; /* codegen: unused stack the original's frame holds below and above the four vectors (0x20 and 0x10 bytes) */
@@ -4308,6 +4310,9 @@ s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
     }
     return res;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_move_target);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052B04.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
