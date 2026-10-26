@@ -360,7 +360,80 @@ void func_80106868(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80106968);
+/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA, the group's +0x0 flags, +0x4 counter), the twin of func_8010388C with
+ * the step table D_80114C4C (byte 0 the first counter, byte +0xB + 1 the delta). Phase 0 sets +0xAC = 7, +0x44 = -0x10 and the counter to the table's first byte, clears group flag 8 (and 4
+ * when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2 counts it down, sets +0x46 = (table byte - counter) * 8 and moves the record by
+ * (+0x44 * 16, +0x46 * 16, 0) (func_8002FEA4); func_8004B414's result goes to the group's +0x48: 0 ends the step, bits 0xF00 clear +0x44, bit 0x1000 plays sound 0xDE and steps +0xB by 2:
+ * below 0xA the phase goes back to 1 (+0xAC + 1, +0x44 = -0x10, counter = the next table byte, group flag 8), else group flag 1 when +0x6E is not positive or phase 3 (+0xAC = 0x11,
+ * counter 0x12). Phase 3 counts down (group flags 9 when it goes negative) and turns +0x56 by func_80031BEC's angle toward the player. Reached on the play path with TRIANGLE held after
+ * UP (the st00-TRIANGLE variant). What the actor is stays unknown, so the name stays.
+ * The same function as st00's func_80103654 (identical asm: tools/families.py). */
+void func_80106968(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328;
+    s32 step;
+    s32 hit;
+    s32 count;
+    u16 flags;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 7;
+        rec->f44 = -0x10;
+        *(s16 *)(grp + 4) = D_80114C4C[0];
+        flags = *(u16 *)grp;
+        *(s16 *)(grp + 8) = 0;
+        *(u16 *)grp = flags & 0xFFF7;
+        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
+            *(u16 *)grp = flags & 0xFFF3;
+        }
+    case 1:
+        if (*(s16 *)(grp + 4) < 0) {
+            rec->state = 2;
+        }
+    case 2:
+        count = *(u16 *)(grp + 4) - 1;
+        *(s16 *)(grp + 4) = count;
+        step = D_80114C4D[rec->f0B] - count;
+        rec->f46 = step * 8;
+        func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
+        hit = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = hit;
+        if (hit == 0) {
+            return;
+        }
+        if (hit & 0xF00) {
+            rec->f44 = 0;
+        }
+        if (*(s32 *)(grp + 0x48) & 0x1000) {
+            func_8001A050(0xDE, &rec->pos);
+            rec->f0B += 2;
+            if (rec->f0B < 0xA) {
+                rec->state = 1;
+                rec->f44 = -0x10;
+                rec->fAC += 1;
+                *(s16 *)(grp + 4) = D_80114C4C[rec->f0B];
+                *(u16 *)grp |= 8;
+            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) {
+                *(u16 *)grp |= 1;
+            } else {
+                rec->state = 3;
+                rec->fAC = 0x11;
+                *(s16 *)(grp + 4) = 0x12;
+            }
+        }
+        break;
+    case 3:
+        *(u16 *)(grp + 4) -= 1;
+        if ((s16)*(u16 *)(grp + 4) < 0) {
+            *(u16 *)grp |= 9;
+            return;
+        }
+        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF;
+        break;
+    }
+}
 
 void func_80106BA0(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
