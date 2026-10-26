@@ -48,21 +48,21 @@ void func_8005DC10(s32);
 void func_80106B28(void);
 s32 func_80048C60(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(StgHdlRec *arg0);
+void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(StgHdlRec *h);
+void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(StgHdlRec *h);
-void func_80101220(void);
-void func_80101228(StgHdlRec *h);
+void func_801011A0(TitleCtl *h);
+void func_80101220(TitleCtl *arg0);
+void func_80101228(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(StgHdlRec *h);
+void func_8010127C(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
-void func_801016E8(void);
+void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
@@ -82,40 +82,40 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(StgHdlRec *h);
+void func_80101ED0(TitleCtl *h);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(StgHdlRec *h);
+void func_80101FC0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(StgHdlRec *h);
+void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(StgHdlRec *h);
-void func_80102130(StgHdlRec *h);
-void func_80102150(StgHdlRec *h);
-void func_8010216C(StgHdlRec *h);
-void func_80102188(StgHdlRec *h);
+void func_801020B4(TitleCtl *h);
+void func_80102130(TitleCtl *h);
+void func_80102150(TitleCtl *h);
+void func_8010216C(TitleCtl *h);
+void func_80102188(TitleCtl *h);
 extern s16 D_800B55F0;
 extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(StgHdlRec *arg0);
-void func_80102374(StgHdlRec *h);
+void func_801021F4(TitleCtl *arg0);
+void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(StgHdlRec *h);
-void func_8010249C(StgHdlRec *h);
-void func_80102854(StgHdlRec *h);
-void func_801028B8(StgHdlRec *arg0);
+void func_801023AC(TitleCtl *h);
+void func_8010249C(TitleCtl *h);
+void func_80102854(TitleCtl *h);
+void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -130,20 +130,20 @@ extern u8 D_80137DE0[];
 void func_80102944(void);
 extern u32 D_8012EF08[];
 void func_80102A6C(StgRec *arg0);
-void func_80103558(StgHdlRec *arg0);
+void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(StgHdlRec *h);
+void func_80103560(TitleCtl *h);
 void func_80103744(StgRec *rec);
-void func_80103610(StgHdlRec *h);
+void func_80103610(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(StgHdlRec *arg0);
+void func_80103660(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(StgHdlRec *h);
-void func_80103734(void);
-void func_8010373C(void);
+void func_801036C8(TitleCtl *h);
+void func_80103734(TitleCtl *arg0);
+void func_8010373C(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global D_80137E02 */
@@ -577,7 +577,8 @@ s5:
     c->state = 0xFF;
 }
 
-void func_80107010(StgRec *arg0) {
+void func_80107010(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(7);
         arg0->f04 = 0xFF;
@@ -623,7 +624,8 @@ void func_8010711C(TitleCtl *h) {
     }
 }
 
-void func_80107198(StgRec *arg0) {
+void func_80107198(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0xb);
         arg0->f04 = 0xFF;
@@ -644,14 +646,15 @@ void func_801071DC(TitleCtl *h) {
     }
 }
 
-void func_80107258(StgRec *arg0) {
+void func_80107258(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0xb);
         arg0->f04 = 0xFF;
     }
 }
 
-void func_8010729C(void) {}
+void func_8010729C(TitleCtl *arg0) {}
 
 void func_801072A4(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -667,7 +670,8 @@ void func_801072A4(TitleCtl *h) {
     }
 }
 
-void func_80107320(StgRec *arg0) {
+void func_80107320(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0xc);
         arg0->f04 = 0xFF;
@@ -729,7 +733,8 @@ void func_801074F4(TitleCtl *h) {
     }
 }
 
-void func_80107570(StgRec *arg0) {
+void func_80107570(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0xe);
         arg0->f04 = 0xFF;
@@ -753,14 +758,16 @@ void func_801075B4(TitleCtl *h) {
     }
 }
 
-void func_80107660(StgRec *arg0) {
+void func_80107660(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0x10);
         arg0->f04 = 0xFF;
     }
 }
 
-void func_801076A4(StgRec *arg0) {
+void func_801076A4(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0x1A);
         arg0->f04 = 0xFF;
@@ -784,14 +791,16 @@ void func_801076E8(TitleCtl *h) {
     }
 }
 
-void func_80107794(StgRec *arg0) {
+void func_80107794(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0x12);
         arg0->f04 = 0xFF;
     }
 }
 
-void func_801077D8(StgRec *arg0) {
+void func_801077D8(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0x1A);
         arg0->f04 = 0xFF;
@@ -815,14 +824,16 @@ void func_8010781C(TitleCtl *h) {
     }
 }
 
-void func_801078C8(StgRec *arg0) {
+void func_801078C8(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0x14);
         arg0->f04 = 0xFF;
     }
 }
 
-void func_8010790C(StgRec *arg0) {
+void func_8010790C(TitleCtl *h) {
+    StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
         func_80105C18(0x1b);
         arg0->f04 = 0xFF;
@@ -992,7 +1003,7 @@ void func_80107DB4(void) {
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 D_80130A44[];
-void func_8010D400(StgRec *);
+void func_8010D400(ObjHdr *arg0);
 void func_800322A8(u8 *, s32, s32);
 void func_8002C8CC(u8 *, s32, s32, s32);
 
@@ -1005,7 +1016,7 @@ void func_80107E08(ObjHdr *h) {
     u8 *sub;
 
     if (Game_stage == 5) {
-        func_8010D400(obj);
+        func_8010D400((ObjHdr *)obj);
         return;
     }
     obj->fAD = obj->fAC;
