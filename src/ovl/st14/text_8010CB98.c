@@ -1600,6 +1600,8 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110C3C);
 extern u8 D_80115E88[];
 extern u8 D_80115E89[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110E98(StgRec *arg0) {
     StgFx *fx;
     u32 v;
@@ -1650,7 +1652,12 @@ void func_80110E98(StgRec *arg0) {
     }
     arg0->f9C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80110E98);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801110B0(StgRec *arg0) {
     StgFx *fx;
     u32 v;
@@ -1701,6 +1708,9 @@ void func_801110B0(StgRec *arg0) {
     }
     arg0->f9C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801110B0);
+#endif
 
 void func_801112C8(u8 *arg0) {
     func_800318D8(arg0);
