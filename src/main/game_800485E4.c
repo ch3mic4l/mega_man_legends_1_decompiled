@@ -5233,9 +5233,9 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
     s16 old;
     s32 cur;
     u32 held;
-    u16 edge;
+    u32 edge;
 
-    PS1_P(u8, slot->draw)[3] = 0xED;
+    PS1_P(u8, slot->draw)[3] = 0xED; /* NEEDED: `slot->draw` is read again at each of its 11 uses, as the original does: a local for it changes 46 differing lines, size 616 -> 544 B */
     cur = slot->b71;
     slot->shade = 0;
     if (cur == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
