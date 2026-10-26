@@ -1767,3 +1767,10 @@ The overlay functions converted by m7-sweep92 (st00 `func_8010148C`: a title-con
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log affc1c60e..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep93 conversions (m7-sweep93 r1, 2026-10-26): names kept
+The overlay functions converted by m7-sweep93 (st1e `func_801007B8`: a scene-script step that clears the flag 2 of three objects and spawns eleven effect records; st06 `func_80107F24`: a state step of the player record with saved-position set-up; st14 `func_80100580`: a scene-script handler with a 0xFF "done" state; st06 `func_8010EE38` / `func_8011335C`: twin state handlers of a scripted actor that turn it toward the player; st16 `func_80100F68`: a seven-state ramp machine on a halfword at +0xE) got a comment for humans and readable parameters (`ctl`, `player`, `actor`, `obj`); the names stay `func_` (what the objects are is not read yet).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log c62994cab..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
