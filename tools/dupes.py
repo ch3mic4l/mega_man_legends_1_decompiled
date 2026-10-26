@@ -119,7 +119,8 @@ can change, word by word, and keeps everything else:
   in its base register (a genuine hi/lo pair, tracked per register across the function -- see
   below), **or** when its base register is `$gp` (gp-relative: main is `-G8`, overlays are `-G0`, so
   the same source compiled either way never shares one gp value). An immediate that is neither is
-  kept as-is (a stack-frame size, a loop bound, an ordinary struct offset).
+  kept as-is (a stack-frame size, a loop bound, an ordinary struct offset). An index added onto the hi register
+  (`lui $at,%hi(T); addu $at,$at,$i; lbu %lo(T)($at)`, the compiler's table access) keeps the hi half pending: the lo access is a relocation.
 - branch offsets (PC-relative) are always kept.
 
 Hi/lo pairing is tracked with the same join- and delay-slot-clearing soundness rule
@@ -433,6 +434,18 @@ def written_gprs(instr) -> set:
     return written
 
 
+def _index_add_keeps_hi(instr, pending_hi: dict) -> bool:
+    """`addu rd, rs, rt` where rd is a pending `lui` register and exactly one source is rd itself: an index added onto the hi half (the
+    compiler's table access `lui $at,%hi(T); addu $at,$at,$i; lbu $v,%lo(T)($at)`). The register then still carries the relocated hi
+    half, so a lo access off it stays a relocation (a different link address changes it), not an ordinary offset."""
+    rd = psyq_detect._reg(instr, "rd")
+    rs = psyq_detect._reg(instr, "rs")
+    rt = psyq_detect._reg(instr, "rt")
+    if rd is None or rd not in pending_hi:
+        return False
+    return (rs == rd) != (rt == rd)
+
+
 def mask_function(entries: list) -> list:
     """The masked (normalized) word list for one function's `decode_function` entries -- see the
     module docstring's "Normalization" section for what is masked and why."""
@@ -465,6 +478,8 @@ def mask_function(entries: list) -> list:
             rt = psyq_detect._reg(instr, "rt")
             if rt is not None:
                 pending_hi[rt] = True
+        elif op in ("addu", "add") and _index_add_keeps_hi(instr, pending_hi):
+            pass  # `lui $at,hi; addu $at,$at,$idx; lbu lo($at)`: the hi half is still pending, the lo access below it is a relocation
         else:
             for reg in written_gprs(instr):
                 pending_hi.pop(reg, None)
