@@ -440,7 +440,43 @@ void func_801071C0(u8 *obj) {
 }
 
 s32 func_801075D0(StgRec *);
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107230);
+/* The same function as st09's func_8010A85C (identical asm: tools/families.py). */
+void func_80107230(u8 *h) {
+    StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
+    u16 *pad;
+
+    pad = &arg0->f308; /* the original forms this address before the switch (addiu a0,s0,0x308); reading arg0->f308 in the case compiles lhu 0x308(s0) instead */
+    switch (arg0->f09) {
+    case 0:
+        if (*pad & 1) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 1:
+    case 3:
+    case 5:
+        /* the & 0xFF mask is the original's (andi v0,v0,0xff after the call); without it 10 lines differ and the function shrinks from 220 to 216 bytes */
+        if (func_801075D0(arg0) & 0xFF) {
+            arg0->state = 4;
+            arg0->f09 += 1;
+        }
+        break;
+    case 2:
+    case 4:
+    case 6:
+        arg0->state -= 1;
+        if (arg0->state == 0) {
+            arg0->f09 += 1;
+        }
+        break;
+    case 7:
+        arg0->f08 = 1;
+        arg0->f09 = 0;
+        arg0->state = 0x1E;
+        break;
+    }
+    func_80107488(arg0);
+}
 
 /* The same function as st09's func_8010A938 (identical asm: tools/families.py). */
 void func_8010730C(u8 *h) {
