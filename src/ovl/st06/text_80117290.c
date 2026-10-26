@@ -900,7 +900,7 @@ void func_801196E8(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-void func_80119B78(StgRec *, s32, s32);
+void func_80119B78(StgRec *, s16, u16);
 
 s32 func_80119C8C(StgRec *r);
 
@@ -1012,7 +1012,47 @@ void func_80119AF8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119B78);
+/* The stage record seen as far as its link word at 0x328 (PS1-layout: StgRec has the halfwords f328/f32A there): the PS1 address of the record it is linked to.
+ * Stored through this field, not as *(u32 *)((u8 *)r + 0x328): the field store lets cc1 schedule it past the read of D_8012BAA0 as the original does. */
+typedef struct {
+    u8 pad0[0x328];
+    u32 link;       /* 0x328 */
+} StgLink328;
+PS1_LAYOUT(StgLink328, 0x32C);
+
+/* Starts slot `slot` (3..6) of the seven-slot table for the record `arg0` (called by func_801197D0 for a free slot): a new record of kind 0x20 is linked both
+ * ways at +0x328, entered in D_8012BAAC[slot] and in the mask D_8012BAA0, and takes arg0's position, fixed-point position and f56; `kind` (the caller's hold
+ * flag) goes to f03, slot - 3 to f0D. */
+/* Narrow parameters, as the asm has them: s16 slot (sign-extended with sll/sra 16 for the index and the shift; as s32 the original's s3 copy of it and 8 bytes
+ * of frame are gone) and u16 kind (the caller's u16 hold; as s32 the prologue copies a2 before that s3 copy, not in the jal delay slot as the original). */
+void func_80119B78(StgRec *arg0, s16 slot, u16 kind) {
+    StgRec *o;
+
+    o = (StgRec *)func_80031418();
+    if (o != NULL) {
+        D_8012BAAC[slot] = PS1_A(o);
+        ((StgLink328 *)o)->link = PS1_A(arg0);
+        D_8012BAA0 |= 1 << slot;
+        o->f00 = 1;
+        o->f02 = 0x20;
+        o->f04 = 0; /* f04 before f03: the order the scheduler needs for the original's byte stores (f03 first swaps the two sb) */
+        o->f03 = kind;
+        o->f0C = 2;
+        o->f0D = slot - 3;
+        o->f0E = 0;
+        o->f0F = 1;
+        ((StgLink328 *)arg0)->link = PS1_A(o);
+        o->pos.x = arg0->pos.x;
+        o->pos.y = arg0->pos.y;
+        o->pos.z = arg0->pos.z;
+        o->f1C = arg0->f1C;
+        o->f20 = arg0->f20;
+        o->f24 = arg0->f24;
+        o->f56 = arg0->f56; /* before the f58/f54 stores: the zero stores then fill the delay of this load, as in the original (after it they fill the f24 load's) */
+        o->f58 = 0;
+        o->f54 = 0;
+    }
+}
 
 s32 func_80119C8C(StgRec *r) {
     u32 sp10[3];
