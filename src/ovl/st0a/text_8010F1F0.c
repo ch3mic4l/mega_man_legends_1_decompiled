@@ -886,6 +886,8 @@ extern u32 D_801163F8[3];
 extern u32 D_80116404[3];
 void Stg_row_prims_emit(u8 *obj);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110438(StgRec *arg0) {
     SVECTOR sp28;
     StgPos sp30;
@@ -946,6 +948,9 @@ void func_80110438(StgRec *arg0) {
     }
     arg0->f9C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110438);
+#endif
 
 void func_80110D60(u8 *);
 
