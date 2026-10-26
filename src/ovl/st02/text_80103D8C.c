@@ -1168,9 +1168,8 @@ extern u16 D_80107D78[], D_80107D7A[], D_80107D7C[]; /* a table of {u16 palette 
 
 /* The same palette step as the other overlays' Stg_anim_palette_step, on this overlay's table. */
 /* The record is viewed through arg0 at each use: a StgAnim *a local copy compiles the argument register differently (12 differing lines). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105E60(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:func_801134F4, st05:func_8012D61C (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* unused locals: the original frame is larger */
     s32 base = D_80107D78[((StgAnim *)arg0)->script_id * 3];
     s32 fade = D_80107D7C[((StgAnim *)arg0)->script_id * 3];
@@ -1201,9 +1200,6 @@ void func_80105E60(StgRec *arg0) {
         func_800176DC(PS1_P(u8, ((StgAnim *)arg0)->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105E60);
-#endif
 
 s32 func_80106054(StgAnim *a) {
     StgAnimCmd *c;

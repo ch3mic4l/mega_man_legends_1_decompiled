@@ -980,12 +980,11 @@ extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
 extern u32 D_8010738C[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101B2C(StgHdlRec *arg0) {
     s32 i;
     StgFx *fx;
     StgFxNode *node;
+    /* unused frame slot shared with the sibling functions st03:func_8010EC54, st08:func_8010890C, st09:func_8010D838 (in other stage overlays): the same 48 B frame, registers saved at sp+24/28/32/36/40, unused local area sp+16..23, sp+44..47 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the locals need */
 
     func_8001E6C0(0, 0, 0);
@@ -1024,9 +1023,6 @@ void func_80101B2C(StgHdlRec *arg0) {
     D_8010A5E0 = 0;
     arg0->fA4 = PS1_A(D_8010738C);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101B2C);
-#endif
 
 void func_80101C80(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
