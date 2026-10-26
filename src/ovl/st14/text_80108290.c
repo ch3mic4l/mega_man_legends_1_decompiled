@@ -974,7 +974,7 @@ void func_80109F60(StgRec *arg0) {
 void func_80109F90(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
-    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
+    /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
 
@@ -1728,7 +1728,7 @@ void func_8010BE54(StgRec *arg0) {
 }
 
 void func_8010BEE4(StgRec *arg0) {
-    /* kept s16: widening changes the register allocation and frame (function shrinks by 4 bytes) */
+    /* kept s16: widening changes the code (the function shrinks by 4 bytes) */
     s16 cur;
     s32 goal;
 
