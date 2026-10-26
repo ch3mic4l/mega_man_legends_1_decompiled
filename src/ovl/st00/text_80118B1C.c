@@ -712,7 +712,11 @@ void func_80118F48(StgRec *arg0) {
     arg0->f09--;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FB8);
+extern u32 D_8011CE74[];
+/* Object step: runs the handler D_8011CE74[f08] on obj. */
+void func_80118FB8(StgRec *obj) {
+    PS1_FN(StgFn, D_8011CE74[obj->f08])(obj);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FF4);
 
