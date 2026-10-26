@@ -54,7 +54,7 @@ RULES = [
     ("D5", "unused-local",
      "a local (also an array: a pad array) that is declared and never mentioned again",
      "unused pad local = scheduling device (compiler.md s7); lane4jk review P2 (`s32 unused0[10]`, `SVECTOR unused1`)",
-     "an unused frame slot that sibling functions share (compiler.md s7, user 2026-10-25): the comment names the siblings (`func_XXXXXXXX`) and says `sibling`"),
+     "an unused frame slot that sibling functions share (compiler.md s7, user 2026-10-25): the comment names the siblings (`func_XXXXXXXX` or a Capcom-style name such as `Logo_scene_wait`) and says `sibling`"),
     ("D6", "write-only-local",
      "a local that is written (an initialiser, an assignment) and never read, never address-taken: a dead store",
      "a local only to shape the frame or the allocation (compiler.md s7); a defined but unused memory read is allowed with its reason (2026-10-23)",
@@ -378,7 +378,7 @@ def classify_use(text, name, is_ptr=False):
 
 
 def sibling_comment(txt):
-    return bool(ALLOW_D5.search(txt)) and bool(re.search(r"func_[0-9A-Fa-f]{8}", txt))
+    return bool(ALLOW_D5.search(txt)) and bool(re.search(r"func_[0-9A-Fa-f]{8}|\b[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,}\b", txt))   # a sibling named func_XXXXXXXX or by its Capcom-style name (Logo_scene_wait)
 
 
 LOOP_HEAD = re.compile(r"\s*(?:\}\s*)?(?:while|for)\b")

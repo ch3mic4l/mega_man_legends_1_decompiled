@@ -141,6 +141,10 @@ def test_d5_siblings_comment_allows_it():
     assert rules(fn(body)) == []
 
 
+def test_d5_a_sibling_named_by_its_capcom_style_name_allows_it():
+    assert rules(fn("    s32 pad[2]; /* unused local area, sibling of Logo_scene_movie */\n    a->f00 = 1;")) == []
+
+
 def test_d5_a_sibling_comment_without_the_names_does_not():
     assert rules(fn("    s32 tv[6]; /* a sibling has it */\n    a->f00 = 1;")) == ["D5"]
 
