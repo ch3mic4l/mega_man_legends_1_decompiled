@@ -5,7 +5,7 @@
 
 ## m7-farmhits17 (farmhits lane, r1): overlay `INCLUDE_ASM` of 600..800 B, hand conversion
 
-Converted to MATCHING: st08 `func_80106428`, st1a `func_80128B28`, st11 `func_80108DA4`, st14 `func_80110130`, st0b `func_80110EDC`,
+Converted to MATCHING: st08 `func_80106428`, st11 `func_80108DA4`, st14 `func_80110130`, st0b `func_80110EDC`,
 st05 `func_80126160` (naming passes in `docs/naming.md`). The functions below were tried by hand (30 min box) and stay `INCLUDE_ASM`.
 Every figure is `tools/diff.py FUNC --unit U` on the built tree after a hand-written C body (reverted afterwards); "farm" is
 `tools/permute_farm.py FUNC --unit U --time 30m --where nfs` (8 cores), client kept attached until it exited.
