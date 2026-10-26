@@ -634,7 +634,21 @@ void func_8010FA88(StgRec *arg0, void *cur) {
     arg1->f10 = arg1->fF;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_8010FBD0);
+extern StgPos D_801163A4[]; /* eight-byte offsets, one per position */
+u8 *func_80108478(StgRec *, s8, s32);
+
+void func_8010FBD0(StgRec *arg0, StgTimerRec *arg1) {
+    s8 i = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
+
+    arg1->f14 = PS1_A(func_80108478(arg0, 3, PS1_A(arg1->positions)));
+    PS1_P(u8, arg1->f14)[0xC] = 0x3F;
+    for (; i < 6; i++) {
+        arg1->positions[i] = arg0->pos;
+        arg1->positions[i].x = arg1->positions[i].x + D_801163A4[i].x;
+        arg1->positions[i].y = arg1->positions[i].y + D_801163A4[i].y;
+        arg1->positions[i].z = arg1->positions[i].z + D_801163A4[i].z;
+    }
+}
 
 extern u32 D_801163EC[];
 void func_8010FCB8(StgRec *arg0) {
