@@ -335,8 +335,8 @@ void func_8010AEC0(StgRec *arg0) {
     }
 }
 
-void func_8010AF7C(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8010AF7C(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 /* The circling state at 0xCC of the record: centre, turn speed, current angle and radius (PS1-layout: StgRec's fCC..fD4 are words there). */
