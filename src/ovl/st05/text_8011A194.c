@@ -5347,7 +5347,112 @@ void func_80125724(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125880);
+void func_8001E3F0(s32);
+void func_80125FBC(StgRec *arg0);
+void func_80125FF8(StgRec *arg0);
+extern u16 D_80132390[];
+extern u8 D_801323A0[];
+extern u8 D_801323A8[];
+extern u32 D_801323C0[];
+
+/* Per-frame step: runs the state handler D_801323C0[f09]; while f0B is set (and f03 clear) the f0B handlers run instead. Otherwise a hit flagged in the word
+ * at +0xBC (0x08000000 without 0x20000000, nonzero low bits) adds 0x100 to the spin fCC and, unless D_80098A58 has that bit, takes the next entry of a
+ * six-entry cycle (D_801323A0; f03 == 0, counting f0C down: at zero f0B is set) or of a four-entry one (D_801323A8, then func_8001E3F0(0x1C)) and hands a
+ * nonzero entry to func_80053A08. With f0E clear and flag 0x02000000, a player within 0x10 of its height counts f0C down the same way or sets f0E = 0x18,
+ * and func_8001A050(0x189) runs; while f0E is above 8 it turns the heading by D_80132390[f0E & 7]. Then the record moves (func_8002FEA4), the matrix at
+ * +0x8C is built from the rotation with the heading advanced by the spin and scaled by 0x200, the spin decays by f64, the hit test and the near-object
+ * record (func_800341BC) are queued and the +0xBC word is cleared. */
+void func_80125880(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *c = (u8 *)arg0 + 0x88; /* PS1-layout */
+    StgPos p;
+    VECTOR sc;
+    u16 h; /* stays u16 (the heading, read lhu): s32 or u32 changes 7 lines (980 -> 976 B) */
+    s32 se;
+    s32 bits;
+    s32 step;
+    s32 t;
+
+    PS1_FN(StgFn, D_801323C0[arg0->f09])(arg0);
+    if (arg0->f0B != 0 && arg0->f03 == 0) {
+        func_80125FBC(arg0);
+        func_80125FF8(arg0);
+    } else {
+        bits = *(u32 *)((u8 *)arg0 + 0xBC) & 0x28000000; /* PS1-layout */
+        if (bits == 0x08000000 && (*(u32 *)((u8 *)arg0 + 0xBC) & HIT_DAMAGE_MASK)) { /* PS1-layout */
+            arg0->fCC += 0x100;
+            if (!(D_80098A58 & bits)) {
+                if (arg0->f03 == 0) {
+                    s32 k = (s8)arg0->f0F; /* f0F read signed (lb): the plain u8 read changes 1 line */
+
+                    se = D_801323A0[k];
+                    arg0->f0F = (k + 1) % 6;
+                    if (--arg0->f0C == 0) {
+                        se = 0;
+                        arg0->f58 = 0;
+                        arg0->f0B = 1;
+                    }
+                } else {
+                    s32 k = (s8)arg0->f0F; /* lb: the plain u8 read changes 24 lines (980 -> 976 B) */
+
+                    se = D_801323A8[k];
+                    arg0->f0F = (k + 1) % 4;
+                    func_8001E3F0(0x1C);
+                }
+                if (se != 0) {
+                    func_80053A08(0, se);
+                }
+            }
+        }
+        if ((s8)arg0->f0E == 0) {
+            if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x02000000) { /* PS1-layout */
+                if (abs(pl->pos.y - arg0->pos.y) < 0x10) {
+                    if (arg0->f03 == 0 && --arg0->f0C == 0) {
+                        arg0->f58 = 0;
+                        arg0->f0B = 1;
+                    } else {
+                        arg0->f0E = 0x18;
+                    }
+                    func_8001A050(0x189, &arg0->pos);
+                }
+            }
+        } else {
+            if ((s8)arg0->f0E >= 9) {
+                arg0->f56 += D_80132390[arg0->f0E & 7];
+                func_801267B0(arg0, 0);
+            }
+            arg0->f0E--;
+        }
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    *(StgPos *)(c + 0x24) = arg0->pos; /* PS1-layout */
+    h = arg0->f56;
+    arg0->f56 = h + (arg0->fCC & 0xFFF);
+    RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54) /* PS1-layout */, (MATRIX *)(c + 4)); /* PS1-layout */
+    sc.vx = 0x200;
+    sc.vy = 0x200;
+    sc.vz = 0x200;
+    ScaleMatrix((MATRIX *)(c + 4), &sc); /* PS1-layout */
+    step = arg0->f64;
+    if ((u32)step < (u32)arg0->fCC) {
+        arg0->fCC -= step;
+    } else {
+        arg0->fCC = 0;
+    }
+    arg0->f56 = h;
+    func_80051B68((u8 *)arg0, 1, -1, 0x01000008);
+    h = arg0->f56;
+    p = arg0->pos;
+    p.y -= 0x50;
+    rsin((s16)h);
+    t = p.x;
+    p.x = t; /* the original writes x and z back to the stack copy; via an s32 local so they load signed (the plain p.x = p.x loads lhu: 2 lines) */
+    rcos((s16)h);
+    t = p.z;
+    p.z = t;
+    func_800341BC((u8 *)&p, 0x80, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08880000, 0, 0x80);
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: fBC and fBE together */
+}
 
 void func_80125C54(StgRec *arg0) {
     func_80052528(PS1_A(arg0));
