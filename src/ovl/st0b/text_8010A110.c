@@ -1785,7 +1785,6 @@ void func_8010D494(StgRec *arg0, StgRec *arg1) {
 void func_8010D6AC(StgRec *, StgRec *);
 
 void func_8010D558(StgRec *arg0, StgRec *arg1) {
-    s32 pad; /* unused: the original frame is 8 bytes larger than the locals need */
 
     if ((u8)arg0->fAC == 1) {
         *(u16 *)&((StgMove *)arg1)->pos.x = *(u16 *)&((StgMove *)arg1)->pos.x & 0xFFDF;

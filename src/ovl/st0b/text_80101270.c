@@ -836,7 +836,6 @@ void func_801028E8(ObjHdr *h) {
 }
 
 void func_8010295C(StgRec *arg0) {
-    s8 var_v0;
     u8 *temp_s1;
 
     arg0->f158 = 0x02000200;
