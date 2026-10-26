@@ -987,7 +987,62 @@ void func_8012AD08(StgFx *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AD08);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AE60);
+/* One texture rectangle of the table D_801393C0 (index: the effect record's byte 0x0C): top-left u, v and the width and height. */
+typedef struct {
+    u8 u, v, w, h;
+} StgUvRect;
+PS1_LAYOUT(StgUvRect, 4);
+extern StgUvRect D_801393C0[];
+
+void func_8012AE60(StgFx *arg0) {
+    POLY_FT4 *p;
+    u32 *prim_ptr;
+    u32 *ot;
+
+    switch (arg0->f08) {
+    case 0:
+        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        p = PS1_P(POLY_FT4, *prim_ptr);
+        arg0->f1C = arg0->f1C + arg0->f28;
+        arg0->f2C = arg0->f2C + arg0->f30; /* f2C read back below: caching the sum in a local changes 6 lines */
+        arg0->f1E = arg0->f1E + (arg0->f2C >> 4);
+        arg0->f26 += 0x80;
+        if ((arg0->f1E >= 0x111) || (arg0->f1C >= 0x161)) {
+            arg0->f08 += 1;
+            return;
+        }
+        setlen(p, 9);
+        setcode(p, 0x2C);
+        p->x0 = arg0->f1C + ((rcos(arg0->f26) * D_801393C0[(s8)arg0->f0C].w) >> 0xD);
+        p->y0 = arg0->f1E + ((rsin(arg0->f26) * D_801393C0[(s8)arg0->f0C].h) >> 0xD);
+        p->x1 = arg0->f1C + ((rcos(arg0->f26 + 0x400) * D_801393C0[(s8)arg0->f0C].w) >> 0xD);
+        p->y1 = arg0->f1E + ((rsin(arg0->f26 + 0x400) * D_801393C0[(s8)arg0->f0C].h) >> 0xD);
+        p->x2 = arg0->f1C + ((rcos(arg0->f26 + 0xC00) * D_801393C0[(s8)arg0->f0C].w) >> 0xD);
+        p->y2 = arg0->f1E + ((rsin(arg0->f26 + 0xC00) * D_801393C0[(s8)arg0->f0C].h) >> 0xD);
+        p->x3 = arg0->f1C + ((rcos(arg0->f26 + 0x800) * D_801393C0[(s8)arg0->f0C].w) >> 0xD);
+        p->y3 = arg0->f1E + ((rsin(arg0->f26 + 0x800) * D_801393C0[(s8)arg0->f0C].h) >> 0xD);
+        p->u0 = D_801393C0[(s8)arg0->f0C].u;
+        p->v0 = D_801393C0[(s8)arg0->f0C].v;
+        p->u1 = p->u0 + D_801393C0[(s8)arg0->f0C].w; /* u0 read back from the primitive (setUVWH order): caching it changes 43 lines, 1060 -> 1052 B */
+        p->v1 = p->v0; /* v0 read back too: caching it changes 33 lines, 1060 -> 1056 B */
+        p->u2 = p->u0;
+        p->v2 = p->v0 + D_801393C0[(s8)arg0->f0C].h;
+        p->u3 = p->u0 + D_801393C0[(s8)arg0->f0C].w;
+        p->v3 = p->v0 + D_801393C0[(s8)arg0->f0C].h;
+        p->clut = 0x3E40;
+        p->tpage = 7;
+        p->r0 = 0x80;
+        p->g0 = 0x80;
+        p->b0 = 0x80;
+        ot = &PS1_P(StgDB, D_80098934[0])->ot;
+        addPrim(ot, p);
+        *prim_ptr += 0x28;
+        return;
+    case 1:
+        func_80031988((u8 *)arg0);
+        return;
+    }
+}
 
 void func_8012B284(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
