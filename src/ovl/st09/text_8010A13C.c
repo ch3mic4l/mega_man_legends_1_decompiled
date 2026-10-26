@@ -1446,7 +1446,8 @@ void func_8010D33C(u8 *h) {
 }
 
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
-void func_8010D3A4(StgRec *arg0) {
+void func_8010D3A4(u8 *hdr) {
+    StgRec *arg0 = (StgRec *)hdr;
     StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
 
     if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x200000U) {
@@ -1962,7 +1963,8 @@ void func_8010E430(StgRec *arg0) {
     arg0->state = 0;
 }
 
-void func_8010E460(u8 *arg0) {
+void func_8010E460(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

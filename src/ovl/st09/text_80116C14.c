@@ -99,7 +99,7 @@ void func_8010E248(StgRec *);
 void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
-void func_8010E460(u8 *arg0);
+void func_8010E460(StgRec *arg0);
 s32 func_8010F8E8();
 extern u32 D_8011E110[];
 void func_8010EA34(StgRec *arg0);
@@ -121,8 +121,8 @@ void func_80110018(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
 void func_801139C4(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
-void func_80113A00(StgRec *arg0);
-void func_80114394(u8 *arg0);
+void func_80113A00(ObjHdr *arg0);
+void func_80114394(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
@@ -136,7 +136,7 @@ extern s32 D_8011E9C0;
 void func_80115A0C(StgRec *arg0);
 void func_80115BD0(StgRec *h);
 extern u32 D_8011E314[];
-void func_80115D78(StgRec *arg0);
+void func_80115D78(ObjHdr *arg0);
 void func_80115E60(StgRec *);
 extern u16 D_8011E388[];
 void func_8011600C(StgRec *arg0);
@@ -149,9 +149,9 @@ void func_8011674C(StgRec *arg0);
 void func_80116968(StgRec *);
 void func_80116A30(StgRec *);
 void func_80116928(StgRec *arg0);
-void func_80116BB8(u8 *arg0);
+void func_80116BB8(StgRec *arg0);
 extern u32 D_8011E398[];
-void func_80116BD8(StgRec *arg0);
+void func_80116BD8(ObjHdr *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
  * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
@@ -292,13 +292,13 @@ void func_80116F08(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_80116FEC(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+void func_80116FEC(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
 void func_80117040(StgRec *arg0) {
@@ -371,14 +371,14 @@ void func_80117180(StgRec *arg0) {
     } while (i < 2);
 }
 
-void func_801171FC(void) {}
+void func_801171FC(StgRec *arg0) {}
 
-void func_80117204(void) {}
+void func_80117204(StgRec *arg0) {}
 
 extern u32 D_8011E3BC[];
 
-void func_8011720C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011E3BC[arg0->f08])(arg0);
+void func_8011720C(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011E3BC[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80117248);
@@ -428,8 +428,8 @@ void func_80117354(StgRec *arg0) {
 
 extern u32 D_8011E41C[];
 
-void func_80117488(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011E41C[arg0->f08])(arg0);
+void func_80117488(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011E41C[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 void func_801174C4(StgRec *arg0) {
@@ -443,6 +443,6 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_801174E0);
 
 extern u32 D_8011E424[];
 
-void func_80117878(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011E424[arg0->f08])(arg0);
+void func_80117878(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011E424[((StgRec *)h)->f08])(((StgRec *)h));
 }
