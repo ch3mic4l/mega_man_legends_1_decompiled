@@ -521,6 +521,8 @@ extern s32 D_80137F68[4];
 extern s32 D_800A396C;
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_801171D0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -543,6 +545,9 @@ s32 func_801171D0(StgRec *arg0) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801171D0);
+#endif
 
 s32 func_80117300(void) {
     s32 var_v1;
