@@ -746,6 +746,8 @@ s32 func_80112324(u8 *arg0) {
 
 extern u8 D_8011743C[];
 void func_80036478(u8 *, u8, u32);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112348(StgRec *r) {
     s32 h;
     s32 y;
@@ -791,6 +793,9 @@ void func_80112348(StgRec *r) {
     ((s16 *)(sub + 0x16))[0] = -0x82;
     r->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112348);
+#endif
 
 s32 func_80112300(u8 *arg0);
 /*
@@ -1038,6 +1043,8 @@ void func_80112F88(StgRec *arg0) {
 
 extern u8 D_8011747C[16];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112FF4(StgRec *arg0) {
     s32 i;
     u8 *p;
@@ -1066,6 +1073,9 @@ void func_80112FF4(StgRec *arg0) {
     }
     arg0->f08 = arg0->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80112FF4);
+#endif
 
 s32 func_80048C60(s16 *arg0);
 void func_8011311C(StgRec *arg0) {
@@ -1078,6 +1088,8 @@ void func_8011311C(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113188(StgRec *arg0) {
     s32 pad[4]; /* unused: the original's frame is 0x10 larger */
     s32 i;
@@ -1111,6 +1123,9 @@ void func_80113188(StgRec *arg0) {
         arg0->f08 = 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113188);
+#endif
 
 void func_801132AC(void) {}
 
@@ -1199,6 +1214,8 @@ void func_800176DC(void *, void *, s32);
 /* Same as the other stages' Stg_anim_palette_step: the script number (byte +3) selects a row of three halfwords in D_8011C758: the index of the first halfword of the slot's
  * area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at +0x14 is blended toward the one at
  * +0x18 by ticks_shown of entry_ticks per 5-bit channel, bit 15 set; with the flag clear the halfwords at +0x14 are copied in blocks of 32 bytes, only at tick 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801134F4(StgRec *rec) {
     s32 pad[4]; /* an unused local: the original keeps 16 more bytes of frame (without it the frame is 0x20, not 0x30: 4 differing lines) */
     s32 i;
@@ -1227,6 +1244,9 @@ void func_801134F4(StgRec *rec) {
         func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801134F4);
+#endif
 
 s32 func_801136E8(StgAnim *a) {
     StgAnimCmd *c;
