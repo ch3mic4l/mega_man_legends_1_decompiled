@@ -746,12 +746,69 @@ void func_80105F14(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80105F14);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80106248);
+extern u8 D_800B526D;
+
+/*
+ * A per-frame step of a stage object that slides vertically (st13): the object's y (the halfword at +0x3A of f38) moves by the signed step f0E each frame.
+ * Stages 0xE, 0x14 and 0x13 run a fixed number of frames (the counter f0D counts down to 0x30) and then play the sound 0xA and switch the object to
+ * phase 3. Every other stage moves toward the limit in f2C: when the distance reaches 0x2E0 (first phase, f05 high nibble clear) or the limit is crossed
+ * (later phases), the y is clamped back, the player's 0x40 flag in D_800B526D is cleared, the state clears and the sound 0x179 plays at the object.
+ * The first-phase end also stores the y in D_800C1CA6 or D_800C1CA8 (by f0B); the later-phase end clears D_800C1CAA. The owner object is not known, so the name stays.
+ * Argument: the object record. No return value.
+ */
+void func_80106248(StgRec *obj) {
+    s32 dist;
+    s32 new_y;
+    s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
+
+    /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in func_80106408 */
+    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+        if (obj->f0D != 0x30) {
+            /* kept as written: cast `(s8)` removed changes 23 lines (448 -> 440 B) */
+            *(u16 *)((u8 *)obj + 0x3A) += (s8)obj->f0E; /* PS1-layout */
+            obj->f0D--;
+            return;
+        }
+        func_80017C30(0xA);
+        obj->f09 = 3;
+        return;
+    }
+    step = obj->f0E;
+    step = (s8)step; /* kept as written: cast `(s8)` removed changes 29 lines (448 -> 440 B) */
+    new_y = *(u16 *)((u8 *)obj + 0x3A) + step; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x3A) = new_y; /* PS1-layout */
+    if (!(obj->f05 & 0xF0)) {
+        dist = (s16)new_y; /* kept as written: cast `(s16)` removed changes 10 lines (448 -> 444 B) */
+        dist = dist - (s32)obj->f2C;
+        if ((dist < 0 ? -dist : dist) >= 0x2E0) {
+            *(u16 *)((u8 *)obj + 0x3A) = obj->f2C - 0x2E0; /* PS1-layout */
+            obj->f09 = 0;
+            D_800B526D &= 0xBF;
+            obj->state = 0;
+            func_8001A050(0x179, &obj->f38);
+            obj->f05 = (obj->f05 & 0xF0) | 2;
+            if (obj->f0B == 0) {
+                D_800C1CA6 = *(u16 *)((u8 *)obj + 0x3A); /* PS1-layout */
+                return;
+            }
+            D_800C1CA8 = *(u16 *)((u8 *)obj + 0x3A); /* PS1-layout */
+        }
+    } else {
+        if ((s32)obj->f2C >= (s16)new_y) {
+            *(u16 *)((u8 *)obj + 0x3A) = (new_y + 0x10) + (new_y - (s32)obj->f2C); /* PS1-layout */
+            obj->f09 = 0;
+            D_800B526D &= 0xBF;
+            obj->state = 0;
+            func_8001A050(0x179, &obj->f38);
+            obj->f05 = (obj->f05 & 0xF0) | 2;
+            D_800C1CAA = 0;
+        }
+    }
+}
 
 extern s32 D_800B55DC;
 extern u16 D_800B55EA;
 extern s16 D_800B5206[];
-extern u8 D_800B526D;
 void func_80042314(u8 *);
 
 /*

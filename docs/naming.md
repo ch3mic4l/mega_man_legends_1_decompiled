@@ -1791,3 +1791,11 @@ The overlay functions converted by m7-sweep94 (st1e `func_80100A90`: a scene-scr
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log 238874cd9..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep95 conversions (m7-sweep95 r1, 2026-10-26): names kept
+The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical slide step of a stage object that moves the halfword y at +0x3A by the signed step f0E and ends by a frame count (stages 0xE, 0x14, 0x13) or by reaching the limit f2C; st14 `func_80111FF4`: the start-up step of an effect record that builds its rotation matrix from the heading, moves it 25 units along the heading and saves the position) got a comment for humans and readable locals and parameters (`obj`, `dist`, `new_y`, `rec`, `matrix`); the names stay `func_` (what the objects are is not read yet).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st13 0x80106248`, `st14 0x80111FF4` | same | func | kept: both are steps of records whose owner was not seen on screen |
+| `st00 0x80101B9C` | same | func | kept: a step of the title scene controller that spawns effects at frames 0xE6..0x104; params `ctl`, locals `target`, `base_x/y/z`, `at` (the effect spawn point); the effect function and the D_8012243C..4C slots are not understood well enough to name |
