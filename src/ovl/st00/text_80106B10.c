@@ -843,7 +843,64 @@ void func_801078B8(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107B48);
+s32 func_8010A448(StgRec *);
+extern u32 D_8011C068[];
+void func_8005D6E8(u8 *);
+/* The same function as st09's func_80110018 (identical asm: tools/families.py). */
+void func_80107B48(StgRec *arg0) {
+    u16 *fl = (u16 *)arg0->f4E0;
+    u16 fv;
+
+    if (func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0) {
+        fl[0] |= 0x20;
+    } else {
+        fl[0] &= 0xFFDF;
+    }
+    if (fl[0] & 2) {
+        func_8010A448(arg0);
+    }
+    PS1_FN(StgFn, D_8011C068[arg0->f09])(arg0);
+    if (fl[0] & 1) {
+        if (arg0->f6E <= 0) {
+            arg0->f09 = 0;
+            if (Game_stage[0] == 0) {
+                fv = fl[0];
+                if (!(fv & 0x40)) {
+                    fl[0] = fv | 0x40;
+                    func_8001DA8C(0x606);
+                    func_8005D6E8((u8 *)arg0);
+                }
+            }
+        } else {
+            s32 m = arg0->f09;
+            switch (m) {
+            case 2:
+                arg0->f09 = 1;
+                break;
+            case 3:
+                arg0->f09 = arg0->f0D;
+                break;
+            case 0:
+            case 4:
+                arg0->f09 = 3;
+                arg0->f0D = 1;
+                break;
+            default:
+                if (fl[0] & 0x20) {
+                    arg0->f09 = 1;
+                } else {
+                    arg0->f09 = 0;
+                }
+                break;
+            }
+        }
+        *(u16 *)&arg0->state = 0;
+        fl[0] &= 0xFFFE;
+    }
+    if (((StgTabRec *)fl)->f0A != 0) {
+        ((StgTabRec *)fl)->f0A = ((StgTabRec *)fl)->f0A - 1;
+    }
+}
 
 /* The sub-record at 0x4E0 as func_801101D4 steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
  * the block at 0x14 whose first word func_800341BC reads and clears. */
@@ -858,8 +915,6 @@ typedef struct {
     u8 pad3E[0x2];
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
-s32 func_8010A448(StgRec *);
-extern u32 D_8011C068[];
 /* The same function as st09's func_801101D4 (identical asm: tools/families.py). */
 void func_80107D04(StgRec *arg0) {
     StgFlagTab *t = (StgFlagTab *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
@@ -1369,7 +1424,6 @@ typedef struct {
 } StgSeq4E0;
 PS1_LAYOUT(StgSeq4E0, 0x3C);
 extern u16 D_8011C15C[];
-void func_8005D6E8(u8 *);
 /* State handler of an actor with two linked objects (the sub-record at +0x4E0 holds a frame countdown at +4 and the addresses of the linked objects at +0x34 and
  * +0x38). States 0 and 1 count 0x12 frames down and, every fourth frame, make an effect (kind 5) at the position of the next of the vectors at +0x180: the heading
  * is turned by an entry of D_8011C15C, func_8002FEA4 moves the actor to that vector, the moved position goes to the effect and the actor's position, motion and
