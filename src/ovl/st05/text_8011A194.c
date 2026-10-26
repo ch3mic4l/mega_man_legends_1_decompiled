@@ -3918,7 +3918,7 @@ void func_80121B70(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0x34) = arg0->f1C - ((u32)arg0->f44 << 10); /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x38) = arg0->f20; /* PS1-layout */
     *(s32 *)((u8 *)arg0 + 0x3C) = arg0->f24 - ((u32)arg0->f48 << 10); /* PS1-layout */
-    func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C)); /* PS1-layout */
+    func_80030150((s32 *)((u8 *)arg0 + 0x34) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x2C)); /* PS1-layout */
     arg0->f78 = 0;
     if (arg0->f03 & 0x80) {
         /* kept as written: reread `arg0->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
