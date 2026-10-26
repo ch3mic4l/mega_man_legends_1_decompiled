@@ -864,44 +864,7 @@ void func_80102290(StgRec *arg0) {
     }
 }
 
-extern u8 D_8012F710[][7];
-
-/* A screen flash: picks one of eight bytes of row `row` of the table D_8012F710 (seven bytes a row) at random (rand() & 7). If it is not zero, bits 0..6
- * are a grey level and bits 7.. a blend mode: it queues, in the draw buffer's ordering table, a full-screen (320 x 240) semi-transparent TILE of that
- * grey and a DR_MODE that sets the blend mode ((pick >> 7) + 1) << 5 | 0xF, both taken from the primitive buffer whose cursor is the scratchpad word
- * at 0x70. `src` is passed by the callers (an address) and not used. */
-void func_801022DC(s32 src, s32 row) {
-    u32 pick;
-    s8 gray; /* a signed byte: the wider type changes 16 lines (needed for the match) */
-    TILE *tile;
-    DR_MODE *dm;
-    StgDB *db;
-
-    pick = D_8012F710[row][rand() & 7];
-    if (pick != 0) {
-        u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-
-        gray = pick & 0x7F;
-        tile = PS1_P(TILE, *prim_ptr);
-        setlen(tile, 3);
-        tile->code = 0x60;
-        tile->w = 0x140;
-        tile->y0 = 0;
-        tile->x0 = 0;
-        tile->h = 0xF0;
-        tile->b0 = gray;
-        tile->g0 = gray;
-        tile->r0 = gray;
-        tile->code |= 2;
-        dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
-        *prim_ptr = PS1_A(dm);
-        SetDrawMode(dm, 0, 0, (((pick >> 7) + 1) << 5) | 0xF, 0);
-        *prim_ptr += 0x28;
-        db = PS1_P(StgDB, D_80098934[0]);
-        addPrim(&db->ot, tile);
-        addPrim(&db->ot, dm);
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801022DC);
 
 void func_80102438(s32 arg0) {
     u32 *p = &D_8012F74C[arg0];
