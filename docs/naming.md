@@ -1819,3 +1819,4 @@ The overlay functions converted by m7-sweep92 (st00 `func_8010148C`: a title-con
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log affc1c60e..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+| 0x80108BA4 | `func_80108BA4` (kept) | func | kept: the enemy owner object is not read yet; locals `player`, `tail`, `turn_step`, `wall_hit`, `ground_y`; comment only |
