@@ -1230,6 +1230,8 @@ void func_80112D14(StgRec *arg0) {
     arg0->f40 = 0x02808080;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E80(StgRec *arg0) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
     u8 *act;
@@ -1256,9 +1258,14 @@ void func_80112E80(StgRec *arg0) {
     arg0->f40 = 0x02808080;
     arg0->f38.z = z;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112E80);
+#endif
 
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112F70(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
     s32 *w = (s32 *)arg0;
@@ -1283,6 +1290,9 @@ void func_80112F70(StgRec *arg0) {
     arg0->f38.z = *(u16 *)(act + 0x184);
     arg0->f40 = 0x02808080;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112F70);
+#endif
 
 void func_80113010(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA10[arg0->f09])(arg0);
@@ -1401,10 +1411,15 @@ void func_8011334C(StgRec *arg0) {
 
 extern u32 D_8011CA3C[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113354(StgRec *arg0) {
     u8 pad[16]; /* unused: the original reserves 16 bytes of frame */
     PS1_FN(StgFn, D_8011CA3C[arg0->state])(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80113354);
+#endif
 
 void func_80113390(StgRec *arg0) {
     arg0->f0C = 0x12;
@@ -2793,6 +2808,8 @@ void func_801161D4(StgRec *obj) {
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801164A8(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
@@ -2838,6 +2855,9 @@ void func_801164A8(StgRec *obj) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
+#endif
 
 /* A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
  * object goes on to the next state (f08 + 1). */
@@ -2875,6 +2895,8 @@ static inline int or_word(u32 a, int b) {
  * tables D_8012256C.. are brightened by it into Model_table_entry_set and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
  * the word +0x48 up; with both scene events 0x608 and 0x609 set the record's IDX tile gets the node back and the slot goes on to the next state (f08 + 1, f0B = 8). */
 #define W(n) (((s32 *)obj)[n])
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116750(StgRec *obj) {
     /* PS1-layout: the words at +0x14 (the model's address), +0x2C, +0x44 and +0x48 of the record */
     Eight entry;
@@ -2943,6 +2965,9 @@ void func_80116750(StgRec *obj) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116750);
+#endif
 #undef W
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A08);
