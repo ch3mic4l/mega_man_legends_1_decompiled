@@ -1061,12 +1061,11 @@ extern u16 D_801030E8[];
 extern u16 D_801030EA[];
 extern u16 D_801030EC[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_801030E8[k];
     s32 count = D_801030EA[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;
@@ -1094,9 +1093,6 @@ void Stg_anim_palette_step(StgRec *arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", Stg_anim_palette_step);
-#endif
 
 s32 func_801023B4(StgAnim *a) {
     StgAnimCmd *c;
