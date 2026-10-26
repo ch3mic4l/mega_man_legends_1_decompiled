@@ -87,9 +87,9 @@ void func_80100A40(StgRec *self) {
     PS1_P(StgRec, D_801129A0)->pos.y = -1;
     PS1_P(StgRec, D_801129A0)->pos.z = 0x149B;
     PS1_P(StgRec, D_801129A0)->f54 = 0;
-    PS1_P(StgRec, D_801129A0)->f1C = PS1_P(StgRec, D_801129A0)->pos.x << 16;
-    PS1_P(StgRec, D_801129A0)->f20 = PS1_P(StgRec, D_801129A0)->pos.y << 16;
-    PS1_P(StgRec, D_801129A0)->f24 = PS1_P(StgRec, D_801129A0)->pos.z << 16;
+    PS1_P(StgRec, D_801129A0)->f1C = (u32)(s32)PS1_P(StgRec, D_801129A0)->pos.x << 16;
+    PS1_P(StgRec, D_801129A0)->f20 = (u32)(s32)PS1_P(StgRec, D_801129A0)->pos.y << 16;
+    PS1_P(StgRec, D_801129A0)->f24 = (u32)(s32)PS1_P(StgRec, D_801129A0)->pos.z << 16;
     PS1_P(StgRec, D_801129A0)->f56 = 0x5B;
     PS1_P(StgRec, D_801129A0)->f58 = 0;
     *((u8 *)target + 0xEC) = 2; /* PS1-layout: the byte at the start of fEC */
