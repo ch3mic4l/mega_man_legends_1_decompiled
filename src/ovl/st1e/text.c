@@ -976,7 +976,17 @@ void func_8010200C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102134);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_8010227C);
+extern u32 D_801098F8, D_801098FC;
+extern u8 D_80104CFC[], D_80104D8C[];
+
+void func_8010227C(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, NULL);
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    D_801098F8 = PS1_A(D_80104CFC);
+    D_801098FC = PS1_A(D_80104D8C);
+    arg0->f08++;
+}
 
 /* State handler of a stage object (indexed by f09; caller not visible in C): state 0 starts
  * animation 0x10 and, like state 2 once the animation byte at f98 reads 9, sets f0D = 1 and
@@ -1187,4 +1197,14 @@ void func_80102818(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102940);
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80102A88);
+extern u32 D_80109910, D_80109914;
+extern u8 D_80105164[], D_801051E8[];
+
+void func_80102A88(StgRec *arg0) {
+    func_8002F9C4((u8 *)arg0, NULL);
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    D_80109910 = PS1_A(D_80105164);
+    D_80109914 = PS1_A(D_801051E8);
+    arg0->f08++;
+}
