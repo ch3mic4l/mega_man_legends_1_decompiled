@@ -759,6 +759,8 @@ void func_8010386C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010386C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801039D8(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -803,6 +805,9 @@ step:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_801039D8);
+#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
@@ -1713,6 +1718,8 @@ extern s8 D_800C4C53;
 extern s32 D_800C4C58[1];
 s32 func_8001A050(s32 id, StgPos *pos);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105D54(StgRec *arg0) {
     s32 ang;
     u8 *p;
@@ -1749,6 +1756,9 @@ void func_80105D54(StgRec *arg0) {
     func_80032488(arg0);
     func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);
 
@@ -1787,6 +1797,8 @@ void func_80106218(StgRec *arg0) {
     PS1_FN(StgFn, D_80113AB4[arg0->f09])(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106254(StgRec *arg0) {
     u8 *tail;
     u8 *p;
@@ -1855,6 +1867,9 @@ void func_80106254(StgRec *arg0) {
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
     arg0->f09 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106428);
 
@@ -2193,6 +2208,8 @@ void func_80107028(u8 *arg0, u8 arg1) {
 
 extern s32 D_80118518[4];
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_80107050(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -2215,6 +2232,9 @@ s32 func_80107050(StgRec *arg0) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80107050);
+#endif
 
 void func_80107180(StgRec *arg0, s32 arg1) {
     s32 r;
