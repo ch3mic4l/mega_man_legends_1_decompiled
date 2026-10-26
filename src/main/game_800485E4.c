@@ -6049,9 +6049,7 @@ extern u32 D_8008CAC8[];
 
 /* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of Moji_draw_E5_short_list_text_request: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
  * (the byte at +2) plus the list entry D_800B5604[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
- * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (cc1 merges them): one shared call after the if needed a `do { entry = 0xFF; } while (0)` (a scheduling device, dropped in m7-dwaudit2 with the form coder5 measured for the twins). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (one shared call after the if is the other spelling; the twins use this form). */
 void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
@@ -6075,9 +6073,6 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     }
     slot->draw += 3;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_draw_E3_scenario_text_request);
-#endif
 
 /* A MojiDrawFn of opcode 0xE5 (draw table slot 0x8008AE58, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an entry), the twin of Moji_draw_D6_text_request whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
  * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
@@ -8434,14 +8429,12 @@ extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches 
 extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] keeps lui addressing) */
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines in place, 236 vs 212 B): Player_work held in one PL_WORK pointer local (the
- * original keeps it in a saved register and reaches +0x171 from it at the store, not from a separate address), `step` an s32 (an s16
+ * original reaches +0x171 from it at the store, not from a separate address), `step` an s32 (an s16
  * re-narrows it), and the store's index shifted (`<< 3`: `* 8` swaps the operands of its addu, 1 differing line). Equivalence test
  * src/pc/functest/func_8005C8A4.c (kept). */
 /* Menu repeat step for the actor record rec (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
  * must be 1) has a nonzero step from func_80037604, the counter advances and, at its limit (0x11, or 0 when the record's byte +0x4F5 is 7),
  * restarts and stores the step in the record's halfword at +0x4FA. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8005C8A4(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
@@ -8466,9 +8459,6 @@ void func_8005C8A4(u8 *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C8A4);
-#endif
 
 typedef void HudRowFn(u8 *row);
 extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
