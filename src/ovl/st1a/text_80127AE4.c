@@ -587,7 +587,7 @@ PS1_LAYOUT(StgGlint, 0x48);
 
 extern u8 D_80138CDC[]; /* the (u, v) byte pairs of the seven animation frames */
 extern u8 D_80138CDD[];
-extern s32 D_80138CEC;
+extern s32 D_80138CEC[];
 
 /* Per-frame step of a sparkle effect: fades it in and out by its remaining life, cycles its animation frame, drifts it along a wobbling heading
  * with a sine bob over the ground, and ends it (advances f08) when it is hit or its life runs out. */
@@ -598,7 +598,7 @@ void func_80128B28(StgRec *h) {
     s32 heading;
     u32 shade;
 
-    if (func_80049C54((u8 *)glint + 0x1C /* PS1-layout */, (u8 *)glint + 0x1C /* PS1-layout */, &D_80138CEC, glint->f01) == 0 && !(motion->hit & 0x02000000)) {
+    if (func_80049C54((u8 *)glint + 0x1C /* PS1-layout */, (u8 *)glint + 0x1C /* PS1-layout */, D_80138CEC, glint->f01) == 0 && !(motion->hit & 0x02000000)) {
         glint->u.v.fade = motion->life < 6 ? motion->life * 16 : 0x80;
         shade = motion->f18;
         glint->f18 = 0x2E000000 | (shade << 16) | (shade << 8) | shade;
@@ -618,11 +618,11 @@ void func_80128B28(StgRec *h) {
         pos[0] = glint->f1C;
         pos[1] = glint->f1E;
         pos[2] = glint->f20;
-        pos[1] = func_80048EA4((u8 *)pos, &D_80138CEC, 0, glint->f01);
+        pos[1] = func_80048EA4((u8 *)pos, D_80138CEC, 0, glint->f01);
         if (pos[1] < glint->f1E) {
             glint->f1E = pos[1];
         }
-        func_800341BC((u8 *)glint + 0x1C /* PS1-layout */, glint->f24, 0, 0xA000, glint->f01, (u8 *)&motion->hit, 0x68000010, 0, 0x80);
+        func_800341BC((u8 *)glint + 0x1C /* PS1-layout */, glint->f24, 0, 0xA000, glint->f01, (u8 *)motion + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
         motion->hit = 0;
         motion->life--;
         if (motion->life != 0) {

@@ -1866,7 +1866,7 @@ void func_80106254(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
 #endif
 
-extern u8 D_800C4C52; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
+extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54;
 
 /*
@@ -1917,7 +1917,7 @@ void func_80106428(StgRec *obj) {
             ((StgMove *)obj)->rot.y = yaw;
         }
         if (*(u32 *)(flag_rec + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
-            u8 *p = &D_800C4C52;
+            u8 *p = D_800C4C52;
             yaw = *p + 2;
             *p = D_800C4C53 + yaw;
             obj->f0D = 0x10;

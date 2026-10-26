@@ -5479,7 +5479,6 @@ void func_801260D0(StgRec *arg0) {
 
 extern u8 D_80132354[];
 u8 *func_8001EB98(u8 *);
-u8 *func_80031618(void);
 
 /*
  * Per-frame step of a stage object that bursts when its energy (f44) is used up or func_8004B414 reports a hit: until then it only
@@ -5498,13 +5497,13 @@ void func_80126160(StgRec *obj) {
         spawn = (StgRec *)func_8001EB98(D_80132354);
         spawn->pos = obj->pos;
         *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
-        *(StgPos *)&spawn->f54 = *(StgPos *)&obj->f54; /* PS1-layout */
+        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         spawn->f56 = spawn->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         spawn->f46 = -0xC0;
         spawn = (StgRec *)func_8001EB98(D_80132354);
         spawn->pos = obj->pos;
         *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
-        *(StgPos *)&spawn->f54 = *(StgPos *)&obj->f54; /* PS1-layout */
+        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
         spawn->f56 = spawn->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         spawn->f46 = -0xC0;
         mark = (StgRec *)func_8001EB98(D_80132354 + 0x14);
@@ -5513,7 +5512,7 @@ void func_80126160(StgRec *obj) {
         spawn = (StgRec *)func_8001EB98(D_80132354 + 0x28);
         spawn->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
         *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
-        *(StgPos *)&spawn->f54 = *(StgPos *)&PS1_P(StgRec, obj->fB8)->f54; /* PS1-layout */
+        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
         func_8002FEA4((u8 *)spawn, 0, 0, -0xC80);
         fx = (StgRec *)func_80031618();
         if (fx != NULL) {
