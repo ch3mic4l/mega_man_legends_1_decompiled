@@ -91,4 +91,4 @@ A 15-min farm permuter run (job `mn42gcmq`) reached score 105 only with a reused
 - `func_80048A40` and `func_800176A4`: the original stores the four bytes as one word, or copies with a shorter loop; known
   structural blockers (`docs/hard.md`).
 - `func_8005B85C` and `func_8005AB78`: window-frame functions ordered by `PS1_ORDER()`, not attempted in the time left.
-- `func_80021834`: a GTE function in lane 6's notes ("the farm's range").
+- `Map_cell_cull`: a GTE function in lane 6's notes ("the farm's range").
