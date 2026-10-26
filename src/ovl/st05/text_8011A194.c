@@ -6603,7 +6603,7 @@ void func_801280A8(StgRec *arg0) {
     }
 }
 
-s32 func_8004324C(void *);
+s32 func_8004324C(s8 *);
 void func_8001E3F0(s32);
 extern s16 D_80137680[4][2];
 extern u32 D_8008CE0C;
@@ -6618,7 +6618,7 @@ void func_801283B0(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
         pl->fBD |= 0x40;
-        if (func_8004324C(pl) == 0) {
+        if (func_8004324C((s8 *)pl) == 0) {
             pl->f09 = 0x10;
             *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
             arg0->state++;
