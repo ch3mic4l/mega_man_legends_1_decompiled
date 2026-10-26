@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "stgqueue.h"
 #include "bearing.h"
+#include "ovl/st0a_decls.h"
 void func_80113A68(StgRec *);
 void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
@@ -2855,4 +2856,24 @@ void func_8010F0D4(void *arg0) {
     func_8010CB1C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010F0F4);
+extern u32 D_801162B0[];
+void func_8010FA88(StgRec *, void *);
+
+void func_8010F0F4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 temp_a1;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    PS1_FN(StgFnArgs, D_801162B0[arg0->f03])(arg0, (StgOwnerRec *)D_800C4C48, (StgTimerRec *)((u8 *)arg0 + 0x480 /* PS1-layout: the sub-record */));
+    func_8010FA88(arg0, (u8 *)arg0 + 0x480 /* PS1-layout */);
+    temp_a1 = arg0->fAC;
+    /* the u8 * casts below take h: a cast of the local copy arg0 adds a register move (4 lines differ) */
+    if (temp_a1 != arg0->fAD) {
+        func_800322A8((u8 *)h, (s32)temp_a1, 0);
+    } else {
+        func_80032488((u8 *)h);
+    }
+}
