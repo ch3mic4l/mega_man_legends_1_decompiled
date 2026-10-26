@@ -2300,6 +2300,8 @@ PS1_LAYOUT(St08SpawnSet, 8);
 extern St08SpawnSet D_80114374[4];
 extern s32 D_800C1C60[]; /* the round counter; read as a scalar here (an array subscript changes the load scheduling of these functions, +12 B) */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80110150(void *r) {
     StgRec *arg0 = (StgRec *)r;
     St08SpawnSet *set = &D_80114374[(*(s32 *)D_800C1C60)];
@@ -2334,6 +2336,9 @@ void func_80110150(void *r) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_80110150);
+#endif
 
 typedef struct {
     u32 key;
