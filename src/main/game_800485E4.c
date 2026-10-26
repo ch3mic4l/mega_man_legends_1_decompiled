@@ -5229,7 +5229,6 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
     s32 cur;
     u32 held;
     u16 edge;
-    u32 unused;
 
     PS1_P(u8, slot->draw)[3] = 0xED;
     cur = slot->b71;
