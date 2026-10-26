@@ -115,10 +115,11 @@ void func_80107D68(StgRec *arg0) {
     }
 }
 
+/* A five-step handler of the stage record (state 0 starts, 1 and 3 slide the record by an offset that follows the countdown at +0x32C and snap it back to the saved position when the ground drops by more than 0x20, 2 waits, 4 slides by 0xE0 and then sets bit 0 and the table byte). State 2 ends by calling func_80109144. */
 void func_8010808C(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s32 t;
-    s32 d;
+    s32 ground_y;
+    s32 dy;
 
     switch (arg0->state) {
     case 0:
@@ -139,11 +140,11 @@ void func_8010808C(StgRec *arg0) {
         } else {
             func_8002FEA4((u8 *)arg0, -0x70, 0, 0);
             func_8004B414((u8 *)arg0);
-            t = func_80048E6C((u8 *)arg0);
-            arg0->pos.y = t;
-            arg0->f20 = (u32)t << 16;
-            d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
-            if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ground_y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ground_y;
+            arg0->f20 = (u32)ground_y << 16;
+            dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
                 arg0->pos = ((StgMove *)arg0)->pos2;
                 *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
             }
@@ -166,11 +167,11 @@ void func_8010808C(StgRec *arg0) {
         } else {
             func_8002FEA4((u8 *)arg0, -(s16)s->f04 * 0x20, 0, 0);
             func_8004B414((u8 *)arg0);
-            t = func_80048E6C((u8 *)arg0);
-            arg0->pos.y = t;
-            arg0->f20 = (u32)t << 16;
-            d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
-            if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            ground_y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ground_y;
+            arg0->f20 = (u32)ground_y << 16;
+            dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
                 arg0->pos = ((StgMove *)arg0)->pos2;
                 *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
             }
@@ -185,11 +186,11 @@ void func_8010808C(StgRec *arg0) {
         }
         func_8002FEA4((u8 *)arg0, 0xE0, 0, 0);
         func_8004B414((u8 *)arg0);
-        t = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = t;
-        arg0->f20 = (u32)t << 16;
-        d = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
-        if (d >= 0 ? d >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+        ground_y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = ground_y;
+        arg0->f20 = (u32)ground_y << 16;
+        dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
             arg0->pos = ((StgMove *)arg0)->pos2;
             *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
         }
