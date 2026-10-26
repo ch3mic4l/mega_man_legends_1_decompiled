@@ -1346,87 +1346,96 @@ void func_80110024(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-void func_80110130(StgRec *arg0) {
+/*
+ * Per-frame step of a small object launched away from the player: when the hit word (f9C) shows bit 29 it
+ * is launched away from the player's yaw (f44/f48 from -rsin/-rcos * 0x20 >> 4, f46 = -0x1000, state = 1). Other hit bits (0x1C000000
+ * once launched, 0x1A000000 before) end it at once: it spawns an effect (func_80031618 and func_801108A0) and frees itself. Otherwise it
+ * clears the hit word, picks the two animation bytes at 0x96/0x97 from the frame table (by f0F, the f03 bit 7 selects the second
+ * table) while it moves, saves its positions, steps (func_801107AC, func_80030150 twice, func_80110510), mirrors its position to the
+ * bytes 0x90..0x94 (y - 0x10), blinks its colour (f8C) for 0x1E frames (every other frame in the first half, every frame in the second) and
+ * then ends like a hit. What the object is was not seen, so no name.
+ */
+void func_80110130(StgRec *obj) {
     s16 *yaw;
     s16 bit;
     s32 sp10[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
-    if (arg0->f9C & 0x20000000) {
+    if (obj->f9C & 0x20000000) {
         yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls */
-        arg0->f44 = (-rsin(*yaw) * 0x20) >> 4;
-        arg0->f46 = -0x1000;
-        arg0->f48 = (-rcos(*yaw) * 0x20) >> 4;
-        arg0->state = 1;
-        arg0->f08 = 1;
-        arg0->f4C = 0;
-        arg0->f4E = 0x200;
-        arg0->f50 = 0;
-        arg0->f9C = 0;
-    } else if (arg0->state != 0) {
-        if (arg0->f9C & 0x1C000000) {
-            arg0->f9C = 0;
+        obj->f44 = (-rsin(*yaw) * 0x20) >> 4;
+        obj->f46 = -0x1000;
+        obj->f48 = (-rcos(*yaw) * 0x20) >> 4;
+        obj->state = 1;
+        obj->f08 = 1;
+        obj->f4C = 0;
+        obj->f4E = 0x200;
+        obj->f50 = 0;
+        obj->f9C = 0;
+    } else if (obj->state != 0) {
+        if (obj->f9C & 0x1C000000) {
+            obj->f9C = 0;
             {
                 u8 *fx = func_80031618();
                 if (fx != NULL) {
-                    func_801108A0(arg0, (StgFx *)fx);
+                    func_801108A0(obj, (StgFx *)fx);
                 }
             }
-            arg0->f00 = 0;
-            func_800318D8((u8 *)arg0);
+            obj->f00 = 0;
+            func_800318D8((u8 *)obj);
             return;
         }
-    } else if (arg0->f9C & 0x1A000000) {
-        arg0->f9C = 0;
+    } else if (obj->f9C & 0x1A000000) {
+        obj->f9C = 0;
         {
             u8 *fx = func_80031618();
             if (fx != NULL) {
-                func_801108A0(arg0, (StgFx *)fx);
+                func_801108A0(obj, (StgFx *)fx);
             }
         }
-        arg0->f00 = 0;
-        func_800318D8((u8 *)arg0);
+        obj->f00 = 0;
+        func_800318D8((u8 *)obj);
         return;
     }
-    arg0->f9C = 0;
-    if (*(s32 *)((u8 *)arg0 + 0x44) != 0 /* PS1-layout: a word over f44 and f46 */ || arg0->f48 != 0) {
-        if (arg0->f03 & 0x80) {
-            *((u8 *)arg0 + 0x96) = D_80115E48[(s8)arg0->f0F * 2]; /* PS1-layout */
-            *((u8 *)arg0 + 0x97) = D_80115E4A[(s8)arg0->f0F * 2]; /* PS1-layout */
+    obj->f9C = 0;
+    if (*(s32 *)((u8 *)obj + 0x44) != 0 /* PS1-layout: a word over f44 and f46 */ || obj->f48 != 0) {
+        if (obj->f03 & 0x80) {
+            *((u8 *)obj + 0x96) = D_80115E48[(s8)obj->f0F * 2]; /* PS1-layout */
+            *((u8 *)obj + 0x97) = D_80115E4A[(s8)obj->f0F * 2]; /* PS1-layout */
         } else {
-            *((u8 *)arg0 + 0x96) = D_80115E30[(s8)arg0->f0F * 2]; /* PS1-layout */
-            *((u8 *)arg0 + 0x97) = D_80115E32[(s8)arg0->f0F * 2]; /* PS1-layout */
+            *((u8 *)obj + 0x96) = D_80115E30[(s8)obj->f0F * 2]; /* PS1-layout */
+            *((u8 *)obj + 0x97) = D_80115E32[(s8)obj->f0F * 2]; /* PS1-layout */
         }
     }
-    *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
-    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
-    func_801107AC(arg0);
-    func_80030150((s32 *)((u8 *)arg0 + 0x34) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x2C) /* PS1-layout: the callee writes the whole position */);
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout: the callee writes the whole position */);
-    func_80110510(arg0);
-    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
-    if (arg0->f0D < 0x1E) {
-        if (arg0->f0D < 0xF) {
+    *(StgPos32 *)((u8 *)obj + 0x34) = *(StgPos32 *)((u8 *)obj + 0x1C); /* PS1-layout */
+    *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout */
+    func_801107AC(obj);
+    func_80030150((s32 *)((u8 *)obj + 0x34) /* PS1-layout */, (s16 *)((u8 *)obj + 0x2C) /* PS1-layout: the callee writes the whole position */);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout: the callee writes the whole position */);
+    func_80110510(obj);
+    *(u16 *)((u8 *)obj + 0x90) = obj->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x92) = obj->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x94) = obj->pos.z; /* PS1-layout */
+    if (obj->f0D < 0x1E) {
+        if (obj->f0D < 0xF) {
             bit = 1;
         } else {
             bit = -1;
         }
-        if (arg0->f0D & bit) {
-            if ((u8)arg0->f8C == 0xFF) {
-                arg0->f8C = 0x2C808080;
+        if (obj->f0D & bit) {
+            if ((u8)obj->f8C == 0xFF) {
+                obj->f8C = 0x2C808080;
             } else {
-                arg0->f8C = 0x2CFFFFFF;
+                obj->f8C = 0x2CFFFFFF;
             }
         }
-        arg0->f0D = arg0->f0D + 1;
+        obj->f0D = obj->f0D + 1;
     } else {
         u8 *fx = func_80031618();
         if (fx != NULL) {
-            func_801108A0(arg0, (StgFx *)fx);
+            func_801108A0(obj, (StgFx *)fx);
         }
-        arg0->f00 = 0;
-        func_800318D8((u8 *)arg0);
+        obj->f00 = 0;
+        func_800318D8((u8 *)obj);
     }
 }
 

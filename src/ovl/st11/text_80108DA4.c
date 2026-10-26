@@ -153,88 +153,96 @@ s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80031A4C(u8 *);
 #define W18(r, off) (*(u32 *)((u8 *)(r) + (off))) /* PS1-layout: the matrix words at 0x18..0x34 */
-void func_80108DA4(StgRec *arg0) {
+/*
+ * Step table (f09) of a stage event that takes hold of the player: step 0 waits until the player can be taken over
+ * (func_80042238), sets the player's kind to 3 and clears its state bytes; 1 starts the player's pose 0x34 (f448); 2 waits 0x10
+ * frames; 3 waits for the pose to end (fA7 < 0), plays a sound (func_8005C150) and, for the main instance (f03 == 0), shows a
+ * marker 0xC8 above the player; 4 spins the marker's matrix (scaled 0x400, yaw from the frame counter) while the button bit
+ * 27 of D_80098A58 is held, then starts the player's pose 0x35; 5 waits for that pose to end; 10 plays a sound
+ * (func_8001DA8C), gives the player back (func_80042314, f184 = 0) and frees the event. What the event is in the stage was not seen.
+ */
+void func_80108DA4(StgRec *evt) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     MATRIX *m;
     VECTOR scale;
 
-    switch (arg0->f09) {
+    switch (evt->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word store over f0C/f0D and the next two bytes */
-            arg0->f09 = arg0->f09 + 1;
+            evt->f09 = evt->f09 + 1;
         }
         break;
     case 1:
         pl->f448 = 0x34;
-        arg0->state = 0;
-        arg0->f09 = arg0->f09 + 1;
+        evt->state = 0;
+        evt->f09 = evt->f09 + 1;
         break;
     case 2:
-        if (arg0->state > 0x10) {
-            arg0->f00 &= 0xFD;
-            arg0->state = 0;
-            arg0->f09++;
+        if (evt->state > 0x10) {
+            evt->f00 &= 0xFD;
+            evt->state = 0;
+            evt->f09++;
         } else {
-            arg0->state = arg0->state + 1;
+            evt->state = evt->state + 1;
         }
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_8005C150(2, 0, D_8010E220[arg0->f03], 0);
-            if (arg0->f03 == 0) {
-                arg0->f00 |= 2;
-                arg0->f38.x = pl->pos.x;
-                arg0->f38.y = pl->pos.y - 0xC8;
-                arg0->f38.z = pl->pos.z;
+            func_8005C150(2, 0, D_8010E220[evt->f03], 0);
+            if (evt->f03 == 0) {
+                evt->f00 |= 2;
+                evt->f38.x = pl->pos.x;
+                evt->f38.y = pl->pos.y - 0xC8;
+                evt->f38.z = pl->pos.z;
             }
-            arg0->f09 = arg0->f09 + 1;
+            evt->f09 = evt->f09 + 1;
         }
         break;
     case 4:
         if (D_80098A58 & 0x08000000) {
-            if (arg0->f03 == 0) {
-                m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
-                W18(arg0, 0x18) = 0x1000;
-                W18(arg0, 0x20) = 0x1000;
-                W18(arg0, 0x28) = 0x1000;
-                W18(arg0, 0x1C) = 0;
-                W18(arg0, 0x24) = 0;
-                W18(arg0, 0x2C) = 0;
-                W18(arg0, 0x30) = 0;
-                W18(arg0, 0x34) = 0;
+            if (evt->f03 == 0) {
+                m = (MATRIX *)((u8 *)evt + 0x18); /* PS1-layout */
+                W18(evt, 0x18) = 0x1000;
+                W18(evt, 0x20) = 0x1000;
+                W18(evt, 0x28) = 0x1000;
+                W18(evt, 0x1C) = 0;
+                W18(evt, 0x24) = 0;
+                W18(evt, 0x2C) = 0;
+                W18(evt, 0x30) = 0;
+                W18(evt, 0x34) = 0;
                 scale.vz = 0x400;
                 scale.vy = 0x400;
                 scale.vx = 0x400;
                 ScaleMatrix(m, &scale);
                 RotMatrixZ(0, m);
-                RotMatrixY(arg0->state << 4, m);
+                RotMatrixY(evt->state << 4, m);
                 RotMatrixX(0, m);
             }
-            arg0->state = arg0->state + 0xA;
+            evt->state = evt->state + 0xA;
         } else {
-            if (arg0->f03 == 0) {
+            if (evt->f03 == 0) {
                 pl->f448 = 0x35;
-                arg0->f09 = arg0->f09 + 1;
+                evt->f09 = evt->f09 + 1;
             } else {
-                arg0->f09 = 0xA;
+                evt->f09 = 0xA;
             }
-            arg0->f00 &= 0xFD;
+            evt->f00 &= 0xFD;
         }
         break;
     case 5:
         if (pl->fA7 < 0) {
-            arg0->f09 = 0xA;
+            evt->f09 = 0xA;
         }
         break;
     case 10:
-        func_8001DA8C(D_8010E1E0[arg0->f03]);
+        func_8001DA8C(D_8010E1E0[evt->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
-        func_80031A4C((u8 *)arg0);
+        func_80031A4C((u8 *)evt);
         break;
     }
 }
