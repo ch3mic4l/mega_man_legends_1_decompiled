@@ -1012,6 +1012,8 @@ void func_8010A020(StgRec *arg0) {
     t->f8 = row[rand() & 0xF];
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A18C(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -1056,6 +1058,9 @@ step:
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010A18C);
+#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
@@ -1783,6 +1788,8 @@ void func_8010C090(StgRec *arg0) {
 
 extern u8 D_80125158[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010C0F4(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -1818,6 +1825,9 @@ void func_8010C0F4(StgRec *arg0) {
     arg0->f0D = 0;
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_8010C0F4);
+#endif
 
 void func_8010C20C(StgRec *r) {
     s16 temp_v0;
