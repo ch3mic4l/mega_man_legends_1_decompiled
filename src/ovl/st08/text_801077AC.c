@@ -742,7 +742,68 @@ void func_80108608(ObjHdr *obj) {
     *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010876C);
+extern u16 D_80113B80[];
+extern u8 D_80113B74[];
+extern u8 D_80113B68[];
+/* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion words
+ * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
+ * D_80113B80 indexed by the signed byte +0xE, the table addresses D_80113B68 (f10) and D_80113B74 (f78), the height from the ground (func_80048E6C), the
+ * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
+ * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded, so the function keeps its address name.
+ * The same function as st12's func_801057F4 (identical asm: tools/families.py). */
+void func_8010876C(StgRec *rec) {
+    s32 size;
+
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x40;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    size = D_80113B80[*(s8 *)&rec->f0E];
+    rec->f15E = 0x4210;
+    rec->f78 = PS1_A(D_80113B74);
+    rec->f15C = size;
+    *(u16 *)((u8 *)rec + 0x15A) = size; /* PS1-layout */
+    *(u16 *)&rec->f158 = size;
+    rec->pos.y = func_80048E6C((u8 *)rec);
+    rec->f20 = (u32)(s32)rec->pos.y << 0x10;
+    *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
+    rec->f10 = PS1_A(D_80113B68);
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->f74 = 0;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    rec->f08 = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->sub.flags = 0;
+    *(u32 *)&rec->f354.x = 0;
+    *(u32 *)&rec->f354.z = 0;
+    *(s32 *)((u8 *)rec + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    switch (rec->f03) {
+    case 0:
+    default:
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->f08 = 1;
+        return;
+    case 1:
+        func_800322A8((u8 *)rec, 3, 0);
+        rec->f08 = 3;
+        return;
+    case 2:
+        func_800322A8((u8 *)rec, 2, 0);
+        rec->f08 = 7;
+        rec->f00 &= 0xFD;
+        return;
+    }
+}
 
 void func_801088EC(StgRec *h) {
     u8 *arg0 = (u8 *)h;
