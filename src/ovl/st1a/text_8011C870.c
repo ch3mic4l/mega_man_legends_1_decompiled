@@ -1428,8 +1428,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
  * number of steps that are free plus one, else 0. The caller (func_801210B8) clamps the speed byte f0F to that count. */
 s32 func_80121710(StgRec *arg0) {
     s32 step[3];
-    s16 end[3];
-    u16 start[3];
+    s16 end[4]; /* func_80049C54 copies 8 bytes from each position: a fourth halfword keeps the copy inside the object */
+    u16 start[4];
     StgFx *fx; /* the effect spawned where the sweep is blocked */
     u8 i; /* narrow counter: the asm masks it (andi 0xFF) at the compare and at each use, a wider i changes 34+ lines */
 
