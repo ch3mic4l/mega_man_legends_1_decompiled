@@ -1812,7 +1812,32 @@ void func_8010E474(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E500);
+void func_8010E500(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    D_800B51DC[0] = arg0->pos.x;
+    D_800B51DE[0] = arg0->pos.y;
+    D_800B51E0[0] = arg0->pos.z;
+    if (arg0->f08 != 0) {
+        func_8010E474(arg0);
+        func_8010DAE0(arg0);
+    } else {
+        func_8010DBF0(arg0);
+    }
+    if (arg0->f0B != 0 && arg0->f0B == 1) { /* both tests are in the asm (beqz, then bne against 1) */
+        arg0->f0D++;
+        if (arg0->f0D == 4) {
+            arg0->f0D = 0;
+            arg0->f15E += 0x421;
+            if ((s16)arg0->f15E == 0x4210) {
+                arg0->f0B = 0;
+            }
+        }
+    }
+    D_800B51C4[0] = arg0->pos.x;
+    D_800B51C6[0] = arg0->pos.y;
+    D_800B51C8[0] = arg0->pos.z;
+}
 
 extern u32 D_8011C784[];
 /* Starts the first message/script list slot (this overlay's second set): stores the idx-th pointer of table D_8011C784 in D_80122490,
