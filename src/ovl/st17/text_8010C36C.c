@@ -2395,6 +2395,8 @@ void func_801130C4(StgFx *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011338C(StgFx *arg0) {
     StgFx *fx;
     StgPos *p;
@@ -2440,6 +2442,9 @@ void func_8011338C(StgFx *arg0) {
         func_80031988((u8 *)arg0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8011338C);
+#endif
 
 /* Effect handler: every fifth frame spawns a spark at the position stored at +0x44, jittered by random amounts; after 41 frames calls func_80031988. */
 void func_80113528(StgFx *arg0) {
