@@ -7530,7 +7530,7 @@ void func_80129ACC(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80129ACC);
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80129ACC);
 #endif
 
 void func_80129DD4(u8 *);
