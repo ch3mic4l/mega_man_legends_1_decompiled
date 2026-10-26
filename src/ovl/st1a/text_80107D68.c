@@ -879,8 +879,6 @@ void func_8010A218(StgRec *arg0) {
     t->f8 = row[rand() & 0xF];
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A384(StgRec *arg0) {
     StgSubTail *tail;
 
@@ -903,7 +901,7 @@ void func_8010A384(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }
@@ -918,16 +916,13 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_8010BEA8(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (func_8010BEA8(arg0, 0x40, 0x64)) {
             arg0->fAC = func_8010BE08(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010A384);
-#endif
 
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
  * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero

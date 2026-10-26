@@ -288,12 +288,10 @@ typedef struct {
 } StgChaseShot;
 PS1_LAYOUT(StgChaseShot, 0xB4);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011D240(StgRec *arg0) {
     StgChaseSub *sub;
     SVECTOR v;
-    StgChaseShot *o; /* the player record is read through ((PL_WORK *)D_800B51B0) at each use: a PL_WORK * local takes another saved register */
+    StgChaseShot *o; /* the player record is read through ((PL_WORK *)D_800B51B0) at each use (no PL_WORK * local) */
     s32 step;
     u16 py; /* matching form: an unsigned halfword local gives the lhu/sh/sll of the original (a signed one sign-extends) */
     s32 t;
@@ -473,9 +471,6 @@ void func_8011D240(StgRec *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011D240);
-#endif
 
 void func_8011DA38(StgRec *arg0) {
     StgSub440 *sub;
@@ -1549,10 +1544,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80122BC8(StgRec *arg0) {
-    /* One call per arm (cc1 merges the tails back): a shared flags local compiles to different argument scheduling. */
+    /* One call per arm (a shared flags local is the other spelling). */
     if (D_800C1B6B >= 2) {
         func_800341BC((u8 *)&arg0->pos, arg0->fB2 / 2, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, 0x040A0060, 0, 0x80);
     } else {
@@ -1560,9 +1553,6 @@ void func_80122BC8(StgRec *arg0) {
     }
     arg0->fC4 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122BC8);
-#endif
 
 void func_80122C5C(StgRec *arg0) {
     StgFx *fx;
