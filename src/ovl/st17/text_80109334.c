@@ -1123,6 +1123,8 @@ typedef struct {
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. Its byte identity at commit dc834c6fe is the equivalence proof (no functest). */
 void func_8010B7A4(u8 *a0) {
     StgRec *arg0 = (StgRec *)a0;
     StgCursorFx *c = (StgCursorFx *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
@@ -1166,6 +1168,9 @@ void func_8010B7A4(u8 *a0) {
         slot += 4;
     } while (i < 4);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B7A4);
+#endif
 
 void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2);
 
@@ -1399,7 +1404,7 @@ void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C1C4);
 
 void func_8010C30C(StgRec *arg0, u8 *arg1) {
-    s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size) */
+    s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     s32 off;
 
     i = 0;

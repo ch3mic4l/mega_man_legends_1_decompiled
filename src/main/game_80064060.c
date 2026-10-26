@@ -621,11 +621,13 @@ void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte 
 #define GW(T, o) (*(T *)(gw + (o)))
 #define PW(T, o) (*(T *)(pw + (o)))
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a Player_work view that reaches past the fields it names (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Save_image_build(void) {
     u8 *pw = D_800B51B0;
     u8 *gw = D_800C1B10;
     u8 *sv = Cd_sector_ring;
-    s8 i;
+    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
 
     func_80067D10();
     Save_header_build(sv, D_8008FA64);
@@ -690,14 +692,17 @@ void Save_image_build(void) {
     SV(u8, 0x1DE) = PW(u8, 0x44E);
     SV(u8, 0x1DF) = PW(u8, 0x44F);
     SV(u32, 0x208) = PW(u32, 0x450);
-    func_800176DC(pw + 0x454, sv + 0x20C, 1);
-    func_800176DC(pw + 0x474, sv + 0x1C80, 4);
-    func_800176DC(pw + 0x4F4, sv + 0x22C, 8);
+    func_800176DC(pw + 0x454, sv + 0x20C, 1); /* PS1-layout: Player_work copy source */
+    func_800176DC(pw + 0x474, sv + 0x1C80, 4); /* PS1-layout: Player_work copy source */
+    func_800176DC(pw + 0x4F4, sv + 0x22C, 8); /* PS1-layout: Player_work copy source */
     func_800176DC(Sce_flag, sv + 0x380, 8);
     func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
     func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);
     func_800176A4(gw + 0x84, sv + 0x1D40, 0xF);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Save_image_build);
+#endif
 
 #undef SV
 #undef GW
@@ -825,7 +830,7 @@ void func_80065AA8(void) {
     D_800C1B8D[0] = D_800B5FB1[0];
     D_800C1B72[0] = D_800B5F82[0];
     *(s32 *)(D_800C1B10 + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
-    PS1_ORDER(); /* the host compiler takes D_800C1B74 for another object than D_800C1B10 and would reorder the two stores */
+    PS1_ORDER(); /* PC only: the host compiler takes D_800C1B74 for an object other than D_800C1B10 and may swap the two stores (nothing on the PS1 build) */
     *(u16 *)D_800C1B74 = 0; /* the low halfword of the word just stored (PS1-layout) */
     if (D_800C1B10[0x66] >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
         D_800C1B10[0x66] = 0;
@@ -1143,7 +1148,7 @@ s32 Card_load_slots(ScreenWork *w) {
     s16 n_missing; /* as s32: 16 lines, 1,212 B */
     s16 n_bad;     /* as s32: 37 lines, 1,208 B */
     u8 *rec;
-    s16 j;         /* as s32: 129 lines, 1,112 B */
+    s16 j;         /* as s32: 129 lines, 1,112 B; asm: `sll a1,s2,16; sra a1,a1,16` narrows the counter (s2/a1) that an addiu steps */
 
     switch (w->step) {
     case 0:
@@ -1651,6 +1656,8 @@ extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the s
 extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
 
 /* Looks up seven halfword results in the table D_80098124 (and D_80098126) by the index bytes D_80098800..D_80098805 and the byte D_80098A04, and stores them in D_8008FA84, D_8008FA88, D_8008FA8A, D_8008FA8E, D_8008FA90, D_8008FA94 and D_8008FA96. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80067D10(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
@@ -1662,6 +1669,9 @@ void func_80067D10(void) {
     D_8008FA8A[0] = D_80098124[D_80098801[0]];
     D_8008FA88[0] = D_80098124[D_80098800[0]];
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067D10);
+#endif
 
 /* Sets the four words at 0x800BE428..0x800BE434 (0x3F00, 0x18, 0x80, 0): scene work, purpose unknown. MATCHING (m7-farmperm3, farm permuter base score 0): the words lie beyond the
  * gp window, so they are unsized `[]` externs, which keep the lui/sw addressing (docs/compiler.md, "Extern redeclaration"). */

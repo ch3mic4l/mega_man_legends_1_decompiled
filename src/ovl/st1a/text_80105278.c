@@ -128,7 +128,30 @@ void func_80105488(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105598);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801056D4);
+/* Stage-object handler (table caller not visible in C), two-step sequence on f06:
+ * step 0 waits for D_80098A72 to be 0, then clears bit 7 of state and goes to step 1;
+ * step 1 calls func_80106FBC(0xD) when f10 is 0x5A and, once f10 reaches 0x78, calls
+ * func_8001EAE8(D_80130520) and func_8001F158() and resets f06 to 0. */
+void func_801056D4(StgRec *rec) {
+    switch (rec->f06) {
+    case 0:
+        if (D_80098A72 == 0) {
+            rec->state &= 0x7F;
+            rec->f06++;
+        }
+        break;
+    case 1:
+        if (rec->f10 == 0x5A) {
+            func_80106FBC(0xD);
+        }
+        if (rec->f10 >= 0x78) {
+            func_8001EAE8(D_80130520);
+            rec->f06 = 0;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 void func_8010578C(StgRec *arg0) {}
 
@@ -179,7 +202,7 @@ void func_801058F8(StgRec *h) {
 }
 
 void func_80105918(StgRec *arg0) {
-    s8 i;
+    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     u8 *base;
     s32 mask;
 
@@ -322,6 +345,8 @@ void func_80105DA0(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105DD8(StgRec *arg0) {
     PL_WORK *temp_v1;
     s32 mask;
@@ -338,6 +363,9 @@ void func_80105DD8(StgRec *arg0) {
     }
     func_80107110(3);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105DD8);
+#endif
 
 void func_80105E70(StgRec *arg0) {
     s8 temp_v0;
@@ -371,7 +399,7 @@ void func_80105F18(StgRec *arg0) {
 }
 
 void func_80105F88(StgRec *arg0) {
-    s8 i; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes */
+    s8 i; /* narrow on purpose: widening it changes 18 lines and shrinks the function from 136 to 120 bytes; asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     u8 *base;
     u8 *p;
     s32 mask; /* the -3 held in a register: the plain `&= ~2` compiles to andi 0xFD (5 lines differ) */
@@ -394,7 +422,7 @@ void func_80105F88(StgRec *arg0) {
 void func_80106010(StgRec *arg0) {}
 
 void func_80106018(StgRec *arg0) {
-    s8 i;
+    s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
 
     if (arg0->f10 == 0) {
         func_80031824(PS1_P(u8, arg0->f24));
@@ -595,6 +623,8 @@ void func_80106628(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010693C(StgRec *arg0) {
     PL_WORK *pl;
     s32 mask; /* the -3 held in a register: the plain `&= ~2` changes 11 lines (andi 0xFD) */
@@ -609,6 +639,9 @@ void func_8010693C(StgRec *arg0) {
         func_80106F38(0x10);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010693C);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801069CC);
 

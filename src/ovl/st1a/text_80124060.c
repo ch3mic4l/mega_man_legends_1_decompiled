@@ -368,19 +368,236 @@ void func_80124BA8(StgRec *h, void *arg1, void *arg2) {
     PS1_FN(StgFxFnArgs, D_8013323C[arg0->f3])(arg0, arg1, arg2);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124BE4);
+/* Stage object step with a partner record and a sub-record (caller not visible in C): waits for the partner to reach f09 6 / f10 0x3C, ramps the sub-record's third halfword up by 0xA to 0x500, waits for f09 0xD / f10 0x14, ramps it back down to 0, then idles (state f09 0 to 4). */
+void func_80124BE4(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124CBC);
+    switch (fx->f09) {
+    case 0:
+        if ((partner->f09 == 6) && (partner->f10 == 0x3C)) { /* NEEDED: the partner fields are re-read at each use (a local copy changes the codegen) */
+            fx->f09++;
+        }
+        break;
+    case 1:
+        sub[2] += 0xA;
+        if (sub[2] == 0x500) {
+            fx->f09++;
+        }
+        break;
+    case 2:
+        if ((partner->f09 == 0xD) && (partner->f10 == 0x14)) {
+            fx->f09++;
+        }
+        break;
+    case 3:
+        sub[2] -= 0xA;
+        if (sub[2] == 0) {
+            fx->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124D94);
+/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void func_80124CBC(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124E50);
+    switch (fx->f09) {
+    case 0:
+        if ((partner->f09 == 6) && (partner->f10 == 0x3C)) { /* NEEDED: the partner fields are re-read at each use (a local copy changes the codegen) */
+            fx->f09++;
+        }
+        break;
+    case 1:
+        sub[2] -= 0xA;
+        if (sub[2] == -0x500) {
+            fx->f09++;
+        }
+        break;
+    case 2:
+        if ((partner->f09 == 0xD) && (partner->f10 == 0x14)) {
+            fx->f09++;
+        }
+        break;
+    case 3:
+        sub[2] += 0xA;
+        if (sub[2] == 0) {
+            fx->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124F4C);
+void func_801254E8(StgRec *obj, StgRec *partner);
+/* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f09 0 waits for the partner's f09 to be 3, runs func_801254E8
+ * while the partner's f10 is within 5..0x35 and advances f09 when f10 reaches 0x3F; f09 1 counts the halfword at sub[3] up by 0x10 and advances f09 at 0x400. */
+void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125048);
+    switch (obj->f09) {
+    case 0:
+        if (partner->f09 == 3) {
+            if ((u32)(partner->f10 - 5) < 0x31) {
+                func_801254E8((StgRec *)obj, partner);
+            }
+            if (partner->f10 == 0x3F) {
+                obj->f09++;
+            }
+        }
+        break;
+    case 1:
+        sub[3] += 0x10;
+        if (sub[3] == 0x400) {
+            obj->f09++;
+        }
+        break;
+    case 2: /* empty: with only cases 0 and 1 cc1 compiles a compare chain in case order, not the original's tree (as func_8010C484) */
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125144);
+/* Same shape as func_80124BE4 on the sub-record's second halfword: partner f09 6 / f10 0xE spawns func_801255CC, the halfword falls by 0x400 to 0x800, then partner f10 0x1E, then falls by 0x80 to 0. */
+void func_80124E50(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
+
+    switch (fx->f09) {
+    case 0:
+        if ((partner->f09 == 6) && (partner->f10 == 0xE)) {
+            func_801255CC((StgRec *)fx);
+            fx->f09++;
+        }
+        break;
+    case 1:
+        sub[1] -= 0x400;
+        if (sub[1] == 0x800) {
+            fx->f09++;
+        }
+        break;
+    case 2:
+        if ((partner->f09 == 6) && (partner->f10 == 0x1E)) {
+            fx->f09++;
+        }
+        break;
+    case 3:
+        sub[1] -= 0x80;
+        if (sub[1] == 0) {
+            fx->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+
+/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void func_80124F4C(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
+
+    switch (fx->f09) {
+    case 0:
+        if ((partner->f09 == 6) && (partner->f10 == 0xA)) {
+            func_801255CC((StgRec *)fx);
+            fx->f09++;
+        }
+        break;
+    case 1:
+        sub[1] -= 0x400;
+        if (sub[1] == 0x800) {
+            fx->f09++;
+        }
+        break;
+    case 2:
+        if ((partner->f09 == 6) && (partner->f10 == 0x1E)) {
+            fx->f09++;
+        }
+        break;
+    case 3:
+        sub[1] -= 0x80;
+        if (sub[1] == 0) {
+            fx->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+
+/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void func_80125048(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
+
+    switch (fx->f09) {
+    case 0:
+        if ((partner->f09 == 5) && (partner->f10 == 8)) {
+            func_801255CC((StgRec *)fx);
+            fx->f09++;
+        }
+        break;
+    case 1:
+        sub[1] -= 0x400;
+        if (sub[1] == 0x800) {
+            fx->f09++;
+        }
+        break;
+    case 2:
+        if ((partner->f09 == 6) && (partner->f10 == 0x1E)) {
+            fx->f09++;
+        }
+        break;
+    case 3:
+        sub[1] -= 0x80;
+        if (sub[1] == 0) {
+            fx->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
+
+/* Sibling of func_80124BE4 / func_80124E50 (same four-state switch on f09 over a partner record and a sub-record halfword); the constants differ, see the body. */
+void func_80125144(StgFx *fx, void *partner_h, void *sub_h) {
+    StgRec *partner = (StgRec *)partner_h;
+    s16 *sub = (s16 *)sub_h;
+
+    switch (fx->f09) {
+    case 0:
+        if ((partner->f09 == 6) && (partner->f10 == 0xC)) {
+            func_801255CC((StgRec *)fx);
+            fx->f09++;
+        }
+        break;
+    case 1:
+        sub[1] -= 0x400;
+        if (sub[1] == 0x800) {
+            fx->f09++;
+        }
+        break;
+    case 2:
+        if ((partner->f09 == 6) && (partner->f10 == 0x1E)) {
+            fx->f09++;
+        }
+        break;
+    case 3:
+        sub[1] -= 0x80;
+        if (sub[1] == 0) {
+            fx->f09++;
+        }
+        break;
+    case 4:
+        break;
+    }
+}
 
 void func_80125240(StgFx *arg0, void *h1, void *h2) {
     StgRec *arg1 = (StgRec *)h1;
@@ -599,6 +816,7 @@ void func_80125B34(StgRec *arg0) {
 }
 
 void func_80125B50(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -849,7 +1067,29 @@ void func_801263A8(StgFx *fx, void *arg1, void *arg2) { /* a StgFxFnArgs handler
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_8012642C);
+/* Builds the object's rotation matrix at +0x18 (identity scaled by 0x1000 on every axis,
+ * i.e. unscaled), then turns it about Y by the signed byte f0C << 6. Called by
+ * func_80126224 after the state handler; the second parameter is not used. */
+void func_8012642C(void *h, void *unused) {
+    StgRec *rec = (StgRec *)h;
+    MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
+    VECTOR scale;
+
+    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    rec->f1C = 0;
+    rec->f20 = 0x1000;
+    rec->f24 = 0;
+    rec->f28 = 0x1000;
+    rec->f2C = 0;
+    rec->f30 = 0;
+    rec->f34 = 0;
+    scale.vx = 0x1000;
+    scale.vy = 0x1000;
+    scale.vz = 0x1000;
+    scale.pad = 0;
+    ScaleMatrix(m, &scale);
+    RotMatrixY((u32)(s32)(s8)rec->f0C << 6, m);
+}
 
 void func_801264AC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -1232,7 +1472,26 @@ void func_801272A4(StgFx *h) {
     arg0->f00 = var_v0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801272F8);
+/* State handler of a stage object (indexed by f09 through a table; caller not visible
+ * in C): state 0 waits for D_800C4C51 == 0x21 and D_800C4C58 == 0, then advances f09;
+ * state 1 counts the signed byte f0E down and advances f09 when it hits 0; state 2 idles. */
+void func_801272F8(StgRec *rec) {
+    switch (rec->f09) {
+    case 0:
+        if (D_800C4C51 == 0x21 && D_800C4C58 == 0) {
+            rec->f09++;
+        }
+        break;
+    case 1:
+        rec->f0E--;
+        if (*(s8 *)&rec->f0E == 0) { /* sll 24: f0E is read as a signed byte here */
+            rec->f09++;
+        }
+        break;
+    case 2:
+        break;
+    }
+}
 
 void func_80127380(StgRec *h) {
     u8 *arg0 = (u8 *)h;

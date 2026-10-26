@@ -32,8 +32,11 @@ void func_800D8A88(StgHdlRec *h) {
     s32 z;
     s32 idx;
     s32 hit;
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     VECTOR v;    /* matching: the original's frame holds the 32 bytes of the three vectors of the shell template's homing step (shl_08 func_800D8AE0), which this shell does not use (without them the frame is 0x18 instead of 0x38) */
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     SVECTOR dir;
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     SVECTOR out;
 
     hit = func_80037694((u8 *)r, 0x40);

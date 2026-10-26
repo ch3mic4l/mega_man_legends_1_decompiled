@@ -291,7 +291,7 @@ PS1_LAYOUT(StgChaseShot, 0xB4);
 void func_8011D240(StgRec *arg0) {
     StgChaseSub *sub;
     SVECTOR v;
-    StgChaseShot *o; /* the player record is read through ((PL_WORK *)D_800B51B0) at each use: a PL_WORK * local takes another saved register */
+    StgChaseShot *o; /* the player record is read through ((PL_WORK *)D_800B51B0) at each use (no PL_WORK * local) */
     s32 step;
     u16 py; /* matching form: an unsigned halfword local gives the lhu/sh/sll of the original (a signed one sign-extends) */
     s32 t;
@@ -569,7 +569,8 @@ void func_8011DCD8(StgRec *arg0) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
-    u8 st;
+    s32 st;
+    /* unused frame slot shared with the sibling functions func_80111C40, func_80111F80, func_801144C8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
 
     st = arg0->state;
@@ -1180,6 +1181,7 @@ void func_801206A0(StgRec *r) {
     s32 d;
     s32 lim;
     u8 *sub;
+    /* unused frame slot shared with the sibling functions Stg_push_step, func_8010F9A8, func_801130D0 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2];
 
     r->f00 |= 6;
@@ -1424,7 +1426,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121710);
 
 s32 func_801218D0(StgRec *arg0) {
     s8 n = arg0->f0F;
-    u8 i; /* matching: a byte index (an s32 i changes 13 lines and the size, though the bound is below 0x100) */
+    u8 i; /* matching: a byte index (an s32 i changes 13 lines and the size, though the bound is below 0x100); asm: `andi v1,a1,0xff` narrows the counter (a1) that an addiu steps */
 
     for (i = 0; i < n / 8; i++) {
         if (*(u32 *)((u8 *)arg0 + 0xCC + i * 8) /* PS1-layout */ & ((u32)0xFF << PSX_TAG_LEN_SHIFT)) {
@@ -1535,7 +1537,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
 
 void func_80122BC8(StgRec *arg0) {
-    /* One call per arm (cc1 merges the tails back): a shared flags local compiles to different argument scheduling. */
+    /* One call per arm (a shared flags local is the other spelling). */
     if (D_800C1B6B >= 2) {
         func_800341BC((u8 *)&arg0->pos, arg0->fB2 / 2, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, 0x040A0060, 0, 0x80);
     } else {
@@ -1615,7 +1617,36 @@ void func_80123154(ObjHdr *h) {
     arg0->fD0 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801231A0);
+extern u8 D_8013318C[];
+
+void func_80123260(StgRec *part);
+/* Init of a stage object (caller not visible in C): looks up the owner record with func_80036294(f0C) and keeps it in fF0, sets flags 0x26, clears the +0x54, +0x58, +0x64 words, copies the owner's f88, sets the scale fields to 0x1000 and f78 = D_8013318C, then func_80123260. */
+void func_801231A0(StgRec *obj) {
+    StgRec *p = obj;
+    u8 *own;
+
+    own = func_80036294(obj->f0C);
+    p->fF0 = PS1_A(own);
+    p->f00 |= 0x26;
+    *(u32 *)((u8 *)p + 0x54) = 0; /* PS1-layout: word stores over the s16 fields at 0x54, 0x58, 0x64 */
+    *(u32 *)((u8 *)p + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)p + 0x64) = 0; /* PS1-layout */
+    p->f88 = PS1_P(StgRec, p->fF0)->f88;
+    p->fB2 = (s8)p->f0D;
+    p->fBC = 0x50;
+    p->fF4 = 0x1000;
+    p->fF8 = 0x1000;
+    *(u32 *)((u8 *)p + 0xFC) = 0x1000; /* PS1-layout: a word store over the byte at 0xFC */
+    p->f6E = 0x400;
+    p->f78 = PS1_A(D_8013318C);
+    p->fC0 = 0;
+    p->fC4 = 0;
+    p->fD0 = 0;
+    p->f08 = 1;
+    p->f09 = 0;
+    p->fB4 = 0x808080;
+    func_80123260(p);
+}
 
 extern u32 D_8013317C[];
 

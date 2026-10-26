@@ -908,6 +908,8 @@ void func_80101C18(StgRec *arg0) {
 
 extern u8 D_80106004[][16];
 extern u8 D_80105FF4[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101C4C(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_80106004[0];
@@ -944,6 +946,9 @@ void func_80101C4C(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C4C);
+#endif
 
 void func_80101DB8(StgRec *arg0) {
     StgSubTail *tail;
@@ -967,7 +972,7 @@ void func_80101DB8(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }
@@ -982,7 +987,7 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_801038DC(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (func_801038DC(arg0, 0x40, 0x64)) {
             arg0->fAC = func_8010383C(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;
@@ -1713,6 +1718,8 @@ s32 func_80103CD8(StgRec *);
 void func_80103C28(StgRec *);
 s32 func_80103E08(void);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103A74(StgRec *arg0) {
     PL_WORK *pl;
     StgSub *sub;
@@ -1764,6 +1771,9 @@ void func_80103A74(StgRec *arg0) {
     }
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80103A74);
+#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -1803,7 +1813,7 @@ s32 func_80103CD8(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;

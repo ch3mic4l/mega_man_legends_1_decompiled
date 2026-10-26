@@ -15,6 +15,7 @@ void func_800D8804(StgRec *arg0) {
 }
 
 void func_800D8840(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions shl_04:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
     Nearobj_mask_clear(arg0->f0D);
     arg0->f0B = 0;

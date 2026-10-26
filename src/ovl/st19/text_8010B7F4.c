@@ -741,6 +741,7 @@ PS1_LAYOUT(St05Orb, 0x50);
 extern u8 D_80118274[];
 void func_80031A4C(u8 *arg0);
 void func_8010C950(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010DA30, func_8010E404 (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 
@@ -981,6 +982,8 @@ void func_8010D62C(void);
 extern s32 D_8008CE0C;
 extern u16 D_80118280[8];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CFF8(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
@@ -1185,6 +1188,9 @@ void func_8010CFF8(StgRec *r) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CFF8);
+#endif
 
 u8 func_8010D578(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
@@ -1252,6 +1258,7 @@ void func_8010D718(StgRec *arg0) {
 #define ORB ((St05Orb *)arg0)
 extern u8 D_801182B4[];
 void func_8010D754(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010E320 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -1430,7 +1437,25 @@ void func_8010DDB4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DE8C);
+extern s16 D_801182C0[];
+/* Object handler (table caller not visible in C): builds the object's rotation
+ * matrix at +0x18 as identity, then rotates it about Z by D_801182C0[f0B & 7] >> 2
+ * and about Y by f0B << 6. No return value. */
+void func_8010DE8C(StgRec *rec) {
+    s32 i = rec->f0B & 7;
+    MATRIX *m = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
+
+    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    rec->f1C = 0;
+    rec->f20 = 0x1000;
+    rec->f24 = 0;
+    rec->f28 = 0x1000;
+    rec->f2C = 0;
+    rec->f30 = 0;
+    rec->f34 = 0;
+    RotMatrixZ(D_801182C0[i] >> 2, m);
+    RotMatrixY(rec->f0B << 6, m);
+}
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DF18);
 
@@ -1490,6 +1515,7 @@ extern u8 D_801182E0[];
  * The same function as st04's func_80109BE8 (identical asm: tools/families.py). */
 void func_8010E320(StgRec *arg0) {
     s32 saved;
+    /* unused frame slot shared with the sibling functions func_8010D754 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     arg0->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */

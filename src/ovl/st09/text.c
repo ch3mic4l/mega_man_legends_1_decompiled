@@ -331,7 +331,7 @@ u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011DD60;
 
 void func_80100B20(s8 arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 slot;
     u32 addr;
 

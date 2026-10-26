@@ -1,0 +1,442 @@
+"""tools/devicelint.py, the lint for scheduling devices in MATCHING functions (docs/compiler.md section 7): every rule on synthetic C (a hit, and the
+allowed-reason form that passes), the matching-build reduction (`#ifdef NON_MATCHING` is not MATCHING), the review cases of 2026-10-24 and 25 in reduced
+form, the table (`--rules`), and `--range BASE HEAD` on a throwaway git repository (exit 0 clean, 1 findings, 2 setup error). Nothing here needs game data."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = ROOT / "tools" / "devicelint.py"
+sys.path.insert(0, str(ROOT / "tools"))
+import devicelint  # noqa: E402
+
+
+def lint(new, old=None):
+    return devicelint.lint_source(old, new)
+
+
+def rules(new, old=None):
+    return sorted({h[2] for h in lint(new, old)})
+
+
+def fn(body, header="void f(StgRec *a)"):
+    return f"{header} {{\n{body}\n}}\n"
+
+
+def run(*args, cwd=ROOT):
+    r = subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, cwd=cwd)
+    return r.returncode, r.stdout, r.stderr
+
+
+# --- D1 empty separators ----------------------------------------------------------------------------------
+
+def test_d1_empty_do_while_zero():
+    assert rules(fn("    a->f00 = 1;\n    do { } while (0);\n    a->f04 = 2;")) == ["D1"]
+
+
+def test_d1_do_semicolon_while_zero():
+    assert rules(fn("    a->f00 = 1;\n    do ; while (0);\n    a->f04 = 2;")) == ["D1"]
+
+
+def test_d1_bare_semicolon_and_empty_block():
+    assert rules(fn("    a->f00 = 1;\n    ;\n    a->f04 = 2;")) == ["D1"]
+    assert rules(fn("    a->f00 = 1;\n    { }\n    a->f04 = 2;")) == ["D1"]
+
+
+def test_d1_empty_asm_barrier():
+    assert rules(fn('    a->f00 = 1;\n    __asm__ volatile("" ::: "memory");\n    a->f04 = 2;')) == ["D1"]
+
+
+def test_d1_a_busy_wait_and_an_empty_if_body_are_not_separators():
+    assert rules(fn("    while (a->f00 == 0)\n        ;\n    for (;;) ;")) == []
+
+
+def test_d1_real_do_while_is_clean():
+    assert rules(fn("    do {\n        a->f00++;\n    } while (a->f00 < 4);")) == []
+
+
+# --- D2 cancelling operations -------------------------------------------------------------------------------
+
+def test_d2_increment_then_decrement():
+    assert rules(fn("    u8 *p = a->p;\n    p++;\n    p--;\n    p[0] = 1;")) == ["D2"]
+
+
+def test_d2_add_then_subtract_the_same_amount():
+    assert rules(fn("    a->f00 += 4;\n    a->f00 -= 4;")) == ["D2"]
+
+
+def test_d2_self_assignment():
+    assert rules(fn("    a->pos.x = a->pos.x;")) == ["D2"]
+
+
+def test_d2_different_amounts_are_clean():
+    assert rules(fn("    a->f00 += 4;\n    a->f00 -= 2;")) == []
+
+
+# --- D3 volatile locals ---------------------------------------------------------------------------------------
+
+def test_d3_volatile_local():
+    assert rules(fn("    volatile s32 v;\n    v = a->f00;\n    a->f04 = v;")) == ["D3"]
+
+
+def test_d3_pointer_to_volatile_hardware_is_clean():
+    assert rules(fn("    volatile u32 *reg = (volatile u32 *)D_1F801810;\n    *reg = 1;")) == []
+
+
+def test_d3_hardware_comment_allows_it():
+    assert rules(fn("    volatile s32 v; /* hardware status word */\n    v = a->f00;\n    a->f04 = v;")) == []
+
+
+# --- D4 constants parked in a local -------------------------------------------------------------------------------
+
+def test_d4_constant_local_read_once():
+    assert "D4" in rules(fn("    s32 k = 8;\n    a->f00 = k;"))
+
+
+def test_d4_assigned_later_counts_too():
+    assert "D4" in rules(fn("    s32 k;\n    k = 0x10;\n    a->f00 = k;"))
+
+
+def test_d4_modified_is_clean():
+    assert "D4" not in rules(fn("    s32 k = 8;\n    k++;\n    a->f00 = k;"))
+    assert "D4" not in rules(fn("    s32 k = 8;\n    s32 *p = &k;\n    a->f00 = *p;\n    a->f04 = k;"))
+
+
+def test_d4_read_in_several_statements_is_still_a_parked_constant():
+    # walkstops1 review P2 (st10 func_80109074): `s16 turn = 0` added to f56 and tested `== 0`, never changed
+    body = "    s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */\n    a->f56 = (a->f56 + turn) & 0xFFF;\n    if (turn == 0) {\n        a->f09++;\n    }"
+    out = lint(fn(body))
+    assert [h[2] for h in out] == ["D4"] and "2 statements" in out[0][3]
+    assert "D4" in rules(fn("    s32 k = 8;\n    a->f00 = k;\n    a->f04 = k;"))                  # a short name too
+    assert "D4" in rules(fn("    s32 step;\n    step = 8; /* NEEDED: the step */\n    a->f00 = step;\n    a->f04 = step;"))   # a comment does not help
+
+
+def test_d4_several_reads_in_one_statement_or_a_const_local_are_clean():
+    assert "D4" not in rules(fn("    s32 step = 8;\n    a->f00 = (a->f04 - step) | step;"))     # one statement: the read-once rule decides (a named constant passes)
+    assert "D4" not in rules(fn("    const s32 k = 8;\n    a->f00 = k;\n    a->f04 = k;"))
+    assert "D4" not in rules(fn("    s32 k = a->f04;\n    a->f00 = k;\n    a->f08 = k;"))      # not a constant
+
+
+def test_d4_a_descriptive_name_or_a_comment_passes():
+    assert "D4" not in rules(fn("    s32 step = 8;\n    a->f00 = step;"))
+    assert "D4" not in rules(fn("    s32 k = 8; /* NEEDED: the original keeps the constant in a register */\n    a->f00 = k;"))
+
+
+# --- D5 unused locals ---------------------------------------------------------------------------------------
+
+def test_d5_unused_local_and_pad_array():
+    out = lint(fn("    s32 unused0[10];\n    SVECTOR unused1;\n    a->f00 = 1;"))
+    assert [h[2] for h in out] == ["D5", "D5"]
+    assert "pad array" in out[0][3] and "unused local" in out[1][3]
+
+
+def test_d5_a_used_local_is_clean():
+    assert rules(fn("    s32 t[3];\n    t[0] = 1;\n    a->f00 = t[0];")) == []
+
+
+def test_d5_siblings_comment_allows_it():
+    body = "    s32 tv[6]; /* unused: the sibling functions func_8002831C and func_8002DEEC have the same empty slot */\n    a->f00 = 1;"
+    assert rules(fn(body)) == []
+
+
+def test_d5_a_sibling_named_by_its_capcom_style_name_allows_it():
+    assert rules(fn("    s32 pad[2]; /* unused local area, sibling of Logo_scene_movie */\n    a->f00 = 1;")) == []
+
+
+def test_d5_a_sibling_comment_without_the_names_does_not():
+    assert rules(fn("    s32 tv[6]; /* a sibling has it */\n    a->f00 = 1;")) == ["D5"]
+
+
+def test_d5_a_local_used_only_in_a_macro_counts_as_used():
+    src = "#define ST(o) buf[o] = 1\n" + fn("    u8 buf[4];\n    ST(2);\n    a->f00 = 1;")
+    assert rules(src) == ["D6"]                    # used (written) in the macro body: a dead store, not an unused local
+    src = "#define LD(o) (a->f00 = buf[o])\n" + fn("    u8 buf[4];\n    buf[1] = 7;\n    LD(1);")
+    assert rules(src) == []
+
+
+def test_d5_struct_body_members_are_not_locals():
+    assert rules(fn("    struct { u32 a, b; } t;\n    t.a = 1;\n    t.b = 2;\n    a->f00 = t.a + t.b;")) == []
+
+
+# --- D6 write-only locals -------------------------------------------------------------------------------------
+
+def test_d6_dead_store():
+    assert rules(fn("    s32 w;\n    w = a->f00;\n    a->f04 = 1;")) == ["D6"]
+
+
+def test_d6_comment_naming_the_dead_read_allows_it():
+    assert rules(fn("    s32 w;\n    w = a->f00; /* a dead read: the original loads it and drops it */\n    a->f04 = 1;")) == []
+
+
+def test_d6_a_read_in_another_declarators_initialiser_is_a_use():
+    assert rules(fn("    s32 x = a->f00, y = x + 1;\n    a->f04 = y;")) == []
+    assert "D6" in rules(fn("    s32 x = a->f00, y = 2;\n    a->f04 = y;"))    # the plain dead store is still caught
+
+
+def test_d6_a_store_through_a_pointer_local_is_a_use():
+    assert rules(fn("    u8 *p = (u8 *)a;\n    p[4] = 1;\n    *p = 2;\n    p->f = 3;")) == []
+
+
+# --- D7 early address ---------------------------------------------------------------------------------------------
+
+def test_d7_address_held_across_a_call_for_one_use():
+    body = "    s16 *c;\n    c = &a->f1D8;\n    func_8002F9C4(a);\n    a->f04 = 1;\n    *c = 0;"
+    assert "D7" in rules(fn(body))
+
+
+def test_d7_initialiser_form():
+    body = "    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(a);\n    a->f04 = 1;\n    g[0] = 0;"
+    assert "D7" in rules(fn(body))
+
+
+def test_d7_an_address_snapshot_before_a_call_that_moves_its_index_is_clean():
+    body = "    s32 *p = &a->items[a->index];\n    advance(a);\n    *p = 0;"
+    assert "D7" not in rules(fn(body))
+    assert "D7" not in rules(fn("    s32 *p;\n    p = &a->items[a->index];\n    advance(a);\n    a->f04 = 1;\n    *p = 0;"))
+    assert "D7" not in rules(fn("    s32 *p = &a->next->f10;\n    advance(a);\n    *p = 0;"))     # a pointer loaded from memory on the way
+    assert "D7" in rules(fn("    s32 *p = &a->items[3];\n    advance(a);\n    a->f04 = 1;\n    *p = 0;"))     # a literal subscript is stable
+
+
+def test_d7_used_before_the_call_or_passed_to_it_is_clean():
+    assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    g[0] = 1;\n    func_8002F9C4(a);"))
+    assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(g);\n    g[0] = 1;"))
+
+
+def test_d7_a_base_pointer_used_through_the_function_is_clean():
+    body = "    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(a);\n    g[0] = 1;\n    g[1] = 2;"
+    assert "D7" not in rules(fn(body))
+
+
+def test_d7_a_pointer_loaded_from_memory_is_not_an_address():
+    body = "    u8 *g = a->p;\n    func_8002F9C4(a);\n    g[0] = 1;"
+    assert "D7" not in rules(fn(body))
+
+
+# --- D8 field-offset views ----------------------------------------------------------------------------------------
+
+def test_d8_byte_pointer_from_one_member_to_another():
+    assert rules(fn("    func_80031BEC((u8 *)&a->f10 + 8);")) == ["D8"]
+    assert rules(fn("    a->f00 = ((u8 *)&a->sub)[5];")) == ["D8"]
+
+
+def test_d8_a_dereferenced_cast_plus_one_is_a_value_not_a_pointer():
+    assert rules(fn("    a->f0D = *(u8 *)&a->f0C + 1;")) == []
+    assert rules(fn("    t = *(s8 *)&a->f352 + 1;\n    a->f00 = t;")) == []
+    assert rules(fn("    *((u8 *)&a->f0C + 1) = 0;")) == ["D8"]      # the dereference of the sum is the byte view
+
+
+def test_d8_the_whole_record_or_a_zero_offset_is_clean():
+    assert rules(fn("    func_80031BEC((u8 *)&a->f10 + 0);")) == []
+    assert rules(fn("    func_80031BEC((u8 *)a + 8);")) == []
+
+
+def test_d8_overlapping_record_extern():
+    src = ("typedef struct { s16 cos, sin; } SinCos;\nPS1_LAYOUT(SinCos, 4);\nextern SinCos D_80099AD8[];\nextern SinCos D_80099ADA[];\n"
+           + fn("    a->f00 = D_80099ADA[1].cos;\n    a->f04 = D_80099AD8[1].cos;"))
+    out = lint(src)
+    assert [h[2] for h in out] == ["D8"] and "D_80099ADA" in out[0][3]
+
+
+def test_d8_a_scalar_array_inside_a_record_is_the_project_form():
+    src = ("typedef struct { s16 a, b; } Rec;\nPS1_LAYOUT(Rec, 4);\nextern Rec D_80099AD8[];\nextern s16 D_80099ADA[];\n"
+           + fn("    a->f00 = D_80099ADA[1];\n    a->f04 = D_80099AD8[1].a;"))
+    assert rules(src) == []
+
+
+def test_d8_the_pair_must_be_new_in_the_range():
+    src = ("typedef struct { s16 cos, sin; } SinCos;\nPS1_LAYOUT(SinCos, 4);\nextern SinCos D_80099AD8[];\nextern SinCos D_80099ADA[];\n"
+           + fn("    a->f00 = D_80099ADA[1].cos;"))
+    old = src.replace("a->f00 = D_80099ADA[1].cos;", "a->f00 = 1;")
+    assert rules(src, old) == []                # the declarations were there already, only the body changed
+
+
+# --- D9 narrow counters ----------------------------------------------------------------------------------------------
+
+LOOP = "    {t} i;{c}\n    for (i = 0; i < 4; i++) {{\n        a->f00 += i;\n    }}"
+
+
+def test_d9_narrow_counter_without_evidence():
+    assert rules(fn(LOOP.format(t="s16", c=""))) == ["D9"]
+    assert rules(fn(LOOP.format(t="u8", c=" /* an s32 counter makes the loop 56 B smaller (formlint) */"))) == ["D9"]
+
+
+def test_d9_asm_evidence_passes():
+    c = " /* sign-extended after every step: an sll / sra pair by 16, which only a halfword counter produces */"
+    assert rules(fn(LOOP.format(t="s16", c=c))) == []
+
+
+def test_d9_wide_counter_and_non_counter_are_clean():
+    assert rules(fn(LOOP.format(t="s32", c=""))) == []
+    assert rules(fn("    u8 mode;\n    mode = a->f00;\n    a->f04 = mode;")) == []
+
+
+def test_d9_do_while_counter():
+    assert rules(fn("    s16 i;\n    i = 0;\n    do {\n        a->f00 += i;\n        i = i + 1;\n    } while (i < 4);")) == ["D9"]
+
+
+# --- D10 scheduler comments ---------------------------------------------------------------------------------------------
+
+def test_d10_register_allocation_comment():
+    assert rules(fn("    a->f08 = 1; /* stored first: it gives the constants the original registers and scheduling */")) == ["D10"]
+    assert rules(fn("    u8 *g = (u8 *)a; /* a local: gcc keeps it in a saved register */\n    g[0] = 1;")) == ["D10"]
+
+
+def test_d10_the_doc_comment_above_counts():
+    assert rules("/* Plain C. The unused locals keep its frame (0xA8). */\n" + fn("    a->f00 = 1;")) == ["D10"]
+
+
+def test_d10_needed_comment_and_formlint_site_pass():
+    assert rules(fn("    a->f08 = 1; /* NEEDED: shares the original's register allocation with the next store */")) == []
+    assert rules(fn("    s16 w; /* kept s16: widening changes the register allocation (formlint) */\n    w = a->f00;\n    a->f04 = w;")) == []
+
+
+def test_d10_the_sibling_frame_slot_comment_that_d5_allows_is_clean():
+    body = "    s32 pad[6]; /* unused frame slot shared by sibling functions func_8002831C and func_8002DEEC */\n    a->f00 = 1;"
+    assert rules(fn(body)) == []
+    assert "D10" in rules(fn("    s32 pad[6]; /* unused frame slot: it fixes the frame size */\n    a->f00 = 1;"))   # without the siblings it is still a device
+
+
+def test_d10_the_threads_scheduler_and_an_animation_frame_size_are_the_game():
+    assert rules(fn("    a->f08 = 1; /* hands the value to the thread scheduler and switches threads */")) == []
+    assert rules(fn("    a->f08 = 1; /* the counter and the 6-frame size cycle advance */")) == []
+    assert rules(fn("    a->f08 = 1; /* the scheduler places the load */")) == ["D10"]
+    assert rules(fn("    a->f08 = 1; /* kept: it fixes the frame size */")) == ["D10"]
+
+
+def test_d10_a_comment_about_the_game_is_clean():
+    assert rules(fn("    a->f08 = 1; /* the next wave of the spawn schedule starts here */")) == []
+
+
+def test_d10_a_comment_that_says_the_original_schedules_it_so():
+    # walkstops1 review P2 (st10 func_80109074): the state read is ordered before the player address only for scheduling
+    assert rules(fn("    u32 st = a->f09; /* read before the Player_work address so cc1 schedules the load first */\n    a->f00 = st;")) == ["D10"]
+    assert rules(fn("    a->f10 = 1; /* stored before f158: the order the original schedules */")) == ["D10"]
+    assert rules(fn("    a->f10 = 1; /* the other order schedules the f0E store earlier */")) == ["D10"]
+    assert rules(fn("    a->f10 = 1; /* x, y, z: another order changes the load schedule */")) == ["D10"]
+    assert rules(fn("    a->f10 = 1; /* the game schedules the next wave here */")) == []
+    assert rules(fn("    a->f10 = 1; /* the same two schedules as the sibling handler */")) == []
+
+
+# --- the matching-build reduction -----------------------------------------------------------------------------------------
+
+def test_only_matching_functions_are_checked():
+    src = "#ifdef NON_MATCHING\n" + fn("    s32 pad[4];\n    a->f00 = 1;") + "#else\nINCLUDE_ASM(\"asm/x\", f);\n#endif\n"
+    assert lint(src) == []
+    plain = fn("    s32 pad[4];\n    a->f00 = 1;")
+    assert rules(plain) == ["D5"]
+
+
+def test_an_else_branch_of_non_matching_is_the_matching_function():
+    src = "#ifdef NON_MATCHING\nvoid f(StgRec *a) {\n}\n#else\n" + fn("    s32 pad[4];\n    a->f00 = 1;") + "#endif\n"
+    assert rules(src) == ["D5"]
+
+
+def test_unchanged_functions_are_not_linted():
+    body = fn("    s32 pad[4];\n    a->f00 = 1;")
+    assert rules(body, body) == []
+    assert rules(body, body.replace("a->f00 = 1", "a->f00 = 2")) == ["D5"]
+
+
+def test_comments_and_strings_are_not_code():
+    assert rules(fn('    /* s32 pad[4]; do { } while (0); */\n    D_x = "x++; x--;";')) == []
+
+
+# --- the review cases of 2026-10-24 / 25, reduced -----------------------------------------------------------------------------
+
+def test_case_sweep78_narrow_counter_justified_by_a_size():
+    src = fn("    s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint) */\n    i = 0;\n    do {\n        f(i);\n        i++;\n    } while (i < 2);")
+    assert rules(src) == ["D9"]
+
+
+def test_case_sweep79_early_address_for_a_saved_register():
+    body = ("    s16 *clear;\n    clear = &a->f1D8; /* a pointer local set before the call: gcc keeps it in a saved register as the original does */\n"
+            "    func_8002F9C4(a);\n    a->f158 = 1;\n    *clear = 0;")
+    assert rules(fn(body)) == ["D10", "D7"]
+
+
+def test_case_lane4jk_pad_locals_and_dead_copy():
+    body = "    s32 unused0[10];\n    SVECTOR unused1;\n    SVECTOR found;\n    found = a->v;\n    a->f00 = 1;"
+    assert [h[2] for h in lint(fn(body))] == ["D5", "D5", "D6"]
+
+
+def test_case_families6_empty_loop_with_a_permuter_comment():
+    body = "    a->f00 = 1;\n    do { } while (0); /* permuter: an empty statement here fixes the register order */\n    a->f04 = 2;"
+    assert rules(fn(body)) == ["D1", "D10"]
+
+
+# --- the command line ---------------------------------------------------------------------------------------------------------
+
+def test_rules_table_lists_every_rule_with_its_ruling():
+    code, out, _ = run("--rules")
+    assert code == 0
+    for rid, name, *_ in devicelint.RULES:
+        assert f"{rid} {name}" in out
+    assert out.count("ruling:") == len(devicelint.RULES) and out.count("allowed:") == len(devicelint.RULES)
+
+
+def test_usage_error_is_2():
+    code, _, err = run()
+    assert code == 2 and "devicelint.py" in err
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+@pytest.fixture
+def repo(tmp_path):
+    git(tmp_path, "init", "-q")
+    (tmp_path / "src" / "main").mkdir(parents=True)
+    (tmp_path / "src" / "pc").mkdir(parents=True)
+    (tmp_path / "include").mkdir()
+    return tmp_path
+
+
+def commit(repo, name, text, msg):
+    p = repo / name
+    p.write_text(text)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", msg)
+    return git(repo, "rev-parse", "HEAD")
+
+
+def test_range_clean_and_findings(repo):
+    a = commit(repo, "src/main/a.c", fn("    a->f00 = 1;"), "base")
+    b = commit(repo, "src/main/a.c", fn("    a->f00 = 2;"), "clean change")
+    c = commit(repo, "src/main/a.c", fn("    s32 pad[4];\n    a->f00 = 2;"), "device")
+    r = subprocess.run([sys.executable, str(TOOL), "--range", a, b], capture_output=True, text=True, cwd=repo)
+    assert r.returncode == 0 and "0 finding" in r.stderr
+    r = subprocess.run([sys.executable, str(TOOL), "--range", b, c], capture_output=True, text=True, cwd=repo)
+    assert r.returncode == 1
+    assert r.stdout.startswith("src/main/a.c:") and "[D5 unused-local]" in r.stdout and ": f: " in r.stdout
+    r = subprocess.run([sys.executable, str(TOOL), "--range", a], capture_output=True, text=True, cwd=repo)      # HEAD defaults
+    assert r.returncode == 1
+
+
+def test_range_ignores_the_pc_layer_and_unchanged_files(repo):
+    a = commit(repo, "src/main/a.c", fn("    a->f00 = 1;"), "base")
+    b = commit(repo, "src/pc/t.c", fn("    s32 pad[4];\n    a->f00 = 2;"), "a functest")
+    r = subprocess.run([sys.executable, str(TOOL), "--range", a, b], capture_output=True, text=True, cwd=repo)
+    assert r.returncode == 0
+
+
+def test_range_with_a_bad_commit_is_2(repo):
+    a = commit(repo, "src/main/a.c", fn("    a->f00 = 1;"), "base")
+    r = subprocess.run([sys.executable, str(TOOL), "--range", a, "deadbeef"], capture_output=True, text=True, cwd=repo)
+    assert r.returncode == 2 and "devicelint --range" in r.stderr
+
+
+def test_a_new_function_in_the_range_is_checked_whole(repo):
+    a = commit(repo, "src/main/a.c", "INCLUDE_ASM(\"asm/x\", f);\n", "asm")
+    b = commit(repo, "src/main/a.c", fn("    s32 pad[4];\n    a->f00 = 2;"), "now C")
+    r = subprocess.run([sys.executable, str(TOOL), "--range", a, b], capture_output=True, text=True, cwd=repo)
+    assert r.returncode == 1 and "D5" in r.stdout
+
+
+def test_a_value_used_write_is_a_read():
+    assert rules(fn("    s32 n;\n    n = 4;\n    while (--n >= 0) {\n        a->f00++;\n    }")) == []
+    assert rules(fn("    u8 *p;\n    if (a->f00 > ((p = a->q) + 1)[0]) {\n        a->f04 = 1;\n    }")) == []
+    assert rules(fn("    s32 w;\n    a->f00 = w = a->f04;")) == []
+    assert rules(fn("    s32 w;\n    w = a->f04;")) == ["D6"]

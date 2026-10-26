@@ -735,7 +735,7 @@ void func_80107AF0(StgRec *arg0) {
     s32 k;
     u8 *g;
     u8 *row;
-    s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint) */
+    s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
     u8 *o;
     u8 *m;
     u8 *n;
@@ -870,7 +870,7 @@ void func_80107FE4(StgRec *arg0) {
 
 void func_8010802C(StgRec *arg0) {
     StgGrp328 *grp;
-    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes) */
+    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes); asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 y;
     s32 ang;
     StgRec *fx;
@@ -879,12 +879,12 @@ void func_8010802C(StgRec *arg0) {
     arg0->f330 = 0;
     switch (arg0->state) {
     case 0:
-        *(u16 *)((u8 *)arg0 + 0x36E) = (u16) ((*(u16 *)((u8 *)arg0 + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x36E) =  ((*(u16 *)((u8 *)arg0 + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
         if (((arg0->f56 + *(u16 *)((u8 *)arg0 + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
             arg0->state = 1;
             arg0->f32C = 0xF;
         case 1:
-            grp->f04 = grp->f04 - 1;
+            grp->f04 = grp->f04 - 1; /* NEEDED: `grp->f04` is read again at each of its 2 uses, as the original does: a local for it changes 5 differing lines, size 420 -> 416 B */
             if (grp->f04 < 0) {
                 i = 0;
                 do {
@@ -1056,6 +1056,8 @@ extern u32 D_80098844;
 extern u8 D_80114CA4[];
 void func_80108808(StgRec *);
 void func_8003354C(u8 *);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108670(StgRec *arg0) {
     u8 *rec;
     s32 h;
@@ -1109,6 +1111,9 @@ void func_80108670(StgRec *arg0) {
     *(s32 *)(rec + 8) = 0; /* PS1-layout */
     func_80108808(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80108670);
+#endif
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114CC0[];
@@ -1497,7 +1502,7 @@ void func_80109590(StgRec *arg0) {
 void func_801095C0(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     StgRec *r = (StgRec *)arg0;
-    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
+    /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
 
@@ -1519,6 +1524,8 @@ void func_801095C0(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010965C(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
 
@@ -1538,6 +1545,9 @@ void func_8010965C(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010965C);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109768);
 

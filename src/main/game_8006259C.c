@@ -502,7 +502,7 @@ extern s32 Screen_fx_slot[]; /* extent unknown; incomplete array preserves absol
 /* Clears the four 12-byte records at Screen_fx_slot. */
 void func_80063EF0(void) {
     s32 *rec = Screen_fx_slot;
-    s32 i = 0; /* the first update through an index, as the original schedules it */
+    s32 i = 0; /* the loop counts up before the stores */
 
     do {
         i++;

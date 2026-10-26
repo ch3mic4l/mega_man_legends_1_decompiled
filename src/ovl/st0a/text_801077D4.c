@@ -415,7 +415,6 @@ s32 func_80107F14(StgRec *);
 void func_80107C14(StgRec *arg0) {
     PL_WORK *pl;
     s32 temp_v0;
-    u32 var_v0;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (arg0->f08) {
@@ -449,9 +448,8 @@ void func_80107C14(StgRec *arg0) {
     case 4:
         if (func_8003A13C() == 0) {
             pl->fBD = pl->fBD & 0xBF;
-            var_v0 = 1;
             pl->f00 |= 2;
-            arg0->f08 = var_v0;
+            arg0->f08 = 1;
         }
         break;
     }
@@ -541,7 +539,7 @@ s32 func_80107F14(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;
@@ -703,6 +701,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80108478(StgRec *arg0, s8 arg1, s32 arg2) {
     u8 *rec;
     u8 *table;
@@ -768,6 +768,9 @@ u8 *func_80108478(StgRec *arg0, s8 arg1, s32 arg2) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80108478);
+#endif
 
 void func_80108624(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
@@ -784,8 +787,8 @@ void func_80108BDC(void *, s32, s32);
 void func_8010866C(StgRec *arg0, s32 *arg1) {
     s32 m;
     s32 q;
-    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
     u8 count; /* narrow like the original's byte counter: a u32 count swaps s3/s4 and the temp register of q * 3 */
 

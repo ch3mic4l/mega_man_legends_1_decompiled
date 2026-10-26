@@ -369,6 +369,8 @@ void func_801208EC(StgRec *arg0) {
     MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80120968(StgRec *arg0) {
     MATRIX sp10;
     StgRec *parent;
@@ -393,6 +395,9 @@ void func_80120968(StgRec *arg0) {
         func_800318D8((u8 *)arg0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120968);
+#endif
 
 void func_80120A0C(u8 *arg0) {
     func_800318D8(arg0);

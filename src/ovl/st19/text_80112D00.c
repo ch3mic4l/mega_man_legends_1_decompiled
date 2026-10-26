@@ -479,7 +479,7 @@ void func_80112D00(StgHdlRec *arg0) {
         c->state++;
         /* fallthrough */
     case 6:
-        func_80112BD8((StgHdlRec *)c); /* via c, not arg0: a second copy of the pointer takes another saved register */
+        func_80112BD8((StgHdlRec *)c); /* via c, not arg0 (no second copy of the pointer) */
         c->state++;
         /* fallthrough */
     case 7:
@@ -668,6 +668,8 @@ void func_801133E0(StgRec *arg0) {
     func_801139E4(arg0, (St19Rec14 *)var_a1, var_a2);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113460(StgRec *arg0) {
     u8 *var_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
 
@@ -680,6 +682,9 @@ void func_80113460(StgRec *arg0) {
         func_801139E4(arg0, (St19Rec14 *)var_s1, 0xF);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113460);
+#endif
 
 void func_801134E4(StgRec *arg0) {
     u8 *sub = arg0->f4E0;
@@ -710,7 +715,33 @@ void func_80113548(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_801135FC);
+/* Stage-object handler (handler-table caller not visible in C): on the first
+ * frame (state 0) sets the animation via func_800322A8 and sub-record 0x4E0 to
+ * entry 0x14, clears f0D and advances state; then, by scene timer D_800C4C58
+ * (0x1E, 0x87, 0x8C/0x96), switches the sub-record to entry 0x15/0x16/0x17. */
+void func_801135FC(StgRec *rec) {
+    St19Rec14 *sub;
+
+    sub = (St19Rec14 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 8, 0);
+        func_801139E4(rec, sub, 0x14);
+        rec->f0D = 0;
+        rec->state++;
+    }
+    switch (D_800C4C58) {
+    case 0x1E:
+        func_801139E4(rec, sub, 0x15);
+        break;
+    case 0x87:
+        func_801139E4(rec, sub, 0x16);
+        break;
+    case 0x8C:
+    case 0x96:
+        func_801139E4(rec, sub, 0x17);
+        break;
+    }
+}
 
 void func_801136DC(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -744,7 +775,22 @@ void func_80113708(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_801137F0);
+/* Stage-object handler (handler-table caller not visible in C): switches on scene
+ * timer D_800C4C58; at 0xA starts animation 0xA (func_800322A8) and sets the
+ * sub-record at +0x4E0 to entry 0x19, at 0x69 sets it to entry 0x18. No return value. */
+void func_801137F0(StgRec *rec) {
+    u8 *buf = rec->f4E0;
+
+    switch (D_800C4C58) {
+    case 0xA:
+        func_800322A8((u8 *)rec, 0xA, 0);
+        func_801139E4((u8 *)rec, (St19Rec14 *)buf, 0x19);
+        break;
+    case 0x69:
+        func_801139E4((u8 *)rec, (St19Rec14 *)buf, 0x18);
+        break;
+    }
+}
 
 void func_80113874(StgRec *arg0) {
     u8 *temp_s1;
@@ -766,6 +812,8 @@ void func_80113874(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113930(StgRec *arg0) {
     u8 *temp_s1;
 
@@ -786,6 +834,9 @@ void func_80113930(StgRec *arg0) {
         arg0->pos.z = (s16) (arg0->pos.z - 8);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113930);
+#endif
 
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];

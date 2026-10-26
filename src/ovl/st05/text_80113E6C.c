@@ -1090,9 +1090,9 @@ s16 func_80115E98(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
     u8 *s2 = (u8 *)r + 0x308; /* PS1-layout: sub-record at +0x308 */
     s16 n; /* n, i and m stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
-    s16 i;
+    s16 i; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
     s16 m;
-    s8 e;
+    s32 e;
 
     if (r->f03 == 1) {
         u32 k = (u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
@@ -1143,7 +1143,7 @@ clear_flags:
 s16 func_801160F8(StgRec *r) {
     St05Hit4 hit4 = D_801004E0;
     s16 n; /* n, i, sum and mod stay s16: widening any of them changes the code (9, 19, 6 and 17 listing lines) */
-    s16 i;
+    s16 i; /* asm: `sll v0,a1,16; sra v1,v0,16` narrows the counter (a1/v1) that an addiu steps */
     s16 sum;
     s16 mod;
     u32 k;
@@ -1295,7 +1295,7 @@ typedef void StgFnW(StgRec *, u32);
 /* Per-frame wrapper of the stage object D_8012D99C names (the st03 func_8010E4D8 body): keeps last frame's position, fix and turn (pos2, fix2,
  * rot2), runs the state handler D_801317DC[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488. */
 void func_80116578(ObjHdr *h) {
-    /* codegen: the record is viewed through a cast at each use; a StgRec * local copy of h takes a second saved register (12 differing lines, 240 -> 252 B) */
+    /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
@@ -1436,6 +1436,8 @@ extern u32 D_80131814[];
  * address stay in a saved register); the record is addressed through `obj` only (a `u8 *` copy of it: 13 lines, 332 B); the two positions
  * are struct copies (word by word: 17 lines, 336 B; halfword by halfword: 12 lines, 336 B); `sub` is a local (folded into each use: 29
  * lines, 304 B). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116A2C(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record (flag halfword, word, a position at +0xC) */
 
@@ -1470,6 +1472,9 @@ void func_80116A2C(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     func_80116B70(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);
+#endif
 
 extern u32 D_80131808[];
 

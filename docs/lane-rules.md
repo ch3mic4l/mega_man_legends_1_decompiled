@@ -36,7 +36,9 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
   table calls, and a function that calls through a table (a dispatcher), also gets `tools/tablecheck.py --unit UNIT`: no `[call in F]` or
   handler line may name a function of your range (a handler typed unlike its table's call is UB on the PC side).
 - **Before the report:** `tools/formlint.py --range BASE`. Apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its figures.
-  Then run `extentlint`, `xdeclcheck`, `git diff --check BASE HEAD`, `make check`, `make pc-check` and `make hygiene`. Each result goes in the report.
+  Then run `extentlint`, `xdeclcheck`, `.venv/bin/python tools/devicelint.py --range BASE HEAD` (scheduling devices: a finding is fixed, or the function goes
+  back to FUNCTIONAL / `INCLUDE_ASM`; a flagged site that a ruling allows needs its reason in the comment), `git diff --check BASE HEAD`, `make check`,
+  `make pc-check` and `make hygiene`. Each result goes in the report.
 
 **Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
 - Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
@@ -71,7 +73,7 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   result where given: cite them and do not rerun them.
 - For a finding that needs evidence, run that one test (`build/pc/pc_functest --only NAME`) and nothing more.
 - In the review tree you may run `make expected` and `make pc` for one probe. No source mutants: say what one would show.
-- Lints: `.venv/bin/python tools/extentlint.py`, `tools/xdeclcheck.py` and `git diff --check` over the range, plus `tools/tablecheck.py` for the
-  units touched. A `LINT` or `XDECL` line is a finding.
+- Lints: `.venv/bin/python tools/extentlint.py`, `tools/xdeclcheck.py`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py` for the
+  units touched. A `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding.
 - MATCHING forms are judged by the rulings in "Coder rules" above.
 - `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.

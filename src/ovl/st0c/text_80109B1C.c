@@ -650,6 +650,8 @@ INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E8);
  * rgb), the two size bytes f22/f23, the lifetime/height f24, the colour step f26 and the state f08 (and f09 and the byte pair f0A/f0B): sub-type 0 and 1 make the plain
  * shapes (1 picks one of three colours by f0C: red, green, yellow), 2 the third shape, 3 the larger one: it reads a lifetime and a new f0C from the two byte triples
  * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B064(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
     struct {
@@ -733,6 +735,9 @@ void func_8010B064(StgRec *rec) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80109B1C", func_8010B064);
+#endif
 
 void func_8010B2F4(StgRec *arg0) {
     arg0->f0B--;
@@ -879,8 +884,10 @@ void func_8010B698(StgRec *r) {
 void func_8010B6D8(ObjHdr *arg0) {
     u8 *mat;
     VECTOR sv;
+    /* unused frame slot shared with the sibling functions st0b:func_801185D4 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 gap[2]; /* unused frame space (the frame has room the locals do not use) */
     s32 rm[8]; /* the rotation matrix as 8 words */
+    /* unused frame slot shared with the sibling functions st0b:func_801185D4 (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad[16]; /* unused frame space */
 
     if (((StgRec *)arg0)->f08 == 0) {
@@ -940,7 +947,7 @@ extern u8 D_8010D854[];
 void func_8010B838(StgRec *arg0) {
     VECTOR sc;
     u32 flags;
-    u8 idx; /* narrow index: widening it changes 46 listing lines and shrinks the function from 688 to 660 bytes */
+    u8 idx; /* narrow index: widening it changes 46 listing lines and shrinks the function from 688 to 660 bytes; asm: `andi v0,a3,0xff` narrows the counter (a3) that an addiu steps */
 
     flags = arg0->f00;
     arg0->f00 = flags | 2;
