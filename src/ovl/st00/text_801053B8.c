@@ -626,6 +626,8 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010606C(StgRec *arg0) {
     s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
     s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
@@ -658,6 +660,9 @@ void func_8010606C(StgRec *arg0) {
     arg0->f1DA = D_8011BF60[arg0->f03].y;
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
