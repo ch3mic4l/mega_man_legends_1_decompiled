@@ -2164,7 +2164,72 @@ void func_8010EFE8(StgRec *arg0) {
     PS1_FN(StgFn, D_80114214[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F024);
+extern StgCountEnt D_801141BC[];
+extern u32 D_80118548[];
+extern u8 D_8009CF88[];
+/* The same function as st05's func_80129ACC (identical asm: tools/families.py). */
+void func_8010F024(StgRec *arg0) {
+    s16 i; /* a halfword counter: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes */
+    StgRec *p;
+    u8 *gw = PS1_P(u8, PS1_A(&D_800C1B10)); /* PS1-layout: the original holds the Game_work address in a register from the start, for the byte at +0x51 */
+
+    switch (*(s8 *)&Game_stage) {
+    case 5:
+        if (D_800C1B62[0] == 0) {
+            arg0->f03 = 0;
+        } else if (D_800C1B62[0] == 1) {
+            arg0->f03 = 1;
+        } else if (D_800C1B62[0] < 8) {
+            arg0->f03 = 2;
+        } else {
+            arg0->f03 = 3;
+        }
+        break;
+    case 6:
+        if (D_800C1B62[0] == 0) {
+            arg0->f03 = 4;
+        } else if (D_800C1B62[0] < 6) {
+            arg0->f03 = 5;
+        } else if (D_800C1B62[0] < 8) {
+            arg0->f03 = 6;
+        } else {
+            arg0->f03 = 7;
+        }
+        break;
+    case 8:
+        if (D_800C1B62[0] < 8) {
+            arg0->f03 = 8;
+        } else {
+            arg0->f03 = 9;
+        }
+        break;
+    case 0x19:
+        arg0->f03 = 0xA;
+        break;
+    default:
+        arg0->f03 = 0xFF;
+        break;
+    }
+    if (*(s8 *)(gw + 0x51) != 0) { /* PS1-layout: Game_work +0x51 */
+        arg0->f03 = 0xFF;
+    }
+    if (arg0->f03 == 0xFF) {
+        func_80031A4C((u8 *)arg0);
+        return;
+    }
+    for (i = 0; i < D_801141BC[arg0->f03].count; i++) {
+        p = (StgRec *)func_80031518();
+        if (p != NULL) {
+            p->f00 = 5;
+            p->f02 = 4;
+            p->f0C = arg0->f03;
+            p->f0D = i;
+            *((u8 *)arg0 + 0x14 + i) = (u32)((u8 *)p - D_8009CF88) / 0x10C; /* PS1-layout */
+            D_80118548[i] = PS1_A(p);
+        }
+    }
+    arg0->f08 = arg0->f08 + 1;
+}
 
 void func_8010F32C(StgRec *);
 void func_8010F3DC(StgRec *);
@@ -2175,8 +2240,6 @@ void func_8010F23C(StgRec *arg0) {
     func_8010FCD0(arg0);
 }
 
-extern StgCountEnt D_801141BC[];
-extern u32 D_80118548[];
 extern u8 D_80118588[];
 
 void func_8010F274(StgRec *arg0) {
@@ -2218,7 +2281,6 @@ typedef struct {
     s16 f1C;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
-extern u8 D_8009CF88[];
 void func_8010F6C4(StgRec *, StgRec *);
 s16 func_8010F900(StgRec *, StgRec *);
 /* The same function as st06's func_8011A2B4 (identical asm: tools/families.py). */
