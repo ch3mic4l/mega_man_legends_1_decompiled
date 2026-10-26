@@ -1812,31 +1812,36 @@ void func_8010E474(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
+/* The per-frame step of a st00 stage handler (queued-object table entry). It publishes the record's position to the two camera
+ * position words (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (func_8010E474 + func_8010DAE0 once
+ * the record has a state, func_8010DBF0 while f08 is 0), and while the flag f0B is 1 counts f0D up to 4; each time it wraps, the
+ * colour word f15E steps by 0x421 and the flag clears when it reaches 0x4210. h: the record. The owner and the camera words'
+ * meaning are not known, so the name stays. */
 void func_8010E500(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
 
-    D_800B51DC[0] = arg0->pos.x;
-    D_800B51DE[0] = arg0->pos.y;
-    D_800B51E0[0] = arg0->pos.z;
-    if (arg0->f08 != 0) {
-        func_8010E474(arg0);
-        func_8010DAE0(arg0);
+    D_800B51DC[0] = rec->pos.x;
+    D_800B51DE[0] = rec->pos.y;
+    D_800B51E0[0] = rec->pos.z;
+    if (rec->f08 != 0) {
+        func_8010E474(rec);
+        func_8010DAE0(rec);
     } else {
-        func_8010DBF0(arg0);
+        func_8010DBF0(rec);
     }
-    if (arg0->f0B != 0 && arg0->f0B == 1) { /* both tests are in the asm (beqz, then bne against 1) */
-        arg0->f0D++;
-        if (arg0->f0D == 4) {
-            arg0->f0D = 0;
-            arg0->f15E += 0x421;
-            if ((s16)arg0->f15E == 0x4210) {
-                arg0->f0B = 0;
+    if (rec->f0B != 0 && rec->f0B == 1) { /* both tests are in the asm (beqz, then bne against 1) */
+        rec->f0D++;
+        if (rec->f0D == 4) {
+            rec->f0D = 0;
+            rec->f15E += 0x421;
+            if ((s16)rec->f15E == 0x4210) {
+                rec->f0B = 0;
             }
         }
     }
-    D_800B51C4[0] = arg0->pos.x;
-    D_800B51C6[0] = arg0->pos.y;
-    D_800B51C8[0] = arg0->pos.z;
+    D_800B51C4[0] = rec->pos.x;
+    D_800B51C6[0] = rec->pos.y;
+    D_800B51C8[0] = rec->pos.z;
 }
 
 extern u32 D_8011C784[];
