@@ -1760,3 +1760,10 @@ The overlay functions converted by m7-sweep91 (st00 `func_8010DE68`, `func_8010E
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | the functions of `git log 314143e8a..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |
+
+### The sweep92 conversions (m7-sweep92 r1, 2026-10-26): names kept
+The overlay functions converted by m7-sweep92 (st00 `func_8010148C`: a title-controller step that puts the sprite object in mode 4; `func_8010E248`, `func_8010EA34`: object state steps that start an animation; `func_8010EC54`: the per-frame step that publishes the record's position to the camera words, an `ObjCall` table entry; st1e `func_801003A0`: a scene-script step that parks the sprite object at a fixed position) got a block comment and readable parameters (`c`, `obj`, `h`/`rec`, `ctl`). **None is renamed**: each is a handler or step reached through a table or a script whose owner object is not read yet.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log affc1c60e..HEAD` (`[sym]` commits) | same | func | kept: handlers and steps whose owner object is not read yet |

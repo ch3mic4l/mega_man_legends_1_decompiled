@@ -1746,11 +1746,11 @@ void func_8010E20C(StgRec *obj) {
 }
 
 /* State step: at state 0 starts animation 0x1C and advances the state. */
-void func_8010E248(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->fAC = 0x1C;
-        func_800322A8((u8 *)arg0, 0x1C, 0);
-        arg0->state++;
+void func_8010E248(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->fAC = 0x1C;
+        func_800322A8((u8 *)obj, 0x1C, 0);
+        obj->state++;
     }
 }
 
@@ -1988,20 +1988,20 @@ void func_8010EBE4(StgRec *obj) {
 /* The per-frame step of a st00 stage handler (an ObjCall table entry): like func_8010E500 it publishes the record's position to the camera position words
  * (D_800B51DC.. before the step, D_800B51C4.. after it); it runs func_8010EBE4 while f08 is set, else func_8010E928, then func_8010E818. */
 void func_8010EC54(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
 
-    D_800B51DC[0] = arg0->pos.x;
-    D_800B51DE[0] = arg0->pos.y;
-    D_800B51E0[0] = arg0->pos.z;
-    if (arg0->f08 != 0) {
-        func_8010EBE4(arg0);
+    D_800B51DC[0] = rec->pos.x;
+    D_800B51DE[0] = rec->pos.y;
+    D_800B51E0[0] = rec->pos.z;
+    if (rec->f08 != 0) {
+        func_8010EBE4(rec);
     } else {
-        func_8010E928(arg0);
+        func_8010E928(rec);
     }
-    func_8010E818(arg0);
-    D_800B51C4[0] = arg0->pos.x;
-    D_800B51C6[0] = arg0->pos.y;
-    D_800B51C8[0] = arg0->pos.z;
+    func_8010E818(rec);
+    D_800B51C4[0] = rec->pos.x;
+    D_800B51C6[0] = rec->pos.y;
+    D_800B51C8[0] = rec->pos.z;
 }
 
 /* Init step of a stage object (run while f08 is 0): sets fixed values in f1C/f20/f24, resets the animation (fAC = 0), sets the
