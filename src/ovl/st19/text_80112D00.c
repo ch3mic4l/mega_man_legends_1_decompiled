@@ -668,6 +668,8 @@ void func_801133E0(StgRec *arg0) {
     func_801139E4(arg0, (St19Rec14 *)var_a1, var_a2);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113460(StgRec *arg0) {
     u8 *var_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
 
@@ -680,6 +682,9 @@ void func_80113460(StgRec *arg0) {
         func_801139E4(arg0, (St19Rec14 *)var_s1, 0xF);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113460);
+#endif
 
 void func_801134E4(StgRec *arg0) {
     u8 *sub = arg0->f4E0;
@@ -766,6 +771,8 @@ void func_80113874(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113930(StgRec *arg0) {
     u8 *temp_s1;
 
@@ -786,6 +793,9 @@ void func_80113930(StgRec *arg0) {
         arg0->pos.z = (s16) (arg0->pos.z - 8);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113930);
+#endif
 
 extern s32 D_80119AE0[];
 extern s32 D_80119B60[];
