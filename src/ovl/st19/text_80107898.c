@@ -690,14 +690,13 @@ extern u32 D_8011802C[];
 void func_8002F9C4(u8 *, u8 *);
 void func_80109874(StgRec *arg0);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108F5C(StgRec *arg0) {
     SVECTOR sv;
     VECTOR dir;
     VECTOR out;
-    u16 tv;
+    s32 tv;
     s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
+    /* unused frame slot shared with the sibling functions st06:func_8011B5F0, st0b:func_8010E8DC, st10:func_80109AA8 (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
     *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
@@ -717,10 +716,10 @@ void func_80108F5C(StgRec *arg0) {
     *(SVECTOR *)((u8 *)arg0 + 0xCC) = sv; /* PS1-layout */
     tv = *(u16 *)(D_80117EFA + arg0->f03 * 0x2C);
     arg0->f6E = tv;
-    m = (s16)tv;
-    arg0->f44 = (sv.vx * m) >> 4;
-    arg0->f46 = (sv.vy * m) >> 4;
-    arg0->f48 = (sv.vz * m) >> 4;
+    m = (s16)tv; /* kept as written: cast `(s16)` removed changes 13 lines (936 -> 932 B) */
+    arg0->f44 = (sv.vx * m) >> 4; /* kept as written: reread `sv.vx` x2 cached in a local changes 21 lines (936 -> 932 B) */
+    arg0->f46 = (sv.vy * m) >> 4; /* kept as written: reread `sv.vy` x2 cached in a local: 26 differing lines */
+    arg0->f48 = (sv.vz * m) >> 4; /* kept as written: reread `sv.vz` x2 cached in a local: 29 differing lines */
     m = *(s16 *)(D_80117EFC + arg0->f03 * 0x2C);
     arg0->f4C = (sv.vx * m) >> 4;
     arg0->f4E = (sv.vy * m) >> 4;
@@ -747,9 +746,6 @@ void func_80108F5C(StgRec *arg0) {
     func_80109874(arg0);
     PS1_FN(StgFn, D_8011802C[D_80117F14[arg0->f03 * 0x2C]])(arg0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108F5C);
-#endif
 
 void func_80109A38(u8 *);
 void func_8010991C(StgRec *);
