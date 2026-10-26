@@ -209,6 +209,29 @@ def test_d7_a_base_pointer_used_through_the_function_is_clean():
     assert "D7" not in rules(fn(body))
 
 
+def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
+    """families16 review P2 (st09 func_8010A68C): `s2 = (u8 *)arg0 + 0x308` with `arg0` a local copy of the parameter, used only in case 5."""
+    head = "void f(u8 *h)"
+    body = ("    StgRec *arg0 = (StgRec *)h;\n    u8 *s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;\n\n    switch (arg0->f09) {\n"
+            "    case 0:\n        func_80109FA0(arg0);\n        break;\n    case 5:\n        *(u32 *)(s2 + 4) = 1;\n        break;\n    }")
+    assert "D7" in rules(fn(body, head))
+    assert "D7" in rules(fn(body.replace("u8 *s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;", "u8 *s2;\n    s2 = (u8 *)arg0 + 0x308;"), head))      # the assignment form
+
+
+def test_d7_pointer_local_base_near_misses_stay_clean():
+    head = "void f(u8 *h)"
+    pre = "    StgRec *arg0 = (StgRec *)h;\n"
+    # the address is used in two cases: a base held for several uses is not the device
+    assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    switch (arg0->f09) {\n    case 0:\n        func_80109FA0(arg0);\n        *(u32 *)(s2 + 4) = 1;\n"
+                                "        break;\n    case 5:\n        *(u32 *)(s2 + 8) = 1;\n        break;\n    }", head))
+    # used before any call
+    assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    *(u32 *)(s2 + 4) = 1;\n    func_80109FA0(arg0);", head))
+    # a value loaded through the base is not an address
+    assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0->p + 0x308;\n    func_80109FA0(arg0);\n    *(u32 *)(s2 + 4) = 1;", head))
+    # a plain integer base is not an address
+    assert "D7" not in rules(fn(pre + "    s32 n = arg0->f04;\n    s32 m = n + 8;\n    func_80109FA0(arg0);\n    arg0->f08 = m;", head))
+
+
 def test_d7_a_pointer_loaded_from_memory_is_not_an_address():
     body = "    u8 *g = a->p;\n    func_8002F9C4(a);\n    g[0] = 1;"
     assert "D7" not in rules(fn(body))

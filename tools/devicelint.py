@@ -585,18 +585,19 @@ def stable_addr(rhs):
 
 
 def rule_d7(fn, out):
+    bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 func_8010A68C)
     for lc in fn.locals:
         if not lc.is_ptr or lc.is_arr or not lc.reads:
             continue
         first = None
-        if lc.init and addr_rhs(lc.init, fn.params) and stable_addr(lc.init):
+        if lc.init and addr_rhs(lc.init, bases) and stable_addr(lc.init):
             first = (lc.stmt_idx, lc.init)
         else:
             for i in lc.writes:
                 if i == lc.stmt_idx:
                     continue
                 m = re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\s*=\s*([^;]*);", fn.stmts[i][2])
-                if m and addr_rhs(m.group(1), fn.params) and stable_addr(m.group(1)):
+                if m and addr_rhs(m.group(1), bases) and stable_addr(m.group(1)):
                     first = (i, m.group(1))
                 break                       # only the first assignment decides
         if not first:
