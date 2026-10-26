@@ -363,7 +363,37 @@ void func_80100B38(ObjHdr *h) {
     func_801010D8((StgRec *)h, p);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100BAC);
+void func_80100BAC(StgRec *arg0) {
+    StgTabRec *sub = (StgTabRec *)((u8 *)arg0 + 0x500); /* PS1-layout */
+    u32 i;
+
+    arg0->f00 |= 2;
+    arg0->f54 = 0;
+    if (arg0->f03 == 0) {
+        arg0->f56 = 0xC00;
+    } else {
+        arg0->f56 = 0x800;
+    }
+    arg0->f158 = 0x02000200;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    arg0->f15E = 0;
+    for (i = 0; i < 0x18; i++) {
+        *(s16 *)((u8 *)arg0 + 0x186 + i * 8) = 0x4210; /* PS1-layout */
+    }
+    *(u16 *)((u8 *)arg0 + 0x22E) |= 0x8000; /* PS1-layout */
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_80101090((s32)PS1_A(arg0), sub, 0);
+    arg0->pad109[2] = 0; /* +0x10B */
+    arg0->pad115[2] = 0; /* +0x117 */
+    *(s8 *)&arg0->pad115[0x2E] = -1; /* +0x143 */
+    *(s8 *)&arg0->pad115[0x32] = -1; /* +0x147 */
+    *(s8 *)&arg0->pad115[0x36] = -1; /* +0x14B */
+    *(s8 *)&arg0->pad115[0x3A] = -1; /* +0x14F */
+    arg0->state = 0;
+    arg0->f0D++;
+}
 
 void func_80100CA8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
