@@ -1622,6 +1622,8 @@ void func_80113888(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 /* The set-up of a shot (the same function as st05's Stg_shot_init, with a different store order): aim from the player's heading or the shot's own, spread by a random amount, velocity from the unit vector. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a store order (the table address after the two clears) that only fixes the register allocation (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_801131C4(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -1714,6 +1716,9 @@ void func_801131C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801131C4);
+#endif
 void func_801135CC(StgRec *r) {
     u16 x;
     u16 y;

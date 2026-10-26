@@ -134,7 +134,7 @@ units:
     asm/us/ovl/st0a/data/data.data.s.o: {word.text: 1}
     src/ovl/st0a/text.c.o: {abs-sym.bss: 24}
     src/ovl/st0a/text_80108794.c.o: {abs-sym.bss: 26}
-    src/ovl/st0a/text_8010F1F0.c.o: {abs-sym.bss: 4}
+    src/ovl/st0a/text_8010F1F0.c.o: {abs-sym.bss: 6}
   st0b:
     asm/us/ovl/st0b/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 30}
     src/ovl/st0b/text.c.o: {abs-sym.bss: 4}
