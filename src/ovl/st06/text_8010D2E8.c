@@ -225,6 +225,8 @@ void func_8010D7E8(StgRec *r) {
 }
 
 /* The same function as st04's func_8010528C (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8010D8A4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
@@ -247,6 +249,9 @@ s32 func_8010D8A4(StgRec *arg0) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010D8A4);
+#endif
 
 extern u32 D_801251B8[];
 
@@ -349,6 +354,8 @@ void func_8010DD0C(StgRec *arg0) {
 }
 
 extern u8 D_801251C0[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010DD70(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -384,6 +391,9 @@ void func_8010DD70(StgRec *arg0) {
     arg0->f0D = 0;
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010DD70);
+#endif
 
 void func_8010DE88(StgRec *r) {
     s16 temp_v0;
@@ -478,6 +488,8 @@ void func_8010E11C(StgRec *arg0) {
 }
 
 extern u8 D_801251E4[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E234(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -513,6 +525,9 @@ void func_8010E234(StgRec *arg0) {
     arg0->f0D = 0;
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E234);
+#endif
 
 s32 func_8010EB68(void);
 
