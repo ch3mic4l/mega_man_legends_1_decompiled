@@ -1711,3 +1711,10 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80021834` | `Map_cell_cull` (was `func_80021834`) | func | behaviour: MATCHING; for one map cell (x, y, tile) the map walk func_80020BB4 and its quadrant loops func_80021258 / func_80021548 hand it: sets the point's height from the tile, rotates it with the GTE, drops it outside the depth limit (scratchpad 0x76) or the depth-scaled reach, then sends a negative tile to func_8002196C or sets the tile's bit in one of the two bitmaps at STAGE_CLEAR_LOW_FIRST by depth; locals `mac` (the rotated point), `reach` (the depth over 4, then the reach). The bitmaps' meaning for the drawer is not established, so they keep their memmap name |
+
+### The families13 conversions (m7-families13 r1, 2026-10-25): names kept
+`st0b 0x80112004` and its copy `st0d 0x80104444` (956 B, identical asm) got their comment and readable parameters (`rec` the stage record, `aim` the aim sub-record at +0xCC, `entry` / `first` the table entries). **Neither is renamed**: each steps an aim record (the countdown, the next table entry, the move of the record and the player by the entry's position, the hit-word damage taken from the health) but the code does not show what object owns the record or what the table `D_8011BB48` (st0b) / `D_8010DB90` (st0d) holds beyond its 12-byte rows, so any `Subsys_verb_noun` would be a guess. The damage mask is `HIT_DAMAGE_MASK` (the same name and meaning as st05's, acknowledged in `config/pc_lint_acknowledged.yaml`). Fields keep their offset names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x80112004`, `st0d 0x80104444` | same | func | kept: the per-frame step of a record with an aim sub-record (table rows of 12 bytes, countdown, deltas from `func_801123C0` / `func_80104800`); the owner object is unknown |
