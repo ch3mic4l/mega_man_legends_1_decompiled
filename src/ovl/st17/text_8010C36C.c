@@ -2143,6 +2143,8 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801128C4(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -2236,6 +2238,9 @@ void func_801128C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801128C4);
+#endif
 
 void func_80112CCC(StgRec *r) {
     u16 x;
@@ -2426,7 +2431,7 @@ void func_8011338C(StgFx *arg0) {
                 dz = (r2 >> 10) | 0xFF00;
             }
             p->x += dx;
-            p->y += dy; /* y before z: the scheduler emits z first for the other order */
+            p->y += dy; /* y before z */
             p->z += dz;
         }
     }
@@ -2473,7 +2478,7 @@ void func_80113528(StgFx *arg0) {
                 dz = (r2 >> 10) | 0xFF00;
             }
             p->x += dx;
-            p->y += dy; /* y before z: the scheduler emits z first for the other order */
+            p->y += dy; /* y before z */
             p->z += dz;
         }
     }
@@ -2502,6 +2507,8 @@ extern u8 D_8011C271[];
 extern u16 D_8011C2A4[];
 extern u16 D_8011C2A6[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113894(StgRec *rec)
 {
     StgFx *fx = (StgFx *)rec;
@@ -2542,6 +2549,9 @@ void func_80113894(StgRec *rec)
     fx->f28 = (s8)fx->f0D * 10 + 0xA0;
     fx->f20 = *pz;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113894);
+#endif
 
 void func_80113A70(StgRec *arg0) {
     u32 temp_v0;
@@ -2755,7 +2765,10 @@ extern u16 D_8011C4E8[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the colour built by two stores to one halfword (red and green with bit 15, then blue ORed in) where the original makes one sh: an intermediate store, a device the shared-frame-slot ruling does not excuse (devsweep2 r2 review P2; the one-store forms tried leave 19-23 lines differing); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 234147bea is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* the original keeps 16 unused bytes of frame */
     s32 i;
     s32 first_word;
@@ -2783,6 +2796,9 @@ void Stg_anim_palette_step(StgRec *rec) {
         func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", Stg_anim_palette_step);
+#endif
 
 s32 func_801146A8(StgAnim *a) {
     StgAnimCmd *c;
@@ -3136,6 +3152,8 @@ void func_80115034(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_80115274(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -3161,7 +3179,12 @@ void func_80115274(StgRec *arg0) {
     arg0->state = 0;
     arg0->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80115274);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_801153D0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -3187,3 +3210,6 @@ void func_801153D0(StgRec *arg0) {
     arg0->state = 0;
     arg0->f0B = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801153D0);
+#endif

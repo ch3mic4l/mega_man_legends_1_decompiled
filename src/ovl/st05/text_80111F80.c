@@ -528,7 +528,7 @@ void func_80112284(StgRec *obj) {
         obj->fAC = 0;
         obj->f330 = 0;
         obj->f32C = 0x20;
-        /* matching form: the link word at +0x35C is loaded again at each of the three uses below, not kept in a local pointer; a target-pointer local changes the register allocation and loses MATCH (the original reloads it) */
+        /* matching form: the link word at +0x35C is loaded again at each of the three uses below, not kept in a local pointer; a target-pointer local loses MATCH (the original reloads it) */
         *(St05P8 *)D_80137F30 = *(St05P8 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x14); /* PS1-layout: the link is a word (StgRec types its low half f35C) */
         *(St05P16 *)D_80137F38 = *(St05P16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x1C); /* PS1-layout */
         func_8002FFC4(D_80137F30, D_80137F38, *(s16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x56), 0x100, 0, 0); /* PS1-layout */
@@ -738,8 +738,7 @@ extern u8 D_801313D8[];
 void func_80112B58(StgRec *obj) {
     St05Rec328 *sub = (St05Rec328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 yaw;
-    u16 pitch;
-    s8 kind;
+    u16 pitch; /* NEEDED: `pitch` stays u16: as u32 it changes 23 differing lines, size 1448 -> 1444 B */
     u16 *ang;
     u8 *shot;
 
@@ -1181,6 +1180,8 @@ extern u32 D_80138020;
  * companion and the object itself are recorded by kind in D_801380A0 / D_801380B8 (the scratchpad byte 0 in D_80138020, D_80138080 cleared); kind 2 also makes a second object
  * (func_80031518: type 0xD) at D_80138094 and sets bit 6 of the byte +0xF of the object at D_801380A4. The animation is started (func_800322A8, 0). The matching form: the pointers
  * `scratch`, `obj_bytes` and `kind`, the `if (1)` and the tail-reloaded byte +3 are the compiler's register-allocation and scheduling needs, not meaning. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801139EC(StgRec *obj) {
     St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
     u8 *comp;
@@ -1296,3 +1297,6 @@ void func_801139EC(StgRec *obj) {
     sub->f4B = 0;
     func_800322A8(obj_bytes, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801139EC);
+#endif

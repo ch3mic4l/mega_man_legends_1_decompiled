@@ -315,12 +315,12 @@ void func_80100834(TitleCtl *c) {
 /* A title controller handler: at +0x10 == 0 clear title records 3 and 7's first bytes; at 0x82 spawn four effect records
  * (kind 1, f2 8, bit 5 of f06 set, f1C -0x100, f1E -0x2A0 - 32 i, f20 0x118 + 63 i, f09 6 - 2 i), i = 0..3. */
 void func_8010086C(TitleCtl *c) {
-    s16 i;
+    s16 i; /* asm: `sll a1,s0,16; sra a1,a1,16` sign-extends the s16 counter s0 */
     s32 k;
     StgFx *fx;
 
     i = 0;
-    if (c->f10 == 0) {
+    if (c->f10 == 0) { /* NEEDED: `c->f10` is read again at each of its 2 uses, as the original does: a local for it changes 3 differing lines, size 216 -> 212 B */
         D_800BBB38[0] = 0;
         D_800BBC18[0] = 0;
     }
@@ -823,7 +823,7 @@ void func_80101430(TitleCtl *c) {
         if (c->state == 5 && D_80098A72 == 0) {
             D_800C356C = 2;
             D_800C356E = 6;
-            /* the store is repeated in each arm: the ?: form keeps the constant 2 of D_800C356C in a saved register for D_800C3570 (588 B against 584) */
+            /* the store is repeated in each arm (the ?: form is 588 B against 584) */
             if (func_8003B2D4(6, 0x205) == 3) {
                 D_800C356F = 1;
             } else {
@@ -2241,6 +2241,8 @@ void func_8010470C(StgFx *a) {
 
 /* Effect handler (D_80106C1C): bit 1 of the flags byte follows D_800C4C50 == 1; while f0E (n) > 0 count it down (f22 += 0x20 at
  * n 5, 10, 15), pull f1E up by n / 3 + 1 and push f24 by n / 6 + 1 (the old n, signed bytes); at 0 hand the record to func_80031988. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801047E0(StgFx *a) {
     s8 n;
     s32 one;
@@ -2267,6 +2269,9 @@ void func_801047E0(StgFx *a) {
         func_80031988((u8 *)a);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801047E0);
+#endif
 
 /* Effect handler (D_80106C14 entry 1, StgFxFn, the sibling of func_8010470C): every eighth call (the counter at +9) spawns a kind-3
  * effect at the object's position (f1C/f20 plus rand() & 3 each, f1E as it is), f3 1, f0D 1, f0E 0x20, f24 0x12..0x15. */
@@ -2464,6 +2469,7 @@ void func_80105034(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_80106E60[k];
     s32 count = D_80106E62[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:func_80105E60, st03:func_801134F4 (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;

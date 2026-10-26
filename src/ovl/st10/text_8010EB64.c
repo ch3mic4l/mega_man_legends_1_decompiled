@@ -197,6 +197,8 @@ PS1_LAYOUT(Tri3, 3);
 extern Tri3 D_801002D0;
 extern Tri3 D_801002D4;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010EB64(StgRec *r) {
     StgFx *arg0 = (StgFx *)r; /* the table calls this handler with the record; this view is the effect layout it fills */
     struct {
@@ -280,6 +282,9 @@ void func_8010EB64(StgRec *r) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010EB64", func_8010EB64);
+#endif
 
 void func_8010EDF4(StgRec *arg0) {
     arg0->f0B--;

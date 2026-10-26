@@ -865,7 +865,7 @@ extern u8 D_80118628[4];
 s32 func_8011341C(StgRec *arg0) {
     u8 *p;
     s16 sum; /* matching: s16 sum and s16 i (widening either changes 19 listing lines and shrinks the function) */
-    s16 i;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 lim;
 
     p = D_80118628;
@@ -942,7 +942,6 @@ extern StgByteCur D_80118D34[];
 void func_801137D0(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_80118D34;
-    s32 pad; /* frame size: the original keeps 0x10 bytes of unused locals */
     s8 c; /* matching: c stays a signed byte (an s32 c changes 20 listing lines and shrinks the function from 232 to 224 bytes) */
     s32 b;
 
@@ -955,7 +954,7 @@ void func_801137D0(void) {
         }
     }
     cur->fD = cur->fC = PS1_P(u8, cur->f4)[cur->fE];
-    c = PS1_P(s8, cur->f8)[cur->f11 + 1];
+    c = PS1_P(s8, cur->f8)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
     if (c != 0x7E) {
         if (c == 0x7F) {
             cur->f11 = 0;

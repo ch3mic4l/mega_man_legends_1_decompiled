@@ -300,6 +300,8 @@ void func_801144C8(u8 *rec, void *cur) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801146D8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 temp_a1;
@@ -407,6 +409,9 @@ void func_801146D8(ObjHdr *h) {
         func_80032488(arg0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801146D8);
+#endif
 
 /* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
  * flag 2 of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
@@ -1388,6 +1393,8 @@ void func_80116B78(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116C10(StgRec *r) {
     StgMove *m;
     u8 *temp_s1;
@@ -1414,6 +1421,9 @@ void func_80116C10(StgRec *r) {
         *(u32 *)(temp_s1 + 0x14) /* PS1-layout */ |= 2;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116C10);
+#endif
 
 void func_80116D08(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -1688,6 +1698,8 @@ void func_80117548(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80117658(StgRec *arg0) {
     if (arg0->fA7 != 0) {
         u8 *cnt = (u8 *)arg0 + 0x0A; /* PS1-layout */
@@ -1698,6 +1710,9 @@ void func_80117658(StgRec *arg0) {
     }
     func_80032488(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117658);
+#endif
 
 void func_801176B0(StgRec *arg0) {
     if (arg0->fA7 != 0) {

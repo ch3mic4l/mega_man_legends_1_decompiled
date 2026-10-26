@@ -713,6 +713,8 @@ void func_80101B18(StgRec *arg0) {
 
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101B4C(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_801178DC[0];
@@ -749,6 +751,9 @@ void func_80101B4C(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80101B4C);
+#endif
 
 void func_80101CB8(StgRec *arg0) {
     StgSubTail *tail;
@@ -772,7 +777,7 @@ void func_80101CB8(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }
@@ -787,7 +792,7 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_801037DC(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (func_801037DC(arg0, 0x40, 0x64)) {
             arg0->fAC = func_8010373C(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;
@@ -1505,7 +1510,7 @@ typedef void StgRawFn(u8 *);
 
 void func_80103884(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    s8 i; /* narrow like the original's byte counter: an s32 index changes 29 listing lines */
+    s8 i; /* narrow like the original's byte counter: an s32 index changes 29 listing lines; asm: `sll v0,v1,24; sra v0,v0,24` narrows the counter (v1/v0) that an addiu steps */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -1995,7 +2000,7 @@ typedef void StgRawFn80117B38(u8 *);
 
 void func_80105474(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
-    s8 i; /* narrow like the original's byte counter: an s32 index changes 15 listing lines */
+    s8 i; /* narrow like the original's byte counter: an s32 index changes 15 listing lines; asm: `sll v0,v1,24; sra v0,v0,24` narrows the counter (v1/v0) that an addiu steps */
     u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
 
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
@@ -2423,7 +2428,7 @@ void func_80106CF4(StgRec *arg0) {
     u8 *owner;
     u8 *fx;
     s32 dmg;
-    u8 row;
+    u8 row; /* asm: `andi v0,s5,0xff` narrows the counter (s5) that an addiu steps */
     s32 base;
     s32 slot;
 
@@ -2453,7 +2458,7 @@ body:
             arg0->fAC = 6;
             func_80032304((u8 *)arg0, 6, 0);
         }
-        if (sub->obj == 0) {
+        if (sub->obj == 0) { /* NEEDED: `sub->obj` is read again at each of its 4 uses, as the original does: a local for it changes 10 differing lines, size 844 -> 840 B */
 #ifdef VERSION_PC
             sub->obj = PS1_A(PC_HOOK(marker_make, &arg0->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
 #else

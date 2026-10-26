@@ -359,6 +359,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2) {
     u8 *rec;
     u8 *table;
@@ -424,6 +426,9 @@ u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101B58);
+#endif
 
 void func_80101D04(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
@@ -440,8 +445,8 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 void func_80101D4C(StgRec *arg0, s32 *arg1) {
     s32 m;
     s32 q;
-    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
     u8 count; /* narrow like the original's byte counter: a u32 count swaps s3/s4 and the temp register of q * 3 */
 

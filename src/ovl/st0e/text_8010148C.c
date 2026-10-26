@@ -568,6 +568,8 @@ extern u32 D_80098844;
 extern u8 D_801102EC[];
 void func_801028BC(StgRec *);
 void func_8003354C(u8 *);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102724(StgRec *arg0) {
     u8 *rec;
     s32 h;
@@ -621,10 +623,15 @@ void func_80102724(StgRec *arg0) {
     *(s32 *)(rec + 8) = 0; /* PS1-layout */
     func_801028BC(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102724);
+#endif
 
 extern u32 D_80110308[];
 void func_80104D34(StgRec *arg0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801028BC(StgRec *arg0) {
     u8 *s5 = (u8 *)arg0 + 0x348; /* PS1-layout */
     u8 *s6 = (u8 *)arg0 + 0xC4; /* PS1-layout */
@@ -830,6 +837,9 @@ void func_801028BC(StgRec *arg0) {
         func_8002C8CC((u8 *)arg0, 0xA0, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801028BC);
+#endif
 
 void func_801031D0(StgRec *arg0) {
     func_80031824((u8 *)arg0);
@@ -992,7 +1002,7 @@ void func_80103644(StgRec *arg0) {
 
 /* The same function as st09's func_8010BE3C (identical asm: tools/families.py). */
 void func_80103674(StgRec *r) {
-    /* kept s16: widening changes the register allocation and frame (function shrinks by 8 bytes) */
+    /* kept s16: widening changes the code (the function shrinks by 8 bytes) */
     s16 heading = r->f56;
     s32 target = r->f380;
 
@@ -1014,6 +1024,8 @@ void func_80103674(StgRec *r) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103710(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
 
@@ -1033,6 +1045,9 @@ void func_80103710(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80103710);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010381C);
 
@@ -1388,6 +1403,8 @@ void func_80104980(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104A80(StgRec *arg0) {
     u8 *temp_s1;
     u8 *temp_s2;
@@ -1411,6 +1428,9 @@ void func_80104A80(StgRec *arg0) {
     temp_s1[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
     temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104A80);
+#endif
 
 void func_80104B34(StgRec *arg0) {
     func_80103500(arg0);
@@ -1579,6 +1599,8 @@ void func_801051B0(StgRec *arg0) {
                   *(u32 *)((u8 *)arg0 + 0x370) /* PS1-layout */ | 0x04000000, 0, 0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105228(StgRec *arg0) {
     u32 *tbl;
     u8 *ent;
@@ -1610,6 +1632,9 @@ void func_80105228(StgRec *arg0) {
         arg0->f09 = 3;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105228);
+#endif
 
 void func_801052EC(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
@@ -2087,6 +2112,8 @@ void func_80106338(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106380(StgRec *arg0) {
     s32 temp_v0;
     u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
@@ -2110,7 +2137,12 @@ void func_80106380(StgRec *arg0) {
         arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010645C(StgRec *r) {
     StgMove *m;
     u16 temp_s2;
@@ -2141,6 +2173,9 @@ void func_8010645C(StgRec *r) {
     }
     r->f54 = temp_s2;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010645C);
+#endif
 
 void func_80106568(StgRec *arg0) {
     arg0->fF8 = 0;
@@ -2229,6 +2264,8 @@ void func_801067E8(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x108) = st; /* PS1-layout */
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106898(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout; the original keeps arg0 + 0xCC in a register and reads +0xA (= 0xD6) through it; two reads from arg0 + 0xD6 do not match */
 
@@ -2251,6 +2288,9 @@ void func_80106898(StgRec *arg0) {
     }
     arg0->f56 &= 0xFFF;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106898);
+#endif
 
 void func_80106940(StgRec *arg0) {
     StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
@@ -2425,6 +2465,7 @@ void func_80106E9C(StgRec *r, s32 arg1) {
     s32 d;
     s32 lim;
     u8 *sub;
+    /* unused frame slot shared with the sibling functions func_8010397C, func_801042EC (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2];
 
     r->f00 |= 6;
@@ -2734,6 +2775,8 @@ void func_80107C58(StgRec *arg0) {
  * is kept), the speeds (+0x44, +0x48), +0x64 and +0x70..+0x77, sets bits 1 and 2 of the flags byte, registers the record in the stage bank (func_8002F9C4), builds the matrix at
  * +0x8C from the angles with unit scale, sets the light colour 0x808080, state 1 and hit points 1 and clears the hit word (+0xD4). A heading of 0 or not picks one of two
  * requests (func_8003AC9C with the key 0x31802 or 0x31702 and a 3-halfword offset passed to func_80048D08). What the +0xFB flag byte and the keys mean is not known. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80107C94(StgRec *arg0) {
     s32 sp10[3];
     s16 sp20[3];
@@ -2775,6 +2818,9 @@ void func_80107C94(StgRec *arg0) {
     }
     *(u32 *)(sub + 8) = 0; /* PS1-layout: fD4 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107C94);
+#endif
 
 /* The per-frame step of a stage object that can be hurt (st0e; a handler of the overlay's object table). The word at +0xD4 is the hit word: the low 24 bits are the
  * damage taken this frame and bit 0x20000000 marks a hit that only changes the state. With damage the hit sound 0xA0 plays at the object's position and, when the
@@ -3177,14 +3223,13 @@ void func_80108D30(StgRec *arg0) {
 
 void func_80108E00(StgRec *arg0) {
     u8 *blk;
-    s32 slot;
 
     blk = (u8 *)arg0 + 0xCC; /* PS1-layout: the block at 0xCC (position copy, then +8 and +0x10) */
     if (arg0->fD4 == 0) {
         if (arg0->f09 == 0) {
-            arg0->pos.x = arg0->pos.x + arg0->f44;
+            arg0->pos.x = arg0->pos.x + arg0->f44; /* NEEDED: `arg0->pos.x` is read again at each of its 3 uses, as the original does: a local for it changes 42 differing lines, size 568 -> 556 B */
             arg0->pos.y = arg0->pos.y + arg0->f46;
-            arg0->pos.z = arg0->pos.z + arg0->f48;
+            arg0->pos.z = arg0->pos.z + arg0->f48; /* NEEDED: `arg0->pos.z` is read again at each of its 3 uses, as the original does: a local for it changes 42 differing lines, size 568 -> 556 B */
             arg0->f46 = arg0->f46 + arg0->f4E;
             arg0->f1C = (u32)arg0->pos.x << 0x10;
             arg0->f20 = (u32)arg0->pos.y << 0x10;

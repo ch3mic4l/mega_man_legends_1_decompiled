@@ -110,6 +110,8 @@ void func_800D8CF4(ShlSrc *arg0);
  * even), advances the fixed-point position by the velocity, copies the high halfwords to the position +0x14 and +0x90, sets the primitive
  * word +0x8C, registers the record in the near-object table (func_800D8D5C) and on odd frames spawns the trail effect (func_800D8CF4);
  * past that value the record is freed (PS1-layout record offsets). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800D8A7C(u8 *rec) {
     StgRec *r = (StgRec *)rec;
     s32 x;
@@ -163,6 +165,9 @@ void func_800D8A7C(u8 *rec) {
         func_800D8CF4((ShlSrc *)r);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_03/nonmatchings/text", func_800D8A7C);
+#endif
 
 extern u8 D_800D8E2C[];
 

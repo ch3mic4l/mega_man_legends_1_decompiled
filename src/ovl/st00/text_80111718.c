@@ -397,6 +397,8 @@ void func_80111810(StgRec *);
  * holding -1 apart from the 0xFF of D_801224ED. Measured in place with tools/diff.py func_80111718: the 0xFF constants in place of `none`, 43
  * differing lines, 244 vs 248 B; an s8 view and *(s8 *)D_801224EC = -1, 4 lines (that store moves above the record's word stores); D_801224EC[0] = -1,
  * 16 lines. Equivalence test (kept): src/pc/functest/st00_func_80111718.c. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant -1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80111718(StgRec *obj) {
     /* PS1-layout: bytes 0x1C and 0x1D, the words at 0x14 and 0x18 of the record */
     u8 *bytes = (u8 *)obj;
@@ -436,6 +438,9 @@ void func_80111718(StgRec *obj) {
     obj->f08 = 1;
     func_80111810(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80111718);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80111810.c). A match attempt (a short one, by the user's ruling
@@ -1225,6 +1230,8 @@ void func_80112D14(StgRec *arg0) {
     arg0->f40 = 0x02808080;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E80(StgRec *arg0) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
     u8 *act;
@@ -1251,9 +1258,14 @@ void func_80112E80(StgRec *arg0) {
     arg0->f40 = 0x02808080;
     arg0->f38.z = z;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112E80);
+#endif
 
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112F70(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
     s32 *w = (s32 *)arg0;
@@ -1278,6 +1290,9 @@ void func_80112F70(StgRec *arg0) {
     arg0->f38.z = *(u16 *)(act + 0x184);
     arg0->f40 = 0x02808080;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112F70);
+#endif
 
 void func_80113010(StgRec *arg0) {
     PS1_FN(StgFn, D_8011CA10[arg0->f09])(arg0);
@@ -1397,6 +1412,7 @@ void func_8011334C(StgRec *arg0) {
 extern u32 D_8011CA3C[];
 
 void func_80113354(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st09:func_8011661C, st0a:func_80103C58, st0e:func_80106898 (in other stage overlays): the same 40 B frame, registers saved at sp+32, unused local area sp+16..31, sp+36..39 */
     u8 pad[16]; /* unused: the original reserves 16 bytes of frame */
     PS1_FN(StgFn, D_8011CA3C[arg0->state])(arg0);
 }
@@ -1835,6 +1851,8 @@ extern VECTOR D_8011CB08[1];
  * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls func_80031A4C on the record
  * and func_80047228 on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
  * flag func_8001DA8C numbered by +0x46. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114170(StgRec *obj) {
     u8 *flag_hw = (u8 *)&obj->f2C;
     StgFx *e;
@@ -1886,6 +1904,9 @@ void func_80114170(StgRec *obj) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114170);
+#endif
 
 /* The damage taken by that record (called from func_80113FEC when flag bit 1 of +0x2C is set; always returns 1): the hit word +0x30 gives the damage (low 24 bits)
  * and the source (mask 0x1C000000). No damage: nothing happens; damage from another source: sound 0xA3; else the hit points +0x44 go down by it, at or below 0 the
@@ -1929,13 +1950,15 @@ PS1_LAYOUT(StgRow, 0x10);
 
 extern u32 D_8011CC9C[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a halfword view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114460(StgRec *arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
     StgRow *p;
 
     arg0->f08 = 1;
     arg0->f09 = 0;
-    *(s16 *)&arg0->state = 0; /* PS1-layout: state and f0B as one halfword */
+    *(s16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
     for (i = 0; D_8011CC9C[i] != -1; i++) {
         if (D_8011CC9C[i] != 0) {
             p = PS1_P(StgRow, D_8011CC9C[i]);
@@ -1946,6 +1969,9 @@ void func_80114460(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114460);
+#endif
 
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
  * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
@@ -2788,6 +2814,8 @@ void func_801161D4(StgRec *obj) {
  * 0x10 - f0B, so the tip is computed for elapsed 0 to 15 and the last pass, with f0B at 1, has the cosine 0x1F0: nearly flat, the elapsed-16 pose is never built) and scaled to
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801164A8(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
@@ -2833,6 +2861,9 @@ void func_801164A8(StgRec *obj) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801164A8);
+#endif
 
 /* A wait state of the object func_801164A8 tips over (the state after it, in its f08 order): the countdown f0B (8 after the tipping) runs down once a pass, and at 0 the
  * object goes on to the next state (f08 + 1). */
@@ -2882,6 +2913,7 @@ void func_80116750(StgRec *obj) {
     u32 index_flag;
     u16 *palette;
     Eight *entry_src;
+    /* unused frame slot shared with the sibling functions st06:func_80106B98 (in other stage overlays): the same 72 B frame, registers saved at sp+40/44/48/52/56/60/64, unused local area sp+28..39, sp+68..71 */
     s32 pad[4]; /* unused: the original frame is 0x10 larger */
 
     if (obj->f03 == 0xA0) {

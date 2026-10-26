@@ -291,7 +291,7 @@ PS1_LAYOUT(StgChaseShot, 0xB4);
 void func_8011D240(StgRec *arg0) {
     StgChaseSub *sub;
     SVECTOR v;
-    StgChaseShot *o; /* the player record is read through ((PL_WORK *)D_800B51B0) at each use: a PL_WORK * local takes another saved register */
+    StgChaseShot *o; /* the player record is read through ((PL_WORK *)D_800B51B0) at each use (no PL_WORK * local) */
     s32 step;
     u16 py; /* matching form: an unsigned halfword local gives the lhu/sh/sll of the original (a signed one sign-extends) */
     s32 t;
@@ -569,7 +569,8 @@ void func_8011DCD8(StgRec *arg0) {
     StgSub440 *sub;
     s32 step;
     StgEffObj *obj;
-    u8 st;
+    s32 st;
+    /* unused frame slot shared with the sibling functions func_80111C40, func_80111F80, func_801144C8 (in this unit): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
 
     st = arg0->state;
@@ -1180,6 +1181,7 @@ void func_801206A0(StgRec *r) {
     s32 d;
     s32 lim;
     u8 *sub;
+    /* unused frame slot shared with the sibling functions Stg_push_step, func_8010F9A8, func_801130D0 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2];
 
     r->f00 |= 6;
@@ -1424,7 +1426,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121710);
 
 s32 func_801218D0(StgRec *arg0) {
     s8 n = arg0->f0F;
-    u8 i; /* matching: a byte index (an s32 i changes 13 lines and the size, though the bound is below 0x100) */
+    u8 i; /* matching: a byte index (an s32 i changes 13 lines and the size, though the bound is below 0x100); asm: `andi v1,a1,0xff` narrows the counter (a1) that an addiu steps */
 
     for (i = 0; i < n / 8; i++) {
         if (*(u32 *)((u8 *)arg0 + 0xCC + i * 8) /* PS1-layout */ & ((u32)0xFF << PSX_TAG_LEN_SHIFT)) {
@@ -1535,7 +1537,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
 
 void func_80122BC8(StgRec *arg0) {
-    /* One call per arm (cc1 merges the tails back): a shared flags local compiles to different argument scheduling. */
+    /* One call per arm (a shared flags local is the other spelling). */
     if (D_800C1B6B >= 2) {
         func_800341BC((u8 *)&arg0->pos, arg0->fB2 / 2, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, 0x040A0060, 0, 0x80);
     } else {

@@ -615,6 +615,7 @@ PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)arg0)
 extern u8 D_80114970[];
 void func_8010CC4C(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010D818 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -983,6 +984,7 @@ extern u8 D_8011499C[];
  * The same function as st04's func_80109BE8 (identical asm: tools/families.py). */
 void func_8010D818(StgRec *arg0) {
     s32 saved;
+    /* unused frame slot shared with the sibling functions func_8010CC4C (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     arg0->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
@@ -1129,8 +1131,8 @@ extern u8 D_80114A40[][4];
 
 void func_8010DC1C(StgRec *arg0) {
     VECTOR sc;
-    u8 flags;
-    u8 idx; /* narrow search index: a word-sized idx changes 46 lines and the size */
+    u32 flags;
+    u8 idx; /* narrow search index: a word-sized idx changes 46 lines and the size; asm: `andi v0,a3,0xff` narrows the counter (a3) that an addiu steps */
 
     flags = arg0->f00;
     arg0->f00 = flags | 2;

@@ -862,7 +862,7 @@ extern u32 D_80111D98[];
 extern u32 D_800C4C6C[];
 void func_80101E68(s32 arg0) {
     StgEnt8 *e = &D_8010C010[(s8)arg0];
-    s16 i;
+    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;
     u32 rec;
     D_8010AFBC = 0;
@@ -1291,6 +1291,8 @@ void func_80102E00(StgRec *arg0) {
 
 extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102E34(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_8010C884[0];
@@ -1327,6 +1329,9 @@ void func_80102E34(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80102E34);
+#endif
 
 void func_8002FEA4(u8 *, s32, s32, s32);
 void func_80102FA0(StgRec *arg0) {
@@ -2282,7 +2287,7 @@ s32 func_8010528C(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;

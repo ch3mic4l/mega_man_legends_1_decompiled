@@ -323,9 +323,8 @@ s32 Map_tile_by_index(s32 cell) {
  * and height in tiles, and a word, the PS1 address of the map's halfwords): 0 when the tile lies outside the entry's width or height, else the halfword of its row-major cell. */
 s32 func_80048D08(s32 n, s16 *pos) {
     s32 o = (u32)n << 3;
-    s32 bias = 0x8000;
     u32 w = STAGE_RECT_W(o);
-    u32 dx = ((pos[0] + bias) >> 9) - STAGE_RECT_X(o);
+    u32 dx = ((pos[0] + 0x8000) >> 9) - STAGE_RECT_X(o);
     u32 h;
     u32 dz;
 
@@ -333,7 +332,7 @@ s32 func_80048D08(s32 n, s16 *pos) {
         return 0;
     }
     h = STAGE_RECT_H(o);
-    dz = ((pos[2] + bias) >> 9) - STAGE_RECT_Y(o);
+    dz = ((pos[2] + 0x8000) >> 9) - STAGE_RECT_Y(o);
     if (dz < h) {
         return PS1_P(s16, STAGE_RECT_WORD(o) + dx * 2)[dz * w];
     } else {
@@ -4272,6 +4271,8 @@ typedef struct {
  * target's byte +1. When the floor probe finds ground, the target's current position (+0x1C..0x28) and its previous one (+0x34..0x40) are copied to the stack, carried along with the object's
  * move (func_800534E0) and moved by the collision (func_80052B04, whose result bits 0x300, 0xC00 and 0x3000 say that x, z and y were corrected): the corrected axes are stored back into the target
  * (+0x1C x, +0x24 z, +0x20 y), then func_80030150 rounds the position to the halfwords at +0x14. Returns the collision's answer (0 when there was no ground). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
     u8 *tgt = PS1_P(u8, target);
     s32 pad0[8]; /* codegen: unused stack the original's frame holds below and above the four vectors (0x20 and 0x10 bytes) */
@@ -4309,6 +4310,9 @@ s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode) {
     }
     return res;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_move_target);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80052B04.c (pc_functest: recording doubles for the callees, a model of the asm in its order, literal rows,
@@ -5229,10 +5233,9 @@ void Moji_draw_96_choice_cursor(MojiSlot *slot) {
     s16 old;
     s32 cur;
     u32 held;
-    u16 edge;
-    u32 unused;
+    u32 edge;
 
-    PS1_P(u8, slot->draw)[3] = 0xED;
+    PS1_P(u8, slot->draw)[3] = 0xED; /* NEEDED: `slot->draw` is read again at each of its 11 uses, as the original does: a local for it changes 46 differing lines, size 616 -> 544 B */
     cur = slot->b71;
     slot->shade = 0;
     if (cur == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
@@ -5629,6 +5632,8 @@ u32 func_8003A13C(void);
  * it waits for func_8003A13C (the move is under way until the camera's byte +0xA turns negative): returns 0 while waiting, else clears the flags 0x11000000 and steps the script by 0xB.
  * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `distance = (yaw = ...)` and the pointer
  * local `request` (set first, so it lands in a saved register) steer the register choice to the original's. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     s32 look[4]; /* Camera_move_start copies four words (Camera_move_start_scene_hold's helper too) */
     SVECTOR from;
@@ -5667,6 +5672,9 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     slot->w6C += 0xB;
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_A5_aim_camera);
+#endif
 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
@@ -5722,7 +5730,7 @@ s32 func_80055BB0(MojiSlot *slot) {
     return 0;
 }
 
-s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
+s32 Camera_move_end_scene_restore(void); /* returns a value that Moji_cmd_A9_clear_bit16 ignores */
 
 /* A MojiCmdFn: if flag 0x10000 is set, calls Camera_move_end_scene_restore and clears it; the parse position steps by 1. */
 s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
@@ -6041,7 +6049,7 @@ extern u32 D_8008CAC8[];
 
 /* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of Moji_draw_E5_short_list_text_request: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
  * (the byte at +2) plus the list entry D_800B5604[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
- * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (cc1 merges them): one shared call after the if needed a `do { entry = 0xFF; } while (0)` (a scheduling device, dropped in m7-dwaudit2 with the form coder5 measured for the twins). */
+ * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (one shared call after the if is the other spelling; the twins use this form). */
 void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
@@ -6936,6 +6944,8 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
  * buttons (hBA) decide: 0x4000 stores the byte at +0x71 in the answer field of D_80098A58 (low byte) with bit 30 set, 0x1000 the byte at +0x72 less
  * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. Matched with the permuter (the temporaries `status_word`, `choice_count` and the
  * split of `answer_word` are its result: they steer the register allocation, the original keeps the slot pointer in a1 and the answer in v0). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
     s8 choice_count;
     int status_word;
@@ -6971,6 +6981,9 @@ s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
     slot->shade = 0x80;
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_D9_choice_answer);
+#endif
 
 /* A MojiCmdFn: takes the layer from the byte after the command and steps the parse position by 2. */
 s32 Moji_cmd_D8_layer(MojiSlot *slot) {
@@ -8064,6 +8077,8 @@ extern s32 D_800986F0;   /* set once a non-zero digit has been written (the lead
  * dst+6. A leading zero (no non-zero digit written yet) is the blank glyph D_8008AF3C[mode] instead of a digit glyph; `mode` is 0 in the one call of the message commands seen so far.
  * D_800986F0 is the "a digit has been written" state: it is set at the first non-zero digit and cleared at the end, so it is 0 on return. Only the message-command number fields call it
  * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 lives in a variable (`one`) that is used for the compare and the store. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Moji_write_number(s32 mode, u32 value, s32 dst) {
     u8 *p;
     u32 *place;
@@ -8088,6 +8103,9 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
     D_800986F0 = 0;
     PS1_P(u8, dst)[6] = D_8008D028[0];
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_write_number);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
 
@@ -8411,7 +8429,7 @@ extern s8 D_800B5321[]; /* Player_work + 0x171, the symbol the original reaches 
 extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] keeps lui addressing) */
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines in place, 236 vs 212 B): Player_work held in one PL_WORK pointer local (the
- * original keeps it in a saved register and reaches +0x171 from it at the store, not from a separate address), `step` an s32 (an s16
+ * original reaches +0x171 from it at the store, not from a separate address), `step` an s32 (an s16
  * re-narrows it), and the store's index shifted (`<< 3`: `* 8` swaps the operands of its addu, 1 differing line). Equivalence test
  * src/pc/functest/func_8005C8A4.c (kept). */
 /* Menu repeat step for the actor record rec (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
@@ -8821,6 +8839,8 @@ void func_8005D4F8(void) {
 extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Idle timeout of the menu cursor: unless D_800BBD87 is 1, a D_800BBD85 of 1 or 2 becomes 3 and D_800BBD81 becomes 6. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a zero index parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8005D528(void) {
     s32 i; /* a zero index: without it the load and the stores of D_800BBD85 share one address register */
 
@@ -8832,6 +8852,9 @@ void func_8005D528(void) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
 

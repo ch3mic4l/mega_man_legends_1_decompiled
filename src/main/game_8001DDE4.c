@@ -100,7 +100,7 @@ extern u32 D_800ACD40[]; /* extent unknown; incomplete array preserves absolute 
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void func_8001DF10(void *data) {
     u32 *list = data;
-    s16 i; /* s16: an s32 gives 41 differing lines (see above) */
+    s16 i; /* s16: an s32 gives 41 differing lines (see above); asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     u8 *rec;
     s32 slot;
     u32 word, addr;
@@ -345,6 +345,8 @@ void func_800398E0(s32 arg0);
  * rate groups and the flag, copies the current vector D_800A39A0.. and the three angles (low 12 bits) to the move's start values and calls
  * func_800398E0(0). Matching form (farm permuter, m7-farmperm4): the first target word is stored before the mode byte, and the third angle
  * is masked into `ang2` ahead of the last clear (the original schedules those loads and stores so); without the two moves it is 2 differing lines (23 in the first spelling). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     s32 x, y, a, ang2;
 
@@ -374,6 +376,9 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     D_800BC778 = (u32)ang2 << 16;
     func_800398E0(0);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E6C0);
+#endif
 
 extern s32 D_800BC740;
 extern s32 D_800BC748;

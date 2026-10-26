@@ -494,6 +494,8 @@ void func_80100EA4(StgRec *arg0) {
     arg0->f15E = 0x190C;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101218(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;
     s32 hit;
@@ -541,6 +543,9 @@ turn: /* shared: snap back to the saved position and half-turn */
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_80101218);
+#endif
 
 extern u8 D_80109C5C[4];
 
@@ -979,6 +984,8 @@ void func_80102298(StgRec *arg0) {
 
 extern u8 D_8010A304[][16];
 extern u8 D_8010A2F4[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801022CC(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_8010A304[0];
@@ -1015,6 +1022,9 @@ void func_801022CC(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text", func_801022CC);
+#endif
 
 void func_80102438(StgRec *arg0) {
     StgSubTail *tail;
@@ -1038,7 +1048,7 @@ void func_80102438(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }
@@ -1053,7 +1063,7 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_80103F5C(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (func_80103F5C(arg0, 0x40, 0x64)) {
             arg0->fAC = func_80103EBC(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;

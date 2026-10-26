@@ -759,6 +759,8 @@ void func_80106070(StgRec *arg0) {
 
 extern u8 D_8010E32C[][16];
 extern u8 D_8010E31C[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801060A4(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_8010E32C[0];
@@ -795,6 +797,9 @@ void func_801060A4(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801060A4);
+#endif
 
 void func_80106210(StgRec *arg0) {
     StgSubTail *tail;
@@ -818,7 +823,7 @@ void func_80106210(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }
@@ -833,7 +838,7 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_80107D34(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (func_80107D34(arg0, 0x40, 0x64)) {
             arg0->fAC = func_80107C94(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;
@@ -1678,6 +1683,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_801085AC(StgRec *arg0, s8 arg1, s32 arg2) {
     u8 *rec;
     u8 *table;
@@ -1743,6 +1750,9 @@ u8 *func_801085AC(StgRec *arg0, s8 arg1, s32 arg2) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_801085AC);
+#endif
 
 void func_80108758(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
@@ -1759,8 +1769,8 @@ void func_80108D10(StgRec *arg0, s32 arg1, s32 arg2);
 void func_801087A0(StgRec *arg0, s32 *arg1) {
     s32 m;
     s32 q;
-    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
     u8 count; /* narrow like the original's byte counter: a u32 count swaps s3/s4 and the temp register of q * 3 */
 
@@ -1791,13 +1801,13 @@ void func_801087A0(StgRec *arg0, s32 *arg1) {
 
 void func_801088C8(StgRec *arg0, s32 *arg1) {
     s32 bit;
-    u8 i;
-    u8 j;
+    u8 i; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u32 n;
     u32 lim;
     u8 *cnt;
     u8 *cnt2;
-    u8 t;
+    u32 t;
     u8 *row;
     u8 *e;
 
@@ -1811,7 +1821,7 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
         }
         switch (i) {
         case 0:
-            bit = (u8)arg0->f0C & 1;
+            bit = (u8)arg0->f0C & 1; /* NEEDED: `arg0->f0C` is read again at each of its 3 uses, as the original does: a local for it changes 23 differing lines */
             break;
         case 1:
             bit = ((u8)arg0->f0C >> 1) & 1;
@@ -1820,7 +1830,7 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
             bit = ((u8)arg0->f0C >> 2) & 1;
             break;
         case 3:
-            bit = (u8)arg0->f0D & 1;
+            bit = (u8)arg0->f0D & 1; /* NEEDED: `arg0->f0D` is read again at each of its 3 uses, as the original does: a local for it changes 25 differing lines, size 452 -> 448 B */
             break;
         case 4:
             bit = ((u8)arg0->f0D >> 1) & 1;
@@ -1867,13 +1877,13 @@ void func_801088C8(StgRec *arg0, s32 *arg1) {
 
 void func_80108A8C(StgRec *arg0, s32 *arg1) {
     s32 bit;
-    u8 i;
-    u8 j;
+    u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u32 n;
     u32 lim;
     u8 *cnt;
     u8 *cnt2;
-    u8 t;
+    u32 t;
     u8 *row;
     u8 *e;
 
@@ -1883,7 +1893,7 @@ void func_80108A8C(StgRec *arg0, s32 *arg1) {
         do {
             switch (i) {
             case 0:
-                bit = (u8)arg0->f0C & 1;
+                bit = (u8)arg0->f0C & 1; /* NEEDED: `arg0->f0C` is read again at each of its 6 uses, as the original does: a local for it changes 35 differing lines, size 444 -> 428 B */
                 break;
             case 1:
                 bit = ((u8)arg0->f0C >> 1) & 1;
@@ -1939,8 +1949,8 @@ void func_80108A8C(StgRec *arg0, s32 *arg1) {
 }
 
 void func_80108C48(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
 
     for (i = 0; i < 6; i++) {
@@ -2112,6 +2122,8 @@ void func_80109204(StgRec *arg0, StgPos *arg1) {
 }
 
 u32 *func_8002D464(void);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109324(StgPos *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
@@ -2129,6 +2141,9 @@ void func_80109324(StgPos *h, s32 arg1) {
     packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80109324);
+#endif
 
 extern u8 D_8010E4C0[];
 
@@ -2377,6 +2392,7 @@ void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_8010E700[k];
     s32 count = D_8010E702[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is 0x20 bytes larger */
     s32 i;
     s32 c0, c1;
@@ -2462,6 +2478,7 @@ PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)arg0)
 extern u8 D_80112470[];
 void func_8010A010(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80103FF4, func_8010ABDC (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -2834,6 +2851,7 @@ extern u8 D_8011249C[];
  * The same function as st04's func_80109BE8 (identical asm: tools/families.py). */
 void func_8010ABDC(StgRec *arg0) {
     s32 saved;
+    /* unused frame slot shared with the sibling functions func_80103FF4, func_8010A010 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     arg0->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
@@ -3076,7 +3094,7 @@ void func_8010B544(StgRec *arg0) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;
-    /* kept as a signed byte: widening changes the register allocation and frame (function shrinks by 4 bytes) */
+    /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)arg0 + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
@@ -3123,7 +3141,7 @@ void func_8010B9B8(StgRec *arg0) {
     StgMove *t;
     Stg115570Slot *base;
     u32 i;
-    /* kept as a signed byte: widening changes the register allocation and frame (function shrinks by 4 bytes) */
+    /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
     base = (Stg115570Slot *)((u8 *)arg0 + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
