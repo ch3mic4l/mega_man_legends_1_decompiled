@@ -263,11 +263,15 @@ typedef struct {
 extern u8 D_8010563C[][4];
 void func_8010320C(s32, u32, s32);
 
-void func_80102FD8(StgRec *arg0) {
-    StgScroll *s = (StgScroll *)&arg0->f28; /* PS1-layout: tick, row, step from record offset 0x28 */
-    s16 row = *(s16 *)((u8 *)arg0 + 0x2C); /* PS1-layout */
-    u16 step = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-    s16 y = 0x102 - (s32)arg0->f28 % 18;
+/* Step of a vertically scrolling list that is drawn 18 px per line, three cells per row (D_8010563C: cell ids
+ * 0..2 and a repeat count 3). Each call draws the rows up from the current one while they are on screen, then
+ * advances the tick; every 18th tick it moves to the next row (after `count` extra steps) and finishes the
+ * record with state 2 at row 0xA5. */
+void func_80102FD8(StgRec *rec) {
+    StgScroll *scroll = (StgScroll *)&rec->f28; /* PS1-layout: tick, row, step from record offset 0x28 */
+    s16 row = *(s16 *)((u8 *)rec + 0x2C); /* PS1-layout */
+    u16 step = *(u16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+    s16 y = 0x102 - (s32)rec->f28 % 18; /* y of the current row; the tick's remainder scrolls it */
 
     while (row >= 0 && y >= -0x11) {
         y = y - (s16)step * 18;
@@ -278,17 +282,17 @@ void func_80102FD8(StgRec *arg0) {
         row--;
         y -= 0x12;
     }
-    s->tick++;
-    if (s->tick == s->tick / 18 * 18) {
-        if (D_8010563C[s->row][3] == 0) {
-            s->row++;
-            s->step = 0;
-        } else if ((s16)++s->step == D_8010563C[s->row][3] + 1) {
-            s->row++;
-            s->step = 0;
+    scroll->tick++;
+    if (scroll->tick == scroll->tick / 18 * 18) {
+        if (D_8010563C[scroll->row][3] == 0) {
+            scroll->row++;
+            scroll->step = 0;
+        } else if ((s16)++scroll->step == D_8010563C[scroll->row][3] + 1) {
+            scroll->row++;
+            scroll->step = 0;
         }
     }
-    if (s->row >= 0xA5) arg0->f08 = 2;
+    if (scroll->row >= 0xA5) rec->f08 = 2;
 }
 
 void func_80031988(u8 *arg0);
