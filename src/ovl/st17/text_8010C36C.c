@@ -2341,7 +2341,146 @@ void func_80111FCC(StgRec *arg0, StgFx *arg1) {
     arg1->pad1 = (u8)(arg1->pad1 + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801121CC);
+/* The drift record func_801121CC gets as its second argument (PS1-layout: the 0x10-byte head of a pool record). */
+typedef struct {
+    u8 f0;          /* 0x00, bit 0: finished */
+    u8 f1;          /* 0x01, a frame counter */
+    u16 f2;         /* 0x02 */
+    s16 f4;         /* 0x04, the step counter */
+    u8 pad6[0x8];
+    u8 fE;          /* 0x0E */
+    u8 padF;
+    u16 dx;         /* 0x10, the offset to the target (from the record fCC) */
+    u16 dy;         /* 0x12 */
+    u16 dz;         /* 0x14 */
+} StgDrift;
+
+extern u8 D_8011C21C[];
+extern u8 D_8011C21D[];
+
+#define ABS(x) ((x) < 0 ? -(x) : (x)) /* evaluates its operand twice, as the original does: the abs() builtin changes 8 lines in case 2 and 22 in case 3 */
+/* The drift toward the target point at fCC: case 0 eases the speed f4C..f50 out over 16 steps, case 1 bobs the y speed for 64 steps,
+ * case 2 heads for the target at 1/64 of the offset until one axis is within 0x400, case 3 closes in (1/16 or 1/32) until all three are
+ * within 0x28 or 0x100 steps pass, then sets the finished bit. The jitter bits of f2 are added to x and y, and the colour pair comes from
+ * the table at D_8011C21C (the first entry while in case 0). */
+void func_801121CC(StgRec *arg0, StgDrift *arg1) {
+    s32 d;
+    s32 t; /* the shifted offset, taken before the sign test: (d >> 6) + 4 written in each arm changes 46 lines */
+    s32 i;
+
+    /* fCC is read again for each axis: one pointer local changes 53 lines (1404 -> 1396 B) */
+    arg1->dx = *(u16 *)PS1_P(u8, arg0->fCC) /* PS1-layout */ - ((StgMove *)arg0)->pos.x;
+    arg1->dy = *(u16 *)(PS1_P(u8, arg0->fCC) + 2) /* PS1-layout */ - ((StgMove *)arg0)->pos.y;
+    arg1->dz = *(u16 *)(PS1_P(u8, arg0->fCC) + 4) /* PS1-layout */ - ((StgMove *)arg0)->pos.z;
+    switch (arg0->f09) {
+    case 0:
+        if (arg1->f4 < 0x10) {
+            arg0->f44 = (arg0->f4C / 16) * (0x10 - arg1->f4);
+            arg0->f46 = (arg0->f4E / 16) * (0x10 - arg1->f4);
+            arg0->f48 = (arg0->f50 / 16) * (0x10 - arg1->f4);
+            arg1->f4 = arg1->f4 + 1;
+        } else {
+            arg1->f4 = 0;
+            arg0->f44 = 0;
+            arg0->f46 = 0;
+            arg0->f48 = 0;
+            arg0->f4C = 0;
+            arg0->f4E = 0;
+            arg0->f50 = 0;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        if (arg1->f4 < 0x40) {
+            switch (arg1->f4 >> 2) {
+            case 6:
+                arg0->f4E = -1;
+                break;
+            case 2:
+            case 10:
+                arg0->f4E = 0;
+                break;
+            case 0:
+            case 14:
+                arg0->f4E = 1;
+                break;
+            }
+            arg1->f4 = arg1->f4 + 1;
+            arg0->f46 = arg0->f46 + arg0->f4E;
+        } else {
+            arg1->f4 = 0;
+            arg0->f44 = 0;
+            arg0->f46 = 0;
+            arg0->f48 = 0;
+            arg0->f4C = 0;
+            arg0->f4E = 0;
+            arg0->f50 = 0;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 2:
+        d = (s16)arg1->dx; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
+        t = d >> 6;
+        arg0->f44 = (d > 0) ? t + 4 : t - 4;
+        d = (s16)arg1->dy; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
+        t = d >> 6;
+        arg0->f46 = (d > 0) ? t + 4 : t - 4;
+        d = (s16)arg1->dz; /* the u16 field read as s16 (lhu, sll, sra): an s16 field or no cast changes 20-30 lines; a local for the offset 37-42 */
+        t = d >> 6;
+        arg0->f48 = (d > 0) ? t + 4 : t - 4;
+        if (ABS((s16)arg1->dx) < 0x400 || ABS((s16)arg1->dy) < 0x400 || ABS((s16)arg1->dz) < 0x400) {
+            arg1->f4 = 0;
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 3:
+        if (arg1->fE == 0) {
+            d = (s16)arg1->dx; /* as above: without the cast 20-24 lines */
+            t = d >> 4;
+            arg0->f44 = (d > 0) ? t + 0xC : t - 0xC;
+            d = (s16)arg1->dy; /* as above: without the cast 20-24 lines */
+            t = d >> 4;
+            arg0->f46 = (d > 0) ? t + 0xC : t - 0xC;
+            d = (s16)arg1->dz; /* as above: without the cast 20-24 lines */
+            t = d >> 4;
+            arg0->f48 = (d > 0) ? t + 0xC : t - 0xC;
+        } else {
+            d = (s16)arg1->dx; /* as above: without the cast 20-24 lines */
+            t = d >> 5;
+            arg0->f44 = (d > 0) ? t + 8 : t - 8;
+            d = (s16)arg1->dy; /* as above: without the cast 20-24 lines */
+            t = d >> 5;
+            arg0->f46 = (d > 0) ? t + 8 : t - 8;
+            d = (s16)arg1->dz; /* as above: without the cast 20-24 lines */
+            t = d >> 5;
+            arg0->f48 = (d > 0) ? t + 8 : t - 8;
+        }
+        if (arg1->f4 < 0x100) {
+            arg1->f4 = arg1->f4 + 1;
+        } else {
+            arg1->f4 = 0;
+            arg1->f0 = arg1->f0 | 1;
+        }
+        if (ABS((s16)arg1->dx) < 0x28 && ABS((s16)arg1->dy) < 0x28 && ABS((s16)arg1->dz) < 0x28) {
+            arg1->f4 = 0;
+            arg1->f0 = arg1->f0 | 1;
+        }
+        break;
+    }
+    /* x, y, z in this order: the order x, z, y keeps a1 busy in the tail and moves arg1 to a3 (77 lines) */
+    ((StgMove *)arg0)->pos.x += (arg0->f44 + ((arg1->f2 >> 2) & 3));
+    ((StgMove *)arg0)->pos.y += (arg0->f46 + ((arg1->f2 >> 4) & 3));
+    ((StgMove *)arg0)->pos.z += arg0->f48;
+    if (arg0->f09 == 0) {
+        *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C21C[0];
+        *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C21D[0];
+        return;
+    }
+    i = arg1->f1 & 0x1E;
+    *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C21C[i];
+    *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C21D[i];
+    arg1->f1 = arg1->f1 + 1;
+}
 
 void func_80112748(StgRec *arg0, u8 *arg1) {
     u8 *var_v0;
