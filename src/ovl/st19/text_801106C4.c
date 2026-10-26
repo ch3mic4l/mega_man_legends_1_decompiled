@@ -923,7 +923,6 @@ extern StgByteCur D_8011F4C8[];
 void func_80111EFC(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_8011F4C8;
-    s32 pad; /* frame size: the original keeps 0x10 bytes of unused locals */
     s8 c;
     u8 b;
 
