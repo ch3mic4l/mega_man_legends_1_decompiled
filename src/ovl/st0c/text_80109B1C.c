@@ -637,7 +637,8 @@ void func_8010B008(StgRec *h) {
     func_80031988(arg0);
 }
 
-void func_8010B028(StgRec *arg0) {
+void func_8010B028(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010D808[arg0->f08])(arg0);
 }
 
@@ -788,13 +789,13 @@ void func_8010B358(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_8010B43C(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+void func_8010B43C(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
 void func_8010B490(StgRec *arg0) {
@@ -807,7 +808,7 @@ void func_8010B490(StgRec *arg0) {
     arg0->f09--;
 }
 
-void func_8010B500(void) {}
+void func_8010B500(StgRec *arg0) {}
 
 void func_8010B508(StgRec *arg0) {
     u16 x = arg0->f38.x + 2;
@@ -820,7 +821,7 @@ void func_8010B508(StgRec *arg0) {
     }
 }
 
-void func_8010B54C(void) {}
+void func_8010B54C(StgRec *arg0) {}
 
 void func_8010B554(StgRec *arg0) {
     u16 x = arg0->f38.x;
@@ -838,7 +839,7 @@ void func_8010B580(StgRec *arg0) {
     PS1_FN(StgFn, D_8010D81C[arg0->f09])(arg0);
 }
 
-void func_8010B5BC(void) {}
+void func_8010B5BC(StgRec *arg0) {}
 
 void func_8010B5C4(StgRec *r) {
     u16 temp_v0;
@@ -853,7 +854,7 @@ void func_8010B5C4(StgRec *r) {
     }
 }
 
-void func_8010B608(void) {}
+void func_8010B608(StgRec *arg0) {}
 
 void func_8010B610(StgRec *arg0) {
     arg0->f38.x = (s16)((u16)arg0->f38.x + 2);

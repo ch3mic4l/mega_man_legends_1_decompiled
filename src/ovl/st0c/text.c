@@ -572,7 +572,8 @@ void func_80101CB8(ObjHdr *arg0) {
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_8010CE94. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_80101E90 runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
-void func_80101D04(StgRec *obj) {
+void func_80101D04(u8 *h) {
+    StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
 
     obj->f00 |= 2;
@@ -1004,7 +1005,8 @@ s32 func_80102A60(StgRec *arg0) {
     return 1;
 }
 
-void func_80102CB8(StgRec *arg0) {
+void func_80102CB8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010D414[arg0->f08])(arg0);
 }
 
@@ -1096,7 +1098,8 @@ void func_80102EB4(StgRec *arg0) {
     }
 }
 
-void func_80103070(u8 *arg0) {
+void func_80103070(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -1206,7 +1209,8 @@ void func_8010342C(StgRec *arg0) {
     }
 }
 
-void func_80103510(u8 *arg0) {
+void func_80103510(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1; /* PS1-layout */
@@ -1439,7 +1443,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_80103E00(u8 *arg0) {
+void func_80103E00(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1; /* PS1-layout */
@@ -1626,7 +1631,8 @@ void func_8010421C(StgRec *arg0) {
     }
 }
 
-void func_801043BC(u8 *arg0) {
+void func_801043BC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1; /* PS1-layout */
