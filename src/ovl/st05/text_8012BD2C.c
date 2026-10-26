@@ -666,7 +666,7 @@ void func_80122E60(StgRec *arg0);
 extern u32 D_801321B4[];
 void func_801230E8(ObjHdr *arg0);
 void func_8012354C(StgRec *arg0);
-void func_80124474(u8 *arg0);
+void func_80124474(StgRec *arg0);
 s32 func_80124494(u8 *arg0);
 s32 func_801244B8(u8 *arg0);
 s32 func_8001E83C(s32, s32, s32, s32);
