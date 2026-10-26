@@ -601,7 +601,7 @@ extern u8 D_8011DF08[];
 s32 func_80106C44(StgRec *arg0) {
     s32 limit = *(u16 *)&arg0->sub.f2 & 0xF;
     s16 acc = 0;
-    s16 n = 0;
+    s16 n = 0; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 
     do {
         acc += D_8011DF08[n];
@@ -716,7 +716,7 @@ extern StgPos32 D_8011E958;
 void func_80106FCC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *s6;
-    s16 i; /* matching form: a halfword loop index (an s32 index changes the extension and the register allocation) */
+    s16 i; /* matching form: a halfword loop index (an s32 index changes the extension and the register allocation); asm: `sll s0,s3,16; sra s0,s0,16` narrows the counter (s3/s0) that an addiu steps */
     u16 ang;
 
     arg0->fAD = arg0->fAC;
@@ -931,7 +931,7 @@ void func_80107828(StgRec *arg0) {
 
 void func_80107870(StgRec *arg0) {
     StgGrp328 *grp;
-    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes) */
+    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes); asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s16 y;
     s32 ang;
     StgRec *fx;
@@ -1195,7 +1195,7 @@ void func_801080B8(StgRec *arg0) {
     Stg09Tail *s;
     PL_WORK *pl;
     Stg09PoolSlot *p;
-    s16 i; /* narrow loop index: widening it to s32 changes 35 lines and shrinks the function from 716 to 700 bytes */
+    s16 i; /* narrow loop index: widening it to s32 changes 35 lines and shrinks the function from 716 to 700 bytes; asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 st;
     s32 dx;
     s32 dz;
@@ -1925,7 +1925,7 @@ extern u8 D_8011DFB8[];
 s32 func_80109BB8(StgRec *arg0) {
     s32 limit = *(u16 *)&arg0->sub.f2 & 0xF;
     s16 acc = 0;
-    s16 n = 0;
+    s16 n = 0; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 
     do {
         acc += D_8011DFB8[n];
