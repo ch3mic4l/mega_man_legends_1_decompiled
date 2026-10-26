@@ -396,5 +396,6 @@ extern u8 D_80113FC0[];
 extern u8 D_80114C94[];
 extern u8 D_80114C4C[];
 extern u8 D_80114C4D[]; /* the asm reaches the second byte of the table through its own symbol */
+extern u32 D_80114D30[];
 
 #endif

@@ -1833,7 +1833,65 @@ void func_8010A12C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010A238);
+/* The same function as st09's func_8010CAB4 (identical asm: tools/families.py). */
+void func_8010A238(StgRec *arg0) {
+    s32 temp_s1;
+    u8 *blk;
+    s8 temp_v0;
+    u8 temp_v0_2;
+
+    blk = (u8 *)arg0 + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
+    PS1_FN(StgFn, D_80114D30[arg0->state])(arg0);
+    if (arg0->f03 == 2) {
+        temp_v0 = *(s8 *)((u8 *)arg0 + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
+        if (temp_v0 == 0) {
+            *(s16 *)((u8 *)arg0 + 0x15E) = -0x8000; /* PS1-layout */
+            *((u8 *)arg0 + 0x66) = 0;
+            *((u8 *)arg0 + 0x65) = 0;
+            *((u8 *)arg0 + 0x64) = 0;
+        } else {
+            arg0->f15E = (u16)((*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA));
+            *((u8 *)arg0 + 0x64) = (u8)(*((u8 *)arg0 + 0x64) - 4);
+            *((u8 *)arg0 + 0x65) = (u8)(*((u8 *)arg0 + 0x65) - 4);
+            if (*(s8 *)((u8 *)arg0 + 0x64) < 0) {
+                *((u8 *)arg0 + 0x64) = 0;
+                *((u8 *)arg0 + 0x65) = 0;
+                arg0->f15E = (u16)(arg0->f15E | 0x8000);
+            }
+            if ((s16)arg0->f15E & 0x8000) {
+                temp_v0_2 = (u8)*((u8 *)arg0 + 0x66) - 1;
+                *((u8 *)arg0 + 0x66) = temp_v0_2;
+                if ((s8)temp_v0_2 < 0) {
+                    *((u8 *)arg0 + 0x66) = 0;
+                }
+            }
+        }
+    }
+    func_80032488(arg0);
+    *(s32 *)blk = func_8004B414((u8 *)arg0);
+    temp_s1 = func_80048E6C((u8 *)arg0);
+    if (!(blk[6] & 0x40)) {
+        if ((temp_s1 - *(s16 *)((u8 *)arg0 + 0x2E)) >= 0x10) { /* PS1-layout: halfword at 0x2E */
+            if (arg0->f09 != 5) {
+                arg0->f09 = 5;
+                arg0->state = 0;
+                arg0->fAC = 6;
+                func_800322A8((u8 *)arg0, 6, 0);
+            }
+        } else {
+            if (arg0->f09 == 5) {
+                if (arg0->state != 2) {
+                    arg0->state = 2;
+                    arg0->fAC = 7;
+                    func_800322A8((u8 *)arg0, 7, 0);
+                    arg0->f74 = 0;
+                }
+            }
+            arg0->pos.y = temp_s1;
+            arg0->f20 = (s32)((u32)temp_s1 << 0x10);
+        }
+    }
+}
 
 void func_8010A41C(StgRec *arg0) {
     if (arg0->fA6 == 1) {
