@@ -218,6 +218,8 @@ void func_80017C30(u32);
 
 /* Title controller, the intro cut: state 0 starts stage program 10, state 1 waits for the fade (D_80098A72) to end,
  * state 2 sets the camera (-0x40, -1, 0xD0) with yaw 0x400 and mode 2, then clears byte 0 of the controller. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106564(TitleCtl *h) {
     switch (h->state) {
     case 0:
@@ -244,6 +246,9 @@ void func_80106564(TitleCtl *h) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_80106564);
+#endif
 
 void func_8001F158(void);
 extern u32 D_80098A58;
