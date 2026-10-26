@@ -1830,8 +1830,6 @@ void func_801095E8(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010981C(StgRec *arg0) {
     Stg09Tail *sub;
     s32 hit;
@@ -1845,7 +1843,7 @@ void func_8010981C(StgRec *arg0) {
         arg0->state = 1;
         arg0->fAC = 7;
         sub->f4 = 9;
-        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the translated per-kind record; stored before the flags clear (the other order schedules the flag load earlier) */
+        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the translated per-kind record; stored before the flags clear */
         sub->flags &= 0xFFDF;
     case 1:
         sub->f4--;
@@ -1921,9 +1919,6 @@ void func_8010981C(StgRec *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_8010981C);
-#endif
 
 extern u8 D_8011DFB8[];
 
