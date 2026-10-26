@@ -880,9 +880,34 @@ void func_80101E68(s32 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", func_80101F58);
-
 s32 func_8002FE74(u32 arg0);
+
+void func_80101F58(void) {
+    s32 i = 0;
+
+    if (D_8010AFBC != 0) {
+        do {
+            if (D_8010AFBC & ((1u << 31) >> i)) {
+                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
+                u8 *p = PS1_P(u8, D_80111D98[i]);
+
+                switch (func_8002FE74(p[1])) { /* PS1-layout */
+                case 0x20:
+                    p[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+                    break;
+                case 0x60:
+                    p[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+                    break;
+                }
+                D_8010AFBC &= ~((1u << 31) >> i);
+            }
+            i++;
+        } while (D_8010AFBC != 0);
+    }
+}
+
 extern s32 D_8010AFBC;
 extern u32 D_80111D98[];
 
