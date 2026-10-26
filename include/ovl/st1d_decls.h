@@ -306,7 +306,7 @@ void func_80100684(StgRec *arg0);
 void func_8010068C(ObjHdr *h);
 void func_80100E38(StgRec *h);
 void func_80100FE0(StgRec *arg0);
-void func_8010253C(u8 *arg0);
+void func_8010253C(StgRec *rec);
 void func_801027AC(StgRec *h);
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
@@ -332,7 +332,7 @@ void func_8010911C(StgRec *arg0);
 void func_8010944C(StgRec *arg0);
 void func_80109590(StgRec *arg0);
 void func_801095C0(StgRec *arg0);
-void func_80109B00(u8 *);
+void func_80109B00(StgRec *);
 void func_80109BF4(StgRec *arg0);
 void func_80109C28(u8 *);
 void func_80109D7C(StgRec *arg0);
