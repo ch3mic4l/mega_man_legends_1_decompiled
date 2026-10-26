@@ -597,6 +597,8 @@ void func_80125B34(StgRec *arg0) {
     arg0->f08++;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80125B50(StgRec *arg0) {
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
@@ -607,6 +609,9 @@ void func_80125B50(StgRec *arg0) {
         func_8001A050(0x105, &arg0->f38);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125B50);
+#endif
 
 void func_80125BC4(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
