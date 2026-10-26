@@ -1699,6 +1699,20 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 |---|---|---|---|
 | `0x8002A160` | `Model_draw_placed` (was `func_8002A160`) | func | behaviour: MATCHING; draws one placed model (the record's +0 head address, its own rotation at +4 and position at +0x24): the position through the camera (RTPS), dropped outside the depth limit (scratchpad 6, the floor 0x30 >> the scale byte at 0x74) or the screen window unless flags bit 6 keeps it, the mesh list picked by depth (head +0x70 / +0x74 / +0x78), the fog word, the camera times the model's matrix and the moved translation loaded into the GTE, then the mesh drawer `func_8002A6E8`. The first entry of the model draw table `D_800898D0` (st00 note) and the call of the support overlay's `func_801D9C74`. Its three siblings `func_8002AB70` / `func_8002B2C8` / `func_8002BD48` keep their names |
 
+### The sweep86 conversions (m7-sweep86 r1, 2026-10-25): names kept
+About 69 overlay functions converted to C by m7-sweep86 (st00, st0e, st11, st13, st15 to st1e) got a block comment and readable parameters and locals (`obj`, `rec`, `fx`, `pos`, `idx`, `mode`; "The naming pass" above). **None is renamed**: each is a per-frame step, state handler or spawn helper of a stage object reached through a handler table whose owner is not read yet, so the one-line behaviour is only as far as each comment says. Their tables and globals keep `D_`; fields keep their offset names. The three Sonnet subagents that wrote the comments did not build; `make check` proves the bytes.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log cd9f8af40..HEAD` | same | func | kept: handlers and helpers of objects whose kind is unknown; the comments say what each does |
+
+### The sweep87 conversions (m7-sweep87 r1, 2026-10-25): names kept
+The overlay functions converted by m7-sweep87 (st00 TitleCtl handlers and state steps, st05 `func_80125124`, st1a `func_8010C484`, `func_80113E04`, `func_801231A0` and the `text_80124060.c` partner/sub-record family) got a block comment and readable parameters and locals (`obj`, `fx`, `partner`, `sub`, `pos`). **None is renamed**: each is a per-frame step or init of a stage object reached through a handler table or a caller not yet read, so the comments say only what the body shows. Tables and globals keep `D_`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| the functions of `git log ea0e6124b..HEAD` | same | func | kept: handlers whose owner object is not read yet |
+
 ### The jointed model drawers (m7-lane6big12 r1, 2026-10-25)
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -1706,3 +1720,15 @@ reads has no name, so it keeps `func_8003AD14`. Globals and fields keep their na
 | `0x8002831C` | `Model_draw_jointed_st17` (was `func_8002831C`) | func | behaviour: MATCHING; Model_draw_jointed's twin that func_80028DE0 calls on stage 0x17 (`Game_stage == 0x17`): the same body with func_800289A0 as the block drawer and IR0 set to the scratchpad address 0x1F8000EC before a joint's own colour; locals as above |
 | `0x8002DEEC` | same | func | kept: FUNCTIONAL; the same drawer for the 0x560-byte records func_8002DE5C walks (no flag byte, its own offsets, func_8002E3D0 as the block drawer); the records are not identified, so a name would be a guess; locals as above |
 | `include/jointdraw.h` | `ModelHead`, `JOINT_COLOR_WORD`, `JOINT_COLOR_DPCS`, `JOINT_TURN` | type, macros | behaviour: the model block head the three hand on (moved from game_800203A8.c), the colour word of a 5-bit-per-channel halfword at scratchpad 0xE4 and its DPCS, the joint matrix turned into scratchpad 0xC0 |
+
+### The map cell cull (m7-lane6big15 r1, 2026-10-25)
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80021834` | `Map_cell_cull` (was `func_80021834`) | func | behaviour: MATCHING; for one map cell (x, y, tile) the map walk func_80020BB4 and its quadrant loops func_80021258 / func_80021548 hand it: sets the point's height from the tile, rotates it with the GTE, drops it outside the depth limit (scratchpad 0x76) or the depth-scaled reach, then sends a negative tile to func_8002196C or sets the tile's bit in one of the two bitmaps at STAGE_CLEAR_LOW_FIRST by depth; locals `mac` (the rotated point), `reach` (the depth over 4, then the reach). The bitmaps' meaning for the drawer is not established, so they keep their memmap name |
+
+### The families13 conversions (m7-families13 r1, 2026-10-25): names kept
+`st0b 0x80112004` and its copy `st0d 0x80104444` (956 B, identical asm) got their comment and readable parameters (`rec` the stage record, `aim` the aim sub-record at +0xCC, `entry` / `first` the table entries). **Neither is renamed**: each steps an aim record (the countdown, the next table entry, the move of the record and the player by the entry's position, the hit-word damage taken from the health) but the code does not show what object owns the record or what the table `D_8011BB48` (st0b) / `D_8010DB90` (st0d) holds beyond its 12-byte rows, so any `Subsys_verb_noun` would be a guess. The damage mask is `HIT_DAMAGE_MASK` (the same name and meaning as st05's, acknowledged in `config/pc_lint_acknowledged.yaml`). Fields keep their offset names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x80112004`, `st0d 0x80104444` | same | func | kept: the per-frame step of a record with an aim sub-record (table rows of 12 bytes, countdown, deltas from `func_801123C0` / `func_80104800`); the owner object is unknown |

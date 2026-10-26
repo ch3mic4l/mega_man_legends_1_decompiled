@@ -1126,9 +1126,27 @@ void func_80113C58(StgRec *arg0) {
     PS1_FN(StgFn, D_801189D4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113C94);
-
+extern u32 D_801188C4[];
+extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80113F8C(StgAnim *a);
+
+/* Starts the animation script of an st13 object: script and entry are loaded from D_801188C4[script_id], the tick counters are reset, the current image address
+ * comes from the first command and the image table D_800AD168; if func_80113F8C says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
+ * Argument: the object record. No return value. */
+void func_80113C94(StgRec *obj) {
+    StgAnimCmd *cur, *first;
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_801188C4[((StgAnim *)obj)->script_id];
+    cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
+    ((StgAnim *)obj)->entry_ticks = cur->dur;
+    first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
+    ((StgAnim *)obj)->ticks_shown = 0;
+    ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
+    if (func_80113F8C((StgAnim *)obj)) {
+        func_800319F4((u8 *)obj);
+    }
+    ((StgAnim *)obj)->f08 = 1;
+}
+
 void func_80113D98(StgRec *);
 void func_80113D30(StgRec *arg0) {
     arg0->f0D++;
@@ -1142,7 +1160,6 @@ void func_80113D30(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113D98);
 
-extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80113F8C(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
@@ -1175,7 +1192,32 @@ void func_80114040(ObjHdr *o) {
     PS1_FN(StgFn, PS1_P(u32, D_80118ABC[r->f03])[r->f08])(r);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80114088);
+extern s32 D_801189DC[];
+extern u32 D_80118A98[];
+
+/* Initial phase of an st13 object (reached through the table D_80118ABC[f03][f08]): looks up a node with func_8003AC24 for D_801189DC[f03] and stores it in f20; with none the object
+ * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of D_80118A98[f0C] and moves to the next phase (f08++).
+ * Argument: the object record. No return value. */
+void func_80114088(StgRec *obj) {
+    s32 node;
+
+    node = func_8003AC24(D_801189DC[obj->f03]);
+    obj->f20 = node;
+    if (node == 0) {
+        func_800319F4((u8 *)obj);
+        return;
+    }
+    if (obj->f03 == 0) {
+        obj->f0C = 0;
+    } else if (obj->f03 == 2) {
+        obj->f0C = 3;
+    } else {
+        obj->f0C = 1;
+    }
+    obj->f0D = 0;
+    obj->f0E = *PS1_P(u8, D_80118A98[obj->f0C]);
+    obj->f08++;
+}
 
 void func_80114138(StgRec *arg0) {
     if (func_8001DA58(0x60DU) != 0) {

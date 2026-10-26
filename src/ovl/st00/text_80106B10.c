@@ -86,7 +86,7 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgRec *);
+void func_801181E4(StgFx *);
 void func_80117B88(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
@@ -439,6 +439,7 @@ void func_801071C0(u8 *obj) {
     func_80107488(arg0);
 }
 
+s32 func_801075D0(StgRec *);
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107230);
 
 /* The same function as st09's func_8010A938 (identical asm: tools/families.py). */

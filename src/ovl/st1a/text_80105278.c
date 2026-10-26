@@ -128,7 +128,30 @@ void func_80105488(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105598);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801056D4);
+/* Stage-object handler (table caller not visible in C), two-step sequence on f06:
+ * step 0 waits for D_80098A72 to be 0, then clears bit 7 of state and goes to step 1;
+ * step 1 calls func_80106FBC(0xD) when f10 is 0x5A and, once f10 reaches 0x78, calls
+ * func_8001EAE8(D_80130520) and func_8001F158() and resets f06 to 0. */
+void func_801056D4(StgRec *rec) {
+    switch (rec->f06) {
+    case 0:
+        if (D_80098A72 == 0) {
+            rec->state &= 0x7F;
+            rec->f06++;
+        }
+        break;
+    case 1:
+        if (rec->f10 == 0x5A) {
+            func_80106FBC(0xD);
+        }
+        if (rec->f10 >= 0x78) {
+            func_8001EAE8(D_80130520);
+            rec->f06 = 0;
+            func_8001F158();
+        }
+        break;
+    }
+}
 
 void func_8010578C(StgRec *arg0) {}
 

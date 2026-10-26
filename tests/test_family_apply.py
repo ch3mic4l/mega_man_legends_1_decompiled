@@ -167,3 +167,42 @@ def test_plan_copy_reports_a_type_disagreement_with_a_declaration_below_the_copy
     t.write_text('#include "common.h"\n\nINCLUDE_ASM("asm/us/ovl/st91/nonmatchings/text", func_80200010);\n\nextern u8 D_80200008;\n')
     p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
     assert any(w.startswith("TYPE D_80200008") for w in p["warns"]) and p["remove"] == []
+
+
+def test_type_blocks_one_line_struct_typedef_ends_on_its_line():
+    # a one-line `typedef struct { ... } T;` once ran on to the next `\n} Name;`, through the prototype and the next function (m7-families13)
+    t = ("/* A box. */\ntypedef struct { s16 w0, w1; } StgBox; /* PS1-layout, 4 bytes */\nPS1_LAYOUT(StgBox, 4);\n\n"
+         "s16 func_80100200(StgBox *a);\n\n/* The next. */\ns16 func_80100200(StgBox *a) {\n    return a->w0;\n}\n\n"
+         "typedef struct {\n    int a;\n} Next;\n")
+    b = fa.type_blocks(t)
+    assert set(b) == {"StgBox", "Next"}
+    assert b["StgBox"] == "/* A box. */\ntypedef struct { s16 w0, w1; } StgBox; /* PS1-layout, 4 bytes */\nPS1_LAYOUT(StgBox, 4);\n"
+    assert b["Next"] == "typedef struct {\n    int a;\n} Next;\n"
+
+
+def test_type_blocks_block_struct_keeps_nested_braces_and_preprocessor_lines():
+    t = "typedef struct {\n    struct {\n        int x;\n    } in;\n#if 1\n    int y;\n#endif\n\n    int z;\n} Outer;\nint f(void) {\n}\n} Late;\n"
+    assert fa.type_blocks(t) == {"Outer": t[:t.index("int f")]}
+
+
+def test_plan_copy_copies_only_the_typedef_when_a_prototype_and_a_function_follow_it(tmp_path):
+    src, tgt = make_tree(tmp_path)
+    s = tmp_path / "src/ovl/st90/text.c"
+    s.write_text(s.read_text().replace("/* Adds one.", "typedef struct { int a; } Box;\ns32 func_80100300(Box *b);\n\ns32 func_80100300(Box *b) {\n    return 0;\n}\n\n/* Adds one.")
+                 .replace("s32 func_80100010(s32 a) {", "s32 func_80100010(s32 a) {\n    Box *b;"))
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert [n for n, _ in p["types"]] == ["Box"]
+    assert p["types"][0][1] == "typedef struct { int a; } Box;\n"
+    assert "func_80100300" not in "".join(b for _, b in p["types"])
+    assert p["body"].count("{\n") == 1                      # the copy is the source function alone
+
+
+def test_plan_copy_warns_when_the_copys_file_defines_a_used_type_below_the_copy(tmp_path):
+    src, tgt = make_tree(tmp_path)
+    s = tmp_path / "src/ovl/st90/text.c"
+    s.write_text(s.read_text().replace("/* Adds one.", "typedef struct {\n    int a;\n} Box;\n/* Adds one.").replace("s32 func_80100010(s32 a) {", "s32 func_80100010(s32 a) {\n    Box *b;"))
+    d = tmp_path / "src/ovl/st91/text.c"
+    d.write_text(d.read_text() + "typedef struct {\n    short a;\n} Box;\n")
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert [n for n, _ in p["types"]] == ["Box"]
+    assert any(w.startswith("TYPE Box: the unit defines it below the copy") for w in p["warns"])

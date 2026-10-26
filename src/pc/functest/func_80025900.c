@@ -18,8 +18,8 @@
  * the scenes have a non-zero top byte in each slot (the old `setlen` / `addPrim` form leaves another image, asserted) and one scene is clean; a stray byte in a copy of the result
  * must be rejected. This is a link-path test, not the stage21 full-image fixture of the other five renderers (rendtest.h): it checks the ordering table, the named tag words, the write
  * pointer and the fill behind the last primitive, and nothing else. NOT covered: the other words of the primitives and the colour / fog words, the paths through the tint
- * test and the size test, the 3 x 3 split path (a face with an area over 0x200), which calls func_8002466C (FUNCTIONAL C, src/main/game_8001F23C.c:1687, with no pc_functest
- * test of its own; its own link is the bit-field `addPrims`, which is what its asm does: `and 0xFF000000`, `and 0xFFFFFF`, `or`), the faces dropped on the screen test or
+ * test and the size test, the 3 x 3 split path (a face with an area over 0x200), which calls func_8002466C (FUNCTIONAL C in src/main/game_800203A8.c, with its own pc_functest
+ * test, func_8002466C.c; its own link is the bit-field `addPrims`, which is what its asm does: `and 0xFF000000`, `and 0xFFFFFF`, `or`), the faces dropped on the screen test or
  * the depth test, the GTE registers afterwards and the asm's instruction-by-instruction model. Hand mutation of the C under test (restoring `setlen` / `addPrim` at the slot site) that this test fails is listed in the commit. */
 #include "linktest.h"
 

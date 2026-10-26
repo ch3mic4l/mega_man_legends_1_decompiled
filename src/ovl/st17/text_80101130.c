@@ -174,10 +174,19 @@ void func_80101534(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101630);
-
 extern s32 D_800C4C58;
 extern s16 D_800BBCF8[];
+
+/* A phase handler of an st17 flyby object (one of D_8011AEF0, run by func_8010147C for phase f09): bobs pos.y by the table D_800BBCF8 indexed by the
+ * low 6 bits of the scratchpad halfword at +2 (shifted right by 10); while f0C is nonzero it also turns the roll angle f58 down by the table entry indexed by the low 6 bits of the sequence
+ * counter D_800C4C58. Argument: the object record. No return value. */
+void func_80101630(StgRec *obj) {
+    obj->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
+    if (obj->f0C != 0) {
+        obj->f58 -= D_800BBCF8[D_800C4C58 & 0x3F] >> 10;
+    }
+}
+
 extern u16 D_8011AF0C[];
 
 void func_801016B4(StgRec *arg0) {
@@ -241,7 +250,31 @@ void func_80101870(StgRec *arg0) {
     arg0->pos.z -= 0x20;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801018BC);
+/* A phase handler of an st17 flyby object (one of D_8011AEF0, run by func_8010147C for phase f09): in state 0 puts the object at pos (0, -0x1F40, -0x1B58) and advances state.
+ * Then by the sequence counter D_800C4C58: below 0x6E bobs pos.y by the table D_800BBCF8 (indexed by the scratchpad halfword at +2); below 0x86 adds 3 to the roll f58; below 0xA6
+ * subtracts 6 from f58 and 0xA from pos.x; afterwards subtracts 0x19 from pos.x. Argument: the object record. No return value. */
+void func_801018BC(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->pos.y = -0x1F40;
+        obj->pos.x = 0;
+        obj->pos.z = -0x1B58;
+        obj->state++;
+    }
+    if (D_800C4C58 < 0x6E) {
+        obj->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
+        return;
+    }
+    if (D_800C4C58 < 0x86) {
+        obj->f58 += 3;
+        return;
+    }
+    if (D_800C4C58 < 0xA6) {
+        obj->f58 -= 6;
+        obj->pos.x -= 0xA;
+        return;
+    }
+    obj->pos.x -= 0x19;
+}
 
 void func_80101990(StgRec *arg0) {
     StgFx *fx;

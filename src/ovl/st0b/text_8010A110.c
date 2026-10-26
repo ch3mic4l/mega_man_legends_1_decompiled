@@ -3406,13 +3406,11 @@ void func_80111D44(StgRec *arg0, s32 *arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111E90);
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112004);
-
 /* The four halfwords an aim record copies from the table entry it points to (PS1-layout, entry offsets 2..0xB). */
 typedef struct {
-    u8 pad0[0x2];
-    u16 f02;        /* 0x02 */
-    u16 f04;        /* 0x04 */
+    s16 f00;        /* 0x00 */
+    s16 f02;        /* 0x02 */
+    s16 f04;        /* 0x04 */
     u16 f06;        /* 0x06 */
     u16 f08;        /* 0x08 */
     u16 f0A;        /* 0x0A */
@@ -3422,20 +3420,128 @@ PS1_LAYOUT(StgAimSrc, 0xC);
 /* The sub-record at +0xCC of a record, as the aim step sees it: the halfword copies at 4..0xC, the per-step deltas at 0x18, 0x1C and 0x24, the entry address at 0x2C (PS1-layout). */
 typedef struct {
     u8 pad0[0x4];
-    s16 f04;        /* 0x04 */
+    u16 f04;        /* 0x04 */
     s16 f06;        /* 0x06 */
     s16 f08;        /* 0x08 */
     s16 f0A;        /* 0x0A */
     s16 f0C;        /* 0x0C */
-    u8 pad0E[0xA];
+    u8 pad0E[0x2];
+    s32 f10;        /* 0x10 */
+    s32 f14;        /* 0x14 */
     s32 f18;        /* 0x18 */
     s32 f1C;        /* 0x1C */
-    u8 pad20[0x4];
+    s32 f20;        /* 0x20 */
     s32 f24;        /* 0x24 */
-    u8 pad28[0x4];
+    u32 f28;        /* 0x28, address of a record (PS1_P) */
     u32 f2C;        /* 0x2C */
 } StgAimRec;
 PS1_LAYOUT(StgAimRec, 0x30);
+
+extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
+extern s16 D_800C1B6C;
+extern u16 D_800C1B6E;
+extern u32 D_800C1C84[]; /* read as a halfword below */
+extern StgAimSrc D_8011BB48[];
+extern u16 D_8011BB50;
+extern u8 D_8011BBB8[];
+s32 func_80030374(s16 *, s16 *);
+void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
+void func_801123C0(StgRec *arg0, StgAimRec *arg1);
+
+#define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
+/* One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_801123C0 sets
+ * the per-step deltas); an entry whose first halfword is set also moves the record and the player by the difference to the entry's position. The
+ * deltas then advance the aim position and the record's position and heading, which func_8002FEA4 applies. The record's first step from its start
+ * (f09 == 0) near D_8011BBB8 starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
+ * health D_800C1B6C, outside the pause (D_800C1C84), and sets bit 0 of byte +0xC of the record at f28 once health is down to half the maximum. */
+void func_80112004(StgRec *rec, s32 *arg1) {
+    StgAimRec *aim = (StgAimRec *)arg1; /* the table calls it with an s32 * */
+    StgAimSrc *entry;
+    StgAimSrc *first;
+    s16 next; /* s16 needed: s32 is 37 differing lines, 956 -> 952 B */
+    s32 dmg;
+    s32 dx;
+    s32 dz;
+    s32 hitA;
+    s32 hitB;
+
+    hitA = 0;
+    aim->f04 = aim->f04 - 1;
+    hitB = 0;
+    /* f04 is re-read (u16 field, tested as s16): cached in a local, 20 differing lines, 956 -> 952 B */
+    if ((s16)aim->f04 <= 0) {
+        if ((s16)aim->f04 == 0) {
+            aim->f10 = (u32)(s32)aim->f06 << 16;
+            aim->f14 = (u32)(s32)aim->f08 << 16;
+            aim->f20 = (u32)(s32)aim->f0A << 16;
+            next = aim->f0C;
+            if (next < 0) {
+                if (next != -1) {
+                    aim->f2C = PS1_A(D_8011BB48) + (next & 0x7F) * 0xC;
+                }
+            } else {
+                aim->f2C += 0xC;
+            }
+        }
+        entry = PS1_P(StgAimSrc, aim->f2C);
+        if (entry->f00 != 0) {
+            dx = (entry->f02 - rec->pos.x) << 16;
+            dz = (entry->f04 - rec->pos.z) << 16;
+            ((StgMove *)rec)->fix.x += dx;
+            ((StgMove *)rec)->fix.z += dz;
+            ((StgMove *)rec)->fix2.x += dx;
+            ((StgMove *)rec)->fix2.z += dz;
+            func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
+            func_80030150((s32 *)&((StgMove *)rec)->fix2, (s16 *)&((StgMove *)rec)->pos2);
+            D_800B51CC[0] += dx;
+            D_800B51CC[2] += dz;
+            D_800B51CC[6] += dx;
+            D_800B51CC[8] += dz;
+            func_80030150(D_800B51CC, (s16 *)((u8 *)D_800B51CC - 8)); /* PS1-layout: the hit word at +0xBC */
+            func_80030150(&D_800B51CC[6], (s16 *)((u8 *)D_800B51CC + 0x10)); /* PS1-layout: the hit word at +0xBC */
+            aim->f2C += 0xC;
+        }
+        func_801123C0(rec, aim);
+    }
+    aim->f10 += aim->f18;
+    rec->f44 = aim->f10 >> 16;
+    aim->f14 += aim->f1C;
+    rec->f48 = aim->f14 >> 16;
+    aim->f20 += aim->f24;
+    rec->f56 = aim->f20 >> 16;
+    func_8002FEA4((u8 *)rec, rec->f44, 0, rec->f48);
+    if (rec->f09 == 0 && (u32)func_80030374(&rec->pos.x, (s16 *)D_8011BBB8) < 0x40) {
+        first = D_8011BB48;
+        aim->f2C = PS1_A(first);
+        if (first->f00 != 0) {
+            aim->f04 = D_8011BB50;
+        } else {
+            func_801123C0(rec, aim);
+        }
+        rec->f09++;
+    }
+    /* fBC is re-read, not cached in a local: the local puts the mask constant after the load, 42 differing lines, 956 -> 964 B */
+    if ((*(s32 *)((u8 *)rec + 0xBC) & HIT_DAMAGE_MASK) != 0 && (*(s32 *)((u8 *)rec + 0xBC) & 0x1C000000)) { /* PS1-layout: the hit word at +0xBC */
+        hitA = *(s32 *)((u8 *)rec + 0xBC) & HIT_DAMAGE_MASK; /* PS1-layout */
+    }
+    dmg = rec->fC4;
+    if ((dmg & HIT_DAMAGE_MASK) != 0 && (dmg & 0x1C000000)) {
+        hitB = dmg & HIT_DAMAGE_MASK;
+    }
+    if (hitA < hitB) {
+        hitA = hitB;
+    }
+    if (hitA != 0 && *(u16 *)D_800C1C84 == 0) { /* PS1-layout: low halfword */
+        func_800398F8(0x1E, 0x400, 0x2800, &rec->pos.x);
+        D_800C1B6C -= hitA;
+        if (D_800C1B6C < 0) {
+            D_800C1B6C = 0;
+        }
+        if (((s16)D_800C1B6E / 2) >= D_800C1B6C) {
+            *(u8 *)(PS1_P(u8, aim->f28) + 0xC) |= 1; /* PS1-layout: byte +0xC of the record at f28 */
+        }
+    }
+}
 
 void func_801123C0(StgRec *arg0, StgAimRec *arg1) {
     StgAimSrc *src;
@@ -3447,8 +3553,9 @@ void func_801123C0(StgRec *arg0, StgAimRec *arg1) {
     arg1->f08 = src->f04;
     arg1->f0A = src->f06;
     arg1->f0C = src->f0A;
-    arg1->f18 = (s32)((u32)(arg1->f06 - arg0->f44) << 0x10) / arg1->f04;
-    arg1->f1C = (s32)((u32)(arg1->f08 - arg0->f48) << 0x10) / arg1->f04;
+    /* f04 is re-read and divided by as s16 (a u16 field): cached in a local, 21 differing lines, 332 -> 320 B */
+    arg1->f18 = (s32)((u32)(arg1->f06 - arg0->f44) << 0x10) / (s16)arg1->f04;
+    arg1->f1C = (s32)((u32)(arg1->f08 - arg0->f48) << 0x10) / (s16)arg1->f04;
     a = (arg1->f0A - arg0->f56) & 0xFFF;
     if (a >= 0x801) {
         a -= 0x1000;
@@ -3456,7 +3563,7 @@ void func_801123C0(StgRec *arg0, StgAimRec *arg1) {
     if (a < -0x800) {
         a = 0x1000 - a;
     }
-    arg1->f24 = (s32)((u32)a << 0x10) / arg1->f04;
+    arg1->f24 = (s32)((u32)a << 0x10) / (s16)arg1->f04;
 }
 
 void func_8011250C(StgRec *arg0, s32 *arg1) {

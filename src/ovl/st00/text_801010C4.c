@@ -83,7 +83,7 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgRec *);
+void func_801181E4(StgFx *);
 void func_80117B88(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
@@ -304,7 +304,13 @@ void func_8010141C(TitleCtl *c) {
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010148C);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801014BC);
+/* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
+void func_801014BC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 5; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 void func_801014EC(TitleCtl *c) {
     StgRec *child;
@@ -401,9 +407,39 @@ void func_80101680(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016B0);
+/* Title controller: at its counter 0 the third object takes f09 = 3, state 0 and a zero in the word at 0x24; at 0x3C it takes f09 = 0 and
+ * state 0. */
+void func_801016B0(TitleCtl *c) {
+    StgRec *o = PS1_P(StgRec, c->f28);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016EC);
+    if (c->f10 == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        o->f09 = 3;
+        o->state = 0;
+        o->f24 = 0;
+    }
+    if (c->f10 == 0x3C) {
+        o->f09 = 0;
+        o->state = 0;
+    }
+}
+
+void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y);
+/* Title controller: at its counter 0 calls func_8011877C twice with a position on the stack (0x260, -0x1D70, -0xF0 and 0x1D0, -0x1D70, -0xB0) and the
+ * angles 0x250/0x50 and 0x250/0x8E0. */
+void func_801016EC(TitleCtl *c) {
+    StgPos pos;
+
+    if (c->f10 == 0) {
+        pos.x = 0x260;
+        pos.y = -0x1D70;
+        pos.z = -0xF0;
+        func_8011877C(&pos, 0x250, 0x50);
+        pos.x = 0x1D0;
+        pos.y = -0x1D70;
+        pos.z = -0xB0;
+        func_8011877C(&pos, 0x250, 0x8E0);
+    }
+}
 
 void func_80101764(TitleCtl *c) {
     StgRec *arg0 = (StgRec *)c;
@@ -433,7 +469,12 @@ void func_80101794(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801017E8);
+/* Title controller: at its counter 0 the word at 0x24 of the third object is set to 0xFE400000. */
+void func_801017E8(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f24 = 0xFE400000;
+    }
+}
 
 void func_8010180C(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -447,7 +488,14 @@ void func_8010183C(TitleCtl *c) {
 
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101844);
+/* Title controller: at its counter 0 the third object takes f09 = 0 and state 0, and the object at 0x34 takes state 2. */
+void func_80101844(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f09 = 0; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->f28)->state = 0;
+        PS1_P(StgRec, c->f34)->state = 2;
+    }
+}
 
 void func_80101880(TitleCtl *c) {
 
@@ -506,7 +554,13 @@ void func_80101D88(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DAC);
+/* Title controller: at its counter 0 the sprite object takes f09 = 1 and state 0. */
+void func_80101DAC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 1; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 void func_80101DDC(TitleCtl *c) {
 

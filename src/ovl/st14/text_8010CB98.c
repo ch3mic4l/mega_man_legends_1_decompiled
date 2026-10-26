@@ -2402,7 +2402,20 @@ s32 func_80113290(StgRec *arg0) {
     return 0;
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_func_801132F4.c). The best plain form is 3 differing lines (56 B against 60 B, docs/hard-m7-swfix7.md):
+ * the target copies the call result to v1 (`addu v1,v0,zero; beqz v1`) and zeroes the result in the delay slot; cc1 branches on v0 directly.
+ *
+ * (The tables call it with the record, which it ignores.) Whether scene flag 0x529 is set and the scene record's first byte is 0 (the result is 1 only then, else 0). */
+#ifdef NON_MATCHING
+s32 func_801132F4(StgRec *arg0) {
+    if (func_8001DA58(0x529) != 0) {
+        return D_800C4C48[0] == 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801132F4);
+#endif
 
 s32 func_80113330(void) {
     return 1;

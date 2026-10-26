@@ -2,13 +2,14 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "memmap.h"
+#include "plwork.h"
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
 
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
 
-void func_8010291C(StgRec *);
+void func_8010291C(StgFx *);
 
 void func_801022C0(StgRec *);
 

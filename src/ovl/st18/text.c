@@ -208,7 +208,28 @@ void func_801006C0(ObjHdr *h) {
     var_v0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_8010072C);
+/* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
+ * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is param (meaning unknown).
+ * Arguments: pointer to an x/y/z halfword triple, a parameter, a variant byte. Returns the new record or NULL. */
+StgFx *func_8010072C(u16 *pos, s16 param, s8 variant) {
+    u32 pos_z;
+    StgFx *fx = (StgFx *)func_80031618();
+
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0xE;
+        fx->f1C = pos[0];
+        fx->f1E = pos[1];
+        pos_z = pos[2]; /* read early: the target loads it after the f1E store */
+        fx->f0C = 0;
+        fx->f3 = variant;
+        fx->f06 |= 0x20;
+        *(s16 *)&fx->f28 = param; /* PS1-layout: the low halfword */
+        fx->f20 = pos_z;
+        return fx;
+    }
+    return NULL;
+}
 
 void func_801007C0(StgRec *arg0) {
     D_801078B8 = 0;
@@ -749,6 +770,11 @@ void func_80101C08(ObjHdr *obj) {
     MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)sp10);
 }
 
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+extern s32 D_801027F4[];
+
+void func_800319F4(u8 *);
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
