@@ -774,7 +774,6 @@ extern u16 D_800C1B72[];
 extern u8 D_80115364[];
 extern u8 D_80115368[];
 extern u8 D_801151C8[];
-void func_8001EB98(u8 *);
 
 /* Scene-flag timer step. The scene flags 0x23B and 0x23A form a two-bit state (sel). When the timer halfword at D_800C1B72 reaches 0xB (state 0), 0x15 (state 1)
  * or 0x1F (state 2), the state advances (0 -> 1, 1 -> 2, 2 -> 3) by setting or clearing the two flags, and the timer restarts. Then the first cnt entries of a record

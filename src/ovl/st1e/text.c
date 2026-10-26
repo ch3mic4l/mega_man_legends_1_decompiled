@@ -448,6 +448,7 @@ void func_80100A90(TitleCtl *ctl) {
         *PS1_P(s8, ctl->f44) &= ~2;
         *PS1_P(s8, ctl->f50) &= ~2;
         *PS1_P(s8, ctl->obj) &= ~2;
+        /* matching form: ctl->f28 is read again here and below, not cached in a local (a cached pointer changes the registers) */
         obj = PS1_P(StgRec, ctl->f28);
         obj->f09 = 3;
         obj->state = 0;
