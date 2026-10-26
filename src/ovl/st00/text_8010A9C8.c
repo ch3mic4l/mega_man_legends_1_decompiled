@@ -2516,9 +2516,9 @@ void func_8010F9F4(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x34), (s16 *)((u8 *)arg0 + 0x2C));
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos);
     func_8010FDD4(arg0);
-    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x;
-    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10;
-    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z;
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
     if (arg0->f0D < 0x1E) {
         if (arg0->f0D < 0xF) {
             m = 1;

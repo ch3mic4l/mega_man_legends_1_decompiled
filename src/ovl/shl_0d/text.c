@@ -119,6 +119,7 @@ s32 func_800D8A6C(StgRec *arg0) {
 extern s16 D_800B5206[];
 extern u8 D_800B5578[];
 
+/* scl.vx/vy/vz are read twice each (the first speeds +0x44/+0x46/+0x48, then the ones scaled by the byte +0xBF): caching them in locals changes the code. */
 void func_800D8AB8(StgRec *arg0) {
     MATRIX *temp_s2;
     VECTOR scl;
