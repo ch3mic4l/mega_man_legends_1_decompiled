@@ -2342,7 +2342,7 @@ void func_80111FCC(StgRec *arg0, StgFx *arg1) {
     arg1->pad1 = (u8)(arg1->pad1 + 1);
 }
 
-/* The drift record func_801121CC gets as its second argument (PS1-layout: the 0x10-byte head of a pool record). */
+/* The drift record func_801121CC gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
 typedef struct {
     u8 f0;          /* 0x00, bit 0: finished */
     u8 f1;          /* 0x01, a frame counter */
@@ -2355,6 +2355,7 @@ typedef struct {
     u16 dy;         /* 0x12 */
     u16 dz;         /* 0x14 */
 } StgDrift;
+PS1_LAYOUT(StgDrift, 0x16);
 
 extern u8 D_8011C21C[];
 extern u8 D_8011C21D[];
