@@ -790,7 +790,7 @@ void func_80105914(StgRec *arg0) {
     if (s->flags & 2) {
         func_801074C4(arg0);
     }
-    PS1_FN(StgFn, D_80114C14[arg0->f09])(arg0);
+    PS1_FN(StgFn, D_80114C14[arg0->f09])(arg0); /* NEEDED: `arg0->f09` is read again at each of its 2 uses, as the original does: a local for it changes 24 differing lines */
     if (s->flags & 1) {
         switch (arg0->f09) {
         case 1:
@@ -827,13 +827,13 @@ void func_80105914(StgRec *arg0) {
         s->f0A = s->f0A - 1;
     }
     if (s->flags & 0x40) {
-        u16 t = s->f38 - 1;
+        u32 t = s->f38 - 1;
         s->f38 = t;
         if ((s16)t < 0) {
             fx = (StgFx *)func_80031618();
             s->f40 = PS1_A(fx);
             if (fx != NULL) {
-                PS1_P(StgFx, s->f40)->kind = 5;
+                PS1_P(StgFx, s->f40)->kind = 5; /* NEEDED: `s->f40` is read again at each of its 4 uses, as the original does: a local for it changes 17 differing lines, size 612 -> 600 B */
                 PS1_P(StgFx, s->f40)->f2 = 0x80;
                 PS1_P(StgFx, s->f40)->f3 = 0x41;
                 PS1_P(StgFx, s->f40)->f38 = ((StgMove *)arg0)->pos;
