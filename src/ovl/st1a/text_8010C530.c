@@ -1997,7 +1997,6 @@ void func_8011059C(StgRec *arg0) {
 
 void func_8011072C(StgRec *arg0) {
     s16 temp_v1;
-    s32 pad; /* unused frame local: the original reserves 8 bytes */
 
     temp_v1 = arg0->f56;
     if (temp_v1 == *(s16 *)((u8 *)arg0 + 0x3AC) /* PS1-layout */) {
