@@ -1087,6 +1087,8 @@ void func_801032E8(StgFx *fx) {
 }
 
 s32 func_80048D08(s32 arg0, s16 *arg1);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010335C(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     s16 sp10[3];
@@ -1113,6 +1115,9 @@ void func_8010335C(StgFx *h) {
         func_8003AC9C(func_80048D08(2, sp10), 0x61402);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_8010335C);
+#endif
 
 extern u32 D_80115544[];
 
@@ -1373,6 +1378,8 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
 #endif
 
 void func_80053A30(void);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103B10(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
     StgPos sp28;
@@ -1439,6 +1446,9 @@ void func_80103B10(u8 *h) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103B10);
+#endif
 
 void func_80103D84(u8 *arg0) {
     func_80031A4C(arg0);
