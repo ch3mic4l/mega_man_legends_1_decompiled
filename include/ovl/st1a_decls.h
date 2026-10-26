@@ -994,5 +994,7 @@ extern u8 D_80138CDC[0x10];
 extern u8 D_80138CDD[];
 extern u8 D_80131604[];
 extern u8 D_80131605[]; /* the asm reaches the second byte of the table through its own symbol */
+extern u32 D_80131634[][3];
+extern u32 D_80131B9C[];
 
 #endif
