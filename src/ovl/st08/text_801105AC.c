@@ -493,7 +493,46 @@ void func_801105AC(StgRec *obj) {
     func_8005C230(*(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110A54);
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+
+/*
+ * Step handler (`obj->f09` is the step) of a stage-8 cut: step 0 puts up message 0x15; step 1 waits for the D_80098A58 bit 0x08000000
+ * to clear, then fills the camera request block at D_800C3560..D_800C3571 (state 1, position (-0xBE, -0x41, 0x296), yaw 0x800,
+ * mode 2); step 2 waits for that request to reach state 2, then advances it, calls func_80042314 on the player, sets D_800AD146 to
+ * 0x7F and hands the object to func_80031A4C.
+ */
+void func_80110A54(StgRec *obj) {
+    switch (obj->f09) {
+    case 0:
+        func_80053A08(0, 0x15);
+        obj->f09 = obj->f09 + 1;
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            D_800C356C = 1;
+            D_800C356E = 8;
+            D_800C356F = 2; /* stored in the order of the other request fillers (356C, 356E, 356F, then the position): written after D_800C356A, the li v1,2 lands later than in the original (3 differing lines) */
+            D_800C3560 = -0xBE;
+            D_800C3562 = -0x41;
+            D_800C3564 = 0x296;
+            D_800C356A = 0x800;
+            D_800C356D = 0;
+            D_800C3571 = 0xA;
+            D_800C3570 = 2;
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 2:
+        if (D_800C356C == 2) {
+            D_800C356C++;
+            func_80042314((u8 *)(PL_WORK *)D_800B51B0);
+            D_800AD146 = 0x7F;
+            func_80031A4C((u8 *)obj);
+        }
+        break;
+    }
+}
 
 extern u32 D_80114394[];
 

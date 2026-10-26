@@ -546,7 +546,68 @@ void func_80119EB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A030);
+u8 *func_80031618(void);
+
+/* Start-up of the stage-17 object. Step 0 places the player (kind 3, the saved position, angle and fixed-point position), sets its
+ * flags, binds it to the object at f28, runs func_801198BC/func_801198F4 with 0 and spawns ten effects (kind 1: one of type 0x12, then
+ * nine of type 0x16 numbered 0..8 in f0C), then advances; step 1 waits until D_80098A72 is 0, clears bit 0x80 of D_80122B98 and
+ * advances; step 2 does nothing. Every step ends in func_8011992C. Argument: the object record. No return value. */
+void func_8011A030(StgRec *arg0) {
+    StgFx *fx;
+    s32 i;
+
+    switch (arg0->f06) {
+    case 0: {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+        pl->kind = 3;
+        pl->f09 = 1; /* stored here, not where the asm stores it (after savedRot.y): that order changes 10 lines (the 1 loads after 0x800) */
+        pl->savedPos.x = 0xA40;
+        pl->savedPos.y = -0x186B;
+        pl->savedPos.z = -0xB3C;
+        pl->savedFix.x = 0x0A400000;
+        pl->savedFix.y = 0xE7950000;
+        pl->savedFix.z = 0xF4C40000;
+        pl->savedRot.y = 0x800;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x84;
+        pl->f76 = 1;
+        pl->f74 = 0;
+        pl->f00 |= 3;
+        pl->fBD |= 0x10;
+        /* fixed store order: f170 first changes 7 lines (its store moves above the f00 read) */
+        pl->fC0 = arg0->f28;
+        pl->f170 = 0;
+        func_801198BC(0);
+        func_801198F4(0);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x12;
+        }
+        for (i = 0; i < 9; i++) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x16;
+                fx->f0C = i;
+            }
+        }
+        arg0->f06++;
+        break;
+    }
+    case 1:
+        if (D_80098A72 == 0) {
+            D_80122B98 &= ~0x80;
+            arg0->f06++;
+        }
+        break;
+    case 2: /* kept: without it the compare tree takes case 0 as its root (22 lines) */
+        break;
+    }
+    func_8011992C();
+}
 
 void func_8011992C(void);
 extern u8 D_800B55F8;

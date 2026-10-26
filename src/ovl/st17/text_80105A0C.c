@@ -39,7 +39,121 @@ void func_8010532C(u8 *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void func_801054D0(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80105A0C);
+u8 *func_80031498(void);
+void func_8003187C(u8 *arg0);
+
+/* Makes a pool object (func_80031498) of the given kind (0..3; any other frees it again and returns 0): sets its header, the colour word f9C
+ * and the mode bytes of the sub-record at +0x88, then fills that sub-record's rows (row count at sub f02, 9 for every kind) of 8 entries
+ * of 16 bytes: each entry's word is an address in the table base. Kind 0 gives every row its own offset into base, the other kinds give row i
+ * base + i * 8. Returns the object's PS1 address. */
+s32 func_80105A0C(StgRec *arg0, s32 kind, void *base) {
+    StgRec *obj;
+    StgRec *sub;
+    u8 i; /* stays u8 (the asm masks it with andi 0xFF at each use): u32 or s32 changes 106-108 lines, 748 -> 712 B */
+    u8 j; /* stays u8 (the asm masks it with andi 0xFF before each use, e.g. at 0x80105BB4 and 0x80105C90): u32 or s32 changes 105 lines, 748 -> 724 B */
+    u8 *e;
+    s8 type = kind; /* a narrow copy of kind: the original keeps it in its own register (s2); an s32 changes 61 lines, 748 -> 716 B */
+
+    obj = (StgRec *)func_80031498();
+    if (obj == NULL) {
+        return 0;
+    }
+    obj->f00 = 1;
+    obj->f02 = 3;
+    obj->f04 = 0;
+    obj->f03 = type;
+    *(u32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+    obj->f10 = 0;
+    obj->f06 |= 0x20;
+    sub = (StgRec *)((u8 *)obj + 0x88); /* PS1-layout */
+    switch (type) {
+    case 0:
+        obj->f9C = 0x2E404040;
+        sub->f00 = 0;
+        sub->f0E = 1;
+        sub->f02 = 9;
+        break;
+    case 1:
+        obj->f9C = 0x2E404040;
+        sub->f00 = 3;
+        sub->f0E = 1;
+        sub->f02 = 9;
+        break;
+    case 2:
+        sub->f00 = 4;
+        sub->f0E = 2;
+        obj->f9C = 0x2E808080;
+        sub->f02 = 9;
+        break;
+    case 3:
+        /* store order kept for the match: f9C first, as in cases 0 and 1, changes 4 lines */
+        sub->f00 = 5;
+        obj->f9C = 0x2E808080;
+        sub->f0E = 3;
+        sub->f02 = 9;
+        break;
+    default:
+        func_8003187C((u8 *)obj);
+        return 0;
+    }
+    *(u16 *)((u8 *)sub + 0xC) = 0x3FF; /* PS1-layout */
+    sub->f01 = arg0->f01; /* store order kept for the match: storing f12 first changes 14 lines */
+    *(u16 *)((u8 *)sub + 0x12) = 0; /* PS1-layout */
+    if (type == 0) {
+        /* sub->f02 is read again at every test (the asm reloads it): a cached local changes 39 lines, 748 -> 732 B */
+        for (i = 0; i < sub->f02; i++) {
+            ((u8 *)sub + i)[3] = 7; /* PS1-layout */
+            for (j = 0; j < 8; j++) {
+                e = (u8 *)sub + 0x18 + i * 0x80 + j * 0x10; /* PS1-layout */
+                switch (i) {
+                case 0:
+                    *(u32 *)e = PS1_A(base) + 0x10;
+                    break;
+                case 3:
+                    *(u32 *)e = PS1_A(base) + 0x70;
+                    break;
+                case 6:
+                    *(u32 *)e = PS1_A(base) + 0x78;
+                    break;
+                case 1:
+                    *(u32 *)e = PS1_A(base);
+                    break;
+                case 4:
+                    *(u32 *)e = PS1_A(base) + 0x50;
+                    break;
+                case 7:
+                    *(u32 *)e = PS1_A(base) + 0x60;
+                    break;
+                case 2:
+                    *(u32 *)e = PS1_A(base) + 8;
+                    break;
+                case 5:
+                    *(u32 *)e = PS1_A(base) + 0x58;
+                    break;
+                case 8:
+                    *(u32 *)e = PS1_A(base) + 0x68;
+                    break;
+                }
+                e[4] = 0; /* PS1-layout */
+                e[5] = 0; /* PS1-layout */
+                *(u16 *)(e + 6) = 0; /* PS1-layout */
+            }
+        }
+    } else {
+        for (i = 0; i < sub->f02; i++) {
+            ((u8 *)sub + i)[3] = 7; /* PS1-layout */
+            for (j = 0; j < 8; j++) {
+                e = (u8 *)sub + 0x18 + i * 0x80 + j * 0x10; /* PS1-layout */
+                *(u32 *)e = PS1_A(base);
+                e[4] = 0; /* PS1-layout */
+                e[5] = 0; /* PS1-layout */
+                *(u16 *)(e + 6) = 0; /* PS1-layout */
+            }
+            base = (u8 *)base + 8; /* PS1-layout: the next row of the table */
+        }
+    }
+    return PS1_A(obj);
+}
 
 void func_80105CF8(StgRec *arg0, s32 arg1) {
     *(s16 *)((u8 *)arg0 + 0x94) = (s16)(arg1 & 0x3FF); /* PS1-layout */

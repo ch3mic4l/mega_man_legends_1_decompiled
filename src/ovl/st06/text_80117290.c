@@ -498,7 +498,21 @@ s32 func_801187D4(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80118884);
+extern s16 D_801258C0;
+extern s16 D_801258C2;
+extern s16 D_801258C4;
+extern s16 D_801258C6;
+
+/* Is the object outside the window D_801258C0..C6 (x and z of its position in 512-unit cells, unsigned distance from the window's corner against its size)? 1 outside, 0 inside. */
+s32 func_80118884(StgRec *arg0) {
+    u32 dx = (arg0->pos.x >> 9) - D_801258C0;
+    u32 dz = (arg0->pos.z >> 9) - D_801258C2;
+
+    if (dx < (u32)D_801258C4 && dz < (u32)D_801258C6) {
+        return 0;
+    }
+    return 1;
+}
 
 s32 func_801188E4(StgRec *arg0) {
     StgRec *temp_v0;

@@ -576,7 +576,7 @@ void func_80100D9C(StgHdlRec *h) {
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100ED0);
 
 void func_80100D38(s32 arg0);
-void func_80104E7C(s16 *);
+StgFx *func_80104E7C(s16 *);
 
 void func_80100F8C(StgHdlRec *h) {
     s16 sp[3];
@@ -2147,7 +2147,7 @@ void func_801043B4(StgRec *arg0) {
     PS1_FN(StgFn, D_80106BFC[arg0->f08])(arg0);
 }
 
-void func_801043F0(void) {}
+void func_801043F0(StgRec *arg0) {}
 
 void func_801043F8(StgRec *r) {
     switch (r->state) {
@@ -2196,7 +2196,64 @@ void func_80104520(StgRec *arg0) {
     *(u16 *)&arg0->f0E += 0x14; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_8010453C);
+extern u32 D_80106C08[];
+
+/* Object step: the first call (f08 == 0) sets bits 1 and 2 of the flag byte, takes its stage-bank entry (key 0), colour 0x808080, the angle
+ * halfwords +0xC/+0xE/+0x10 = 0, 0xC00, 0 and f44/f46 = 0; later calls run the handler D_80106C08[f09]. Then the MATRIX at +0x18 becomes the
+ * identity scaled by 0x100 (mode 2) or 0x200, times the rotation of the angles (+0xC, +0xE, f44). */
+void func_8010453C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    VECTOR scale;
+    SVECTOR ang;
+    MATRIX rot;
+    u8 mode;
+
+    if (arg0->f08 == 0) {
+        arg0->f00 |= 6;
+        mode = 0;
+        func_8002F9C4((u8 *)arg0, &mode);
+        arg0->f40 = 0x808080;
+        *(s16 *)((u8 *)arg0 + 0x10) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0xE) = 0xC00; /* PS1-layout */
+        arg0->f44 = 0;
+        arg0->f46 = 0;
+        arg0->f08++;
+    } else {
+        PS1_FN(StgFn, D_80106C08[arg0->f09])(arg0);
+    }
+    /* the MATRIX at +0x18 set to the identity, word by word (see the stack matrix below) */
+    *(s32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
+    /* the uniform scale set in each arm as a chained assignment (z, y, x in evaluation order); one `k` local set in an if/else and stored once changes
+     * 38 lines (cc1 turns it into `k = 0x200; if (...) k = 0x100;` and keeps 0x1000 in s3, frame 0x60 -> 0x68) */
+    if (arg0->f09 == 2) {
+        scale.vx = scale.vy = scale.vz = 0x100;
+    } else {
+        scale.vx = scale.vy = scale.vz = 0x200;
+    }
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &scale); /* PS1-layout */
+    ang.vx = *(s16 *)((u8 *)arg0 + 0xC); /* PS1-layout */
+    ang.vy = *(s16 *)((u8 *)arg0 + 0xE); /* PS1-layout */
+    ang.vz = arg0->f44;
+    /* identity matrices written as words, as the original (two halfwords per store; element stores are halfword stores) */
+    ((s32 *)&rot)[0] = 0x1000;
+    ((s32 *)&rot)[1] = 0;
+    ((s32 *)&rot)[2] = 0x1000;
+    ((s32 *)&rot)[3] = 0;
+    ((s32 *)&rot)[4] = 0x1000;
+    ((s32 *)&rot)[5] = 0;
+    ((s32 *)&rot)[6] = 0;
+    ((s32 *)&rot)[7] = 0;
+    RotMatrix(&ang, &rot);
+    MulMatrix((MATRIX *)((u8 *)arg0 + 0x18), &rot); /* PS1-layout */
+}
 
 extern u32 D_80106C14[], D_80106C1C[];
 
@@ -2421,7 +2478,25 @@ void func_80104E10(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80104E7C);
+/* Spawns a kind-1 effect (f2 = f0C = 0xD, bit 0x20 of f06 set) at the three halfwords of arg0; returns it, or 0 when the pool is full. */
+StgFx *func_80104E7C(s16 *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0xD;
+        fx->f0C = 0xD;
+        fx->f1C = arg0[0];
+        fx->f1E = arg0[1];
+        /* store order kept for the match: f20 before f3/f06 (the f3, f06, f20 order: 19 differing lines, 124 B against 120 B) */
+        fx->f20 = arg0[2];
+        fx->f3 = 0;
+        fx->f06 |= 0x20;
+        return fx;
+    }
+    return NULL;
+}
 
 extern u32 D_80106F04[];
 

@@ -159,7 +159,64 @@ void func_80104A80(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80104BAC);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80104CE8);
+extern u8 D_80130010[];
+extern u8 D_80130498[];
+
+/* A step of the title controller (the TitleCtl view): sub 0 waits for func_8001D878, then sets up the screen record and the
+ * callback record D_80130498 and clears bit 0x80 of D_80139710; subs 1-3 run the callback (sub 3 only when f08 is not 0xFF).
+ * Once D_80139710 has bit 0 set and bit 0x80 clear (sub 1 also sets bit 1), it plays 8 (func_80017C30), calls
+ * func_8002EE90(0x17E, 0x80) and moves to the next state (sub 0); sub 3 with f08 0xFF moves on at once. Sets bit 0 of
+ * D_80139710 when func_8001DE84 reports an input; ends with func_8001F070. */
+void func_80104CE8(StgRec *h) {
+    TitleCtl *ctl = (TitleCtl *)h; /* PS1-layout: the title controller record */
+
+    switch (ctl->sub) {
+    case 0:
+        func_8001EC0C();
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_80130010);
+            D_80139710 &= ~0x80;
+            ctl->cb = PS1_A(D_80130498);
+            ctl->sub++;
+        }
+        break;
+    case 1:
+        PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
+        if (!(D_80139710 & 0x80) && (D_80139710 & 1)) {
+            D_80139710 |= 2;
+            func_80017C30(8);
+            func_8002EE90(0x17E, 0x80);
+            ctl->sub = 0;
+            ctl->state++;
+        }
+        func_8001EC0C();
+        break;
+    case 2:
+        PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
+        func_8001EC0C();
+        break;
+    case 3:
+        if (ctl->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
+            if (!(D_80139710 & 0x80) && (D_80139710 & 1)) {
+                func_80017C30(8);
+                func_8002EE90(0x17E, 0x80);
+                ctl->sub = 0;
+                ctl->state++;
+            }
+        } else {
+            ctl->sub = 0;
+            ctl->state++;
+        }
+        func_8001EC0C();
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        D_80139710 |= 1;
+    }
+    func_8001F070();
+}
 
 extern s16 D_800B55EA;
 extern u8 D_800B526D;
