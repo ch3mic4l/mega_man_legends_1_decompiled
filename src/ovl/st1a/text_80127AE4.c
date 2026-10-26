@@ -871,7 +871,7 @@ void func_8012A374(StgRec *r) {
             r->f46 = 0;
             r->f44 = D_80138E82[r->f0D * 4];
             if (r->f38.w <= D_80138E84[r->f0D * 4]) {
-                a = ((r->f38.w - lim) << 7) / r->f38.w;
+                a = (s32)((u32)(r->f38.w - lim) << 7) / r->f38.w;
             } else {
                 a = 0x80;
             }
@@ -894,7 +894,7 @@ void func_8012A374(StgRec *r) {
         }
         lim = D_80138EA0[r->f0D * 4];
         if (r->f44 <= 0 && lim >= len) {
-            a = 0x60 - ((lim - len) << 7) / lim;
+            a = 0x60 - (s32)((u32)(lim - len) << 7) / lim;
         } else {
             a = 0x80;
         }
