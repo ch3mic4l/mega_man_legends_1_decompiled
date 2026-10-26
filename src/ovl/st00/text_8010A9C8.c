@@ -1745,7 +1745,14 @@ void func_8010E20C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C70C[obj->state])(obj);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E248);
+/* State step: at state 0 starts animation 0x1C and advances the state. */
+void func_8010E248(StgRec *arg0) {
+    if (arg0->state == 0) {
+        arg0->fAC = 0x1C;
+        func_800322A8((u8 *)arg0, 0x1C, 0);
+        arg0->state++;
+    }
+}
 
 /* State step: starts animation 0x1A, sets f0C to 0x2C (meaning unknown) and advances state. */
 void func_8010E29C(StgRec *obj) {
@@ -1927,7 +1934,15 @@ void func_8010EA04(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EA34);
+/* State step: adds 0x50000 to the word at f24; once the byte pointed to by f98 equals 0x36 it starts animation 0x11, turns the yaw by 0x800 and advances state. */
+void func_8010EA34(StgRec *obj) {
+    obj->f24 += 0x50000;
+    if (*PS1_P(u8, obj->f98) == 0x36) {
+        func_800322A8((u8 *)obj, 0x11, 0);
+        obj->f56 += 0x800;
+        obj->state++;
+    }
+}
 
 /* State step: adds 0x50000 to the word at f24, and advances state once the byte pointed to by f98 equals 0xE. */
 void func_8010EAA0(StgRec *obj) {
@@ -1970,7 +1985,24 @@ void func_8010EBE4(StgRec *obj) {
     func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010EC54);
+/* The per-frame step of a st00 stage handler (an ObjCall table entry): like func_8010E500 it publishes the record's position to the camera position words
+ * (D_800B51DC.. before the step, D_800B51C4.. after it); it runs func_8010EBE4 while f08 is set, else func_8010E928, then func_8010E818. */
+void func_8010EC54(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+
+    D_800B51DC[0] = arg0->pos.x;
+    D_800B51DE[0] = arg0->pos.y;
+    D_800B51E0[0] = arg0->pos.z;
+    if (arg0->f08 != 0) {
+        func_8010EBE4(arg0);
+    } else {
+        func_8010E928(arg0);
+    }
+    func_8010E818(arg0);
+    D_800B51C4[0] = arg0->pos.x;
+    D_800B51C6[0] = arg0->pos.y;
+    D_800B51C8[0] = arg0->pos.z;
+}
 
 /* Init step of a stage object (run while f08 is 0): sets fixed values in f1C/f20/f24, resets the animation (fAC = 0), sets the
  * scale halfwords to 0x200, clears f78 and a few bytes in the padding area, sets f15E and advances f08. Run by func_8010F074. */
