@@ -1092,7 +1092,7 @@ s16 func_80115E98(StgRec *r) {
     s16 n; /* n, i and m stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
     s16 i; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
     s16 m;
-    s8 e;
+    s32 e;
 
     if (r->f03 == 1) {
         u32 k = (u32)((func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
