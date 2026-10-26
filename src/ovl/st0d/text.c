@@ -1183,7 +1183,7 @@ void func_80102B14(StgRec *arg0, s32 *arg1, u8 *arg2) {
     arg0->f00 = (u8)(arg0->f00 | 2);
     func_8002F9C4((u8 *)arg0, (u8 *)0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: one word over f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
     arg0->f15E = 0;
     for (i = 0; i < 18; i++) {
         ((StgEnt18 *)arg0)->e[i].pad = 0x4210; /* PS1-layout: the 8-byte entries from 0x180 run on to 0x216, past StgRec.f180 */
