@@ -746,6 +746,8 @@ extern u16 D_80103EE4[];
 extern u16 D_80103EE6[];
 extern u16 D_80103EE8[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_80103EE4[k];
@@ -776,6 +778,9 @@ void Stg_anim_palette_step(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", Stg_anim_palette_step);
+#endif
 
 s32 func_801030B4(StgAnim *a) {
     StgAnimCmd *c;
