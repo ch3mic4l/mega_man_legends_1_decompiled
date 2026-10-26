@@ -397,7 +397,7 @@ void func_80108B14(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108BDC);
 
-void func_80108C88(s32 arg0, StgSpark *p) {
+void func_80108C88(StgRec *arg0, StgSpark *p) {
     s32 r;
     s32 t;
 
@@ -424,29 +424,29 @@ void func_80108C88(s32 arg0, StgSpark *p) {
 }
 
 /* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_80108D90(u8 *arg0, u8 *arg1) {
+void func_80108D90(StgRec *arg0, StgSpark *arg1) {
     s32 r;
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - (((s16)r >> 2) & 0x3F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 4) & 0x3F);
+    if (arg1->phase == 0) {
+        arg1->phase++;
+        arg1->life = 0x40 - (r & 7);
+        arg1->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        arg1->step = 0;
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - (((s16)r >> 2) & 0x3F);
+        arg1->fC = PS1_P(StgPos, arg1->src)->y;
+        arg1->fE = PS1_P(StgPos, arg1->src)->z - (((s16)r >> 4) & 0x3F);
         return;
     }
-    ((StgSpark *)arg1)->step += 1;
-    ((StgSpark *)arg1)->life -= 1;
-    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
-    ((StgSpark *)arg1)->f8 += 3;
-    ((StgSpark *)arg1)->fA -= 0xC + (r & 7);
-    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    arg1->step += 1;
+    arg1->life -= 1;
+    arg1->life = arg1->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    arg1->f8 += 3;
+    arg1->fA -= 0xC + (r & 7);
+    arg1->fC -= 0xC + (((s16)r >> 2) & 7);
+    arg1->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (arg1->life == 0) {
+        arg1->phase = 0;
     }
 }
 
@@ -454,83 +454,83 @@ void func_80108D90(u8 *arg0, u8 *arg1) {
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
  * The same function as st17's func_80102598 (identical asm: tools/families.py). */
-void func_80108EB8(u8 *arg0, u8 *arg1) {
+void func_80108EB8(StgRec *arg0, StgSpark *arg1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0x3F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 6) & 0x3F);
+    if (arg1->phase == 0) {
+        arg1->phase++;
+        arg1->life = 0x40 - (r & 7);
+        arg1->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        arg1->step = 0;
+        arg1->fA = PS1_P(StgPos, arg1->src)->x + (((s16)r >> 4) & 0x3F);
+        arg1->fC = PS1_P(StgPos, arg1->src)->y;
+        arg1->fE = PS1_P(StgPos, arg1->src)->z - (((s16)r >> 6) & 0x3F);
         return;
     }
-    ((StgSpark *)arg1)->step += 1;
-    life = ((StgSpark *)arg1)->life;
+    arg1->step += 1;
+    life = arg1->life;
     life -= 1;
-    ((StgSpark *)arg1)->life = life;
-    ((StgSpark *)arg1)->f8 += 3;
-    ((StgSpark *)arg1)->fA += 0xC + (r & 7);
-    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    arg1->life = life;
+    arg1->f8 += 3;
+    arg1->fA += 0xC + (r & 7);
+    arg1->fC -= 0xC + (((s16)r >> 2) & 7);
+    arg1->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (arg1->life == 0) {
+        arg1->phase = 0;
     }
 }
 
-void func_80108FE0(StgRec *arg0, s32 arg1) {
+void func_80108FE0(StgRec *arg0, StgSpark *arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
 
     r = rand();
-    if (PS1_P(StgSpark, (u32)arg1)->phase == 0) {
-        PS1_P(StgSpark, (u32)arg1)->phase = PS1_P(StgSpark, (u32)arg1)->phase + 1;
-        PS1_P(StgSpark, (u32)arg1)->life = 0x40 - (r & 7);
+    if (arg1->phase == 0) {
+        arg1->phase = arg1->phase + 1;
+        arg1->life = 0x40 - (r & 7);
         r16 = r << 16;
-        PS1_P(StgSpark, (u32)arg1)->f8 = 0x40 - ((r16 >> 18) & 7);
-        PS1_P(StgSpark, (u32)arg1)->step = 0;
-        PS1_P(StgSpark, (u32)arg1)->fA = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->x - ((r16 >> 20) & 0x1F);
-        PS1_P(StgSpark, (u32)arg1)->fC = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->y;
-        PS1_P(StgSpark, (u32)arg1)->fE = PS1_P(StgPos, PS1_P(StgSpark, (u32)arg1)->src)->z - ((r16 >> 22) & 0x1F);
+        arg1->f8 = 0x40 - ((r16 >> 18) & 7);
+        arg1->step = 0;
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((r16 >> 20) & 0x1F);
+        arg1->fC = PS1_P(StgPos, arg1->src)->y;
+        arg1->fE = PS1_P(StgPos, arg1->src)->z - ((r16 >> 22) & 0x1F);
         return;
     }
-    PS1_P(StgSpark, (u32)arg1)->step = PS1_P(StgSpark, (u32)arg1)->step + 2;
-    PS1_P(StgSpark, (u32)arg1)->life = PS1_P(StgSpark, (u32)arg1)->life - 1;
-    PS1_P(StgSpark, (u32)arg1)->f8 = PS1_P(StgSpark, (u32)arg1)->f8 + 2;
-    PS1_P(StgSpark, (u32)arg1)->fC = (PS1_P(StgSpark, (u32)arg1)->fC - 8) - (r & 7);
-    if (PS1_P(StgSpark, (u32)arg1)->life == 0) {
-        PS1_P(StgSpark, (u32)arg1)->phase = 0;
+    arg1->step = arg1->step + 2;
+    arg1->life = arg1->life - 1;
+    arg1->f8 = arg1->f8 + 2;
+    arg1->fC = (arg1->fC - 8) - (r & 7);
+    if (arg1->life == 0) {
+        arg1->phase = 0;
     }
 }
 
-void func_801090D0(StgRec *arg0, StgPos *arg1) {
+void func_801090D0(StgRec *arg0, StgSpark *arg1) {
     s32 r;
     s32 t;
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 3);
+    if (arg1->phase == 0) {
+        arg1->phase++;
+        arg1->life = 0x40 - (r & 3);
         t = (s32)((u32)r << 0x10);
-        ((StgSpark *)arg1)->f8 = 7 - ((t >> 0x12) & 1);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - ((t >> 0x14) & 3);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y - ((t >> 0x16) & 3);
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - ((t >> 0x18) & 3);
-    } else if (((StgSpark *)arg1)->phase == 1) {
-        ((StgSpark *)arg1)->step++;
-        ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
-        ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - 1;
-        if (((StgSpark *)arg1)->life == 0) {
+        arg1->f8 = 7 - ((t >> 0x12) & 1);
+        arg1->step = 0;
+        arg1->fA = PS1_P(StgPos, arg1->src)->x - ((t >> 0x14) & 3);
+        arg1->fC = PS1_P(StgPos, arg1->src)->y - ((t >> 0x16) & 3);
+        arg1->fE = PS1_P(StgPos, arg1->src)->z - ((t >> 0x18) & 3);
+    } else if (arg1->phase == 1) {
+        arg1->step++;
+        arg1->life = arg1->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
+        arg1->fC = arg1->fC - 1;
+        if (arg1->life == 0) {
             if (*(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ >= 0x12D) {
-                ((StgSpark *)arg1)->phase = 2;
+                arg1->phase = 2;
             } else {
-                ((StgSpark *)arg1)->phase = 0;
+                arg1->phase = 0;
             }
         }
     }
@@ -539,8 +539,7 @@ void func_801090D0(StgRec *arg0, StgPos *arg1) {
 u32 *func_8002D464(void);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801091F0(s32 arg0, s32 arg1) {
-    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+void func_801091F0(StgSpark *p, s32 arg1) {
     u32 *packet;
     s32 drift;
 
