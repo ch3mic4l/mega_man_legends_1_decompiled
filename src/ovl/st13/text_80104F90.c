@@ -756,6 +756,7 @@ void func_80106248(StgRec *arg0) {
     /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in func_80106408 */
     if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
         if (arg0->f0D != 0x30) {
+            /* kept as written: cast `(s8)` removed changes 23 lines (448 -> 440 B) */
             *(u16 *)((u8 *)arg0 + 0x3A) += (s8)arg0->f0E; /* PS1-layout */
             arg0->f0D--;
             return;
@@ -765,11 +766,11 @@ void func_80106248(StgRec *arg0) {
         return;
     }
     step = arg0->f0E;
-    step = (s8)step;
+    step = (s8)step; /* kept as written: cast `(s8)` removed changes 29 lines (448 -> 440 B) */
     y = *(u16 *)((u8 *)arg0 + 0x3A) + step; /* PS1-layout */
     *(u16 *)((u8 *)arg0 + 0x3A) = y; /* PS1-layout */
     if (!(arg0->f05 & 0xF0)) {
-        d = (s16)y;
+        d = (s16)y; /* kept as written: cast `(s16)` removed changes 10 lines (448 -> 444 B) */
         d = d - (s32)arg0->f2C;
         if ((d < 0 ? -d : d) >= 0x2E0) {
             *(u16 *)((u8 *)arg0 + 0x3A) = arg0->f2C - 0x2E0; /* PS1-layout */
