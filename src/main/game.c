@@ -1264,6 +1264,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
 /* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0x38..0x108, y 0xB0..0xC0
  * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
  * (0x140, 0x100) and the clut at (0, 0x1F1). Advances the primitive write pointer past both. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant zero parked in a local read eight times (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80014394(void) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
@@ -1294,6 +1296,9 @@ void func_80014394(void) {
     p++;
     *prim_ptr = PS1_A(p);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80014394);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence test src/pc/functest/func_8001456C.c. Near-match: 51 differing lines, size 1360 vs 1364 bytes (score 2550; it was 304 lines,
