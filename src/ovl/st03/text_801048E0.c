@@ -618,7 +618,7 @@ void func_8010593C(StgRec *arg0) {
     u32 t1; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
     u32 t2;
     u32 t3;
-    u16 y;
+    u16 y; /* NEEDED: `y` stays u16: as u32 it changes 2 differing lines */
 
     switch (arg0->state) {
     case 0:
@@ -638,9 +638,9 @@ void func_8010593C(StgRec *arg0) {
             }
             fx->kind = 3;
             fx->f2 = 0x83;
-            fx->f1C = (u16)arg0->f180[i].vx;
-            fx->f1E = (u16)arg0->f180[i].vy;
-            fx->f20 = (u16)arg0->f180[i].vz;
+            fx->f1C = arg0->f180[i].vx;
+            fx->f1E = arg0->f180[i].vy;
+            fx->f20 = arg0->f180[i].vz;
             i++;
         } while (i < 6);
         *(s8 *)((u8 *)arg0 + 0xFB) = -1; /* PS1-layout */
@@ -681,7 +681,7 @@ void func_8010593C(StgRec *arg0) {
                 arg0->state = 1;
                 arg0->f00 |= 2;
                 arg0->f4C = (s32)((u32)(u16)arg0->f4C << 16) >> 17;
-                arg0->f4E = (s32)((u32)(u16)arg0->f4E << 16) >> 17;
+                arg0->f4E = (s32)((u32)(u16)arg0->f4E << 16) >> 17; /* NEEDED: `arg0->f4E` is read again at each of its 2 uses, as the original does: a local for it changes 7 differing lines */
                 sub->f4 = arg0->f4E;
             }
         }
