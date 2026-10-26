@@ -318,6 +318,8 @@ void func_80108FC4(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109074(StgRec *arg0) {
     s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */
     u32 st = arg0->f09; /* read before the Player_work address so cc1 schedules the load first */
@@ -393,6 +395,9 @@ void func_80109074(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109074);
+#endif
 
 void func_8010924C(StgRec *arg0) {
     arg0->f08 = 1;
