@@ -555,6 +555,8 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * and start animation 8; 4, 6, 8, 10 and 12 wait until the message window flag 0x08000000 of D_80098A58 clears (4, 10 and 12 also call func_8001F158); 5 and 9 print
  * messages 0xE and 0x10; 13 turns the object toward the point rodata vector D_80100294 and starts animation 1; 14 walks forward by 0x50 while the scene flag
  * 0x1A is clear, with an effect when the move hit (fA6). With the flag 0x1A set the object is freed; the call func_80051B68 runs in every step. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AFC0(StgRec *obj) {
     s32 pad[4]; /* matching form: the frame holds a 16-byte hole under the vector */
     SVECTOR target;
@@ -664,6 +666,9 @@ void func_8010AFC0(StgRec *obj) {
     }
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AFC0);
+#endif
 
 extern s32 D_801170AC;
 
