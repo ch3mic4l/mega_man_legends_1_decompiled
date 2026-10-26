@@ -288,6 +288,8 @@ typedef struct {
 } StgChaseShot;
 PS1_LAYOUT(StgChaseShot, 0xB4);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011D240(StgRec *arg0) {
     StgChaseSub *sub;
     SVECTOR v;
@@ -471,6 +473,9 @@ void func_8011D240(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011D240);
+#endif
 
 void func_8011DA38(StgRec *arg0) {
     StgSub440 *sub;
@@ -1544,6 +1549,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80122BC8(StgRec *arg0) {
     /* One call per arm (cc1 merges the tails back): a shared flags local compiles to different argument scheduling. */
     if (D_800C1B6B >= 2) {
@@ -1553,6 +1560,9 @@ void func_80122BC8(StgRec *arg0) {
     }
     arg0->fC4 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122BC8);
+#endif
 
 void func_80122C5C(StgRec *arg0) {
     StgFx *fx;
