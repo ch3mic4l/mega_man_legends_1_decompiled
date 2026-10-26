@@ -122,7 +122,7 @@ void func_8011396C(StgRec *arg0, StgFx *arg1);
 void func_801139C4(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
 void func_80113A00(ObjHdr *h);
-void func_80114394(u8 *arg0);
+void func_80114394(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
@@ -149,7 +149,7 @@ void func_8011674C(StgRec *arg0);
 void func_80116968(StgRec *);
 void func_80116A30(StgRec *);
 void func_80116928(StgRec *arg0);
-void func_80116BB8(u8 *arg0);
+void func_80116BB8(StgRec *arg0);
 extern u32 D_8011E398[];
 void func_80116BD8(StgRec *arg0);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
