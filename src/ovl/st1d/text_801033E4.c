@@ -108,7 +108,53 @@ void func_801033E4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801036B0);
+void func_801036B0(StgRec *arg0) {
+    Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
+
+    if (s->flags & 2) {
+        func_80105318(arg0);
+    }
+    arg0->f364 = ((u16)arg0->f364 - 0x80 - (u8)arg0->f32A) & 0xFFF;
+    PS1_FN(StgFn, D_80114BB4[arg0->f09])(arg0);
+    if (s->flags & 1) {
+        switch (arg0->f09) {
+        case 6:
+            arg0->f09 = 8;
+            break;
+        case 7:
+            arg0->f09 = 9;
+            break;
+        default:
+            arg0->f09 = 2;
+            break;
+        }
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        s->flags &= 0xFFFE;
+    }
+    if (s->f0A != 0) {
+        s->f0A = s->f0A - 1;
+    }
+    if (s->flags & 0x800) {
+        u16 t = *(u16 *)&s->f36 - 1;
+        *(u16 *)&s->f36 = t;
+        if ((s16)t < 0) {
+            StgFx *fx = (StgFx *)func_80031618();
+            s->f50 = PS1_A(fx);
+            if (fx != NULL) {
+                PS1_P(StgFx, s->f50)->kind = 5;
+                PS1_P(StgFx, s->f50)->f2 = 0x80;
+                PS1_P(StgFx, s->f50)->f3 = 0x41;
+                PS1_P(StgFx, s->f50)->f38 = ((StgMove *)arg0)->pos;
+            }
+            func_80031824((u8 *)arg0);
+            func_80031988(PS1_P(u8, s->f44));
+            func_80031988(PS1_P(u8, s->f48));
+            PS1_P(StgRec, s->f40)->f0F |= 2;
+            func_80047228(arg0, arg0->f180, 1);
+            func_8001A050(0xA1, (StgPos *)arg0->f180);
+        }
+    }
+}
 
 void func_80103870(StgRec *arg0) {
     func_80031824((u8 *)arg0);
