@@ -1655,6 +1655,8 @@ void func_8010CEE0(ObjHdr *h) {
 
 extern u8 D_8011B454[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010D118(StgRec *arg0, s32 *h) {
     u8 *arg1 = (u8 *)h;
     s16 v;
@@ -1698,6 +1700,9 @@ void func_8010D118(StgRec *arg0, s32 *h) {
     arg0->fB0 = v;
     arg0->fB2 = v;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D118);
+#endif
 
 void func_8010D494(StgRec *, StgRec *);
 void func_8010D8D0(StgRec *, u8 *);
@@ -2787,6 +2792,8 @@ void Stg_row_prims_emit(u8 *obj);
  * f9C ends the flight (the 0x18-frame burst and the next state); while f0C >= 0 it only shifts in the position history (six 8-byte entries from 0xD4) and returns;
  * after that the life counter f0B runs down and the shot steers toward the point func_8011010C gives (func_80033F04 turns the heading at +0xA4), moving
  * by 25/4 of the heading. The shot is drawn (func_800341BC) while f00 bit 0 is set. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010FC18(StgRec *obj) {
     SVECTOR heading;
     StgPos target;
@@ -2851,6 +2858,9 @@ void func_8010FC18(StgRec *obj) {
     }
     obj->f9C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010FC18);
+#endif
 
 void func_80110540(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
@@ -4562,6 +4572,8 @@ typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byt
 
 /* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
  * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114E5C(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     u32 *packet;
@@ -4582,6 +4594,9 @@ void func_80114E5C(ObjHdr *h) {
         packet[6] = *(u16 *)&r->f24;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114E5C);
+#endif
 
 void func_80114F1C(u8 *h) {
     if (((StgRec *)h)->f03 == 0) {
@@ -4878,6 +4893,8 @@ extern u8 D_8011BE84[];
 extern u8 D_8011BE8C[];
 
 /* The table passes the slot as a StgRec; this handler starts an effect record, so every access casts to StgFx (PS1-layout). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116170(StgRec *r) {
     s32 c = *(s8 *)&((StgFx *)r)->f0C; /* read first, as the original does: read at the test the load schedules after the stores and the diff grows */
 
@@ -4896,6 +4913,9 @@ void func_80116170(StgRec *r) {
     }
     ((StgFx *)r)->f0D = ((StgFx *)r)->f1E;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116170);
+#endif
 
 /* The table passes the slot as a StgRec; this handler ages an effect record, so every access casts to StgFx (PS1-layout). */
 #ifdef NON_MATCHING
