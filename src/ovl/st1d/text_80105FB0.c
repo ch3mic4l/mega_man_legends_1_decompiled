@@ -665,7 +665,7 @@ void func_80107AF0(StgRec *arg0) {
     s32 k;
     u8 *g;
     u8 *row;
-    s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint) */
+    s16 i; /* s16: an s32 counter makes the loops 56 B smaller (formlint); asm: `sll v0,s1,16; sra s0,v0,16` narrows the counter (s1/s0) that an addiu steps */
     u8 *o;
     u8 *m;
     u8 *n;
@@ -800,7 +800,7 @@ void func_80107FE4(StgRec *arg0) {
 
 void func_8010802C(StgRec *arg0) {
     StgGrp328 *grp;
-    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes) */
+    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes); asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 y;
     s32 ang;
     StgRec *fx;
