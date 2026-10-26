@@ -149,7 +149,7 @@ void func_80111650(StgRec *actor) {
     StgPos32 saved_fix;
     PL_WORK *player;
     StgRec *linked;
-    s16 i; /* s16 needed: s32 is 96 differing lines, 1208 -> 1188 B */
+    s16 i; /* s16 needed: s32 is 96 differing lines, 1208 -> 1188 B; asm: `sll v0,s2,16; sra v0,v0,16` narrows the counter (s2/v0) that an addiu steps */
     u32 frames;
     u16 step; /* u16 needed: u32 or s32 is 2 differing lines */
 
