@@ -44,6 +44,8 @@
 #define SUPPORT_FRAME_FN 0x801D816C
 /* The marker-object maker of the stage-19 overlay (func_8010E99C, src/ovl/st19/text_8010B7F4.c): the PC hook marker_make calls it through this address (src/pc/runtime/hooks.c). */
 #define ST19_MARKER_MAKE_FN 0x8010E99C
+/* func_80101D94 of the stage-18 overlay (src/ovl/st18/text.c): main's func_8006888C calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
+#define ST18_POOL_SLOT_MAKE_FN 0x80101D94
 /* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (Support_init) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
 #define SUPPORT_WORK_FIRST 0x801EF000
 #define SUPPORT_WORK_LAST 0x801EFFFC

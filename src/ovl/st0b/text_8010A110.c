@@ -3077,8 +3077,99 @@ void func_80110DD0(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110EDC);
+/*
+ * Per-frame step of a small object launched away from the player: when the hit word (f9C) shows bit 29 it
+ * is launched away from the player's yaw (f44/f48 from -rsin/-rcos * 0x20 >> 4, f46 = -0x1000, state = 1). Other hit bits (0x1C000000
+ * once launched, 0x1A000000 before) end it at once: it spawns an effect (func_80031618 and func_8011164C) and frees itself. Otherwise it
+ * clears the hit word, picks the two animation bytes at 0x96/0x97 from the frame table (by f0F, the f03 bit 7 selects the second
+ * table) while it moves, saves its positions, steps (func_80111558, func_80030150 twice, func_801112BC), mirrors its position to the
+ * bytes 0x90..0x94 (y - 0x10), blinks its colour (f8C) for 0x1E frames (every other frame in the first half, every frame in the second) and
+ * then ends like a hit. What the object is was not seen, so no name.
+ */
+void func_80110EDC(StgRec *obj) {
+    s16 *yaw;
+    s16 bit;
+    s32 sp10[4]; /* unused frame slot (sp+0x10..0x1f): the original has a 0x30-byte frame with s0/s1/ra saved at +0x20/+0x24/+0x28 and nothing stored in +0x10..+0x1f, the same layout as the independent siblings st03 func_80105694 and st05 func_80108324 / func_80111F80 (checked in their objects) */
 
+    if (obj->f9C & 0x20000000) {
+        yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls */
+        obj->f44 = (-rsin(*yaw) * 0x20) >> 4;
+        obj->f46 = -0x1000;
+        obj->f48 = (-rcos(*yaw) * 0x20) >> 4;
+        obj->state = 1;
+        obj->f08 = 1;
+        obj->f4C = 0;
+        obj->f4E = 0x200;
+        obj->f50 = 0;
+        obj->f9C = 0;
+    } else if (obj->state != 0) {
+        if (obj->f9C & 0x1C000000) {
+            obj->f9C = 0;
+            {
+                u8 *fx = func_80031618();
+                if (fx != NULL) {
+                    func_8011164C(obj, (StgFx *)fx);
+                }
+            }
+            obj->f00 = 0;
+            func_800318D8((u8 *)obj);
+            return;
+        }
+    } else if (obj->f9C & 0x1A000000) {
+        obj->f9C = 0;
+        {
+            u8 *fx = func_80031618();
+            if (fx != NULL) {
+                func_8011164C(obj, (StgFx *)fx);
+            }
+        }
+        obj->f00 = 0;
+        func_800318D8((u8 *)obj);
+        return;
+    }
+    obj->f9C = 0;
+    if (*(s32 *)((u8 *)obj + 0x44) != 0 /* PS1-layout: a word over f44 and f46 */ || obj->f48 != 0) {
+        if (obj->f03 & 0x80) {
+            /* obj->f0F is read four times below: a local for it differs in 25 lines (628 B vs 660 B) */
+            *((u8 *)obj + 0x96) = D_8011B740[(s8)obj->f0F * 2]; /* PS1-layout */
+            *((u8 *)obj + 0x97) = D_8011B742[(s8)obj->f0F * 2]; /* PS1-layout */
+        } else {
+            *((u8 *)obj + 0x96) = D_8011B728[(s8)obj->f0F * 2]; /* PS1-layout */
+            *((u8 *)obj + 0x97) = D_8011B72A[(s8)obj->f0F * 2]; /* PS1-layout */
+        }
+    }
+    *(StgPos32 *)((u8 *)obj + 0x34) = *(StgPos32 *)((u8 *)obj + 0x1C); /* PS1-layout */
+    *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout */
+    func_80111558(obj);
+    func_80030150((s32 *)((u8 *)obj + 0x34) /* PS1-layout */, (s16 *)((u8 *)obj + 0x2C) /* PS1-layout: the callee writes the whole position */);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout: the callee writes the whole position */);
+    func_801112BC(obj);
+    *(u16 *)((u8 *)obj + 0x90) = obj->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x92) = obj->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x94) = obj->pos.z; /* PS1-layout */
+    if (obj->f0D < 0x1E) {
+        if (obj->f0D < 0xF) {
+            bit = 1;
+        } else {
+            bit = -1;
+        }
+        if (obj->f0D & bit) {
+            if ((u8)obj->f8C == 0xFF) {
+                obj->f8C = 0x2C808080;
+            } else {
+                obj->f8C = 0x2CFFFFFF;
+            }
+        }
+        obj->f0D = obj->f0D + 1;
+    } else {
+        u8 *fx = func_80031618();
+        if (fx != NULL) {
+            func_8011164C(obj, (StgFx *)fx);
+        }
+        obj->f00 = 0;
+        func_800318D8((u8 *)obj);
+    }
+}
 void func_80111170(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80110964, func_80110DD0, func_80111BB4 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */

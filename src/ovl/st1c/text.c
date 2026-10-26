@@ -1347,10 +1347,59 @@ void func_80102F50(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_80102FD0);
+void func_80032488(void *rec);
+/* Four-state cutscene step of a stage object: 0 holds the camera 0x92 above it and clears bit 1 of the player flags;
+ * 1 waits for func_8003A13C, posts the object (func_80063BC8) and calls func_800322A8 with 8; 2 waits for
+ * D_800987B0[0] to clear, restores the camera and sets the player bit again; 3 waits again, clears bit 6 of
+ * D_800B526D, calls func_800322A8 with 0 and func_8001DA8C(0x40), goes back to state 0 and counts f09 down.
+ * The common step func_80032488 runs unless state 1 or 3 finished (done). */
+void func_80102FD0(StgRec *obj) {
+    s32 look[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 done = 0;
+
+    switch (obj->state) {
+    case 0:
+        look[0] = obj->pos.x;
+        look[1] = obj->pos.y - 0x92;
+        look[2] = obj->pos.z;
+        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+        Camera_move_start_scene_hold(look, 0xD4, 0, 0);
+        pl->f00 &= 0xFD;
+        obj->state++;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            func_80063BC8((s32)PS1_A(&obj->pos), 1, 0, 1);
+            func_800322A8((u8 *)obj, 8, 0);
+            done = 1;
+            obj->state++;
+        }
+        break;
+    case 2:
+        if (D_800987B0[0] == 0) {
+            Camera_move_end_scene_restore();
+            pl->f00 |= 2;
+            obj->state++;
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            D_800B526D &= 0xBF;
+            func_800322A8((u8 *)obj, 0, 0);
+            func_8001DA8C(0x40);
+            done = 1;
+            obj->state = 0;
+            obj->f09--;
+        }
+        break;
+    }
+    if (done == 0) {
+        func_80032488(obj);
+    }
+}
 
 void func_8001E3F0(s32);
-void func_80032488(void *rec);
 
 void func_80103178(StgRec *arg0) {
     s32 v[4];
@@ -1450,4 +1499,54 @@ void func_8010345C(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801034C8);
+extern u16 D_80104484[];
+extern u16 D_80104486[];
+extern u16 D_80104488[];
+extern u16 D_8010448A[];
+extern u8 D_801044C4[];
+extern u8 D_801044CC[];
+
+/* Step handler of a stage object that has a variant number f0C (a row of four halfwords in the tables at D_80104484 and
+ * D_8010448A, stride 8 B). Step f08 0 runs once: sets bits 2 and 4 of f00, takes f03 from D_801044C4[f0C], calls
+ * func_8002F9C4, sets the flag word f40 (0x02800000 for variant 5, 0x800000 otherwise, plus 0x8080), copies the position
+ * f38 from the row and points f10 at D_801044CC, then continues in step 1. Step 1 (every frame) builds the object's matrix at
+ * +0x18 from the row's y rotation (RotMatrixYXZ, then ScaleMatrix by 0x200 on each axis) and, while the player record's f184 holds
+ * this object, calls func_80063BC8 with the position f38 and f0C + 0x3C. Argument: obj, the stage object record. No return
+ * value. Called through D_801037E4, so its type is the ObjHdr handler's (objhdr.h). The object kind is not known, so the name stays func_. */
+void func_801034C8(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    VECTOR scale;
+    SVECTOR rot;
+    MATRIX *mtx;
+    s32 variant;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (obj->f08) {
+    case 0:
+        obj->f00 |= 6;
+        obj->f03 = D_801044C4[obj->f0C];
+        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+        variant = obj->f0C;
+        obj->f40 = ((variant == 5) ? 0x02800000 : 0x800000) | 0x8080;
+        obj->f38.x = D_80104484[obj->f0C * 4];
+        obj->f38.y = D_80104486[obj->f0C * 4];
+        obj->f38.z = D_80104488[obj->f0C * 4];
+        obj->f10 = PS1_A(D_801044CC);
+        obj->f08++;
+        /* fallthrough */
+    case 1:
+        rot.vx = 0;
+        mtx = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
+        rot.vy = D_8010448A[obj->f0C * 4];
+        rot.vz = 0;
+        RotMatrixYXZ(&rot, mtx);
+        scale.vx = 0x200;
+        scale.vy = 0x200;
+        scale.vz = 0x200;
+        ScaleMatrix(mtx, &scale);
+        if (pl->f184 == PS1_A(obj)) {
+            func_80063BC8((s32)PS1_A(&obj->f38), 0, 0, obj->f0C + 0x3C);
+        }
+        return;
+    }
+}

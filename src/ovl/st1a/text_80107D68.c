@@ -115,7 +115,88 @@ void func_80107D68(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010808C);
+/* A five-step handler of the stage record (state 0 starts, 1 and 3 slide the record by an offset that follows the countdown at +0x32C and snap it back to the saved position when the ground drops by more than 0x20, 2 waits, 4 slides by 0xE0 and then sets bit 0 and the table byte). State 2 ends by calling func_80109144. */
+void func_8010808C(StgRec *arg0) {
+    StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 ground_y;
+    s32 dy;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x15;
+        s->f04 = 0xD;
+        s->f08 = 0;
+        func_8001A050(0xB1, &arg0->pos);
+    case 1:
+        s->f04 -= 1;
+        if ((s16)(u16)s->f04 < 0) {
+            arg0->state = 2;
+            if (s->f06 != 0) {
+                s->f04 = 0;
+            } else {
+                s->f04 = 0x10;
+            }
+        } else {
+            func_8002FEA4((u8 *)arg0, -0x70, 0, 0);
+            func_8004B414((u8 *)arg0);
+            ground_y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ground_y;
+            arg0->f20 = (u32)ground_y << 16;
+            dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                arg0->pos = ((StgMove *)arg0)->pos2;
+                *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
+            }
+            break;
+        }
+    case 2:
+        s->f04 -= 1;
+        if ((s16)(u16)s->f04 <= 0) {
+            arg0->state = 3;
+            arg0->fAC += 1;
+            s->f04 = 0xB;
+            func_80109144(arg0);
+        }
+        break;
+    case 3:
+        s->f04 -= 1;
+        if ((s16)(u16)s->f04 < 0) {
+            arg0->state = 4;
+            s->f04 = 6;
+        } else {
+            func_8002FEA4((u8 *)arg0, -(s16)s->f04 * 0x20, 0, 0);
+            func_8004B414((u8 *)arg0);
+            ground_y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ground_y;
+            arg0->f20 = (u32)ground_y << 16;
+            dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                arg0->pos = ((StgMove *)arg0)->pos2;
+                *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
+            }
+            break;
+        }
+    case 4:
+        s->f04 -= 1;
+        if ((s16)(u16)s->f04 < 0) {
+            s->f34 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[s->f06 * 16 + 0xC];
+            *(u16 *)(u8 *)s |= 1;
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, 0xE0, 0, 0);
+        func_8004B414((u8 *)arg0);
+        ground_y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = ground_y;
+        arg0->f20 = (u32)ground_y << 16;
+        dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            arg0->pos = ((StgMove *)arg0)->pos2;
+            *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
+        }
+        break;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_8010324C.c (pc_functest). A match attempt stays 17 differing lines short

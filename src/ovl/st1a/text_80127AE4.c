@@ -16,6 +16,7 @@
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "movecheck.h"
 #include "ovl/stganim.h"
 #include "ovl/st1a_decls.h"
 

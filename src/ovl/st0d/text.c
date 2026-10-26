@@ -15,6 +15,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "stgreq_ids.h"
+#include "cdqueue.h"
 
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);

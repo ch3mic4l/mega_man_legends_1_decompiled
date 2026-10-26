@@ -285,7 +285,7 @@ static const struct {
     {"func_8003AC9C", functest_func_8003AC9C},
     {"st05_Stg_entry_setup", functest_st05_Stg_entry_setup},
     {"st05_Stg_entry_setup_dbl", functest_st05_Stg_entry_setup_dbl},
-    {"st03_func_80100524", functest_st03_func_80100524},
+    {"st03_Stg_entry_setup", functest_st03_Stg_entry_setup},
     {"st03_func_80100BF8", functest_st03_func_80100BF8},
     {"st03_func_80111F98", functest_st03_func_80111F98},
     {"st03_func_8010A4EC", functest_st03_func_8010A4EC},

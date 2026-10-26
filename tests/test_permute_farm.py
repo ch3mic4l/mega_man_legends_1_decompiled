@@ -11,6 +11,7 @@ import os
 import shutil
 import stat
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -20,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load(name, rel):
+    if name in sys.modules:             # one module object per name: autodecomp_farm and the other test files bind it at import time
+        return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, ROOT / rel)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
@@ -39,6 +42,27 @@ st = json.load(open(sp)) if os.path.exists(sp) else {{"jobs": [], "calls": [], "
 cfg = json.load(open(cp))
 def save():
     json.dump(st, open(sp, "w"))
+def start(job):
+    """The job leaves the queue: it runs at once (and is done), or, with cfg hold, stays running."""
+    job.pop("pending", None)
+    job["started"] = time.time()
+    if cfg.get("hold"):
+        job.update(state="running")
+        return
+    env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS=job["opts"]["-c"])
+    run_cwd = job["cwd"]
+    where = job["opts"].get("--where")
+    if where == "local" or (where == "any" and cfg.get("node_all")):
+        # the node sees its own copy of the run folder and of the toolchain at the same in-job paths: emulate that mapping (container prefix -> node prefix)
+        run_cwd = run_cwd.replace(cfg["nfs_runs"], cfg["node_runs"], 1)
+        job["node"] = "chris-box"
+        env["FARM_NODE"] = "chris-box"
+        env["NODE_JOB"] = "1"
+    for kv in [job["opts"].get("-e")] if job["opts"].get("-e") else []:
+        k, v = kv.split("=", 1)
+        env[k] = v.replace(cfg["tool"], cfg["node_tool"]) if env.get("NODE_JOB") else v
+    r = subprocess.run(job["argv"], env=env, capture_output=True, cwd=run_cwd)
+    job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
 a = sys.argv[1:]
 st["calls"].append({{"argv": a, "cwd": os.getcwd()}})
 cmd = a[0]
@@ -58,7 +82,7 @@ if cmd == "run":
         print(existing[0]["id"]); save(); sys.exit(0)
     st["next"] += 1
     attempt = int(key.split("@")[0].rsplit("-a", 1)[1])
-    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None}}
+    job = {{"id": "j%07d" % st["next"], "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv, "opts": opts, "node": "fake-node", "reason": None, "exit": None, "started": None}}
     st["jobs"].append(job)
     if cfg.get("lost") and attempt == 1:
         job.update(state="lost", active=False, reason="lost: node went offline")
@@ -66,15 +90,10 @@ if cmd == "run":
         job.update(state="failed", active=False, reason="out of memory (limit %s)" % opts.get("-m"), exit=137)
     elif cfg.get("broken"):
         job.update(state="failed", active=False, reason="exit code 3", exit=3)
-    elif cfg.get("hold"):
-        job.update(state="running")
+    elif cfg.get("queue_waits"):
+        job["pending"] = True
     else:
-        env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS=opts["-c"])
-        for kv in [opts.get("-e")] if opts.get("-e") else []:
-            k, v = kv.split("=", 1)
-            env[k] = v
-        r = subprocess.run(argv, env=env, capture_output=True)
-        job.update(state="done" if r.returncode == 0 else "failed", active=False, exit=r.returncode)
+        start(job)
     print(job["id"])
     save()
 elif cmd == "ls":
@@ -85,6 +104,11 @@ elif cmd == "ls":
     print(json.dumps(recs))
 elif cmd == "wait":
     st["waits"] += 1
+    for x in st["jobs"]:
+        if x.get("pending"):
+            if st["waits"] > cfg["queue_waits"]:
+                start(x)          # it starts during this wait: the caller's next poll sees it (as a real `farm wait --timeout` does)
+            save(); time.sleep(cfg.get("queue_sleep", 0.05)); sys.exit(124)
     targets = [x for x in a[1:] if not x.startswith("-") and not x.isdigit()]
     jobs = [x for x in st["jobs"] if x["id"] in targets]
     if cfg.get("wait_124", 0) >= st["waits"] or any(x["active"] for x in jobs):
@@ -128,6 +152,10 @@ class Env:
         self.state.mkdir()
         self.runs = tmp / "runs"
         self.tool = tmp / "toolchain"
+        self.node_runs = tmp / "node-runs"
+        self.node_tool = tmp / "node-toolchain"
+        self.node_cfg = tmp / "node.json"
+        self.node_cfg.write_text(json.dumps({"id": "chris-box", "home_mode": "local", "home_root": str(tmp / "mirror"), "data_root": str(tmp / "node-data-root")}))
         self.bin = tmp / "bin"
         self.bin.mkdir()
         py = sys.executable
@@ -164,7 +192,7 @@ class Env:
         self.cfg()
 
     def cfg(self, **kw):
-        base = {"scores": [], "expect_j": 8}
+        base = {"scores": [], "expect_j": 8, "nfs_runs": str(self.runs), "node_runs": str(self.node_runs), "tool": str(self.tool), "node_tool": str(self.node_tool)}
         base.update(kw)
         (self.state / "cfg.json").write_text(json.dumps(base))
 
@@ -172,8 +200,11 @@ class Env:
         p = self.state / "state.json"
         return json.loads(p.read_text()) if p.exists() else {"jobs": [], "calls": [], "waits": 0, "cancels": []}
 
+    def node_args(self, *extra):
+        return ["--where", "any", "--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs), "--node-tool-dir", str(self.node_tool)] + list(extra)
+
     def run(self, *extra):
-        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *extra]
+        argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs")), *extra]
         return pf.main(argv, root=self.tmp)
 
 
@@ -363,6 +394,37 @@ def test_deadline_cancels_the_job_and_removes_the_folder(env, capsys):
     assert list(env.runs.iterdir()) == []
 
 
+def test_queue_time_does_not_count_against_the_deadline(env, capsys):
+    """The 2026-10-24 bug: --deadline ran from the submit, so a job that queued for 30+ minutes was cancelled with its search unfinished (jobs muk5n73i, muk5n8ga, mtfodt60)."""
+    env.cfg(queue_waits=4, queue_sleep=0.5, scores=[0])
+    assert env.run("--deadline", "1.5") == 0               # 4 waits of 0.5 s queued: more than the deadline, none of it counted
+    err = capsys.readouterr().err
+    assert "is running on fake-node after" in err and "s in the queue" in err
+    st = env.st()
+    assert st["cancels"] == [] and st["jobs"][0]["state"] == "done"
+    assert list(env.runs.iterdir()) == []
+
+
+def test_the_deadline_counts_from_the_start_of_the_run(env, capsys):
+    env.cfg(queue_waits=2, queue_sleep=0.3, hold=True)
+    assert env.run("--deadline", "1.5") == 2
+    err = capsys.readouterr().err
+    assert "is running on fake-node" in err and "deadline" in err and "after it started" in err
+    st = env.st()
+    assert len(st["cancels"]) == 1 and st["cancels"][0] == st["jobs"][0]["id"] and not st["jobs"][0]["active"]
+    assert list(env.runs.iterdir()) == []
+
+
+def test_a_job_queued_past_the_queue_limit_is_cancelled(env, capsys):
+    env.cfg(queue_waits=1000, queue_sleep=0.3)
+    assert env.run("--queue-wait", "1") == 2
+    err = capsys.readouterr().err
+    assert "queue limit" in err and "waiting for a node" in err and "is running" not in err
+    st = env.st()
+    assert len(st["cancels"]) == 1 and st["cancels"][0] == st["jobs"][0]["id"] and not st["jobs"][0]["active"]
+    assert list(env.runs.iterdir()) == []
+
+
 def test_unconfirmed_cancel_keeps_the_folder_and_exits_2(env, capsys):
     env.cfg(hold=True, cancel_fail=True)
     assert env.run("--deadline", "1") == 2
@@ -371,10 +433,24 @@ def test_unconfirmed_cancel_keeps_the_folder_and_exits_2(env, capsys):
     assert len(list(env.runs.iterdir())) == 1
 
 
-@pytest.mark.parametrize("bad", [["--cores", "17"], ["--cores", "0"], ["--mem", "7G"], ["--time", "0s"], ["--remote", "-oProxyCommand=x"], ["--runs-dir", "/a/../b"]])
+@pytest.mark.parametrize("bad", [["--cores", "17"], ["--cores", "0"], ["--mem", "7G"], ["--time", "0s"], ["--queue-wait", "0"], ["--remote", "-oProxyCommand=x"], ["--runs-dir", "/a/../b"]])
 def test_bad_arguments(bad):
     with pytest.raises(SystemExit):
         pf.parse(["func_X", *bad])
+
+
+@pytest.mark.parametrize("bad", [["--queue-wait", str(pf.MAX_WAIT + 1)], ["--queue-wait", "-1"], ["--deadline", str(pf.MAX_WAIT + 1)], ["--deadline", "-1"],
+                                 ["--deadline", str(pf.MAX_WAIT), "--queue-wait", "1"]])
+def test_a_run_longer_than_the_reference_lifetime_allows_is_refused(bad, capsys):
+    """A run's toolchain references count as dead after 7 days: a deadline and queue wait together beyond 2 days could outlast them."""
+    with pytest.raises(SystemExit):
+        pf.parse(["func_X", *bad])
+    assert "together at most" in capsys.readouterr().err
+
+
+def test_the_longest_accepted_run_ends_before_its_references_count_as_dead():
+    a = pf.parse(["func_X", "--deadline", str(pf.MAX_WAIT - 3600), "--queue-wait", "3600"])
+    assert a.deadline + a.queue_wait <= pf.MAX_WAIT < pf.REF_LIVE_MINS * 60
 
 
 def test_pfjob_script_is_syntax_clean():
@@ -388,3 +464,313 @@ def test_the_submit_names_where_nfs(env, capsys):
     assert env.run() == 0
     runs = [c["argv"] for c in env.st()["calls"] if c["argv"][0] == "run"]
     assert runs and all(r[r.index("--where") + 1] == "nfs" for r in runs)
+
+
+class FakeClock:
+    """A clock the fake `farm wait` advances: monotonic and wall time move together."""
+
+    def __init__(self):
+        self.t = 1000.0
+
+    def monotonic(self):
+        return self.t
+
+    def time(self):
+        return 1_700_000_000.0 + self.t
+
+
+class ClockRem:
+    """Stands in for ff.Remote: `farm wait` always times out (exit 124) after advancing the clock by its --timeout; the job's record says it started `started_at` (clock
+    seconds) and is running from then on (`record_from`: the first moment the record query works, None = never)."""
+
+    def __init__(self, clock, started_at, record_from=0.0):
+        self.clock, self.started_at, self.record_from = clock, started_at, record_from
+        self.waits = []
+
+    def farm(self, cwd, cmd, timeout=None):
+        assert cmd.startswith("wait ")
+        t = int(cmd.split("--timeout ")[1])
+        self.waits.append(t)
+        self.clock.t += t
+        return 124, "", ""
+
+    def records(self, cwd, prefix, active=False):
+        if self.record_from is None or self.clock.t < self.record_from:
+            raise ff.FarmError("farm ls failed")
+        if self.clock.t < self.started_at:
+            return [{"id": "j1", "state": "queued", "started": None}]
+        return [{"id": "j1", "state": "running", "node": "fake-node", "started": 1_700_000_000.0 + self.started_at}]
+
+
+def clock_run(monkeypatch, rem, clock, **kw):
+    import types
+    monkeypatch.setattr(pf.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(pf.time, "time", clock.time)
+    a = types.SimpleNamespace(where="nfs", runs_dir="/farm/home/x/ftruns", tool_dir="/farm/home/x/mml", deadline=kw.get("deadline", 60.0), queue_wait=kw.get("queue_wait", 6 * 3600.0))
+    run = pf.Run(a, rem, {}, 60)
+    return run
+
+
+def test_the_deadline_counts_from_the_recorded_start_not_the_first_sight(monkeypatch, capsys):
+    """The farmhits7 review: the first `farm wait` can block 300 s, and the deadline then ran from the poll that saw the job, granting its whole budget again.
+    Here the job starts at once (clock 1000) with --deadline 100: the cancel decision falls at the real run time 100 s, not at poll + 100 s."""
+    clock = FakeClock()
+    rem = ClockRem(clock, started_at=1000.0)
+    run = clock_run(monkeypatch, rem, clock, deadline=100.0)
+    with pytest.raises(ff.FarmError, match="deadline"):
+        run.wait("j1")
+    assert clock.t - 1000.0 <= 101, clock.t       # the poll in the queue phase lasts at most --deadline, so the cancel comes at about 100 s of run time
+    assert max(rem.waits) <= 100
+
+
+def test_a_job_that_started_before_the_first_sight_gets_only_what_is_left(monkeypatch, capsys):
+    """Default-sized poll (300 s) and --deadline 400: the job started at 1000, the first poll returns at 1300 (it ran 300 s already): 100 s are left, not 400."""
+    clock = FakeClock()
+    rem = ClockRem(clock, started_at=1000.0)
+    run = clock_run(monkeypatch, rem, clock, deadline=400.0)
+    with pytest.raises(ff.FarmError, match="deadline"):
+        run.wait("j1")
+    assert 1400.0 <= clock.t <= 1401.0, clock.t   # 400 s of real run time, counted from the recorded start
+    assert "100 s left" in capsys.readouterr().err
+
+
+def test_a_clock_ahead_of_the_farms_cannot_take_more_than_the_time_since_submit(monkeypatch, capsys):
+    clock = FakeClock()
+    rem = ClockRem(clock, started_at=-5000.0)    # a recorded start long before this run was even submitted: capped by the time since the submit
+    run = clock_run(monkeypatch, rem, clock, deadline=400.0)
+    with pytest.raises(ff.FarmError, match="deadline"):
+        run.wait("j1")
+    assert clock.t - 1000.0 <= 400, clock.t
+
+
+def test_unreadable_records_end_the_run_instead_of_keeping_the_queue_limit(monkeypatch):
+    """Records that cannot be read for --deadline seconds while every wait times out: a bounded error, not the six hours of --queue-wait."""
+    clock = FakeClock()
+    rem = ClockRem(clock, started_at=1000.0, record_from=None)
+    run = clock_run(monkeypatch, rem, clock, deadline=100.0)
+    with pytest.raises(ff.FarmError, match="unreadable"):
+        run.wait("j1")
+    assert clock.t - 1000.0 <= 300
+
+
+# ---- the farm node (chris-box): its own copy of the run folder and of the toolchain folder ----------------------------------------------------------
+
+def node_runs_left(env):
+    return sorted(p.name for p in env.node_runs.glob("*")) if env.node_runs.exists() else []
+
+
+def node_versions(env):
+    """The version folders of the node's toolchain (`<node toolchain>-v<version>`, siblings of it)."""
+    return sorted(env.node_tool.parent.glob(env.node_tool.name + "-v*"))
+
+
+def tool_copies(env):
+    return sum(1 for l in (env.state / "ssh.log").read_text().splitlines() if "--exclude=./runs" in l)
+
+
+def test_node_gets_the_toolchain_and_the_package_and_the_result_is_read_from_it(env, capsys):
+    (env.tool / "runs").mkdir()
+    (env.tool / "runs/pf-someone").mkdir()
+    (env.tool / "pkg").mkdir()
+    (env.tool / "pkg/secret.o").write_text("game bytes of another run")
+    env.cfg(node_all=True, scores=[0])
+    assert env.run(*env.node_args()) == 0
+    cap = capsys.readouterr()
+    assert "toolchain folder to chris-box" in cap.err and "on chris-box" in cap.err
+    assert "node=chris-box" in cap.err and "permuter score 0" in cap.out
+    (vdir,) = node_versions(env)
+    assert (vdir / ".venv/bin/python").is_symlink()
+    assert (vdir / "tools/decomp-permuter/permuter.py").read_text() == (env.tool / "tools/decomp-permuter/permuter.py").read_text()
+    assert not (vdir / "runs").exists() and not (vdir / "pkg").exists()      # no other run's folders, no game bytes
+    assert not env.node_tool.exists()                                       # the node's own toolchain folder is never replaced
+    assert sorted(p.name for p in env.node_tool.parent.glob("node-toolchain*")) == [vdir.name]    # the unpack folder is gone
+    assert (env.tool.parent / vdir.name.replace("node-toolchain", "toolchain")).resolve() == env.tool.resolve()    # the pinned path on the container
+    assert f"PF_TOOL={env.tool}{vdir.name.removeprefix('node-toolchain')}" in " ".join(env.st()["calls"][0]["argv"])    # the job is pinned to the version
+    assert env.st()["jobs"][0]["opts"]["--where"] == "any"
+    assert node_runs_left(env) == [] and list(env.runs.iterdir()) == []
+    assert not list(Path(os.environ.get("TMPDIR", "/tmp")).glob("permute-farm-tool-*"))
+
+
+def test_the_node_toolchain_is_copied_once_and_again_when_it_differs(env, capsys):
+    env.cfg(node_all=True, scores=[0])
+    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 1
+    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 1                  # identical bytes: not copied again
+    (vdir,) = node_versions(env)
+    (vdir / "tools/decomp-permuter/permuter.py").write_text("print('stale')\n")
+    (env.tree / "tools/maspsx/maspsx.py").write_text("m2\n")                         # the tree changes: a new version
+    (env.tool / "tools/maspsx/maspsx.py").write_text("m2\n")
+    assert env.run(*env.node_args()) == 0 and tool_copies(env) == 2
+    assert len(node_versions(env)) == 2 and vdir.exists()                            # the version of a run in flight stays
+    (new,) = [v for v in node_versions(env) if v != vdir]
+    assert (new / "tools/decomp-permuter/permuter.py").read_text() == FAKE_PERMUTER
+    (new / "tools/decomp-permuter/permuter.py").write_text("print('drift')\n")       # a version folder edited by hand is never swapped under a job: the run says so and uses the lab machines
+    assert env.run(*env.node_args()) == 0
+    err = capsys.readouterr().err
+    assert "is not used for this run" in err and "differs" in err
+
+
+def test_the_default_nested_layout_keeps_other_runs_and_their_toolchain(env, capsys):
+    """Review of 44be0f33: the node's runs folder is inside its toolchain folder, as in the default layout (`~/mml/runs`). A toolchain refresh must not touch another job's package, result or toolchain version."""
+    env.node_tool = env.tmp / "node-mml"
+    env.node_runs = env.node_tool / "runs"
+    env.cfg(node_all=True, scores=[0])
+    other = env.node_runs / "pf-0123456789abcdef"
+    (other / "pkg").mkdir(parents=True)
+    (other / "pkg/base.c").write_text("another run's package\n")
+    (other / "result.txt").write_text("another run's result\n")
+    live = env.tmp / "node-mml-vlive0000000"                                      # the version that other run uses
+    (live / ".venv/bin").mkdir(parents=True)
+    (live / "marker").write_text("live\n")
+    old = env.tmp / "node-mml-vold00000000"                                       # a version nobody has used for days
+    old.mkdir()
+    os.utime(old, (time.time() - 5 * 86400,) * 2)
+    (env.node_tool / "stray").parent.mkdir(exist_ok=True)
+    (env.node_tool / "stray").write_text("in the toolchain folder itself\n")
+    for _ in range(2):                                                            # the first run copies the toolchain, the second finds it
+        assert env.run(*env.node_args()) == 0
+        assert (other / "pkg/base.c").read_text() == "another run's package\n" and (other / "result.txt").exists()
+        assert (live / "marker").read_text() == "live\n"
+        assert (env.node_tool / "stray").exists()
+        assert not old.exists()                                                   # a version unused for days goes, once a run has verified its own
+    mine = [v for v in node_versions(env) if v.name not in (live.name, old.name)]
+    assert len(mine) == 1 and (mine[0] / ".venv/bin/python").is_symlink()
+    assert tool_copies(env) == 1
+    assert "permuter score 0" in capsys.readouterr().out
+
+
+def age(path, days):
+    os.utime(path, (time.time() - days * 86400,) * 2, follow_symlinks=False)
+
+
+def test_an_aged_toolchain_version_that_an_outstanding_run_references_is_kept(env, capsys):
+    """Review of the farmhits9 range: the two-day prune must not take a version a queued or running run still uses (node folder and the container's link alike); the reference goes with its run."""
+    env.cfg(node_all=True, scores=[0])
+    refs = env.node_tool.parent / f".{env.node_tool.name}-refs"
+    crefs = env.tool.parent / f".{env.tool.name}-refs"
+    used, unused = env.node_tool.parent / (env.node_tool.name + "-vused00000000"), env.node_tool.parent / (env.node_tool.name + "-vfree00000000")
+    cused, cunused = env.tool.parent / (env.tool.name + "-vused00000000"), env.tool.parent / (env.tool.name + "-vfree00000000")
+    for d in (used, unused):
+        d.mkdir()
+        age(d, 5)
+    for l in (cused, cunused):
+        l.symlink_to(env.tool)
+        age(l, 5)
+    for r in (refs, crefs):
+        r.mkdir()
+        (r / "-vused00000000.pf-0123456789abcdef").write_text("")                 # another run, outstanding
+        (r / "-vgone00000000.pf-0123456789abcdee").write_text("")
+        age(r / "-vgone00000000.pf-0123456789abcdee", 9)                          # a run killed long ago: its reference no longer counts
+    (refs / "-vold-ref0000000.pf-0123456789abcdef").write_text("")
+    old = env.node_tool.parent / (env.node_tool.name + "-vgone00000000")
+    old.mkdir()
+    age(old, 5)
+    assert env.run(*env.node_args()) == 0
+    assert used.exists() and cused.is_symlink()                                    # aged, but referenced
+    assert not unused.exists() and not cunused.is_symlink()                        # aged and unreferenced
+    assert not old.exists()                                                        # its only reference is older than the week
+    assert sorted(p.name for p in refs.iterdir() if p.name != ".lock") == ["-vold-ref0000000.pf-0123456789abcdef", "-vused00000000.pf-0123456789abcdef"]      # this run's own is gone
+    assert sorted(p.name for p in crefs.iterdir() if p.name != ".lock") == ["-vused00000000.pf-0123456789abcdef"]
+    assert "permuter score 0" in capsys.readouterr().out
+
+
+def test_a_version_is_referenced_from_the_start_of_the_run_and_the_reference_stays_while_a_job_is_not_confirmed_cancelled(env, capsys):
+    env.cfg(node_all=True, hold=True, fail_cmd=["node@box", "rm -rf -- " + str(env.node_runs)])
+    assert env.run(*env.node_args(), "--deadline", "1") == 2
+    (vdir,) = node_versions(env)
+    refs = env.node_tool.parent / f".{env.node_tool.name}-refs"
+    names = [p.name for p in refs.iterdir() if p.name != ".lock"]
+    assert len(names) == 1 and names[0].startswith(vdir.name.removeprefix(env.node_tool.name) + ".pf-")      # cleanup failed: the run folder is kept, so is the reference
+
+
+def test_the_prune_removes_nothing_without_flock(tmp_path):
+    import subprocess
+    d = tmp_path / "tc-v0000000000aa"
+    d.mkdir()
+    age(d, 5)
+    cmd = pf.prune_cmd(str(tmp_path), "tc", "-vkeep", links=False)
+    bash = subprocess.run(["bash", "-c", "command -v bash"], capture_output=True, text=True).stdout.strip()
+    empty = tmp_path / "nobin"
+    empty.mkdir()
+    r = subprocess.run([bash, "-c", cmd], env={"PATH": str(empty)}, capture_output=True, text=True)
+    assert r.returncode == 0 and d.exists()
+    r = subprocess.run([bash, "-c", cmd], capture_output=True, text=True)             # with flock it goes
+    assert r.returncode == 0 and not d.exists()
+
+
+def test_a_job_that_runs_on_a_lab_machine_is_read_from_the_container(env, capsys):
+    env.cfg(scores=[0])                                    # node_all off: the farm places the job on the lab machines
+    assert env.run(*env.node_args()) == 0
+    cap = capsys.readouterr()
+    assert "node=fake-node" in cap.err and "permuter score 0" in cap.out
+    assert node_runs_left(env) == [] and list(env.runs.iterdir()) == []                # the staged copy on the node is removed too
+
+
+def test_where_local_runs_on_the_node_only(env, capsys):
+    env.cfg(scores=[0])
+    assert env.run(*env.node_args(), "--where", "local") == 0
+    assert env.st()["jobs"][0]["opts"]["--where"] == "local" and "node=chris-box" in capsys.readouterr().err
+
+
+def test_a_node_that_cannot_be_used_is_said_and_any_goes_on_with_nfs(env, capsys):
+    env.cfg(scores=[0])
+    env.node_cfg.write_text("{}")
+    assert env.run(*env.node_args()) == 0
+    cap = capsys.readouterr()
+    assert "is not used for this run" in cap.err and "--where nfs" in cap.err
+    assert env.st()["jobs"][0]["opts"]["--where"] == "nfs" and not env.node_tool.exists()
+    assert env.run(*env.node_args(), "--where", "local") == 2
+    assert "--where local" in capsys.readouterr().err
+
+
+def test_a_node_cleanup_failure_is_exit_2_and_names_what_is_left(env, capsys):
+    env.cfg(node_all=True, hold=True, fail_cmd=["node@box", "rm -rf -- " + str(env.node_runs)])
+    assert env.run(*env.node_args(), "--deadline", "1") == 2
+    err = capsys.readouterr().err
+    assert "still exists" in err or "kept" in err
+    assert len(node_runs_left(env)) == 1 and list(env.runs.iterdir()) == []
+
+
+def test_the_submit_for_a_forced_machine_and_avx2(env):
+    env.cfg(scores=[0])
+    assert env.run("--machine", "dl360") == 0
+    assert env.run("--avx2") == 0
+    jobs = env.st()["jobs"]
+    assert jobs[0]["opts"].get("--node") == "dl360" and "--avx2" not in jobs[0]["opts"]      # no --avx2 unless asked: dl360 and aramis-farm take permuter jobs
+    assert jobs[1]["opts"].get("--avx2") is True
+
+
+class LostThenClockRem(ClockRem):
+    """The first `farm wait` ends (exit 1: the job was lost) once the clock reaches `lost_at`; every later one only times out, like ClockRem."""
+
+    def __init__(self, clock, lost_at):
+        super().__init__(clock, started_at=0.0)
+        self.lost_at, self.lost = lost_at, False
+
+    def farm(self, cwd, cmd, timeout=None):
+        if not self.lost and self.clock.t >= self.lost_at:
+            self.lost = True
+            return 1, "", ""
+        return super().farm(cwd, cmd, timeout)
+
+
+def test_a_retry_gets_what_is_left_of_the_run_budget_not_fresh_time(monkeypatch, capsys):
+    """The farmhits12 review: the retry's `wait` restarted --queue-wait and --deadline. One budget (--deadline 100 + --queue-wait 50 = 150 s from the start of the run):
+    the first attempt is lost at 90 s, the retry may use the 60 s that are left, and the run ends at 150 s, not at 90 + 100 s."""
+    monkeypatch.setattr(pf, "WAIT_SECS", 30)
+    clock = FakeClock()
+    rem = LostThenClockRem(clock, lost_at=1090.0)
+    run = clock_run(monkeypatch, rem, clock, deadline=100.0, queue_wait=50.0)
+    run.hard_end = clock.monotonic() + 100.0 + 50.0                  # what execute sets before the first submit
+    assert run.wait("j1") == 1 and rem.lost and clock.t == 1090.0   # the first attempt: lost after 90 s of its own budget
+    with pytest.raises(ff.FarmError, match="run budget"):
+        run.wait("j1")                                               # the retry (the fake farm has one record): its own limits would run to 1190, the budget ends it
+    assert clock.t == 1150.0, clock.t
+
+
+def test_the_budget_caps_deadline_and_queue_wait_together():
+    ok = pf.parse(["func_80010000", "--deadline", "100000", "--queue-wait", "72800"])
+    assert ok.deadline + ok.queue_wait <= pf.MAX_WAIT
+    with pytest.raises(SystemExit):
+        pf.parse(["func_80010000", "--deadline", "100000", "--queue-wait", "72801"])
+    with pytest.raises(SystemExit):
+        pf.parse(["func_80010000", "--queue-wait", str(pf.MAX_WAIT)])        # --deadline defaults to --time + 30 min: together over the cap
