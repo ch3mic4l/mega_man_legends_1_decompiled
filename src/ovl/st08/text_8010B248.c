@@ -2167,6 +2167,8 @@ void func_8010EFE8(StgRec *arg0) {
 extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
 extern u8 D_8009CF88[];
+/* The device `gw = &Game_work` (formed in the prologue and held in a register to the byte at +0x51) is needed for the bytes: with the address at its use the function is 532 B against 536 B (the payload is 4 B short), so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
+#ifdef NON_MATCHING
 /* The same function as st05's func_80129ACC (identical asm: tools/families.py). */
 void func_8010F024(StgRec *arg0) {
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` sign-extends the counter (s1) before each use as an index; widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes */
@@ -2230,6 +2232,9 @@ void func_8010F024(StgRec *arg0) {
     }
     arg0->f08 = arg0->f08 + 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F024);
+#endif
 
 void func_8010F32C(StgRec *);
 void func_8010F3DC(StgRec *);
