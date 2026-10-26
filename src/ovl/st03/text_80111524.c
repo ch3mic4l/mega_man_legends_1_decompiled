@@ -1456,6 +1456,8 @@ extern u8 D_8011C9FD[];
 
 /* PS1-layout: a small animation record viewed as bytes, offsets 0x08 (step), 0x0C..0x10 (four counters and a row), 0x11..0x15 (the first byte of each of five
  * tables) and the words at 0x1C and 0x20 (HED nodes). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113DB8(StgRec *rec) {
     u8 *arg0 = (u8 *)rec; /* PS1-layout: the record seen as bytes */
     s32 key;
@@ -1478,6 +1480,9 @@ void func_80113DB8(StgRec *rec) {
     arg0[0x15] = D_8011C9FD[arg0[0x10] * 2]; /* PS1-layout */
     arg0[0x8]++; /* after the 0x15 store: written before it, cc1 schedules the byte load of +8 ahead of the +0x14 store (14 lines differ) */ /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113EA4);
 
