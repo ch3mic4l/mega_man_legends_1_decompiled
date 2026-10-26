@@ -10,7 +10,7 @@ siblings that share the frame (`func_801091EC`, `func_80107330`, `func_8010976C`
 ## The two sweep90 farm permuter jobs
 Both ran 1,200 s on 8 cores and finished without a score-0 hit (no device-free conversion):
 - st0b `func_80113324` (`otrm99xa`): best score 480 (start 1,825).
-- st17/st13 `func_80113EC8` (`otv46wqr`): best score 300 (start 1,310).
+- st17 `func_80113EC8` (`otv46wqr`): best score 300 (start 1,310).
 Both stay `INCLUDE_ASM`.
 
 ## Left as `INCLUDE_ASM`
