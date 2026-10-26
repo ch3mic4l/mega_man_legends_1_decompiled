@@ -108,7 +108,80 @@ void func_801033E4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801036B0);
+/* The group at 0x328 of the record as the wrapper func_80101580 sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +0xA,
+ * countdowns at +0x34 and +0x36, the heading at +0x3C, the halfword at +0x38, the addresses of three objects at +0x40, +0x44 and +0x48 and of the effect record at +0x50. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[0x8];
+    s16 fA;         /* 0x0A */
+    u8 pad0C[0x28];
+    s16 f34;        /* 0x34 */
+    s16 f36;        /* 0x36 */
+    u16 f38;        /* 0x38 */
+    u8 pad3A[0x2];
+    u16 f3C;        /* 0x3C */
+    u8 pad3E[0x2];
+    u32 f40;        /* 0x40, address of an object (PS1_P) */
+    u32 f44;        /* 0x44, address of an object (PS1_P) */
+    u32 f48;        /* 0x48, address of an object (PS1_P) */
+    u8 pad4C[0x4];
+    u32 f50;        /* 0x50, address of the effect record (PS1_P) */
+} Stg09Grp328;
+PS1_LAYOUT(Stg09Grp328, 0x54);
+/* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of st00 func_80102600 with the state handler row D_80114BB4): group flag 2
+ * runs func_80105318; +0x364 = (+0x364 - 0x80 - the byte +0x32A) & 0xFFF; the handler runs; group flag 1 (state done) turns state 6 into 8, 7 into 9 and any
+ * other into 2, clears +0xA and the flag. Counts the group halfword +0xA down; with group flag 0x800 counts +0x36 down and on underflow starts an effect record
+ * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180.
+ * The same function as st09's func_80101580 (identical asm: tools/families.py). */
+void func_801036B0(StgRec *arg0) {
+    Stg09Grp328 *g = (Stg09Grp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    StgFx *fx;
+    StgPos *pos;
+
+    if (g->flags & 2) {
+        func_80105318(arg0);
+    }
+    arg0->f364 = (s16)(((u16)arg0->f364 - 0x80 - *(u8 *)&arg0->f32A) & 0xFFF);
+    PS1_FN(StgFn, D_80114BB4[arg0->f09])(arg0);
+    if (g->flags & 1) {
+        switch (arg0->f09) {
+        case 6:
+            arg0->f09 = 8;
+            break;
+        case 7:
+            arg0->f09 = 9;
+            break;
+        default:
+            arg0->f09 = 2;
+            break;
+        }
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+        g->flags &= 0xFFFE;
+    }
+    if (g->fA != 0) {
+        g->fA -= 1;
+    }
+    if (g->flags & 0x800) {
+        *(u16 *)&g->f36 -= 1;
+        if (g->f36 < 0) {
+            fx = (StgFx *)func_80031618();
+            g->f50 = PS1_A(fx);
+            if (fx != 0) {
+                fx->kind = 5;
+                PS1_P(StgFx, g->f50)->f2 = 0x80;
+                PS1_P(StgFx, g->f50)->f3 = 0x41;
+                PS1_P(StgFx, g->f50)->f38 = arg0->pos;
+            }
+            func_80031824((u8 *)arg0);
+            func_80031988(PS1_P(u8, g->f44));
+            func_80031988(PS1_P(u8, g->f48));
+            pos = (StgPos *)arg0->f180;
+            PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
+            func_80047228(arg0, pos, 1);
+            func_8001A050(0xA1, pos);
+        }
+    }
+}
 
 void func_80103870(StgRec *arg0) {
     func_80031824((u8 *)arg0);
