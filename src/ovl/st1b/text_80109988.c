@@ -86,7 +86,8 @@ void func_80109B84(ObjHdr *h) {
     }
 }
 
-void func_80109BF0(StgFx *arg0) {
+void func_80109BF0(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8010EA5C[arg0->f3])(arg0);
 }
 

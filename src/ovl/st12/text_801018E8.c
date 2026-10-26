@@ -36,14 +36,14 @@ void func_801003B8(void);
 void func_80100468(StgRec *arg0);
 void func_801004BC(StgRec *arg0);
 void func_80100878(StgHdlRec *arg0);
-void func_80100A74(void);
-void func_80100A7C(void);
+void func_80100A74(StgHdlRec *arg0);
+void func_80100A7C(StgHdlRec *arg0);
 void func_80100D48(StgHdlRec *arg0);
 void func_80101298(u8 *arg0);
 extern u32 D_80108B68[];
-void func_801012B8(StgRec *arg0);
-void func_801018D0(void);
-void func_801018D8(void);
+void func_801012B8(ObjHdr *arg0);
+void func_801018D0(StgRec *arg0);
+void func_801018D8(StgRec *arg0);
 void func_801018E0(StgRec *arg0);
 void func_801018E8(StgRec *arg0) {
     u16 t;
@@ -168,7 +168,8 @@ INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801019EC);
 
 extern u32 D_80109140[];
 
-void func_80101B08(StgRec *arg0) {
+void func_80101B08(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80109140[arg0->f08])(arg0);
 }
 
@@ -281,7 +282,8 @@ void func_80101D04(StgRec *arg0) {
     }
 }
 
-void func_80101EC0(u8 *arg0) {
+void func_80101EC0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -405,7 +407,8 @@ void func_8010227C(StgRec *arg0) {
     }
 }
 
-void func_80102360(u8 *arg0) {
+void func_80102360(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -655,7 +658,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_80102C50(u8 *arg0) {
+void func_80102C50(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -852,7 +856,8 @@ void func_8010306C(StgRec *arg0) {
     }
 }
 
-void func_8010320C(u8 *arg0) {
+void func_8010320C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;

@@ -35,19 +35,19 @@ void func_801003B8(void);
 void func_80100468(StgRec *arg0);
 void func_801004BC(StgRec *arg0);
 void func_80100878(StgHdlRec *arg0);
-void func_80100A74(void);
-void func_80100A7C(void);
+void func_80100A74(StgHdlRec *arg0);
+void func_80100A7C(StgHdlRec *arg0);
 void func_80100D48(StgHdlRec *arg0);
 void func_80101298(u8 *arg0);
 extern u32 D_80108B68[];
-void func_801012B8(StgRec *arg0);
-void func_801018D0(void);
-void func_801018D8(void);
+void func_801012B8(ObjHdr *arg0);
+void func_801018D0(StgRec *arg0);
+void func_801018D8(StgRec *arg0);
 void func_801018E0(StgRec *arg0);
 void func_801019E4(StgRec *arg0);
 extern u32 D_80109140[];
-void func_80101B08(StgRec *arg0);
-void func_80101EC0(u8 *arg0);
+void func_80101B08(ObjHdr *arg0);
+void func_80101EC0(StgRec *arg0);
 extern u32 D_80109170[];
 void func_80101EE0(StgRec *arg0);
 extern u8 D_80109180[][16];
@@ -67,7 +67,7 @@ extern u8 D_8010924C[];
 void func_80102118(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010227C(StgRec *arg0);
-void func_80102360(u8 *arg0);
+void func_80102360(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80102388(StgRec *arg0);
 void func_80102404(StgRec *arg0);
@@ -82,13 +82,13 @@ void func_801027AC(StgRec *arg0);
 extern u8 D_80109288[][16];
 extern u8 D_80109278[];
 void func_801027E0(StgRec *arg0);
-void func_80102C50(u8 *arg0);
+void func_80102C50(StgRec *arg0);
 void func_80102C78(StgRec *arg0);
 void func_80102D20(StgRec *arg0);
 extern u32 D_801092B8[];
 void func_80102DAC(StgRec *arg0);
 void func_80102DE8(StgRec *arg0);
-void func_8010320C(u8 *arg0);
+void func_8010320C(StgRec *arg0);
 void func_80103234(StgRec *arg0);
 void func_801032DC(StgRec *arg0);
 void func_80103340(StgRec *arg0);
@@ -144,8 +144,8 @@ void func_8010563C(StgRec *arg0);
 void func_80105974(StgRec *arg0);
 void func_80105F78(StgRec *arg0);
 extern u32 D_801093F4[];
-void func_80106798(StgFx *arg0);
-void func_80106BFC(u8 *arg0);
+void func_80106798(ObjHdr *arg0);
+void func_80106BFC(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801070D0", func_801070D0);
 
 void func_801075FC(StgMove *arg0);
@@ -311,8 +311,8 @@ void func_80107A68(StgRec *arg0) {
     }
 }
 
-void func_80107B24(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80107B24(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 void func_8002F9EC(u8 *, u8 *);

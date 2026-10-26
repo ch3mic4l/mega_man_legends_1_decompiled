@@ -16,7 +16,171 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_8011146C);
+/* The part of the group at 0x328 that func_8011146C reads (PS1-layout): a word at +0 (zero: the object runs its own cycle), the flag
+ * halfword at +4, the byte at +6 (a random-like value, low 3 bits pick a stop), the PS1 address at +0x3C of a table whose 8-byte stops start
+ * at +0x10, the direction byte at +0x42 and the current and previous stop indices at +0x43 and +0x44. */
+typedef struct {
+    u32 f00;
+    u16 f04;
+    u8 f06;
+    u8 pad07[0x35];
+    u32 f3C;
+    u8 pad40[2];
+    u8 f42;
+    u8 f43;
+    u8 f44;
+    u8 pad45[3];
+} St06Lift328;
+PS1_LAYOUT(St06Lift328, 0x48);
+
+/* Step of a stage object that moves between the two ends of a path (the PS1 address at +0x364 points to two StgPos; byte f36A picks
+ * which is the far end `to`): by state f0B it turns toward the end and plays sound 0xE6 (0), runs along x past a stop of the group's
+ * table (1, or waits with animation 1 when the group word is zero), waits for the animation (fA7 == -1) to play sound 0xE5 and pick a
+ * new stop different from the last one (2-5), runs along x to the end (6), rises in y to it, flips the direction byte and plays 0xE7
+ * (7), turns again (8), or sinks to y -0x640 and restarts at state 1 (9). Ends by moving the record with the speeds f44/f46. */
+void func_8011146C(StgRec *r) {
+    StgPos from; /* copied from the path like `to`, never read */
+    StgPos to;
+    StgPos stop;
+    St06Lift328 *g;
+    s16 top; /* stays s16: an s32 local changes 11 lines */
+
+    g = (St06Lift328 *)((u8 *)r + 0x328); /* PS1-layout */
+    r->f44 = 0;
+    r->f46 = 0;
+    if (*(u8 *)&r->f36A == 0) {
+        from = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[0]; /* PS1-layout: a pointer word over f364 and f366 */
+        to = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[1]; /* PS1-layout */
+    } else {
+        from = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[1]; /* PS1-layout */
+        to = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[0]; /* PS1-layout */
+    }
+    switch (r->f0B) {
+    case 0:
+        r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&to);
+        r->f44 = 0x180;
+        if (g->f00 == 0) {
+            s8 anim = r->fAC; /* stays s8: an s32 local changes 1 line */
+
+            if (anim != 3 && anim != 4) {
+                r->fAC = 0xC;
+            }
+            r->f0B = 6;
+            g->f43 = g->f06 & 7;
+        } else {
+            r->fAC = 0;
+            r->f0B = 1;
+            g->f43 = (g->f42 == 0) ? 7 : 0;
+            g->f04 |= 0x200;
+        }
+        g->f04 |= 0x400;
+        func_8001A050(0xE6, &r->pos);
+        break;
+    case 1:
+        r->f44 = 0x180;
+        if (g->f00 == 0) {
+            r->fAC = 1;
+            r->f0B = 5;
+        } else {
+            s16 before; /* stays s16: an s32 local changes 3 lines (the compare is made in s16 straight into it) */
+
+            stop = PS1_P(StgPos, g->f3C)[g->f43 + 2]; /* PS1-layout: the stops start at +0x10 of the table */
+            /* stop.x read in each arm: one cached local changes 8 lines */
+            if (g->f42 == 0) {
+                before = r->pos.x < stop.x;
+            } else {
+                before = r->pos.x > stop.x;
+            }
+            if (before == 0) {
+                /* stored first: in the order of the stores below it changes 20 lines */
+                r->pos.x = to.x;
+                r->f44 = 0;
+                r->fAC = 1;
+                r->f0B++;
+            }
+        }
+        break;
+    case 2:
+        r->fAC = 1;
+        if (r->fA7 == -1) {
+            r->f0C = 8;
+            r->fAC = 2;
+            r->f0B++;
+            func_8001A050(0xE5, &r->pos);
+        }
+        break;
+    case 3:
+        g->f04 &= 0xFBFF;
+        r->fAC = 2;
+        if (r->fA7 == -1) {
+            g->f43 = g->f06 & 7;
+            if (g->f43 == g->f44) {
+                g->f43 = 7 - g->f43;
+            }
+            g->f44 = g->f43;
+            r->fAC = 3;
+            r->f0B++;
+        }
+        break;
+    case 4:
+        r->fAC = 3;
+        if (r->fA7 == -1) {
+            g->f04 = (g->f04 & 0xFDFF) | 1;
+            r->f0B += 2;
+        }
+        break;
+    case 5:
+        r->fAC = 1;
+        if (r->fA7 == -1) {
+            r->fAC = 2;
+            r->f0B = 3;
+            func_8001A050(0xE5, &r->pos);
+        }
+        break;
+    case 6:
+        g->f04 |= 0x400;
+        r->f44 = 0x300;
+        if (g->f42 == 0) {
+            if (r->pos.x >= to.x) {
+                r->pos.x = to.x;
+                r->f44 = 0;
+                r->f0B++;
+            }
+        } else if (to.x >= r->pos.x) {
+            r->pos.x = to.x;
+            r->f44 = 0;
+            r->f0B++;
+        }
+        break;
+    case 7:
+        g->f04 |= 0x200;
+        r->f46 = 0x100;
+        top = to.y;
+        if (r->pos.y >= top) {
+            r->pos.y = top;
+            g->f42 ^= 1;
+            if (g->f00 == 0) {
+                r->fAC = 0;
+                r->f0C |= 2;
+                func_8001A050(0xE7, &r->pos);
+            }
+            r->f0B++;
+        }
+        break;
+    case 8:
+        r->f56 = func_80031198((SVECTOR *)&r->pos, (SVECTOR *)&to);
+        r->f0B++;
+        break;
+    case 9:
+        r->f46 = -0x100;
+        if (r->pos.y < -0x63F) {
+            r->pos.y = -0x640;
+            r->f0B = 1;
+        }
+        break;
+    }
+    func_8002FEA4((u8 *)r, r->f44, r->f46, 0);
+}
 
 void func_8011193C(StgRec *arg0) {
     StgFx *temp_v0;
@@ -186,7 +350,8 @@ s32 func_80111DF0(StgRec *arg0) {
     return 1;
 }
 
-void func_80111EA8(StgRec *arg0) {
+void func_80111EA8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80125368[arg0->f08])(arg0);
 }
 
@@ -265,7 +430,8 @@ void func_8011201C(StgRec *obj) {
     }
 }
 
-void func_801121A8(u8 *arg0) {
+void func_801121A8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

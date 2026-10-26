@@ -535,7 +535,8 @@ s32 func_80100F54(s32 *h) {
 
 extern u32 D_80105EBC[];
 
-void func_80100F74(StgRec *arg0) {
+void func_80100F74(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80105EBC[arg0->f08])(arg0);
 }
 
@@ -653,7 +654,8 @@ void func_80101170(StgRec *arg0) {
     }
 }
 
-void func_8010132C(u8 *arg0) {
+void func_8010132C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -777,7 +779,8 @@ void func_801016E8(StgRec *arg0) {
     }
 }
 
-void func_801017CC(u8 *arg0) {
+void func_801017CC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1027,7 +1030,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_801020BC(u8 *arg0) {
+void func_801020BC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1221,7 +1225,8 @@ void func_801024D8(StgRec *arg0) {
     }
 }
 
-void func_80102678(u8 *arg0) {
+void func_80102678(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;

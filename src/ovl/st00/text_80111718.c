@@ -171,7 +171,7 @@ extern u32 D_8011BE9C[];
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
-void func_8010226C(StgRec *arg0);
+void func_8010226C(ObjHdr *arg0);
 extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_8011BED4[];
 s32 func_80048E6C(u8 *);
@@ -193,7 +193,7 @@ s32 func_801041B0(StgRec *);
  * bit 6 of +3 and the group flag. Counts the group halfwords +0x34, +0x36, +0xA down; with group flag 0x40 counts +0x38 down and on underflow starts an effect record
  * (kind 5, 0x80, 0x41, the position) and the sound 0xA1 at +0x180. */
 void func_80102600(StgRec *arg0);
-void func_80102864(u8 *arg0);
+void func_80102864(StgRec *arg0);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout): phase 0 sets +0xAC = 1, takes +0x66 = |func_80031BEC's turn toward the player (limit 0x800)| / 8,
  * the group's +0x4 = 8 and +0x8 = 0 and falls into phase 1, which counts +0x4 down (below 0: flag 1) and turns +0x56 by the turn (limit +0x66), kept in the group's +0x44. */
 void func_801029B4(StgRec *arg0);
@@ -239,12 +239,12 @@ s32 func_801041B0(StgRec *arg0);
 extern u32 D_8011BF2C[];
 /* The same wrapper as func_801062EC for the actor slots whose record has no matrix (state handler row D_8011BF2C): after the handler, func_8002C8CC
  * runs only with flag bit 2 of the record, and the effect func_800341BC (0x30, no last argument) only with record flag bit 1 and group flag 4. */
-void func_80104864(StgRec *arg0);
+void func_80104864(ObjHdr *arg0);
 void func_80104A08(StgRec *arg0);
 extern u32 D_8011BF38[];
 void func_80047148(void *, void *);
 void func_80104BE4(StgRec *arg0);
-void func_80104DC8(u8 *arg0);
+void func_80104DC8(StgRec *arg0);
 void func_80105740(StgRec *arg0);
 extern u32 D_8011C000[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
@@ -252,7 +252,7 @@ extern u32 D_8011C000[];
  * +0x34A, runs the state handler D_8011C000[byte +8], then restarts the animation (func_800322A8) if the handler changed it or else steps it
  * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs func_8002C8CC with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them. Clears the word +0x35C. */
-void func_801062EC(StgRec *arg0);
+void func_801062EC(ObjHdr *arg0);
 extern u8 D_8011C014[];
 /* Sets an actor slot up (PS1-layout: the halfwords +0x54, +0x58, the word +0x64, the group at +0x348 and its record at +0x34C..+0x384, the table
  * D_80098844 of object descriptors by the byte +2 whose byte +8 goes into the halfwords +0x6E, +0xB0 and +0xB2): flag bit 1, size words 0x200, the group's
@@ -260,12 +260,12 @@ extern u8 D_8011C014[];
 void func_8010648C(StgRec *arg0);
 extern u32 D_8011C00C[];
 void func_80106584(StgRec *arg0);
-void func_801066B8(u8 *arg0);
+void func_801066B8(StgRec *arg0);
 void func_801066D8(StgRec *arg0);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
  * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
  * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
-void func_8010673C(u8 *rec);
+void func_8010673C(StgRec *rec);
 void func_80107384(u8 *arg0);
 void func_8010ACE8(StgRec *arg0);
 void func_8010C5D0(StgRec *arg0, s32 arg1);
@@ -384,7 +384,7 @@ void func_80110164(StgRec *arg0, StgFx *arg1);
 void func_801101BC(StgRec *arg0, StgFx *arg1);
 void func_80110834(StgRec *arg0);
 extern u32 D_8011C88C[];
-void func_801116DC(StgRec *arg0);
+void func_801116DC(ObjHdr *arg0);
 extern u32 D_8011C898[]; /* per stage: the PS1 address of a word table indexed by D_800C1B61 */
 extern u8 D_801224EC[], D_801224ED[];
 void func_80111810(StgRec *);
@@ -774,7 +774,8 @@ void func_80111CD0(StgRec *arg0) {
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 extern u32 D_8011C928[];
 
-void func_8011216C(StgRec *arg0) {
+void func_8011216C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     SVECTOR sx1, sx2, sx3, sv;
     VECTOR out, m1, m2, m3;
     MATRIX m;
@@ -1941,7 +1942,8 @@ s32 func_80114370(StgRec *obj) {
 
 extern u32 D_8011CB18[];
 
-void func_80114424(StgRec *arg0) {
+void func_80114424(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011CB18[arg0->f08])(arg0);
 }
 
@@ -2008,7 +2010,8 @@ void func_80114504(StgRec *arg0) {
     }
 }
 
-void func_801145D4(u8 *arg0) {
+void func_801145D4(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
@@ -2556,7 +2559,8 @@ s32 func_801159F8(StgRec *rec, u8 *entry) {
 
 extern u32 D_8011CCE4[];
 
-void func_80115A4C(StgRec *arg0) {
+void func_80115A4C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011CCE4[arg0->f08])(arg0);
 }
 
@@ -2687,7 +2691,8 @@ void func_80115DF4(StgRec *obj) {
     *(s16 *)&obj->f20 = obj->f0B << 8; /* PS1-layout: the halfword at +0x20 */
 }
 
-void func_80115E34(u8 *arg0) {
+void func_80115E34(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     arg0[8]++;
 }
@@ -2696,7 +2701,8 @@ void func_80115E34(u8 *arg0) {
 void func_80115E48(StgRec *arg0) {
 }
 
-void func_80115E50(u8 *arg0) {
+void func_80115E50(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
@@ -3292,11 +3298,11 @@ void func_801172DC(StgFx *a) { /* D_8011CD60[1], called through StgFxFn */
 }
 
 /* The effect dispatcher of another table pair: the handler D_8011CD9C[kind byte +3] (byte +0xD is 0) or D_8011CD94[byte +8]. */
-void func_801172FC(StgFx *a) {
-    if ((s8)a->f0D == 0) {
-        PS1_FN(StgFxFn, D_8011CD9C[a->f3])(a);
+void func_801172FC(ObjHdr *h) {
+    if ((s8)((StgFx *)h)->f0D == 0) {
+        PS1_FN(StgFxFn, D_8011CD9C[((StgFx *)h)->f3])(((StgFx *)h));
     } else {
-        PS1_FN(StgFxFn, D_8011CD94[a->f08])(a);
+        PS1_FN(StgFxFn, D_8011CD94[((StgFx *)h)->f08])(((StgFx *)h));
     }
 }
 
@@ -3364,16 +3370,17 @@ void func_801174CC(StgFx *a) {
     }
 }
 
-void func_80117538(u8 *arg0) {
+void func_80117538(StgFx *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
 /* The effect dispatcher of a third table pair: the handler D_8011CDC0[kind byte +3] (byte +0xD is 0) or D_8011CDC4[byte +8]. */
-void func_80117558(StgFx *a) {
-    if ((s8)a->f0D == 0) {
-        PS1_FN(StgFxFn, D_8011CDC0[a->f3])(a);
+void func_80117558(ObjHdr *h) {
+    if ((s8)((StgFx *)h)->f0D == 0) {
+        PS1_FN(StgFxFn, D_8011CDC0[((StgFx *)h)->f3])(((StgFx *)h));
     } else {
-        PS1_FN(StgFxFn, D_8011CDC4[a->f08])(a);
+        PS1_FN(StgFxFn, D_8011CDC4[((StgFx *)h)->f08])(((StgFx *)h));
     }
 }
 
@@ -3414,7 +3421,8 @@ void func_80117640(StgFx *a) {
     }
 }
 
-void func_80117720(u8 *arg0) {
+void func_80117720(StgFx *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 

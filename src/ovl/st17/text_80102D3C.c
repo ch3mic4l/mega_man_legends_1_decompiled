@@ -29,10 +29,10 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032304(u8 *, s32, s32);
@@ -123,7 +123,8 @@ void func_80102D3C(ObjHdr *h) {
 
 extern u32 D_8011B028[];
 
-void func_80102FD8(StgRec *arg0) {
+void func_80102FD8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011B028[arg0->f09])(arg0);
 }
 

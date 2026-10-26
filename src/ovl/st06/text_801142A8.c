@@ -74,7 +74,8 @@ void func_80114430(StgRec *arg0, s32 arg1) {
     func_80031824((u8 *)arg0);
 }
 
-void func_80114450(StgFx *arg0) {
+void func_80114450(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8012547C[arg0->f3])(arg0);
 }
 
@@ -198,7 +199,8 @@ void func_80114880(StgRec *arg0) {
     arg0->f0F = 0;
 }
 
-void func_8011494C(StgRec *arg0) {
+void func_8011494C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8012551C[arg0->f08])(arg0);
 }
 
@@ -597,7 +599,8 @@ void func_8011569C(StgRec *r) {
     func_80030150((s32 *)&o->fix, (s16 *)&o->pos);
 }
 
-void func_80115764(StgFx *arg0) {
+void func_80115764(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80125568[arg0->f3])(arg0);
 }
 

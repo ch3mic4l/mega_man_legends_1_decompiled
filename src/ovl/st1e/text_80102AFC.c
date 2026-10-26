@@ -10,6 +10,7 @@
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
 #include "ovl/titlectl.h"
+#include "psyq/libgpu.h"
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_801098F0;
 extern s16 D_801098F4;
@@ -236,7 +237,8 @@ void func_80102ED8(ObjHdr *h) {
 
 extern u32 D_801058DC[];
 
-void func_80102F68(StgRec *arg0) {
+void func_80102F68(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801058DC[arg0->f08])(arg0);
 }
 
@@ -268,11 +270,96 @@ void func_801031D8(StgRec *h) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_8010320C);
+/* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the sprite is linked into at 0x78. */
+typedef struct {
+    u8 pad0[0x78];
+    u32 ot;
+} St1eDB;
+PS1_LAYOUT(St1eDB, 0x7C);
+extern u32 D_80098934[];
+/* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
+typedef struct {
+    u8 u0;
+    u8 v0;
+    u8 u1;
+    u8 tpage;
+} St1eSprite;
+PS1_LAYOUT(St1eSprite, 4);
+extern St1eSprite D_80105330[];
+
+/* Draws sprite idx of D_80105330 as a 16-pixel-high textured quad at row y: mode 0 right-aligns it at x 0x90, mode 1 spans x 0x20..0x11F, other
+ * modes x 0xB0..0x12F. */
+void func_8010320C(u8 mode, u8 idx, s16 y) {
+    u32 *prim_ptr;
+    u32 cur;
+    POLY_FT4 *p;
+    St1eDB *db;
+    s32 u0;
+    s32 v0;
+    s32 u1;
+
+    if (idx != 0) {
+        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        u0 = D_80105330[idx].u0;
+        v0 = D_80105330[idx].v0;
+        u1 = D_80105330[idx].u1;
+        cur = *prim_ptr;
+        *prim_ptr = cur + sizeof(POLY_FT4);
+        p = PS1_P(POLY_FT4, cur); /* order kept: taking p before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
+        *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+        *(u32 *)((u8 *)p + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
+        p->clut = 0x7C00;
+        p->tpage = D_80105330[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
+        p->u0 = u0;
+        p->v0 = v0;
+        p->u1 = u1;
+        p->v1 = v0;
+        p->u2 = u0;
+        p->v2 = v0 + 0xF;
+        p->u3 = u1;
+        p->v3 = v0 + 0xF;
+        switch (mode) {
+        case 0:
+            p->x0 = 0x90 - (u1 - u0);
+            p->y0 = y;
+            p->x1 = 0x90;
+            p->y1 = y;
+            p->x2 = 0x90 - (u1 - u0);
+            p->y2 = y + 0x10;
+            p->x3 = 0x90;
+            p->y3 = y + 0x10;
+            break;
+        case 1:
+            p->x0 = 0x20;
+            p->y0 = y;
+            p->x1 = 0x11F;
+            p->y1 = y;
+            p->x2 = 0x20;
+            p->y2 = y + 0x10;
+            p->x3 = 0x11F;
+            p->y3 = y + 0x10;
+            break;
+        case 2: /* mode 2, the caller's third call: a bare default (no case 2) changes 11 lines and shrinks the function from 364 to 356 bytes (another compare tree) */
+        default:
+            p->x0 = 0xB0;
+            p->y0 = y;
+            p->x1 = 0x12F;
+            p->y1 = y;
+            p->x2 = 0xB0;
+            p->y2 = y + 0x10;
+            p->x3 = 0x12F;
+            p->y3 = y + 0x10;
+            break;
+        }
+        db = PS1_P(St1eDB, D_80098934[0]);
+        addPrim(&db->ot, p);
+    }
+}
 
 extern u32 D_80105BB0[];
 
-void func_80103378(StgRec *arg0) {
+void func_80103378(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80105BB0[arg0->f08])(arg0);
 }
 

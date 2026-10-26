@@ -161,7 +161,8 @@ void func_801007CC(StgRec *obj);
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80109C3C. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_801007CC runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
-void func_80100640(StgRec *obj) {
+void func_80100640(u8 *h) {
+    StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
 
     obj->f00 |= 2;
@@ -614,7 +615,8 @@ s32 func_8010139C(StgRec *arg0) {
 
 extern u32 D_8010A1BC[];
 
-void func_801015F4(StgRec *arg0) {
+void func_801015F4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010A1BC[arg0->f08])(arg0);
 }
 
@@ -729,7 +731,8 @@ void func_801017F0(StgRec *arg0) {
     }
 }
 
-void func_801019AC(u8 *arg0) {
+void func_801019AC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -853,7 +856,8 @@ void func_80101D68(StgRec *arg0) {
     }
 }
 
-void func_80101E4C(u8 *arg0) {
+void func_80101E4C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1103,7 +1107,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_8010273C(u8 *arg0) {
+void func_8010273C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1297,7 +1302,8 @@ void func_80102B58(StgRec *arg0) {
     }
 }
 
-void func_80102CF8(u8 *arg0) {
+void func_80102CF8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;

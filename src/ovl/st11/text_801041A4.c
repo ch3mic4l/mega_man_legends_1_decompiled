@@ -49,8 +49,8 @@ void func_801004D0(StgRec *arg0);
 void func_80100524(StgRec *arg0);
 void func_80100A50(u8 *arg0);
 extern u32 D_8010A1BC[];
-void func_801015F4(StgRec *arg0);
-void func_801019AC(u8 *arg0);
+void func_801015F4(ObjHdr *arg0);
+void func_801019AC(StgRec *arg0);
 extern u32 D_8010A1EC[];
 void func_801019CC(StgRec *arg0);
 extern u8 D_8010A1FC[][16];
@@ -70,7 +70,7 @@ extern u8 D_8010A2C8[];
 void func_80101C04(StgRec *arg0);
 u8 func_80103F5C(StgRec *, s32, s32);
 void func_80101D68(StgRec *arg0);
-void func_80101E4C(u8 *arg0);
+void func_80101E4C(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80101E74(StgRec *arg0);
 void func_80101EF0(StgRec *arg0);
@@ -85,13 +85,13 @@ void func_80102298(StgRec *arg0);
 extern u8 D_8010A304[][16];
 extern u8 D_8010A2F4[];
 void func_801022CC(StgRec *arg0);
-void func_8010273C(u8 *arg0);
+void func_8010273C(StgRec *arg0);
 void func_80102764(StgRec *arg0);
 void func_8010280C(StgRec *arg0);
 extern u32 D_8010A334[];
 void func_80102898(StgRec *arg0);
 void func_801028D4(StgRec *arg0);
-void func_80102CF8(u8 *arg0);
+void func_80102CF8(StgRec *arg0);
 void func_80102D20(StgRec *arg0);
 void func_80102DC8(StgRec *arg0);
 void func_80102E2C(StgRec *arg0);
@@ -424,7 +424,8 @@ extern u8 D_8010A410[];
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 /* The same function as st0c's func_80106478 (identical asm: tools/families.py). */
-void func_80104DB4(u8 *h) {
+void func_80104DB4(StgRec *hdr) {
+    u8 *h = (u8 *)hdr;
     u32 kind; /* the kind byte f03, read once */
     StgRec *arg0 = (StgRec *)h;
     StgTalkSub *sub;
@@ -504,20 +505,23 @@ typedef struct {
 } StgSub2E8;
 PS1_LAYOUT(StgSub2E8, 0x50);
 
-void func_80104F20(u8 *h) {
+void func_80104F20(StgRec *hdr) {
+    u8 *h = (u8 *)hdr;
     StgRec *arg0 = (StgRec *)h;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)arg0 + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
-    u16 left;
+    s32 left;
+    /* NEEDED: u16 (a plain u32/s32 `at` changes 3 lines of the object). */
     u16 at;
-    u8 flags;
-    u8 b;
+    s32 flags;
+    s32 b;
     s32 hit;
     s32 id;
     u32 r;
 
     if (func_8003648C((u8 *)arg0 + 0x300, (u8 *)arg0) == 0) { /* PS1-layout */
+        /* NEEDED: arg0->f332 is read twice; caching it in a local instead changes 29 lines and the size, 756 -> 764 B. */
         b = *(u8 *)&arg0->f332 & 0xEF;
     } else {
         b = *(u8 *)&arg0->f332 | 0x10;
@@ -594,7 +598,8 @@ void func_80104F20(u8 *h) {
     }
 }
 
-void func_80105214(u8 *arg0) {
+void func_80105214(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -1019,7 +1024,8 @@ void func_801070C0(StgRec *arg0, s16 arg1, s16 arg2) {
 }
 
 extern u32 D_8010A478[];
-void func_80107104(StgRec *arg0) {
+void func_80107104(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -1412,7 +1418,8 @@ void func_80107DBC(StgRec *rec, s32 mode) {
 
 extern u32 D_8010E138[];
 
-void func_80107EBC(StgRec *arg0) {
+void func_80107EBC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010E138[arg0->f08])(arg0);
 }
 
