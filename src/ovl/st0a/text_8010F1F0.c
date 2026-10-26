@@ -1106,6 +1106,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801114D0);
 
 void func_80051BAC(u8 *rec);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a limit parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80111680(StgRec *arg0) {
     s32 tx;
     s32 ty;
@@ -1140,6 +1142,9 @@ void func_80111680(StgRec *arg0) {
     arg0->state = 3;
     func_80051BAC((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
+#endif
 
 void func_80111788(StgMove *arg0) {
     VECTOR vec;
