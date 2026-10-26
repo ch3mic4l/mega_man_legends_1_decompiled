@@ -557,8 +557,11 @@ extern u32 D_8012244C; /* address of an object (a StgRec) */
  * second one at a fixed point. */
 void func_80101B9C(TitleCtl *ctl) {
     StgMove *target = PS1_P(StgMove, ctl->f28);
+    /* kept as written: `base_x/y/z` as u32 or s32 changes 1 line each (the halfword zero-extension) */
     u16 base_x = target->pos.x;
+    /* kept as written: as base_x */
     u16 base_y = target->pos.y;
+    /* kept as written: as base_x */
     u16 base_z = target->pos.z;
     s16 at[3];
 

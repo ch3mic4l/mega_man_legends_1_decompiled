@@ -2028,7 +2028,7 @@ void func_80111FF4(StgRec *rec) {
 
     rec->f78 = PS1_A(D_80115ECC);
     matrix = (MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */;
-    *(s32 *)&rec->fBC = 0;
+    *(s32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
     rec->fC0 = 0;
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) /* PS1-layout */ = 0;
@@ -2050,13 +2050,13 @@ void func_80111FF4(StgRec *rec) {
     rec->f4C = 0;
     rec->f4E = 0;
     rec->f50 = 0;
-    *(s16 *)&rec->fAC = rec->pos.x; /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0xAC) = rec->pos.x; /* PS1-layout */
     /* kept as written: reread `rec->pos.x/y/z` x2 cached in a local changes 23-31 lines (476 -> 472 B) */
     rec->fAE = rec->pos.y;
     rec->fB0 = rec->pos.z;
-    rec->f1C = (s32)rec->pos.x << 16;
-    rec->f20 = (s32)rec->pos.y << 16;
-    rec->f24 = (s32)rec->pos.z << 16;
+    rec->f1C = (u32)rec->pos.x << 16;
+    rec->f20 = (u32)rec->pos.y << 16;
+    rec->f24 = (u32)rec->pos.z << 16;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x2808080;
