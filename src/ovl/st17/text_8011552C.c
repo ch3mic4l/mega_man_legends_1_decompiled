@@ -362,7 +362,7 @@ extern u32 D_80122B54[];
 
 void func_8011606C(StgRec *arg0) {
     StgRec *r;
-    s8 i;
+    s8 i; /* asm: `sll v0,s0,24; sra v1,v0,24` narrows the counter (s0/v1) that an addiu steps */
 
     i = 0;
     do {
@@ -585,7 +585,7 @@ void func_80116510(StgRec *r) {
 extern u32 D_80122B4C;
 
 s32 func_801166C8(StgRec *arg0) {
-    s8 i; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines) */
+    s8 i; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     s8 cnt;
     s8 n;
     s32 mask;
