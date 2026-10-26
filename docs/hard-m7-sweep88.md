@@ -13,8 +13,8 @@ Converted: see `git log 56734938b..HEAD`. Two forms worth knowing: a counter in 
 | func_801006DC | st14/text | 104 B vs 108 B, score 645 | the `D_800B51C4`/`D_800B51C8` window test; the one farm permuter hit (score 270) needs `long new_var` (a parked intermediate): a device |
 | func_80100ED0, func_80101810 | st07/text | not matched | the only permuter hit uses `new_var` (a parked intermediate): a device |
 | func_80102B14 | st0d/text | score 10 | the exact match needs an out-of-bounds `f180[i].pad` index (`StgRec.f180` is 11 entries, the loop writes past it): widening `StgRec.f180` first would make it plain; follow-up |
-| func_801004C8 | st18/text | score 610 | `lh` against `lhu` on a halfword the original reads unsigned and compares signed; the farm permuter run (perm3) had no hit free of devices when this was written |
-| func_801D8CC8 | support/text | score 2410 | a long straight-line function; the farm permuter run had no usable hit |
+| func_801004C8 | st18/text | score 610 | `lh` against `lhu` on a halfword the original reads unsigned and compares signed; a farm permuter run was submitted but had not returned when this was written |
+| func_801D8CC8 | support/text | score 2410 | a long straight-line function; a farm permuter run was submitted but had not returned when this was written |
 | func_80100F88 | st02/text | 328 B vs 332 B, score 1690; 425 with a `~2` mask held in a local | the target keeps `-3` in a register for four `&= ~2` byte clears (`li v1,-3`; `and`) and loads the second record pointer after the global stores; the plain form folds each `&= ~2` to `andi 0xfd` (the same mask-in-a-register case as sibling `func_80100A28`, which carries `s32 mask = ~2`, a constant parked in a local: not MATCHING) |
 
 Skipped without an attempt (long and branchy for the time left): st1d `func_80101DFC`, st17 `func_80100ACC`, st1a `func_80100FC4`.
