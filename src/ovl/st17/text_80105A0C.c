@@ -28,14 +28,14 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(StgRec *arg0);
+void func_80102FD8(ObjHdr *arg0);
 void func_801052F8(StgRec *arg0);
-void func_8010532C(u8 *arg0);
+void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void func_801054D0(ObjHdr *h);
@@ -46,7 +46,8 @@ void func_80105CF8(StgRec *arg0, s32 arg1) {
 }
 
 extern u32 D_8011B4FC[];
-void func_80105D04(StgRec *arg0) {
+void func_80105D04(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn2, D_8011B4FC[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }
 
