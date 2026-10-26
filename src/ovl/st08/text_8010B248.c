@@ -627,8 +627,8 @@ void func_8010BBE0(StgRec *arg0) {
     }
 }
 
-void func_8010BC9C(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8010BC9C(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 void func_8010BCBC(StgFx *arg0, s16 arg1) {
