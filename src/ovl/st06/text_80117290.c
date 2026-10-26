@@ -981,7 +981,7 @@ void func_80119EC0(StgRec *arg0) {
 }
 
 void func_80119EFC(StgRec *arg0) {
-    s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes */
+    s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
     s8 *gw = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout: Game_work as bytes; local base pointer kept for the match: reading D_800C1B10 + 0x51 directly builds 4 bytes short (25 differing lines), the original loads the address into a0 first */
 
@@ -1051,7 +1051,7 @@ void func_8011A114(StgRec *arg0) {
 }
 
 void func_8011A14C(StgRec *r) {
-    s16 i;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03][0]; i++) {
         func_800318D8(PS1_P(u8, D_8012BAC8[i]));
@@ -1062,7 +1062,7 @@ void func_8011A14C(StgRec *r) {
 void func_8011A1FC(void) {}
 
 void func_8011A204(StgRec *r) {
-    s16 i;
+    s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
     u32 w;
 
     w = 0;
@@ -1091,9 +1091,9 @@ PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void func_8011A2B4(StgRec *arg0) {
     StgRec *r;
     StgSubCCTimer *sub;
-    s16 j;   /* narrow loop index kept: widening it to s32 changes 54 lines and shrinks the function from 744 to 712 bytes */
+    s16 j;   /* narrow loop index kept: widening it to s32 changes 54 lines and shrinks the function from 744 to 712 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
     s16 hit; /* narrow result kept: s32 changes 33 lines and shrinks the function from 744 to 740 bytes */
-    s16 i;   /* narrow loop index kept: s32 changes 60 lines and shrinks the function from 744 to 704 bytes */
+    s16 i;   /* narrow loop index kept: s32 changes 60 lines and shrinks the function from 744 to 704 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
 
     hit = 0;
     for (i = 0; i < D_80125A04[arg0->f03][0]; i++) {
@@ -1242,7 +1242,7 @@ s16 func_8011AA10(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3) {
 }
 
 void func_8011ABA8(StgRec *r) {
-    s16 i;
+    s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < D_80125A04[r->f03][0]; i++) {
         func_8011AC6C((StgRec *)(D_8009CF88 + D_8012BB08[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
