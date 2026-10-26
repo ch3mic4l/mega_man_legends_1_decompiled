@@ -222,7 +222,7 @@ s32 func_800D9010(StgRec *arg0) {
 
 s32 func_800D91FC(StgRec *arg0) {
     u8 n;
-    u8 i;
+    u8 i; /* asm: `andi v0,v1,0xff` narrows the counter (v1) that an addiu steps */
 
     n = *((u8 *)arg0 + 0xBD) >> 3; /* PS1-layout */
     for (i = 0; i < n; i++) { /* narrow u8 count and index, as the original */
