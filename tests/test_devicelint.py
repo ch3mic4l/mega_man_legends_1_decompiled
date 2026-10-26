@@ -232,6 +232,22 @@ def test_d7_pointer_local_base_near_misses_stay_clean():
     assert "D7" not in rules(fn(pre + "    s32 n = arg0->f04;\n    s32 m = n + 8;\n    func_80109FA0(arg0);\n    arg0->f08 = m;", head))
 
 
+def test_d7_a_base_changed_between_the_address_and_its_use_is_a_snapshot():
+    """m7-devicelint2 review P2: `saved = base + 8` held across a call, then `base` is reassigned or moved: `base + 8` at the use would be another address."""
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    use = "    saved[0] = 1;"
+    assert "D7" in rules(fn(pre + "    base[0] = 2;\n" + use))                                      # the base only read: still the device
+    assert "D7" not in rules(fn(pre + "    base = a->q;\n    base[0] = 2;\n" + use))                  # reassigned
+    assert "D7" not in rules(fn(pre + "    base += 4;\n    base[0] = 2;\n" + use))                    # compound-modified
+    assert "D7" not in rules(fn(pre + "    base++;\n    base[0] = 2;\n" + use))                       # incremented
+    assert "D7" not in rules(fn(pre + "    func_8002F9C5(&base);\n" + use))                          # address taken and passed
+    assert "D7" in rules(fn(pre + "    func_8002F9C5(&base->f08);\n" + use))                    # the address of a member leaves the base as it was
+    # the same with the base a parameter and the address an assignment
+    head = "void f(u8 *p)"
+    assert "D7" in rules(fn("    u8 *s;\n    s = p + 8;\n    func_8002F9C4(p);\n    s[0] = 1;", head))
+    assert "D7" not in rules(fn("    u8 *s;\n    s = p + 8;\n    func_8002F9C4(p);\n    p = (u8 *)a;\n    s[0] = 1;", head))
+
+
 def test_d7_a_pointer_loaded_from_memory_is_not_an_address():
     body = "    u8 *g = a->p;\n    func_8002F9C4(a);\n    g[0] = 1;"
     assert "D7" not in rules(fn(body))

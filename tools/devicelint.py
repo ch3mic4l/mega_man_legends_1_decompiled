@@ -584,6 +584,14 @@ def stable_addr(rhs):
     return not has_call(r)
 
 
+def base_changed(text, name):
+    """True if `text` writes, modifies or takes the address of the variable `name` itself (`&p->f` and `&p[1]` take a member's address and leave `p` as it was)."""
+    for kind, pos in classify_use(text, name, True):
+        if kind in ("write", "modify") or (kind == "addr" and not re.match(r"\w+\s*(?:->|\.|\[)", text[pos:])):
+            return True
+    return False
+
+
 def rule_d7(fn, out):
     bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 func_8010A68C)
     for lc in fn.locals:
@@ -608,6 +616,9 @@ def rule_d7(fn, out):
             continue
         i1 = min(uses)
         mids = [j for j in range(i0 + 1, i1) if fn.stmts[j][2] not in ("{", "}") and j not in fn.decl_stmt]
+        held = {w for w in re.findall(r"[A-Za-z_]\w*", first[1]) if w != lc.name and (w in fn.params or any(o.name == w for o in fn.locals))}
+        if any(base_changed(fn.stmts[j][2], b) for j in range(i0 + 1, i1) for b in held):
+            continue                        # a variable of the address expression is reassigned, modified or has its address taken before the use: the held address is a real snapshot of its old value
         calls = [j for j in mids if has_call(fn.stmts[j][2])]
         if calls and not any(re.search(r"\b" + re.escape(lc.name) + r"\b", fn.stmts[j][2]) for j in mids):
             line = fn.line_of(i0)
