@@ -818,9 +818,8 @@ void func_80113878(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
 extern u16 D_8011E278[], D_8011E27A[], D_8011E290[], D_8011E292[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E7C(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_801012B4, func_801037E4 (in this unit): the same 56 B frame, registers saved at sp+40/44/48, unused local area sp+16..39, sp+52..55 */
     s32 sp10[6]; /* unused: the original's frame has these 24 bytes */
     u32 f = arg0->f9C;
     StgFx *fx;
@@ -862,6 +861,7 @@ hit:
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     arg0->f8C = 0x2C808080;
     if (arg0->f03 & 0x80) {
+        /* kept as written: reread `arg0->f0F` x4 cached in a local changes 36 lines (628 -> 636 B) */
         *((u8 *)arg0 + 0x96) = D_8011E290[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
         *((u8 *)arg0 + 0x97) = D_8011E292[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
     } else {
@@ -871,7 +871,7 @@ hit:
     func_80113878(arg0);
     func_80030150((s32 *)&((StgMove *)arg0)->fix2, (s16 *)&((StgMove *)arg0)->pos2);
     func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
-    if ((s16)func_801135DC(arg0)) {
+    if ((s16)func_801135DC(arg0)) { /* kept as written: cast `(s16)` removed changes 6 lines (628 -> 624 B) */
         arg0->f08 = 3;
         arg0->f0D = 0;
     }
@@ -886,13 +886,9 @@ hit:
     *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
     *((u8 *)arg0 + 0x76) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80112E7C);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801130F0(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010BFE4, func_8010EA34, func_80112C84 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
     u32 x, y, z;
     u8 *fx;
@@ -924,13 +920,9 @@ void func_801130F0(StgRec *arg0) {
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801130F0);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801131FC(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st00:func_8010F9F4, st03:func_80105694, st05:func_80108324 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
     u32 f = arg0->f9C;
     StgFx *fx;
@@ -970,6 +962,7 @@ void func_801131FC(StgRec *arg0) {
     arg0->f9C = 0;
     if (*(s32 *)((u8 *)arg0 + 0x44) != 0 || arg0->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
         if (arg0->f03 & 0x80) {
+            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
             *((u8 *)arg0 + 0x96) = D_8011E290[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
             *((u8 *)arg0 + 0x97) = D_8011E292[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
         } else {
@@ -1007,13 +1000,9 @@ hit:
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_801131FC);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113490(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010BFE4, func_8010EA34, func_80112C84 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
 
     arg0->f88 = 0x3D48000E;
@@ -1037,9 +1026,6 @@ void func_80113490(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x98) = 0x20; /* PS1-layout */
     arg0->f00 |= 2;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113490);
-#endif
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
