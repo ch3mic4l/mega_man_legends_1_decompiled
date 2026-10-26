@@ -2371,7 +2371,7 @@ void func_8011E750(StgRec *);
  * values D_80131B00 / D_80131B01 picked by D_8013807C, and when the player block is bound to this record (pl->f184) it hands over: f09 = 1, clears f0A
  * and f0F, sets a player flag and toggles another; f09 == 1 runs func_8011E750. */
 void func_8011DFD4(StgRec *rec) {
-    u8 ticks;
+    u32 ticks;
     s32 row;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

@@ -1155,7 +1155,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_801098F0);
 void func_80109BD8(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 t;
+    u32 t;
 
     switch (obj->state) {
     case 0:
@@ -1244,7 +1244,7 @@ void func_80109BD8(StgRec *obj) {
 void func_80109F6C(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 t;
+    u32 t;
 
     switch (obj->state) {
     case 0:

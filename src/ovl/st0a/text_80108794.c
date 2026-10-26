@@ -2210,7 +2210,7 @@ void func_8010D6C0(StgRec *arg0) {
     StgRec *obj;
     s32 turn;
     s32 i;
-    u16 cnt;
+    u32 cnt;
 
     switch (arg0->state) {
     case 0:
@@ -2231,7 +2231,7 @@ void func_8010D6C0(StgRec *arg0) {
         if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(arg0))) {
             turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, r->s68.w);
             arg0->f56 = ((u16)arg0->f56 + turn) & 0xFFF;
-            r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+            r->f42 = (r->f42 - turn) & 0xFFF;
             return;
         }
         arg0->state++;
@@ -2260,10 +2260,12 @@ void func_8010D6C0(StgRec *arg0) {
                     r->s70.x = (u32)(s32)arg0->pos.x << 16;
                     r->s70.y = (u32)(s32)arg0->pos.y << 16;
                     r->s70.z = (u32)(s32)arg0->pos.z << 16;
+                    /* NEEDED: reading r->s68 twice (the call and the copy to obj->pos); a local copy gives 40 differing lines (1000 -> 1032 B) */
                     func_8002FFC4((s16 *)&r->s68, (s32 *)&r->s70, arg0->f56, 0xD00, -0x3200, 0);
                     obj->f00 = 1;
                     obj->f02 = 3;
                     obj->pos = r->s68;
+                    /* NEEDED: without the (u16) cast 16 differing lines (1000 -> 996 B) */
                     obj->f56 = (u16)(arg0->f56 + ((rand() & 0x3FF) + 0x800)) - 0x200;
                 }
                 i++;
