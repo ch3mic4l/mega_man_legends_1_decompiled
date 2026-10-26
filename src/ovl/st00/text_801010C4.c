@@ -668,7 +668,8 @@ extern u32 D_8011BE9C[];
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
-void func_8010226C(StgRec *arg0) {
+void func_8010226C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 *s;
 
     arg0->fAD = arg0->fAC;
@@ -841,7 +842,8 @@ void func_80102600(StgRec *arg0) {
     }
 }
 
-void func_80102864(u8 *arg0) {
+void func_80102864(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
