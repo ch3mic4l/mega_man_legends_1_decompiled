@@ -397,8 +397,7 @@ typedef struct {
     u8 pad1C[0x18];
     u32 word34;     /* 0x34 */
     SVECTOR vec38;  /* 0x38 */
-    u32 word40;     /* 0x40 */
-    u32 word44;     /* 0x44, the second word func_800341BC touches through &word40 */
+    u32 word40[2];  /* 0x40, 0x44: func_800341BC reads and writes both words through the address of the first */
 } StgTail107DD4;
 PS1_LAYOUT(StgTail107DD4, 0x48);
 
@@ -430,12 +429,12 @@ void func_80107DD4(StgRec *actor) {
         actor->fAD = actor->fAC;
         tail->vec38 = actor->f180[0];
         if (tail->hasFx) {
-            func_800341BC((u8 *)&tail->vec38, 0x3C, 0, 0x8000, actor->f01, (u8 *)&tail->word40, tail->word34, 0, 0);
+            func_800341BC((u8 *)&tail->vec38, 0x3C, 0, 0x8000, actor->f01, (u8 *)tail->word40, tail->word34, 0, 0);
         }
         if (!(tail->flags & 2)) {
             func_80051B68((u8 *)actor, 3, -1, 0);
         }
-        tail->word40 = 0;
+        tail->word40[0] = 0;
         tail->status = func_8004B414((u8 *)actor);
         if (D_8011F494 != 0) {
             tail->status |= func_80108DB4(actor) & 0xFF;

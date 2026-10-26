@@ -269,7 +269,8 @@ void func_8010320C(s32, u32, s32);
  * record with state 2 at row 0xA5. */
 void func_80102FD8(StgRec *rec) {
     StgScroll *scroll = (StgScroll *)((u8 *)rec + 0x28); /* PS1-layout: tick, row, step from record offset 0x28 */
-    s16 row = *(s16 *)((u8 *)rec + 0x2C); /* PS1-layout; the asm sign-extends it (sll/sra 16) */
+    /* row: the asm sign-extends the halfword (sll/sra 16) */
+    s16 row = *(s16 *)((u8 *)rec + 0x2C); /* PS1-layout */
     u32 step = *(u16 *)((u8 *)rec + 0x2E); /* PS1-layout */
     s32 tick;
     s16 y = 0x102 - (s32)rec->f28 % 18; /* y of the current row; the tick's remainder scrolls it; the asm sign-extends it (sll/sra 16) */
