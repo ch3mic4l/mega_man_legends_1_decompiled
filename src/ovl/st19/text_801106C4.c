@@ -373,7 +373,38 @@ void func_801108C8(StgHdlRec *h) {
     func_80111C6C((u8 *)pl);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_801109C0);
+void func_801109C0(StgHdlRec *h) {
+    StgRec *rec = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 camX;
+
+    switch (rec->f10) {
+    case 0x0:
+        D_800B55E8 = -0x352;
+        D_800B55D8 = -0x03520000;
+        func_80111C08(1);
+        break;
+    case 0x14:
+        func_80111C08(2);
+        break;
+    case 0x46: /* case order as in the original: the other order swaps the two shared call blocks (10 lines) */
+        func_80111C08(2);
+        break;
+    case 0x3C:
+        func_80111C08(3);
+        break;
+    case 0x5A:
+        func_80111C08(4);
+        break;
+    }
+    camX = pl->savedPos.x + 4;
+    pl->savedPos.x = camX;
+    pl->savedFix.x = camX << 16;
+    if ((rec->f10 & 0xF) == 0) {
+        func_8001A050(0x90, (StgPos *)&D_800B55E8);
+    }
+    func_80111C6C((u8 *)pl);
+}
 
 void func_80110AB8(void) {}
 
