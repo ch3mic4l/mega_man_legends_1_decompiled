@@ -123,7 +123,6 @@ extern u8 D_80114EB8[];
 
 void func_8010058C(StgRec *arg0) {
     u8 *rec;
-    u8 next;
 
     switch (arg0->f04) {
     case 0:

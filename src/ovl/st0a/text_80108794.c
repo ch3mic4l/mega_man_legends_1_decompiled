@@ -2513,7 +2513,6 @@ void func_8010E590(StgRec *arg0) {
     StgRecB440 *r = (StgRecB440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
-    u32 addr;
     s32 flags;
 
     switch (arg0->state) {
