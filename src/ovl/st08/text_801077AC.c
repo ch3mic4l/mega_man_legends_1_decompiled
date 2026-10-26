@@ -1213,9 +1213,63 @@ void func_80109710(StgRec *arg0) {
     PS1_FN(StgFn, D_80113FC4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010974C);
-
+#define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
+extern u32 D_80113F40[];
+extern u32 D_80113F6C[];
+extern u32 D_80113F98[];
 void func_8010A418(StgRec *, s32);
+/* The same function as st06's func_8011C1E8 (identical asm: tools/families.py). */
+void func_8010974C(StgRec *arg0) {
+    VECTOR scale;
+    MATRIX *temp_s1;
+    u32 dir;
+
+    /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
+    arg0->fCC = D_80113F40[arg0->f0C];
+    arg0->fD0 = D_80113F6C[arg0->f0C];
+    arg0->fD4 = D_80113F98[arg0->f0C];
+    arg0->f00 |= 2;
+    ((StgMove *)arg0)->pos.x = (s32)((u32)(ST06_ENT(arg0)[0] - 0x40) << 9);
+    ((StgMove *)arg0)->pos.y = 0;
+    ((StgMove *)arg0)->pos.z = (s32)((u32)(ST06_ENT(arg0)[1] - 0x40) << 9);
+    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    arg0->f54 = 0; /* store order kept for the match: here, after fix.y, the halfword store lands where the asm has it */
+    ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
+    ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
+    arg0->f56 = (ST06_ENT(arg0)[3] & 0x30) << 6;
+    arg0->f58 = 0;
+    dir = (u32)(ST06_ENT(arg0)[3] & 0x30) >> 4;
+    arg0->padD8[1] = dir;
+    arg0->padD8[0] = dir;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->ang.x = 0;
+    ((StgMove *)arg0)->ang.y = 0;
+    ((StgMove *)arg0)->ang.z = 0;
+    ((StgMove *)arg0)->ang.w = 0;
+    arg0->fDC = ST06_ENT(arg0)[2] << 4;
+    arg0->fDB = 0;
+    arg0->f78 = 0;
+    ((StgMove *)arg0)->pos.y = func_8004920C((s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+    func_8010A418(arg0, 0x100);
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s1, &scale);
+    arg0->f03 = ST06_ENT(arg0)[4];
+    arg0->fB4 = 0x808080;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    *(u16 *)((u8 *)arg0 + 0xE8) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0xE6) = 0; /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->f08++;
+}
+
 extern u32 D_80113FD4[];
 
 void func_801099DC(StgRec *arg0) {

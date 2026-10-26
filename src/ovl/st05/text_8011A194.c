@@ -3724,10 +3724,67 @@ void func_80120A68(StgRec *arg0) {
     PS1_FN(StgFn, D_80132124[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120AA4);
+#define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
+extern u32 D_801320A0[];
+extern u32 D_801320CC[];
+extern u32 D_801320F8[];
+void func_80121770(StgRec *, s32);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+/* The same function as st06's func_8011C1E8 (identical asm: tools/families.py). */
+void func_80120AA4(StgRec *arg0) {
+    VECTOR scale;
+    MATRIX *temp_s1;
+    u32 dir;
+
+    /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
+    arg0->fCC = D_801320A0[arg0->f0C];
+    arg0->fD0 = D_801320CC[arg0->f0C];
+    arg0->fD4 = D_801320F8[arg0->f0C];
+    arg0->f00 |= 2;
+    ((StgMove *)arg0)->pos.x = (s32)((u32)(ST06_ENT(arg0)[0] - 0x40) << 9);
+    ((StgMove *)arg0)->pos.y = 0;
+    ((StgMove *)arg0)->pos.z = (s32)((u32)(ST06_ENT(arg0)[1] - 0x40) << 9);
+    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    arg0->f54 = 0; /* store order kept for the match: here, after fix.y, the halfword store lands where the asm has it */
+    ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
+    ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
+    arg0->f56 = (ST06_ENT(arg0)[3] & 0x30) << 6;
+    arg0->f58 = 0;
+    dir = (u32)(ST06_ENT(arg0)[3] & 0x30) >> 4;
+    arg0->padD8[1] = dir;
+    arg0->padD8[0] = dir;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->ang.x = 0;
+    ((StgMove *)arg0)->ang.y = 0;
+    ((StgMove *)arg0)->ang.z = 0;
+    ((StgMove *)arg0)->ang.w = 0;
+    arg0->fDC = ST06_ENT(arg0)[2] << 4;
+    arg0->fDB = 0;
+    arg0->f78 = 0;
+    ((StgMove *)arg0)->pos.y = func_8004920C((s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+    func_80121770(arg0, 0x100);
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s1, &scale);
+    arg0->f03 = ST06_ENT(arg0)[4];
+    arg0->fB4 = 0x808080;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    *(u16 *)((u8 *)arg0 + 0xE8) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0xE6) = 0; /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->f08++;
+}
 
 extern u32 D_80132134[];
-void func_80121770(StgRec *, s32);
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80132134, indexed by f09): saves the position, fixed-point position and rotation
  * (pos2, fix2, rot2), clears the halfwords f54 and f58, calls the mode handler and sets the height pos.y from the ground under the position (func_8004920C, f20 = pos.y as 16.16),
