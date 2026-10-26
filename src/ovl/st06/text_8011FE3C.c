@@ -732,7 +732,7 @@ void func_801216D8(StgRec *arg0) {
     u8 hi;  /* stays u8: u32 or s32 gives 51 differing lines (1016 -> 1020 B) */
     s8 cnt; /* stays s8: s32 gives 77 differing lines (1016 -> 1000 B) */
     s8 sub; /* stays s8: s32 gives 86 differing lines (1016 -> 1000 B) */
-    s8 i;   /* stays s8: s32 gives 84 differing lines (1016 -> 988 B) */
+    s8 i;   /* stays s8: the original's loop increment (0x80121A48 addiu s3,v0,1) is followed by sll/sra 24 before the bound test (0x80121A50..0x80121A58, slti 16), a signed-byte narrowing; as a plain s32 it gives 84 differing lines (1016 -> 988 B) */
     u8 col; /* stays u8: u32 or s32 gives 111 differing lines (1016 -> 996 B) */
     s32 x;  /* the x offset of the third vertex on its own: folded into the p[6] expression, cc1 adds 0x100 to col * 16 instead (6 differing lines) */
 
