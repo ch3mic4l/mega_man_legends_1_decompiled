@@ -167,6 +167,8 @@ void func_8010102C(TitleCtl *c);
  * scheduler puts the store after the halfwords). Measured in place with tools/diff.py func_801010C4 --unit st00/text_801010C4: the
  * FUNCTIONAL form, 43 differing lines, 668 vs 672 B; the player record per state, 17 lines, 680 B; the colour bytes unsigned, 7
  * lines (the 2 loaded late); a local for the 2, the same 7; D_800C3570 stored first, 12. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -241,6 +243,9 @@ void func_801010C4(TitleCtl *ctl) {
         func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801010C4);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
