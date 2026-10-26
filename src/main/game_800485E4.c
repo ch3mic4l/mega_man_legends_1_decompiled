@@ -5632,6 +5632,8 @@ u32 func_8003A13C(void);
  * it waits for func_8003A13C (the move is under way until the camera's byte +0xA turns negative): returns 0 while waiting, else clears the flags 0x11000000 and steps the script by 0xB.
  * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). `distance = (yaw = ...)` and the pointer
  * local `request` (set first, so it lands in a saved register) steer the register choice to the original's. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     s32 look[4]; /* Camera_move_start copies four words (Camera_move_start_scene_hold's helper too) */
     SVECTOR from;
@@ -5670,6 +5672,9 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     slot->w6C += 0xB;
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_A5_aim_camera);
+#endif
 
 /* A MojiCmdFn, the jump on the stage: [cmd, stage, sub, entry, other]. When the stage and the sub-number are the ones named (bytes +1 and +2) the entry is the byte at +3, else the
  * byte at +4 (0xFF = none: the parse position steps past the 5 bytes). A chosen entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the
@@ -5728,6 +5733,8 @@ s32 func_80055BB0(MojiSlot *slot) {
 s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 
 /* A MojiCmdFn: if flag 0x10000 is set, calls Camera_move_end_scene_restore and clears it; the parse position steps by 1. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
     if (slot->flags & 0x10000) {
         Camera_move_end_scene_restore();
@@ -5736,6 +5743,9 @@ s32 Moji_cmd_A9_clear_bit16(MojiSlot *slot) {
     slot->w6C = slot->w6C + 1;
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_A9_clear_bit16);
+#endif
 
 extern u32 D_8008D0D4[]; /* the game variables the script commands name by index: the address of a byte each */
 
@@ -6045,6 +6055,8 @@ extern u32 D_8008CAC8[];
 /* A MojiDrawFn of opcode 0xE3 (draw table slot 0x8008AE50, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an index), the scenario-list twin of Moji_draw_DE_list_text_request and of Moji_draw_E5_short_list_text_request: starts the text of the slot named by the byte at +1 (func_8005382C) with the index
  * (the byte at +2) plus the list entry D_800B5604[b71 + D_8009899C] (b71 signed): when the slot's message data word (+0x44) is set, that data with the sum less 1 as the entry (a byte); else the
  * text D_8008CAC8[the sum] with no entry (0xFF). Steps the draw position by 3. The call is made in each arm (cc1 merges them): one shared call after the if needed a `do { entry = 0xFF; } while (0)` (a scheduling device, dropped in m7-dwaudit2 with the form coder5 measured for the twins). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     u8 *cmd;
     u32 text;
@@ -6068,6 +6080,9 @@ void Moji_draw_E3_scenario_text_request(MojiSlot *slot) {
     }
     slot->draw += 3;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_draw_E3_scenario_text_request);
+#endif
 
 /* A MojiDrawFn of opcode 0xE5 (draw table slot 0x8008AE58, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an entry), the twin of Moji_draw_D6_text_request whose index is the entry of the 3-byte list D_800B5600 picked by the signed byte +0x71:
  * starts the text of the slot named by the byte at +1 (func_8005382C): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the list entry, less 1, as a byte);
@@ -6939,6 +6954,8 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
  * buttons (hBA) decide: 0x4000 stores the byte at +0x71 in the answer field of D_80098A58 (low byte) with bit 30 set, 0x1000 the byte at +0x72 less
  * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. Matched with the permuter (the temporaries `status_word`, `choice_count` and the
  * split of `answer_word` are its result: they steer the register allocation, the original keeps the slot pointer in a1 and the answer in v0). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
     s8 choice_count;
     int status_word;
@@ -6974,6 +6991,9 @@ s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
     slot->shade = 0x80;
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_D9_choice_answer);
+#endif
 
 /* A MojiCmdFn: takes the layer from the byte after the command and steps the parse position by 2. */
 s32 Moji_cmd_D8_layer(MojiSlot *slot) {
@@ -8425,6 +8445,8 @@ extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] ke
 /* Menu repeat step for the actor record rec (byte +0xF counts frames): when the active player record (index at Player_work +0x171, which
  * must be 1) has a nonzero step from func_80037604, the counter advances and, at its limit (0x11, or 0 when the record's byte +0x4F5 is 7),
  * restarts and stores the step in the record's halfword at +0x4FA. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8005C8A4(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 step;
@@ -8449,6 +8471,9 @@ void func_8005C8A4(u8 *rec) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C8A4);
+#endif
 
 typedef void HudRowFn(u8 *row);
 extern u32 D_8008D7C4[]; /* per kind (byte +4 of a HUD record): PS1 code address of its update routine; the table holds one entry (kind 0: func_8005C9B4), the data after it is another table */
