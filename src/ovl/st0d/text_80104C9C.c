@@ -2388,12 +2388,11 @@ extern u16 D_8010E700[];
 extern u16 D_8010E702[];
 extern u16 D_8010E704[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_8010E700[k];
     s32 count = D_8010E702[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is 0x20 bytes larger */
     s32 i;
     s32 c0, c1;
@@ -2420,9 +2419,6 @@ void Stg_anim_palette_step(StgRec *arg0) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", Stg_anim_palette_step);
-#endif
 
 s32 func_80109F20(StgAnim *a) {
     StgAnimCmd *c;
@@ -2481,9 +2477,8 @@ typedef struct {
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)arg0)
 extern u8 D_80112470[];
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A010(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80103FF4, func_8010ABDC (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
     s32 h;
 
@@ -2509,9 +2504,6 @@ void func_8010A010(StgRec *arg0) {
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010A010);
-#endif
 
 extern u32 D_80112458[];
 
@@ -2857,10 +2849,9 @@ void func_8010AB1C(ObjHdr *h) {
 extern u8 D_8011249C[];
 /* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_8011249C and advances f08.
  * The same function as st04's func_80109BE8 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010ABDC(StgRec *arg0) {
     s32 saved;
+    /* unused frame slot shared with the sibling functions func_80103FF4, func_8010A010 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     arg0->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
@@ -2884,9 +2875,6 @@ void func_8010ABDC(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0x4C) = 0; /* PS1-layout */
     arg0->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010ABDC);
-#endif
 
 void func_8010AC80(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
