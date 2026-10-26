@@ -1794,6 +1794,8 @@ u8 *func_80031618(void);
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011CC64(StgRec *arg0) {
     StgFx *fx;
     s32 pos; /* PS1 address of the new effect's position (+0x14), 0 while there is no effect; it also holds the rcos result meanwhile (one variable for both, as the original's register allocation has it) */
@@ -1831,6 +1833,9 @@ void func_8011CC64(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CC64);
+#endif
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 
