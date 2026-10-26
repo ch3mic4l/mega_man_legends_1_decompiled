@@ -1309,6 +1309,8 @@ void func_80113D08(StgRec *rec) {
     rec->f9C = 0;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113F64(StgRec *arg0) {
     StgFx *fx;
     u32 v;
@@ -1359,7 +1361,12 @@ void func_80113F64(StgRec *arg0) {
     }
     arg0->f9C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113F64);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011417C(StgRec *arg0) {
     StgFx *fx;
     u32 v;
@@ -1410,6 +1417,9 @@ void func_8011417C(StgRec *arg0) {
     }
     arg0->f9C = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_8011417C);
+#endif
 
 void func_80114394(u8 *arg0) {
     func_800318D8(arg0);
