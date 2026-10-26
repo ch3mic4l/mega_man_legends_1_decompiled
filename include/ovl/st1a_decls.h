@@ -988,5 +988,9 @@ extern u8 D_80131D54[];
 extern u8 D_80131D24[];
 extern u8 D_80131D44[];
 extern u8 D_80131D64[];
+extern s32 D_80138CEC[3];
+s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+extern u8 D_80138CDC[0x10];
+extern u8 D_80138CDD[];
 
 #endif
