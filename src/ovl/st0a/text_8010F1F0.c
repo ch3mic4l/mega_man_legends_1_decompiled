@@ -1209,6 +1209,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111C3C);
 #undef FX
 
 #define FX(o) ((StgFxView *)((u8 *)(o) + 0x8C)) /* PS1-layout */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80111EB0(StgRec *arg0) {
     s32 tx;
     s32 ty;
@@ -1243,6 +1245,9 @@ void func_80111EB0(StgRec *arg0) {
     arg0->f00 = 0;
     func_800318D8((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111EB0);
+#endif
 #undef FX
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111FBC);
@@ -1252,6 +1257,8 @@ typedef struct {
 } Words16; /* a 16-byte word copy unit: the struct assignment loads all four words, then stores them */
 PS1_LAYOUT(Words16, 0x10);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112250(StgRec *arg0) {
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
@@ -1277,6 +1284,9 @@ void func_80112250(StgRec *arg0) {
     ((StgFxView *)((u8 *)arg0 + 0x8C))->f98 = 0x20; /* PS1-layout */
     arg0->f00 = arg0->f00 | 2;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112250);
+#endif
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
