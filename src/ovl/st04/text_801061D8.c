@@ -230,6 +230,8 @@ void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801061D8(StgRec *arg0) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -348,6 +350,9 @@ void func_801061D8(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801061D8);
+#endif
 
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -1201,6 +1206,8 @@ void func_80107FF4(StgRec *r) {
 
 extern u32 D_8010CBB0[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801083E4(ObjHdr *obj) {
     StgRec *arg0 = (StgRec *)obj;
     s32 pad[2]; /* unused: the original frame is 8 bytes larger */
@@ -1210,6 +1217,9 @@ void func_801083E4(ObjHdr *obj) {
     func_800341BC((u8 *)&arg0->pos, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xBC, 0x04000000, 0, 0x80); /* PS1-layout */
     func_8002C8CC((u8 *)arg0, 0x14, 0x200, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801083E4);
+#endif
 
 extern u8 D_8010CBA4[];
 
@@ -1271,6 +1281,8 @@ s32 func_80108794(StgRec *arg0);
  * the rotation (f54/f56 += f64/f66, mod 0x1000) while the state byte is nonzero, rebuilds the matrix at +0x8C scaled to 0x200 and runs the collision step func_80108794.
  * When bit 29 of the word at +0xBC is set it launches the object away from the player's heading (PL_WORK rot.y, its address held across the two rsin/rcos calls):
  * random speed, f44/f48 = -sin/-cos * speed >> 4, f46 up, state 1, sound 0x138. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801085EC(StgRec *arg0) {
     MATRIX *m;
     VECTOR scale;
@@ -1307,6 +1319,9 @@ void func_801085EC(StgRec *arg0) {
     }
     func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801085EC);
+#endif
 
 /* Collision step of a thrown object: bounces the record by func_8004B414's mask. On a floor hit (bit 0x1000) a vertical speed of at most 0xA00
  * lands it (speed cleared, state 0, f54 = 0x400, sound 0x13A, returns 1); a faster one keeps 0xA0/0x100 of its vertical speed and halves the
@@ -1474,6 +1489,8 @@ extern u8 D_8010CBD5[13];
 extern u8 D_8010CBD6[13];
 extern u8 D_8010CBD7[13];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108D18(StgRec *arg0) {
     s32 i;
     s32 tab;
@@ -1508,6 +1525,9 @@ void func_80108D18(StgRec *arg0) {
         arg0->f08 = arg0->f08 + 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108D18);
+#endif
 
 s32 func_80048C60(s16 *arg0);
 void func_80108E40(StgRec *arg0) {
@@ -1522,6 +1542,8 @@ void func_80108E40(StgRec *arg0) {
 
 /* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
  * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108EAC(StgRec *arg0) {
     s32 i;
     s32 tab;
@@ -1556,6 +1578,9 @@ void func_80108EAC(StgRec *arg0) {
         arg0->f08 = 1;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80108EAC);
+#endif
 
 void func_80108FD0(void) {}
 
