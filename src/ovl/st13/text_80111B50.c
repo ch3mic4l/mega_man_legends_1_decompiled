@@ -865,7 +865,7 @@ extern u8 D_80118628[4];
 s32 func_8011341C(StgRec *arg0) {
     u8 *p;
     s16 sum; /* matching: s16 sum and s16 i (widening either changes 19 listing lines and shrinks the function) */
-    s16 i;
+    s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 lim;
 
     p = D_80118628;
