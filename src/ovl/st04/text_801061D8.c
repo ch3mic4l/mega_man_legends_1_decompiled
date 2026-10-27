@@ -608,67 +608,7 @@ extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
 
-void func_80106C5C(StgRec *arg0) {
-    u8 *t = (u8 *)arg0 + 0x348; /* PS1-layout */
-    s32 hit;
-    s32 diff;
-    s32 y;
-    s32 cur;
-    u32 idx;
-    s32 dx;
-    s32 dz;
-    u16 cnt; /* u16 kept: a wider local changes 3-4 lines and shrinks the function from 552 to 548 bytes (the original truncates the counter to 16 bits before the 4 test) */
-
-    switch (arg0->state) {
-    case 0:
-        arg0->state = 1;
-        arg0->fAC = 1;
-        arg0->f44 = 0x31;
-        /* store order kept for the match: f37C, f37E, f380, f350 (the table index is read twice, as in the original) */
-        arg0->f37C = D_8010CA7C[*(u16 *)((u8 *)arg0 + 0x384) * 4] + ((s16)D_8010CA80[*(u16 *)((u8 *)arg0 + 0x384) * 4] >> 1); /* PS1-layout */
-        arg0->f37E = 0;
-        arg0->f380 = D_8010CA7E[*(u16 *)((u8 *)arg0 + 0x384) * 4] + ((s16)D_8010CA82[*(u16 *)((u8 *)arg0 + 0x384) * 4] >> 1); /* PS1-layout */
-        arg0->f350 = 0;
-    case 1:
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)(t + 0x34), arg0->f56, 8)) & 0xFFF; /* PS1-layout */
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        hit = func_8004B414((u8 *)arg0);
-        y = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = y;
-        arg0->f20 = (u32)y << 0x10;
-        cur = arg0->pos.y;
-        diff = cur - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-        if (diff >= 0) {
-            if (diff >= 0x21) {
-                goto turn_back; /* both out-of-range arms (diff >= 0x21 or <= -0x21) share this tail */
-            }
-        } else if (*(s16 *)((u8 *)arg0 + 0x2E) - cur >= 0x21) { /* PS1-layout */
-turn_back:
-            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
-            arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-            arg0->f20 = *(u32 *)&arg0->f38;
-            return;
-        }
-        if ((hit & 0xF00) != 0) {
-            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
-        }
-        idx = *(u16 *)(t + 0x3C); /* PS1-layout */
-        /* both differences are formed before the first test, as in the original (testing inline loads z late) */
-        dx = arg0->pos.x - (s16)D_8010CA7C[idx * 4];
-        dz = arg0->pos.z - (s16)D_8010CA7E[idx * 4];
-        if ((u32)dx < (u32)(s16)D_8010CA80[idx * 4]) {
-            if ((u32)dz < (u32)(s16)D_8010CA82[idx * 4]) {
-                cnt = idx + 1;
-                *(u16 *)(t + 0x3C) = cnt; /* PS1-layout */
-                if (cnt >= 4) {
-                    *(u16 *)(t + 0x3C) = 0; /* PS1-layout */
-                }
-                *(u16 *)t |= 1; /* PS1-layout */
-            }
-        }
-        break;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
 
 void func_80106E84(StgRec *arg0) {
     StgSub *temp_a1;
