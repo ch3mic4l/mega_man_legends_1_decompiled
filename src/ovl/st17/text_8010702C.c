@@ -334,8 +334,8 @@ void func_8010761C(ObjHdr *h) {
 void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler indexed by f09, steps
- * the animation with func_80032488 when f0D is 0, then calls the stage's block helper on the block at +0x4E0. */
+/* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 (the actor animation step) when f0D is 0,
+ * then calls func_80107AEC with the record and the block at +0x4E0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010787C(ObjHdr *h) {

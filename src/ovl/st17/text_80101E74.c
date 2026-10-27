@@ -310,8 +310,8 @@ void func_801027B0(u8 *a, u8 *h) {
 }
 
 u32 *func_8002D464(void);
-/* Fills a GPU packet for a spark particle: allocates it with func_8002D464 and writes the colour (arg1 minus step * 0x10101),
- * the position words from fA/fC/fE/f8 and fixed words for the rest. The primitive type is not identified. */
+/* Fills a GPU packet for a spark particle: allocates it with func_8002D464 and writes word 1 = color - step * 0x10101, words
+ * 2, 4 and 6 from fA/fC, fE and f8 of the spark and fixed words for the rest. The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801028D0(u8 *h, s32 color) {

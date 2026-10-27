@@ -150,8 +150,9 @@ void func_8010031C(StgRec *arg0) {
     }
 }
 
-/* Per-frame step of a compound object. While f10 is 0 it calls func_801002B8(0) and clears or sets bit 2 of f00 on the child records
- * (f24 through f38) and positions the f24 child; at f10 = 0x96 it sets the f24 child to f09 = 1. */
+/* Per-frame step of a compound object (child record addresses in f24..f38). When f10 is 0 it calls func_801002B8(0), clears bit 1 of f00
+ * on the f34, f2C and f38 children (f09 = 1 on f38), sets f1C/f24 and clears f09 and the state on the f24 child and sets bit 1 of
+ * f00 on the f24, f28 and f30 children. When f10 is 0x96 it sets f09 = 1 and the state to 0 on the f24 child. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a bit constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801003A0(StgRec *rec) {

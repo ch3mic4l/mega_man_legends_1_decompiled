@@ -300,9 +300,10 @@ void func_801144C8(u8 *rec, void *cur) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
 
-/* Per-tick handler of an actor driven by the scene record: saves the previous position, fix, rotation and animation, then steps the state f08
- * (0..7) on the scene record's byte +9 (0x1B or 0x1D) and word +0x10, picking table entries with func_80114B20 / func_80114B48 and
- * advancing f08 on some values. Then func_80114B70 and a new animation (func_800322A8) when fAC changed, else the animation step. */
+/* Per-tick handler of an actor driven by the scene record: saves the previous position, fix, rotation and animation (fAD = fAC), then
+ * switches on f08 (0..7). State 0 calls func_80114A7C; states 1 to 6 test the scene record's word +0x10 (and, in states 1 and 2, its byte +9
+ * against 0x1B or 0x1D), call func_80114B20 / func_80114B48 with a small index, and advance f08 on some values; state 4 waits for fA4 == 0xF.
+ * Then func_80114B70, and func_800322A8 when fAC differs from fAD, else the animation step func_80032488. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801146D8(ObjHdr *h) {
@@ -417,7 +418,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801146D8);
 #endif
 
 /* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
- * flag 2 of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
+ * bit 1 (mask 0x2) of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
  * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
  * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
 void func_80114A7C(StgRec *rec, void *sub) {
@@ -1397,9 +1398,10 @@ void func_80116B78(StgRec *arg0) {
     }
 }
 
-/* Ground-contact step: clears the flag word at +0x4F4, sets bit 1 when the hit mask (func_8004B414) has any of the 0xF00 bits, and
+/* Ground-contact step: clears the flag word at +0x4F4, sets bit 0 when the hit mask (func_8004B414) has any of the 0xF00 bits, and
  * when byte +0x74 is 0 takes the ground height (func_80048E6C). A height that differs from the s16 at +0x2E (with byte +0x75 clear) restores
- * pos/fix from the saved copies and sets bit 4; otherwise the height becomes pos.y and the fixed-point y. Finally sets bit 2. */
+ * pos/fix from the saved copies pos2/fix2 and sets bit 2; an equal height becomes pos.y and, shifted left 16, fix2.y. In the +0x74 == 0
+ * case it finally sets bit 1 of the flag word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116C10(StgRec *r) {

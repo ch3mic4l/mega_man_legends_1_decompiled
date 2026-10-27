@@ -418,8 +418,8 @@ void func_80032488(void *);
 void func_8010E5DC(void *, void *);
 extern u32 D_80115C58[];
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler indexed by f09, steps
- * the animation with func_80032488 when f0D is 0, then calls the stage's block helper on the block at +0x500. */
+/* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 (the actor animation step) when the signed
+ * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E03C(ObjHdr *h) {
@@ -1109,9 +1109,10 @@ void func_8010F6C8(StgRec *arg0) {
 extern s16 D_80115E20[];
 extern u16 D_80115E28[];
 
-/* Timer that spawns effects: when f568 reaches 0 and the count f56A is nonzero, f56A is decremented, func_800398F8 is called
- * (0x1E, 0x64, a table value, the position) and f568 is reloaded from a table; otherwise f568 counts down. Calls func_8010F888
- * when the byte at the address held at sub+0x94 is 0 and fA7 is nonzero. */
+/* Countdown timer: when the u16 f568 is 0, a nonzero count f56A is decremented and func_800398F8 is called with 0x1E, 0x64,
+ * D_80115E20[f56A] and the position, then f568 is reloaded from D_80115E28[f56A] (also when f56A was 0); otherwise f568 counts
+ * down. Then calls func_8010F888 when the byte at the address held in the word at +0x574 (the block at +0x4E0, offset 0x94) is 0
+ * and fA7 is nonzero. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F7BC(StgRec *rec) {
@@ -2255,7 +2256,7 @@ extern u8 D_80115ECC[];
 void func_801123AC(StgRec *arg0);
 
 /*
- * Start-up step of an st14 effect record: points the record's table pointer (f78) at D_80115ECC, clears the words at +0xBC..+0xCC, sets the flags 6 in f00,
+ * Start-up step of an st14 effect record: points the record's table pointer (f78) at D_80115ECC, clears the words at +0xBC..+0xCC, sets bits 1 and 2 (mask 0x6) of f00,
  * builds the record's rotation matrix (at +0x8C) from its heading (f64 turned by 0x400, f66) and scales it (0x100, 0x200, 0x100). The record is moved 25 units
  * along its heading (f66) by the velocity f44/f46/f48, the new position is saved in fAC/fAE/fB0 and in the fixed-point copy (f1C..f24), the position
  * is copied to the second slot (StgMove fix2/pos2), then func_8002F9C4 and func_801123AC are called and the step advances (f08 + 1, f0F cleared).

@@ -731,9 +731,11 @@ PS1_LAYOUT(StgFoeEff, 0xE);
 
 void func_80119714(StgRec *arg0);
 
-/* Per-tick handler of an actor: runs the state handler picked by f08 from a table; while the halfword counter at +0x4BA is below 2, a player
- * value of 0 or less (D_800B521E) with flags 0x10200 of the word at +0x440 clear sets the counter to 2, the halfword +0x4B8 to 0x3C and plays
- * sound 0x1E9 at its position, and flag 0x200 of f440 follows that value (set at 0 or less, else cleared). The word at +0x458 is cleared last. */
+/* Initialises a foe record: sets bit 1 of f00, registers it (func_8002F9C4), sets the pad halfwords of the 16 vectors from 0x180 to 0x4210,
+ * clears the movement words and the block at +0x440 (f00 = 0x26, f7A = -1), takes four records from the pool (func_80031518) into
+ * f58/f5C/f60/f64 of the block (each: f02 = 0x34, fC = the record's f01, fD = 5/0xA/6/0xB, bit 5 of f06 set), takes the life f6E/fB0/fB2
+ * from byte 8 of the entry D_8009884C[f02] shifted left 7, fills D_80139738 with f6E/10 times 9, 6, 4 and 1 followed by -1 and points f74 at it,
+ * sets f08 = 1 and f09 = 0, starts animation 0, calls Hud_row_take(rec, 0, 0, 0x81, 0x805058) and then func_80119714. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit ae389b996 is the equivalence proof (no functest). */
 void func_80119320(StgRec *rec) {
@@ -844,9 +846,14 @@ void func_80119320(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
 #endif
 
-/* Per-tick handler of an actor: runs the state handler picked by f08 from a table; while the halfword counter at +0x4BA is below 2, a player
- * value of 0 or less (D_800B521E) with flags 0x10200 of the word at +0x440 clear sets the counter to 2, the halfword +0x4B8 to 0x3C and plays
- * sound 0x1E9 at its position, and flag 0x200 of f440 follows that value (set at 0 or less, else cleared). The word at +0x458 is cleared last. */
+/* Per-tick update of a foe record: saves the previous animation (fAD) and position (pos2, fix2, rot2), sets the pad halfwords of the 16
+ * vectors from 0x180 to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the
+ * block's f00 is set, runs the handler D_80132DAC[f09], sets the record's f78 from D_80132DE4[block f53] (and the block's fC from
+ * func_8004B414, or 0), reacts to bit 0 of the block's f00 (changes f09, or sets it to 7 when the life f6E is used up; clears the bit),
+ * counts the block's fA and f78 down (f7A = -1 once f78 is 0), steps or restarts the animation (or calls func_80033A28 and func_8003346C
+ * when bit 5 of the block's f00 is clear), derives the velocity words f44/f46/f48 from the position change, calls func_8002C8CC when
+ * bit 1 of f00 is set and the first pad halfword is still 0x4210, and, when bit 0 of f00 and bit 1 of the block's f00 are set, rotates a
+ * +-0x200 vector by the matrix at +0x240 and calls func_800341BC with the result. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a62e26494 is the equivalence proof (no functest). */
 void func_80119714(StgRec *rec) {
@@ -1849,10 +1856,14 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
 
-/* Per-tick update of a foe record: saves the previous position and animation, sets the brightness halfwords of the 16 vectors from 0x180,
- * draws a random halfword, runs the handler selected by f09 from a table, takes the hit mask when f78 is set, reacts to flag 1 of the
- * block at +0x440 (changes f09, or to 7 when the life f6E is used up), counts two timers down, steps or restarts the animation, derives
- * the velocity words f44/f46/f48 from the position change, draws the model and the shadow primitive. */
+/* Hit reaction of a foe record: takes the damage from the low 24 bits of the word at +0x458 and, if it is nonzero and a bit of 0x38000000
+ * is set, lowers the life f6E by it (the old value goes to fB2). A life of 0 or less becomes 1, unless func_80042208() is nonzero: then
+ * bits 2 and 3 of the block's f00 (at +0x440) are cleared and f6E/fB2 set to 0. It then queues func_8001A050 with 0x1E1 when the life
+ * falls below the next entry of the list at the block's f74, and with 0x1E5/0x1E6/0x1E7 when it falls below 70/50/20 percent of fB0
+ * (once each, flagged by 0x800/0x1000/0x2000 of the block's f00). If bit 3 of the block's f00 is set it adds the damage to the block's fA
+ * and, when fA reaches byte 9 of the D_8009884C entry or bit 29 of the block's f18 is set, queues 0xA2 and clears fA; if bit 3 is clear it
+ * queues 0xA0 instead.
+ * It sets the 16 pad halfwords from 0x180 to 0x7FFF and bit 1 of f0F. With no bit of the mask set it queues 0xA3 instead. Returns 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011C260(StgRec *rec) {

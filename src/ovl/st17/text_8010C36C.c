@@ -2594,9 +2594,11 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
-/* Spawn set-up of a shot or debris record: builds a rotation from f66 (or func_80039B80) plus random jitter whose range depends on a
- * player setting, builds the matrix at +0x8C, turns the vector (0, 0, -0x1000) into the velocity words f44/f46/f48, derives the position
- * from the fixed-point words, sets the colour, registers the record with the near-object list, plays a sound and advances f08. */
+/* Set-up step of a record: builds a rotation (vx from f66 when bit 6 of f03 is set, else from func_80039B80; vy from f64) plus random
+ * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the
+ * vector (0, 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 or 0x19/4, by D_800B56B7[0]),
+ * copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with func_80037634,
+ * advances f08, calls Stg_near_obj_register and queues func_8001A050(0x120, &pos). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801128C4(StgRec *r) {
@@ -2964,8 +2966,9 @@ extern u8 D_8011C271[];
 extern u16 D_8011C2A4[];
 extern u16 D_8011C2A6[];
 
-/* Effect initialisation: reads a node record (func_80036294(f0C)), transforms a table offset by a matrix (ApplyMatrix) and adds the
- * position, sets the colour words 0x2E404040 and 0x3D080029 and takes f22 and f23 from a table. */
+/* Effect initialisation: sets f08 = 1, f0E = 2, clears f09/f0A/f0B/f0F, sets f18 = 0x2E404040, f14 = 0x3D080029, f24 = 0x30, takes f22 and
+ * f23 from D_8011C270/D_8011C271 by f0F, then gets the entry func_80036294(f0C), transforms a table offset (D_8011C2A4/D_8011C2A6 by f0D)
+ * by that entry's matrix (ApplyMatrix), adds the entry's position and stores it in f1C/f1E/f20, and sets f28 = f0D * 10 + 0xA0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113894(StgRec *rec)

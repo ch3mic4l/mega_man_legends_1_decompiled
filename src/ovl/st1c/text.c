@@ -548,8 +548,10 @@ void func_8010108C(StgRec *arg0) {
 
 extern u8 D_80104370[][16];
 extern u8 D_80104360[];
-/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
- * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
+/* Picks a behaviour at random: sel = D_80104360[rand() & 0xF]. Case 0 advances state by 1 (2 if f35E is nonzero), then if bit 3 of f0D is set
+ * sets f44 = func_80102D00(rec, 2) and fAC = 2, else f44 = func_80102D00(rec, 1) and fAC = func_80102CC0(f02); case 1 sets fAC from
+ * func_80102CB0(f02) and advances state by 3; case 2 sets fAC from func_80102CC0(f02), f364 = (f56 + 0x800) & 0xFFF and advances state by 4.
+ * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80104370 (row 0 for any other sel); a random entry of that row goes into f8 of the sub-record at +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801010C0(StgRec *rec) {
