@@ -243,8 +243,6 @@ void func_800D8C1C(u8 *arg0) {
  * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
 void func_800D8D14(u8 *arg0) {
     ShlFxRec *r;
-    /* The counter's address is taken before the floor probe: the original keeps it in a saved register across
-     * the calls (a plain `--r->fCC` folds the offset into the load and store). */
     s32 *timer = &((ShlFxRec *)arg0)->fCC;
     StgPos *pos;
     u32 pad;
