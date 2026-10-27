@@ -209,10 +209,10 @@ void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1) {
 extern s32 D_800D9090[3]; /* the 12 bytes before D_800D909C */
 
 /* Throws the record off: its heading is ang minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
- * by the player's value (func_80037634, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position, the display
- * position at 0x90 and the fix/pos copies are taken from the high halves of the fixed-point position at 0x1C; the size bytes at 0x96/0x97 come from
- * the first bytes of D_800D909C/D_800D90A0, 0x18 is stored at 0x98, and the record goes on to func_800D8CB8 and func_800D8D28 (state 0 or not selects the
- * pos word 0x4208 or 0x6208). */
+ * by the player's value (func_80037634, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position and the display
+ * position at 0x90 are refreshed from the high halves of the fixed-point position at 0x1C; the fixed-point words and the position copy are then copied
+ * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first bytes of D_800D909C/D_800D90A0, 0x18 is
+ * stored at 0x98, and the record goes on to func_800D8CB8 and func_800D8D28 (state 0 or not selects the pos word 0x4208 or 0x6208). */
 void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     SVECTOR vel;
     SVECTOR rot;
