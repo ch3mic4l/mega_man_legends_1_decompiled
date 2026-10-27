@@ -56,7 +56,7 @@ u32 func_800358F0(u8 *actor) {
     here = *(SVECTOR *)(actor + 0x14); /* PS1-layout */
     for (i = 0; i < count; i++) {
         fl = &D_800A2F48[i].flags;
-        if (((mask << (*fl >> 13)) & 0x80) == 0) {
+        if ((((u32)mask << (*fl >> 13)) & 0x80) == 0) {
             continue;
         }
         id = D_800A2F48[i].link;

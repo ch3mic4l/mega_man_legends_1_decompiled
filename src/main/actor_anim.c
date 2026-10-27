@@ -883,9 +883,9 @@ void func_80033A28(u8 *rec) {
     out[1] = ((u8 *)packed)[3] | ((packed[1] & 0xF) << 8);
     root = MEMMAP_PTR(SCRATCHPAD(0x120));
     /* the root vector's fields are 12-bit signed: sign-extend them; NEEDED: (u16) reads (alt: s16 reads, 3 differing lines, same size) */
-    root->vx = ((u16)root->vx << 20) >> 20;
-    root->vy = ((u16)root->vy << 20) >> 20;
-    root->vz = ((u16)root->vz << 20) >> 20;
+    root->vx = (s32)((u32)(u16)root->vx << 20) >> 20;
+    root->vy = (s32)((u32)(u16)root->vy << 20) >> 20;
+    root->vz = (s32)((u32)(u16)root->vz << 20) >> 20;
 }
 
 typedef struct {
