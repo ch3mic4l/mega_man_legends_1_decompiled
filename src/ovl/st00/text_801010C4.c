@@ -570,7 +570,7 @@ void func_8010190C(TitleCtl *c) {
  * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
  * and steps; 5 calls func_80101888 and steps. State 6 steps once D_80098A72 == 0 and
  * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
- * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is still 7 and
+ * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
  * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
 void func_8010194C(TitleCtl *arg0) {
@@ -838,7 +838,7 @@ void func_8005D9EC(void);
  * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
  * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
  * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
- * func_8001F070; if the state is still 6 and D_80098A72 == 0 it calls func_8005D9EC, sets the
+ * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls func_8005D9EC, sets the
  * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
 void func_80102058(TitleCtl *arg0) {
