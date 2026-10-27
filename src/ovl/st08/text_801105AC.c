@@ -382,6 +382,7 @@ void func_801105AC(StgRec *obj) {
         }
         break;
     case 2:
+        /* `& 0xFF` kept: without it 39 differing lines (1192 -> 1188 B) (formlint) */
         if ((func_80110434(obj) & 0xFF) == 0) {
             *(u32 *)((u8 *)obj + 0x48) = *(u32 *)((u8 *)obj + 0x48) + 1; /* PS1-layout */
         } else {
