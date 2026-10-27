@@ -736,8 +736,10 @@ void func_80103838(StgRec *arg0) {
 
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
-/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
- * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
+/* Random pick: sel = D_801139AC[rand() & 0xF]. Sel 0 adds 1 to state if f35E is 0 and 2 otherwise, sets f44 = func_801054AC(rec, 2) and fAC = 2 when
+ * bit 3 (mask 0x8) of f0D is set, else f44 = func_801054AC(rec, 1) and fAC = func_8010546C(f02), and uses row D_801139BC[0]. Sel 1 sets
+ * fAC = func_8010545C(f02), adds 3 to state and uses row [1]. Sel 2 sets fAC = func_8010546C(f02), f364 = (f56 + 0x800) & 0xFFF, adds 4 to state
+ * and uses row [2]. Any other sel changes nothing but still uses row [0]. Finally the byte at +0x350 (sub-record f8) = row[rand() & 0xF]. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010386C(StgRec *rec) {
@@ -1790,9 +1792,10 @@ extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* Hit reaction. Saves pos2/fix2/rot2. If hit bit 0x20000000 is set it plays sound 0x160, counts D_800C4C58 up, allocates a spark record
- * (func_80031518), sets D_800C4C53 and knocks back away from the player (rsin/rcos of the bearing). Otherwise it slides pos.x down by 0x14
- * (not below 0). Then refreshes fix, runs its helpers, steps the animation (func_80032488) and draws (func_8002C8CC). */
+/* Hit reaction. Saves pos2/fix2/rot2. If bit 0x20000000 of the word at +0x350 is set it plays sound 0x160, counts D_800C4C58 up, takes a pool
+ * record (func_80031518; when it gets one, sets its bytes 0 and 2), sets D_800C4C53, sets the velocity f44/f46/f48 from rsin/rcos of the bearing
+ * to the player (func_80031198) with f46 = -0x10, and advances f09. Otherwise, if pos.x > 0 it subtracts 0x14 from it, else it sets pos.x to 0.
+ * Then refreshes fix from pos, calls func_80105B9C, steps the animation (func_80032488) and draws (func_8002C8CC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105D54(StgRec *rec) {
@@ -1872,8 +1875,11 @@ void func_80106218(StgRec *arg0) {
     PS1_FN(StgFn, D_80113AB4[arg0->f09])(arg0);
 }
 
-/* Initialises a record on a random side (rand() & 1): sets x, f44 and f56 from the side, y and z, recomputes the fixed-point positions,
- * sets the scale, allocates a companion record (func_80031734) pointing back at +0x44, and advances f09. */
+/* Initialisation: sets f03 = 0 and bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, &f03) and zeroes f44, f48, f54, f58, f64, f70 and the word
+ * at +0x74. If rand() & 1 is set it puts pos.x at 0x2BC, f44 at -0x1E and f56 at 0x400, else pos.x at -0x2BC, f44 at 0x1E and f56 at 0xC00. pos.z is
+ * 0x258 and pos.y ends at -0x64. fix and fix2 are pos shifted left 16. f158 = 0x05000500, the word at +0x15C = 0x500 and f15E = 0x4210. It copies
+ * 8 bytes from +0x14 to +0x2C and from +0x54 to +0x5C, calls func_800322A8(rec, 0, 0), allocates a record with func_80031734 and, if it gets one,
+ * sets its bytes 0, 2 and 3 to 1, 0x1F and 0, and stores this record's address at its +0x44. Then it adds 1 to f09. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106254(StgRec *rec) {

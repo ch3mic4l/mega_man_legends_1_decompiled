@@ -1207,8 +1207,10 @@ void func_8010D0A4(ObjHdr *h) {
     *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout */
 }
 
-/* Spawn set-up of an actor record (same pattern as the other actor set-ups: scale words, per-kind table bytes into f6E/fB0/fB2, f44 and
- * fAC chosen from f03, animation via func_800322A8), then runs func_8010D424. */
+/* Sets up an actor record: calls func_8003354C, sets f02 to 0x37 and bit 1 of f00, registers the record (func_8002F9C4), then sets f02 to
+ * 0x67, the words f158/f15C and f78 (address of D_80114E38), and takes the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted
+ * left 4 (bytes 0xA and 0xB of the entry go to +0x73 and +0xC8). If f03 is 0 it sets f08 = 1, f44 = 0x80, fAC = 1; otherwise f08 = 3,
+ * f44 = 0x2D0, fAC = 0. It then starts animation fAC (func_800322A8) and calls func_8010D424. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010D27C(u8 *h) {
@@ -1680,9 +1682,9 @@ void func_8010E1DC(StgRec *h) {
     *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
 
-/* Chases the player: turns f56 toward the vector at D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2 and
- * the middle bytes of the word at +0x08 are 0x0600 it does so for up to 0xB4 frames (counter in padCB[0]); then it resets the
- * counter and the state, sets f09 to 1 and clears bit 7 of fCA. */
+/* Turns f56 toward the player position D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2, f09 is 0 and the state is 6 it
+ * does so for up to 0xB4 calls (counter in padCB[0]); after that it clears the counter and the state, sets f09 to 1 and clears bit 7 of fCA.
+ * In every other case it does one turn and move per call. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E278(StgRec *rec) {
@@ -1710,8 +1712,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
 
 extern u32 D_80114E94[];
 
-/* Chase step: turns toward the player (D_800B51C4) with func_80031BEC, limit f382, and moves forward (func_8002FEA4). In the special mode
- * (f03 = 2 and a flag test) it counts 0xB4 frames in padCB[0] and then resets f09 to 1. */
+/* Runs the state handler D_80114E94[state], then (f03 == 2) steps the colour f15E; see the FUNCTIONAL note. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_8010E384.c); not matched, 12 differing lines (docs/hard-m7-sweep80.md: the farm permuter's
  * best, score 105, needs scratch locals). A colour fade step of a stage 29 actor: the handler of the state byte (+0xA) runs first; then, when byte +3 is 2: while the counter +0x387

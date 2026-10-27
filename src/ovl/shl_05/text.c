@@ -192,7 +192,7 @@ void func_800D8B90(StgRec *arg0) {
 }
 
 /* Sets up a sprite effect: sets the packed words f88 and f8C, copies the high halves of the fixed-point x/y/z (+0x1C) into the position
- * and the copy at +0x90, sets bytes +0x94/+0x95 to 0xD8 and f98 to 0x20, allocates a pool record (func_80031618) and initialises it with
+ * and the copy at +0x90, sets bytes +0x96/+0x97 to 0xD8 and f98 to 0x20, allocates a pool record (func_80031618) and initialises it with
  * func_800D9450. Then clears f00 and releases the record (func_80031930). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d81a1e0de is the equivalence proof (no functest). */
