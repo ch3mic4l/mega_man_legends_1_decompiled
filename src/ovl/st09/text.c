@@ -1832,6 +1832,7 @@ void func_801037E4(u8 *h) {
     if (g->flags & 2) {
         func_80105394(arg0);
     }
+    /* NEEDED: arg0->f09 is re-read for the switch; cached in a local it is 22 differing lines (formlint) */
     PS1_FN(StgFn, D_8011DE48[arg0->f09])(arg0);
     if (g->flags & 1) {
         switch (arg0->f09) {
@@ -1875,6 +1876,7 @@ void func_801037E4(u8 *h) {
             g->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
+                /* NEEDED: g->f40 is re-read at each store; cached in a local it is 8 differing lines, size 612 -> 604 B (formlint) */
                 PS1_P(StgFx, g->f40)->f2 = 0x80;
                 PS1_P(StgFx, g->f40)->f3 = 0x41;
                 PS1_P(StgFx, g->f40)->f38 = arg0->pos;
