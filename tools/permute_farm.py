@@ -758,15 +758,22 @@ class Collector:
         names = {}
         stamp = since.strftime("%Y-%m-%d %H:%M:%S")
         for side, rem, runs in self.sides():
+            # an absent runs directory is a clean empty result (exit 0); a `cd` that fails on an existing one is exit 3; `find` keeps its own status
+            # (1 on a permission or I/O error, the partial list still printed): nothing is masked
+            cmd = f"[ -d {ff.q(runs)} ] || exit 0; cd {ff.q(runs)} || exit 3; find . -maxdepth 3 -path './pf-*/pkg/job.txt' -newermt {ff.q(stamp)}"
             try:
-                rc, out, err = rem.text(f"cd {ff.q(runs)} 2>/dev/null && find pf-* -maxdepth 2 -path '*/pkg/job.txt' -newermt {ff.q(stamp)}; true", timeout=120)
+                rc, out, err = rem.text(cmd, timeout=120)
             except ff.FarmError as e:
                 self.say(f"{side}: {e}")
                 self.errors += 1
                 continue
+            if rc != 0:
+                self.say(f"{side}: listing the run folders in {runs} failed (exit {rc}): {err.strip()[:200] or 'no message'}")
+                self.errors += 1
             for l in out.split():
-                if RUN_RE.match(l.split("/")[0]):
-                    names.setdefault(l.split("/")[0], None)
+                name = l[2:] if l.startswith("./") else l
+                if RUN_RE.match(name.split("/")[0]):
+                    names.setdefault(name.split("/")[0], None)
         epoch = since.timestamp()
         for r in self.records():
             if max(float(r.get("ended") or 0), float(r.get("submitted") or 0)) >= epoch:

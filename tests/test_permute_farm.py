@@ -1060,6 +1060,71 @@ def test_collect_all_is_exit_2_when_listing_a_side_raises(env, capsys, monkeypat
     assert "ssh died" in capsys.readouterr().err
 
 
+def test_collect_all_is_exit_2_when_the_listing_reports_a_failure_without_raising(env, capsys, monkeypatch):
+    real = ff.Remote.text
+
+    def masked(self, cmd, *a, **kw):
+        if "-newermt" in cmd:
+            return 1, "", "find: ./pf-0123456789abcdef: Permission denied"
+        return real(self, cmd, *a, **kw)
+    monkeypatch.setattr(ff.Remote, "text", masked)
+    assert collect(env, "--collect-all", "--since", "2000-01-01") == 2
+    err = capsys.readouterr().err
+    assert "Permission denied" in err and "incomplete" in err and "no permuter run" not in err
+
+
+def test_collect_all_keeps_the_runs_a_failing_listing_did_print(env, capsys, monkeypatch):
+    make_run(env.runs)
+    real = ff.Remote.text
+
+    def partial(self, cmd, *a, **kw):
+        rc, out, err = real(self, cmd, *a, **kw)
+        return (1, out, "find: ./pf-ffffffffffffffff: Permission denied") if "-newermt" in cmd else (rc, out, err)
+    monkeypatch.setattr(ff.Remote, "text", partial)
+    assert collect(env, "--collect-all", "--since", "2000-01-01") == 2
+    assert capsys.readouterr().out.splitlines() == ["func_X j0000002 score 0"]
+
+
+def test_collect_all_is_exit_2_when_cd_into_the_runs_directory_fails(env, capsys):
+    if os.geteuid() == 0:
+        pytest.skip("root reads every directory")
+    env.runs.mkdir()
+    env.runs.chmod(0o000)
+    try:
+        assert collect(env, "--collect-all", "--since", "2000-01-01") == 2
+    finally:
+        env.runs.chmod(0o755)
+    err = capsys.readouterr().err
+    assert "failed (exit 3)" in err and "no permuter run" not in err
+
+
+def test_collect_all_with_an_unreadable_run_folder_is_exit_2(env, capsys):
+    if os.geteuid() == 0:
+        pytest.skip("root reads every directory")
+    make_run(env.runs)
+    make_run(env.runs, token="fedcba9876543210")
+    bad = env.runs / "pf-fedcba9876543210"
+    bad.chmod(0o000)
+    try:
+        assert collect(env, "--collect-all", "--since", "2000-01-01") == 2
+    finally:
+        bad.chmod(0o755)
+    assert "failed (exit 1)" in capsys.readouterr().err
+
+
+def test_collect_all_with_an_absent_runs_directory_is_a_clean_empty_result(env, capsys):
+    assert not env.runs.exists()
+    assert collect(env, "--collect-all", "--since", "2000-01-01") == 0
+    err = capsys.readouterr().err
+    assert "no permuter run since 2000-01-01 00:00" in err and "incomplete" not in err
+
+
+def test_collect_all_with_no_run_folder_in_the_runs_directory_is_a_clean_empty_result(env, capsys):
+    env.runs.mkdir()
+    assert collect(env, "--collect-all", "--since", "2000-01-01") == 0
+    assert "no permuter run since" in capsys.readouterr().err
+
+
 def test_the_recovery_line_round_trips_every_location_option(env):
     argv = ["func_X", "--runs-dir", "/farm/home/x/runs", "--remote", "me@other", "--ssh", "ssh -p 2222 -i 'my key'", "--where", "local", "--node-host", "n@h",
             "--node-name", "box2", "--node-config", "/etc/my node.json", "--node-runs-dir", "/data/runs", "--version", "eu", "--out", "/tmp/an out"]
