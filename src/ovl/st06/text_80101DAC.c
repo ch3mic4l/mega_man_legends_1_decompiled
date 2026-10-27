@@ -121,7 +121,7 @@ void func_80101F1C(StgRec *arg0) {
 
 void func_8010205C(StgRec *arg0) {
     s32 temp_v1;
-    u16 temp_v0;
+    u32 temp_v0;
     StgRec *d;
 
     d = PS1_P(StgRec, D_8012BE98);
