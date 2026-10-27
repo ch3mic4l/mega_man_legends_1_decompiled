@@ -9,8 +9,8 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
-#include "mojislot.h"
 #include "objhdr.h"
+#include "mojislot.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62;
