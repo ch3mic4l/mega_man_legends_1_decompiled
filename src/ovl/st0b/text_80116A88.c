@@ -950,7 +950,7 @@ void func_80117830(StgRec *h) {
 u8 *func_80031518(void);
 extern u32 D_80120364;
 
-/* Takes a record from func_80031518(); when it is not NULL: byte 0 = 1, byte 2 = 0x12. When f03 is 0: byte 3 = 1, pos.x = 0x3200, pos.z = 0x400, rot.y = 0x400; otherwise byte 3 = 2,
+/* Takes a record from func_80031518(); when it is not NULL: byte 0 = 1, byte 2 = 0x12. When arg0's f03 is 0: byte 3 = 1, pos.x = 0x3200, pos.z = 0x400, rot.y = 0x400; otherwise byte 3 = 2,
  * pos.x = 0xA00, pos.z = -0x2000, rot.y = 0x600, mask 0x20 of byte 6 set. Then pos.y = -1, rot.x = rot.z = 0, the halfwords at 0x44, 0x46 and 0x48 = 0, fix = pos << 16 per axis,
  * pos2, fix2 and rot2 copy pos, fix and rot, and D_80120364 = the record's address. */
 void func_80117938(StgRec *arg0) {
@@ -1084,7 +1084,7 @@ void func_80117DD8(StgRec *arg0) {
     }
 }
 
-/* When D_800C1B6C is above 0: the halfword at D_800C1C84 = 0xFFFF and the result is 1; otherwise 0. */
+/* When D_800C1B6C is greater than 0: the halfword at D_800C1C84 = 0xFFFF and the result is 1; otherwise 0. */
 s32 func_80117DFC(void) {
     if (D_800C1B6C > 0) {
         *(u16 *)D_800C1C84 = 0xFFFF; /* PS1-layout */
@@ -1093,7 +1093,7 @@ s32 func_80117DFC(void) {
     return 0;
 }
 
-/* By f0B. 0: while f1C is below 0x3C it counts up; then func_8001D854(0x10), f1C = 0, f0B++. 1: when D_80098788 is 0: func_8001A008(0x2A, 0, 0), f0B++. Other values do nothing. */
+/* By f0B. 0: while f1C (as unsigned) is below 0x3C it counts up; then func_8001D854(0x10), f1C = 0, f0B++. 1: when D_80098788 is 0: func_8001A008(0x2A, 0, 0), f0B++. Other values do nothing. */
 void func_80117E2C(StgRec *arg0) {
     s32 kind; /* signed: the original compares with slti, a u8 gives sltiu */
 
