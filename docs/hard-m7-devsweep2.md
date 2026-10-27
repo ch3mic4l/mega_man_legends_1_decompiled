@@ -210,107 +210,107 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010B5D8 | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
 | func_8010B76C | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
 | Stg_anim_palette_step | st1d | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
-| func_8001F3C8 | main | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c47be737a |
-| func_80114170 | st00 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 9b3a1db60 |
+| func_8001F3C8 | main | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 22 differing lines, 436 vs 440 B | c47be737a |
+| func_80114170 | st00 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 16 differing lines, 500 vs 512 B | 9b3a1db60 |
 | func_8010641C | st03 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a54f7b092 |
-| func_8010885C | st03 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a54f7b092 |
+| func_8010885C | st03 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | a54f7b092 |
 | func_8010AA28 | st03 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 22ca1c77f |
 | func_8010AB8C | st03 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 22ca1c77f |
-| func_80102E34 | st04 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | eb2325092 |
+| func_80102E34 | st04 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | eb2325092 |
 | func_801090AC | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 5a2ba7eea |
-| func_8010B438 | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 106f61307 |
-| func_8010CE38 | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2c52d0c28 |
-| func_8010E0D8 | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2c52d0c28 |
-| func_8011C09C | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 862ee46f7 |
-| func_80108F6C | st06 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 840d52342 |
-| func_80114DC4 | st06 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 149e5d238 |
-| func_80117BF0 | st06 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | e96b1c080 |
-| func_80120968 | st06 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 3333ad9e2 |
-| func_8010386C | st08 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c4469fd67 |
+| func_8010B438 | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 11 differing lines, 376 vs 388 B | 106f61307 |
+| func_8010CE38 | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 10 differing lines, 384 vs 396 B | 2c52d0c28 |
+| func_8010E0D8 | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | 2c52d0c28 |
+| func_8011C09C | st05 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 13 differing lines, 240 vs 252 B | 862ee46f7 |
+| func_80108F6C | st06 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 11 differing lines, 376 vs 388 B | 840d52342 |
+| func_80114DC4 | st06 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 9 differing lines, 280 vs 288 B | 149e5d238 |
+| func_80117BF0 | st06 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 19 differing lines, 504 vs 516 B | e96b1c080 |
+| func_80120968 | st06 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 3333ad9e2 |
+| func_8010386C | st08 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | c4469fd67 |
 | func_80106B78 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 91c22f941 |
-| func_8010BED8 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 24295c52d |
-| func_8010D6EC | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 24295c52d |
-| func_8010DB84 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 24295c52d |
+| func_8010BED8 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 4 differing lines, 264 vs 268 B | 24295c52d |
+| func_8010D6EC | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 15 differing lines, 320 vs 332 B | 24295c52d |
+| func_8010DB84 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 24295c52d |
 | func_8010E94C | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 24295c52d |
-| func_80116104 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c12bb919c |
-| func_801161E0 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c12bb919c |
-| func_8011661C | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c12bb919c |
-| func_80118DC0 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a21aac249 |
-| func_801029CC | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 8126d4316 |
-| func_801056F0 | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1be108e2 |
-| func_8010A350 | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 0e4b2b289 |
+| func_80116104 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 21 differing lines, 212 vs 220 B | c12bb919c |
+| func_801161E0 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | c12bb919c |
+| func_8011661C | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 2 differing lines | c12bb919c |
+| func_80118DC0 | st09 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 16 differing lines, 500 vs 512 B | a21aac249 |
+| func_801029CC | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 11 differing lines, 376 vs 388 B | 8126d4316 |
+| func_801056F0 | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | c1be108e2 |
+| func_8010A350 | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 13 differing lines, 200 vs 212 B | 0e4b2b289 |
 | func_8010E8A0 | st0a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 0e4b2b289 |
 | func_80103858 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote1: the plain form is 10 differing lines, 92 vs 104 bytes | 2f1160cd5 |
-| func_80104364 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2f1160cd5 |
-| func_80106278 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2f1160cd5 |
-| func_80106E4C | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2f1160cd5 |
-| func_80107F78 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 2f1160cd5 |
-| func_801028DC | st0c | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | ceb5f675b |
-| func_801072D0 | st0c | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 4a6e24c47 |
-| func_801060A4 | st0d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | b57370699 |
-| func_80102724 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 3c76816c7 |
-| func_801028BC | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 3c76816c7 |
-| func_80103710 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 3c76816c7 |
-| func_80104A80 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 3c76816c7 |
-| func_80105228 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 3c76816c7 |
-| func_80106380 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 4848e66e1 |
-| func_8010645C | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 4848e66e1 |
-| func_80106898 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 4848e66e1 |
-| func_80107C94 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 4848e66e1 |
-| func_8010A2A4 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1cafef43 |
+| func_80104364 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 10 differing lines, 148 vs 160 B | 2f1160cd5 |
+| func_80106278 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 25 differing lines, 716 vs 728 B | 2f1160cd5 |
+| func_80106E4C | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 9 differing lines, 280 vs 288 B | 2f1160cd5 |
+| func_80107F78 | st0b | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | 2f1160cd5 |
+| func_801028DC | st0c | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 11 differing lines, 376 vs 388 B | ceb5f675b |
+| func_801072D0 | st0c | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 13 differing lines, 200 vs 212 B | 4a6e24c47 |
+| func_801060A4 | st0d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | b57370699 |
+| func_80102724 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 3c76816c7 |
+| func_801028BC | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 23 differing lines, 2320 vs 2324 B | 3c76816c7 |
+| func_80103710 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 4 differing lines, 264 vs 268 B | 3c76816c7 |
+| func_80104A80 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 3c76816c7 |
+| func_80105228 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 3c76816c7 |
+| func_80106380 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 21 differing lines, 212 vs 220 B | 4848e66e1 |
+| func_8010645C | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 4848e66e1 |
+| func_80106898 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 2 differing lines | 4848e66e1 |
+| func_80107C94 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 4848e66e1 |
+| func_8010A2A4 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 29 differing lines, 808 vs 820 B | c1cafef43 |
 | func_8010B6D0 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1cafef43 |
 | Stg_obj_init_child | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1cafef43; m7-repromote2: storing f2C directly instead of through the word_2c pointer is 12 lines off, 296 vs 308 B |
-| func_80101C4C | st0f | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 7438cd9cd |
-| func_80103A74 | st0f | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 7438cd9cd |
-| func_80101F5C | st10 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | d7970e7b0 |
-| func_80103010 | st10 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | d7970e7b0 |
-| func_80106FF4 | st10 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a34cb3de8 |
-| func_80101218 | st11 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | ddcd4a8a1 |
-| func_801022CC | st11 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | ddcd4a8a1 |
-| func_80105C0C | st11 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6e901d4d3 |
-| func_801027E0 | st12 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 16d4189af |
-| func_8010103C | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 827d7cce7 |
+| func_80101C4C | st0f | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | 7438cd9cd |
+| func_80103A74 | st0f | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 7438cd9cd |
+| func_80101F5C | st10 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 11 differing lines, 376 vs 388 B | d7970e7b0 |
+| func_80103010 | st10 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | d7970e7b0 |
+| func_80106FF4 | st10 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 13 differing lines, 200 vs 212 B | a34cb3de8 |
+| func_80101218 | st11 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 11 differing lines, 376 vs 388 B | ddcd4a8a1 |
+| func_801022CC | st11 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | ddcd4a8a1 |
+| func_80105C0C | st11 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 13 differing lines, 200 vs 212 B | 6e901d4d3 |
+| func_801027E0 | st12 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | 16d4189af |
+| func_8010103C | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 827d7cce7 |
 | func_80101A84 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 827d7cce7 |
-| func_80103B44 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 827d7cce7 |
-| func_80103C20 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 827d7cce7 |
-| func_8010405C | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 827d7cce7 |
-| func_80105F14 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a370636fc |
+| func_80103B44 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 21 differing lines, 212 vs 220 B | 827d7cce7 |
+| func_80103C20 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 827d7cce7 |
+| func_8010405C | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 2 differing lines | 827d7cce7 |
+| func_80105F14 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 29 differing lines, 808 vs 820 B | a370636fc |
 | func_80107340 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a370636fc |
-| func_80109BEC | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a370636fc |
-| func_8010C0DC | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a370636fc |
-| func_8010C93C | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a370636fc |
-| func_8010EC98 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 836717c58 |
+| func_80109BEC | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | a370636fc |
+| func_8010C0DC | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 21 differing lines, 344 vs 352 B | a370636fc |
+| func_8010C93C | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | a370636fc |
+| func_8010EC98 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 836717c58 |
 | func_8010F4A0 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 836717c58 |
 | Stg_obj_init_child | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 836717c58; m7-repromote2: storing f2C directly instead of through the word_2c pointer is 12 lines off, 296 vs 308 B |
-| func_801023E4 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | aeb2e5d75 |
+| func_801023E4 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 29 differing lines, 808 vs 820 B | aeb2e5d75 |
 | func_80103810 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | aeb2e5d75 |
 | Stg_obj_init_child | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | aeb2e5d75; m7-repromote2: storing f2C directly instead of through the word_2c pointer is 12 lines off, 296 vs 308 B |
-| func_801087E0 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6a3138dbd |
-| func_8010A02C | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6a3138dbd |
-| func_8010B39C | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6a3138dbd |
-| func_8010BCD8 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6a3138dbd |
-| func_8010E03C | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 53486d6b2 |
-| func_8010F7BC | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 53486d6b2 |
-| func_8010787C | st17 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | b8b985453 |
-| func_80101B4C | st19 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | f03c6a908 |
-| func_80113460 | st19 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 5034e1a54 |
-| func_80113930 | st19 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 5034e1a54 |
-| func_8010D124 | st1a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | eb5d5b5ce |
-| func_8010DDAC | st1a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | eb5d5b5ce |
+| func_801087E0 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 21 differing lines, 344 vs 352 B | 6a3138dbd |
+| func_8010A02C | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 4 differing lines, 264 vs 268 B | 6a3138dbd |
+| func_8010B39C | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 6a3138dbd |
+| func_8010BCD8 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 6a3138dbd |
+| func_8010E03C | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 11 differing lines, 108 vs 116 B | 53486d6b2 |
+| func_8010F7BC | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 16 differing lines, 192 vs 204 B | 53486d6b2 |
+| func_8010787C | st17 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 11 differing lines, 108 vs 116 B | b8b985453 |
+| func_80101B4C | st19 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | f03c6a908 |
+| func_80113460 | st19 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 12 differing lines, 120 vs 132 B | 5034e1a54 |
+| func_80113930 | st19 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 5034e1a54 |
+| func_8010D124 | st1a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 21 differing lines, 344 vs 352 B | eb5d5b5ce |
+| func_8010DDAC | st1a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | eb5d5b5ce |
 | func_8010EB74 | st1a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | eb5d5b5ce |
-| func_80116C10 | st1a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 80c75b1de |
+| func_80116C10 | st1a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 80c75b1de |
 | func_80117658 | st1a | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 80c75b1de |
-| func_801010C0 | st1c | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | b36afecc6 |
-| func_8010253C | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 830b1b6a4 |
-| func_80108670 | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6f535c88f |
-| func_8010965C | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6f535c88f |
-| func_8010A9CC | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 04f2aad92 |
-| func_8010E278 | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 04f2aad92 |
-| func_8010F5DC | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 0014188ca |
+| func_801010C0 | st1c | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); inlined (measured on the st1c twin func_801010C0): 22 differing lines, 352 vs 364 B | b36afecc6 |
+| func_8010253C | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 13 differing lines, 228 vs 216 B | 830b1b6a4 |
+| func_80108670 | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 6f535c88f |
+| func_8010965C | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 4 differing lines, 264 vs 268 B | 6f535c88f |
+| func_8010A9CC | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 04f2aad92 |
+| func_8010E278 | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 4 differing lines, 264 vs 268 B | 04f2aad92 |
+| func_8010F5DC | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 0014188ca |
 | func_80012C80 | main | c FUNCTIONAL | kept at r2, the code holds a device: a goto-shaped slot loop with a narrowing `(s16)` cast on a counter that only reproduces the original flow | c6fc53547 |
 | func_80018850 | main | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `s8` counter and extra pointer locals (`init`, `db2`) that only steer the allocation | 9c82f0984 |
 | func_80019D18 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
-| func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after | 226662797 |
+| func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after; m7-repromote2: plain form 23 differing lines, 2 with two moves | 226662797 |
 | func_8002DD1C | main | c FUNCTIONAL | kept at r2, the code holds a device: a copy through a local pair and a local struct (`t0`, `t1`, `t`) before the store; m7-repromote1: `Row8 t; t = tbl[i];` 2 lines off (score 60), direct stores to the struct 5 lines (265), an initialiser 9 lines and 96 vs 76 bytes | 962584ce5 |
 | Moji_cmd_A5_aim_camera | main | c FUNCTIONAL | kept at r2, the code holds a device: a stack-residue word (`PS1_RESIDUE`) and casts and masks kept because dropping one changes the code | 167278d7a |
 | Moji_cmd_A9_clear_bit16 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
