@@ -1329,6 +1329,7 @@ s32 func_80066F40(ScreenWork *w) {
         break;
     case 1:
         if (D_80098A58[0] & 0x40000000) {
+            /* `& 0xFF` kept: without it 3 differing lines (formlint) */
             s32 choice = D_80098A58[0] & 0xFF;
 
             D_80098728 = choice;
