@@ -1077,7 +1077,7 @@ void func_8011311C(StgRec *arg0) {
     temp_s0 = Map_cell_tile((s16 *)&arg0->f38); /* PS1-layout */
     if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
@@ -1296,7 +1296,7 @@ void func_801137E4(StgRec *arg0) {
 void func_80113894(StgRec *arg0) {
     if (Sce_flag_test(0x60DU) != 0) {
         arg0->f09 = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
