@@ -252,7 +252,7 @@ void func_80100DFC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 tile;
 
-    switch (rec->f05) {
+    switch (arg0->f05) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             func_8002EE90(0x15E, 0x80);
@@ -291,10 +291,10 @@ void func_80100DFC(StgRec *arg0) {
         pl->f448 = 0x30;
         pl->fBD |= 0x10;
         func_8001EAE8(D_8012E958);
-        rec->f04 = 1;
-        rec->f05 = 0;
-        rec->f06 = 0;
-        rec->f07 = 0;
+        arg0->f04 = 1;
+        arg0->f05 = 0;
+        arg0->f06 = 0;
+        arg0->f07 = 0;
         func_8001EC0C();
         func_8001F070();
         break;

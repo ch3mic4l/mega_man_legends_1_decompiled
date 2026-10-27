@@ -1636,7 +1636,7 @@ void func_8011FCE0(StgRec *arg0) {
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
 
-void func_8011FFAC(StgRec *rec) {
+void func_8011FFAC(StgRec *arg0) {
     StgFx *fx;
     s8 cnt; /* narrow, as the original (lb, then sll 24 for the test): an s32 changes 14 lines and shrinks the function from 604 to 592 bytes */
     s32 s;
@@ -1691,7 +1691,7 @@ void func_8011FFAC(StgRec *rec) {
     } else if (arg0->f00 & 1) {
         func_800341BC((u8 *)&((StgMove *)arg0)->pos, *(u16 *)((u8 *)arg0 + 0x98) /* PS1-layout */ + 0x10, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C, arg0->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
     }
-    rec->f9C = 0;
+    arg0->f9C = 0;
 }
 
 /* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
