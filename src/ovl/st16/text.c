@@ -296,26 +296,7 @@ void func_80100A08(StgHdlRec *h) {
 
 void func_80100A74(StgHdlRec *arg0) {}
 
-void func_80100A7C(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *temp_a1;
-    StgRec *temp_v1;
-    s32 mask = ~2; /* the original keeps -3 in a register for both clears; a literal ~2 compiles to andi 0xFD twice */
-
-    if (arg0->f10 == 0) {
-        func_80100970(2);
-        temp_a1 = PS1_P(StgRec, arg0->f24);
-        temp_a1->f09 = 2;
-        temp_a1->state = 0;
-        temp_a1->f00 = temp_a1->f00 | 3;
-        temp_v1 = PS1_P(StgRec, arg0->f28);
-        temp_v1->f00 &= mask;
-        temp_a1 = PS1_P(StgRec, arg0->f2C);
-        temp_a1->f00 &= mask;
-        pl->f00 = pl->f00 & 0xFE;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
 
 s32 func_8001DA58(u32 n);
 
