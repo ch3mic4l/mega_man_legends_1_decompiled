@@ -679,7 +679,7 @@ void func_8010B064(StgRec *rec) {
     Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */
 
     fx->kind |= 2;
-    switch (fx->f3) {
+    switch (fx->f3) { /* NEEDED: case 2 rereads fx->f3; cached in a local it is 14 differing lines (formlint) */
     case 0:
         fx->f14 = 0x3D48000E;
         fx->f22 = 0x40;
