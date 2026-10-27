@@ -317,8 +317,9 @@ PS1_LAYOUT(StgChaseShot, 0xB4);
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 clears its fA4
  * and fA6; 1 copies the player pos into it; 2 turns toward it with func_80031BEC (step added to
  * f56) and, once the step is 0, sets sub fields (func_8001A050(0x200) one time in four). State 3
- * with fA4 >= 0x10 turns toward the player and, after the sub's fC0 counts to 0x14, picks the
- * next state (state + 1, 6 or 5) and blends f1C/f20/f24 and pos from sub.pos and sub.fA8; with
+ * with fA4 >= 0x10 turns toward the player; at fA4 == 0x10 it sets sub fields and returns, else
+ * it counts the sub's fC0 up (once it reaches 0x14 it picks the next state: state + 1, 6 or 5)
+ * and blends f1C/f20/f24 and pos from sub.pos and sub.fA8 on every such frame; with
  * fA4 below 0x10 it aims sub.pos at the player and adds D_80132F20[fA4] to pos.y. State 4 with
  * fA4 < 0x18 spawns a func_80031518 record, then when func_8011F150(arg0, -5) is nonzero and fA7
  * < 0 sets state 0xF. State 5 and 6 aim sub.pos (player-based, or (0, -1, 0x400)), turn toward
