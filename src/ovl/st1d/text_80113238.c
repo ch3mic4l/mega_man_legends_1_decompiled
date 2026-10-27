@@ -178,6 +178,8 @@ extern u32 D_8008CE74;
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
 
 void func_80113BB0(StgRec *);
+/* Switch on f09. Case 0: f09 += 1, then falls into case 1. Case 1: decrements the byte at +0xA and,
+ * when it reaches 0, sets f08 to 3 and f09 to 0. Calls func_80113BB0(arg0) in every case. */
 void func_801138E8(StgRec *arg0) {
     u8 step = arg0->f09;
     u8 left;
@@ -235,6 +237,9 @@ void func_80113958(StgRec *arg0) {
     func_80113BB0(arg0);
 }
 
+/* Takes a record from func_80031618; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
+ * copies the 8 bytes at +0x310 of arg0 to its f38, then calls func_80047148(arg0, &arg0->pos) and
+ * func_80031824(arg0). */
 void func_80113A34(StgRec *arg0) {
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -248,10 +253,13 @@ void func_80113A34(StgRec *arg0) {
     }
 }
 
+/* Calls func_80031824(arg0). */
 void func_80113AAC(StgRec *arg0) {
     func_80031824((u8 *)arg0);
 }
 
+/* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and the signed byte f0E is not -1; otherwise
+ * returns 0. */
 s32 func_80113ACC(StgRec *obj) {
     if (Sce_flag_test(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
@@ -264,6 +272,9 @@ s32 func_80113ACC(StgRec *obj) {
 }
 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+/* Copies the 8 bytes at +0x180 of arg0 to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to
+ * its fC4; with the three halfwords {2, 9, 4} calls func_80030418(arg0, D_800B51B0, sp20, sp10) and
+ * returns 0 when its result has mask 0x10, else 1. */
 s32 func_80113B18(StgRec *arg0) {
     s32 sp10[4];
     s16 sp20[3];
@@ -279,6 +290,9 @@ s32 func_80113B18(StgRec *arg0) {
     return 1;
 }
 
+/* Reads the word at f320 (vx, vy); when its low 24 bits are nonzero and mask 0x38000000 of the word
+ * is set: fB2 = f6E, f6E -= the low 24 bits, f30A = 0xA, and when f6E is <= 0 (s16) f08 = 4 and f09
+ * = 0; then f15E = 0x7FFF (inside the outer test, after the inner one). */
 void func_80113BB0(StgRec *arg0) {
     u32 temp_a2;
     u32 temp_v1;
@@ -297,6 +311,9 @@ void func_80113BB0(StgRec *arg0) {
     }
 }
 
+/* Builds a matrix (words 0x1000 at mtx[0], [2], [4]), calls RotMatrixY with arg1 (plus 0x800 when
+ * arg2 < 0), and applies it with ApplyMatrixSV to the vector (x = arg4, y = arg3, z = -arg2); when
+ * arg2 < 0, x is -arg4 and z is arg2. The result is stored (as a StgPos) at arg0, which is returned. */
 void *func_80113C18(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     StgPos in;
     StgPos out;
@@ -330,6 +347,11 @@ void *func_80113C18(void *arg0, s32 arg1, s16 arg2, s16 arg3, s32 arg4) {
     return arg0;
 }
 
+/* Takes a record from func_80031518; when there is one: sets its flag to 3, kind to 6, byte +3 to
+ * 0, calls func_8002FEA4(arg0, 0x6E, 0, 0), lowers arg0's pos.y by 0x3C, copies pos to the record's
+ * pos and pos << 16 to its fix, stores f56 in the halfword +0x64 and 0x20, 0x10 in the words +0x9C,
+ * +0xA0, then restores arg0's pos and fix from pos2 and fix2 and calls func_8001A050(0xB2, &pos).
+ * Returns 1 if a record was taken, else 0. */
 s32 func_80113CF8(StgRec *arg0) {
     u8 *temp_v0;
     StgMove *r;
