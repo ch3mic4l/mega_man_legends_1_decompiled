@@ -952,6 +952,10 @@ void Stg_anim_palette_step(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", Stg_anim_palette_step);
 #endif
 
+/* Steps an animation: prev_image = cur_image; with ctl the s8 control byte of the current entry: ctl == -1 returns -1
+ * when entry_ticks == ticks_shown; another negative ctl sets the entry to script + (ctl & 0x7F) * 4; ctl >= 0 moves the
+ * entry on by 4. Then entry_ticks = the entry's duration byte, ticks_shown = 0, cur_image = D_800AD168 + the entry's
+ * frame index * 2, and returns 0. */
 s32 func_8011193C(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
