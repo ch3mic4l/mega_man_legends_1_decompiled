@@ -41,8 +41,8 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80108D18 | st08 | c FUNCTIONAL | devicelint D4/D10, a zero in an s16 local added and tested | 237f9c932 |
 | func_80111680 | st0a | c FUNCTIONAL | devicelint D4, a limit parked in a local | 5a2de1e02 |
 | func_80109074 | st10 | c FUNCTIONAL | devicelint D4/D10, the walkstops1 review's zero-in-an-s16-local form | c8dbe6977 |
-| func_801003A0 | st15 | c FUNCTIONAL | devicelint D4, a bit constant parked in a local | c2ac9df38 |
-| func_801003D8 | st16 | c FUNCTIONAL | devicelint D4, -3 parked in a local | 49dcac35c |
+| func_801003A0 | st15 | c FUNCTIONAL | devicelint D4, a bit constant parked in a local; m7-repromote2: the literal `~2`/`2` form is 17 differing lines (andi 0xFD instead of the register mask) | c2ac9df38 |
+| func_801003D8 | st16 | c FUNCTIONAL | devicelint D4, -3 parked in a local; m7-repromote2: the literal `~2` form is 9 differing lines, 68 vs 76 B (andi 0xFD instead of the register mask) | 49dcac35c |
 | func_80113894 | st17 | c FUNCTIONAL | devicelint D4, the stride 2 parked in a local | 5b89cd8f0 |
 | func_80105DD8 | st1a | c FUNCTIONAL | devicelint D4, constants parked in locals | 23b2e3b77 |
 | func_8010693C | st1a | c FUNCTIONAL | devicelint D4, constants parked in locals; plain form (m7-repromote1): 9 lines differ, 140 vs 144 B (score 725) | 23b2e3b77 |
