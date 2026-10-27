@@ -863,29 +863,29 @@ spawn_done:
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010253C(StgRec *rec) {
-    u8 *arg0 = (u8 *)rec;
-    s16 temp_v0;
-    u8 *temp_v0_2;
-    u8 temp_a0;
-    u8 *temp_s1;
+    u8 *rec_b = (u8 *)rec;
+    s16 timer;
+    u8 *target_obj;
+    u8 target;
+    u8 *sub_rec;
 
-    temp_s1 = arg0 + 0x3E0; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    temp_v0 = *(s16 *)&arg0[0x430]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    if (temp_v0 >= 0x3C) {
-        temp_a0 = arg0[0x43A]; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-        if (temp_a0 == 0xFF) {
-            arg0[0xAC] = 7; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-            func_800322A8(arg0, 7, 0);
-            arg0[0xC] = (u8)(arg0[0xC] | 2); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-        } else if (((s8)arg0[0xE] == temp_a0) || ((s8)arg0[0xD] == temp_a0)) { /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-            temp_v0_2 = func_80036294(temp_a0);
-            temp_v0_2[0xE] = (u8)((temp_v0_2[0xE] & 0xEF) | 0x22); /* PS1-layout: +0xE of the u8 * that func_80036294 returns: no record type */
+    sub_rec = rec_b + 0x3E0; /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+    timer = *(s16 *)&rec_b[0x430]; /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+    if (timer >= 0x3C) {
+        target = rec_b[0x43A]; /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+        if (target == 0xFF) {
+            rec_b[0xAC] = 7; /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+            func_800322A8(rec_b, 7, 0);
+            rec_b[0xC] = (u8)(rec_b[0xC] | 2); /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+        } else if (((s8)rec_b[0xE] == target) || ((s8)rec_b[0xD] == target)) { /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
+            target_obj = func_80036294(target);
+            target_obj[0xE] = (u8)((target_obj[0xE] & 0xEF) | 0x22); /* PS1-layout: +0xE of the u8 * that func_80036294 returns: no record type */
         }
-        *(s16 *)&temp_s1[0x50] = 0; /* PS1-layout: record +0x430: the unnamed bytes at 0x430 (pad3B4) */
-        arg0[0xA] = (u8)(arg0[0xA] + 1); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+        *(s16 *)&sub_rec[0x50] = 0; /* PS1-layout: record +0x430: the unnamed bytes at 0x430 (pad3B4) */
+        rec_b[0xA] = (u8)(rec_b[0xA] + 1); /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
         return;
     }
-    *(s16 *)&arg0[0x430] = (s16)(temp_v0 + 1); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec_b[0x430] = (s16)(timer + 1); /* PS1-layout: rec_b is a u8 * parameter: the record is untyped here */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010253C);

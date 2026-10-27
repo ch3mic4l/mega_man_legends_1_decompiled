@@ -1212,59 +1212,59 @@ void func_8010D0A4(ObjHdr *h) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010D27C(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     u8 *sub;
     s32 v;
 
-    func_8003354C((u8 *)arg0);
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f02 = 0x37;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f02 = 0x67;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x180; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    arg0->f78 = PS1_A(D_80114E38);
-    arg0->f158 = 0x01800180;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
-    *(u32 *)((u8 *)arg0 + 0x70) = 0; /* PS1-layout: the f70 word through a cast; the plain s32 field store is scheduled after the table load */
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout: a word over f74 and its padding */
-    *((u8 *)arg0 + 0x386) = 0; /* PS1-layout */
-    *((u8 *)arg0 + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: a byte inside f70 */
-    *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB]; /* PS1-layout */
-    arg0->f1DC = 0;
-    arg0->f1D8 = 0;
-    arg0->f1DD = 0x1E;
-    *((u8 *)arg0 + 0x67) = 0; /* PS1-layout */
-    arg0->fCA = 0;
-    func_80036478((u8 *)arg0 + 0x368, 5, -0x60U); /* PS1-layout */
-    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
-    sub = (u8 *)arg0 + 0x348; /* PS1-layout */
-    arg0->f6E = v;
-    arg0->fB0 = v;
-    arg0->fB2 = v;
-    arg0->f08 = 1;
+    func_8003354C((u8 *)rec);
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f02 = 0x37;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f02 = 0x67;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x180; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    rec->f78 = PS1_A(D_80114E38);
+    rec->f158 = 0x01800180;
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
+    *(u32 *)((u8 *)rec + 0x70) = 0; /* PS1-layout: the f70 word through a cast; the plain s32 field store is scheduled after the table load */
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout: a word over f74 and its padding */
+    *((u8 *)rec + 0x386) = 0; /* PS1-layout */
+    *((u8 *)rec + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: a byte inside f70 */
+    *(s16 *)((u8 *)rec + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB]; /* PS1-layout */
+    rec->f1DC = 0;
+    rec->f1D8 = 0;
+    rec->f1DD = 0x1E;
+    *((u8 *)rec + 0x67) = 0; /* PS1-layout */
+    rec->fCA = 0;
+    func_80036478((u8 *)rec + 0x368, 5, -0x60U); /* PS1-layout */
+    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: byte +8 of the translated per-kind record */
+    sub = (u8 *)rec + 0x348; /* PS1-layout */
+    rec->f6E = v;
+    rec->fB0 = v;
+    rec->fB2 = v;
+    rec->f08 = 1;
     /* The f385/f384 stores are written in each arm: a store after the join loads 0x78 after the call setup and moves the f384 store, and the original has the byte loaded in each arm. */
-    if (arg0->f03 == 0) {
-        arg0->f44 = 0x80;
-        arg0->f09 = 0;
-        arg0->state = 0;
-        arg0->f0F = 0;
-        arg0->fAC = 1;
-        arg0->f385 = 0x78;
-        *((u8 *)arg0 + 0x384) = 0; /* PS1-layout */
+    if (rec->f03 == 0) {
+        rec->f44 = 0x80;
+        rec->f09 = 0;
+        rec->state = 0;
+        rec->f0F = 0;
+        rec->fAC = 1;
+        rec->f385 = 0x78;
+        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
     } else {
-        arg0->f08 = 3;
-        arg0->f44 = 0x2D0;
-        arg0->fAC = 0;
-        arg0->f385 = 0x78;
-        *((u8 *)arg0 + 0x384) = 0; /* PS1-layout */
+        rec->f08 = 3;
+        rec->f44 = 0x2D0;
+        rec->fAC = 0;
+        rec->f385 = 0x78;
+        *((u8 *)rec + 0x384) = 0; /* PS1-layout */
     }
-    arg0->f15E = 0x4210;
-    arg0->f4E = 0x60;
-    func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
+    rec->f15E = 0x4210;
+    rec->f4E = 0x60;
+    func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
     *(u32 *)(sub + 8) = 0; /* PS1-layout: the word at +0x350 */
-    func_8010D424((u8 *)arg0);
+    func_8010D424((u8 *)rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010D27C);

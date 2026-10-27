@@ -1818,23 +1818,23 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011BC80(void) {
-    StgRec *temp_v0;
-    s32 temp_v1;
+    StgRec *obj;
+    s32 one;
 
-    temp_v0 = (StgRec *)func_80031498();
-    temp_v1 = 1;
-    if (temp_v0 != NULL) {
-        temp_v0->f02 = 0x13;
-        temp_v0->f04 = 2;
-        temp_v0->f20 = 0xFF3F0000;
-        temp_v0->f00 = temp_v1;
-        temp_v0->f03 = 0;
-        temp_v0->f0F = temp_v1;
-        temp_v0->f1C = 0;
-        temp_v0->f24 = 0x08FC0000;
-        temp_v0->f56 = 0;
-        func_80030150((s32 *)&((StgMove *)temp_v0)->fix, (s16 *)&((StgMove *)temp_v0)->pos);
-        temp_v0->f06 |= 0x20;
+    obj = (StgRec *)func_80031498();
+    one = 1;
+    if (obj != NULL) {
+        obj->f02 = 0x13;
+        obj->f04 = 2;
+        obj->f20 = 0xFF3F0000;
+        obj->f00 = one;
+        obj->f03 = 0;
+        obj->f0F = one;
+        obj->f1C = 0;
+        obj->f24 = 0x08FC0000;
+        obj->f56 = 0;
+        func_80030150((s32 *)&((StgMove *)obj)->fix, (s16 *)&((StgMove *)obj)->pos);
+        obj->f06 |= 0x20;
         return 0;
     }
     return 1;

@@ -1129,14 +1129,14 @@ PS1_LAYOUT(StgEffectPoints, 0x1F8);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. Its byte identity at commit dc834c6fe is the equivalence proof (no functest). */
 void func_8010B7A4(u8 *a0) {
-    StgRec *arg0 = (StgRec *)a0;
-    StgCursorFx *c = (StgCursorFx *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgRec *rec = (StgRec *)a0;
+    StgCursorFx *c = (StgCursorFx *)((u8 *)rec + 0x4E0); /* PS1-layout */
     StgPos pos;
     u8 *slot;
     u32 i;
     u32 j;
 
-    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     if (c->f04 == 0) {
         /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
         c->f04 = (s8)D_8011BD48[rand() & 7];
@@ -1147,7 +1147,7 @@ void func_8010B7A4(u8 *a0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = *(StgPos *)&((StgEffectPoints *)arg0)->points[idx];
+                fx->f38 = *(StgPos *)&((StgEffectPoints *)rec)->points[idx];
                 fx->f0D = 2;
             }
         }
@@ -1158,7 +1158,7 @@ void func_8010B7A4(u8 *a0) {
     slot = (u8 *)c;
     j = 0;
     do {
-        pos = *(StgPos *)&((StgEffectPoints *)arg0)->points[D_8011BCC8[j]];
+        pos = *(StgPos *)&((StgEffectPoints *)rec)->points[D_8011BCC8[j]];
         pos.y = pos.y - D_8011BCC9[j];
         i++;
         PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1C = pos.x; /* PS1-layout */

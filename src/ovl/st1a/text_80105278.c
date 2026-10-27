@@ -350,14 +350,14 @@ void func_80105DA0(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105DD8(StgRec *rec) {
-    PL_WORK *temp_v1;
+    PL_WORK *pl;
     s32 mask;
 
     if (rec->f10 == 0) {
-        temp_v1 = (PL_WORK *)D_800B51B0;
+        pl = (PL_WORK *)D_800B51B0;
         D_800B55F8 = 0x30;
         mask = -3;
-        temp_v1->f00 &= mask;
+        pl->f00 &= mask;
         *PS1_P(u8, *(u32 *)((u8 *)rec + 0x54)) &= mask; /* PS1-layout: a word over f54 and f56 */
         *PS1_P(u8, rec->f28) |= 2;
         D_800BBB38 = 3;

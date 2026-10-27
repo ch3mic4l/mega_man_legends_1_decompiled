@@ -314,13 +314,13 @@ u32 *func_8002D464(void);
  * the position words from fA/fC/fE/f8 and fixed words for the rest. The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801028D0(u8 *h, s32 arg1) {
+void func_801028D0(u8 *h, s32 color) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
     s32 drift;
 
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
+    packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
     packet[7] = 0x1F40;

@@ -1760,24 +1760,24 @@ void func_801044B4(u8 *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d905c2bfd is the equivalence proof (no functest). */
 void func_80104548(u8 *h) {
-    StgRec *arg0 = (StgRec *)h; /* table handler type */
+    StgRec *rec = (StgRec *)h; /* table handler type */
     StgRec *obj;
-    s16 *pos = (s16 *)((u8 *)arg0 + 0x324); /* PS1-layout: a position at 0x324 */
+    s16 *pos = (s16 *)((u8 *)rec + 0x324); /* PS1-layout: a position at 0x324 */
     s16 turn;
 
-    obj = (StgRec *)func_80036294(arg0->f0C);
+    obj = (StgRec *)func_80036294(rec->f0C);
     *(StgPos *)pos = ((StgMove *)obj)->pos;
-    *(StgPos32 *)((u8 *)arg0 + 0x314) = ((StgMove *)obj)->fix; /* PS1-layout */
-    func_8002FFC4(pos, (s32 *)((u8 *)arg0 + 0x314) /* PS1-layout: four fixed-point words */, obj->f56, 0xC00, 0, 0);
-    turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)pos, arg0->f56, 0x20);
+    *(StgPos32 *)((u8 *)rec + 0x314) = ((StgMove *)obj)->fix; /* PS1-layout */
+    func_8002FFC4(pos, (s32 *)((u8 *)rec + 0x314) /* PS1-layout: four fixed-point words */, obj->f56, 0xC00, 0, 0);
+    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)pos, rec->f56, 0x20);
     if (turn == 0 && obj->f09 != 5) {
-        *((u8 *)&arg0->sub.flags + 1) = 0; /* the high byte of the flags, 0x349 */
-        arg0->f0D = 0;
-        arg0->state = 0;
-        *((u8 *)&arg0->sub.f4 + 1) &= 0xF7; /* the high byte of f4, 0x34D */
+        *((u8 *)&rec->sub.flags + 1) = 0; /* the high byte of the flags, 0x349 */
+        rec->f0D = 0;
+        rec->state = 0;
+        *((u8 *)&rec->sub.f4 + 1) &= 0xF7; /* the high byte of f4, 0x34D */
         return;
     }
-    arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+    rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104548);
@@ -1827,11 +1827,11 @@ PS1_LAYOUT(StgSt19Sub, 0x88);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit a400745dc is the equivalence proof (no functest). */
 void func_801046A0(St19Rec344 *h) {
-    StgRec *arg0 = (StgRec *)h; /* table handler type */
-    VECTOR sp18; /* func_80030058 writes all four words */
-    StgSt19Sub *sub = (StgSt19Sub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
+    StgRec *rec = (StgRec *)h; /* table handler type */
+    VECTOR dir_vec; /* func_80030058 writes all four words */
+    StgSt19Sub *sub = (StgSt19Sub *)((u8 *)rec + 0x2C8); /* PS1-layout */
     StgRec *p;
-    u8 v = *((u8 *)&arg0->sub.f6 + 1); /* PS1-layout: the high byte of f6, 0x34F */
+    u8 v = *((u8 *)&rec->sub.f6 + 1); /* PS1-layout: the high byte of f6, 0x34F */
     s8 row; /* narrow like the original: the table index is scaled by (row << 24) >> 21 */
     s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
     s32 k;
@@ -1844,7 +1844,7 @@ void func_801046A0(St19Rec344 *h) {
     }
     if (sub->f7C == 0) {
         i = 1;
-        func_8001A050(0x1B3, &arg0->pos);
+        func_8001A050(0x1B3, &rec->pos);
         do {
             if (sub->hp[i] > 0) {
                 p = (StgRec *)func_80031518();
@@ -1858,25 +1858,25 @@ void func_801046A0(St19Rec344 *h) {
                     } else {
                         ang = (0xFFF - D_80117A14[row].ang) & 0xFFF;
                     }
-                    p->f64 = (arg0->f56 + ang) & 0xFFF;
+                    p->f64 = (rec->f56 + ang) & 0xFFF;
                     k = 3;
                     if (i == 0) {
                         k = 1;
                     }
                     /* the store order is kept for the match (x, z, y, then the three fixed-point words) */
-                    p->pos.x = arg0->f180[k].vx;
-                    p->pos.z = arg0->f180[k].vz;
-                    p->pos.y = arg0->f180[k].vy;
+                    p->pos.x = rec->f180[k].vx;
+                    p->pos.z = rec->f180[k].vz;
+                    p->pos.y = rec->f180[k].vy;
                     ((StgMove *)p)->fix.x = (u32)(s32)p->pos.x << 16;
                     ((StgMove *)p)->fix.y = (u32)(s32)p->pos.y << 16;
                     ((StgMove *)p)->fix.z = (u32)(s32)p->pos.z << 16;
                     if (i == 0) { /* the call is repeated in both arms: the last argument is negated in one */
-                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
+                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
                     } else {
-                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
+                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
                     }
-                    func_80030058((s32 *)&sp18, p->f64, 0x600, 0, 0);
-                    sub->vec = sp18;
+                    func_80030058((s32 *)&dir_vec, p->f64, 0x600, 0, 0);
+                    sub->vec = dir_vec;
                     func_80030150((s32 *)&sub->vec, sub->pos);
                     p->f44 = (u32)(u16)sub->pos[0] << 8;
                     p->f48 = (u32)(u16)sub->pos[2] << 8;

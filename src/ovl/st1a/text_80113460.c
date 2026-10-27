@@ -306,110 +306,110 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801146D8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    u8 temp_a1;
-    u8 *temp_s1;
+    StgRec *rec = (StgRec *)h;
+    u8 anim;
+    u8 *sub_rec;
     u8 *scene = D_800C4C48; /* kept in a local: the original holds the scene record base in a saved register across the calls */
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->fAD = arg0->fAC;
-    temp_s1 = arg0->f4E0;
-    switch (arg0->f08) {
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    rec->fAD = rec->fAC;
+    sub_rec = rec->f4E0;
+    switch (rec->f08) {
     case 0:
-        func_80114A7C(arg0, temp_s1);
+        func_80114A7C(rec, sub_rec);
         break;
     case 1:
-        arg0->fAD = 0xFF;
+        rec->fAD = 0xFF;
         if (scene[9] == 0x1B && *(s32 *)(scene + 0x10) == 5) { /* PS1-layout */
-            func_80114B48(arg0, (StgInitB *)temp_s1, 2);
-            arg0->f08++;
+            func_80114B48(rec, (StgInitB *)sub_rec, 2);
+            rec->f08++;
         }
         break;
     case 2:
         if (scene[9] == 0x1B) { /* PS1-layout: scene byte +9 */
             switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
             case 0x64:
-                func_80114B20(arg0, (StgInitA *)temp_s1, 1);
+                func_80114B20(rec, (StgInitA *)sub_rec, 1);
                 /* fallthrough */
             case 0x1E:
-                func_80114B48(arg0, (StgInitB *)temp_s1, 2);
+                func_80114B48(rec, (StgInitB *)sub_rec, 2);
                 break;
             case 0xD7:
-                func_80114B20(arg0, (StgInitA *)temp_s1, 0);
+                func_80114B20(rec, (StgInitA *)sub_rec, 0);
                 /* fallthrough */
             case 0x32:
             case 0x14:
-                func_80114B48(arg0, (StgInitB *)temp_s1, 0);
+                func_80114B48(rec, (StgInitB *)sub_rec, 0);
                 break;
             case 0x3C:
             case 0xFA:
-                func_80114B20(arg0, (StgInitA *)temp_s1, 3);
+                func_80114B20(rec, (StgInitA *)sub_rec, 3);
                 break;
             }
         }
         if (scene[9] == 0x1D && *(s32 *)(scene + 0x10) == 1) { /* PS1-layout */
-            func_80114B20(arg0, (StgInitA *)temp_s1, 2);
-            func_80114B48(arg0, (StgInitB *)temp_s1, 1);
-            arg0->f08++;
+            func_80114B20(rec, (StgInitA *)sub_rec, 2);
+            func_80114B48(rec, (StgInitB *)sub_rec, 1);
+            rec->f08++;
         }
         break;
     case 3:
         if (*(s32 *)(scene + 0x10) == 0x19) { /* PS1-layout */
-            arg0->fAC = 2;
-            ((StgTabRec *)temp_s1)->f02 = 0;
-            func_80114B48(arg0, (StgInitB *)temp_s1, 3);
-            arg0->f08++;
+            rec->fAC = 2;
+            ((StgTabRec *)sub_rec)->f02 = 0;
+            func_80114B48(rec, (StgInitB *)sub_rec, 3);
+            rec->f08++;
         }
         break;
     case 4:
-        if (arg0->fA4 == 0xF) {
-            ((StgTabRec *)temp_s1)->f02 = 0xF;
-            arg0->f08++;
+        if (rec->fA4 == 0xF) {
+            ((StgTabRec *)sub_rec)->f02 = 0xF;
+            rec->f08++;
         }
         break;
     case 5:
-        arg0->fAD = 0xFF;
+        rec->fAD = 0xFF;
         switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
         case 0x82:
-            func_80114B48(arg0, (StgInitB *)temp_s1, 3);
-            arg0->f08++;
+            func_80114B48(rec, (StgInitB *)sub_rec, 3);
+            rec->f08++;
             break;
         case 0x5F:
-            func_80114B48(arg0, (StgInitB *)temp_s1, 1);
+            func_80114B48(rec, (StgInitB *)sub_rec, 1);
             break;
         case 0x6E:
-            func_80114B20(arg0, (StgInitA *)temp_s1, 4);
+            func_80114B20(rec, (StgInitA *)sub_rec, 4);
             break;
         }
         break;
     case 6:
         switch (*(s32 *)(scene + 0x10)) { /* PS1-layout */
         case 0x91:
-            func_80114B48(arg0, (StgInitB *)temp_s1, 1);
+            func_80114B48(rec, (StgInitB *)sub_rec, 1);
             break;
         case 0xA0:
-            func_80114B48(arg0, (StgInitB *)temp_s1, 3);
+            func_80114B48(rec, (StgInitB *)sub_rec, 3);
             break;
         case 0xC6:
-            func_80114B48(arg0, (StgInitB *)temp_s1, 1);
-            arg0->f08++;
+            func_80114B48(rec, (StgInitB *)sub_rec, 1);
+            rec->f08++;
             break;
         case 0xF0:
-            func_80114B20(arg0, (StgInitA *)temp_s1, 4);
+            func_80114B20(rec, (StgInitA *)sub_rec, 4);
             break;
         }
         break;
     case 7:
         break;
     }
-    func_80114B70(arg0, temp_s1);
-    temp_a1 = arg0->fAC;
-    if (temp_a1 != arg0->fAD) {
-        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)((StgTabRec *)temp_s1)->f02);
+    func_80114B70(rec, sub_rec);
+    anim = rec->fAC;
+    if (anim != rec->fAD) {
+        func_800322A8((u8 *)rec, (s32)anim, (s32)((StgTabRec *)sub_rec)->f02);
     } else {
-        func_80032488(arg0);
+        func_80032488(rec);
     }
 }
 #else
@@ -1404,17 +1404,17 @@ void func_80116B78(StgRec *arg0) {
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116C10(StgRec *r) {
     StgMove *m;
-    u8 *temp_s1;
-    s32 temp_v0;
+    u8 *sub_rec;
+    s32 ground_y;
 
-    temp_s1 = (u8 *)r + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the access at +0x14 continues past f4E0 */
+    sub_rec = (u8 *)r + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the access at +0x14 continues past f4E0 */
     *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ = 0;
     if (func_8004B414((u8 *)r) & 0xF00) {
         *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 1;
     }
     if ((s8)r->f74 == 0) {
-        temp_v0 = func_80048E6C((u8 *)r);
-        if (temp_v0 != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
+        ground_y = func_80048E6C((u8 *)r);
+        if (ground_y != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
             if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
                 m = (StgMove *)r;
                 m->pos = m->pos2;
@@ -1422,10 +1422,10 @@ void func_80116C10(StgRec *r) {
                 *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 4;
             }
         } else {
-            r->pos.y = (s16)temp_v0;
-            ((StgMove *)r)->fix2.y = (u32)temp_v0 << 0x10;
+            r->pos.y = (s16)ground_y;
+            ((StgMove *)r)->fix2.y = (u32)ground_y << 0x10;
         }
-        *(u32 *)(temp_s1 + 0x14) /* PS1-layout */ |= 2;
+        *(u32 *)(sub_rec + 0x14) /* PS1-layout */ |= 2;
     }
 }
 #else

@@ -678,7 +678,7 @@ void func_801133E0(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113460(StgRec *rec) {
-    u8 *var_s1 = (u8 *)rec + 0x4E0; /* PS1-layout */
+    u8 *sub_rec = (u8 *)rec + 0x4E0; /* PS1-layout */
 
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 6, 0);
@@ -686,7 +686,7 @@ void func_80113460(StgRec *rec) {
         rec->state++;
     }
     if (D_800C4C58 == 0xA || D_800C4C58 == 0x1E) {
-        func_801139E4(rec, (St19Rec14 *)var_s1, 0xF);
+        func_801139E4(rec, (St19Rec14 *)sub_rec, 0xF);
     }
 }
 #else
@@ -824,9 +824,9 @@ void func_80113874(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113930(StgRec *rec) {
-    u8 *temp_s1;
+    u8 *sub_rec;
 
-    temp_s1 = (u8 *)rec + 0x4E0; /* PS1-layout */
+    sub_rec = (u8 *)rec + 0x4E0; /* PS1-layout */
     if (rec->state == 0) {
         rec->pos.x = 0x3C;
         rec->pos.y = 0;
@@ -834,7 +834,7 @@ void func_80113930(StgRec *rec) {
         rec->f56 = 0;
         func_800322A8((u8 *)rec, 1, 0);
         rec->f114 = 7;
-        func_801139E4(rec, (St19Rec14 *)temp_s1, 0x1F);
+        func_801139E4(rec, (St19Rec14 *)sub_rec, 0x1F);
         rec->f0D = 0;
         rec->f0E = (u8) (rec->f0E + 1);
         rec->state = (u8) (rec->state + 1);
