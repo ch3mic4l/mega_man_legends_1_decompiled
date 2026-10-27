@@ -63,6 +63,8 @@ void func_8011335C(StgRec *actor) {
 
 extern s32 D_8012BA40[4];
 
+/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
+ * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
 void func_801134B8(StgRec *arg0) {
     s16 temp_v0;
 
@@ -85,6 +87,9 @@ void func_801134B8(StgRec *arg0) {
 
 extern s32 D_8012BA78[4];
 
+/* Returns 1 when D_800B5334 equals this record's address, else 0. On a hit: f64 = |func_80031BEC(pos, Player_work pos, f56, 0x800)| >> 3,
+ * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, D_8012BA78 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
+ * Camera_move_start_scene_hold(D_8012BA78, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 func_80113548(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -114,6 +119,8 @@ s32 func_80113548(StgRec *arg0) {
 
 extern u32 D_80125438[];
 
+/* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+ * D_80125438[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
 void func_80113678(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
@@ -138,6 +145,9 @@ void func_80113748(StgRec *obj) {
     PS1_FN(StgFn, D_80125424[obj->f08])(obj);
 }
 
+/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f10 = &D_80125440, f158 = 0x01D701D7, the word at +0x15C =
+ * 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2 and fix2 = copies of pos, rot and fix, f78, f44,
+ * f46, f48, f4C, f4E, f50 = 0, f09 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0), f0D = 0, f08 += 1. */
 void func_80113784(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -175,6 +185,10 @@ void func_80113784(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
+/* When D_800B5334 equals this record's address: D_800B5334 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, builds the vector
+ * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, func_80031198(Player_work pos, pos) + 0x800,
+ * D_800A396C), func_800322A8(record, 1, 0), D_8012BA88 = func_80031198(pos, Player_work pos), f08 = 2. Else when f0D is 0:
+ * func_80032488(record); else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void func_801138A0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
@@ -204,6 +218,7 @@ void func_801138A0(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
+/* func_8002FEA4(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void func_801139B8(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (arg0->f0D == 0) {
@@ -214,6 +229,10 @@ void func_801139B8(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
+/* Same initialisation as func_80113784 but without the f09 = 0 store: ORs 2 into f00, func_8002F9C4(record, NULL), f10 =
+ * &D_80125440, f158 = 0x01D701D7, the word at +0x15C = 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2
+ * and fix2 = copies of pos, rot and fix, f78, f44, f46, f48, f4C, f4E, f50 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0),
+ * f0D = 0, f08 += 1. */
 void func_80113A1C(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -252,6 +271,8 @@ void func_80113A1C(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
+/* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
+ * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
 void func_80113B34(StgRec *arg0) {
     s16 temp_v0;
 
@@ -267,6 +288,7 @@ void func_80113B34(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0), f08 += 1. Else func_80032488(record). */
 void func_80113BDC(StgRec *arg0) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
@@ -277,6 +299,8 @@ void func_80113BDC(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
+ * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
 void func_80113C40(StgRec *arg0) {
     s16 temp_v0;
     PL_WORK *pl;
@@ -319,6 +343,9 @@ void func_80113CF4(ObjHdr *obj) {
     ((StgRec *)obj)->state = ((StgRec *)obj)->state + 1;
 }
 
+/* Initialises the record: f64 = 0x80, ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200,
+ * f15E = 0x4210, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f78 = &D_80125458, f6E, fB0, fB2, f10, f54, f58 and the words
+ * at +0x44 and +0x48 = 0, f08 = 1, f09 = 0, state and f0B = 0, func_800322A8(record, 2, 0). */
 void func_80113DE4(StgRec *arg0) {
     s32 h;
     /* unused frame slot shared with the sibling functions func_801141EC, func_8011D2B4, func_8011D720 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
