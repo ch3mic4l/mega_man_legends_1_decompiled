@@ -406,6 +406,9 @@ extern u32 D_80116168[];
 typedef void StgSlotFn(StgRec *, StgSpark *);
 typedef void StgSlotArgFn(StgSpark *, s32);
 
+/* slot = the spark entry at arg0 + (arg1 & 0xFF) * 0x80 + 0x14 + (arg2 & 0xFF) * 0x10. Calls
+ * D_80116154[(s8)byte 0](arg0, slot); then, when (byte 1 >> (arg1 & 0xFF)) & 1 is nonzero,
+ * calls D_80116168[(s8)byte 0xB](slot, the word at +0x10). */
 void func_80108BDC(void *arg0, s32 arg1, s32 arg2) {
     u8 *r = (u8 *)arg0;
     s32 bit = arg1 & 0xFF; /* mask kept: without it the andi is dropped (1 differing line) */
@@ -602,6 +605,10 @@ void func_80109294(StgSpark *p, s32 color) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109294);
 #endif
 
+/* Does nothing unless phase < 2 (unsigned byte). Otherwise t = D_80116174[(s16)life >> 2],
+ * packet = func_8002D464(), and its words: [1] = arg1 - step * 0x10101, [2] = fA (low
+ * halfword) | fC << 16, [3] = t | 0x3D480000, [4] = fE, [5] = (t + 0x1F) | 0x2E0000, [6] = f8
+ * (as u16), [7] = t | 0x1F00, [8] = 8, [9] = (t + 0x1F) | 0x1F00. */
 void func_80109364(StgSpark *arg0, s32 arg1) {
     s32 temp_a0;
     u32 *packet;
@@ -935,6 +942,13 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A350);
 #endif
 
 
+/* Clears the byte at f330, then switches on state. 0: when the countdown byte s->f4B (at
+ * +0x333) is nonzero: f4B--, func_8002FFC4(&pos, &fix, f56 + 0x800, f44, 0, 0), f44 -= 0xA;
+ * else f09 = 1, byte f336 = 0, byte at +0x33B = 0, byte +0x332 &= 0xFB. 1: the same with f56
+ * (no +0x800) as the angle. 2: when fAD != (u8)fAC: func_80032304(arg0, fAC, 0), fAD = fAC;
+ * else when fA7 == -1: f09 = 1, f336 byte = 0, byte +0x33B = 0, fAC = 0, byte +0x332 &= 0xFB,
+ * func_80032304(arg0, 0, 0), fAD = fAC. After the switch, when func_8004B414(arg0) & 0x3000 is zero,
+ * pos.y = func_80048E6C(arg0) and f20 = pos.y << 16. */
 void func_8010A424(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     s16 yy;
@@ -2425,6 +2439,12 @@ void func_8010D6C0(StgRec *arg0) {
 
 #include "distbyte.h"
 
+/* Switch on state. 0: state++, fAC = 0xC, return. 1: when fA7 < 0: state++, fAC = 8,
+ * func_8001A050(0xA1, &pos), func_8001A050(0xA2, &pos), f440 |= 0x400; return. 2: when fA6 != 0,
+ * func_8001A050(0x151, &pos), func_800398F8(0x10, 0x400, 0x2000, &pos); when fA7 < 0: fAC =
+ * 0xB, state++; then in every case 2 pass it stores 0x7FFF into the 15 halfwords at +0x186,
+ * +0x18E ... +0x1F6 (8 bytes apart); return. 3: when fA7 < 0: the halfword at +0x480 = 0x78
+ * and f440 |= 1. */
 void func_8010DAA8(StgRec *arg0) {
     s16 bright;
     u32 p;
@@ -2861,6 +2881,9 @@ s32 func_8010E8A0(StgRecF440 *actor) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E8A0);
 #endif
 
+/* Returns 4 or 3 (arg1 unused). When the player's f76 != 0 and its fC0 equals arg0's address:
+ * 4 if (the halfword at fC0 + 0x442 & 0xF) < 6, else 3. Otherwise: 4 if (the halfword at arg0
+ * + 0x442 & 0xF) < 9, else 3. */
 s8 func_8010E95C(StgRec *arg0, u8 *arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 *blk = (u16 *)((u8 *)arg0 + 0x440); /* PS1-layout */
