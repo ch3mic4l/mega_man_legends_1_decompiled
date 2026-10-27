@@ -208,8 +208,6 @@ void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1) {
 
 extern s32 D_800D9090[3]; /* the 12 bytes before D_800D909C */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 0d7903c81 is the equivalence proof (no functest). */
 void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     SVECTOR vel;
     SVECTOR rot;
@@ -218,7 +216,7 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     s32 speed;
     s32 k;
     StgMove *m = (StgMove *)r;
-    StgPos *p90 = (StgPos *)((u8 *)r + 0x90); /* PS1-layout */
+    StgPosUV *p90 = (StgPosUV *)((u8 *)r + 0x90); /* PS1-layout */
     s32 x;
     s32 y;
     s32 z;
@@ -263,9 +261,9 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     p90->z = z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
-    /* matching: the two bytes of p90->w are stored one at a time through its address (a word cached in a local changes 27 listing lines and grows the function from 588 to 596 bytes); the +0x98 and f0B stores come after both, as the original schedules them */
-    ((u8 *)&p90->w)[0] = D_800D909C[0]; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_800D90A0[0]; /* PS1-layout */
+    /* matching: the +0x98 and f0B stores come after both size bytes, as the original schedules them */
+    p90->u = D_800D909C[0];
+    p90->v = D_800D90A0[0];
     *(u16 *)((u8 *)r + 0x98) = 0x18; /* PS1-layout */
     r->f0B = 0;
     func_800D8CB8(r, &mat);
@@ -281,6 +279,3 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     }
     func_800D8D28(r);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8E44);
-#endif

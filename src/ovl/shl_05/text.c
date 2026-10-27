@@ -191,22 +191,20 @@ void func_800D8B90(StgRec *arg0) {
     *((u8 *)arg0 + 0x97) = D_800D95BC[arg0->f09 * 2 + 1]; /* PS1-layout */
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d81a1e0de is the equivalence proof (no functest). */
 void func_800D8D60(StgRec *arg0) {
-    u16 temp_a0;
-    u16 temp_a1;
-    u16 temp_v1;
+    s32 temp_a0;
+    s32 temp_a1;
+    s32 temp_v1;
     u8 *temp_v0;
-    StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
+    StgPosUV *p90 = (StgPosUV *)((u8 *)arg0 + 0x90); /* PS1-layout */
 
     arg0->f88 = 0x3D48000E;
     temp_v1 = ((u16 *)((u8 *)arg0 + 0x1C))[1]; /* PS1-layout: high halves of fix x, y, z */
     temp_a0 = ((u16 *)((u8 *)arg0 + 0x1C))[3];
     temp_a1 = ((u16 *)((u8 *)arg0 + 0x1C))[5];
     arg0->f8C = 0x2C808080;
-    ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */
+    p90->u = 0xD8;
+    p90->v = 0xD8;
     *(u16 *)&arg0->f98 = 0x20; /* PS1-layout */
     arg0->pos.x = temp_v1;
     p90->x = temp_v1;
@@ -221,9 +219,6 @@ void func_800D8D60(StgRec *arg0) {
     arg0->f00 = 0;
     func_80031930((u8 *)arg0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8D60);
-#endif
 
 /* Per-frame step of the object once it has landed: a hit (func_80037694) or a set f7C releases it (an effect record from the pool, if one is
  * free, is set up by func_800D9450, then the record is cleared and released); otherwise the previous fix/pos are saved at 0x34/0x2C, the
@@ -291,11 +286,9 @@ void func_800D8DF4(StgRec *arg0) {
 /* Sets the record up for its next placement: the two display words at 0x88/0x8C, the halfword position refreshed from the fixed-point one
  * (func_80030150), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
  * at 0x98 and bit 1 of the flags. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 2690717ef is the equivalence proof (no functest). */
 void func_800D8FEC(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0; /* PS1-layout */
-    StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
+    StgPosUV *p90 = (StgPosUV *)((u8 *)arg0 + 0x90); /* PS1-layout */
 
     arg0->f88 = 0x3D48000E;
     arg0->f8C = 0x2C808080;
@@ -307,15 +300,11 @@ void func_800D8FEC(StgRec *arg0) {
     p90->z = arg0->pos.z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
-    /* two byte stores to the halves of w (a cached pointer to it changes 11 lines and grows the function from 196 to 208 bytes) */
-    ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */
+    p90->u = 0xD8;
+    p90->v = 0xD8;
     *(u16 *)&arg0->f98 = 0x20; /* PS1-layout */
     arg0->f00 |= 2;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D8FEC);
-#endif
 
 void func_800D9574(StgRec *arg0, StgFx *arg1);
 
