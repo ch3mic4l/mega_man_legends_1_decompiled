@@ -663,7 +663,7 @@ void func_8001F070(void);
  * What the tables and the stage are was not seen. */
 void func_8011A2FC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 saved_mode;
+    u32 saved_mode;
 
     switch (obj->f05) {
     case 0:
