@@ -1349,7 +1349,8 @@ extern SndSlot D_800C1CC8[5];
  * original loads 0x7F early into v1); chained or reordered stores do not change it. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
-extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD150[], D_800AD152[];
+extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD152[];
+extern s16 D_800AD150;
 extern u8 D_800AD158[], D_800AD159[], D_800AD15A[];
 extern u32 D_800AD160[];
 extern u8 D_80098840, D_80098788; /* gp-relative scalars */
@@ -1388,7 +1389,7 @@ void func_80019DE0(void) {
     D_800AD144[0] = 0x7F;
     D_800AD146 = 0x7F;
     D_800AD152[0] = 0x7F;
-    D_800AD150[0] = 0x7F;
+    D_800AD150 = 0x7F;
     D_800AD14E[0] = 0x7F;
     D_800AD14C[0] = 0x7F;
     D_800AD158[0] = 0xF;
@@ -1551,32 +1552,33 @@ s32 func_8001A238(s32 id) {
 extern s8 D_800C1B68[];
 s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * attempted for a match (the long run of scaled stores). */
-/* Works out a sound source's left and right volumes from its level `vol` (the 7-bit level, scaled by 129 into 0x7F81..): `srcAddr` the address of the 12-byte
+extern s16 D_800AD148[], D_800AD150;
+extern u32 D_80098A50;
+
+/* Works out a sound source's left and right volumes from its level `vol` (the 7-bit level, scaled by 129 into 0x7F81..): `src` the 12-byte
  * source record (byte 0: kind; words +4 and +8: the pan and the attenuation for kind 0, the position (halfwords +4, +8) for kind 1). Kind 0 pans by
  * the word at +4 (positive: left reduced, else right reduced) and attenuates both by the word at +8; kind 1 (only when `dist` is nonzero) pans by
  * the cosine of the source's bearing from the player (D_80098A50's actor) and attenuates both by (5000 - dist) / 5000; kind 1 with `dist` 0
  * leaves both at the full level and stops. In mono (D_800C1B68) both take the larger. Every other path ends by scaling both by the two master levels
  * D_800AD148 and D_800AD150 (7-bit, / 127). */
-void func_8001A274(s32 srcAddr, s32 vol, s16 *left, s16 *right, s32 dist) {
-    u8 *src = PS1_P(u8, srcAddr);
-    s32 s1 = (u16)vol * 129;
-    s32 w, ang, c, k;
+void func_8001A274(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
+    s16 s1 = vol * 129;
+    s32 ang, c, k;
     u32 l, r;
     u8 *act;
 
-    if (src[0] == 0) {
-        w = *(s32 *)(src + 4);
-        if (w > 0) {
-            *left = (u16)s1 * (0x80 - (u16)w) / 128;
+    /* PS1-layout: src +0 the kind; +4 and +8 the pan and attenuation words (kind 0) or the x and z halfwords (kind 1) */
+    switch (src[0]) {
+    case 0:
+        if (*(s32 *)(src + 4) > 0) { /* PS1-layout */
+            *left = (u16)s1 * (0x80 - (u16)*(s32 *)(src + 4)) / 128; /* PS1-layout */
             *right = s1;
         } else {
             *left = s1;
-            *right = (u16)s1 * (u16)(w + 0x80) / 128;
+            *right = (u16)s1 * (u16)(*(s32 *)(src + 4) + 0x80) / 128; /* PS1-layout */
         }
         if (D_800C1B68[0] != 0) {
+            /* NEEDED: the (u16) reads (without either cast: 1 differing line) */
             l = (u16)*left;
             r = (u16)*right;
             if (r < l) {
@@ -1587,15 +1589,18 @@ void func_8001A274(s32 srcAddr, s32 vol, s16 *left, s16 *right, s32 dist) {
         }
         *left = (u16)*left * (0x80 - *(s32 *)(src + 8)) / 128;
         *right = (u16)*right * (0x80 - *(s32 *)(src + 8)) / 128;
-    } else if (src[0] == 1) {
-        if ((s16)dist == 0) {
+        break;
+    case 1:
+        if (dist == 0) {
             *right = s1;
             *left = s1;
             return;
         }
         act = PS1_P(u8, D_80098A50);
         ang = func_8001E83C(*(s16 *)(act + 0x14), *(s16 *)(act + 0x18), *(s16 *)(src + 4), *(s16 *)(src + 8)); /* PS1-layout */
-        k = (*(s16 *)(act + 0x56) - ang) & 0xFFF;
+        /* NEEDED: the mask as its own statement (one expression: 48 differing lines, score 299) */
+        k = *(s16 *)(PS1_P(u8, D_80098A50) + 0x56) - ang;
+        k &= 0xFFF;
         c = (ccos(k) << 7) >> 12;
         if (c < 0) {
             c = -c;
@@ -1608,6 +1613,7 @@ void func_8001A274(s32 srcAddr, s32 vol, s16 *left, s16 *right, s32 dist) {
             *right = s1;
         }
         if (D_800C1B68[0] != 0) {
+            /* NEEDED: the (u16) reads (without either cast: 1 differing line) */
             l = (u16)*left;
             r = (u16)*right;
             if (r < l) {
@@ -1616,17 +1622,15 @@ void func_8001A274(s32 srcAddr, s32 vol, s16 *left, s16 *right, s32 dist) {
                 *left = r;
             }
         }
-        *left = (u16)*left * (0x1388 - (s16)dist) / 5000;
-        *right = (u16)*right * (0x1388 - (s16)dist) / 5000;
+        *left = (u16)*left * (0x1388 - dist) / 5000;
+        *right = (u16)*right * (0x1388 - dist) / 5000;
+        break;
     }
     *left = (u16)*left * D_800AD148[0] / 127;
     *right = (u16)*right * D_800AD148[0] / 127;
-    *left = (u16)*left * D_800AD150[0] / 127;
-    *right = (u16)*right * D_800AD150[0] / 127;
+    *left = (u16)*left * D_800AD150 / 127;
+    *right = (u16)*right * D_800AD150 / 127;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A274);
-#endif
 
 extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
 
@@ -1683,14 +1687,14 @@ typedef struct {
 } VoiceAttr;
 void SpuSetKeyOnWithAttr(VoiceAttr *attr);
 s32 SsUtGetVagAddr(s16 vab, s16 tone);
-void func_8001A274(s32 a, s32 b, s16 *left, s16 *right, s32 c);
+void func_8001A274(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
 extern s16 D_800C1CF0[];
 extern u8 Sound_voice_priority[];
 
 /* Starts a sound voice: the voice number is the low 5 bits of arg1's byte 3; the volumes come from func_8001A274, the pitch from
  * func_8001A6DC, the sample address from the VAB arg0 and tone arg2[0x16], the envelope from arg2[0x10]/[0x12]; the voice's priority
  * (low nibble of arg1's byte 2) is noted in Sound_voice_priority. arg2 is the 0x18-byte tone record. */
-void func_8001A744(u16 arg0, u8 *arg1, u8 *arg2, s32 arg3) {
+void func_8001A744(u16 arg0, u8 *arg1, u8 *arg2, u8 *arg3) {
     VoiceAttr attr;
     s32 voice = arg1[3] & 0x1F;
 
@@ -1769,7 +1773,7 @@ void func_8001A968(u8 *arg0) {
             break;
         }
         if (func_8001A834(cmd, arg0) != 0) {
-            func_8001A744(vab, cmd, tone, PS1_A(arg0));
+            func_8001A744(vab, cmd, tone, arg0);
         }
     }
 }
