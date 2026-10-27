@@ -2038,7 +2038,7 @@ void func_80103FF4(StgRec *arg0) {
  * = 6, f362 = (u8)fAC; otherwise state = 1; returns either way. Else func_8002FEA4(rec, f44, 0,
  * 0), then each axis is clamped to a box around its centre. x: centre f354.x, half-width f35C;
  * when pos.x > centre + half it becomes centre + half, else when pos.x < centre - half it becomes
- * centre - half; either way state = 5, f366 = 2, f64 = 0x1000 - f56, f350 += 0xA. z: centre the
+ * centre - half; in either clamp case state = 5, f366 = 2, f64 = 0x1000 - f56, f350 += 0xA. z: centre the
  * halfword at +0x358, half-width f35E; the same clamp, with state = 5, f64 = (0x800 - f56) &
  * 0xFFF, f366 = 2, f350 += 0xA. Then the fixed-point x, y, z (f1C, f20, f24) = pos << 16; f350 -=
  * 1 and when it reaches 0: state = 1. */
