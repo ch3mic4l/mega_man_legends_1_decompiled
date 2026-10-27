@@ -9,6 +9,7 @@ import datetime
 import importlib.util
 import json
 import os
+import re
 import shlex
 import shutil
 import stat
@@ -1111,6 +1112,36 @@ def test_collect_all_is_exit_2_when_an_ancestor_of_the_runs_directory_is_not_sea
         parent.chmod(0o755)
     err = capsys.readouterr().err
     assert "failed (exit 4)" in err and "Permission denied" in err and "no permuter run" not in err
+
+
+def test_collect_all_is_exit_2_when_the_inaccessible_path_itself_says_no_such_file_or_directory(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "PATH_RE", re.compile(r"^/.+$"))        # the CLI takes plain names only; the lookup must not depend on that
+    if os.geteuid() == 0:
+        pytest.skip("root reads every directory")
+    parent = env.tmp / "No such file or directory"
+    (parent / "runs").mkdir(parents=True)
+    parent.chmod(0o000)
+    try:
+        env.runs = parent / "runs"
+        assert collect(env, "--collect-all", "--since", "2000-01-01") == 2
+    finally:
+        parent.chmod(0o755)
+    err = capsys.readouterr().err
+    assert "failed (exit 4)" in err and "no permuter run" not in err
+
+
+def test_collect_all_with_an_absent_runs_directory_under_a_searchable_parent_is_exit_0_even_when_named_like_an_error(env, capsys, monkeypatch):
+    monkeypatch.setattr(ff, "PATH_RE", re.compile(r"^/.+$"))
+    (env.tmp / "Permission denied").mkdir()
+    env.runs = env.tmp / "Permission denied" / "runs"
+    assert collect(env, "--collect-all", "--since", "2000-01-01") == 0
+    assert "no permuter run since" in capsys.readouterr().err
+
+
+def test_collect_all_with_a_dangling_symlink_as_runs_directory_is_exit_2(env, capsys):
+    env.runs.symlink_to(env.tmp / "nowhere")
+    assert collect(env, "--collect-all", "--since", "2000-01-01") == 2
+    assert "failed (exit 3)" in capsys.readouterr().err
 
 
 def test_collect_all_with_an_unreadable_run_folder_is_exit_2(env, capsys):

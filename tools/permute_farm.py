@@ -48,6 +48,7 @@ import hashlib
 import io
 import json
 import os
+import posixpath
 import re
 import secrets
 import shlex
@@ -758,11 +759,14 @@ class Collector:
         names = {}
         stamp = since.strftime("%Y-%m-%d %H:%M:%S")
         for side, rem, runs in self.sides():
-            # only a lookup that fails with "No such file or directory" is a clean empty result (exit 0); any other lookup failure (an ancestor not
-            # searchable, an I/O error) prints its message and is exit 4; a `cd` that fails on an existing path is exit 3; `find` keeps its own status
+            # no classification of messages: the parent must be searchable (`cd` fails: exit 4, an ancestor that cannot be searched), then an entry that
+            # is missing from it is the clean empty result (exit 0); a `cd` that fails on an existing runs path is exit 3; `find` keeps its own status
             # (1 on a permission or I/O error, the partial list still printed): nothing is masked
-            cmd = (f"if ! o=$(LC_ALL=C stat -- {ff.q(runs)} 2>&1); then case $o in *'No such file or directory'*) exit 0;; esac; echo \"$o\" >&2; exit 4; fi; "
-                   f"cd {ff.q(runs)} || exit 3; find . -maxdepth 3 -path './pf-*/pkg/job.txt' -newermt {ff.q(stamp)}")
+            trimmed = runs.rstrip("/") or "/"
+            parent, base = posixpath.split(trimmed)
+            parent, base = parent or ".", base or "."
+            cmd = (f"cd -- {ff.q(parent)} || exit 4; [ -e {ff.q(base)} ] || [ -L {ff.q(base)} ] || exit 0; "
+                   f"cd -- {ff.q(base)} || exit 3; find . -maxdepth 3 -path './pf-*/pkg/job.txt' -newermt {ff.q(stamp)}")
             try:
                 rc, out, err = rem.text(cmd, timeout=120)
             except ff.FarmError as e:
