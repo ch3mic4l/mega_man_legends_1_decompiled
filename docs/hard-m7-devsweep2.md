@@ -378,7 +378,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010981C | st09 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e7cec95d8 |
 | func_8010A13C | st09 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | 6b8f3b100 |
 | func_8010E7BC | st09 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 6b8f3b100 |
-| func_8010EF20 | st09 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 6b8f3b100 |
+| func_8010EF20 | st09 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register); m7-repromote2: the plain form (no halfword scale copy) is 22 differing lines, s0 and s1 swapped | 6b8f3b100 |
 | func_8010F0A4 | st09 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 6b8f3b100 |
 | func_8010F8E8 | st09 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 6b8f3b100 |
 | func_80113F64 | st09 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 760a96270 |
@@ -441,7 +441,6 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010A384 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 7166adb73 |
 | func_8010CBD4 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e7877d20f |
 | func_8010E9E4 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e7877d20f |
-| func_8010F148 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | e7877d20f |
 | func_8010F2CC | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | e7877d20f |
 | func_8010FB10 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e7877d20f |
 | func_801146D8 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 12d878c1c |
