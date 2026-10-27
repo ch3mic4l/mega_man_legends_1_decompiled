@@ -297,7 +297,7 @@ s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
-void func_8005331C(u8 *rec, s32 arg1);
+void func_8005331C(u8 *rec, u8 *o);
 void func_8002C794(u8 *rec, s32 a, s32 b, s32 c);
 void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
@@ -326,7 +326,7 @@ void func_8003C4EC(u8 *rec) {
         func_80053158(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (rec[8] == 3 && *(s8 *)(rec + 0x76) != 0) {
-        func_8005331C(rec, *(s32 *)(rec + 0xC0));
+        func_8005331C(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (Sce_flag_test(0x200) == 0) {
         func_80050C2C(rec);

@@ -4521,7 +4521,42 @@ void func_80053158(u8 *rec, u8 *o) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005331C);
+/* The same carry as func_80053158 for the second position of the player record `rec` (called with the word +0xC0 by func_8003C4EC in action 3 with +0x76 set; o is skipped when its byte +1 is
+ * 0x80 or more): the fixed-point position at +0x428 becomes the old one plus o's (+0x1C) minus o's (+0x34), turned about o's point first when o's word +0x54 has bits in 0x0FFF0FFF (the inverse of
+ * o's angles at +0x5C by RotMatrix, then o's angles at +0x54 by RotMatrixYXZ, through func_800301A8); func_80030150 rounds it to the halfwords at +0x438, and the halfword +0x442 takes up o's turn
+ * (+0x56 minus +0x5E). */
+void func_8005331C(u8 *rec, u8 *o) {
+    /* PS1-layout: rec and o are raw records; rec +0x428 (fixed-point position), +0x438 (position), +0x442 (angle); o +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
+    MATRIX m;
+    VECTOR a;
+    VECTOR b;
+    VECTOR c;
+    SVECTOR r1;
+    SVECTOR r2;
+
+    if (o[1] < 0x80) { /* PS1-layout */
+        a = *(VECTOR *)(rec + 0x428); /* PS1-layout */
+        b = *(VECTOR *)(o + 0x1C); /* PS1-layout */
+        c = *(VECTOR *)(o + 0x34); /* PS1-layout */
+        if (*(u32 *)(o + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
+            r2.vx = -*(u16 *)(o + 0x5C); /* PS1-layout */
+            r2.vy = -*(u16 *)(o + 0x5E); /* PS1-layout */
+            r2.vz = -*(u16 *)(o + 0x60); /* PS1-layout */
+            RotMatrix(&r2, &m);
+            func_800301A8(&m, &a, &c);
+            r1.vx = *(u16 *)(o + 0x54); /* PS1-layout */
+            r1.vy = *(u16 *)(o + 0x56); /* PS1-layout */
+            r1.vz = *(u16 *)(o + 0x58); /* PS1-layout */
+            RotMatrixYXZ(&r1, &m);
+            func_800301A8(&m, &a, &c);
+        }
+        *(s32 *)(rec + 0x428) = a.vx + b.vx - c.vx; /* PS1-layout */
+        *(s32 *)(rec + 0x42C) = a.vy + b.vy - c.vy; /* PS1-layout */
+        *(s32 *)(rec + 0x430) = a.vz + b.vz - c.vz; /* PS1-layout */
+        func_80030150((s32 *)(rec + 0x428) /* PS1-layout */, (s16 *)(rec + 0x438) /* PS1-layout */);
+        *(u16 *)(rec + 0x442) += *(u16 *)(o + 0x56) - *(u16 *)(o + 0x5E); /* PS1-layout */
+    }
+}
 
 /* Carries the moved position d along with the object's own move (obj, a PS1 address; the records are accessed at raw byte offsets, PS1-layout; target is not used): d += a - b; then, when
  * the object's turn (the three halfwords at +0x54, masked to 12 bits, zero test of the word +0x54 against 0x0FFF0FFF) is not zero, the position c (a VECTOR) is turned about the point a by
