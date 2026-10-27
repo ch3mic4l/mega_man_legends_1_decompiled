@@ -3,7 +3,7 @@
 #include "memmap.h"
 #include "psyq/libgpu.h"
 
-/* func_80013FB8 alone (0x80013FB8..0x80014394), cut out of game.c: -G0, D1 amendment 2026-10-27 (fourteenth, user), docs/compiler.md. It reads the
+/* Title_draw_backdrop alone (0x80013FB8..0x80014394), cut out of game.c: -G0, D1 amendment 2026-10-27 (fourteenth, user), docs/compiler.md. It reads the
  * display-buffer pointer D_80098934 by an absolute lui/lw before each of its five AddPrims, which only -G0 with a scalar extern produces (a [] extern's
  * address stays in a saved register at -G0 and -G32 alike, and at -G32 a scalar extern goes through $gp). */
 
@@ -25,7 +25,7 @@ void func_800137D4(void);
  * big ordering table of the current buffer, the others into slots 7 and 6 of the display buffer's small table; the texture pages are
  * (1, 0, 0x140, 0x100) for the first and (1, 2, 0x240, 0x100) for the next two, the cluts at (0, 0x1F0) and (0, 0x1F2). Ends by calling
  * func_800137D4. */
-void func_80013FB8(void) {
+void Title_draw_backdrop(void) {
     POLY_FT4 *p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     POLY_G4 *g;
     GameDB *db;

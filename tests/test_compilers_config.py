@@ -92,7 +92,7 @@ DEBUGQ = "src/main/game_8002037C.c"       # D1 amendment 2026-10-19, tenth (func
 LOADER2 = "src/main/game_8001DDE4.c"      # D1 amendment 2026-10-21, eleventh (the loader file after the -G32 block game_8001DD88.c)
 DEBUGFMT = "src/main/game_8001FE38.c"     # D1 amendment 2026-10-25, twelfth (func_8001FE38)
 POOLFREE = "src/main/game_80031618.c"     # D1 amendment 2026-10-26, thirteenth (func_800317AC..func_80031A4C)
-TITLEBG = "src/main/game_80013FB8.c"      # D1 amendment 2026-10-27, fourteenth (func_80013FB8)
+TITLEBG = "src/main/game_80013FB8.c"      # D1 amendment 2026-10-27, fourteenth (Title_draw_backdrop)
 
 
 def test_the_g0_files_are_the_only_overrides_and_only_set_g():

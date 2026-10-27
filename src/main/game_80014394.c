@@ -3,7 +3,7 @@
 #include "memmap.h"
 #include "psyq/libgpu.h"
 
-/* The rest of the original game unit after func_80013FB8 (0x80014394..0x80014AC0): -G32, the unit's setting (the -G0 block game_80013FB8.c
+/* The rest of the original game unit after Title_draw_backdrop (0x80014394..0x80014AC0): -G32, the unit's setting (the -G0 block game_80013FB8.c
  * before it, D1 amendment 2026-10-27, docs/compiler.md). */
 
 /* One display buffer (PS1-layout, 0x90 bytes, two of them in a row from 0x800C0C48; the same type as src/main/game.c's): the display

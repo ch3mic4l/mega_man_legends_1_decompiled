@@ -2014,3 +2014,11 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | `st17 0x8010C1C4` | same | func | kept: step table on `f09`, step 3 waits on `target->f10 < 0x97`, ends with `func_8002FEA4`; the object is unknown. Parameters `obj`, `target` |
 | `st17 0x8011A2FC` | same | func | kept: sets `D_800BC7F0` to the address of `D_80122768` and the word at +0xA4 to the address of `D_801227C4`; the purpose is unknown. Locals `pl`, `saved_mode` |
 | `st09 0x80115BF0` | same | func | kept: per-frame pacing of an object that moves back and forth (`f0A` negated at each turn), states 0/1/2 and the `f0C` angle advance; the object is unknown. Local `sw` |
+
+### The title backdrop (m7-lane6cut1 r1, 2026-10-27)
+`func_80013FB8` became MATCHING in its own `-G0` file (D1 amendment 2026-10-27, fourteenth). Its comment and locals (`p`, `g`, `db`,
+`bigOt`) came with the cut; the function got a name.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80013FB8` | `Title_draw_backdrop` (was `func_80013FB8`) | func | behaviour: queues the title scene's backdrop (three textured quads, two gradient strips and a draw-mode packet) into the big ordering table and slots 7 / 6 of the display buffer's table, then calls `func_800137D4`; its only callers are title code in `src/main/game.c` (`func_800136B8`, `Title_menu_step`, the Continue object `func_80013CA0` and `func_80013E0C`). MATCHING since m7-lane6cut1 |

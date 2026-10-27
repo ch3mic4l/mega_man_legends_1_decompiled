@@ -375,7 +375,7 @@ main, unsigned char) and vary one axis.
   - No cut: the whole file moves to `-G0`; no extern of the unit changed its type (`make check` is green with the one config line).
   - Mechanism: `units.main.files: {src/main/game_80031618.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
-- *D1 amendment, 2026-10-27 (fourteenth): `src/main/game_80013FB8.c` (`func_80013FB8` alone, the title backdrop, 988 B, 0x80013FB8..0x80014394) is compiled at `-G0`, cut out of `game.c`
+- *D1 amendment, 2026-10-27 (fourteenth): `src/main/game_80013FB8.c` (`Title_draw_backdrop` alone, the title backdrop, 988 B, 0x80013FB8..0x80014394) is compiled at `-G0`, cut out of `game.c`
   (provisional with the main `-G`).* Approved by the user (2026-10-27, the proposal of m7-lane6gap1, `docs/hard-m7-lane6gap1.md`), adopted in m7-lane6cut1. Evidence, measured on the binary and the C:
   - The asm reads the display-buffer pointer `D_80098934` (one word, inside the small-data window) by an absolute `lui`/`lw` before each of its five `AddPrim`s. At `-G32` a scalar extern goes
     through `$gp` (13 differing lines) and a `[]` extern keeps its address in a saved register (36 lines, `docs/hard-m7-lane6big16.md`); at `-G0` with a scalar extern it MATCHES (`tools/diff.py`).
