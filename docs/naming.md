@@ -1898,3 +1898,9 @@ Left out on purpose: 14 dispatchers whose function another lane changes in the s
 Three more families of the same shape as the `f08` dispatchers above, differing only in the byte of the stage record that selects the handler from the per-overlay table: 105 copies on `state` (offset 0x0A), 90 on `sub.cnt` (offset 0x34B, the counter in the sub-record at 0x348) and 44 on `f09` (offset 0x09), in 50 files. Each family got one comment naming its selector byte, and the parameter is `obj` (`hdr` where the parameter is header-typed and `obj` is the cast local). The table names stay per copy and no function got a name: as with the `f08` family, the dispatcher has no honest shared name, and `func_` stays.
 
 Left out on purpose: 4 `f09` dispatchers in `st16/text_80100F68.c` that `sw29int` changes in the same hunk range, 1 `f09` variant with three record arguments (`StgFnRec3`) and 5 `state` copies in `st00/text_8010A9C8.c` that already carried an accurate comment.
+
+### The names4 countdown and once-only spawn stubs (m7-names4 r1, 2026-10-27): names kept
+
+Two more overlay families. 54 copies decrement the halfword at offset 0x350 of a stage record and set its state byte (offset 0x0A) to 1 when it reaches zero (`obj`; the 48 copies that read the record as bytes keep their `PS1-layout` comment, `hdr` is the typed parameter); 44 copies run once per record: while the byte `f04` (offset 0x04) is 0 they spawn the objects of a spawn list with `func_8001DF10` (the spawn-list loop, `docs/hard-m7-sweep64.md`) and set `f04` to 0xFF. Both comments say what the stub does and which record fields it touches; no function got a name, because what the countdown waits for and what each list spawns is different in every copy, and `func_` stays.
+
+Left out on purpose: 5 once-only spawn stubs in `st0c/text.c` that `lane4` changes in the same hunk range and 1 `TitleCtl` variant in `st13/text.c` (it names the field `state`, a different record).
