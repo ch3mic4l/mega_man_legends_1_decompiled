@@ -2818,7 +2818,7 @@ void func_801079BC(StgRec *arg0) {
 
     temp_s4 = (u8 *)arg0 + 0xCC; /* PS1-layout: the sub-record at +0xCC */
     if (Sce_flag_test(0x60F) != 0) {
-        *(u16 *)&arg0->f54 = (u16)((*(u16 *)&arg0->f54 + 0x1E) & 0xFFF);
+        *(u16 *)&arg0->f54 = ((*(u16 *)&arg0->f54 + 0x1E) & 0xFFF);
     }
     temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout: a MATRIX over ... (f8C .. fA8) */
     RotMatrixYXZ((SVECTOR *)&((StgMove *)arg0)->rot, temp_s0);
@@ -2831,10 +2831,10 @@ void func_801079BC(StgRec *arg0) {
     temp_s2 = (u8 *)arg0 + 0xD4; /* PS1-layout: the sub-record at +0xD4 */
     func_800341BC(temp_s4, 0x78, 0, 0x8000, arg0->f01, temp_s2, *(s8 *)((u8 *)arg0 + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
     *(Bytes8 *)((u8 *)arg0 + 0xCC) = *(Bytes8 *)&arg0->pos; /* PS1-layout: an 8-byte copy over fCC and fD0 */
-    *(u16 *)&arg0->fD0 = (u16)(*(u16 *)&arg0->fD0 + 0xB4);
+    *(u16 *)&arg0->fD0 = (*(u16 *)&arg0->fD0 + 0xB4);
     func_800341BC(temp_s4, 0x78, 0, 0x8000, arg0->f01, temp_s2, *(s8 *)((u8 *)arg0 + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
     *(Bytes8 *)((u8 *)arg0 + 0xCC) = *(Bytes8 *)&arg0->pos; /* PS1-layout: an 8-byte copy over fCC and fD0 */
-    *(u16 *)&arg0->fD0 = (u16)(*(u16 *)&arg0->fD0 - 0xB4);
+    *(u16 *)&arg0->fD0 = (*(u16 *)&arg0->fD0 - 0xB4);
     func_800341BC(temp_s4, 0x78, 0, 0x8000, arg0->f01, temp_s2, *(s8 *)((u8 *)arg0 + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
     arg0->fD4 = 0;
 }
