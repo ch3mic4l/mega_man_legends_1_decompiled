@@ -153,7 +153,7 @@ void func_80100690(StgRec *arg0) {
     s32 temp_v1;
     u8 next;
 
-    temp_v1 = arg0->f04 & 0xFF;
+    temp_v1 = arg0->f04;
     if (temp_v1 == 0) {
         next = arg0->f04 + 1;
     } else if (temp_v1 == 1 && ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0))) {
