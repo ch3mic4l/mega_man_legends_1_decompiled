@@ -365,6 +365,8 @@ void func_80110D6C(StgRec *arg0) {
     }
 }
 
+extern s8 Game_stage[];
+
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80110E1C);
 
 void func_80110FF4(StgRec *arg0) {

@@ -855,8 +855,10 @@ extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
 void func_8012BBF8(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BD2C);
-
+void Cd_enqueue_4_id(u32);
+void func_8012B544(StgRec *);
+extern u8 D_801378BC[];
+extern u8 D_801378BD[];
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
 typedef struct {
     u32 count;
@@ -864,6 +866,80 @@ typedef struct {
 } StgCountRec;
 PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
+
+/* Sequence step of the st05 record (state byte +0xA, table row f0E, entry index f0F as a signed byte): state 0 requests the row's first message D_801378BC[f0E * 5];
+ * state 1 waits for the message window (D_80098A58 bit 0x08000000) and reads the next entry from the row (D_801378BD + f0E * 5, indexed by the window word's low byte),
+ * 0xFF ends the sequence (f09 cleared, state 0, f08 counted up), else it becomes f0F and sound 9 starts; state 2 waits for D_80098A72, then func_8002EE90(0x18, 0x80)
+ * and func_8012B680; state 3 starts sound 1, func_8012B544 and clears f0C, the word at +0x48 and f0D; state 4 requests message index * 4 + count + 0x4E (count
+ * from D_800C1BA0) once D_80098A72 and D_80098788 are 0; state 5 requests messages 0x39 and index * 4 + count + 0x64, queues the disc job 0x2001000D, goes back to
+ * state 0 and counts f09 up. States 0 to 4 advance the state in every arm (the advance is written in each arm). */
+void func_8012BD2C(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_80053A08(0, D_801378BC[(s8)arg0->f0E * 5]);
+        arg0->state += 1;
+        return;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            /* the low byte is taken into a local before the row address is formed: written inside the index the compiler masks it after the adds (the original masks in the branch's delay slot) */
+            u32 k = D_80098A58 & 0xFF;
+            u8 *row = (s8)arg0->f0E * 5 + D_801378BD;
+            u8 e = row[k]; /* narrow: a u32 or s32 local drops the `andi` that narrows the entry before the 0xFF test (22 differing lines, 584 -> 580 B) */
+
+            if (e == 0xFF) {
+                arg0->f09 = 0;
+                arg0->state = 0;
+                arg0->f08 += 1;
+                return;
+            }
+            arg0->f0F = e;
+            func_80017C30(9);
+            arg0->state += 1;
+        }
+        return;
+    case 2:
+        if (D_80098A72 == 0) {
+            func_8002EE90(0x18, 0x80);
+            func_8012B680(arg0);
+            arg0->state += 1;
+        }
+        break;
+    case 3:
+        func_80017C30(1);
+        func_8012B544(arg0);
+        arg0->f0C = 0;
+        *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: f48 and f4A cleared as one word */
+        arg0->f0D = 0;
+        arg0->state += 1;
+        break;
+    case 4:
+        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+            {
+                u32 msg = D_800C1BA0[(s8)arg0->f0F].count + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
+
+                func_80053A08(0, (s8)arg0->f0F * 4 + msg);
+            }
+            func_8001D854(0x10);
+            arg0->state += 1;
+        }
+        break;
+    case 5:
+        if (!(D_80098A58 & 0x08000000) && (D_80098788 == 0)) {
+            func_80042314(D_800B51B0);
+            func_80053A08(2, 0x39);
+            {
+                u32 msg = D_800C1BA0[(s8)arg0->f0F].count + 0x64; /* same split as in state 4 */
+
+                func_80053A08(3, (s8)arg0->f0F * 4 + msg);
+            }
+            Cd_enqueue_4_id(0x2001000D);
+            arg0->state = 0;
+            arg0->f09 += 1;
+        }
+        break;
+    }
+}
+
 extern u8 D_80138018;
 void func_80053AA4(s32 slot);
 u8 func_8012B788(StgRec *r);

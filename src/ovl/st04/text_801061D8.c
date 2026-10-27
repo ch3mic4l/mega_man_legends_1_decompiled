@@ -602,6 +602,12 @@ void func_80106BEC(StgRec *arg0) {
     }
 }
 
+extern u16 D_8010CA7C[];
+extern u16 D_8010CA7E[];
+extern u16 D_8010CA80[];
+extern u16 D_8010CA82[];
+
+
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
 
 void func_80106E84(StgRec *arg0) {
@@ -738,10 +744,6 @@ void func_80106F90(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
 
-extern u16 D_8010CA7C[];
-extern u16 D_8010CA7E[];
-extern u16 D_8010CA80[];
-extern u16 D_8010CA82[];
 
 void func_8010754C(StgRec *arg0) {
     StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
