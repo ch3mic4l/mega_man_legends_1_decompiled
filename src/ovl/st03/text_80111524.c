@@ -1292,6 +1292,11 @@ void func_801134F4(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801134F4);
 #endif
 
+/* Steps the animation a: copies cur_image to prev_image, then reads the current entry c. If c->ctl
+ * is negative: for -1 it returns -1 when entry_ticks == ticks_shown (otherwise it carries on); for
+ * any other negative value entry is set to script + (ctl & 0x7F) * 4. If ctl is not negative,
+ * entry advances by 4. Then it reloads c from entry, sets entry_ticks = c->dur, ticks_shown = 0,
+ * cur_image = the D_800AD168 address + (lo + (hi << 8)) * 2, and returns 0. */
 s32 func_801136E8(StgAnim *a) {
     StgAnimCmd *c;
     c = PS1_P(StgAnimCmd, a->entry);
