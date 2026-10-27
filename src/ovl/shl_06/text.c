@@ -266,7 +266,7 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     p90->z = z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
-    /* matching: the +0x98 and f0B stores come after both size bytes, as the original schedules them */
+    /* the size bytes of the display position, then the halfword at 0x98 and the state byte */
     p90->u = D_800D909C[0];
     p90->v = D_800D90A0[0];
     *(u16 *)((u8 *)r + 0x98) = 0x18; /* PS1-layout */
